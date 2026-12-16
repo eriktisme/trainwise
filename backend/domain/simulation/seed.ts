@@ -10,6 +10,7 @@ import {
 import {
   addGoalEvent,
   approveSeasonPlan,
+  closeWeeks,
   currentSeasonPlanOf,
   draftSeasonPlan,
   type GoalEvent,
@@ -270,6 +271,8 @@ export const seedSyntheticAthletes = async (
         await draftSyntheticSeason(scope, athlete, userId, today)
         // The jobs Worker never works one out for a Synthetic Athlete, so seeding gives them a season's history.
         await updateForecasts(scope, { weeksBefore: SEASON_WEEKS - 1 })
+        // Nor closes their Weeks, which matching does for a real Athlete.
+        await closeWeeks(scope)
       })
     }
     outcomes[athlete.key] = seeded.outcome

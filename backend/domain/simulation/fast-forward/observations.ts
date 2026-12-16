@@ -1,5 +1,6 @@
 import type { Insight } from '@/domain/contexts/coaching/domain/insight'
 import type {
+  KeptWeek,
   Proposal,
   SeasonPlanVersion,
   ThresholdProposal,
@@ -125,6 +126,12 @@ export type Observation =
       readonly day: string
       readonly change: 'raised' | 'reopened' | 'passed'
       readonly insight: Insight
+    }
+  | {
+      /** A Week judged kept or not, at 04:00 on the Monday after it, as matching closes it. */
+      readonly kind: 'kept week'
+      readonly day: string
+      readonly week: KeptWeek
     }
   | {
       /** Closes a Week, Monday to Sunday, or the season's last part of one. */

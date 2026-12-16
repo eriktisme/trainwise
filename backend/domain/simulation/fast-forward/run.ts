@@ -22,6 +22,7 @@ import {
 } from '@/domain/contexts/planning/domain/threshold-proposal'
 import { offerEasierDay } from '@/domain/contexts/planning/app/easier-day'
 import { updateForecasts } from '@/domain/contexts/planning/app/forecasts'
+import { closeWeeks } from '@/domain/contexts/planning/app/kept-weeks'
 import {
   answerMissedWorkouts,
   answerOpenMissedWorkouts,
@@ -97,6 +98,7 @@ import { type Policy, POLICIES } from './policy'
 import {
   inMemoryForecasts,
   inMemoryInsights,
+  inMemoryKeptWeeks,
   inMemoryMatching,
   inMemoryPlanning,
   inMemoryWellness,
@@ -309,6 +311,7 @@ export const fastForward = async (
   const wellness = inMemoryWellness()
   const forecasts = inMemoryForecasts()
   const insights = inMemoryInsights()
+  const keptWeeks = inMemoryKeptWeeks()
 
   const inputFor = async (first: string): Promise<PlanInput> => {
     const from = Date.parse(`${addDays(first, -RECENT_DAYS)}T00:00:00Z`)
@@ -473,7 +476,7 @@ export const fastForward = async (
           })
   }
 
-  // What the jobs Worker does once matching runs: answer what it marked missed, then the Forecasts.
+  // What the jobs Worker does once matching runs: close the Weeks ended, answer what it marked missed, then the Forecasts.
   const runMatching = async () => {
     await matchActivities({
       matches: matching.matches,
@@ -483,6 +486,21 @@ export const fastForward = async (
       timeZone,
       asks: async () => false,
     })
+    for (const week of await closeWeeks({
+      keptWeeks,
+      now: () => now,
+      timeZone: async () => timeZone,
+      daysPlanned: planning.workoutsPlanned,
+      loadDone: async (from, until) => {
+        const done = new Map<string, number>()
+        for (const { day, trainingLoad } of activities)
+          if (from <= day && day <= until)
+            done.set(day, (done.get(day) ?? 0) + trainingLoad)
+        return done
+      },
+      interruptions: async () => [],
+    }))
+      observe({ kind: 'kept week', day: today(), week })
     // Matching marks them all in one transaction; the jobs Worker then answers each message.
     const announced = matching.takeAnnounced()
     for (const { missed, workout } of announced)
