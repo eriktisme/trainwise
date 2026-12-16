@@ -2,21 +2,7 @@
 # PROPOSE names the button that asks, such as Propose new exercises for a strength session; by default, Propose a change to my plan.
 appId: dev.trainwise.app
 ---
-# Back to Home returns to the screen under /changes, so the link opens over Home rather than the Plan tab.
-- runFlow:
-    when:
-      visible:
-        id: tab-home
-    commands:
-      - tapOn:
-          id: tab-home
-- runFlow:
-    file: open-link.yaml
-    env:
-      LINK: trainwise://changes
-- extendedWaitUntil:
-    visible: Try a change
-    timeout: 15000
+- runFlow: open-changes.yaml
 # Below the fold at the largest text size.
 - scrollUntilVisible:
     element: ${PROPOSE || 'Propose a change to my plan'}

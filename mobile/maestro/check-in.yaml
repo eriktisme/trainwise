@@ -10,13 +10,7 @@ appId: dev.trainwise.app
       DAYS: '0'
 # Signs in, sets when the Athlete can train, and approves a plan.
 - runFlow: plan.yaml
-- runFlow:
-    file: subflows/open-link.yaml
-    env:
-      LINK: trainwise://changes
-- extendedWaitUntil:
-    visible: Try a change
-    timeout: 15000
+- runFlow: subflows/open-changes.yaml
 - tapOn:
     id: plan-test-hard-workout-today
 - tapOn: Back to Home
