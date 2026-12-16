@@ -418,6 +418,35 @@ describe('a Proposal in words', () => {
     ])
   })
 
+  it('shows each day of a swap as it was and as it will be, and a day a Workout moves onto as empty before', () => {
+    const view = proposalView(
+      proposal({
+        changes: [
+          { before: EASY, after: workout('2026-12-12', 'running', 40) },
+          {
+            before: LONG,
+            after: workout('2026-12-10', 'cycling', 150, { kind: 'long' }),
+          },
+          { before: TEMPO, after: workout('2026-12-13', 'running', 45) },
+        ],
+      }),
+      current,
+      facts
+    )
+
+    expect(
+      view.changes.map(({ date, before, after }) => [
+        date,
+        before?.detail,
+        after?.detail,
+      ])
+    ).toEqual([
+      ['2026-12-10', 'Run · 40 min · Z2', 'Ride · 2 h 30 · Z2'],
+      ['2026-12-12', 'Ride · 2 h 30 · Z2', 'Run · 40 min · Z2'],
+      ['2026-12-13', undefined, 'Run · 45 min · Z2'],
+    ])
+  })
+
   it('cannot be approved once the plan on the phone is not the one it was drafted against', () => {
     expect(proposalView(proposal(), current, facts).cannotAccept).toBe(
       undefined

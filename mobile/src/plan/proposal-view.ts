@@ -340,18 +340,49 @@ export const proposalView = (
     })
   }
 
+  const find = (id: string | null) =>
+    id === null ? undefined : planned.find((workout) => workout.id === id)
+  // Each day's Workouts that move to another day, so a Workout landing there shows what the day held, as a swap's other half.
+  const leaving = new Map<string, (typeof planned)[number][]>()
+  for (const change of proposal.changes) {
+    const gone = find(change.before)
+    if (
+      gone === undefined ||
+      change.after === null ||
+      change.after.date === gone.date
+    )
+      continue
+    leaving.set(gone.date, [...(leaving.get(gone.date) ?? []), gone])
+  }
+  // Undefined when the day held nothing, or kept another Workout untouched, which this one joins.
+  const heldOn = (
+    date: string,
+    coming: (typeof planned)[number] | undefined
+  ) => {
+    const left = leaving.get(date)?.shift()
+    if (left !== undefined) return left
+    const kept = planned.some(
+      (workout) =>
+        workout.date === date &&
+        !proposal.changes.some(({ before }) => before === workout.id)
+    )
+    return kept ? coming : undefined
+  }
+
   // The Weeks each change moves load in: a Workout moved across Weeks touches both.
   const touches = new Map<string, readonly (string | undefined)[]>()
   const changes = proposal.changes.flatMap((change, at): ProposalChange[] => {
-    const before =
-      change.before === null
-        ? undefined
-        : planned.find(({ id }) => id === change.before)
+    const before = find(change.before)
     // One this plan no longer holds says nothing true, so it is left out.
     if (change.before !== null && before === undefined) return []
     if (before !== undefined) move(before, -1)
     if (change.after !== null) move(change.after, 1)
     const date = change.after?.date ?? before?.date ?? facts.today
+    // What the day held: the Workout itself when it stays on its day.
+    const held =
+      before !== undefined && before.date === date
+        ? before
+        : heldOn(date, before)
     touches.set(`${date}-${at}`, [
       before === undefined ? undefined : weekOf(before.date)?.startsOn,
       change.after === null ? undefined : weekOf(change.after.date)?.startsOn,
@@ -380,12 +411,12 @@ export const proposalView = (
         day: formatDay(dateOf(date), today),
         longDay: formatLongDay(dateOf(date), today),
         before:
-          before === undefined
+          held === undefined
             ? undefined
             : sideOf(
-                before,
+                held,
                 facts.goalEvents,
-                altered ? before.exercises : undefined
+                altered && held === before ? held.exercises : undefined
               ),
         after:
           change.after === null
