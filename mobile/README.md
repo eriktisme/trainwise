@@ -49,6 +49,9 @@ pnpm --filter mobile android   # the same on an Android emulator
 pnpm --filter mobile start     # only the bundler, for a development build already installed
 ```
 
+`pnpm ios` and `pnpm android` first write the native project from `app.config.ts` with `expo prebuild`, so a build always carries the current icon, permission texts and config plugins.
+Building an `ios` folder generated before such a change once shipped the old icon, and crashed at launch because the tracking permission's text was missing from `Info.plist`.
+
 To run the end-to-end flows, install [Maestro](https://maestro.dev), start the app on a simulator and the backend with `pnpm env:start backend`, then:
 
 ```bash
@@ -132,7 +135,7 @@ pnpm --filter mobile ios --device "<your iPhone's name>" --configuration Release
 ```
 
 Without `SENTRY_AUTH_TOKEN`, which only a build on EAS has, the build skips uploading source maps to Sentry.
-`app.config.ts` decides that when it writes the native project, so an `ios` folder from before this change keeps trying the upload, and fails the build at Bundle React Native code and images, until `expo prebuild` writes it again.
+`app.config.ts` decides that when it writes the native project, which `pnpm ios` does before every build.
 Name the iPhone, as Settings, General, About shows it, because the list to pick it from only appears in an interactive terminal.
 
 Like the development build, it runs for 7 days with a free Apple ID.
