@@ -45,7 +45,9 @@ It uses the Wellness from Apple Health on mornings Intervals.icu has none, each 
 The phone shows today's Readiness on Home, and each part of it on its own screen.
 On a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
 
-The server also judges each Week once it ends, on Monday morning where the athlete is, a Kept Week when they did at least about 80% of its planned Training Load, with rest days and Interruptions counting as kept; nothing shows it to the athlete yet.
+The server also judges each Week once it ends, on Monday morning where the athlete is, a Kept Week when they did at least about 80% of its planned Training Load, with rest days and Interruptions counting as kept.
+From then until the next Monday, each Update carries that Week's Weekly Review: whether it was kept and how many of the Phase's Weeks were, the Training Load done against planned, the smaller Wins it brought, and how it moved each Forecast of today, then the Week just begun with its Workouts, its hardest day and any waiting Proposal that would change it.
+It asks for nothing itself, and its Notification has its own switch in Coach Settings, which the server keeps; the phone does not show the Weekly Review, its Notification or that switch yet.
 
 The server can also explore a what-if on a copy of the Season Plan, a Scenario: more or fewer hours of a Sport, a missed week, another Priority for a Goal Event, another strength session or less volume, planned by the Training Engine and compared with the plan as it is, week by week and at each Goal Event, without changing the real plan.
 On the phone, Explore a what-if beside the Season view's status opens the What if screen: the athlete picks a what-if, sets it in a sheet, and reads what it does to each Goal Event, which Weeks it changes and what it gives up, then can make it a Proposal and accept it as any other.

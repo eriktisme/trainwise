@@ -68,6 +68,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/race-weeks.ts`: `RaceWeek`, an A or B Goal Event's Race Week as an Update carries it: its days to go, how long it is likely to take, a `Pacing` for each Target, the IDs of the Taper's Workouts left, the Fuelling Checklist, each step a `FuellingStep`, and a race to `confirm` under pain, as [Updates](#updates) describes.
 - `src/insights.ts`: `Insight`, something TrainWise noticed that the Athlete should know, as an Update carries it while it holds: its kind, its reason code and numbers, the `InsightSuggestion` it points at, the day it was raised, and whether it is a Win and notifies, as [Updates](#updates) describes, and `DismissInsight`, the payload of the Command that dismisses one on every phone.
 - `src/forecasts.ts`: `Forecast`, a Goal Event's Forecast as an Update carries it: today and on the day, each a `ResultRange`, how sure TrainWise is, how likely each Target is, what it rests on, holds it back and would most help, each a `ForecastReason`, its weekly history, each a `ForecastWeek`, and how the current Phase moved it, a `PhaseForecast`, as [Updates](#updates) describes.
+- `src/weekly-review.ts`: `WeeklyReview`, the look back on the Week judged and the Week just begun, as [Updates](#updates) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
 - `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.
@@ -193,6 +194,13 @@ Its `kind`, such as `fatigue-rising`, and its `reason`, a code and its numbers, 
 `suggests` is null or names what it points at by its `kind` and ID: a `proposal` or a `threshold-proposal`, which the same Update carries while it waits; a kind the phone does not know, such as a Scenario later, is shown without its link.
 `win` is true for a Win, one that says something went well, so the phone can show it apart from one that asks the Athlete to watch something, and `notifies` is false for a smaller Win, which waits for the Weekly Review rather than sending a Notification; from an older API they read as false and true.
 The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md#insights), and each kind's in [the engine's README](../../backend/domain/engine/README.md#noticing-what-the-athlete-should-know).
+It is absent from an older API.
+
+`weeklyReview` comes whole on an Update's last page too, the `WeeklyReview` of the Week before this one from the moment it is judged, early on Monday, until the next is, or null when there is none; a page without it leaves what the phone has.
+Its ID is the same on every Update of that Week, so the phone notifies of it once, as `notifyWeeklyReview` in the Coach Settings allows.
+It holds whether the Week was kept, the Training Load planned and done, rounded, the kind of the Phase holding it with how many of its Weeks judged so far were kept, the smaller Wins raised in it, each an `Insight` the phone may no longer hold, and how it moved each Goal Event's Forecast of today, `improved`, `held` or `slipped`.
+`ahead` is the Week just begun: its Monday, the IDs of its Workouts, its hardest day, and the IDs of the waiting Proposals that change one of its days, which the same Update carries, empty when the Week is as accepted, since the Weekly Review itself asks for nothing.
+The rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#weekly-review).
 It is absent from an older API.
 
 `readiness` comes whole on an Update's last page too, worked out again as the page is made: today's judgement, `ready`, `go-easier` or `easy-only`, or null when there is too little to judge, its reasons, each a code with its numbers, and every part, each with its value, its Usual Range, where it sits, its Provider and how far it can be trusted, and, when another Provider's value of that day truly disagrees, that value as its `disagreement`, as [the engine's README](../../backend/domain/engine/README.md#readiness) describes.
