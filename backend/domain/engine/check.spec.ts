@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { checkChange } from './check'
 import { input, interruption, weeksOf } from './examples'
-import type { SeasonPlan, Workout } from './plan'
+import type { SeasonPlan, Week, Workout } from './plan'
 import { planSeason } from './plan-season'
 
 const plan = planSeason(input())
@@ -145,6 +145,24 @@ describe('checking a change to a Season Plan', () => {
   })
 
   it('refuses a Week made heavier than its load limit, or heavier still when it was already over', () => {
+    // Its first Workout takes the rest of the load, since the limit counts the Workouts.
+    const heavier = (week: Week, load: number): Week => {
+      const rest = week.workouts
+        .slice(1)
+        .reduce(
+          (sum, w) => (w.kind === 'goal-event' ? sum : sum + w.trainingLoad),
+          0
+        )
+      return {
+        ...week,
+        trainingLoad: load,
+        workouts: week.workouts.map((w, i) =>
+          i === 0 && w.kind !== 'goal-event'
+            ? { ...w, trainingLoad: load - rest }
+            : w
+        ),
+      }
+    }
     const [first] = weeksOf(plan)
     if (first === undefined) throw new Error('The plan has no Weeks.')
     const loaded = (over: number): SeasonPlan => ({
@@ -154,7 +172,7 @@ describe('checking a change to a Season Plan', () => {
           ? {
               ...phase,
               weeks: phase.weeks.map((week, j) =>
-                j === 0 ? { ...week, trainingLoad: week.ceiling + over } : week
+                j === 0 ? heavier(week, week.ceiling + over) : week
               ),
             }
           : phase

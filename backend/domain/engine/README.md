@@ -181,7 +181,9 @@ From engine 1.19.0 a Week whose strength session the trim took out says so (`str
 
 No Week holds more Training Load than 10% above the busiest of the four Weeks before it, recent Activities counting for the Weeks before the plan.
 Any Week may still hold two hours of easy training, so a restart from nothing is never stuck at zero, whatever the restart cap below says.
-When the plan starts after a Monday, what the Athlete already did that Week counts towards its limit and its Training Load (`already-done`).
+When the plan starts after a Monday, what the Athlete already did that Week counts towards its limit (`already-done`), and towards the busiest Week the next ones are limited by.
+The Week's own Training Load is only its Workouts', as its minutes are, so the two describe the same training.
+Before engine 1.25.0 it counted what was already done too, so a Week could read 2 hours planned with the load of 7.
 
 The limit keeps the load of the last week close to what the Athlete has done over the last month.
 Gabbett (2016) found injury risk rising sharply once a week's load passes about 1.5 times the average of the last four, and Nielsen and others (2014) found novice runners who raised their weekly distance by more than 30% over two weeks more often injured.

@@ -1,4 +1,4 @@
-Season Plan, engine 1.24.0, from 2027-01-04
+Season Plan, engine 1.25.0, from 2027-01-04
 Trade-off: b-event-in-taper(goalEvent=0193a5d0-0000-7000-8000-000000000008 before=0193a5d0-0000-7000-8000-000000000006)
 
 BASE 2027-01-04 to 2027-01-24, 3 weeks  [worked-back-from(goalEvent=0193a5d0-0000-7000-8000-000000000006)]

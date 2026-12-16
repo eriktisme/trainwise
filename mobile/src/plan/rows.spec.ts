@@ -170,7 +170,8 @@ const plan = (
   id: string,
   startsOn: string,
   workouts: PlannedWorkout[],
-  parts: Partial<SeasonPlanVersion>
+  parts: Partial<SeasonPlanVersion>,
+  weekReasons?: number[]
 ): SeasonPlanVersion => ({
   ...version(id, id === DRAFT ? CURRENT : null, null),
   startsOn,
@@ -179,17 +180,18 @@ const plan = (
       kind: 'base',
       startsOn: '2026-12-07',
       endsOn: '2026-12-13',
-      weeks: [week(workouts)],
+      weeks: [week(workouts, weekReasons)],
     },
   ],
   ...parts,
 })
-const week = (workouts: PlannedWorkout[]) => ({
+const week = (workouts: PlannedWorkout[], reasons?: number[]) => ({
   startsOn: '2026-12-07',
   kind: 'loading',
   trainingLoad: workouts.reduce((sum, w) => sum + (w.trainingLoad ?? 0), 0),
   minutes: workouts.reduce((sum, w) => sum + (w.minutes ?? 0), 0),
   workouts,
+  ...(reasons === undefined ? {} : { reasons }),
 })
 
 // Today's run done on the watch, and Friday's ride done early, so both stay; Saturday is the Draft's.
@@ -244,8 +246,17 @@ const draft = plan(
       { kind: 'steady', intensity: 'threshold' },
     ],
     targets: [bands('recovery', 380), bands('threshold', 280)],
-    reasons: [purpose('threshold'), purpose('strength')],
-  }
+    reasons: [
+      purpose('threshold'),
+      purpose('strength'),
+      // Judged on the Workouts the Draft filled the Week with, so it goes once today is kept.
+      {
+        code: 'long-too-short',
+        params: { sport: 'running', minutes: 40, least: 50 },
+      },
+    ],
+  },
+  [2]
 )
 // As TrainWise sends the Version it approves in the Draft's place.
 const kept = plan(
@@ -300,6 +311,7 @@ const shownWeek = (db: PhoneDatabase) => {
   return {
     trainingLoad: days?.trainingLoad,
     minutes: days?.minutes,
+    reasons: days?.reasons?.map((at) => shown.reasons?.[at]),
     workouts: days?.workouts.map(
       ({ steps, exerciseList, reasons, ...rest }) => ({
         ...rest,

@@ -1,4 +1,4 @@
-import { doneOf } from './check'
+import { countedLoad, doneOf } from './check'
 import { BANDS, loadOf } from './intensity'
 import type { PlanInput } from './inputs'
 import {
@@ -37,8 +37,8 @@ const weeksOf = (plan: SeasonPlan): Week[] =>
 const overEach = (input: PlanInput, weeks: readonly Week[]): boolean[] => {
   const loads = [...historyLoads(input)]
   return weeks.map((week) => {
-    const over = week.trainingLoad > Math.max(ceilingAfter(loads), doneOf(week))
-    loads.push(week.trainingLoad)
+    const over = countedLoad(week) > Math.max(ceilingAfter(loads), doneOf(week))
+    loads.push(countedLoad(week))
     return over
   })
 }
@@ -174,7 +174,7 @@ export const buildBackGradually = (
   const trims: BuildBackChange[] = []
   now.forEach((week, i) => {
     const ceiling = Math.max(ceilingAfter(loads), doneOf(week))
-    let load = week.trainingLoad
+    let load = countedLoad(week)
     if (i >= first && load > ceiling && overBefore[i] !== true) {
       const workouts = [...week.workouts]
       const left = was[i]?.workouts ?? []

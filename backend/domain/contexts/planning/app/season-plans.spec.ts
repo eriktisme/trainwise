@@ -312,6 +312,19 @@ describe('approving a Season Plan', () => {
     })
   })
 
+  it('keeps only the reasons of a Week that still hold once today is kept, as what it aims for, not what the Draft filled it with', async () => {
+    const { newest, versions } = await approveLighter(() => {})
+    const codesOf = (at: SeasonPlanVersion | undefined) =>
+      at?.plan.phases[0]?.weeks[0]?.reasons.map(({ code }) => code)
+
+    expect(codesOf(versions[1])).toContain('hard-share-capped')
+    expect(codesOf(newest)).toEqual([
+      'no-recent-training',
+      'progression',
+      'ramp-capped',
+    ])
+  })
+
   it('approves a Draft whose first day is after today as it is', async () => {
     const { ports, approved, advanceDays } = inMemory()
     const [first, later] = [draft(), draft('2027-01-06')]

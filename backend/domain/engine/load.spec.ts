@@ -146,8 +146,11 @@ describe('the load limit', () => {
       code: 'already-done',
       params: { trainingLoad: 250 },
     })
-    expect(busy?.trainingLoad).toBeLessThanOrEqual(busy?.ceiling ?? 0)
-    expect(busy?.trainingLoad).toBeGreaterThan(fresh?.trainingLoad ?? 0)
+    // The Week's own load is its Workouts', so what was done leaves less room for them.
+    expect((busy?.trainingLoad ?? 0) + 250).toBeLessThanOrEqual(
+      busy?.ceiling ?? 0
+    )
+    expect(busy?.trainingLoad).toBeLessThan(fresh?.trainingLoad ?? 0)
   })
 
   it('counts time off as the rest a recovery Week would have given, while the restart after it still runs', () => {
