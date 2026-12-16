@@ -123,6 +123,7 @@ const LOCAL_ONLY: ReadonlySet<CommandName> = new Set([
   'noop',
   'draftTestProposal',
   'planTestWorkoutToday',
+  'judgeTestWeek',
 ])
 
 /**
