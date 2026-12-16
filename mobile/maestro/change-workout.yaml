@@ -39,40 +39,26 @@ appId: dev.trainwise.app
     visible:
       id: plan-week
     timeout: 5000
+# Next Week, the last that offers changes: this Week can hold only days gone, after midnight under a plan approved the day before, or a day with no free one after it, on a Saturday.
+- scrollUntilVisible:
+    element:
+      id: next-week
+    direction: UP
+- tapOn:
+    id: next-week
 # The Week's rows can start below the screen, under a card waiting for an answer.
 - scrollUntilVisible:
     element:
       id: week-workout
     timeout: 5000
-    optional: true
-# A Week with nothing to open, such as one of time off, steps on to the next.
-- repeat:
-    while:
-      notVisible:
-        id: week-workout
-    times: 2
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: next-week
-          direction: UP
-      - tapOn:
-          id: next-week
-      - scrollUntilVisible:
-          element:
-            id: week-workout
-          timeout: 5000
-          optional: true
 # The Week shows only what each Workout is; its exercises and the way to change it are on its own screen.
 - assertNotVisible:
     id: week-change
 - scrollUntilVisible:
     element:
       id: week-workout
-# Not the first, often today's, which the Home path above has opened and which may have no change that fits.
 - tapOn:
     id: week-workout
-    index: 1
 - extendedWaitUntil:
     visible:
       id: workout-summary
