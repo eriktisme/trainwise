@@ -45,6 +45,9 @@ export interface WorkoutOption {
 /** An easy or long session keeps this share of its minutes when shortened. */
 export const SHORTENED_SHARE = 2 / 3
 
+/** A shortening offered or proposed takes at least this many minutes off; the engine never changes a session's length by less, rounding it to 5 and trimming 5 at a time. */
+export const LEAST_CUT_MINUTES = 5
+
 // Why a Workout is on its day, which no longer holds once it moves.
 const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
   'preferred-day',
@@ -75,6 +78,16 @@ const HARD_CODES: ReadonlySet<ReasonCode> = new Set([
   'intensity',
   'no-threshold',
 ])
+
+// The session without its day, its place and why, so two alike are the same however the Week placed them.
+const sessionOf = ({
+  date: _date,
+  reasons: _reasons,
+  ...session
+}: Workout): string => {
+  const { key: _key, ...rest } = session as typeof session & { key?: string }
+  return JSON.stringify(rest)
+}
 
 const without = (
   reasons: readonly Reason[],
@@ -135,11 +148,23 @@ const shortenedIntervals = (
 }
 
 /** An easy or long session at two thirds, or a hard one at its Template's shortest; null for one that cannot be shorter. */
-export const shortened = (workout: Workout): Workout | null => {
+export const shortened = (workout: Workout): EnduranceWorkout | null => {
   if (workout.kind === 'goal-event' || workout.kind === 'strength') return null
   return 'repeats' in workout.main
     ? shortenedIntervals(workout)
     : shortenedSteady(workout, workout.main)
+}
+
+/** `shortened`, but null when it takes fewer than `LEAST_CUT_MINUTES` off, a change the Athlete would not notice. */
+export const noticeablyShortened = (
+  workout: Workout
+): EnduranceWorkout | null => {
+  const to = shortened(workout)
+  return to !== null &&
+    'minutes' in workout &&
+    workout.minutes - to.minutes >= LEAST_CUT_MINUTES
+    ? to
+    : null
 }
 
 const EASY_TEMPLATE: Readonly<Record<EnduranceSport, TemplateName>> = {
@@ -320,7 +345,11 @@ const optionsIn = (
     ...week.workouts
       .filter(
         (other) =>
-          !isToday && other.kind !== 'goal-event' && days.includes(other.date)
+          !isToday &&
+          other.kind !== 'goal-event' &&
+          days.includes(other.date) &&
+          // Trading days with the same session changes nothing the Athlete does.
+          sessionOf(other) !== sessionOf(workout)
       )
       .map((other) => ({
         kind: 'swap' as const,
@@ -347,7 +376,7 @@ const optionsIn = (
     ...[
       {
         kind: 'shorten' as const,
-        to: shortened(workout),
+        to: noticeablyShortened(workout),
         reason: reason('shortened', { from: workout.minutes }),
       },
       {

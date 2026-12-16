@@ -34,7 +34,6 @@ describe('the Workout Options', () => {
       'swap',
       'swap',
       'swap',
-      'shorten',
       'ease',
     ])
     expect(codesOf(toMonday?.violations ?? [])).toEqual([
@@ -54,16 +53,18 @@ describe('the Workout Options', () => {
 
   it('shorten an easy session to two thirds, and a hard one to its Template’s shortest, taking it off the Week', () => {
     const easy = inWeek('easy')
-    const hard = inWeek('hard')
+    // The Week after, whose 52-minute tempo run is 7 minutes over its shortest.
+    const hard = weeksOf(plan)[2]?.workouts.find((w) => w.kind === 'hard')
     const shorter = (w: Workout) =>
       optionsOf(w).find(({ kind }) => kind === 'shorten')
 
     const easier = shorter(easy)
-    const hardShorter = shorter(hard)
+    const hardShorter = shorter(hard as Workout)
 
     expect(easier?.changes[0]?.to).toMatchObject({ kind: 'easy', minutes: 35 })
     expect(hardShorter?.changes[0]?.to).toMatchObject({
       kind: 'hard',
+      minutes: 45,
       main: { repeats: 1, work: { minutes: 20 } },
     })
     const loadOf = (w?: Workout) =>
@@ -71,6 +72,24 @@ describe('the Workout Options', () => {
     expect(easier?.week.trainingLoad).toBe(
       (week?.trainingLoad ?? 0) - loadOf(easy) + loadOf(easier?.changes[0]?.to)
     )
+  })
+
+  it('offer no shortening of fewer than 5 minutes, nor a swap with the same session', () => {
+    // A 49-minute tempo run, whose Template's shortest is 45 minutes.
+    const hard = inWeek('hard')
+    const easyRuns = week?.workouts.flatMap((w) =>
+      w.kind === 'easy' && w.template === 'easy-run' ? [w] : []
+    )
+    const [wednesday, saturday] = easyRuns ?? []
+
+    expect(hard).toMatchObject({ minutes: 49 })
+    expect(optionsOf(hard).some(({ kind }) => kind === 'shorten')).toBe(false)
+    expect(saturday).toMatchObject({ minutes: wednesday?.minutes })
+    expect(
+      optionsOf(wednesday as Workout).some(
+        ({ kind, changes }) => kind === 'swap' && changes[1]?.from === saturday
+      )
+    ).toBe(false)
   })
 
   it('ease a hard session into an easy one of its Sport, and offer nothing easier for an easy one', () => {
