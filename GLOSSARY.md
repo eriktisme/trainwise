@@ -86,6 +86,16 @@ _Avoid_: block, mesocycle, period
 Seven days of a **Phase** and the **Workouts** planned in them.
 _Avoid_: weekly plan, microcycle
 
+**Kept Week**:
+A **Week** in which the **Athlete** did at least about 80% of its planned **Training Load**, measured against the **Week** as accepted **Proposals** changed it.
+Rest days and **Interruptions** count as kept, and so does a **Week** done far over plan, since it measures following the plan, not doing more.
+_Avoid_: streak, completed week, compliance
+
+**Weekly Review**:
+The look back on a **Week** at its end on Sunday, with what it did for the **Goal Event** and whether it was a **Kept Week**, followed by a preview of the next **Week**.
+It asks for nothing unless the next **Week** differs from the accepted **Season Plan**, and then only through a **Proposal**.
+_Avoid_: weekly recap, weekly summary, check-in
+
 **Milestone**:
 A day in the **Season Plan** that marks progress towards a **Goal Event**, such as the first time the long run reaches its longest, or the start of a taper.
 The app works them out from the **Season Plan**; they are not planned on their own.
@@ -286,6 +296,11 @@ Something the **Coach** noticed that the **Athlete** should know, such as rising
 It is raised once and kept until what it noticed has passed or the **Athlete** dismisses it, and may point at the **Proposal** that would answer it.
 It reaches the **Athlete** in one **Notification** of its own, or, while the **Proposal** it points at waits, in that **Proposal**'s.
 _Avoid_: alert, tip, observation
+
+**Win**:
+An **Insight** that says something went well, such as a **Threshold** that moved up, a **Forecast** reaching its **Target**, a **Milestone** reached or a **Phase** completed.
+It marks progress the **Athlete** made, never how much they trained.
+_Avoid_: achievement, badge, positive insight
 
 **Notification**:
 How an **Insight**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
