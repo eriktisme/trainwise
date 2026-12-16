@@ -71,7 +71,10 @@ const marathon = () => ({
  * jobs Worker then matches it and works the Forecasts out, as it does once
  * the watch syncs.
  */
-const raced = async (userId: string, later: readonly object[] = []) => {
+const raced = async (
+  userId: string,
+  later: readonly Parameters<typeof addGoalEvent>[1][] = []
+) => {
   const message = await worker.asUser(userId, async (user) => {
     const athlete = await signIn(user)
     // In UTC, so the Athlete's today is the test's.
@@ -82,7 +85,7 @@ const raced = async (userId: string, later: readonly object[] = []) => {
       Array.from({ length: 28 }, (_, i) => run(daysFrom(today(), -1 - i), 2400))
     )
     for (const goalEvent of [marathon(), ...later])
-      await addGoalEvent(athlete, goalEvent as ReturnType<typeof marathon>, {
+      await addGoalEvent(athlete, goalEvent, {
         id: uuidv7(),
         createdAt: new Date(),
       })
