@@ -1103,6 +1103,8 @@ A phone can run an older build for weeks and then jump several versions, so a mi
   Each starts with `subflows/open-app.yaml`, which opens the app signed out, and points a development build at the local bundler.
   It expects the bundler on port 8081; when another checkout already has that port, start this one's with `--port 8082` and pass `-e BUNDLER_PORT=8082` to `maestro test`.
   `sign-in.yaml` signs in as one of Clerk's test addresses, so it sends no email, and needs the Clerk instance to sign people in with an email code alone.
+  `delete-account.yaml` signs up a new test address on each run, since the User it erases stays in the development Clerk, so that instance must allow sign-ups.
+  The development Clerk holds at most 100 Users, so delete the old `maestro-erased-` ones in Clerk's dashboard now and then.
   It then connects Intervals.icu against the local API's fake one, if the Athlete has not, so every flow after it starts on Home.
 - **The building blocks** show together in the gallery, which a development build opens at `trainwise://gallery` and a release build never reaches.
   `gallery.yaml` photographs it page by page in the light and the dark theme.
