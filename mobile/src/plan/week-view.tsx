@@ -69,6 +69,29 @@ function Step({
   )
 }
 
+// Laid out as a Workout is, the dot beside the title alone, so the rows of a day line up.
+function ActivityLine({
+  activity,
+  note,
+}: {
+  readonly activity: WeekDay['waiting'][number]
+  readonly note: string
+}) {
+  return (
+    <View className="flex-1 gap-0.5">
+      <View className="flex-row items-center gap-x-2">
+        <View
+          className={`size-2 rounded-full ${SPORT_FILLS[activity.sport]}`}
+        />
+        <Text className="flex-1 font-medium">{activity.title}</Text>
+      </View>
+      <Text variant="caption" className="ml-4">
+        {`${activity.detail} · ${note}`}
+      </Text>
+    </View>
+  )
+}
+
 function Waiting({
   activity,
 }: {
@@ -83,11 +106,7 @@ function Waiting({
       onPress={() => router.push(`/activity/${activity.id}?from=Plan`)}
       className="min-h-11 flex-row flex-wrap items-center gap-x-2 active:opacity-70"
     >
-      <View className={`size-2 rounded-full ${SPORT_FILLS[activity.sport]}`} />
-      <View className="flex-1">
-        <Text className="font-medium">{activity.title}</Text>
-        <Text variant="caption">{`${activity.detail} · not in the plan`}</Text>
-      </View>
+      <ActivityLine activity={activity} note="not in the plan" />
       <View className="flex-row items-center gap-0.5">
         <NativeText className="font-sans text-xs font-semibold text-accent">
           What was it?
@@ -108,11 +127,7 @@ function Extra({ activity }: { readonly activity: WeekDay['extra'][number] }) {
       onPress={() => router.push(`/activity/${activity.id}?from=Plan`)}
       className="min-h-11 flex-row items-center gap-x-2 active:opacity-70"
     >
-      <View className={`size-2 rounded-full ${SPORT_FILLS[activity.sport]}`} />
-      <View className="flex-1">
-        <Text className="font-medium">{activity.title}</Text>
-        <Text variant="caption">{`${activity.detail} · extra training`}</Text>
-      </View>
+      <ActivityLine activity={activity} note="extra training" />
       <Icon name="forward" size={16} colorClassName="accent-muted" />
     </Pressable>
   )
@@ -198,7 +213,7 @@ function Day({
           <View
             accessible
             accessibilityLabel={rest ? `${when}. ${restWords}` : when}
-            className={`gap-x-3 ${stacked ? '' : 'flex-row'} ${rest && !stacked ? 'flex-1' : ''}`}
+            className={`gap-x-3 ${stacked ? '' : 'flex-row'} ${rest && !trained && !stacked ? 'flex-1' : ''}`}
           >
             <View
               className={
