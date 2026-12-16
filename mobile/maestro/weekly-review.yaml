@@ -39,11 +39,11 @@ appId: dev.trainwise.app
 - assertVisible:
     id: weekly-review-load
 - takeScreenshot: weekly-review-${THEME || 'default'}
-# This week lists every day, with the one the waiting change moves tagged.
+# This week lists every day, with the one the waiting change moves tagged; each day reads as one line, so the tag is matched within it.
 - scrollUntilVisible:
     element:
       id: weekly-review-proposal
-- assertVisible: Changes
+- assertVisible: '.*a waiting change moves it.*'
 - takeScreenshot: weekly-review-ahead-${THEME || 'default'}
 # The one filled button opens the change, and accepting it comes back to the review.
 - tapOn:
@@ -66,6 +66,9 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: weekly-review-open-proposal
 - assertNotVisible: A change was not saved
+- scrollUntilVisible:
+    element: Back to Home
+    direction: UP
 - tapOn: Back to Home
 - extendedWaitUntil:
     visible:

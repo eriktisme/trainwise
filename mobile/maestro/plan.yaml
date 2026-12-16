@@ -133,9 +133,11 @@ appId: dev.trainwise.app
     element:
       id: home-today|home-rest|home-before
     timeout: 10000
+# Centred, so a tap never lands on the tab bar over the bottom of Home.
 - scrollUntilVisible:
     element:
       id: week-glance
+    centerElement: true
 # Today's Workout opens its own screen, which leads back to Home.
 - runFlow:
     when:
@@ -155,6 +157,7 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: week-glance
+          centerElement: true
 # The week at a glance opens this Week's Workouts in the Plan tab.
 - tapOn:
     id: week-glance
