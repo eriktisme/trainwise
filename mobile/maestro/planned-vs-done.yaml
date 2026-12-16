@@ -86,6 +86,11 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: waiting-activity
     text: ${output.name}.*
+# Answered as extra training, it stays on its day, so the Week's time done shows where it comes from.
+- scrollUntilVisible:
+    element:
+      id: extra-activity
+      text: ${output.name}.*
 # Only on a day with a planned run, so the flow passes on any day.
 - runFlow:
     when:

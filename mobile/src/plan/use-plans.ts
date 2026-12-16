@@ -14,6 +14,7 @@ const readTrained = (db: Database) =>
       startedAt: activities.startedAt,
       durationSeconds: activities.durationSeconds,
       workoutId: activities.workoutId,
+      match: activities.match,
     })
     .from(activities)
     .all()

@@ -301,10 +301,26 @@ describe('a fast-forwarded season', () => {
         ROSTER.map(({ key }) => [key, kinds(seasonOf(key).run).toSorted()])
       )
     ).toEqual({
-      'two-event': ['low-readiness-mornings'],
-      novice: [],
-      'time-crunched': ['low-readiness-mornings', 'missed-workouts-pattern'],
-      rising: ['forecast-drifting', 'threshold-moved'],
+      'two-event': [
+        'low-readiness-mornings',
+        'milestone-reached',
+        'phase-completed',
+      ],
+      novice: ['milestone-reached', 'phase-completed'],
+      'time-crunched': [
+        'low-readiness-mornings',
+        'milestone-reached',
+        'missed-workouts-pattern',
+        'phase-completed',
+      ],
+      rising: [
+        'forecast-drifting',
+        'forecast-reached-target',
+        'milestone-reached',
+        'phase-completed',
+        'threshold-moved',
+        'threshold-up',
+      ],
     })
     expect(kinds(harder)).toContain('fatigue-rising')
     for (const { breaches } of insightRules(harder))

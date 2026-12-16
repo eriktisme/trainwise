@@ -369,6 +369,7 @@ export const inMemoryForecasts = () => {
                     weekOf,
                     onTheDay:
                       forecast.kind === 'range' ? forecast.onTheDay : null,
+                    today: forecast.kind === 'range' ? forecast.today : null,
                   })),
                 },
               ]

@@ -167,6 +167,10 @@ export {
   workoutsPlannedBetween,
 } from './queries/workouts'
 export {
+  type ApprovedThreshold,
+  thresholdsApprovedSince,
+} from './queries/threshold-answers'
+export {
   type KeyedWorkout,
   keyedWorkoutsOf,
   plannedDaysOf,

@@ -70,7 +70,9 @@ import {
 import {
   BANDS,
   conditionOn,
+  DONE_DAYS,
   ENGINE_VERSION,
+  type InsightInput,
   MISSED_DAYS,
   READINESS_DAYS,
   type PlanInput,
@@ -653,6 +655,7 @@ export const fastForward = async (
   }
 
   const thresholdAnswers: ThresholdAnswer[] = []
+  const approvedThresholds: InsightInput['approved'][number][] = []
   const thresholdPorts: ThresholdProposalPorts = {
     answers: {
       all: async () => thresholdAnswers,
@@ -692,6 +695,14 @@ export const fastForward = async (
         outcome: outcome.status === 'accepted' ? 'accepted' : outcome.reason,
       })
       if (answer !== 'approve' || outcome.status !== 'accepted') continue
+      approvedThresholds.push({
+        proposalId: proposal.id,
+        sport: proposal.sport,
+        measure: proposal.measure,
+        from: proposal.current,
+        to: proposal.likely,
+        on: today(),
+      })
       thresholds = {
         ...thresholds,
         mirroredAt: now,
@@ -707,6 +718,24 @@ export const fastForward = async (
               }
         ),
       }
+    }
+  }
+
+  // The current plan's Phases, and its Workouts of the last DONE_DAYS an Activity carried out, as the coaching context reads them.
+  const planDone = async (day: string) => {
+    const plan = (await seasonPlans.current())?.plan ?? null
+    if (plan === null) return { phases: [], done: [] }
+    const from = addDays(day, 1 - DONE_DAYS)
+    const done = matching.doneBetween(from, day)
+    return {
+      phases: plan.phases,
+      done: keyedWorkoutsOf(plan).flatMap(({ key, workout }) =>
+        workout.date >= from &&
+        done.has(workoutIdOf(athleteId, key)) &&
+        'sport' in workout
+          ? [{ day: workout.date, sport: workout.sport }]
+          : []
+      ),
     }
   }
 
@@ -730,6 +759,8 @@ export const fastForward = async (
           .map(({ date }) => date),
         forecasts: forecastsForInsights(forecasts.latest()),
         thresholds: await thresholdProposals(thresholdPorts),
+        approved: approvedThresholds,
+        ...(await planDone(day)),
       }),
       waiting: async () => ({
         proposals: (await waitingProposals(ports)).map(

@@ -1,20 +1,27 @@
-import type { PlannedExercise, PlannedPhase } from '@repo/contracts'
+import type {
+  InterruptionType,
+  PlannedExercise,
+  PlannedPhase,
+  PlannedReason,
+} from '@repo/contracts'
 
-import { formatDuration } from '@/format/format'
 import type { GoalEventFacts } from '@/plan/season'
 import {
   type DayWorkout,
   daysOf,
-  doneSeconds,
+  doneOfPlanned,
   type SeasonWeek,
   seasonPlace,
   seasonSpanOf,
+  type TrainedActivity,
+  trainedIn,
   type WeekDay,
   type WeekTrack,
   weekOfToday,
   weeksOf,
 } from '@/plan/week'
 import { workoutTitle } from '@/plan/workout'
+import { whyNothingPlanned } from '@/plan/workout-reasons'
 
 /** What Home's today slot shows, from the Season Plans the phone holds. */
 export type HomePlan<P> =
@@ -47,6 +54,7 @@ type Plan = {
   readonly startsOn: string
   readonly phases: readonly PlannedPhase[]
   readonly exerciseLists?: readonly (readonly PlannedExercise[])[]
+  readonly reasons?: readonly PlannedReason[] | null
 }
 
 type SeasonWorkout = SeasonWeek['workouts'][number]
@@ -80,7 +88,7 @@ export const todayOf = (
   plan: Plan,
   goalEvents: readonly GoalEventFacts[],
   today: string,
-  track: Omit<WeekTrack, 'waiting'>
+  track: Omit<WeekTrack, 'activities'>
 ): Today => {
   const season = seasonSpanOf(plan)
   const place = seasonPlace(season, today)
@@ -89,9 +97,10 @@ export const todayOf = (
   const weeks = weeksOf(plan.phases, plan.exerciseLists)
   const week = weeks[weekOfToday(weeks, today)]
   const day = week
-    ? daysOf(week, goalEvents, today, season, { ...track, waiting: [] }).find(
-        (each) => each.isToday
-      )
+    ? daysOf(week, goalEvents, today, season, {
+        ...track,
+        activities: [],
+      }).find((each) => each.isToday)
     : undefined
   if (week === undefined || day === undefined || day.workouts.length === 0) {
     const names = new Map(goalEvents.map((event) => [event.id, event.name]))
@@ -164,24 +173,30 @@ const SPOKEN_MARKS: Readonly<Record<DayMark, string>> = {
   outside: 'not in your plan',
 }
 
-export interface WeekGlance {
+export interface WeekGlance<A> {
   readonly days: readonly GlanceDay[]
-  /** "6 h 10 of 9 h 30", the time trained of the time planned. */
+  /** "6 h 10 of 9 h 30", the time trained of the time planned, or "3 h 00 done" with none planned. */
   readonly caption: string
   readonly plannedSeconds: number
+  /** Why the Week holds no Workouts, such as time off; undefined when it holds some, or does not say. */
+  readonly why: string | undefined
+  /** The Activities the caption counts: on the days the plan covers, and training. */
+  readonly trained: readonly A[]
 }
 
 /** This Week's seven days, each marked, and how much of its planned time is done. */
-export const weekGlance = (
+export const weekGlance = <A extends TrainedActivity>(
   plan: Plan,
   goalEvents: readonly GoalEventFacts[],
   today: string,
-  track: Omit<WeekTrack, 'waiting'>,
-  trained: readonly {
-    readonly startedAt: Date
-    readonly durationSeconds: number
+  track: Omit<WeekTrack, 'activities'>,
+  activities: readonly A[],
+  timeOff: readonly {
+    readonly type: InterruptionType
+    readonly startsOn: string
+    readonly endsOn: string | null
   }[]
-): WeekGlance | undefined => {
+): WeekGlance<A> | undefined => {
   const season = seasonSpanOf(plan)
   if (seasonPlace(season, today) !== 'during') return undefined
   const weeks = weeksOf(plan.phases, plan.exerciseLists)
@@ -189,7 +204,7 @@ export const weekGlance = (
   if (week === undefined) return undefined
   const days = daysOf(week, goalEvents, today, season, {
     ...track,
-    waiting: [],
+    activities: [],
   }).map((day): GlanceDay => {
     const mark = day.place === 'during' ? markOf(day) : 'outside'
     return {
@@ -200,9 +215,13 @@ export const weekGlance = (
       spoken: `${day.longWeekday}${day.isToday ? ', today' : ''}, ${SPOKEN_MARKS[mark]}`,
     }
   })
+  const trained = trainedIn(activities, week, season)
+  const done = trained.reduce((sum, each) => sum + each.durationSeconds, 0)
   return {
     days,
-    caption: `${formatDuration(doneSeconds(trained, week))} of ${formatDuration(week.minutes * 60)}`,
+    caption: doneOfPlanned(done, week),
     plannedSeconds: week.minutes * 60,
+    why: whyNothingPlanned(week, season, plan.reasons ?? [], timeOff),
+    trained,
   }
 }

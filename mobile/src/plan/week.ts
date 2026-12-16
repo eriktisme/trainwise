@@ -150,17 +150,18 @@ export interface WeekTrack {
   readonly done: ReadonlySet<string>
   /** The Workouts TrainWise marked missed, by ID, with how it answered each without a Proposal. */
   readonly missed: ReadonlyMap<string, readonly PlannedReason[]>
-  /** Activities that matched nothing and wait for the Athlete to say what they were. */
-  readonly waiting: readonly {
+  /** The Athlete's Activities; one that carried out no Workout shows on its day, waiting for an answer or as extra training. */
+  readonly activities: readonly {
     readonly id: string
     readonly sport: Sport
     readonly name: string
     readonly startedAt: Date
     readonly durationSeconds: number
+    readonly match: { readonly status: string } | null
   }[]
 }
 
-/** An Activity on the day that waits for the Athlete's answer. */
+/** An Activity on the day that carried out no Workout. */
 export interface WaitingActivity {
   readonly id: string
   readonly sport: Sport
@@ -190,7 +191,10 @@ export interface WeekDay {
   readonly place: 'before' | 'during' | 'over'
   /** Empty on a rest day. */
   readonly workouts: readonly DayWorkout[]
+  /** Activities waiting for the Athlete to say what they were. */
   readonly waiting: readonly WaitingActivity[]
+  /** Activities the Athlete said were extra training, which count towards the time done like any other. */
+  readonly extra: readonly WaitingActivity[]
 }
 
 // Done wins: an Activity arriving late takes its Workout back from missed.
@@ -206,13 +210,30 @@ const statusOf = (
   return day === today ? 'today' : undefined
 }
 
+const unplannedOn = (
+  activities: WeekTrack['activities'],
+  day: string,
+  status: 'unmatched' | 'extra'
+): WaitingActivity[] =>
+  activities
+    .filter(
+      (activity) =>
+        activity.match?.status === status && dayOf(activity.startedAt) === day
+    )
+    .map((activity) => ({
+      id: activity.id,
+      sport: activity.sport,
+      title: activity.name,
+      detail: `${sportLabel[activity.sport]} · ${formatDuration(activity.durationSeconds)}`,
+    }))
+
 /** The Week's seven days, Monday first, each with its Workouts and the Activities waiting for an answer. */
 export const daysOf = (
   week: SeasonWeek,
   goalEvents: readonly GoalEventFacts[],
   today: string,
   season: SeasonSpan,
-  { done, missed, waiting }: WeekTrack
+  { done, missed, activities }: WeekTrack
 ): WeekDay[] => {
   const events = new Map(goalEvents.map((event) => [event.id, event]))
   return WEEKDAYS.map((weekday, index) => {
@@ -247,14 +268,8 @@ export const daysOf = (
       isToday: day === today,
       place: seasonPlace(season, day),
       workouts,
-      waiting: waiting
-        .filter((activity) => dayOf(activity.startedAt) === day)
-        .map((activity) => ({
-          id: activity.id,
-          sport: activity.sport,
-          title: activity.name,
-          detail: `${sportLabel[activity.sport]} · ${formatDuration(activity.durationSeconds)}`,
-        })),
+      waiting: unplannedOn(activities, day, 'unmatched'),
+      extra: unplannedOn(activities, day, 'extra'),
     }
   })
 }
@@ -267,29 +282,65 @@ export const weekSpan = (week: SeasonWeek, today: string): string =>
     dateOf(today)
   )
 
-/** "9 h 30 planned · load 520". */
+/** "9 h 30 planned · load 520", or "Nothing planned" for a Week with no Workouts. */
 export const weekTotals = (week: SeasonWeek): string =>
-  `${formatDuration(week.minutes * 60)} planned · load ${Math.round(week.trainingLoad)}`
+  week.workouts.length === 0
+    ? 'Nothing planned'
+    : `${formatDuration(week.minutes * 60)} planned · load ${Math.round(week.trainingLoad)}`
 
 /** Whether the Week has begun, so time already trained in it means something. */
 export const hasBegun = (week: SeasonWeek, today: string): boolean =>
   daysBetween(week.startsOn, today) >= 0
 
-/** The time the Athlete trained in the Week, from their Activities, in seconds. */
-export const doneSeconds = (
-  activities: readonly {
-    readonly startedAt: Date
-    readonly durationSeconds: number
-  }[],
-  week: { readonly startsOn: string }
-): number => {
+/** An Activity as far as the time trained counts it. */
+export interface TrainedActivity {
+  readonly startedAt: Date
+  readonly durationSeconds: number
+  readonly match: { readonly status: string } | null
+}
+
+/**
+ * The Activities that count as the Week's training: on its days the Season
+ * Plan covers, the same days its planned time comes from, and never one the
+ * Athlete said was not training.
+ */
+export const trainedIn = <A extends TrainedActivity>(
+  activities: readonly A[],
+  week: { readonly startsOn: string },
+  season: SeasonSpan
+): A[] => {
   const end = addDays(week.startsOn, 7)
-  return activities
-    .filter(({ startedAt }) => {
-      const day = dayOf(startedAt)
-      return week.startsOn <= day && day < end
-    })
-    .reduce((sum, { durationSeconds }) => sum + durationSeconds, 0)
+  return activities.filter(({ startedAt, match }) => {
+    const day = dayOf(startedAt)
+    return (
+      week.startsOn <= day &&
+      day < end &&
+      seasonPlace(season, day) === 'during' &&
+      match?.status !== 'not-training'
+    )
+  })
+}
+
+/** The time the Athlete trained in the Week, from the Activities `trainedIn` counts, in seconds. */
+export const doneSeconds = (
+  activities: readonly TrainedActivity[],
+  week: { readonly startsOn: string },
+  season: SeasonSpan
+): number =>
+  trainedIn(activities, week, season).reduce(
+    (sum, { durationSeconds }) => sum + durationSeconds,
+    0
+  )
+
+/** "6 h 10 of 9 h 30", or with no time planned, "3 h 00 done", never against a planned 0 min. */
+export const doneOfPlanned = (
+  done: number,
+  week: Pick<SeasonWeek, 'workouts' | 'minutes'>
+): string => {
+  if (week.minutes > 0)
+    return `${formatDuration(done)} of ${formatDuration(week.minutes * 60)}`
+  if (done > 0) return `${formatDuration(done)} done`
+  return week.workouts.length === 0 ? 'Nothing planned' : 'Nothing done yet'
 }
 
 const SHORT_DAYS: Readonly<Record<string, string>> = {

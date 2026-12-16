@@ -4,6 +4,7 @@ import { Pressable, Text as NativeText, View } from 'react-native'
 import { keepTogether } from '@/format/format'
 import { type PhaseWeek, phaseDetail } from '@/plan/phase-detail'
 import { usePlans } from '@/plan/use-plans'
+import { seasonSpanOf } from '@/plan/week'
 import { WeekBars } from '@/plan/week-bars'
 import { Icon } from '@/ui/icon'
 import { Screen } from '@/ui/screen'
@@ -32,7 +33,12 @@ export default function PhaseScreen() {
   const detail =
     plan === undefined
       ? undefined
-      : phaseDetail(plan.phases, Number(index), { today, done, trained })
+      : phaseDetail(plan.phases, Number(index), {
+          today,
+          done,
+          trained,
+          season: seasonSpanOf(plan),
+        })
 
   if (detail === undefined)
     return (

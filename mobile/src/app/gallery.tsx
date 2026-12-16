@@ -38,8 +38,10 @@ import {
   ForecastTargets,
   RaceForecastCard,
 } from '@/forecast/forecast-view'
+import { ThisWeek } from '@/home/sections'
+import { weekGlance } from '@/home/today'
 import { painAdvice } from '@/pain/advice'
-import { phase, workout } from '@/plan/fixtures'
+import { phase, week, workout } from '@/plan/fixtures'
 import { weeksOf } from '@/plan/week'
 import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
@@ -530,6 +532,66 @@ function ReadinessSamples() {
 }
 
 const GALLERY_DAY = '2026-12-10'
+
+// Home's This week where it is easy to misread: nothing planned for time off, and a plan that starts mid-week after training.
+const glanceSample = (
+  startsOn: string,
+  workouts: ReturnType<typeof workout>[],
+  timeOff: Parameters<typeof weekGlance>[5]
+) =>
+  weekGlance(
+    {
+      startsOn,
+      phases: [
+        {
+          kind: 'base',
+          startsOn,
+          endsOn: '2026-12-13',
+          weeks: [week('2026-12-07', workouts)],
+        },
+      ],
+    },
+    [],
+    GALLERY_DAY,
+    { done: new Set(), missed: new Map() },
+    [
+      {
+        sport: 'cycling' as const,
+        startedAt: new Date(2026, 11, 7, 7),
+        durationSeconds: 3 * 3600,
+        match: startsOn === '2026-12-07' ? { status: 'extra' } : null,
+      },
+      {
+        sport: 'running' as const,
+        startedAt: new Date(2026, 11, 9, 7),
+        durationSeconds: 2400,
+        match: { status: 'extra' },
+      },
+    ],
+    timeOff
+  )
+const SAMPLE_GLANCE_TODAY = new Date(2026, 11, 10, 12)
+const GLANCE_SAMPLES = [
+  {
+    title: 'Nothing planned, for time off',
+    glance: glanceSample(
+      '2026-12-07',
+      [],
+      [{ type: 'injury', startsOn: '2026-12-09', endsOn: null }]
+    ),
+  },
+  {
+    title: 'Starts on Wednesday, after a ride on Monday',
+    glance: glanceSample(
+      '2026-12-09',
+      [
+        workout('2026-12-12', 'running', 60),
+        workout('2026-12-13', 'cycling', 90),
+      ],
+      []
+    ),
+  },
+]
 
 const WHAT_IF_HALF = '0193a5d0-0000-7000-8000-0000000000a1'
 const WHAT_IF_FONDO = '0193a5d0-0000-7000-8000-0000000000a2'
@@ -1460,6 +1522,18 @@ export default function Gallery() {
                 mark: at >= 3 ? 'changed' : 'plain',
               }))}
             />
+          </Section>
+          <Section title="This week on Home">
+            {GLANCE_SAMPLES.map(({ title, glance }) => (
+              <View key={title} className="gap-2 pb-4">
+                <Text variant="label">{title}</Text>
+                <ThisWeek
+                  all={[]}
+                  today={SAMPLE_GLANCE_TODAY}
+                  glance={glance}
+                />
+              </View>
+            ))}
           </Section>
           <Section title="A change to your plan">
             {SAMPLE_PROPOSALS.map((proposal, index) => (

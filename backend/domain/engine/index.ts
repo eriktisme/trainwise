@@ -51,14 +51,18 @@ export {
   type TargetOutlook,
 } from './forecast'
 export {
+  DONE_DAYS,
   type InsightCode,
   type InsightInput,
   type InsightKind,
   type InsightReason,
+  isWin,
   MISSED_DAYS,
   type Noticed,
   noticeInsights,
   READINESS_DAYS,
+  WIN_DAYS,
+  type WinKind,
 } from './insights'
 export { planSeason } from './plan-season'
 export {

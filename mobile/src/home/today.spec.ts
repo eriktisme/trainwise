@@ -9,6 +9,17 @@ import { homePlanOf, todayOf, weekGlance } from './today'
 const MONDAY = '2026-11-30'
 const NOTHING = { done: new Set<string>(), missed: new Map() }
 
+// An Activity at 7 in the morning of a day, matched as named, or on a day no plan covers.
+const trained = (
+  day: string,
+  durationSeconds: number,
+  status: string | null
+) => ({
+  startedAt: new Date(`${day}T07:00:00`),
+  durationSeconds,
+  match: status === null ? null : { status },
+})
+
 // One Week from MONDAY, alone in its Phase, with these Workouts.
 const planOf = (workouts: readonly PlannedWorkout[]) => ({
   startsOn: MONDAY,
@@ -133,6 +144,7 @@ describe('the week at a glance', () => {
       [],
       addDays(MONDAY, 2),
       { done: new Set(['monday']), missed: new Map([['run', []]]) },
+      [],
       []
     )
     expect(glance?.days.map(({ mark }) => mark)).toEqual([
@@ -154,6 +166,7 @@ describe('the week at a glance', () => {
       [],
       TUESDAY,
       { ...NOTHING, done: new Set(['run']) },
+      [],
       []
     )
     const both = weekGlance(
@@ -161,6 +174,7 @@ describe('the week at a glance', () => {
       [],
       TUESDAY,
       { ...NOTHING, done: new Set(['run', 'gym']) },
+      [],
       []
     )
     expect(half?.days[1]?.mark).toBe('planned')
@@ -173,6 +187,7 @@ describe('the week at a glance', () => {
       [],
       TUESDAY,
       NOTHING,
+      [],
       []
     )
     expect(glance?.days[0]?.mark).toBe('outside')
@@ -180,7 +195,37 @@ describe('the week at a glance', () => {
 
   it('is left out on a day the plan does not cover', () => {
     expect(
-      weekGlance(planOf([run]), [], addDays(MONDAY, -1), NOTHING, [])
+      weekGlance(planOf([run]), [], addDays(MONDAY, -1), NOTHING, [], [])
     ).toBeUndefined()
+  })
+
+  it('says what was done with nothing planned, never of a planned 0 min, and why', () => {
+    const glance = weekGlance(
+      planOf([]),
+      [],
+      addDays(MONDAY, 2),
+      NOTHING,
+      [trained(TUESDAY, 3 * 3600, 'extra')],
+      [{ type: 'injury', startsOn: addDays(MONDAY, 2), endsOn: null }]
+    )
+    expect(glance?.caption).toBe('3 h 00 done')
+    expect(glance?.why).toBe('Time off while you recover from your injury.')
+  })
+
+  it('counts only the days the plan covers, which are the days its planned time is on', () => {
+    const wednesday = addDays(MONDAY, 2)
+    const glance = weekGlance(
+      { ...planOf([workout(wednesday, 'running', 60)]), startsOn: wednesday },
+      [],
+      wednesday,
+      NOTHING,
+      [
+        trained(MONDAY, 3 * 3600, null),
+        trained(wednesday, 1800, 'matched'),
+        trained(wednesday, 900, 'not-training'),
+      ],
+      []
+    )
+    expect(glance?.caption).toBe('30 min of 1 h 00')
   })
 })
