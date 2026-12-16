@@ -31,6 +31,7 @@ const inMemory = (planned: PlanInput = input(), today = TODAY) => {
     now: () => new Date(`${today}T08:00:00Z`),
     today: async () => today,
     todayDone: async () => at.done,
+    setHoursPerWeek: async () => {},
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,

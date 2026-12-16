@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { type InsightInput, noticeInsights } from './insights'
+import {
+  type InsightInput,
+  moreAvailabilityFor,
+  noticeInsights,
+} from './insights'
 import type { Phase, Workout } from './plan'
 
 const TODAY = '2027-03-01' // a Monday
@@ -22,6 +26,7 @@ const input = (over: Partial<InsightInput> = {}): InsightInput => ({
   approved: [],
   phases: [],
   done: [],
+  moreAvailability: [],
   ...over,
 })
 
@@ -65,6 +70,38 @@ describe('noticing what the Athlete should know', () => {
         readiness: [{ day: TODAY, judgement: 'ready' }, ...low(4).slice(1)],
       })
     ).toEqual([])
+  })
+
+  it('offers more Availability after two Weeks in a row above 120% of plan, fitting what was done, and not after one or while Fatigue rises', () => {
+    // Two Weeks of 5 hours planned, the newer ending last Sunday.
+    const week = (weekOf: string, doneLoad: number) => ({
+      weekOf,
+      plannedLoad: 300,
+      doneLoad,
+      plannedMinutes: 300,
+    })
+    const offer = (weeks: ReturnType<typeof week>[], loads = building(0)) =>
+      moreAvailabilityFor({ today: TODAY, loads, weeks, hoursPerWeek: 5 })
+    expect(offer([week(day(-14), 390), week(day(-7), 375)])).toEqual({
+      weekOf: day(-7),
+      from: 5,
+      to: 6,
+      share: 1.25,
+    })
+    expect(offer([week(day(-14), 345), week(day(-7), 375)])).toBeNull()
+    // Not one after another.
+    expect(offer([week(day(-21), 390), week(day(-7), 375)])).toBeNull()
+    expect(
+      offer([week(day(-14), 390), week(day(-7), 375)], building(5))
+    ).toBeNull()
+
+    const waiting = { weekOf: day(-7), from: 5, to: 6, share: 1.25 }
+    expect(kinds({ moreAvailability: [waiting] })).toEqual([
+      `more-availability ${day(-7)}`,
+    ])
+    expect(kinds({ moreAvailability: [waiting], loads: building(5) })).toEqual([
+      'fatigue-rising fatigue',
+    ])
   })
 
   it('notices three Missed Workouts on one weekday in four Weeks, unless most were missed on other days', () => {

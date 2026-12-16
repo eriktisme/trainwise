@@ -346,6 +346,8 @@ export const fastForward = async (
     proposals,
     today: async () => today(),
     todayDone: async () => matching.doneOn(today()),
+    // A season never offers more Availability, so its hours never change.
+    setHoursPerWeek: async () => {},
     preparesProposals: async () => true,
     missedWorkouts: async (from, until) => matching.missedBetween(from, until),
     noteMissed: async (workoutId, reasons) =>
@@ -764,6 +766,8 @@ export const fastForward = async (
         goalEventAhead: true,
         approved: approvedThresholds,
         ...(await planDone(day)),
+        // A season never offers more Availability, which the jobs Worker's matching drafts.
+        moreAvailability: [],
       }),
       waiting: async () => ({
         proposals: (await waitingProposals(ports)).map(

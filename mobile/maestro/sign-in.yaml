@@ -9,7 +9,8 @@ appId: dev.trainwise.app
       id: sign-in
     timeout: 30000
 - tapOn: Enter your email
-- inputText: maestro+clerk_test@trainwise.dev
+# EMAIL lets a flow sign up an Athlete of its own, as delete-account does.
+- inputText: ${EMAIL || 'maestro+clerk_test@trainwise.dev'}
 # The return key only puts the keyboard away here, which covers Continue at the largest text size; Maestro's hideKeyboard cannot dismiss Clerk's keyboard.
 - pressKey: Enter
 - tapOn: Continue

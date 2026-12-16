@@ -12,6 +12,8 @@ import {
 import {
   applyChanges,
   type Changed,
+  hoursRaised,
+  inputUnder,
   redraftIdOf,
   tooLarge,
   keyedChangesOf,
@@ -91,7 +93,8 @@ export const withBuildBack = (
  * Drafts a Proposal against the current Season Plan, once the Training
  * Engine finds that its changes break no rule the plan kept, under the
  * Athlete's inputs as they are now, such as an Interruption reported since
- * that Version was approved. One it rejects is never stored, so it is never
+ * that Version was approved, with the hours a Proposal for more Availability
+ * raises them to. One it rejects is never stored, so it is never
  * offered, and nor is one larger than an Update may carry to the phone.
  */
 export const draftProposal = async (
@@ -118,7 +121,8 @@ export const draftProposal = async (
   const today = await todayOf(ports)
   const unfit = applyChanges(current.plan, changes, today)
   if (typeof unfit === 'string') return { status: 'not drafted', reason: unfit }
-  const input = await inputAt(ports, current.input.startsOn)
+  const now = await inputAt(ports, current.input.startsOn)
+  const input = now === null ? null : inputUnder(now, reasons)
   if (input === null)
     return { status: 'not drafted', reason: 'no availability' }
   const made = withBuildBack(input, current.plan, changes, today)
@@ -256,7 +260,9 @@ export const planTestWorkoutToday = async (
  * that is no longer current, one for a day that has begun, or one that
  * breaks a rule under the inputs as they are now is refused, never applied.
  * A change to the inputs that the plan does not hold yet, such as one in a
- * Draft that approving pushes aside, is drafted again on top of it.
+ * Draft that approving pushes aside, is drafted again on top of it. One
+ * for more Availability raises the Athlete's hours too, so the whole plan
+ * is drafted again on top of it, planning the rest of the season for them.
  */
 export const approveProposal = async (
   ports: ProposalPorts,
@@ -281,7 +287,8 @@ export const approveProposal = async (
   if (changed === 'day begun') return refused('proposal too late')
   if (typeof changed === 'string')
     throw new Error(`A stored Proposal no longer fits its Version: ${changed}.`)
-  const input = await inputAt(ports, current.input.startsOn)
+  const inputs = await inputAt(ports, current.input.startsOn)
+  const input = inputs === null ? null : inputUnder(inputs, proposal.reasons)
   if (
     input === null ||
     checkChange(input, current.plan, changed.plan).length > 0
@@ -298,6 +305,8 @@ export const approveProposal = async (
   })
   await seasonPlans.approve(versionId)
   await proposals.answer(id, 'approved', versionId)
+  const raised = hoursRaised(proposal.reasons)
+  if (raised !== null) await ports.setHoursPerWeek(raised.to)
   // Approving makes a waiting Draft stale, and the change it held may have no redraft still to come.
   const draftWaited =
     newest !== null &&
@@ -353,12 +362,14 @@ export const waitingProposals = async (
   const waiting = await ports.proposals.waiting(current.id)
   if (waiting.length === 0) return []
   const today = await todayOf(ports)
-  const input = await inputAt(ports, current.input.startsOn)
-  if (input === null) return []
+  const now = await inputAt(ports, current.input.startsOn)
+  if (now === null) return []
   return waiting
     .flatMap((proposal) => {
       const changed = applyChanges(current.plan, proposal.changes, today)
+      const input = inputUnder(now, proposal.reasons)
       return typeof changed === 'string' ||
+        input === null ||
         checkChange(input, current.plan, changed.plan).length > 0
         ? []
         : [{ proposal, changes: keyedChangesOf(changed, proposal.changes) }]

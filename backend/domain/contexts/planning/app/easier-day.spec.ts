@@ -38,6 +38,7 @@ const inMemory = (prepares = true) => {
     now: () => new Date(`${TUESDAY}T07:00:00Z`),
     today: async () => TUESDAY,
     todayDone: async () => false,
+    setHoursPerWeek: async () => {},
     preparesProposals: async () => prepares,
     seasonPlans: {
       lock: async () => {},
