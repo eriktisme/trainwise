@@ -295,34 +295,25 @@ const MOVED_ON =
 export const WAITS_FOR_PLAN =
   'You accepted a new plan that has not reached TrainWise yet, so this change waits until it has.'
 
-const cannotAccept = (
-  proposal: ProposalRow,
-  current: PlanRow | undefined,
-  unsent: string | undefined
-) => {
-  if (current?.id === proposal.seasonPlanId) return undefined
-  return current !== undefined &&
-    current.id === unsent &&
-    current.basedOnId === proposal.seasonPlanId
-    ? WAITS_FOR_PLAN
-    : MOVED_ON
-}
-
 /**
  * What a Proposal changes, in words: each Workout before and after, why each
  * one after is planned so, and what it does to each Week it touches, against
- * the Season Plan on the phone. `unsent` names the Version approved on the
- * phone whose approval waits to be sent, if any.
+ * the Season Plan on the phone. `held` is the plan TrainWise holds while one
+ * approved on the phone waits to be sent; a Proposal drafted against it reads
+ * against it, as TrainWise has yet to decide it.
  */
 export const proposalView = (
   proposal: ProposalRow,
   current: PlanRow | undefined,
   facts: TradeOffFacts,
-  unsent?: string
+  held?: PlanRow
 ): ProposalView => {
   const today = dateOf(facts.today)
+  const acceptable = current?.id === proposal.seasonPlanId
+  const waits = !acceptable && held?.id === proposal.seasonPlanId
+  const plan = waits ? held : current
   const weeks =
-    current === undefined ? [] : weeksOf(current.phases, current.exerciseLists)
+    plan === undefined ? [] : weeksOf(plan.phases, plan.exerciseLists)
   const planned = weeks.flatMap((week) => week.workouts)
   const loads = new Map<string, { load: number; minutes: number }>()
   const weekOf = (date: string) =>
@@ -411,7 +402,7 @@ export const proposalView = (
         ? 'Proposed today'
         : `Proposed ${formatDayOfYear(proposal.draftedAt, today)}`,
     draftedLong: `Proposed ${formatLongDay(proposal.draftedAt, today)}`,
-    cannotAccept: cannotAccept(proposal, current, unsent),
+    cannotAccept: acceptable ? undefined : waits ? WAITS_FOR_PLAN : MOVED_ON,
     why,
     gist: why[0] ?? changes.find(({ why: lines }) => lines.length > 0)?.why[0],
     care: proposal.reasons.some(({ code }) => code === 'see-a-professional')

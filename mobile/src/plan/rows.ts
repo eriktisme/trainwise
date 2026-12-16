@@ -175,9 +175,15 @@ const approvals = (db: PhoneDatabase, status: 'waiting' | 'accepted') =>
 export const readSentApprovals = (db: PhoneDatabase): readonly string[] =>
   approvals(db, 'accepted')
 
-/** The Version approved on the phone whose approval has not reached TrainWise yet, if any. */
-export const readUnsentApproval = (db: PhoneDatabase): string | undefined =>
-  approvals(db, 'waiting').at(-1)
+/** The current Season Plan as TrainWise holds it, while an approval made on the phone has not reached it yet. */
+export const readHeldPlan = (db: PhoneDatabase): PlanRow | undefined =>
+  approvals(db, 'waiting').length === 0
+    ? undefined
+    : db
+        .select()
+        .from(schema.confirmedSeasonPlanVersions)
+        .where(eq(schema.confirmedSeasonPlanVersions.approved, true))
+        .get()
 
 export const DRAFTING_TABLES = [schema.outbox, schema.seasonPlanVersions]
 

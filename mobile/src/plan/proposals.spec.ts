@@ -9,7 +9,7 @@ import { type PhoneDatabase, runUpdate } from '@/update/update'
 
 import { proposalView } from './proposal-view'
 import { readProposals, readWaitingProposals } from './proposals'
-import { readSeasonPlans, readUnsentApproval } from './rows'
+import { readSeasonPlans, readHeldPlan } from './rows'
 
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
@@ -160,7 +160,7 @@ describe('a Proposal on the phone', () => {
         readProposals(db)[0]!,
         readSeasonPlans(db).current,
         { goalEvents: [], timeOff: [], today: '2026-12-09' },
-        readUnsentApproval(db)
+        readHeldPlan(db)
       ).cannotAccept
 
     saveCommand(db, {

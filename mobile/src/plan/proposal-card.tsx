@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents, outbox } from '@/db/schema'
+import { confirmedSeasonPlanVersions, goalEvents, outbox } from '@/db/schema'
 import { keepTogether } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { NoticedBand, useRidingInsights } from '@/insights/insights'
@@ -27,11 +27,11 @@ import {
   proposalView,
 } from './proposal-view'
 import { PROPOSAL_TABLES, readProposals } from './proposals'
-import { readSeasonPlans, readUnsentApproval, SEASON_PLAN_TABLES } from './rows'
+import { readSeasonPlans, readHeldPlan, SEASON_PLAN_TABLES } from './rows'
 import { spokenDetail } from './workout'
 
 const GOAL_EVENT_TABLES = [goalEvents]
-const OUTBOX_TABLES = [outbox]
+const HELD_TABLES = [outbox, confirmedSeasonPlanVersions]
 
 /** Every Proposal on the phone in words, against the Season Plan it holds. */
 export const useProposalViews = (): ProposalView[] => {
@@ -39,10 +39,10 @@ export const useProposalViews = (): ProposalView[] => {
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
-  const unsent = useLiveQuery(readUnsentApproval, OUTBOX_TABLES)
+  const held = useLiveQuery(readHeldPlan, HELD_TABLES)
   const today = useToday()
   return rows.map((row) =>
-    proposalView(row, current, { goalEvents: events, timeOff, today }, unsent)
+    proposalView(row, current, { goalEvents: events, timeOff, today }, held)
   )
 }
 
@@ -191,39 +191,42 @@ export function ProposalCard({
       {proposal.care === undefined || proposal.care === proposal.gist ? null : (
         <Care line={proposal.care} />
       )}
-      <View className="gap-2.5">
-        {shown.map((change) => (
-          <View
-            key={change.key}
-            accessible
-            accessibilityLabel={spokenChange(change)}
-            className="gap-0.5"
-          >
-            <Text variant="label">{change.day}</Text>
+      {/* A plan that no longer holds its changes leaves none to list, and no gap. */}
+      {shown.length === 0 ? null : (
+        <View className="gap-2.5">
+          {shown.map((change) => (
+            <View
+              key={change.key}
+              accessible
+              accessibilityLabel={spokenChange(change)}
+              className="gap-0.5"
+            >
+              <Text variant="label">{change.day}</Text>
+              <Text variant="caption">
+                <Text variant="caption" className="font-semibold">
+                  Was
+                </Text>{' '}
+                {keepTogether(wasLine(change))}
+              </Text>
+              <Text variant="caption" tone="foreground">
+                <Text
+                  variant="caption"
+                  tone="foreground"
+                  className="font-semibold"
+                >
+                  Now
+                </Text>{' '}
+                {keepTogether(nowLine(change))}
+              </Text>
+            </View>
+          ))}
+          {more === 0 ? null : (
             <Text variant="caption">
-              <Text variant="caption" className="font-semibold">
-                Was
-              </Text>{' '}
-              {keepTogether(wasLine(change))}
+              {more === 1 ? 'and 1 more' : `and ${more} more`}
             </Text>
-            <Text variant="caption" tone="foreground">
-              <Text
-                variant="caption"
-                tone="foreground"
-                className="font-semibold"
-              >
-                Now
-              </Text>{' '}
-              {keepTogether(nowLine(change))}
-            </Text>
-          </View>
-        ))}
-        {more === 0 ? null : (
-          <Text variant="caption">
-            {more === 1 ? 'and 1 more' : `and ${more} more`}
-          </Text>
-        )}
-      </View>
+          )}
+        </View>
+      )}
       {proposal.weeks.map((week) => (
         <View
           key={week.label}
