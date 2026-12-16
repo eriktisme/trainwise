@@ -1,7 +1,7 @@
 # An Athlete with a Season Plan says their knee hurts from Home, reads what to do at once, then the change that eases their coming days.
 appId: dev.trainwise.app
 ---
-# Leaves the Athlete on Home with an approved Season Plan.
+# Leaves the Athlete with an approved Season Plan, on the Plan tab.
 - runFlow: plan.yaml
 - scrollUntilVisible:
     element:

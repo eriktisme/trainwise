@@ -1,0 +1,18 @@
+# Opens the development build's Try a change screen, at trainwise://changes, over Home.
+# Its Back to Home returns to the screen under it, so from another tab, such as the Plan tab plan.yaml leaves, Home is opened first.
+appId: dev.trainwise.app
+---
+- runFlow:
+    when:
+      visible:
+        id: tab-home
+    commands:
+      - tapOn:
+          id: tab-home
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: trainwise://changes
+- extendedWaitUntil:
+    visible: Try a change
+    timeout: 15000

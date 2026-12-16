@@ -2,7 +2,7 @@
 # The local API answers through the fake Claude, which calls report_pain as the message scripts, so no model is called.
 appId: dev.trainwise.app
 ---
-# Leaves the Athlete on Home with an approved Season Plan.
+# Leaves the Athlete with an approved Season Plan, on the Plan tab.
 - runFlow: plan.yaml
 - tapOn:
     id: tab-coach
