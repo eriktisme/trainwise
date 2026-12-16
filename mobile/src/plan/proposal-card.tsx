@@ -10,6 +10,7 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { NoticedBand, useRidingInsights } from '@/insights/insights'
 import type { InsightView } from '@/insights/view'
 import { saveChange } from '@/outbox/send'
+import { tell } from '@/product-events/posthog'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -27,7 +28,13 @@ import {
   proposalView,
 } from './proposal-view'
 import { PROPOSAL_TABLES, readProposals } from './proposals'
-import { readSeasonPlans, readHeldPlan, SEASON_PLAN_TABLES } from './rows'
+import {
+  ACCEPTED_PROPOSAL_TABLES,
+  readAcceptedProposal,
+  readHeldPlan,
+  readSeasonPlans,
+  SEASON_PLAN_TABLES,
+} from './rows'
 import { spokenDetail } from './workout'
 
 const GOAL_EVENT_TABLES = [goalEvents]
@@ -40,9 +47,16 @@ export const useProposalViews = (): ProposalView[] => {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const held = useLiveQuery(readHeldPlan, HELD_TABLES)
+  const accepted = useLiveQuery(readAcceptedProposal, ACCEPTED_PROPOSAL_TABLES)
   const today = useToday()
   return rows.map((row) =>
-    proposalView(row, current, { goalEvents: events, timeOff, today }, held)
+    proposalView(
+      row,
+      current,
+      { goalEvents: events, timeOff, today },
+      held,
+      accepted
+    )
   )
 }
 
@@ -58,6 +72,7 @@ export const useProposalAnswers = () => {
   return {
     approve: (id: string) => {
       saveChange(db, { name: 'approveProposal', payload: { id } })
+      tell('proposal_accepted', { kind: 'plan' })
       planApproved()
       AccessibilityInfo.announceForAccessibility(`Accepted. ${APPROVED}`)
       // Returned, so the button waits for the Update that sends it and brings the plan back.
@@ -65,6 +80,7 @@ export const useProposalAnswers = () => {
     },
     decline: (id: string) => {
       saveChange(db, { name: 'declineProposal', payload: { id } })
+      tell('proposal_declined', { kind: 'plan' })
       AccessibilityInfo.announceForAccessibility(`Declined. ${DECLINED}`)
       return updateNow(db)
     },

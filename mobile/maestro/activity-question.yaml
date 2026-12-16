@@ -6,13 +6,7 @@ appId: dev.trainwise.app
 ---
 # Signs in, sets when the Athlete can train, and approves a plan.
 - runFlow: plan.yaml
-- runFlow:
-    file: subflows/open-link.yaml
-    env:
-      LINK: trainwise://changes
-- extendedWaitUntil:
-    visible: Try a change
-    timeout: 15000
+- runFlow: subflows/open-changes.yaml
 - tapOn:
     id: plan-test-workout-today
 - tapOn: Back to Home
@@ -30,10 +24,16 @@ appId: dev.trainwise.app
 # The Week marks today's Workout by its Sport, once the Update that sent the Command brings it.
 - tapOn:
     id: tab-plan
+# The Plan tab keeps where it was scrolled, which can leave the switch between Season and Week above the screen.
+- scrollUntilVisible:
+    element: Week
+    direction: UP
 - tapOn: Week
-- extendedWaitUntil:
-    visible:
+# A Proposal waiting above the Week can push it below the fold.
+- scrollUntilVisible:
+    element:
       id: plan-week
+    visibilityPercentage: 10
     timeout: 5000
 - scrollUntilVisible:
     element:

@@ -16,6 +16,7 @@ import {
 import { erasureMarker } from '@/account/erasure-marker'
 import { callApi } from '@/api/client'
 import { pausedDatabase, pauseSyncing } from '@/db/database'
+import { followProductEvents } from '@/product-events/follow'
 import { syncInBackground } from '@/update/sync'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
@@ -117,7 +118,9 @@ export default function DeleteAccountScreen() {
             if (userId == null) return
             erasureMarker.clear()
             const db = pausedDatabase(userId)
-            if (db !== undefined) syncInBackground(db)
+            if (db === undefined) return
+            syncInBackground(db)
+            followProductEvents(db, userId)
           },
         },
         intent

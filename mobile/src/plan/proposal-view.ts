@@ -295,23 +295,33 @@ const MOVED_ON =
 export const WAITS_FOR_PLAN =
   'You accepted a new plan that has not reached TrainWise yet, so this change waits until it has.'
 
+// As above: TrainWise refuses this one once it makes the other, and accepts it if it refuses that.
+export const WAITS_FOR_CHANGE =
+  'You accepted another change to your plan that has not reached TrainWise yet, so this one waits until it has.'
+
 /**
  * What a Proposal changes, in words: each Workout before and after, why each
  * one after is planned so, and what it does to each Week it touches, against
  * the Season Plan on the phone. `held` is the plan TrainWise holds while one
  * approved on the phone waits to be sent; a Proposal drafted against it reads
- * against it, as TrainWise has yet to decide it.
+ * against it, as TrainWise has yet to decide it. `accepted` says whether
+ * another Proposal accepted on the phone is unsent or sent, as
+ * `readAcceptedProposal` reads it.
  */
 export const proposalView = (
   proposal: ProposalRow,
   current: PlanRow | undefined,
   facts: TradeOffFacts,
-  held?: PlanRow
+  held?: PlanRow,
+  accepted?: 'unsent' | 'sent'
 ): ProposalView => {
   const today = dateOf(facts.today)
-  const acceptable = current?.id === proposal.seasonPlanId
-  const waits = !acceptable && held?.id === proposal.seasonPlanId
-  const plan = waits ? held : current
+  const onCurrent = current?.id === proposal.seasonPlanId
+  const heldWaits = !onCurrent && held?.id === proposal.seasonPlanId
+  // Another Proposal accepted here replaces the plan this one was drafted against once TrainWise makes it.
+  const behind = onCurrent && proposal.answer === null ? accepted : undefined
+  const acceptable = onCurrent && behind === undefined
+  const plan = heldWaits ? held : current
   const weeks =
     plan === undefined ? [] : weeksOf(plan.phases, plan.exerciseLists)
   const planned = weeks.flatMap((week) => week.workouts)
@@ -330,18 +340,49 @@ export const proposalView = (
     })
   }
 
+  const find = (id: string | null) =>
+    id === null ? undefined : planned.find((workout) => workout.id === id)
+  // Each day's Workouts that move to another day, so a Workout landing there shows what the day held, as a swap's other half.
+  const leaving = new Map<string, (typeof planned)[number][]>()
+  for (const change of proposal.changes) {
+    const gone = find(change.before)
+    if (
+      gone === undefined ||
+      change.after === null ||
+      change.after.date === gone.date
+    )
+      continue
+    leaving.set(gone.date, [...(leaving.get(gone.date) ?? []), gone])
+  }
+  // Undefined when the day held nothing, or kept another Workout untouched, which this one joins.
+  const heldOn = (
+    date: string,
+    coming: (typeof planned)[number] | undefined
+  ) => {
+    const left = leaving.get(date)?.shift()
+    if (left !== undefined) return left
+    const kept = planned.some(
+      (workout) =>
+        workout.date === date &&
+        !proposal.changes.some(({ before }) => before === workout.id)
+    )
+    return kept ? coming : undefined
+  }
+
   // The Weeks each change moves load in: a Workout moved across Weeks touches both.
   const touches = new Map<string, readonly (string | undefined)[]>()
   const changes = proposal.changes.flatMap((change, at): ProposalChange[] => {
-    const before =
-      change.before === null
-        ? undefined
-        : planned.find(({ id }) => id === change.before)
+    const before = find(change.before)
     // One this plan no longer holds says nothing true, so it is left out.
     if (change.before !== null && before === undefined) return []
     if (before !== undefined) move(before, -1)
     if (change.after !== null) move(change.after, 1)
     const date = change.after?.date ?? before?.date ?? facts.today
+    // What the day held: the Workout itself when it stays on its day.
+    const dayHeld =
+      before !== undefined && before.date === date
+        ? before
+        : heldOn(date, before)
     touches.set(`${date}-${at}`, [
       before === undefined ? undefined : weekOf(before.date)?.startsOn,
       change.after === null ? undefined : weekOf(change.after.date)?.startsOn,
@@ -370,12 +411,12 @@ export const proposalView = (
         day: formatDay(dateOf(date), today),
         longDay: formatLongDay(dateOf(date), today),
         before:
-          before === undefined
+          dayHeld === undefined
             ? undefined
             : sideOf(
-                before,
+                dayHeld,
                 facts.goalEvents,
-                altered ? before.exercises : undefined
+                altered && dayHeld === before ? dayHeld.exercises : undefined
               ),
         after:
           change.after === null
@@ -402,7 +443,13 @@ export const proposalView = (
         ? 'Proposed today'
         : `Proposed ${formatDayOfYear(proposal.draftedAt, today)}`,
     draftedLong: `Proposed ${formatLongDay(proposal.draftedAt, today)}`,
-    cannotAccept: acceptable ? undefined : waits ? WAITS_FOR_PLAN : MOVED_ON,
+    cannotAccept: acceptable
+      ? undefined
+      : heldWaits
+        ? WAITS_FOR_PLAN
+        : behind === 'unsent'
+          ? WAITS_FOR_CHANGE
+          : MOVED_ON,
     why,
     gist: why[0] ?? changes.find(({ why: lines }) => lines.length > 0)?.why[0],
     care: proposal.reasons.some(({ code }) => code === 'see-a-professional')

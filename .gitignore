@@ -9,7 +9,7 @@ coverage/
 .env
 .env.*
 !.env.example
-# direnv, holding a deploy's secrets; backend/.envrc.example lists them.
+# direnv, which reads secrets from 1Password; backend/.envrc.example and mobile/.envrc.example list them.
 .envrc
 # Wrangler's local secrets.
 .dev.vars

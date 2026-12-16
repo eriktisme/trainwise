@@ -1,5 +1,6 @@
 # Delete my account names what goes, asks in iOS's dialog as deleting a Conversation does, erases everything, signs out and says so on the sign-in screen.
-# Locally the API deletes the User from the fake Clerk only, so the next flow signs the same test address in again, as a new Athlete.
+# Locally the API deletes the User from the fake Clerk only, so the development Clerk keeps them, and for a day the API refuses their sessions, as it does any erased User's.
+# So every flow after this one fails to sign in until `pnpm env:reset backend`: run it last, or reset after it.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml

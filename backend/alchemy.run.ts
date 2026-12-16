@@ -249,6 +249,11 @@ export default Alchemy.Stack(
         // The Coach prepares Proposals here on its own, through the same gateway and token as the API's.
         CLAUDE_URL: claudeUrl,
         AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
+        // Erasing an account deletes its PostHog person, with the app's product events, through PostHog EU's private API.
+        POSTHOG_API_URL: 'https://eu.posthog.com',
+        POSTHOG_PROJECT_ID: Config.String('POSTHOG_PROJECT_ID'),
+        // A personal API key scoped to person:write on that project alone.
+        POSTHOG_PERSONAL_API_KEY: Config.Redacted('POSTHOG_PERSONAL_API_KEY'),
         // How long a burst of changes may last and still make one Draft; locally 2 seconds, for the tests.
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
         // The longest a retry waits, which is the queue's own 12 hours; locally 2 seconds, for the tests.
@@ -331,7 +336,7 @@ export default Alchemy.Stack(
         JOBS: Cloudflare.WorkerEntrypoint(jobs, relayBinding.entrypoint),
         // Records what an Intervals.icu or Hevy webhook asks, for every Athlete holding the account it names.
         WEBHOOKS: Cloudflare.WorkerEntrypoint(jobs, webhooksBinding.entrypoint),
-        // Erases an account: the jobs Worker revokes the token through the budget and deletes the rows as trainwise_erasure.
+        // Erases an account: the jobs Worker revokes the token through the budget, deletes the PostHog person and deletes the rows as trainwise_erasure.
         ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
         // Before a disconnect, deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, through the budget.
         CALENDAR: Cloudflare.WorkerEntrypoint(jobs, calendarBinding.entrypoint),

@@ -176,6 +176,13 @@ const importSettings = (env: JobsEnv) => ({
   tokenKey: env.PROVIDER_TOKEN_KEY,
 })
 
+// Where erasing deletes the Athlete's PostHog person; without a key, as locally, it skips the call.
+const posthogSettings = (env: JobsEnv) => ({
+  apiUrl: env.POSTHOG_API_URL,
+  projectId: env.POSTHOG_PROJECT_ID,
+  personalApiKey: env.POSTHOG_PERSONAL_API_KEY,
+})
+
 // One per message type.
 const deliveriesOf = (
   env: JobsEnv
@@ -266,10 +273,16 @@ const deliveriesOf = (
       connection,
       { athleteId: message.athleteId, userId },
       importSettings(env),
-      intervalsBudget(env)
+      intervalsBudget(env),
+      posthogSettings(env)
     )
     if (erasure.outcome === 'unavailable')
-      throw new RetryLater('IntervalsUnavailable', erasure.retryAfterSeconds)
+      throw new RetryLater(
+        erasure.waitingOn === 'PostHog'
+          ? 'PostHogUnavailable'
+          : 'IntervalsUnavailable',
+        erasure.retryAfterSeconds
+      )
     return { delivered: 'handled', outcome: erasure.outcome }
   },
 })
@@ -609,7 +622,8 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
         connection,
         { athleteId, userId },
         importSettings(this.env),
-        intervalsBudget(this.env)
+        intervalsBudget(this.env),
+        posthogSettings(this.env)
       )
     )
     log({ service: SERVICE, event: `erasure ${erasure.outcome}` })

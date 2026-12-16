@@ -79,8 +79,9 @@ export const forecastInputOf = (
 ): ForecastInput => {
   const fitnessFrom = daysBefore(today, FITNESS_HISTORY_DAYS)
   const effortsFrom = daysBefore(today, EFFORT_WINDOW_DAYS)
+  // Its own day never counts, so the Forecast a race is recapped against is the one from before it.
   const counted = sources.activities.filter(
-    ({ on }) => fitnessFrom < on && on <= today
+    ({ on }) => fitnessFrom < on && on <= today && on < goalEvent.date
   )
   // A race is set against the efforts of the weeks before it.
   const raceDays = counted.flatMap(({ on, race }) =>

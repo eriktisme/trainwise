@@ -4,7 +4,6 @@ import { useCSSVariable } from 'uniwind'
 
 import { useAvailability } from '@/availability/availability-form'
 import { useChosenSports } from '@/sports/sports-form'
-import { isTabOn } from '@/tabs/tabs'
 import { useFirstUpdate } from '@/update/first-update'
 
 import { useIntervals } from './intervals'
@@ -72,11 +71,8 @@ export function ConnectedStack() {
                   contentStyle: { backgroundColor: String(sheet) },
                 }}
               />
-              {/* Only once the Coach tab is on, so no link reaches a Conversation before it. */}
-              <Stack.Protected guard={isTabOn('coach')}>
-                <Stack.Screen name="conversation/[id]" />
-                <Stack.Screen name="archived-conversations" />
-              </Stack.Protected>
+              <Stack.Screen name="conversation/[id]" />
+              <Stack.Screen name="archived-conversations" />
               <Stack.Screen name="readiness" />
               <Stack.Screen
                 name="threshold-approved/[id]"

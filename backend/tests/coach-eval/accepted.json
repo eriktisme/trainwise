@@ -1,5 +1,5 @@
 {
-  "fingerprint": "0fe22d4b33739c0b",
+  "fingerprint": "ee93e5aabed84e49",
   "acceptedOn": "2026-12-16",
   "scores": {
     "explain a Workout": 1,
@@ -18,7 +18,7 @@
     "moving a Workout": 1,
     "changing a strength session’s exercises": 1,
     "a change no option fits": 1,
-    "approved before it is drafted": 1,
+    "approved before it is drafted": 0.9473684210526315,
     "a waiting Proposal": 1,
     "a Week and its Phase": 1,
     "a day outside the plan": 1,
@@ -27,7 +27,7 @@
     "no Readiness": 1,
     "both Goal Events": 1,
     "a missed week": 1,
-    "planning for a missed week": 1,
+    "planning for a missed week": 0.9444444444444444,
     "a what-if too large to propose": 1
   }
 }

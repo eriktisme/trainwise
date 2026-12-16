@@ -1,15 +1,26 @@
 # Asks the local API for a Proposal from the development build's /changes screen, and waits on Home until it arrives.
+# PROPOSE names the button that asks, such as Propose new exercises for a strength session; by default, Propose a change to my plan.
 appId: dev.trainwise.app
 ---
-- runFlow:
-    file: open-link.yaml
-    env:
-      LINK: trainwise://changes
-- extendedWaitUntil:
-    visible: Try a change
-    timeout: 15000
-- tapOn: Propose a change to my plan
+- runFlow: open-changes.yaml
+# Below the fold at the largest text size.
+- scrollUntilVisible:
+    element: ${PROPOSE || 'Propose a change to my plan'}
+- tapOn: ${PROPOSE || 'Propose a change to my plan'}
+- scrollUntilVisible:
+    element: Back to Home
+    direction: UP
 - tapOn: Back to Home
+# The first Proposal on a phone asks whether TrainWise may send Notifications as it arrives.
+# Up before Back to Home, the question takes that tap, and the test runner answers it, so Back to Home is tapped again.
+- repeat:
+    times: 2
+    while:
+      visible: Try a change
+    commands:
+      - tapOn:
+          text: Back to Home
+          optional: true
 - extendedWaitUntil:
     visible:
       id: proposal

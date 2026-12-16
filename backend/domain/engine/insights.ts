@@ -8,8 +8,9 @@ import {
   weekdayIndex,
 } from './days'
 import type { ResultRange, TargetForecast } from './forecast'
-import type { EnduranceSport } from './inputs'
+import type { EnduranceSport, Target } from './inputs'
 import type { Phase } from './plan'
+import { type Race, raceRecovery } from './recovery'
 import type { Judgement } from './readiness'
 import {
   type LikelyThreshold,
@@ -38,6 +39,8 @@ export type InsightKind =
   | 'missed-workouts-pattern'
   | 'low-readiness-mornings'
   | 'more-availability'
+  | 'race-recap'
+  | 'next-goal-event'
   | WinKind
 
 export type InsightCode =
@@ -47,6 +50,8 @@ export type InsightCode =
   | 'weekday-missed'
   | 'low-mornings-in-a-row'
   | 'weeks-over-plan'
+  | 'race-recapped'
+  | 'recovered-nothing-ahead'
   | 'threshold-raised'
   | 'forecast-reaches-target'
   | 'forecast-range-narrower'
@@ -103,6 +108,10 @@ export interface InsightInput {
   }[]
   /** The Thresholds TrainWise proposes now, as Threshold Proposals offer them. */
   readonly thresholds: readonly LikelyThreshold[]
+  /** The A or B Goal Events raced in the last RACES_DAYS, oldest first. */
+  readonly races: readonly RaceDone[]
+  /** Whether a Goal Event is on today or later. */
+  readonly goalEventAhead: boolean
   /** Each Threshold Proposal the Athlete approved in the last WIN_DAYS days, on the day they did. */
   readonly approved: readonly {
     readonly proposalId: string
@@ -129,6 +138,13 @@ export interface MoreAvailability {
   readonly from: number
   readonly to: number
   readonly share: number
+}
+
+/** A Goal Event an Activity carried out, with its Targets and its Forecast on the day, kept as it stood before the race. */
+export interface RaceDone extends Race {
+  readonly minimumTarget: Target
+  readonly stretchTarget: Target | null
+  readonly onTheDay: ResultRange | null
 }
 
 // The plan lightens every 4th Week, so Fatigue rising at the end of 4 Weeks in a row rose through a Week planned lighter.
@@ -392,6 +408,84 @@ const lowMornings = ({ today, readiness }: InsightInput): Noticed[] => {
   ]
 }
 
+// Six weeks reaches past the longest recovery, RECOVERY_MOST_DAYS, so its end is still seen.
+export const RACES_DAYS = 42
+// A week, so the recap holds through the first days of recovery and never into the next block.
+export const RECAP_DAYS = 7
+
+const met = (target: Target, seconds: number) =>
+  target.kind === 'finish' || seconds <= target.seconds ? 'met' : 'missed'
+
+const targetParams = (
+  which: 'minimum' | 'stretch',
+  target: Target | null,
+  seconds: number
+): Record<string, string | number> =>
+  target === null
+    ? {}
+    : {
+        [which]: met(target, seconds),
+        ...(target.kind === 'time'
+          ? { [`${which}Seconds`]: target.seconds }
+          : {}),
+      }
+
+const raceRecaps = ({ today, races }: InsightInput): Noticed[] =>
+  races
+    .filter(({ date }) => dayNumber(today) - dayNumber(date) < RECAP_DAYS)
+    .map((race) => {
+      const seconds = race.durationSeconds
+      const range = race.onTheDay
+      return {
+        kind: 'race-recap',
+        subject: race.goalEventId,
+        reason: {
+          code: 'race-recapped',
+          params: {
+            goalEvent: race.goalEventId,
+            sport: race.sport,
+            resultSeconds: Math.round(seconds),
+            ...(range === null
+              ? {}
+              : {
+                  fastestSeconds: Math.round(range.fastestSeconds),
+                  likelySeconds: Math.round(range.likelySeconds),
+                  slowestSeconds: Math.round(range.slowestSeconds),
+                  forecast:
+                    seconds < range.fastestSeconds
+                      ? 'faster'
+                      : seconds > range.slowestSeconds
+                        ? 'slower'
+                        : 'within',
+                }),
+            ...targetParams('minimum', race.minimumTarget, seconds),
+            ...targetParams('stretch', race.stretchTarget, seconds),
+          },
+        },
+      }
+    })
+
+const nextGoalEvent = ({
+  today,
+  races,
+  goalEventAhead,
+}: InsightInput): Noticed[] => {
+  const last = races.at(-1)
+  if (goalEventAhead || last === undefined) return []
+  const { until } = raceRecovery(last)
+  if (until >= today) return []
+  return [
+    {
+      kind: 'next-goal-event',
+      subject: last.goalEventId,
+      reason: {
+        code: 'recovered-nothing-ahead',
+        params: { goalEvent: last.goalEventId, recoveredOn: until },
+      },
+    },
+  ]
+}
+
 // Whether `day` falls in the WIN_DAYS ending today.
 const withinWin = (today: Day, day: Day): boolean =>
   day <= today && dayNumber(day) > dayNumber(today) - WIN_DAYS
@@ -587,6 +681,8 @@ export const noticeInsights = (input: InsightInput): Noticed[] => [
   ...missedPattern(input),
   ...lowMornings(input),
   ...moreAvailability(input),
+  ...raceRecaps(input),
+  ...nextGoalEvent(input),
   ...thresholdUp(input),
   ...forecastReachedTarget(input),
   ...forecastNarrowed(input),

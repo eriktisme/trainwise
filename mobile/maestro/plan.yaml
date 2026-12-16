@@ -76,9 +76,11 @@ appId: dev.trainwise.app
     centerElement: true
 - tapOn:
     id: phase-week-now|phase-week
-- extendedWaitUntil:
-    visible:
+# A Proposal waiting above the Week, such as one pain.yaml leaves, can push it below the fold.
+- scrollUntilVisible:
+    element:
       id: plan-week
+    visibilityPercentage: 10
     timeout: 5000
 # Approving can leave the screen scrolled below the switch between Season and Week.
 - scrollUntilVisible:
@@ -156,12 +158,16 @@ appId: dev.trainwise.app
 # The week at a glance opens this Week's Workouts in the Plan tab.
 - tapOn:
     id: week-glance
-- extendedWaitUntil:
-    visible:
+# A Proposal waiting above the Week can push it, and its Workouts, below the fold.
+- scrollUntilVisible:
+    element:
       id: plan-week
+    visibilityPercentage: 10
     timeout: 10000
-# A Proposal waiting above the Week can push its Workouts below the fold.
 - scrollUntilVisible:
     element:
       id: week-workout
     timeout: 30000
+# The flows that run this one start on Home, and the week at a glance left the Plan tab open.
+- tapOn:
+    id: tab-home

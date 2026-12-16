@@ -17,6 +17,7 @@ import {
   localClerkBindings,
   localHevyBindings,
   localIntervalsBindings,
+  localPostHogBindings,
 } from './tests/fake-intervals/local'
 import {
   LOCAL_SEED,
@@ -100,6 +101,21 @@ const claudeBindings = async (
   addressOf: (target: string, service: string) => Promise<string>
 ): Promise<Record<string, string>> =>
   localClaudeBindings(
+    settings,
+    Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
+    () =>
+      addressOf('backend', 'intervals').then(
+        (address) => `http://${address}`,
+        () => ''
+      )
+  )
+
+// Erasing deletes the PostHog person at the fake PostHog in a test, which the fake Intervals.icu's Worker serves, and locally nowhere unless the developer opts in.
+const posthogBindings = async (
+  settings: Readonly<Record<string, string>>,
+  addressOf: (target: string, service: string) => Promise<string>
+): Promise<Record<string, string>> =>
+  localPostHogBindings(
     settings,
     Object.keys(settings).length === 0 && loadDeveloperEnv() ? process.env : {},
     () =>
@@ -197,6 +213,7 @@ export default defineManifest({
         ...(await hevyBindings(settings, addressOf)),
         // The Coach prepares Proposals here on its own, reaching the same Claude as the API.
         ...(await claudeBindings(settings, addressOf)),
+        ...(await posthogBindings(settings, addressOf)),
       }),
     },
     api: {

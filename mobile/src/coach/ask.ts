@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/react-native'
 import { streamApi } from '@/api/client'
 import { type Database, onClose } from '@/db/database'
 import { newId } from '@/outbox/send'
+import { tell } from '@/product-events/posthog'
 import { updateNow } from '@/update/background'
 
 import { type Asked, answerTurn } from './answer'
@@ -43,6 +44,21 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
   }
 }
 
+/** Asks the Coach a new message in a Conversation. */
+export const askAnew = (
+  db: Database,
+  conversationId: string,
+  question: string
+): Promise<void> => {
+  tell('coach_asked')
+  return askCoach(db, {
+    id: newId(),
+    conversationId,
+    question,
+    askedAt: new Date(),
+  })
+}
+
 /** Asks again after a turn ended without an answer; a failed one is settled, so it is sent as a new message. */
 export const tryAgain = (db: Database, turn: TurnRow): Promise<void> =>
   askCoach(
@@ -63,13 +79,5 @@ export const startConversation = (
   question: string
 ): { readonly conversationId: string; readonly answered: Promise<void> } => {
   const conversationId = newId()
-  return {
-    conversationId,
-    answered: askCoach(db, {
-      id: newId(),
-      conversationId,
-      question,
-      askedAt: new Date(),
-    }),
-  }
+  return { conversationId, answered: askAnew(db, conversationId, question) }
 }

@@ -6,7 +6,7 @@ import type {
   ThresholdsInput,
 } from '@/domain/engine'
 
-import type { GoalEvent } from '../domain/goal-event'
+import type { GoalEvent, RaceOfGoalEvent } from '../domain/goal-event'
 import type { PainReport } from '../domain/pain'
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { DayPlanned, SeasonPlanVersion } from '../domain/season-plan'
@@ -162,4 +162,10 @@ export interface ThresholdProposalPorts {
   readonly idOf: (likely: LikelyThreshold) => string
   /** The Athlete's day they turned off preparing Proposals in their Coach Settings, or null while it prepares them. */
   readonly proposalsOffSince: () => Promise<string | null>
+}
+
+export interface RaceRecoveryPorts extends ProposalPorts {
+  readonly preparesProposals: () => Promise<boolean>
+  /** The A, B and C Goal Events an Activity carried out from `from` to today, oldest first. */
+  readonly races: (from: string) => Promise<readonly RaceOfGoalEvent[]>
 }

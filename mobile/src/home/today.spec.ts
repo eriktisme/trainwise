@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { addDays } from '@/plan/days'
 import { phase, week, workout } from '@/plan/fixtures'
 
-import { homePlanOf, todayOf, weekGlance } from './today'
+import { homePlanOf, todayOf, todayPlannedOf, weekGlance } from './today'
 
 const MONDAY = '2026-11-30'
 const NOTHING = { done: new Set<string>(), missed: new Map() }
@@ -66,6 +66,14 @@ describe("Home's today slot", () => {
 })
 
 describe('today in the plan', () => {
+  it('says whether today holds training, nothing planned, or no plan at all', () => {
+    const plan = planOf([run])
+    expect(todayPlannedOf(plan, TUESDAY)).toBe('training')
+    expect(todayPlannedOf(plan, addDays(MONDAY, 2))).toBe('nothing')
+    expect(todayPlannedOf(plan, addDays(MONDAY, -1))).toBe('no-plan')
+    expect(todayPlannedOf(undefined, TUESDAY)).toBe('no-plan')
+  })
+
   it("is the Workout planned on today's date", () => {
     const today = todayOf(planOf([run, ride]), [], TUESDAY, NOTHING)
     expect(today.kind).toBe('training')

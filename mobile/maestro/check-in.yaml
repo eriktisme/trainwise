@@ -10,13 +10,7 @@ appId: dev.trainwise.app
       DAYS: '0'
 # Signs in, sets when the Athlete can train, and approves a plan.
 - runFlow: plan.yaml
-- runFlow:
-    file: subflows/open-link.yaml
-    env:
-      LINK: trainwise://changes
-- extendedWaitUntil:
-    visible: Try a change
-    timeout: 15000
+- runFlow: subflows/open-changes.yaml
 - tapOn:
     id: plan-test-hard-workout-today
 - tapOn: Back to Home
@@ -90,7 +84,10 @@ appId: dev.trainwise.app
     visible:
       id: check-in-answered
     timeout: 5000
-- assertVisible: 'Check-in. Saved: energy lower.*'
+# Folding the card shortens Home, which can leave what was said above the screen.
+- scrollUntilVisible:
+    element: 'Check-in. Saved: energy lower.*'
+    direction: UP
 # Today's Readiness takes the answers in once the Update after them brings it back.
 - extendedWaitUntil:
     visible: Today’s Readiness above takes in what you said.

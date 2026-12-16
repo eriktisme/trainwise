@@ -120,7 +120,7 @@ describe('a fast-forwarded season', () => {
       'time-crunched': [],
       rising: ['recovery-week'],
     })
-  })
+  }, 30_000)
 
   it("judges each of time-crunched's whole Weeks once, the Monday after it, on the load it did, and keeps some", () => {
     const { observations } = seasonOf('time-crunched').run

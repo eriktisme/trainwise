@@ -64,15 +64,8 @@ const thresholdNotice = (
   }
 }
 
-const waitingNotices = (
-  db: PhoneDatabase,
-  now: Date,
-  coachShows: boolean
-): Notice[] => {
-  // Insights show only where the Coach does, so elsewhere a Proposal keeps its own words.
-  const riding = coachShows
-    ? ridingOn(insightViews(readInsightInputs(db), now))
-    : new Map<string, InsightView>()
+const waitingNotices = (db: PhoneDatabase, now: Date): Notice[] => {
+  const riding = ridingOn(insightViews(readInsightInputs(db), now))
   return [
     ...readWaitingProposals(db).map((row) =>
       planNotice(row, riding.get(row.id))
@@ -83,19 +76,18 @@ const waitingNotices = (
   ]
 }
 
-/** Tells the Athlete of each Proposal of either kind that arrived with an Update, once, as `tell` describes and their Coach Settings allow; where the Coach shows, one an Insight suggests says so in the Insight's words. */
+/** Tells the Athlete of each Proposal of either kind that arrived with an Update, once, as `tell` describes and their Coach Settings allow; one an Insight suggests says so in the Insight's words. */
 export const tellOfProposals = (
   db: PhoneDatabase,
   notifier: Notifier,
-  now: Date,
-  coachShows = false
+  now: Date
 ): Promise<void> => {
   const settings = readCoachSettings(db)
   return tell(
     db,
     notifier,
     'proposal',
-    waitingNotices(db, now, coachShows),
+    waitingNotices(db, now),
     [
       ...readProposals(db).map(({ id }) => id),
       ...readThresholdProposals(db).map(({ id }) => id),

@@ -17,8 +17,7 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 
 ## What works today
 
-The app turns its tabs on in numbered Stages, as each is ready, set in [`mobile/src/tabs/tabs.ts`](mobile/src/tabs/tabs.ts).
-It is at Stage 4, so the Home, Plan, Coach and Analytics tabs show, and Readiness shows on Home.
+The app shows the Home, Plan, Coach and Analytics tabs, and Readiness on Home.
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, which says why a Week leaves out its long session or its strength; strength never takes the only time a Week has for riding or running.
@@ -38,6 +37,8 @@ It is at Stage 4, so the Home, Plan, Coach and Analytics tabs show, and Readines
 - **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, a daily reminder of the day's Workout, and one on a morning a Check-in is asked.
 - **Coach Settings**, where the athlete chooses which Notifications they get, for Proposals, Activity Questions, Insights, Check-ins and the daily reminder, the reminder's time, quiet hours, and what the Coach may do on its own.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
+- **Product analytics and feature flags** through PostHog EU: the app counts a few things the athlete does, such as accepting a Proposal or asking the Coach, tied to their account and never with a health value, a Coach message or a Workout, and only while the iPhone's tracking setting allows it; deleting the account deletes them too.
+  A new feature can wait behind a flag, turned on for one athlete first.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
 It uses the Wellness from Apple Health on mornings Intervals.icu has none, each source against its own Usual Range, and flags a night's sleep or a resting heart rate where the two truly disagree, which the Readiness screen says.
@@ -55,16 +56,19 @@ The Coach explores one when asked what a change would do, such as missing a week
 Asked to change the exercises in one strength session, the Coach drafts a Proposal from the exercise catalogue, with the sets and weights set by the Training Engine, and accepting it updates that session and its Hevy routine.
 
 After each Update, the server also notices what the athlete should know before they ask, each kept as an Insight until it passes: Fatigue rising for longer than planned, a Threshold that has likely moved, a Forecast drifting away from its Target, Missed Workouts on the same weekday, and several low Readiness mornings in a row.
-Where the Coach tab shows, the phone shows each with what waits for the athlete: on the Proposal it suggests, or as a row of its own in the Coach tab with one row on Home, each opening a sheet with its numbers, a way to ask the Coach, and Dismiss, which holds on every phone.
+The phone shows each with what waits for the athlete: on the Proposal it suggests, or as a row of its own in the Coach tab with one row on Home, each opening a sheet with its numbers, a way to ask the Coach, and Dismiss, which holds on every phone.
 Each notifies once, or with its Proposal in its words, unless the athlete turns Insights off in Coach Settings.
 The server also notices what went well, each a Win kept for a week: a Threshold raised by a Threshold Proposal the athlete approved, a Forecast reaching a time Target for the first time or its range narrowing, the longest long run or ride of the plan done, and a Phase completed.
 The phone does not show Wins yet, and an Update marks each as a Win and says whether it notifies, which only a Threshold up, a Target reached and a Phase completed will.
 When a new Insight calls for a change and nothing waits for it yet, a weekday missed again and again, Fatigue rising or a Forecast drifting, the Coach looks into it on its own: it explores the alternatives the Training Engine offers and leaves one Proposal with its explanation, which the Insight then points at, so the athlete only reads it and accepts or declines it.
 It does so once per Insight, never past 80% of the month's Spend Cap, and not at all when the athlete turns off preparing Proposals in Coach Settings; its turn shows as a Conversation of its own, saying the Coach looked into it unasked.
+After an A or B Goal Event, the server recaps the race as an Insight, its time against the Forecast range and the Targets, and offers recovery sized to how long the race took as a Proposal the same day; a later Goal Event keeps what the Season Plan already gave it.
+Once that recovery ends with no Goal Event ahead, an Insight asks what the next one is; with another still ahead, the plan simply carries on to it.
+The app shows the recovery Proposal as any other, without words yet for why it is offered, and does not show the two Insights yet.
 
 The Coach, which answers questions about the plan on Claude Opus 5.5, runs in production on the server.
 The athlete sees the steps it takes while it reads, then its answer in one piece once written, never its notes to itself about what to look up.
-Its tab in the app shows for everyone from Stage 3, and its scores against the Synthetic Athletes come from `pnpm --filter backend coach:eval`.
+Its tab in the app shows for everyone, and its scores against the Synthetic Athletes come from `pnpm --filter backend coach:eval`.
 When the athlete tells it something hurts, the Coach drafts a pain report in the Conversation, and nothing is reported or eased until the athlete taps Report it there, which works with no signal.
 The athlete can pin a Conversation to the top of the Coach tab with a swipe right, and archive or delete one with a swipe left, or a long press; an archived one comes back when they ask it something new, and a deleted one is erased from every device.
 

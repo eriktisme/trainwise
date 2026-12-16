@@ -171,7 +171,10 @@ export const whatChanged = (
     hoursBefore !== hoursAfter
   )
     lines.push(
-      `About ${hoursText(hoursAfter)} a week ahead, was ${hoursText(hoursBefore)}.`
+      // Rounded to the half hour, so 0 may still hold a few short Workouts.
+      hoursAfter === 0
+        ? `Little or no training in the weeks ahead, was ${hoursText(hoursBefore)} a week.`
+        : `About ${hoursText(hoursAfter)} a week ahead, was ${hoursText(hoursBefore)}.`
     )
 
   const changed = changedDays(current, draft, today)

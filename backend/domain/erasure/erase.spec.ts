@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Revoking } from '@/domain/contexts/providers'
+import type { PostHogDeletion } from '@/domain/platform/posthog'
 
 import { erase } from './erase'
 
-const recording = (revoking: Revoking) => {
+const recording = (
+  revoking: Revoking,
+  forgetting: PostHogDeletion = { outcome: 'deleted' }
+) => {
   const steps: string[] = []
   const ports = {
     revoke: async () => {
       steps.push('revoke')
       return revoking
+    },
+    forgetPerson: async () => {
+      steps.push('forget person')
+      return forgetting
     },
     deleteRows: async () => {
       steps.push('delete rows')
@@ -24,14 +32,14 @@ describe('erasing an Athlete', () => {
     const { ports, steps } = recording({ outcome: 'revoked' })
 
     expect(await erase(ports)).toEqual({ outcome: 'erased' })
-    expect(steps).toEqual(['revoke', 'delete rows'])
+    expect(steps).toEqual(['revoke', 'forget person', 'delete rows'])
   })
 
   it('deletes the rows when the token does not open', async () => {
     const { ports, steps } = recording({ outcome: 'unopenable' })
 
     expect(await erase(ports)).toEqual({ outcome: 'erased' })
-    expect(steps).toEqual(['revoke', 'delete rows'])
+    expect(steps).toEqual(['revoke', 'forget person', 'delete rows'])
   })
 
   it('deletes nothing while Intervals.icu cannot revoke, so a retry still holds the token to revoke', async () => {
@@ -42,8 +50,23 @@ describe('erasing an Athlete', () => {
 
     expect(await erase(ports)).toEqual({
       outcome: 'unavailable',
+      waitingOn: 'Intervals.icu',
       retryAfterSeconds: 60,
     })
     expect(steps).toEqual(['revoke'])
+  })
+
+  it('deletes no row while PostHog cannot delete the person, so a retry still knows whose events to delete', async () => {
+    const { ports, steps } = recording(
+      { outcome: 'revoked' },
+      { outcome: 'unavailable', retryAfterSeconds: 60 }
+    )
+
+    expect(await erase(ports)).toEqual({
+      outcome: 'unavailable',
+      waitingOn: 'PostHog',
+      retryAfterSeconds: 60,
+    })
+    expect(steps).toEqual(['revoke', 'forget person'])
   })
 })

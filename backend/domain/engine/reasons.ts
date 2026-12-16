@@ -172,6 +172,10 @@ export const WORKOUT_REASONS = {
     params: ['from', 'judgement'],
     says: 'Swapped for today’s Readiness, `judgement`, with the Workout on its day, coming from that day; TrainWise offered it, the Athlete did not choose it',
   },
+  recovering: {
+    params: ['goalEvent', 'until'],
+    says: 'Made an easy, shorter session to recover from racing that Goal Event, whose recovery lasts until that day',
+  },
 } as const satisfies Record<WorkoutReasonCode, ReasonMeaning>
 
 /** What each trade-off of a Season Plan means: what the season gives up, and why. */
@@ -488,6 +492,17 @@ export const PROPOSAL_REASONS = {
   'more-availability': {
     params: ['from', 'to', 'weekOf', 'share'],
     says: 'In each of the two Weeks up to the one starting `weekOf`, the Athlete did at least `share` of the planned Training Load, so they likely have more time than their Availability gives: accepting raises it from `from` to `to` hours a Week and plans the coming Weeks for it',
+  },
+  'race-recovery': {
+    params: [
+      'goalEvent',
+      'sport',
+      'minutes',
+      'shortUntil',
+      'until',
+      'noRunningUntil',
+    ],
+    says: 'The Athlete raced that Goal Event in `sport`, taking that many `minutes`, so their sessions of that Sport are easy, no longer than the shortest easy session until `shortUntil` and than the usual easy one until `until`, and after a run there is no running until `noRunningUntil`; it is sized to how long the race took, and a later Goal Event and its Taper stay as the Season Plan weighed them',
   },
 } as const satisfies Record<ProposalReasonCode, ReasonMeaning>
 
