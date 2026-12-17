@@ -8,7 +8,7 @@ import { firstLineHeight, type TextVariant } from './text'
 // Lets `colorClassName`, such as `accent-muted`, set the colour the strokes draw in.
 const TintedSvg = withUniwind(Svg)
 
-/* Outline icons on a 24-point grid, drawn as the design canvas draws them. */
+/* Outline icons on a 24-point grid, drawn as the designs draw them. */
 const PATHS = {
   home: 'M3 11l9-7 9 7M5 10v10h14V10',
   plan: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
