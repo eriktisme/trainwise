@@ -201,8 +201,27 @@ The React Compiler is on, so a derived value or a function passed down needs no 
 
 ## Setup and connections
 
-Setup has four steps: connect Intervals.icu, check the Thresholds, choose what to train, and say when.
-The last two wait for the phone's first Update before they ask, so a reinstalled phone or a second phone never offers an empty form over what the athlete saved before.
+Setup has six steps: agree to how TrainWise uses the athlete's training and health data, connect Intervals.icu, check the Thresholds, choose what to train, say when, and say whether TrainWise may learn how they use the app.
+Choosing and saying when wait for the phone's first Update before they ask, so a reinstalled phone or a second phone never offers an empty form over what the athlete saved before.
+
+### Consents
+
+Before TrainWise reads anything about the athlete, sends anything to Anthropic or tells PostHog how they use the app, they say yes to it, and the server keeps each answer with when it was given and to which words, as [the `athletes` context](../backend/domain/contexts/athletes/README.md#consents) describes.
+Each answer is an `answerConsent` Command, so it saves offline and the other phones follow with their next Update.
+
+- **Health data, Setup's first step.** It says what TrainWise uses and what happens with it, with a filled I agree, since TrainWise cannot plan without the data, and Not now, which waits on a screen of its own with Read it again and Leave TrainWise.
+  Leave TrainWise is a sheet with Sign out, which keeps the account, and Delete my account, which opens the delete-account screen.
+  Nothing else opens until the athlete agrees, and Apple Health is not read meanwhile.
+  A phone that has not had its first Update holds on a waiting screen rather than asking, so an athlete who agreed on another phone is not asked again; offline it asks anyway, and agreeing twice changes nothing.
+  It cannot be taken back on its own: deleting the account withdraws it, and Privacy says so.
+- **App use, Setup's last step**, asked once TrainWise's answers are on the phone, so an answer given elsewhere is never asked again.
+  Don't allow and Allow weigh the same, side by side, with nothing chosen, an exception to one filled button per screen, because EU guidance treats a highlighted accept as pressure.
+  It is asked once, never again after either answer, and either opens Home.
+- **The Coach**, asked on the Coach tab, since an athlete may use TrainWise without it, as [The Coach](#the-coach) describes.
+- **Athletes who set up before these were asked** see the health step at their next launch, titled TrainWise now asks first and without the step bar, and the app-use step after it with a line saying it used to follow the iPhone's tracking setting.
+  Setup's own steps show the step bar instead: the phone notes, outside the athlete's database, that this person agreed in Setup's first step, so a restart halfway through still shows it.
+- **Privacy**, opened from the account menu, shows each answer: the health data agreement as Agreed, the Coach as a switch whose turning off asks first, and app use as a switch, with a line while an offline change waits to send.
+  A row may promise only what is built, so the data export and the privacy policy join it when they exist.
 
 ### Intervals.icu
 
@@ -225,6 +244,7 @@ A strength Workout says where it stands with Hevy: in Hevy, waiting to go, or no
 An athlete whose watch does not reach Intervals.icu, such as an Apple Watch, still gets Readiness from what their iPhone holds.
 Apple Health can be read only on the phone, so the app reads it and sends one summary a day of each measure, never the raw samples, as [the `wellness` context](../backend/domain/contexts/wellness/README.md#wellness-from-the-phone) takes them.
 
+- **Only after agreeing.** Nothing is read before the athlete agrees to TrainWise using their health data, and TrainWise refuses a summary sent before then, keeping none of it.
 - **Asked when it means something.** Nothing asks at sign-in; iOS's own sheet asks the moment the athlete taps to turn it on, for sleep, resting heart rate and heart-rate variability, read only.
 - **What arrived, not what was refused.** iOS never tells an app which kinds the athlete refused, so the screen shows the newest day TrainWise accepted of each, and for a kind with nothing, that the watch may not record it or TrainWise may not be allowed.
 - **Off** stops reading and sending; what TrainWise already received stays, and only the Health app can take away the access itself.
@@ -452,6 +472,12 @@ A Week lighter than planned is said without blame, with "Nothing carries over, s
 
 The Coach tab is where the athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, with a new Conversation per question.
 
+- **It says it is an AI**: an AI label beside the tab's title, always, and each of its answers labelled Coach · AI, which VoiceOver reads as the Coach, an AI.
+- **Nothing goes to Anthropic until the athlete turns it on.** Until then a card above Ask about says it runs on Claude, by Anthropic, what it sends, and that it can be wrong, with Keep the Coach off and Turn the Coach on of equal weight; the topics that ask it are disabled, Something hurts still opens the pain sheet, and Why today's workout? opens the Workout's recorded reasons, as with no signal.
+  Kept off, the card becomes one line and Turn the Coach on, and Privacy turns it on or off too.
+  Turning it on reaches TrainWise before the next message, which waits for it.
+  TrainWise refuses every message, Workout Review and Proposal the Coach would prepare until then, as [Coach consent](../backend/domain/contexts/coaching/README.md#coach-consent) describes.
+
 - **The message is kept before anything is sent**, so the Conversation shows it at once, and the answer is written to the phone's database as it streams, which the screen follows.
 - **Past Conversations open offline**, and on a reinstalled phone, since each Update brings the settled turns.
 - **The model is never asked twice.** Try again after a cut-off answer sends the same message ID.
@@ -474,6 +500,7 @@ The athlete chooses how the Coach reaches them and what it does without asking, 
 What always waits for approval, changing the plan, sending Workouts to the watch and changing Goal Events, is drawn locked, never as switches.
 A Notification for something the Coach no longer does on its own shows as off, with why.
 Each change saves at once, so it works offline and a second phone follows with its next Update.
+They apply only while the Coach is on.
 
 ### Fitness and Fatigue
 
@@ -553,16 +580,12 @@ Without `EXPO_PUBLIC_POSTHOG_KEY` nothing is sent and every flag is off.
 
 ### When events are sent
 
-There is no consent screen and no switch in the app; the iPhone's own tracking setting decides.
+Only once the athlete taps Allow, in Setup's last step or in Privacy; with no answer nothing is sent, in a release build and a development build alike, and every event says which kind of build sent it, so testing can be left out of a count.
 
-- **A release build** sends events only while Settings, Privacy and Security, Tracking allows it for TrainWise, or has never been asked about.
-  When it is off or restricted, the app sends nothing at all: no event, no identify and no screen view.
-- **The app never shows the tracking prompt.** It only reads the setting, again each time it comes to the front, so a change counts without a restart.
-- **A development build always sends**, since only the owner has one, and every event says which kind of build sent it, so testing can be left out of a count.
-- **Feature flags load whatever the setting**, since asking for them sends only the user ID they are evaluated for, and no event.
-- **The server follows the same setting.** The app tells TrainWise the setting as a Command whenever it changes, so the server stops what it would send too, as [the `athletes` context](../backend/domain/contexts/athletes/README.md#tracking-choice) describes.
-  The athlete did not make that change, so it never counts among their changes waiting to send.
-- **Android** has no such setting, and counts as allowed.
+- **Waits for TrainWise.** An Allow given offline sends nothing until TrainWise has it, through the next Update, so the phone and the server never disagree about whether events may go.
+- **Stops at once.** Turning the switch off in Privacy stops the phone before TrainWise hears of it, and the server follows once the change arrives, as [the `athletes` context](../backend/domain/contexts/athletes/README.md#tracking-choice) describes.
+- **Feature flags load whatever the answer**, since they run TrainWise's experiments and asking for them sends only the user ID they are evaluated for, and no event; the step says so.
+- **The iPhone's tracking setting plays no part.** The app never reads it and declares no tracking permission: it is about tracking across other companies' apps, which TrainWise does not do, and it is not consent.
 
 ### What is sent
 
@@ -637,10 +660,10 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
   Code that uses the phone's database runs against SQLite in Node, with the same migrations the app runs.
   Vitest does not render components here.
 - **Screens and journeys** are Maestro flows in `maestro`, run on a simulator with `pnpm --filter mobile e2e`; CI starts no simulator, so they are on whoever changes the app.
-  Each flow opens the app signed out, signs in as one of Clerk's test addresses, which send no email, and connects the fake Intervals.icu, so it starts on Home.
+  Each flow opens the app signed out, signs in as one of Clerk's test addresses, which send no email, agrees to the use of health data, connects the fake Intervals.icu and says no to TrainWise learning how the app is used, so it starts on Home; a flow that asks the Coach turns it on first.
 - **The bundler's port.** The flows expect it on 8081; when another checkout has that port, start this one's with `--port 8082` and pass `-e BUNDLER_PORT=8082` to `maestro test`.
-- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flow that deletes an account signs up a new address each run.
-  It holds at most 100 Users, so delete the old `maestro-erased-` ones in Clerk's dashboard now and then.
+- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account and that ask for consent sign up a new address each run.
+  It holds at most 100 Users, so delete the old `maestro-erased-` and `maestro-consent-` ones in Clerk's dashboard now and then.
 - **A day's Check-in is decided once**, so the Check-in flow runs on a backend reset with `pnpm env:reset backend`.
 - **How a screen looks** is checked by eye: `pnpm --filter mobile e2e:gallery` photographs the gallery in both themes, at the default text size and at iOS's largest, into `mobile/screenshots`.
   It changes the text size of the booted simulator, so run it with only one booted, and look at every picture.

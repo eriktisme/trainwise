@@ -111,6 +111,17 @@ So a second call with the same input in the turn, or a turn taken over after its
 A Pain Report drafted again has the same ID too, so the turn shows it once and the Athlete's tap reports it once.
 A different input, such as another day for the same Workout, names a different draft.
 
+## Coach consent
+
+The Coach sends the Athlete's words and what it looks up, health data among it, to Anthropic, so it does nothing until the Athlete turns it on, on the Coach tab or in Privacy, as [Consents](../athletes/README.md#consents) describes.
+`agreedToCoach` from the `athletes` context is the check, and with it off nothing calls Claude:
+
+- **An answer.** `POST /v1/coach/messages` answers 403 with `coach off` before anything is kept or spent; the app shows the composer off instead of sending.
+- **A Workout Review.** `writeWorkoutReview` answers `coach off` before it reads the Activity, so its message is handled with no turn.
+- **A Proposal it prepares on its own.** Noticing an Insight records no `prepare proposal`, and `prepareProposal` answers `coach off` for one recorded before the Athlete turned it off.
+
+Turning it off keeps every Conversation, and the plan still adapts through the Proposals TrainWise drafts by its rules; the Coach Settings stay and apply once it is on again.
+
 ## The Spend Cap
 
 Each Athlete's turns may cost at most $10 a calendar month, counted in UTC, `SPEND_CAP` in `domain/spend.ts`, priced from each call's usage at Claude Opus 5.5's list prices, whether the answer names it as `claude-opus-5-5` or a dated snapshot such as `claude-opus-5-5-20261101`.

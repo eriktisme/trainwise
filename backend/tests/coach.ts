@@ -1,8 +1,9 @@
 import type { TestEnvironment } from '@evandam93/dev-env'
-import { CoachEvent } from '@repo/contracts'
+import { CoachEvent, CONSENT_WORDING } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 
 import type { localClerk } from '@/tests/clerk'
+import { command, sendCommands } from '@/tests/season-plans'
 
 type Clerk = Awaited<ReturnType<typeof localClerk>>
 
@@ -10,14 +11,26 @@ type Clerk = Awaited<ReturnType<typeof localClerk>>
 export const calling = (...calls: { name: string; input: object }[]) =>
   `call ${JSON.stringify(calls)}`
 
-/** Sends one message to the Coach as the app does, and reads the whole stream of its answer. */
+/** Sends one message to the Coach as the app does, and reads the whole stream of its answer; the Athlete turns the Coach on first unless `coachOff`. */
 export const askCoach = async (
   environment: TestEnvironment,
   clerk: Clerk,
   userId: string,
   text: string,
-  ids: { readonly id?: string; readonly conversationId?: string } = {}
+  ids: {
+    readonly id?: string
+    readonly conversationId?: string
+    readonly coachOff?: boolean
+  } = {}
 ) => {
+  if (ids.coachOff !== true)
+    await sendCommands(environment, clerk, userId, [
+      command('answerConsent', {
+        consent: 'coach',
+        agreed: true,
+        wording: CONSENT_WORDING.coach,
+      }),
+    ])
   const response = await fetch(
     `${environment.services.api?.url}/v1/coach/messages`,
     {

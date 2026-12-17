@@ -6,6 +6,11 @@ appId: dev.trainwise.app
 - runFlow: plan.yaml
 - tapOn:
     id: tab-coach
+- extendedWaitUntil:
+    visible:
+      id: topic-week
+    timeout: 15000
+- runFlow: subflows/coach-on.yaml
 - tapOn:
     id: coach-composer
 - inputText: 'call [{"name":"report_pain","input":{"area":"knee","severity":"moderate","changesMovement":false}}]'

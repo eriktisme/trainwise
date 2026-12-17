@@ -1,0 +1,148 @@
+# A new Athlete is asked before anything about them is read or sent: their health data in Setup's first step, with Not now and the Leave TrainWise sheet, whether TrainWise may learn how they use the app in its last, and the Coach on the Coach tab.
+# Privacy then shows each answer, and changes them.
+# It signs up a test address of its own on each run, since each answer is asked only once; delete the old `maestro-consent-` Users in Clerk's dashboard now and then.
+appId: dev.trainwise.app
+---
+- evalScript: ${output.email = 'maestro-consent-' + Date.now() + '+clerk_test@trainwise.dev'}
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible:
+      id: setup-health
+    timeout: 30000
+- assertVisible: Step 1 of 6
+- assertVisible: Your training and health data
+- takeScreenshot: setup-health-${THEME || 'default'}
+# Not now waits here, since TrainWise cannot plan without the data; Read it again returns to the step.
+- tapOn:
+    id: not-now
+- assertVisible: Setup waits here
+- takeScreenshot: setup-health-waits-${THEME || 'default'}
+- tapOn:
+    id: read-again
+- assertVisible: Your training and health data
+- tapOn:
+    id: not-now
+- tapOn:
+    id: leave-trainwise
+- extendedWaitUntil:
+    visible:
+      id: leave-trainwise-sheet
+    timeout: 10000
+- assertVisible: Erases your account and your sign-in
+- takeScreenshot: leave-trainwise-${THEME || 'default'}
+- tapOn:
+    id: leave-cancel
+- assertVisible: Setup waits here
+# Signing out keeps the account, so the Athlete can come back and agree.
+- tapOn:
+    id: leave-trainwise
+- tapOn:
+    id: leave-sign-out
+- runFlow:
+    file: subflows/enter-code.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible:
+      id: setup-health
+    timeout: 30000
+- tapOn:
+    id: agree-health-data
+# Only once they agree can they connect Intervals.icu.
+- extendedWaitUntil:
+    visible:
+      id: connect-intervals
+    timeout: 30000
+- assertVisible: Step 2 of 6
+- assertVisible: Six steps, about five minutes
+- takeScreenshot: connect-intervals-${THEME || 'default'}
+- tapOn:
+    id: connect
+- runFlow: subflows/at-intervals.yaml
+- tapOn: Approve
+- runFlow: subflows/check-thresholds.yaml
+# The last step, with two buttons of equal weight; Allow here, and sign-in.yaml says Don't allow.
+- extendedWaitUntil:
+    visible:
+      id: setup-app-use
+    timeout: 30000
+- assertVisible: Step 6 of 6
+- takeScreenshot: setup-app-use-${THEME || 'default'}
+- tapOn:
+    id: app-use-yes
+- extendedWaitUntil:
+    visible:
+      id: home-date
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: close-tell-hint
+    commands:
+      - tapOn:
+          id: close-tell-hint
+# The Coach tab says the Coach is an AI and what it sends, and asks nothing of it until it is turned on.
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible:
+      id: coach-consent-card
+    timeout: 15000
+- assertVisible: The Coach is an AI
+- assertVisible:
+    id: topic-week
+    enabled: false
+- takeScreenshot: coach-consent-card-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: keep-coach-off
+- tapOn:
+    id: keep-coach-off
+- extendedWaitUntil:
+    visible:
+      id: coach-kept-off
+    timeout: 10000
+- takeScreenshot: coach-kept-off-${THEME || 'default'}
+- tapOn:
+    id: turn-coach-on
+- extendedWaitUntil:
+    notVisible:
+      id: coach-kept-off
+    timeout: 10000
+- assertVisible:
+    id: topic-week
+    enabled: true
+# Privacy shows each answer; turning the Coach off asks first.
+- tapOn:
+    id: account
+- tapOn:
+    id: open-privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy
+    timeout: 10000
+- assertVisible: Agreed
+- assertVisible: Which screens you open and a few things you do. Never health data.
+- takeScreenshot: privacy-${THEME || 'default'}
+- tapOn:
+    id: coach-consent
+- assertVisible: Turn the Coach off?
+- takeScreenshot: privacy-coach-off-${THEME || 'default'}
+- tapOn: Cancel
+- tapOn:
+    id: coach-consent
+- tapOn: Turn off
+# Learning how the Athlete uses the app stops the moment the switch is off.
+- tapOn:
+    id: app-use-consent
+- assertNotVisible: Which screens you open and a few things you do. Never health data.
+- tapOn: Back to Home
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible:
+      id: coach-kept-off
+    timeout: 10000

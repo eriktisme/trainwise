@@ -12,6 +12,7 @@ appId: dev.trainwise.app
     visible:
       id: topic-week
     timeout: 15000
+- runFlow: subflows/coach-on.yaml
 # The change waits behind the bell, which every tab's bar shows with its count.
 - assertVisible:
     id: waiting-bell

@@ -1,0 +1,14 @@
+# Turns the Coach on from the Coach tab's card, if it is not on yet, so a flow can ask it.
+appId: dev.trainwise.app
+---
+- runFlow:
+    when:
+      visible:
+        id: turn-coach-on
+    commands:
+      - tapOn:
+          id: turn-coach-on
+- extendedWaitUntil:
+    notVisible:
+      id: turn-coach-on
+    timeout: 10000

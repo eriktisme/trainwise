@@ -492,8 +492,8 @@ describe('reading across athletes', () => {
     ])
   })
 
-  // The hourly run asks for matching where an Athlete's day just ended, and a job asks before it sends PostHog anything, so of their Profile it reads only their time zone and Tracking Choice.
-  it('reads of an Athlete Profile only its time zone and Tracking Choice', async () => {
+  // The hourly run asks for matching where an Athlete's day just ended, and a job asks before it sends PostHog anything, so of their Profile it reads only their time zone and their answer to learning how they use the app.
+  it('reads of an Athlete Profile only its time zone and Tracking Choice, with when it was answered', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_jobs', `select 'athletes'::regnamespace`)
     )
@@ -504,7 +504,7 @@ describe('reading across athletes', () => {
       {
         table: 'athletes.athlete_profiles',
         privilege: 'SELECT',
-        columns: 'athlete_id, time_zone, tracking_choice',
+        columns: 'athlete_id, time_zone, tracking_choice, tracking_answered_at',
       },
     ])
   })
@@ -537,7 +537,7 @@ const THRESHOLDS = `
 
 // Only mirroring Intervals.icu changes a Threshold, so no request can, whatever its code does.
 describe('the API and Thresholds', () => {
-  it("reads Thresholds and Zones, and can write none of them, only the Athlete's time zone and Tracking Choice", async () => {
+  it("reads Thresholds and Zones, and can write none of them, only the Athlete's time zone and consents", async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
     )
@@ -564,7 +564,8 @@ describe('the API and Thresholds', () => {
       {
         table: 'athletes.athlete_profiles',
         privilege: 'UPDATE',
-        columns: 'time_zone, tracking_choice',
+        columns:
+          'time_zone, tracking_choice, tracking_answered_at, tracking_wording, health_data_agreed_at, health_data_wording, coach_agreed, coach_answered_at, coach_wording',
       },
       {
         table: 'athletes.sport_thresholds',

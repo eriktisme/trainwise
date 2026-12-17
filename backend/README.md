@@ -113,7 +113,7 @@ The server does two things there, both from the jobs Worker.
 - **Sending `week_closed`**, whether a Week that ended was [kept](domain/contexts/planning/README.md#kept-weeks), because an Athlete can follow the plan for weeks through their watch and never open the app.
   It carries only `kept`, true or false, never the numbers behind it, and is tied to the Clerk user ID the app's events carry, so both join on one person.
 
-The server sends nothing about an Athlete unless their iPhone allows tracking for TrainWise, and never anything about a Synthetic Athlete, as [Tracking choice](domain/contexts/athletes/README.md#tracking-choice) describes.
+The server sends nothing about an Athlete until they allowed TrainWise to learn how they use the app, and never anything about a Synthetic Athlete, as [Tracking choice](domain/contexts/athletes/README.md#tracking-choice) describes.
 Locally the jobs Worker has no keys, so both calls are skipped.
 Deployed, every value is required, so a deploy without them fails rather than erases accounts that leave a person behind.
 
@@ -136,7 +136,7 @@ The list is `FLAGS` in [`@repo/contracts`](../packages/contracts/README.md), eac
 ### The Coach
 
 The Coach answers an Athlete's questions about their plan and drafts Proposals when they ask for a change.
-How it answers, its tools and its Spend Cap are in [`coaching`](domain/contexts/coaching/README.md).
+How it answers, its tools and its Spend Cap are in [`coaching`](domain/contexts/coaching/README.md), and nothing reaches Claude until the Athlete turns the Coach on, as [Coach consent](domain/contexts/coaching/README.md#coach-consent) describes.
 
 It reaches Claude through Cloudflare AI Gateway, as a thin pass-through with logging and caching off, so no prompt or answer is kept outside TrainWise's database.
 The gateway holds the Anthropic key itself, which Cloudflare calls Bring Your Own Key, so no Worker ever holds it.
