@@ -546,8 +546,6 @@ The way to check a design is in [`visual-craft`](../.claude/skills/visual-craft/
 
 A new building block joins the gallery, a screen that shows them all, which a development build opens at `trainwise://gallery`.
 
-The design directions the owner chose are on design canvases: [the Coach's settings](https://claude.ai/artifact/PsA6sHxUFGQu2QVkJuRDEK), [Forecast](https://claude.ai/artifact/NkTczS4hbCrm8Riokakzrh), [Insights](https://claude.ai/artifact/Pk9YtF16qJj5sEyNQu7VPt), [Weekly Review](https://claude.ai/artifact/E5V1tTs6dTPopoQ2YMAFu9), [a pain report the Coach drafted](https://claude.ai/artifact/1EYJtx5m69Lg1HW4mw9Lzr) and [Race Week](https://claude.ai/artifact/2o5QX7g3aL1fVBwxDf5ZEp).
-
 ### How the app feels
 
 TrainWise should feel like a coach you trust: calm, quick and precise, with a little delight only at moments that matter.

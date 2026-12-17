@@ -197,9 +197,10 @@ const MONTHS = [
   'december',
 ]
 
-const WEEKDAY = `(?:${WEEKDAYS.join('|')}|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)\\b\\.?`
+// A dot only after a short form, so a day that ends a sentence, as in Saturday 19 December. 3., never takes the next number as its day.
+const WEEKDAY = `(?:(?:${WEEKDAYS.join('|')})\\b|(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)\\b\\.?)`
 
-const MONTH = `(?:${MONTHS.join('|')}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\b\\.?`
+const MONTH = `(?:(?:${MONTHS.join('|')})\\b|(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\b\\.?)`
 
 const ORDINAL = '(?:st|nd|rd|th)?'
 
