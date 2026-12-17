@@ -52,6 +52,17 @@ describe('a simulated season', () => {
     }
   })
 
+  it('fills each of its weeks when it ends as a Monday begins, as a fast-forwarded season does', () => {
+    const endsOn = new Date('2027-01-11T00:00:00Z')
+    const starts = simulateSeason(syntheticAthlete('novice'), {
+      seed: 'spec',
+      endsOn,
+      weeks: 2,
+    }).activities.map((activity) => activity.startedAt.getTime())
+
+    expect(Math.min(...starts)).toBeLessThan(endsOn.getTime() - WEEK)
+  })
+
   it('keeps the two-event athlete on 6 to 9 hours a week, apart from two weeks off ill', () => {
     const hours = weeklyHours(seasonOf('two-event'))
 

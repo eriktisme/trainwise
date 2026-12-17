@@ -18,7 +18,7 @@ export interface SeasonOptions {
   readonly seed: string
   // Exclusive: no Activity starts at or after it.
   readonly endsOn: Date
-  // Monday to Sunday, the last being the week `endsOn` is in.
+  // Monday to Sunday, the last being the week of the last moment before `endsOn`.
   readonly weeks: number
   // The whole season's weeks when these only open it, as before a fast-forwarded season; `weeks` when absent.
   readonly ofWeeks?: number
@@ -348,7 +348,9 @@ export const simulateSeason = (
   { seed, endsOn, weeks, ofWeeks = weeks }: SeasonOptions
 ): Season => {
   const random = seededRandom(`${seed}:${athlete.key}`)
-  const firstMonday = mondayOf(endsOn) - (weeks - 1) * 7 * DAY
+  // The week of its last moment, since `endsOn` is exclusive.
+  const firstMonday =
+    mondayOf(new Date(endsOn.getTime() - 1)) - (weeks - 1) * 7 * DAY
   const season: NewActivity[] = []
   for (let week = 0; week < weeks; week++) {
     const monday = firstMonday + week * 7 * DAY
