@@ -93,7 +93,6 @@ import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { InsightDetail } from '@/insights/insight-sheet'
-import { HomeInsightsRow } from '@/insights/insights'
 import { WinCard, WinRow } from '@/insights/win-banner'
 import type { InsightRow } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
@@ -1852,11 +1851,6 @@ export default function Gallery() {
               onDismiss={nothing}
             />
             <WinCard wins={SAMPLE_WINS} onOpen={nothing} onDismiss={nothing} />
-            <HomeInsightsRow
-              standing={STANDING_INSIGHTS.slice(0, 1)}
-              onOpen={nothing}
-            />
-            <HomeInsightsRow standing={STANDING_INSIGHTS} onOpen={nothing} />
             <WaitingList
               items={STANDING_INSIGHTS.map((insight) =>
                 insightItem(insight, nothing)

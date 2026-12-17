@@ -6,7 +6,6 @@ import { useLiveQuery } from '@/db/live-query'
 import { saveChange } from '@/outbox/send'
 import { useToday } from '@/format/today'
 import { Icon } from '@/ui/icon'
-import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 
 import { INSIGHT_TABLES, readInsightInputs } from './rows'
@@ -70,50 +69,5 @@ export function NoticedBand({ insight }: { readonly insight: InsightView }) {
         colorClassName="accent-muted"
       />
     </Pressable>
-  )
-}
-
-/** One row on Home for the Insights that stand alone, opening the Coach tab, where each one waits; left out when there are none. */
-export function HomeInsights() {
-  return (
-    <HomeInsightsRow
-      standing={useStandingInsights()}
-      onOpen={() => router.navigate('/coach')}
-    />
-  )
-}
-
-/** The Home row itself, for the Insights given. */
-export function HomeInsightsRow({
-  standing,
-  onOpen,
-}: {
-  readonly standing: readonly InsightView[]
-  readonly onOpen: () => void
-}) {
-  const [first] = standing
-  if (first === undefined) return null
-  return (
-    <View
-      testID="home-insights"
-      className="rounded-2xl border border-border px-4"
-    >
-      <ListRow
-        title={
-          standing.length === 1
-            ? 'TrainWise noticed something'
-            : `TrainWise noticed ${standing.length} things`
-        }
-        // The first one by name, so the row stays short at the largest text sizes, whatever the count.
-        detail={
-          standing.length === 1
-            ? first.title
-            : `${first.title} and ${standing.length - 1} more`
-        }
-        hint="Opens the Coach, where each one waits"
-        onPress={onOpen}
-        last
-      />
-    </View>
   )
 }

@@ -9,9 +9,9 @@ It runs as a development build rather than in Expo Go, because the native module
 
 - `src/app`, the screens, one file per route, with `_layout.tsx` as the root that starts Sentry and Clerk.
 - `src/api`, how the app calls the API as the signed-in person.
-- `src/ui`, the building blocks every screen is made from, such as `Screen`, `Text`, `Button` and the tab bar, and `src/app/gallery.tsx`, a screen that shows them all in development builds.
+- `src/ui`, the building blocks every screen is made from, such as `Screen`, `Text`, `Button`, the tab bar and the TrainWise mark, and `src/app/gallery.tsx`, a screen that shows them all in development builds.
 - `src/db`, the phone's own database: its tables, their migrations and the hook screens read it with, described under [Working offline](#working-offline).
-- `src/update`, the Update that copies what changed from the API into that database, and the line that says when the last one finished.
+- `src/update`, the Update that copies what changed from the API into that database, whether one is running, and the status line that says when the phone's data is not current, described under [Working offline](#working-offline).
 - `src/outbox`, the outbox that keeps each change the Athlete makes until TrainWise answers it, described under [Sending changes](#sending-changes).
 - `src/activities`, how an Activity reads on screen, in a list and on its own screen, `trainwise://activity/<id>`.
 - `src/goal-events`, the Athlete's Goal Events on the phone: their applies, the form's checks and what each of its actions does, and how one reads on screen, described under [Goal Events](#goal-events).
@@ -24,9 +24,10 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
 - `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting with their card and screen, described under [The Season Plan](#the-season-plan).
-- `src/weekly-review`, the Weekly Review, its row on Home and its screen, described under [Weekly Review](#weekly-review).
+- `src/weekly-review`, the Weekly Review, its row in Waiting for you and its screen, described under [Weekly Review](#weekly-review).
 - `src/notifications`, the Notifications that tell the Athlete something waits, such as a Proposal, described under [Notifications](#notifications).
-- `src/tabs`, the app's tabs and the route each opens, described under [Tabs](#tabs).
+- `src/tabs`, the app's tabs, the route each opens and the bar every tab shares, with the mark, the bell and the avatar, described under [Tabs](#tabs).
+- `src/waiting`, Waiting for you, everything that waits for the Athlete's answer or attention, which the bell opens, described under [Waiting for you](#waiting-for-you).
 - `src/coach`, the Coach tab and its Conversations, described under [The Coach](#the-coach).
 - `src/format`, how every number and date reads, described under [Numbers and dates](#numbers-and-dates).
 - `src/product-events` and `src/flags`, what the app tells PostHog and the feature flags it reads from there, described under [Product events and feature flags](#product-events-and-feature-flags).
@@ -97,7 +98,7 @@ When TrainWise asks to find devices on your local network, allow it: that is how
 If you tapped Don't Allow, turn TrainWise on under Settings, Privacy & Security, Local Network.
 
 Sign in as you would on the simulator: sign-in talks to Clerk over the internet, not to the Mac.
-Once the phone reaches the API, the line above Today on the home screen reads the date and updated at a time, with Offline in front when it cannot.
+Once the phone reaches the API, a pull down on Home shows "Updated at" and a time under the bar for a moment; when it cannot reach it, the bar says Offline.
 If Google sign-in fails on the phone but works on the simulator, set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
 
 The app learns the API's address once, when the bundler starts, from `pnpm env:info --json`.
@@ -186,12 +187,12 @@ The phone never holds an Intervals.icu token.
 Closing the sheet, saying no, or an error each bring the connect screen back with why, and Try again.
 
 Connecting starts the Import of the Athlete's history, as [`providers`](../backend/domain/contexts/providers/README.md#importing-history) describes, and Home shows how far it has got as its arriving state, described under [Home](#home), until it is done.
-`ImportNotice` in `src/providers/import-notice.tsx` shows a failed Import under the Intervals.icu row, from the phone's database, so it shows with no signal too: it says how many came in and to connect again for the rest.
+`ImportNotice` in `src/providers/import-notice.tsx` shows a failed Import under Home's title, from the phone's database, so it shows with no signal too: it says how many came in and to connect again for the rest.
 
 `trainwise://intervals` shows whether Intervals.icu is connected and since when, and disconnects it.
-Home links to it, under the title, saying Connected, Connection lost or Not connected.
+Connections in the account menu links to it, saying Connected or Connection lost.
 A lost Connection, one Intervals.icu stopped accepting, keeps the Athlete in the app with the training they have, and `LostNotice` in `src/providers/lost-notice.tsx` says on Home that nothing new arrives until they connect again, which the Intervals.icu screen offers.
-Each answer is kept in the phone's database, `intervals_connection`, so with no signal Home says the last one it had, and nothing if it never had one.
+Each answer is kept in the phone's database, `intervals_connection`, so with no signal Home's notice goes by the last one it had, and shows nothing if it never had one.
 With no answer from the API it says it could not check, with Try again, rather than offering to connect.
 
 The local API talks to a fake Intervals.icu, whose consent page has Approve and Deny, so `maestro/connect-intervals.yaml` connects and disconnects with no account anywhere.
@@ -291,7 +292,7 @@ A zone named like "Zone 5a" takes its badge from the name, Z5a, rather than from
 ### A new Threshold
 
 When recent rides or runs show a Threshold has moved, TrainWise proposes the new one, as [`planning`](../backend/domain/contexts/planning/README.md#threshold-proposals) explains, so workouts stop being set from an old number.
-It is a kind of Proposal, so it shows the same way: a card on Home, the Plan tab and Your profile, from board B on the design canvas, with the value was and now, why, how much each zone moves, how many planned Workouts it sets, and Approve and Decline.
+It is a kind of Proposal, so it shows the same way: a card in [Waiting for you](#waiting-for-you), the Plan tab and Your profile, from board B on the design canvas, with the value was and now, why, how much each zone moves, how many planned Workouts it sets, and Approve and Decline.
 Its card opens `trainwise://threshold-proposal/<id>`, which lists each Activity that shows it against the Threshold now, and each zone's top before and after.
 The phone keeps them in `threshold_proposals`, replaced whole from each Update's last page, with `confirmed_threshold_proposals` for the outbox's replay, through `src/thresholds/proposals.ts`; `thresholdProposalView` in `src/thresholds/proposal-view.ts` puts one in words.
 
@@ -304,11 +305,11 @@ The phone keeps them in `threshold_proposals`, replaced whole from each Update's
 - **Declining** says the Threshold stays and that TrainWise asks again only once 3 more Activities show it has moved.
 
 Approving and declining save at once with no signal, as every Command does.
-`maestro/threshold-proposal.yaml` uploads three strong rides to the fake Intervals.icu, then reads the Proposal on Home and its screen, approves it, and checks the reminder stays.
+`maestro/threshold-proposal.yaml` uploads three strong rides to the fake Intervals.icu, then reads the Proposal in Waiting for you and on its screen, approves it, and checks the reminder stays.
 
 ## The account menu
 
-The avatar at the top of Home opens `account`, a sheet with Your profile, What you train, When you can train, Time off, Coach, Connections, Sign out, and Delete my account.
+The avatar at the right of every tab's bar opens `account`, a sheet with Your profile, What you train, When you can train, Time off, Coach, Connections, Sign out, and Delete my account.
 Connections opens `connections`, which lists each Provider, Intervals.icu, Hevy and, on a phone that has it, Apple Health, with whether each is connected, so the sheet stays short as Providers are added.
 The sheet's row says how many Connections were lost, else how many work, from `src/providers/connections.ts`.
 A Provider's screen opened from there links back to Connections, and from anywhere else back to Home.
@@ -473,6 +474,36 @@ The tabs are Expo Router's JavaScript tabs, in `src/app/(app)/(tabs)`, drawing t
 Native tabs draw the system's own bar, Liquid Glass on iOS 26, with only its icons, labels and tint open to change, so they could not match the design's bar in the Quiet tokens and Inter.
 A screen that opens over the tabs, such as a detail screen, goes beside `(tabs)` in `src/app/(app)`, where the signed-in stack shows it above the tab bar.
 
+Every tab has the same bar at the top, from `src/tabs/tab-top.tsx`, so the Athlete finds the same things in the same place wherever they are.
+The TrainWise mark, `Mark` in `src/ui/mark.tsx`, sits on the left; the bell, which opens [Waiting for you](#waiting-for-you) with a badge counting what waits, and the avatar, which opens [the account menu](#the-account-menu), sit on the right.
+The tab's large title sits under the bar and scrolls under it, and its small title fades into the bar as it goes.
+
+The mark also says whether the phone is updating, so the bar needs no spinner and no "Updated at" line while all is well:
+
+- **While an Update runs**, its four bars pulse in turn, from `useUpdating` in `src/update/running.ts`.
+- **As the Athlete pulls a tab down**, its bars light up one by one until the pull is far enough to update, in place of iOS's own pull-to-refresh spinner, which the tab hides.
+- **Once a pull to refresh works**, "Updated at 12:02" shows under the bar for a moment, from `pullToUpdate` in `src/update/background.ts`.
+- **Under Reduce Motion** the mark stays still and the bar says "Updating…" in words instead.
+
+Under its row the bar holds the status line, which shows only when the phone's data needs a word, as [Working offline](#working-offline) describes.
+
+### Waiting for you
+
+What waits for the Athlete's answer or attention is on one screen, `trainwise://waiting`, which the bell in every tab's bar opens, from `WaitingForYou` in `src/waiting/waiting.tsx`.
+The bell's badge counts the same things the screen shows, from `useWaitingCount`, so the Athlete knows from any tab whether there is something to do.
+It holds, in order:
+
+1. **Proposals** and **Threshold Proposals** not yet answered, each as its card, and the reminder of an approved Threshold Proposal, as [Proposals](#proposals) and [A new Threshold](#a-new-threshold) describe.
+2. **The question after an Activity**, the newest still waiting, as [The question after an Activity](#the-question-after-an-activity) describes.
+3. **The newest Win**, as good news with its sheet.
+4. **The Weekly Review's row**, while it is of last Week and not yet opened, as [Weekly Review](#weekly-review) describes.
+5. **Rows** for each [Insight](#insights) that stands alone and each Activity of the last 14 days that matched nothing, each opening its own sheet or screen.
+
+Each card answers in place, and a screen opened from one, a Proposal, a Threshold Proposal or the Weekly Review, links back to Waiting for you.
+With nothing waiting it says "Nothing waits for you".
+A pull down there updates the phone, as on a tab.
+`maestro/subflows/open-waiting.yaml` taps the bell and pulls until the card a flow names shows, which is how the flows reach every card.
+
 ## Goal Events
 
 An Athlete adds the events they train for, says how much each matters, and the time they would be happy with, as [`GLOSSARY.md`](../GLOSSARY.md) names Goal Events, Priority and Target.
@@ -520,10 +551,10 @@ A Forecast says what it rests on, its course, as its type's band or its exact cl
 ## Insights
 
 An Insight is something TrainWise noticed that the Athlete should know before they ask, as [`GLOSSARY.md`](../GLOSSARY.md) names it; the server raises each one as the [coaching README](../backend/domain/contexts/coaching/README.md) describes.
-They show as part of what waits for the Athlete, option B of the [Insights canvas](https://claude.ai/artifact/Pk9YtF16qJj5sEyNQu7VPt), and only where the Coach tab shows, since asking the Coach about one is half of what it offers.
+They show as part of what waits for the Athlete, in [Waiting for you](#waiting-for-you), from option B of the [Insights canvas](https://claude.ai/artifact/Pk9YtF16qJj5sEyNQu7VPt).
 
-- **Riding on a Proposal.** One that suggests a Proposal or Threshold Proposal still waiting shows as a "TrainWise noticed" band at the top of that card, and in the Coach tab's Waiting for you as the Proposal's detail.
-- **Standing alone.** Every other one is a row of its own in Waiting for you, and Home gains one row, "TrainWise noticed something" or "TrainWise noticed N things", that opens the Coach tab.
+- **Riding on a Proposal.** One that suggests a Proposal or Threshold Proposal still waiting shows as a "TrainWise noticed" band at the top of that card.
+- **Standing alone.** Every other one is a row of its own in Waiting for you, which the bell's badge counts.
 - **The sheet**, `src/app/(app)/insight/[id].tsx`, says what was noticed, the numbers behind it and where it was noticed from, then one next step: opening what it suggests, or asking the Coach about it.
   Offline or while the Coach is paused, asking is held back with a line saying when it can answer.
   Once what it suggested is answered, it says so instead of linking to it; a suggestion of a kind this build cannot open shows without a link.
@@ -533,8 +564,8 @@ They show as part of what waits for the Athlete, option B of the [Insights canva
 
 Every Update's last page carries every open Insight, `insights`, and the phone replaces `insights` with them; a page without the field leaves them alone.
 
-`maestro/insights.yaml` raises a new threshold power with three strong rides, opens the band on its card and dismisses the Insight.
-The gallery shows the states that flow does not reach: Home's row, the Coach tab's rows, and the sheet offline, while the Coach is paused and once what it suggested no longer waits.
+`maestro/insights.yaml` raises a new threshold power with three strong rides, opens the band on its card in Waiting for you and dismisses the Insight.
+The gallery shows the states that flow does not reach: the rows of Waiting for you, and the sheet offline, while the Coach is paused and once what it suggested no longer waits.
 
 ## Weekly Review
 
@@ -554,8 +585,10 @@ The server makes it, as [the `planning` context](../backend/domain/contexts/plan
 - **This week,** each day with its Workouts, Rest, or not in the plan, the hardest day tagged Hardest and each day a waiting Proposal changes tagged Changes, so neither rests on colour.
 - **The change waiting.** Each Proposal the review names, with its first reason, and the screen's one filled button, Review the change, below the scrolling content, opening it on its own screen, whose answer comes back here; with none, "This week is as you accepted it. Nothing to approve."
 
-Home shows a row for it while it is of last Week until the Athlete first opens it, from that row, the Notification or a link alike, which the phone keeps as `opened_at` on the review's row; a new review shows the row again. Monday's Notification opens it, as [Notifications](#notifications) describes, unless the Athlete turns its switch off in [the Coach's settings](#the-coachs-settings).
-`maestro/weekly-review.yaml` judges last Week kept with `judgeTestWeek` from `trainwise://changes`, opens the review from Home, accepts the change waiting in it, and sees the row gone from Home; the gallery shows a Week not kept, one inside time off, and offline.
+[Waiting for you](#waiting-for-you) shows a row for it while it is of last Week until the Athlete first opens it, from that row, the Notification or a link alike, which the phone keeps as `opened_at` on the review's row; a new review shows the row again.
+Opened from that row, its way back is Waiting for you; opened any other way, it is Home.
+Monday's Notification opens it, as [Notifications](#notifications) describes, unless the Athlete turns its switch off in [the Coach's settings](#the-coachs-settings).
+`maestro/weekly-review.yaml` judges last Week kept with `judgeTestWeek` from `trainwise://changes`, opens the review from Waiting for you, accepts the change waiting in it, and back in Waiting for you sees the row gone; the gallery shows a Week not kept, one inside time off, and offline.
 
 ## Your race
 
@@ -637,7 +670,7 @@ While a Draft asked for has not arrived, `isDrafting` says so and the tab shows 
 ### Proposals
 
 The phone also keeps the Proposals waiting for the Athlete, changes to part of the plan that TrainWise offers, in `proposals`, from each Update, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
-Each one shows as a card above today's Workout on Home and above the Season and Week on the Plan tab, from board A-Proposal on the design canvas: why in one sentence, its first two changes as Was and Now, each Week it touches with its planned Training Load and time before and after, and Approve and Decline.
+Each one shows as a card in [Waiting for you](#waiting-for-you) and above the Season and Week on the Plan tab, from board A-Proposal on the design canvas: why in one sentence, its first two changes as Was and Now, each Week it touches with its planned Training Load and time before and after, and Approve and Decline.
 See every change and why opens `trainwise://proposal/<id>`, which lists every change under the Week it lands in, Before and After, with why each Workout after is planned so, and keeps Approve and Decline below the scrolling content, in reach of the thumb.
 `proposalView` in `src/plan/proposal-view.ts` works it out against the current plan on the phone, so both open offline.
 Each change is a day as it was and as it will be: a Workout moved to another day shows under the day it lands on, with what that day held before, such as the other half of a swap, or nothing; on a day that keeps another Workout untouched, before shows the moved Workout as it was.
@@ -712,16 +745,16 @@ The Update brings it on the Activity as `question`, which the phone keeps in the
 - **Asking.** A card names the measured gap in plain words, such as "It ended at 32 of 45 minutes. Why?", from `gapOf` in `src/activities/question.ts`, with the run's day and its last day to answer, and four answers: on purpose, too tired, it hurt, or felt harder than it should.
   There is no fifth, open answer, since what the Athlete says may be health data.
   One tap saves `answerActivityQuestion`, whose apply shows it at once and with no signal, with the saved-form tap and Saved for VoiceOver.
-- **Where.** Home shows the newest question still waiting, above Today, and folds it to what was said once answered there, with Change; the Activity shows it under its headline.
+- **Where.** [Waiting for you](#waiting-for-you) shows the newest question still waiting, and folds it to what was said once answered there, with Change; the Activity shows it under its headline.
   A question waits until its last day, three days after the Activity, then is no longer shown unanswered.
 - **It hurt.** "It hurt" opens Something hurts, below, tied to the Activity, so pain is asked the same way everywhere, and its Tell TrainWise sends the Pain Report inside the answer, which TrainWise passes on to the pain rule even once the question has closed.
 - **Your view.** Once answered, the Activity shows the answer in a Your view box, apart from what the watch measured, with Change your answer while the question is open.
 - **Closed.** An answer made with no signal that reached TrainWise after the question closed is refused; the Activity says so calmly, with OK, rather than Home listing it as a change not saved, since nothing else changes.
 - **Notifications.** A question that arrives while the app is closed gets one quiet Notification, as [Notifications](#notifications) describes, named after the session, such as "Tuesday's Easy run", with the gap and "Why? Answer in one tap."
-  Tapping it opens that Activity rather than Home, since Home shows only the newest question.
+  Tapping it opens that Activity rather than Waiting for you, since Waiting for you shows only the newest question.
   Once the question is answered on any phone, or its last day has passed, the next Update takes the Notification away; one tapped before that finds the answer as Your view, or says calmly that the question has closed.
 
-`maestro/activity-question.yaml` first moves the next run or ride to today with `planTestWorkoutToday` from `trainwise://changes`, so it passes on any day, then syncs a session cut short against it, answers on Home, changes it to "it hurt" through Something hurts, and changes it again on the session.
+`maestro/activity-question.yaml` first moves the next run or ride to today with `planTestWorkoutToday` from `trainwise://changes`, so it passes on any day, then syncs a session cut short against it, answers in Waiting for you, changes it to "it hurt" through Something hurts, and changes it again on the session.
 The `activity-questions` migration starts the Update over, so Activities already on the phone arrive again with their question.
 
 Below the facts, which add a ride's best 20-minute power and the climb where there was one, a line says where the Activity came from, such as "From Garmin Forerunner 965 via Intervals.icu" or "From Hevy", from `activitySource` in `src/activities/detail.ts`.
@@ -781,7 +814,7 @@ There is no line with no Goal Event ahead, no range today at both ends of the Ph
 ## Home
 
 Home is what an Athlete sees first: today's Workout and why it is planned, once there is a Season Plan, from boards Main and A-HomeLarge on the design canvas, and the training they have done, from board A-HomePhase1.
-Under the title, the date and when the phone last updated, the notices about changes and the Intervals.icu row, it has, in order:
+Above the title it shows the date, and under it the notices about changes not saved, a lost Intervals.icu connection and the Import, then, in order:
 
 1. **Race week**: in the Race Week of an A or B Goal Event, the card that leads to it, as [Race week](#race-week) describes.
 2. **Readiness**, today's, as [Readiness](#readiness) describes.
@@ -793,7 +826,7 @@ Under the title, the date and when the phone last updated, the notices about cha
 7. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
 8. **Recent activities**: every Activity, newest first, each opening its own screen.
 
-Above anything waiting for an answer, under the newest Win, a row opens the [Weekly Review](#weekly-review) while it is of last Week and not yet opened, saying whether it was kept and whether a change waits.
+What waits for an answer, Proposals, the question after an Activity, Wins and the Weekly Review, is not on Home but in [Waiting for you](#waiting-for-you), behind the bell in the bar.
 
 ### Today
 
@@ -859,7 +892,7 @@ The draft arrives with the stream's `pain` event and with the settled turn's `pa
 
 ### Race week
 
-In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before it to the day itself, Home shows a card right under its title, above anything waiting for an answer, that leads to the Race week screen, `src/app/(app)/race-week.tsx`, from option A of the [Race Week canvas](https://claude.ai/artifact/2o5QX7g3aL1fVBwxDf5ZEp), which replaced the older RaceWeek board.
+In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before it to the day itself, Home shows a card right under its title that leads to the Race week screen, `src/app/(app)/race-week.tsx`, from option A of the [Race Week canvas](https://claude.ai/artifact/2o5QX7g3aL1fVBwxDf5ZEp), which replaced the older RaceWeek board.
 It holds, in race order, the Pacing Plan, the Taper's Workouts left, each opening its own screen, and the Fuelling Checklist; on the day itself the Taper is done, so the pacing and the race morning's steps lead.
 It reads only the phone, so it opens with no signal.
 
@@ -903,7 +936,7 @@ Both are read only, so they have no confirmed copy, and every screen reads them 
 - **Newer words** from a later engine never stop the screen: a part or question the phone does not know is skipped, a quality it has no words for is not counted, and an unknown reason on a day to ease off adds a line saying another sign counted too.
 
 Home's card sits above Today and opens `trainwise://readiness`, which shows the judgement and every part in groups: counting against today, within or better than usual, what you said, and not counted today.
-Both say when Readiness was worked out in the same words, such as "Worked out at 06:40 this morning", and the screen shows no plain "Updated at" line beside it, so one judgement never carries two times; when the phone is offline or still saving a change, the screen says so above it with `UpdateProblemLine`.
+Both say when Readiness was worked out in the same words, such as "Worked out at 06:40 this morning", and the screen shows no plain "Updated at" line beside it while its data is from today, so one judgement never carries two times; when the phone is offline, still saving a change or has nothing new since an earlier day, the status line above it says so, `LastUpdatedLine`.
 On Home a part that counts says so in a word as well as in colour, with no arrow, so every value in its grid starts at the same edge.
 A Readiness dated after the phone's own day, as when the phone's clock is behind, shows as today's.
 Each part draws the `RangeBar` from `src/ui`: the Usual Range as a band in the `band` token, its edges in `muted` so the band holds its contrast, and the value as a mark, with the value, the range and where it sits read aloud.
@@ -932,12 +965,11 @@ A day's Check-in is decided once, so it runs on a backend reset with `pnpm env:r
 
 ## The Coach
 
-The Coach tab is where the Athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, from option A of the Coach tab design canvas, waiting first with a new Conversation per question.
-It lists, in order:
+The Coach tab is where the Athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, from option A of the Coach tab design canvas, with a new Conversation per question.
+What waits for the Athlete's answer is in [Waiting for you](#waiting-for-you), behind the bell in the tab's bar, and the tab lists, in order:
 
-1. **Waiting for you**: Proposals and new Thresholds not yet answered, and Activities of the last 14 days that matched nothing, each opening its own screen.
-2. **Ask about**: Why today's workout?, on a day with one, How was my week?, Change a workout, and Something hurts, which opens the pain sheet rather than a message, so it works with no signal.
-3. **Earlier**: every Conversation, pinned ones first, the last pinned on top, then the rest newest first, each named by its first message, and an Archived row with how many are archived, which opens them, `trainwise://archived-conversations`.
+1. **Ask about**: Why today's workout?, on a day with one, How was my week?, Change a workout, and Something hurts, which opens the pain sheet rather than a message, so it works with no signal.
+2. **Earlier**: every Conversation, pinned ones first, the last pinned on top, then the rest newest first, each named by its first message, and an Archived row with how many are archived, which opens them, `trainwise://archived-conversations`.
 
 The composer sits below them, in reach of the thumb, and Send fills only once there is something to send, so a Proposal's Approve stays the one filled button.
 Asking anything starts a new Conversation, `trainwise://conversation/<id>`, above the tabs.
@@ -948,7 +980,7 @@ Asking anything starts a new Conversation, `trainwise://conversation/<id>`, abov
   Each tool the Coach uses shows as a line in words while it works, such as Reading your week, and folds into one line once it has answered.
   One message is answered at a time in a Conversation; when an earlier request is still answering it, the app asks again every 3 seconds for 2 minutes, then says the Coach is still answering and to try again in a few minutes, since the API takes a turn over only after 10.
 - **A turn left unanswered.** The app keeps in memory which messages it is sending, `src/coach/in-flight.ts`, so a message whose app closed part-way shows as dropped, with Try again, rather than Thinking forever.
-- **A Proposal.** One the Coach drafts shows in the Conversation as the same card as on Home, approved the same way, once the Update the app runs after the answer brings it.
+- **A Proposal.** One the Coach drafts shows in the Conversation as the same card as in Waiting for you, approved the same way, once the Update the app runs after the answer brings it.
 - **A turn the Coach took on its own.** When the Coach prepared a Proposal unasked, for an Insight, as the [coaching context](../backend/domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes, an Update brings its turn with the Insight's ID in `insight_id`, in a Conversation of its own titled "What TrainWise noticed, and a change for it".
   It shows a line saying the Coach looked into it without being asked in place of a question, since the Athlete asked nothing, then the answer and the Proposal's card as for any turn.
 - **Settled turns** come with each Update, which asks for them with `?coachTurns=1`, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and replace the phone's own copy by ID, so past Conversations open with no signal and on a reinstalled phone.
@@ -966,7 +998,7 @@ Asking anything starts a new Conversation, `trainwise://conversation/<id>`, abov
   `conversationsOf` in `src/coach/turn.ts` sorts the lists: an archived Conversation stays under Archived only while no message is newer than when it was archived, so asking it something brings it back.
   Delete asks first, and erases the messages on the phone at once; an Update's list of deleted Conversations erases them on every other phone.
 
-`maestro/coach.yaml` reads what waits, asks a topic and a follow-up, finds the Conversation under Earlier and opens Something hurts.
+`maestro/coach.yaml` checks the bell counts what waits, asks a topic and a follow-up, finds the Conversation under Earlier and opens Something hurts.
 
 ## Fitness and Fatigue
 
@@ -1046,7 +1078,7 @@ A Notification here is local: the app posts it itself after an Update, because r
   `tellOfCheckIns` in `src/notifications/check-ins.ts` does the same for today's [Check-in](#the-check-in) while a question waits, under the kind `check-in`, opening Home, where the Readiness card asks it; it follows the Check-ins switch and quiet hours.
   `tellOfQuestions` in `src/notifications/questions.ts` does the same for each question about an Activity, under the kind `question`, as [The question after an Activity](#the-question-after-an-activity) describes; `tellOfWeeklyReview` in `src/notifications/weekly-review.ts` does the same for the [Weekly Review](#weekly-review), under the kind `weekly-review`, once per review, only while it is of last Week, and opening it; another kind adds its own kind, its words and the screen it opens the same way, and shares the permission, the background task and the tap.
   A question counts as held only while it waits, so one answered or past its last day loses its record and its Notification.
-  One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
+  One that arrives with the app in front is recorded without a Notification, because the app already shows it, in Waiting for you or, for a Check-in, on Home.
   One that arrives while the app is closed and may not notify yet is not recorded, so it still notifies once the Athlete allows it.
   A record goes only once the Proposal leaves the phone, not when it is answered, so an answer TrainWise refuses never notifies again; its Notification, if one still shows, goes with it, so it never opens an empty screen.
   The [Coach's settings](#the-coachs-settings) choose which kinds notify: one turned off records what arrives without a Notification, so turning it back on never brings old ones.
@@ -1058,7 +1090,7 @@ A Notification here is local: the app posts it itself after an Update, because r
 - **Asking.** The phone asks whether TrainWise may notify only with the app in front and a Proposal waiting, so the question comes when it means something, never at sign-in.
   It asks for alerts only, with no sound and no badge, and without waiting for the answer, so an Update or a pull to refresh never waits on it.
   It asks once on each phone, remembered in `expo-sqlite/kv-store` outside any person's file, since Android would otherwise let it ask again after a no.
-  Saying no changes nothing else: no Notification is posted, and the Proposal still waits on Home and the Plan tab.
+  Saying no changes nothing else: no Notification is posted, and the Proposal still waits in Waiting for you and on the Plan tab.
 - **Words.** A change to the plan reads "A change to your plan", with what it answers, such as the pain the Athlete reported or a missed workout; a new Threshold reads as its card does, such as "A new threshold power", with the value before and after.
 - **Opening.** Each Notification carries its Proposal's screen, `/proposal/<id>` or `/threshold-proposal/<id>`, and `openTappedNotifications` in `src/notifications/notifier.ts` opens it over Home, whether the tap started the app or found it running.
 
@@ -1085,8 +1117,16 @@ Thresholds and Zones sit in `sport_thresholds`, with the resting heart rate in t
 The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, when a person pulls a list down, and while the app is closed whenever the system wakes it, as [Notifications](#notifications) describes.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
 Each page also carries the Import as it stands, which the phone keeps in `import_progress`, a table of one row, and while it says running the phone asks for another Update every 5 seconds as long as the app is in front, so the count and the Activities arrive as the Import stores them.
-The phone counts as updated only once it has every page, and remembers why the last try failed, so `LastUpdatedLine` can say "Offline · updated at 09:30".
-While changes wait in the outbox and nothing says they cannot go, it reads "Saving 1 change…" instead, then goes back to when the phone updated; offline, it says Offline, and `ChangesNotice` counts what waits.
+The phone counts as updated only once it has every page, and remembers why the last try failed, so the status line, `LastUpdatedLine`, can say "Offline · updated at 09:30".
+That line shows only when it needs saying, from `statusLineOf` in `src/update/last-updated.ts`:
+
+- **Offline, or an Update that failed**, in the caution colour with the offline icon, such as "Offline · updated at 09:30" or "Could not update · updated at 09:30".
+- **Changes still saving**, "Saving 1 change…", while changes wait in the outbox and nothing says they cannot go.
+- **Nothing new since an earlier day**, such as "Updated yesterday at 21:10".
+
+Data from today with nothing waiting needs no line, since the mark in a tab's bar shows an Update while it runs, as [Tabs](#tabs) describes.
+On a tab the line sits under the bar; other screens that show the Athlete's data, such as Readiness and a Forecast, keep it at the top of their content.
+Offline, `ChangesNotice` counts what waits.
 
 A screen reads with `useLiveQuery` from `src/db/live-query.ts`, which reads synchronously, so the first frame already shows what the phone holds, and reads again when a table it names changes.
 It hears of a change through `watchTables` in `src/db/table-changes.ts`, which knows the database by the file name SQLite reports rather than the path it was opened at: SQLite follows symlinks, and on an iPhone, where the app's files sit under `/var`, a link to `/private/var`, the two differ, so screens once kept showing what they first read.
@@ -1105,7 +1145,7 @@ It sends the oldest Commands first, 50 at a time, and before each Update, so tha
 Only one send runs at a time, and a change saved during one goes out in another round straight after it, so a Command is never in two requests at once.
 A send that finds no signal or a failing API, a 5xx, tries again after 2 seconds, then 4, doubling to at most 5 minutes; it starts over at 2 seconds once a send works.
 Signed out or a request TrainWise rejects, any other 4xx, waits for the next start or the app coming to the front instead, since trying sooner cannot help.
-Each retry runs a whole Update, which sends first, so the line under a screen's title catches up as soon as the changes go through.
+Each retry runs a whole Update, which sends first, so the status line catches up as soon as the changes go through.
 The same Command sent twice is still harmless, because the API remembers every Command ID it has answered.
 
 Each answer is stored as it arrives, in one transaction per batch.
@@ -1182,8 +1222,9 @@ A phone can run an older build for weeks and then jump several versions, so a mi
 ## Building a screen
 
 A screen is made from `src/ui`: `Screen` for the safe area, scrolling, the link back and actions held in reach of the thumb, `Text` for every word, and the other pieces for the rest.
-`Screen` keeps a bar at the top, from `src/ui/top-bar.tsx`, as iOS keeps its navigation bar: on a screen with a link back the bar holds it and stays as the screen scrolls, and on a tab it lies over the content, unseen until the large title scrolls under it.
-Either way the title shows small in the bar once the large one is gone, faded with the scroll from Reanimated's `useScrollOffset`, so it needs no state; Home, a list rather than a `Screen`, draws the same bar.
+`Screen` keeps a bar at the top, from `src/ui/top-bar.tsx`, as iOS keeps its navigation bar: on a screen with a link back the bar holds it, and on a tab it holds the mark, the bell and the avatar, as [Tabs](#tabs) describes, and either way it stays as the screen scrolls.
+A screen with neither has the bar lie over the content, unseen until the large title scrolls under it.
+The title shows small in the bar once the large one is gone, faded with the scroll from Reanimated's `useScrollOffset`, so it needs no state; Home, a list rather than a `Screen`, and the Coach tab draw the same bar.
 `Text` names Inter for each of its roles, title, heading, body, caption and label, because React Native has no default font, so text written with React Native's own `Text` shows in the system font.
 Each role has its colour, muted for a caption and foreground for the rest, and `tone` changes it, since two colour classes on one element do not say which wins.
 Each piece meets the same bar, so a screen built from them does too:
@@ -1208,7 +1249,7 @@ These pieces in `src/ui` carry that feel, so a screen gets it by using them rath
 - **Motion**, in `motion.ts`: a button presses in over 150 ms, a new row or card fades into place over 200 ms, and a done mark settles in over 250 ms.
   Each is a Reanimated CSS animation or transition in a `style`, so it needs no effect and the React Compiler leaves it alone.
   Under Reduce Motion each one stops, and `useReduceMotion` follows the setting as it changes, since Reanimated only reads it at launch.
-  Nothing else moves: no screen slides, bounces or counts up.
+  Nothing else moves but the mark in a tab's bar while it updates, as [Tabs](#tabs) describes: no screen slides, bounces or counts up.
 - **Haptics**, in `haptics.ts`: only four moments tap the hand.
   Approving a plan and a finished Workout matching today's plan are a success, a change or form refused is a warning, and a saved form is a light tap.
   Choosing, toggling and moving around stay silent, iOS's own controls keep their own, and iOS's System Haptics setting turns them all off; the app has no setting of its own.

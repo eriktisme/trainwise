@@ -18,6 +18,9 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 ## What works today
 
 The app shows the Home, Plan, Coach and Analytics tabs, and Readiness on Home.
+Every tab has the same bar: the TrainWise mark, whose bars pulse while the phone updates and light up as the athlete pulls a screen down to update, then a bell that opens Waiting for you with a count of what waits, and the avatar that opens their account.
+Waiting for you holds every Proposal and question to answer, the newest Win, the Weekly Review and what TrainWise noticed, each answered in place.
+A line under the bar says how current the data is only when it needs saying: offline, changes still saving, or nothing new since an earlier day.
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, which says why a Week leaves out its long session or its strength, and ends each Workout's reason with the Goal Event it is for and how the current Phase moved that Goal Event's range today; strength never takes the only time a Week has for riding or running.
@@ -31,7 +34,7 @@ The app shows the Home, Plan, Coach and Analytics tabs, and Readiness on Home.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
 - **A Strength Focus**, lower body or full body, chosen under What you train and in setup once strength is ticked; full body adds a push, a pull and a press to every strength session, in the same minutes.
 - **Strength sessions in Hevy**, for an athlete who connects it through Hevy's own sign-in, offered in setup after choosing strength: the next two as routines, and each finished workout back within moments, as Hevy's webhook says it was saved.
-- **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap on Home or on the Activity's screen.
+- **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap in Waiting for you or on the Activity's screen.
 - **Proposals** the athlete accepts or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
 - **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.
   A Forecast uses its course, which the athlete gives on the Goal Event as how hilly it is, Flat to Mountainous, or as its exact total climbing, which narrows the range; a ride's also uses their weight from Intervals.icu; and every Forecast learns from how the athlete raced: an Activity that carried out a Goal Event, or that Intervals.icu marks a race, moves later ones by how much faster or slower they raced than their training said.
@@ -51,7 +54,7 @@ On a day a Check-in is asked, the athlete answers it in a tap on the Home Readin
 The server also judges each Week once it ends, on Monday morning where the athlete is, a Kept Week when they did at least about 80% of its planned Training Load, with rest days and Interruptions counting as kept.
 From then until the next Monday, each Update carries that Week's Weekly Review: whether it was kept and how many of the Phase's Weeks were, the Training Load done against planned, the smaller Wins it brought, and how it moved each Forecast of today, then the Week just begun with its Workouts, its hardest day and any waiting Proposal that would change it.
 It asks for nothing itself, and its Notification has its own switch in Coach Settings.
-The phone shows it on its own screen, opened from a row on Home until it is first opened and from one Notification on Monday morning, after quiet hours: the verdict first, said plainly and without blame when the Week was not kept, then the Training Load against the 80% line, the Phase's count, each Forecast's move and the smaller Wins, then this week day by day with its hardest day, and the waiting change with Review the change.
+The phone shows it on its own screen, opened from a row in Waiting for you until it is first opened and from one Notification on Monday morning, after quiet hours: the verdict first, said plainly and without blame when the Week was not kept, then the Training Load against the 80% line, the Phase's count, each Forecast's move and the smaller Wins, then this week day by day with its hardest day, and the waiting change with Review the change.
 After two Weeks in a row above about 120% of their planned Training Load, it offers more Availability as a Proposal that raises the hours a Week to fit what the athlete did, with an Insight pointing at it, unless Fatigue is rising faster than planned; accepting it raises the hours and drafts the season again for them, and declining it is never asked again for the same Weeks.
 The phone shows it as any other Proposal; the Insight has no words on the phone yet, so it is skipped.
 
@@ -62,10 +65,10 @@ The Coach explores one when asked what a change would do, such as missing a week
 Asked to change the exercises in one strength session, the Coach drafts a Proposal from the exercise catalogue, with the sets and weights set by the Training Engine, and accepting it updates that session and its Hevy routine.
 
 After each Update, the server also notices what the athlete should know before they ask, each kept as an Insight until it passes: Fatigue rising for longer than planned, a Threshold that has likely moved, a Forecast drifting away from its Target, Missed Workouts on the same weekday, and several low Readiness mornings in a row.
-The phone shows each with what waits for the athlete: on the Proposal it suggests, or as a row of its own in the Coach tab with one row on Home, each opening a sheet with its numbers, a way to ask the Coach, and Dismiss, which holds on every phone.
+The phone shows each with what waits for the athlete: on the Proposal it suggests, or as a row of its own in Waiting for you, each opening a sheet with its numbers, a way to ask the Coach, and Dismiss, which holds on every phone.
 Each notifies once, or with its Proposal in its words, unless the athlete turns Insights off in Coach Settings.
 The server also notices what went well, each a Win kept for a week: a Threshold raised by a Threshold Proposal the athlete approved, a Forecast reaching a time Target for the first time or its range narrowing, the longest long run or ride of the plan done, and a Phase completed.
-The phone shows the newest Win as good news at the top of Home and the Coach tab, with its numbers and a sheet to ask the Coach about it or dismiss it everywhere.
+The phone shows the newest Win as good news in Waiting for you, with its numbers and a sheet to ask the Coach about it or dismiss it everywhere.
 Only a Threshold up, a Target reached and a Phase completed post a Notification; the other Wins wait for the athlete to open the app, and for the Weekly Review.
 When a new Insight calls for a change and nothing waits for it yet, a weekday missed again and again, Fatigue rising or a Forecast drifting, the Coach looks into it on its own: it explores the alternatives the Training Engine offers and leaves one Proposal with its explanation, which the Insight then points at, so the athlete only reads it and accepts or declines it.
 It does so once per Insight, never past 80% of the month's Spend Cap, and not at all when the athlete turns off preparing Proposals in Coach Settings; its turn shows as a Conversation of its own, saying the Coach looked into it unasked.

@@ -7,7 +7,7 @@ import { Text } from '@/ui/text'
 import { dismissInsight, openInsight, useWins } from './insights'
 import type { InsightView } from './view'
 
-/** The newest Win at the top of Home and the Coach tab, as good news apart from the warnings; left out when there is none. */
+/** The newest Win in Waiting for you, as good news apart from the warnings; left out when there is none. */
 export function WinBanner() {
   const db = useDatabase()
   return (
