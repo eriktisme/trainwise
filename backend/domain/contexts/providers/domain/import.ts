@@ -5,6 +5,7 @@ import type {
 } from '@/domain/contexts/training'
 
 import type { Provider } from './connection'
+import { timeInZonesOf } from './time-in-zones'
 
 export const IMPORT_STATUSES = ['running', 'done', 'failed'] as const
 
@@ -49,6 +50,19 @@ export interface IntervalsActivity {
   readonly source?: string
   /** Whether the Athlete marked it a race there. */
   readonly race?: boolean
+  /** Seconds in each heart-rate Zone, whose ceilings in beats per minute are `icu_hr_zones`, set from `lthr`. */
+  readonly icu_hr_zone_times?: readonly number[]
+  readonly icu_hr_zones?: readonly number[]
+  readonly lthr?: number
+  /** Seconds in each pace Zone, whose ceilings in percent of the threshold pace are `pace_zones`. */
+  readonly pace_zone_times?: readonly number[]
+  readonly pace_zones?: readonly number[]
+  /** Seconds in each power Zone, by its ID, such as Z1, whose ceilings in percent of the FTP are `icu_power_zones`. */
+  readonly icu_zone_times?: readonly {
+    readonly id?: string
+    readonly secs?: number
+  }[]
+  readonly icu_power_zones?: readonly number[]
   readonly _note?: string
   /** Only when one Activity is asked for with its intervals; a list never carries them. */
   readonly icu_intervals?: readonly IntervalsInterval[]
@@ -83,6 +97,13 @@ export const INTERVALS_ACTIVITY_FIELDS: readonly (keyof IntervalsActivity)[] = [
   'created',
   'source',
   'race',
+  'icu_hr_zone_times',
+  'icu_hr_zones',
+  'lthr',
+  'pace_zone_times',
+  'pace_zones',
+  'icu_zone_times',
+  'icu_power_zones',
 ]
 
 // Intervals.icu's activity types for each Sport TrainWise knows; anything else, such as a swim, waits for its Sport.
@@ -182,6 +203,7 @@ export const activityFromIntervals = (
     race: listed.race ?? null,
     startedOn: localDayOf(listed.start_date_local),
     intervals: intervalsOf(listed.icu_intervals),
+    timeInZones: timeInZonesOf(listed, sport),
   }
 }
 

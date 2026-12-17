@@ -4,7 +4,7 @@ import {
   interruptionsOf,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
-import { activitiesStartedBefore } from '@/domain/contexts/training'
+import { activitiesOnDaysBetween } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { PlanInput } from '@/domain/engine'
 
@@ -16,8 +16,9 @@ import { postgresAthletesPainReports } from './pain-postgres'
 /*
  * Copies the Athlete's records onto the engine's own input, field by field,
  * so the stored input holds only what the engine reads. An Activity counts
- * on its UTC date, but one on the first day where the Athlete was, such as
- * a morning run east of UTC, is that day's and never history.
+ * on its own day, where the Athlete was, so an evening run west of UTC on
+ * the day before the first day is history and a morning run east of it on
+ * the first day is not.
  */
 export const planInputOf =
   (athlete: AthleteScope) =>
@@ -26,9 +27,9 @@ export const planInputOf =
     if (availability === undefined) return null
     const thresholds = await thresholdsOf(athlete)
     const chosen = await chosenSportsOf(athlete)
-    const recent = await activitiesStartedBefore(
+    const recent = await activitiesOnDaysBetween(
       athlete,
-      new Date(`${daysBefore(startsOn, RECENT_DAYS)}T00:00:00Z`),
+      daysBefore(startsOn, RECENT_DAYS),
       startsOn
     )
     return {
@@ -66,7 +67,7 @@ export const planInputOf =
         })),
       })),
       recentActivities: recent.map((activity) => ({
-        on: activity.startedAt.toISOString().slice(0, 10),
+        on: activity.on,
         sport: activity.sport,
         trainingLoad: activity.trainingLoad,
       })),

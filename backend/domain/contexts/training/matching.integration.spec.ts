@@ -64,6 +64,7 @@ const matchAfterBoth = (athlete: AthleteScope) =>
       now: () => new Date(Date.parse(`${second.date}T00:00:00Z`) + 2 * DAY_MS),
       timeZone: null,
       asks: async () => true,
+      reviews: { ask: async () => {}, askAgain: async () => {} },
     },
     { from: first.date, until: second.date }
   )
@@ -235,6 +236,7 @@ describe("a Synthetic Athlete's Workouts", () => {
             new Date(Date.parse(`${second.date}T00:00:00Z`) + 2 * DAY_MS),
           timeZone: null,
           asks: async () => true,
+          reviews: { ask: async () => {}, askAgain: async () => {} },
         },
         { from: first.date, until: second.date }
       )

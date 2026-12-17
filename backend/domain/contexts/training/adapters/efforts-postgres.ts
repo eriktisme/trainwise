@@ -16,18 +16,6 @@ export const postgresAthletesEfforts = ({
       eq(perceivedEfforts.activityId, activityId)
     )
   return {
-    hasActivity: async (activityId) => {
-      const [row] = await tx
-        .select({ id: activities.id })
-        .from(activities)
-        .where(
-          and(
-            eq(activities.athleteId, athleteId),
-            eq(activities.id, activityId)
-          )
-        )
-      return row !== undefined
-    },
     rate: async (activityId, effort) => {
       const changed =
         effort === null

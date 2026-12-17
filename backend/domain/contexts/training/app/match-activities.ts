@@ -8,12 +8,15 @@ import {
   pair,
 } from '../domain/matching'
 import { expiresOn, reasonsToAsk } from '../domain/question'
+import { reasonsToReview, reviewDue } from '../domain/review'
 import type { WorkoutsPlanned } from '../domain/workout'
 import type {
   AthletesMatches,
   AthletesQuestions,
   MissedWorkout,
   QuestionToAsk,
+  StoredActivityToMatch,
+  WorkoutReviews,
 } from './ports'
 
 export interface MatchPorts {
@@ -25,6 +28,7 @@ export interface MatchPorts {
   readonly timeZone: string | null
   /** False once the Athlete turned off looking at their Activities in their Coach Settings. */
   readonly asks: () => Promise<boolean>
+  readonly reviews: WorkoutReviews
 }
 
 /** How far back every run looks, as the nightly catch-up of Activities does, so a late Activity still finds its Workout. */
@@ -70,6 +74,33 @@ const askAbout = async (
 }
 
 /*
+ * Asks for the Workout Review of each Activity matched to a Workout it
+ * stands out from, unless its question still waits for the Athlete's
+ * answer, which answering or the first run after it expired asks for.
+ */
+const reviewWhatStandsOut = async (
+  { questions, reviews }: Pick<MatchPorts, 'questions' | 'reviews'>,
+  next: ReadonlyMap<string, Match>,
+  activities: ReadonlyMap<string, StoredActivityToMatch>,
+  intended: ReadonlyMap<string, number | null>,
+  today: string
+): Promise<void> => {
+  for (const [activityId, match] of next) {
+    const activity = activities.get(activityId)
+    if (
+      match.status === 'matched' &&
+      activity !== undefined &&
+      reasonsToReview(match.comparison, {
+        rated: activity.effort,
+        intended: intended.get(activityId) ?? null,
+      }).length > 0 &&
+      reviewDue(activity.day, today, await questions.find(activityId))
+    )
+      await reviews.ask(activityId)
+  }
+}
+
+/*
  * Matches the Athlete's Activities to their Workouts on the days an approved
  * Season Plan covers: the last MATCH_WINDOW_DAYS, and any days Activities
  * were just stored on. Each day is matched again from scratch, so running it
@@ -77,7 +108,9 @@ const askAbout = async (
  * back from the Missed Workouts. An Activity on the day a Workout was moved
  * off, of its Sport, is that Workout when none still planned there fits
  * better, so a session done before the move synced is not planned twice.
- * An Athlete's answer is never overwritten.
+ * An Athlete's answer is never overwritten. With looking at Activities on,
+ * it asks about each Activity that departed from its Workout, and for the
+ * Workout Review of each that stands out.
  */
 export const matchActivities = async (
   ports: MatchPorts,
@@ -103,6 +136,8 @@ export const matchActivities = async (
   const answered = await ports.matches.answeredWorkouts(read.from, read.until)
   const ended = lastDayEnded(now, ports.timeZone)
   const next = new Map<string, Match>()
+  // How hard each matched Activity's Workout is meant to feel.
+  const intended = new Map<string, number | null>()
   const missed: MissedWorkout[] = []
   // Each Workout is done at most once, by the first day, in order, that pairs it.
   const done = new Set<string>()
@@ -129,6 +164,7 @@ export const matchActivities = async (
     for (const activity of open) {
       if (activity.sport === 'mobility') continue
       const workout = paired.get(activity.id)
+      if (workout !== undefined) intended.set(activity.id, workout.effort)
       next.set(
         activity.id,
         workout === undefined
@@ -160,13 +196,23 @@ export const matchActivities = async (
         })
   }
   const changed = await ports.matches.save(next)
+  const today = dayWhere(now, ports.timeZone)
+  const asks = await ports.asks()
   const asked = await askAbout(
     ports.questions,
     next,
     new Map(activities.map((activity) => [activity.id, activity.day])),
-    dayWhere(now, ports.timeZone),
-    await ports.asks()
+    today,
+    asks
   )
+  if (asks)
+    await reviewWhatStandsOut(
+      ports,
+      next,
+      new Map(activities.map((activity) => [activity.id, activity])),
+      intended,
+      today
+    )
   if (from <= ended)
     await ports.matches.markMissed(from, until < ended ? until : ended, missed)
   return { changed, missed: missed.length, asked }

@@ -19,7 +19,11 @@ import type { PreferredDay, Weekday } from '../domain/availability'
 import type { ChosenSport, StrengthFocus } from '../domain/chosen-sports'
 import { INTERRUPTION_TYPES, RESTRICTIONS } from '../domain/interruption'
 
-import { THRESHOLD_SPORTS, type Zone } from '../domain/thresholds'
+import {
+  type ThresholdMeasure,
+  THRESHOLD_SPORTS,
+  type Zone,
+} from '../domain/thresholds'
 
 // Policies, grants and FORCE are in the _access migrations: drizzle-kit cannot write the function they call.
 export const athletesSchema = pgSchema('athletes')
@@ -144,6 +148,10 @@ export const coachSettings = athletesSchema
       notifyWeeklyReview: boolean('notify_weekly_review')
         .notNull()
         .default(true),
+      // Defaults to on, as a Workout Review notifies from the start.
+      notifyWorkoutReviews: boolean('notify_workout_reviews')
+        .notNull()
+        .default(true),
       dailyReminder: boolean('daily_reminder').notNull(),
       reminderAt: text('reminder_at').notNull(),
       quietHours: boolean('quiet_hours').notNull(),
@@ -233,5 +241,33 @@ export const sportThresholds = athletesSchema
       setAt: timestamp('set_at', { withTimezone: true }),
     },
     (table) => [primaryKey({ columns: [table.athleteId, table.sport] })]
+  )
+  .enableRLS()
+
+// Only ever added to, by the mirror, so how each Threshold moved over the seasons stays.
+export const thresholdHistory = athletesSchema
+  .table(
+    'threshold_history',
+    {
+      athleteId: uuid('athlete_id')
+        .notNull()
+        .references(() => athletes.id),
+      sport: thresholdSport('sport').notNull(),
+      measure: text('measure').$type<ThresholdMeasure>().notNull(),
+      // In the measure's unit, as sport_thresholds holds it.
+      value: doublePrecision('value').notNull(),
+      setAt: timestamp('set_at', { withTimezone: true }).notNull(),
+    },
+    (table) => [
+      primaryKey({
+        columns: [table.athleteId, table.sport, table.measure, table.setAt],
+      }),
+      // The list mirrors THRESHOLD_MEASURES in domain/thresholds.ts; change both together.
+      check(
+        'threshold_history_measure',
+        sql`${table.measure} in ('pace', 'power', 'heart rate')`
+      ),
+      check('threshold_history_value', sql`${table.value} > 0`),
+    ]
   )
   .enableRLS()

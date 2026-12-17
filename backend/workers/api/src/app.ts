@@ -39,6 +39,7 @@ import {
   keepTimeZone,
   type MirroredThresholds,
   signIn,
+  thresholdHistoryOf,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
 import {
@@ -47,6 +48,7 @@ import {
   claudeClient,
   coachTurnsSettledAfter,
   conversationsOf,
+  workoutReviewsOf,
   insightsOf,
   noticeInsights,
   raceRecapsOf,
@@ -483,6 +485,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     workoutOptions,
     raceWeeks,
     forecasts,
+    thresholdHistory,
     thresholdProposals,
     insights,
     races,
@@ -490,6 +493,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     readiness,
     coachTurns,
     conversations,
+    workoutReviews,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -598,6 +602,8 @@ v1.get('/updates', updatesBudget, async (c) => {
       workoutOptions: worked?.workoutOptions ?? null,
       raceWeeks: worked?.raceWeeks ?? null,
       forecasts: forecastsNow,
+      // Only the last page, as for Forecasts, so an Import's quick Updates stay small.
+      thresholdHistory: last ? await thresholdHistoryOf(scope) : null,
       thresholdProposals: likelyThresholds,
       insights: last ? await insightsOf(scope) : null,
       // Only the last page, as for Insights, from the race recaps of the last six weeks, passed ones too.
@@ -614,6 +620,9 @@ v1.get('/updates', updatesBudget, async (c) => {
       // A whole list, so only the last page carries it, and only to a phone that keeps the turns it is about.
       conversations:
         last && wantsCoachTurns ? await conversationsOf(scope) : null,
+      // As for Conversations, since the turns carry the Workout Reviews themselves.
+      workoutReviews:
+        last && wantsCoachTurns ? await workoutReviewsOf(scope) : null,
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -641,6 +650,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           deviceName: activity.deviceName ?? null,
           best20MinutePower: aboveZero(activity.best20MinutePower),
           paceByHeartRate: activity.paceByHeartRate,
+          timeInZones: activity.timeInZones?.zones ?? null,
           effort: activity.effort,
           match: activity.match,
           question: activity.question,
@@ -709,6 +719,14 @@ v1.get('/updates', updatesBudget, async (c) => {
       ...(forecasts === null
         ? {}
         : { forecasts: forecastsForPhone(forecasts) }),
+      ...(thresholdHistory === null
+        ? {}
+        : {
+            thresholdHistory: thresholdHistory.map((change) => ({
+              ...change,
+              setAt: change.setAt.toISOString(),
+            })),
+          }),
       ...(insights === null ? {} : { insights: insightsForPhone(insights) }),
       ...(races === null ? {} : { races: racesForPhone(races) }),
       ...(weeklyReview === undefined ? {} : { weeklyReview }),
@@ -753,6 +771,17 @@ v1.get('/updates', updatesBudget, async (c) => {
                 pinnedAt: pinnedAt?.toISOString() ?? null,
                 archivedAt: archivedAt?.toISOString() ?? null,
                 deletedAt: deletedAt?.toISOString() ?? null,
+              })
+            ),
+          }),
+      ...(workoutReviews === null
+        ? {}
+        : {
+            workoutReviews: workoutReviews.map(
+              ({ activityId, readAt, dismissedAt }) => ({
+                activityId,
+                readAt: readAt?.toISOString() ?? null,
+                dismissedAt: dismissedAt?.toISOString() ?? null,
               })
             ),
           }),

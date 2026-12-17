@@ -5,6 +5,9 @@ export {
   HeartRatePace,
   RateEffort,
   Sport,
+  ZONE_KIND_OF_INTENSITY,
+  ZoneKind,
+  ZoneTime,
 } from './activities'
 export {
   Athlete,
@@ -172,7 +175,9 @@ export {
 export {
   ApproveThresholdProposal,
   DeclineThresholdProposal,
+  MOST_THRESHOLD_CHANGES,
   SportThresholds,
+  ThresholdChange,
   ThresholdEvidence,
   ThresholdProposal,
   ThresholdSport,
@@ -246,3 +251,8 @@ export {
   MINUS,
 } from './format'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'
+export {
+  MOST_WORKOUT_REVIEWS,
+  WorkoutReviewCommand,
+  WorkoutReviewState,
+} from './workout-reviews'

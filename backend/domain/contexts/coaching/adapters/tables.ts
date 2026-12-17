@@ -70,6 +70,8 @@ export const turns = coachingSchema
       erasedAt: timestamp('erased_at', { withTimezone: true }),
       // The Insight TrainWise asked the Coach to prepare a Proposal for, unasked; null for the Athlete's own message.
       insightId: uuid('insight_id'),
+      // The Activity TrainWise asked the Coach to write a Workout Review of, unasked; null otherwise.
+      activityId: uuid('activity_id'),
     },
     (table) => [
       index('turns_athlete_conversation').on(
@@ -135,5 +137,23 @@ export const conversations = coachingSchema
     },
     // By Athlete first, so an ID another Athlete's phone made can never clash with theirs.
     (table) => [primaryKey({ columns: [table.athleteId, table.id] })]
+  )
+  .enableRLS()
+
+/**
+ * What the Athlete did with the Workout Review of one Activity, by its ID;
+ * a review they neither read nor dismissed has no row. Each time is when
+ * the Athlete did it on the phone, and is set once.
+ */
+export const workoutReviews = coachingSchema
+  .table(
+    'workout_reviews',
+    {
+      activityId: uuid('activity_id').notNull(),
+      athleteId: uuid('athlete_id').notNull(),
+      readAt: timestamp('read_at', { withTimezone: true }),
+      dismissedAt: timestamp('dismissed_at', { withTimezone: true }),
+    },
+    (table) => [primaryKey({ columns: [table.athleteId, table.activityId] })]
   )
   .enableRLS()

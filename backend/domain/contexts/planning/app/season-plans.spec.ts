@@ -4,13 +4,15 @@ import { describe, expect, it } from 'vitest'
 import type { GoalEvent, PlanInput } from '@/domain/engine'
 
 import { keyedWorkoutsOf } from '../domain/workouts'
+import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import {
   ACCEPTED,
   daysBefore,
   keptIdOf,
   type SeasonPlanVersion,
 } from '../domain/season-plan'
-import type { ApprovalPorts } from './ports'
+import type { ApprovalPorts, ProposalPorts } from './ports'
+import { approveProposal, draftProposal } from './proposals'
 import {
   approveSeasonPlan,
   draftSeasonPlan,
@@ -53,6 +55,7 @@ const inMemory = () => {
   let goalEvents: readonly GoalEvent[] = []
   let activities: PlanInput['recentActivities'] | undefined
   let clock = NOW.getTime()
+  let today = '2027-01-05'
   const current = () =>
     versions.find((each) => each.id === approved.at(-1)) ?? null
   // Days after today holding a Workout an Activity carried out.
@@ -66,7 +69,22 @@ const inMemory = () => {
       workouts: keyed.filter(({ workout }) => workout.date === date),
     }))
   }
-  const ports: ApprovalPorts = {
+  const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
+  const ports: ApprovalPorts & ProposalPorts = {
+    todayDone: async () => false,
+    setHoursPerWeek: async () => {},
+    proposals: {
+      find: async (id) => proposals.find((each) => each.id === id) ?? null,
+      add: async (proposal) => {
+        proposals.push({ ...proposal, draftedAt: new Date(0), answer: null })
+      },
+      waiting: async (id) =>
+        proposals.filter((each) => each.draftedAgainstId === id),
+      answer: async (id, answer) => {
+        const found = proposals.find((each) => each.id === id)
+        if (found !== undefined) found.answer = answer
+      },
+    },
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -83,7 +101,7 @@ const inMemory = () => {
       hours === null ? null : inputOn(startsOn, hours, goalEvents, activities),
     now: () => new Date((clock += 1000)),
     // Tuesday, the day after the Drafts' first, which the first Season Plan runs on.
-    today: async () => '2027-01-05',
+    today: async () => today,
     // The current Version decides every day, as when only it was approved before.
     daysPlanned: async (from, until) => {
       const dates = []
@@ -109,6 +127,13 @@ const inMemory = () => {
         { on: '2026-12-29', sport: 'running', trainingLoad: 60 },
         { on: '2027-01-03', sport: 'cycling', trainingLoad: 80 },
       ]
+    },
+    setToday: (to: string) => {
+      today = to
+      clock = Date.parse(`${to}T09:00:00Z`)
+    },
+    setActivities: (to: PlanInput['recentActivities']) => {
+      activities = to
     },
     advanceDays: (days: number) => {
       clock += days * 24 * 60 * 60 * 1000
@@ -245,6 +270,57 @@ describe('drafting a Season Plan again after a change', () => {
     expect(waiting).toBe(false)
     expect(await historyMayHaveMoved(ports, '2027-01-04')).toBe(false)
   })
+
+  const runs = (...days: string[]) =>
+    days.map((on) => ({ on, sport: 'running' as const, trainingLoad: 40 }))
+
+  // A Version stored before #420 holds UTC days; its first day here is 2027-01-04, so history opens on 2026-11-30.
+  it.each([
+    [
+      'two runs west of UTC',
+      runs('2026-12-29', '2026-12-30'),
+      runs('2026-12-28', '2026-12-29'),
+      false,
+    ],
+    [
+      'two runs east of UTC',
+      runs('2026-12-29', '2026-12-30'),
+      runs('2026-12-30', '2026-12-31'),
+      false,
+    ],
+    [
+      'a run west of UTC leaving the opening day',
+      runs('2026-11-30', '2026-12-29'),
+      runs('2026-12-28'),
+      false,
+    ],
+    [
+      'a run east of UTC reaching the opening day',
+      runs('2026-12-29'),
+      runs('2026-11-30', '2026-12-30'),
+      false,
+    ],
+    [
+      'one run moved a day while another stays',
+      runs('2026-12-20', '2026-12-29'),
+      runs('2026-12-20', '2026-12-28'),
+      true,
+    ],
+  ])(
+    'for history dated in UTC, with %s, drafts only for a real change',
+    async (_, stored, own, drafts) => {
+      const { ports, versions, setActivities } = inMemory()
+      setActivities(stored)
+      const theirs = draft()
+      await draftSeasonPlan(ports, theirs)
+      await approveSeasonPlan(ports, theirs.id)
+      setActivities(own)
+
+      await redraftSeasonPlan(ports, redraft())
+
+      expect(versions.length > 1).toBe(drafts)
+    }
+  )
 
   it('drafts nothing for the days passing alone', async () => {
     const { ports, versions, advanceDays } = inMemory()
@@ -442,5 +518,108 @@ describe('approving a Season Plan', () => {
       status: 'refused',
       reason: 'season plan not found',
     })
+  })
+
+  it('keeps the recovery Week rhythm of the Weeks trained when a Draft bringing a race earlier is approved weeks late', async () => {
+    const memory = inMemory()
+    const { ports, versions, approved } = memory
+    const race = (id: string, date: string): GoalEvent => ({
+      id,
+      name: id,
+      date,
+      sport: 'running',
+      distanceMeters: 10_000,
+      priority: 'A',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: null,
+    })
+    const inForce: { from: string; id: string }[] = []
+    // Approves the newest Draft on a day, and the one its approval drafted on top, as an Athlete approving all would.
+    const approveOn = async (day: string) => {
+      memory.setToday(day)
+      for (let i = 0; i < 2 && versions.at(-1)?.id !== approved.at(-1); i++) {
+        await approveSeasonPlan(ports, versions.at(-1)?.id ?? '')
+        inForce.push({ from: day, id: approved.at(-1) ?? '' })
+      }
+    }
+    const season = race('season', '2027-06-20')
+    memory.setGoalEvents([season])
+    await draftSeasonPlan(ports, draft())
+    await approveOn('2027-01-05')
+    memory.setToday('2027-01-06')
+    memory.setGoalEvents([season, race('earlier', '2027-02-07')])
+    await redraftSeasonPlan(ports, { id: uuidv7() })
+    memory.setToday('2027-02-17')
+    await approveSeasonPlan(ports, versions.at(-1)?.id ?? '')
+    inForce.push({ from: '2027-02-17', id: approved.at(-1) ?? '' })
+    // A Proposal approved meanwhile, which keeps Saturday's Workout as it is, drafts again on top of its Version.
+    const kept = versions.find(({ id }) => id === approved.at(-1))
+    const saturday = keyedWorkoutsOf(kept!.plan).find(
+      ({ workout }) => workout.date === '2027-02-20'
+    )!
+    const proposal = { id: uuidv7(), reasons: [] }
+    await draftProposal(ports, {
+      ...proposal,
+      changes: [{ before: saturday.key, after: saturday.workout }],
+    })
+    expect(await approveProposal(ports, proposal.id)).toEqual(ACCEPTED)
+    inForce.push({ from: '2027-02-17', id: approved.at(-1) ?? '' })
+    await approveOn('2027-02-17')
+    memory.setToday('2027-03-01')
+    memory.setHours(7)
+    await redraftSeasonPlan(ports, { id: uuidv7() })
+    await approveOn('2027-03-01')
+
+    // Each Week as the Version in force on its Sunday holds it, as the season is lived.
+    let row = 0
+    let most = 0
+    for (
+      let monday = '2027-01-04';
+      monday < '2027-04-26';
+      monday = daysBefore(monday, -7)
+    ) {
+      const sunday = daysBefore(monday, -6)
+      const id = inForce.findLast(({ from }) => from <= sunday)?.id
+      const week = versions
+        .find((each) => each.id === id)
+        ?.plan.phases.flatMap(({ weeks }) => weeks)
+        .find(({ startsOn }) => startsOn === monday)
+      const loading =
+        week?.kind === 'loading' &&
+        !week.reasons.some(({ code }) => code === 'rest-already-taken')
+      row = loading ? row + 1 : 0
+      most = Math.max(most, row)
+    }
+    expect(most).toBeLessThanOrEqual(3)
+  })
+
+  it('drafts nothing more for a Draft approved late in its Peak, where the loading Weeks before never change the plan', async () => {
+    const memory = inMemory()
+    const { ports, versions, approved, setGoalEvents, setToday } = memory
+    const race = (id: string, date: string): GoalEvent => ({
+      id,
+      name: id,
+      date,
+      sport: 'running',
+      distanceMeters: 10_000,
+      priority: 'A',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: null,
+    })
+    const season = race('season', '2027-06-20')
+    setGoalEvents([season])
+    const first = draft()
+    await draftSeasonPlan(ports, first)
+    await approveSeasonPlan(ports, first.id)
+    setToday('2027-01-06')
+    setGoalEvents([season, race('earlier', '2027-02-21')])
+    const late = uuidv7()
+    await redraftSeasonPlan(ports, { id: late })
+    // The Sunday of its second Peak Week, after the first plan's loading Weeks where the Draft held a Peak Week.
+    setToday('2027-02-14')
+
+    await approveSeasonPlan(ports, late)
+
+    expect(versions.at(-1)?.id).toBe(approved.at(-1))
   })
 })

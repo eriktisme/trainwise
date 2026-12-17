@@ -440,7 +440,7 @@ describe('the API', () => {
         table: 'athletes.coach_settings',
         privilege: 'UPDATE',
         columns:
-          'daily_reminder, look_at_activities, notify_check_ins, notify_insights, notify_proposals, notify_questions, notify_weekly_review, prepare_proposals, proposals_off_at, quiet_from, quiet_hours, quiet_until, reminder_at',
+          'daily_reminder, look_at_activities, notify_check_ins, notify_insights, notify_proposals, notify_questions, notify_weekly_review, notify_workout_reviews, prepare_proposals, proposals_off_at, quiet_from, quiet_hours, quiet_until, reminder_at',
       },
       {
         table: 'athletes.interruptions',
@@ -532,7 +532,7 @@ describe('reading across athletes', () => {
 
 const THRESHOLDS = `
   select oid from pg_class
-  where oid in ('athletes.sport_thresholds'::regclass, 'athletes.athlete_profiles'::regclass)
+  where oid in ('athletes.sport_thresholds'::regclass, 'athletes.athlete_profiles'::regclass, 'athletes.threshold_history'::regclass)
 `
 
 // Only mirroring Intervals.icu changes a Threshold, so no request can, whatever its code does.
@@ -544,9 +544,11 @@ describe('the API and Thresholds', () => {
 
     expect(
       privileges.filter((row) =>
-        ['athletes.sport_thresholds', 'athletes.athlete_profiles'].includes(
-          String(row.table)
-        )
+        [
+          'athletes.sport_thresholds',
+          'athletes.athlete_profiles',
+          'athletes.threshold_history',
+        ].includes(String(row.table))
       )
     ).toEqual([
       {
@@ -566,6 +568,11 @@ describe('the API and Thresholds', () => {
       },
       {
         table: 'athletes.sport_thresholds',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.threshold_history',
         privilege: 'SELECT',
         columns: 'every column',
       },
@@ -608,6 +615,16 @@ describe('the mirror', () => {
       {
         table: 'athletes.sport_thresholds',
         privilege: 'UPDATE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.threshold_history',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.threshold_history',
+        privilege: 'SELECT',
         columns: 'every column',
       },
     ])
@@ -820,6 +837,16 @@ describe('the erasure', () => {
         columns: 'athlete_id',
       },
       {
+        table: 'athletes.threshold_history',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.threshold_history',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
         table: 'coaching.conversations',
         privilege: 'DELETE',
         columns: 'every column',
@@ -846,6 +873,16 @@ describe('the erasure', () => {
       },
       {
         table: 'coaching.turns',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'coaching.workout_reviews',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'coaching.workout_reviews',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },

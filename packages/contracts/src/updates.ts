@@ -24,9 +24,15 @@ import { MOST_RACE_WEEKS, RaceWeek } from './race-weeks'
 import { Readiness, WellnessDay } from './readiness'
 import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
-import { ThresholdProposal, Thresholds } from './thresholds'
+import {
+  MOST_THRESHOLD_CHANGES,
+  ThresholdChange,
+  ThresholdProposal,
+  Thresholds,
+} from './thresholds'
 import { WeeklyReview } from './weekly-review'
 import { WorkoutOptions } from './workout-options'
+import { MOST_WORKOUT_REVIEWS, WorkoutReviewState } from './workout-reviews'
 
 /** The query parameter, `?foreground=1`, an Update carries only while the app is in front, so it may decide today's Check-in before the night has arrived. */
 export const FOREGROUND_PARAMETER = 'foreground'
@@ -56,6 +62,15 @@ export const UpdatePage = z.object({
    */
   thresholds: Thresholds.nullable().optional(),
   /**
+   * How the Athlete's Thresholds moved, each change oldest first, the newest
+   * `MOST_THRESHOLD_CHANGES` at most, whole on an Update's last page; absent
+   * from other pages and from an older API, which leave what the phone has.
+   */
+  thresholdHistory: z
+    .array(ThresholdChange)
+    .max(MOST_THRESHOLD_CHANGES)
+    .optional(),
+  /**
    * Every Goal Event the Athlete has, whole, on every page, so the phone
    * replaces its own with them; at most 100, as the planning context allows.
    * Absent from an older API, which leaves what the phone has.
@@ -75,13 +90,15 @@ export const UpdatePage = z.object({
    * The Athlete's Coach Settings, whole on every page, since they are one
    * small record; null until they first change one, when the phone uses
    * `DEFAULT_COACH_SETTINGS`, and absent from an older API. An API from
-   * before the Check-ins, Insights or Weekly Review switch leaves it out, so
+   * before the Check-ins, Insights, Weekly Review or Workout Reviews switch
+   * leaves it out, so
    * it reads as on.
    */
   coachSettings: CoachSettings.extend({
     notifyCheckIns: z.boolean().default(true),
     notifyInsights: z.boolean().default(true),
     notifyWeeklyReview: z.boolean().default(true),
+    notifyWorkoutReviews: z.boolean().default(true),
   })
     .nullable()
     .optional(),
@@ -198,6 +215,16 @@ export const UpdatePage = z.object({
    * an older API, which leave what the phone has.
    */
   conversations: z.array(ConversationState).max(MOST_CONVERSATIONS).optional(),
+  /**
+   * Every Workout Review the Athlete read or dismissed, whole on an Update's
+   * last page for a phone that keeps Coach turns, which carry the reviews
+   * themselves; absent from other pages and from an older API, which leave
+   * what the phone has.
+   */
+  workoutReviews: z
+    .array(WorkoutReviewState)
+    .max(MOST_WORKOUT_REVIEWS)
+    .optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

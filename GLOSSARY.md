@@ -236,6 +236,10 @@ _Avoid_: FTP (functional threshold power), LTHR (lactate threshold heart rate), 
 A band of intensity, set as a share of a **Threshold**, that a **Workout** targets and an **Activity** is measured in.
 _Avoid_: level, intensity band
 
+**Time in Zones**:
+How long an **Activity** spent in each of the **Athlete**'s **Zones**, each **Zone** counted easy, steady or hard as the **Season Plan**'s own intensities are.
+_Avoid_: TiZ, zone distribution, polarisation
+
 **Check-in**:
 The **Athlete**'s quick answer about how they feel today against how they usually do, about energy, soreness, motivation or perceived readiness, asked at most once a day and only when the answer could move today's **Readiness**, on a day with a hard or long **Workout**.
 Each answer becomes a part of that day's **Readiness**; soreness that hurts becomes a **Pain Report**.
@@ -302,8 +306,14 @@ An **Insight** that says something went well, such as a **Threshold** that moved
 It marks progress the **Athlete** made, never how much they trained.
 _Avoid_: achievement, badge, positive insight
 
+**Workout Review**:
+A short note the **Coach** writes on its own about one finished **Workout** whose **Activity** stood out, such as cut short, well off its targets or far harder than planned, read against what the **Athlete** said about it.
+Most finished **Workouts** get none, and none gets two: it is written once the **Activity** is matched, after any **Activity Question** is answered or has expired, and changed once more if the **Perceived Effort** given later changes what it says.
+It may point at one **Proposal**, and it waits for the **Athlete** beside the **Insights** until read or dismissed, then stays with the **Activity**.
+_Avoid_: workout insight, workout summary, analysis, feedback
+
 **Notification**:
-How an **Insight**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
+How an **Insight**, a **Workout Review**, a **Proposal** or a reminder reaches the **Athlete** when the app is closed.
 _Avoid_: alert, push, message
 
 ## Data

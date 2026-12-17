@@ -41,6 +41,34 @@ export const importable = (count: number, shape: HistoryShape = {}) =>
     (index) => !isStrava(index, shape)
   ).length
 
+// Mostly easy, as Intervals.icu's default seven Zones would split it; a power Zone's time comes with its sweet spot, `SS`.
+const fakeZoneTimes = (moving: number, heartRate: boolean, power: boolean) => {
+  const seconds = [0.2, 0.5, 0.15, 0.1, 0.05, 0, 0].map((share) =>
+    Math.round(moving * share)
+  )
+  return {
+    ...(heartRate
+      ? {
+          lthr: 163,
+          icu_hr_zones: [132, 145, 151, 161, 166, 172, 182],
+          icu_hr_zone_times: seconds,
+        }
+      : {
+          pace_zones: [77.5, 87.7, 94.3, 100, 103.4, 111.5, 999],
+          pace_zone_times: seconds,
+        }),
+    ...(power
+      ? {
+          icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
+          icu_zone_times: [
+            ...seconds.map((secs, index) => ({ id: `Z${index + 1}`, secs })),
+            { id: 'SS', secs: seconds[3] },
+          ],
+        }
+      : {}),
+  }
+}
+
 /** The fake Athlete's history, newest first by local start time, the same every time for the same count. */
 export const fakeHistory = (
   count: number,
@@ -102,6 +130,9 @@ export const fakeHistory = (
           ? { total_elevation_gain: 20 + ((index * 37) % 400) }
           : {}),
         ...(power ? { icu_average_watts: 190 + (index % 30) } : {}),
+        ...(endurance
+          ? fakeZoneTimes(moving, heartRate || type.endsWith('Ride'), power)
+          : {}),
         icu_training_load: Math.round(moving / 45),
       },
     }

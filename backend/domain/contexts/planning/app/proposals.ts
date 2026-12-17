@@ -27,6 +27,7 @@ import {
 import {
   ACCEPTED,
   inputsMoved,
+  keptFrom,
   redraftFirstDay,
   refused,
   type SeasonPlanAnswer,
@@ -249,6 +250,7 @@ export const planTestWorkoutToday = async (
     engineVersion: current.engineVersion,
     input: current.input,
     plan: changed.plan,
+    ...keptFrom(current),
   })
   await seasonPlans.approve(versionId)
   return 'planned'
@@ -302,6 +304,7 @@ export const planTestRaceToday = async (
     engineVersion: current.engineVersion,
     input: current.input,
     plan: changed.plan,
+    ...keptFrom(current),
   })
   await seasonPlans.approve(versionId)
   return 'planned'
@@ -355,6 +358,7 @@ export const approveProposal = async (
     engineVersion: current.engineVersion,
     input: current.input,
     plan: changed.plan,
+    ...keptFrom(current),
   })
   await seasonPlans.approve(versionId)
   await proposals.answer(id, 'approved', versionId)

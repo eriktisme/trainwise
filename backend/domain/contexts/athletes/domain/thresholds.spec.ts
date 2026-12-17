@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { canCarry, sameThresholds, type SportThresholds } from './thresholds'
+import {
+  canCarry,
+  sameThresholds,
+  type SportThresholds,
+  thresholdChangesOf,
+} from './thresholds'
 
 const RIDE: SportThresholds = {
   sport: 'cycling',
@@ -81,5 +86,54 @@ describe('sameThresholds', () => {
       })
     ).toBe(false)
     expect(sameThresholds(undefined, held)).toBe(false)
+  })
+})
+
+describe('thresholdChangesOf', () => {
+  const MIRRORED_AT = new Date('2026-10-01T03:30:00Z')
+  const mirroring = (ride: SportThresholds) => ({
+    restingHeartRate: 48,
+    weightKilograms: null,
+    sports: [ride],
+  })
+  const held = [
+    {
+      sport: 'cycling' as const,
+      measure: 'power' as const,
+      value: 248,
+      setAt: new Date('2026-09-03T18:12:00Z'),
+    },
+    {
+      sport: 'cycling' as const,
+      measure: 'heart rate' as const,
+      value: 163,
+      setAt: new Date('2026-09-03T18:12:00Z'),
+    },
+  ]
+
+  it('keeps every value held for the first time, dated when the Provider set it', () => {
+    expect(thresholdChangesOf([], mirroring(RIDE), MIRRORED_AT)).toEqual(held)
+  })
+
+  it('keeps nothing when no value moved, and nothing for a value the Provider dropped', () => {
+    expect(
+      thresholdChangesOf(
+        held,
+        mirroring({ ...RIDE, thresholdHeartRate: null }),
+        MIRRORED_AT
+      )
+    ).toEqual([])
+  })
+
+  it('keeps only the value that moved, dated by the mirroring when the Provider names no later time', () => {
+    expect(
+      thresholdChangesOf(
+        held,
+        mirroring({ ...RIDE, thresholdPower: 261 }),
+        MIRRORED_AT
+      )
+    ).toEqual([
+      { sport: 'cycling', measure: 'power', value: 261, setAt: MIRRORED_AT },
+    ])
   })
 })

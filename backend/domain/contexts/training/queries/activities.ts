@@ -6,6 +6,7 @@ import type {
   Activity,
   ActivityMeasures,
   HeartRatePace,
+  TimeInZones,
 } from '../domain/activity'
 import type { Match, MatchStatus } from '../domain/match'
 import type {
@@ -13,7 +14,7 @@ import type {
   QuestionAnswer,
   QuestionReason,
 } from '../domain/question'
-import { toMatch } from '../adapters/matches-postgres'
+import { dayOfActivity, toMatch } from '../adapters/matches-postgres'
 import {
   activities,
   activityMatches,
@@ -67,24 +68,25 @@ export const activitiesStartedBetween = (
     .orderBy(asc(activities.startedAt), asc(activities.id))
 
 /**
- * The Activities that started from `from` up to the start of `day` in UTC,
- * but for any whose own day, where the Athlete was, is `day` or later, such
- * as a morning run east of UTC, which belongs to `day` and not before it.
+ * The Activities whose own day, where the Athlete was, is from `from` up to,
+ * not including, `until`, each with that day, as matching dates them.
  */
-export const activitiesStartedBefore = (
+export const activitiesOnDaysBetween = (
   { tx, athleteId }: AthleteScope,
-  from: Date,
-  day: string
-): Promise<Activity[]> =>
+  from: string,
+  until: string
+): Promise<(Activity & { readonly on: string })[]> =>
   tx
-    .select(ACTIVITY)
+    .select({ ...ACTIVITY, on: dayOfActivity })
     .from(activities)
     .where(
       and(
         eq(activities.athleteId, athleteId),
-        gte(activities.startedAt, from),
-        lt(activities.startedAt, new Date(`${day}T00:00:00Z`)),
-        sql`coalesce(${activities.startedOn}, (${activities.startedAt} at time zone 'UTC')::date) < ${day}::date`
+        // A day either side of the UTC days reaches every time zone, through the index on startedAt.
+        gte(activities.startedAt, sql`(${from}::date - 1)::timestamptz`),
+        sql`${activities.startedAt} < (${until}::date + 1)::timestamptz`,
+        sql`${dayOfActivity} >= ${from}`,
+        sql`${dayOfActivity} < ${until}`
       )
     )
     .orderBy(asc(activities.startedAt), asc(activities.id))
@@ -179,6 +181,7 @@ interface ChangeRow extends Record<string, unknown> {
   readonly device_name: string | null
   readonly best_20_minute_power: number | null
   readonly pace_by_heart_rate: readonly HeartRatePace[] | null
+  readonly time_in_zones: TimeInZones | null
   readonly effort: number | null
   readonly stored_seq: string | number
   readonly status: MatchStatus | null
@@ -206,6 +209,7 @@ const changedOf = (row: ChangeRow, athleteId: string): ChangedActivity => ({
   deviceName: row.device_name,
   best20MinutePower: row.best_20_minute_power,
   paceByHeartRate: row.pace_by_heart_rate,
+  timeInZones: row.time_in_zones,
   effort: row.effort,
   match: toMatch({
     status: row.status,
@@ -245,7 +249,7 @@ export const activityChangesAfter = async (
       select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
         a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
         a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
-        e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
+        a.time_in_zones, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
         ${QUESTION_COLUMNS}
       from ${activities} a
       left join ${activityMatches} m on m.activity_id = a.id
@@ -254,7 +258,7 @@ export const activityChangesAfter = async (
       where a.athlete_id = ${athleteId} and a.stored_seq > ${from}
       union all
       select id, true, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, stored_seq, null, null, null, null,
+        null, null, null, null, null, null, null, stored_seq, null, null, null, null,
         null, null, null
       from ${removedActivities}
       where athlete_id = ${athleteId} and stored_seq > ${from}
@@ -286,7 +290,7 @@ export const activitiesWithMatchesBetween = async (
     select a.id, false as removed, a.sport, a.name, a.started_at, a.started_on::text, a.duration_seconds,
       a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
       a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
-      e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
+      a.time_in_zones, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
       ${QUESTION_COLUMNS}
     from ${activities} a
     left join ${activityMatches} m on m.activity_id = a.id

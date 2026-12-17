@@ -53,7 +53,7 @@ import {
   deliverUpdateForecasts,
 } from './forecasts'
 import { deliverMissedWorkout } from './missed-workouts'
-import { deliverPrepareProposal } from './coach'
+import { deliverPrepareProposal, deliverWriteWorkoutReview } from './coach'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
 import {
@@ -267,6 +267,12 @@ const deliveriesOf = (
       { url: env.CLAUDE_URL, gatewayToken: env.AI_GATEWAY_TOKEN },
       message
     ),
+  'write workout review': (connection, message) =>
+    deliverWriteWorkoutReview(
+      connection,
+      { url: env.CLAUDE_URL, gatewayToken: env.AI_GATEWAY_TOKEN },
+      message
+    ),
   'week closed': (connection, message) =>
     deliverWeekClosed(connection, posthogSettings(env), message),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
@@ -434,6 +440,10 @@ const deadLetters = async (
   })
 }
 
+// A turn the Coach takes on its own, which may take minutes.
+const isCoaching = (message: QueuedMessage) =>
+  message.type === 'prepare proposal' || message.type === 'write workout review'
+
 // Waits on the background lane, which could hold a consumer for seconds, so it never shares one with work an Athlete waits on.
 const isBackground = (message: QueuedMessage) =>
   message.type === 'measure activities' ||
@@ -453,11 +463,9 @@ const relay = async (env: JobsEnv, by: string): Promise<number> => {
       // A queue of its own, so a message an Athlete waits on never queues behind measuring or wellness history.
       const measuring = sent.filter(({ body }) => isBackground(body))
       // And the Coach's, one at a time, since a turn may take minutes.
-      const coaching = sent.filter(
-        ({ body }) => body.type === 'prepare proposal'
-      )
+      const coaching = sent.filter(({ body }) => isCoaching(body))
       const waitedOn = sent.filter(
-        ({ body }) => !isBackground(body) && body.type !== 'prepare proposal'
+        ({ body }) => !isBackground(body) && !isCoaching(body)
       )
       if (waitedOn.length > 0) await env.MESSAGES.sendBatch(waitedOn)
       if (measuring.length > 0) await env.MEASURING.sendBatch(measuring)

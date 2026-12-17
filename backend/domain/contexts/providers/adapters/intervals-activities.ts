@@ -34,6 +34,17 @@ const ListedActivity = z.object({
   source: optional(z.string()),
   // An odd value only loses what it says, never the page.
   race: z.boolean().optional().catch(undefined),
+  // Odd zones only lose the Activity's time in zones, never the page.
+  icu_hr_zone_times: z.array(z.number()).optional().catch(undefined),
+  icu_hr_zones: z.array(z.number()).optional().catch(undefined),
+  lthr: z.number().optional().catch(undefined),
+  pace_zone_times: z.array(z.number()).optional().catch(undefined),
+  pace_zones: z.array(z.number()).optional().catch(undefined),
+  icu_zone_times: z
+    .array(z.object({ id: z.string().optional(), secs: z.number().optional() }))
+    .optional()
+    .catch(undefined),
+  icu_power_zones: z.array(z.number()).optional().catch(undefined),
   _note: optional(z.string()),
 })
 

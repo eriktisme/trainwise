@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "46ed9f29-4d33-4ffa-a208-2817084d207b",
+  "id": "675150fe-2d59-4d39-88ab-f66b6475601c",
   "prevIds": [
     "9a2a0f43-d2ec-406a-bd5d-fb508a5ef9ad"
   ],
@@ -670,6 +670,16 @@
     },
     {
       "table": "coach_settings",
+      "name": "notify_workout_reviews",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "true",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "coach_settings",
       "name": "daily_reminder",
       "type": "integer",
       "notNull": true,
@@ -1221,6 +1231,16 @@
     {
       "table": "confirmed_coach_settings",
       "name": "notify_weekly_review",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "true",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_coach_settings",
+      "name": "notify_workout_reviews",
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
@@ -1835,16 +1855,6 @@
       "notNull": true,
       "autoincrement": false,
       "default": "'[]'",
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "confirmed_season_plan_versions",
-      "name": "format",
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
       "generated": null,
       "entityType": "columns"
     },
@@ -3035,16 +3045,6 @@
       "notNull": true,
       "autoincrement": false,
       "default": "'[]'",
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "season_plan_versions",
-      "name": "format",
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
       "generated": null,
       "entityType": "columns"
     },

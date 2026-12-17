@@ -71,7 +71,8 @@ sequenceDiagram
 - **Paging.** Intervals.icu lists Activities between two local times, both included, with `oldest`, `newest` and `limit`, and gives no total.
   Its [API docs](https://intervals.icu/api/v1/docs) say `listActivities` answers "in desc date order", by the Athlete's local start time, so a trip to another time zone can list an Activity out of UTC order but never out of local order.
   The Import checks every page is newest first by local time, and fails rather than guess where the next page starts if it is not.
-  Each page asks for 500, with only the 16 fields TrainWise keeps through `fields`, of the 184 Intervals.icu's API documents for an Activity, among them `total_elevation_gain`, the climb, `device_name`, and `race`, whether the Athlete marked it a race there, which a [Forecast](../planning/README.md#forecasts) sets against their training.
+  Each page asks for 500, with only the 23 fields TrainWise keeps through `fields`, of the 184 Intervals.icu's API documents for an Activity, among them `total_elevation_gain`, the climb, `device_name`, and `race`, whether the Athlete marked it a race there, which a [Forecast](../planning/README.md#forecasts) sets against their training.
+  The seconds in each Zone, `icu_hr_zone_times`, `pace_zone_times` and `icu_zone_times` for power, come with the Zones' ceilings, `icu_hr_zones`, `pace_zones` and `icu_power_zones`, and `lthr`, which the heart-rate ceilings are a share of, so each Zone can be counted easy, steady or hard, as [Time in zones](../training/README.md#time-in-zones) describes.
   An Athlete who trained twice a day for 5 years has about 3,650 Activities, so 8 requests.
   The next page ends at the earliest local start on the one before and skips the Activities already seen at that very time, so nothing is lost when two start together.
   A page shorter than 500 is the last.
@@ -290,6 +291,10 @@ The `.json` suffix is our reading of the document, which names `{ext}` and says 
 - **What it costs.** An Athlete with 3,650 Activities over five years and about 250 runs in the last year takes about 37 lists, as many power requests, and 250 streams once, then a request or two for each new Activity; that is reasoning from the batch sizes, not a measurement.
   That is about 320 requests, a third of the background lane's daily share, so a few Athletes connecting on the same day are measured within it, and more carry on the next day.
 - **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.
+- **Time in zones.** An Activity measured before TrainWise kept its [time in zones](../training/README.md#time-in-zones) waits too, and takes them from the same list, without its streams or power asked for again; one the list no longer holds is kept with none, so it is not asked about for ever.
+  The list reaches a day further each side, since one stored without its local day goes by its UTC day, which can be the next.
+  The nightly catch-up and an Import bring them too, and time in zones arriving for the first time leaves what was measured as it is, so the last 14 days are not measured again.
+  A history of 3,650 Activities fills in with about 37 lists, a batch of 100 per message; that is reasoning from the batch size, not a measurement.
 - **After.** A pass that changed what the phone shows asks for the Athlete's [Forecasts](../planning/README.md#forecasts) again in the same transaction, since they read a run's heart rate and a ride's power.
 
 ### Wellness

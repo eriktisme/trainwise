@@ -34,6 +34,7 @@ export const coachTurnsSettledAfter = async (
       toolCalls: turns.toolCalls,
       settledSeq: turns.settledSeq,
       insightId: turns.insightId,
+      activityId: turns.activityId,
     })
     .from(turns)
     .where(
@@ -43,8 +44,12 @@ export const coachTurnsSettledAfter = async (
         isNotNull(turns.settledSeq),
         // A deleted Conversation's are erased, and the Update's list of deleted ones tells a phone to drop them.
         isNull(turns.erasedAt),
-        // One the Coach prepared unasked reaches the phone only once it answered, since the Athlete never asked for it.
-        or(isNull(turns.insightId), eq(turns.outcome, 'answered')),
+        // One the Coach took unasked reaches the phone only once it answered, since the Athlete never asked for it; a Workout Review the Spend Cap stopped comes too, so the Activity can say so.
+        or(
+          and(isNull(turns.insightId), isNull(turns.activityId)),
+          eq(turns.outcome, 'answered'),
+          and(isNotNull(turns.activityId), eq(turns.outcome, 'over cap'))
+        ),
         after === null ? undefined : gt(turns.settledSeq, after)
       )
     )
