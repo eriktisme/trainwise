@@ -31,6 +31,7 @@ import { readImportProgress } from '@/update/update'
 import { Text } from '@/ui/text'
 import { TopBar, useTitleBottom } from '@/ui/top-bar'
 import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
+import { TellHint } from '@/tabs/tell-hint'
 
 const readActivities = (db: Database) =>
   db.select().from(activities).orderBy(desc(activities.startedAt)).all()
@@ -79,6 +80,7 @@ export default function Home() {
           action={<TabActions from="Home" />}
           below={<TabStatus />}
         />
+        <TellHint />
         <ScrollView
           ref={scrolled}
           testID="home"

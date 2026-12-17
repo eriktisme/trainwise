@@ -51,4 +51,4 @@ appId: dev.trainwise.app
 - tapOn: 'Back to .*'
 - scrollUntilVisible:
     element:
-      id: week-glance
+      id: home-week

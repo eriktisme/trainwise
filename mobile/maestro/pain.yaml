@@ -1,11 +1,10 @@
-# An Athlete with a Season Plan says their knee hurts from Home, reads what to do at once, then the change that eases their coming days.
+# An Athlete with a Season Plan says their knee hurts, from the + in Home's bar, reads what to do at once, then the change that eases their coming days.
 appId: dev.trainwise.app
 ---
-# Leaves the Athlete with an approved Season Plan, on the Plan tab.
+# Leaves the Athlete with an approved Season Plan, on Home.
 - runFlow: plan.yaml
-- scrollUntilVisible:
-    element:
-      id: something-hurts
+- tapOn:
+    id: open-tell
 - tapOn:
     id: something-hurts
 - extendedWaitUntil:
@@ -69,10 +68,9 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: pain-done
-- scrollUntilVisible:
-    element:
-      id: something-hurts
 # Milder pain while the knee still rules running out keeps to the knee's rule.
+- tapOn:
+    id: open-tell
 - tapOn:
     id: something-hurts
 - extendedWaitUntil:

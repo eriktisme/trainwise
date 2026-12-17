@@ -135,7 +135,7 @@ appId: dev.trainwise.app
     element:
       id: plan-season
     visibilityPercentage: 10
-# Home shows today from the plan just approved, and the week at a glance.
+# Home shows today from the plan just approved, the coming days and the week.
 - tapOn:
     id: tab-home
 # A notice, a Proposal or a question waiting above Today can push it below the fold.
@@ -146,15 +146,18 @@ appId: dev.trainwise.app
 # Centred, so a tap never lands on the tab bar over the bottom of Home.
 - scrollUntilVisible:
     element:
-      id: week-glance
+      id: home-week
     centerElement: true
+- assertVisible:
+    id: home-next
+- takeScreenshot: home-plan-${THEME || 'default'}
 # Today's Workout opens its own screen with a tap anywhere on its card, which leads back to Home; on a Goal Event's day, such as race-recap.yaml leaves, it opens the Forecast instead and has no why.
 - runFlow:
     when:
       visible:
         id: home-today-why
     commands:
-      # Today's card sits above the week at a glance, centred just before, so its reason is found upwards.
+      # Today's card sits above the week, centred just before, so its reason is found upwards.
       - scrollUntilVisible:
           element:
             id: home-today-why
@@ -168,11 +171,11 @@ appId: dev.trainwise.app
       - tapOn: Back to Home
       - scrollUntilVisible:
           element:
-            id: week-glance
+            id: home-week
           centerElement: true
-# The week at a glance opens this Week's Workouts over Home, and leads back.
+# The week's line opens this Week's Workouts over Home, and leads back.
 - tapOn:
-    id: week-glance
+    id: home-week
 - extendedWaitUntil:
     visible:
       id: plan-week
