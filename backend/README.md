@@ -757,6 +757,9 @@ Raising the budget for one file only hides the cost from the next person.
 Nothing is retried: Vitest's `retry` is 0 for integration tests.
 A test that passes on a second try hides a fault in the code or in the test, so a flaky test is fixed or deleted the same day.
 
+The Workers write to logs of their own, in `.dev-env/backend.<lane>/`, which the next file's lane reset overwrites.
+So a file with a failed test prints them after its tests, from `tests/scenarios/worker-logs.ts`, another setup file, and CI's log shows what the jobs Worker did, such as how many matchings the hourly run asked for.
+
 ## Layout
 
 | Path                | What it holds                                      |
