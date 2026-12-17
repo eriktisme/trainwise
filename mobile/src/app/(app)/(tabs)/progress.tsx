@@ -10,6 +10,7 @@ import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { useToday } from '@/format/today'
 import { readGoalEvents } from '@/goal-events/rows'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
+import { gettingFitterLine } from '@/progress/getting-fitter'
 import { headlineOf, workoutsThisMonth } from '@/progress/headline'
 import {
   HeadlineCard,
@@ -22,6 +23,7 @@ import {
   nextGoalEvent,
   shownSections,
 } from '@/progress/sections'
+import { useGettingFitter } from '@/progress/use-getting-fitter'
 import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
 import { useToday as useCalendarDay } from '@/time-off/today'
 import { Screen } from '@/ui/screen'
@@ -53,7 +55,10 @@ export default function Progress() {
     'progress-easy-and-hard': useFlag('progress-easy-and-hard'),
   }
 
+  const gettingFitter = useGettingFitter()
+
   const forecastsShown = forecastsLine(events, forecasts, day)
+  const fitterShown = gettingFitterLine(gettingFitter.signs)
   const fitnessShown =
     training.length === 0 ? undefined : fitnessLine(conditionOf(training, now))
   const rows = shownSections<IndexRow>(
@@ -64,6 +69,13 @@ export default function Progress() {
             section: 'forecasts',
             line: forecastsShown,
             pathname: '/forecasts',
+          },
+      fitterShown === undefined
+        ? undefined
+        : {
+            section: 'getting-fitter',
+            line: fitterShown,
+            pathname: '/getting-fitter',
           },
       fitnessShown === undefined
         ? undefined
@@ -82,6 +94,7 @@ export default function Progress() {
   const headline = headlineOf({
     today: day,
     forecast: typeof forecast === 'object' ? forecast : undefined,
+    threshold: gettingFitter.thresholdFact,
     workouts: workoutsThisMonth(
       (plans.current?.phases ?? []).flatMap(({ weeks }) =>
         weeks.flatMap(({ workouts }) => workouts)

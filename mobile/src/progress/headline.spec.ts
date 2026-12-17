@@ -47,6 +47,17 @@ describe('the headline on top of Progress', () => {
     ).toEqual(['Forecast held at about 3 h 35'])
   })
 
+  it('names a better Threshold instead of a Forecast that only held', () => {
+    expect(
+      headlineOf({
+        today,
+        forecast: { onTheDay: range(12_900), history },
+        threshold: 'Threshold pace to 4:32 /km',
+        workouts: noWorkouts,
+      })?.facts
+    ).toEqual(['Threshold pace to 4:32 /km'])
+  })
+
   it('never names a Forecast that got slower', () => {
     expect(
       headlineOf({

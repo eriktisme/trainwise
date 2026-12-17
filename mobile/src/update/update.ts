@@ -21,6 +21,7 @@ import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
 import { replaceProposals } from '@/plan/proposals'
+import { replaceThresholdHistory } from '@/thresholds/history'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
 import { replaceForecasts } from '@/forecast/rows'
 import { replaceConversations } from '@/coach/conversations'
@@ -337,6 +338,9 @@ export const storePage = (
     }
     // Absent from an API older than Thresholds, which leaves what the phone has; read only, so outside the rebuild.
     if (page.thresholds !== undefined) replaceThresholds(tx, page.thresholds)
+    // Whole on the last page only, and absent from an older API; both leave what the phone has.
+    if (page.thresholdHistory !== undefined)
+      replaceThresholdHistory(tx, page.thresholdHistory)
     // Absent from an API older than Goal Events in Updates, which leaves what the phone has.
     if (page.goalEvents !== undefined)
       for (const table of [schema.confirmedGoalEvents, schema.goalEvents])

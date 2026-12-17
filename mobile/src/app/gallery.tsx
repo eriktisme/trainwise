@@ -8,7 +8,13 @@ import { ScopedTheme } from 'uniwind'
 import { hoursChartLabel, rangeStart, weeklyHours } from '@/analytics/hours'
 import { bestPower } from '@/analytics/performance'
 import { PerformanceTile } from '@/analytics/performance-tile'
+import {
+  easyPaceSign,
+  forecastSign,
+  thresholdSign,
+} from '@/progress/getting-fitter'
 import { HeadlineCard } from '@/progress/progress-index'
+import { SignSection } from '@/progress/sign-section'
 import { ChartSection } from '@/charts/chart-section'
 import { ChartTable } from '@/charts/chart-table'
 import { HoursChart } from '@/charts/hours-chart'
@@ -1484,6 +1490,14 @@ export default function Gallery() {
             </View>
           </Section>
 
+          <Section title="Getting fitter">
+            <View testID="gallery-getting-fitter" className="gap-8">
+              {GALLERY_SIGNS.map((sign) => (
+                <SignSection key={sign.key} sign={sign} sport="running" />
+              ))}
+            </View>
+          </Section>
+
           <Section title="List rows">
             <View>
               <ListRow
@@ -2174,4 +2188,88 @@ export default function Gallery() {
       </View>
     </ScopedTheme>
   )
-}
+} // A season of signs, as an athlete with a marathon in April would see them on 17 December.
+const SIGNS_DAY = '2026-12-17'
+const galleryPace = (seconds: number, setAt: string) => ({
+  sport: 'running' as const,
+  measure: 'pace',
+  value: 1000 / seconds,
+  setAt: new Date(setAt),
+})
+const galleryWeek = (monday: string, likely: number) => ({
+  weekOf: monday,
+  day: monday,
+  confidence: 'medium',
+  today: null,
+  onTheDay: {
+    fastestSeconds: likely - 240,
+    likelySeconds: likely,
+    slowestSeconds: likely + 240,
+  },
+})
+const galleryRun = (startedAt: string, secondsPerKm: number) => ({
+  sport: 'running',
+  startedAt: new Date(startedAt),
+  averageHeartRate: 138,
+  workoutId: null,
+  paceByHeartRate: [
+    { bpm: 145, seconds: 1800, metersPerSecond: 1000 / secondsPerKm },
+  ],
+})
+const GALLERY_SIGNS = [
+  thresholdSign({
+    sport: 'running',
+    history: [
+      galleryPace(278, '2026-06-10T08:00:00Z'),
+      galleryPace(275, '2026-10-12T08:00:00Z'),
+      galleryPace(272, '2026-11-20T08:00:00Z'),
+    ],
+    approvals: [
+      {
+        sport: 'running',
+        measure: 'pace',
+        proposed: 1000 / 275,
+        approvedAt: new Date('2026-10-10T08:00:00Z'),
+      },
+      {
+        sport: 'running',
+        measure: 'pace',
+        proposed: 1000 / 272,
+        approvedAt: new Date('2026-11-18T08:00:00Z'),
+      },
+    ],
+    today: SIGNS_DAY,
+  }),
+  forecastSign({
+    event: {
+      name: 'Rotterdam Marathon',
+      minimumTargetSeconds: 12_900,
+      stretchTargetSeconds: 12_600,
+    },
+    history: [
+      galleryWeek('2026-07-27', 13_560),
+      galleryWeek('2026-08-31', 13_440),
+      galleryWeek('2026-09-28', 13_380),
+      galleryWeek('2026-10-26', 13_260),
+      galleryWeek('2026-11-30', 12_840),
+      galleryWeek('2026-12-14', 12_660),
+    ],
+    today: SIGNS_DAY,
+  }),
+  easyPaceSign({
+    runs: [
+      galleryRun('2026-08-09T08:00:00Z', 384),
+      galleryRun('2026-09-13T08:00:00Z', 380),
+      galleryRun('2026-10-11T08:00:00Z', 373),
+      galleryRun('2026-11-08T08:00:00Z', 368),
+      galleryRun('2026-12-06T08:00:00Z', 362),
+    ],
+    kinds: new Map(),
+    zones: [
+      { name: 'Z1', upTo: 130 },
+      { name: 'Z2', upTo: 145 },
+      { name: null, upTo: null },
+    ],
+    today: SIGNS_DAY,
+  }),
+].filter((sign) => sign !== undefined)

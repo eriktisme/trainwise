@@ -1,0 +1,47 @@
+# Getting fitter shows, a point a month over the season, the Threshold, the next Goal Event's Forecast against its aim and the easy pace at one heart rate, each also as a table.
+# Its row on Progress waits behind the progress-getting-fitter flag, which PostHog turns on, so the flow opens the screen by its link, as the row does.
+# Run it signed in as an Athlete with a season of training and a Goal Event ahead, such as the two-event Synthetic Athlete named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://getting-fitter?from=progress
+- extendedWaitUntil:
+    visible:
+      id: sign-threshold
+    timeout: 30000
+# Each sign says where it went from and to, and what that means.
+- assertVisible: 'Threshold (pace|power)'
+- takeScreenshot: getting-fitter-${THEME || 'default'}
+# At the largest text size each caption starts below the fold.
+- scrollUntilVisible:
+    element: '(Moved .*|Unchanged since .*|(Slower|Lower) than in .*)'
+# The table holds the same months, newest first, and swaps back.
+- scrollUntilVisible:
+    element:
+      id: sign-threshold-toggle
+- tapOn:
+    id: sign-threshold-toggle
+- assertVisible:
+    id: sign-threshold-table
+- takeScreenshot: getting-fitter-table-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: sign-threshold-toggle
+- tapOn:
+    id: sign-threshold-toggle
+- scrollUntilVisible:
+    element: 'Forecast, .*'
+- takeScreenshot: getting-fitter-forecast-${THEME || 'default'}
+- scrollUntilVisible:
+    element: 'Easy pace at \d+ bpm'
+- takeScreenshot: getting-fitter-easy-${THEME || 'default'}
+- scrollUntilVisible:
+    element: Back to Progress
+    direction: UP
+# Opened by its link, it goes back to the tab underneath.
+- tapOn: Back to Progress
+- assertNotVisible:
+    id: sign-threshold

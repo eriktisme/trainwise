@@ -12,6 +12,8 @@ const NAMES = [
   '--color-surface',
   '--color-foreground',
   '--color-band',
+  '--color-positive',
+  '--color-positive-soft',
 ] as const
 
 export interface ChartColors {
@@ -26,6 +28,8 @@ export interface ChartColors {
   readonly surface: string
   readonly foreground: string
   readonly band: string
+  readonly positive: string
+  readonly positiveSoft: string
 }
 
 /**
@@ -47,5 +51,7 @@ export const useChartColors = (): ChartColors => {
     surface: at(8),
     foreground: at(9),
     band: at(10),
+    positive: at(11),
+    positiveSoft: at(12),
   }
 }
