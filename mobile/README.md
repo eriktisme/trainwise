@@ -290,6 +290,13 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   The easy pace is read at the heart rate the Pace and power tile uses, the top of running's Zone 2, from easy runs only: those matched to an easy or long Workout, or, with no Workout the phone knows, with an average heart rate within Zone 2; a ride has no easy power yet, since only runs' streams are fetched.
   A sign with under two months of values stays hidden, a change is green only when it got better, and a worse one is told plainly, never in red.
   The phone keeps the Threshold history whole from each Update's last page.
+- **Easy and hard** shows whether the athlete's easy training was really easy: a card with the last four weeks' easy share, such as "78% easy", and what it means against the plan, then a bar a week for six weeks, split into easy, steady and hard, with a mark at the plan's easy share.
+  Both splits are worked out on the phone, in the phone's own Monday-to-Sunday weeks: what was done from each run's and ride's Time in Zones, and what was planned from each step of the current Season Plan's runs and rides, its minutes at its intensity, counted by `ZONE_KIND_OF_INTENSITY` from `@repo/contracts`, as the API counts the Zones.
+  The plan counts only the Workouts due so far, today's only once done, and never a Missed Workout, so a week in progress or with a skipped long ride is held only to what it could have done.
+  The card says only how its share stands against the plan's, in points, never a guess at why.
+  A week 8 percentage points or more under the plan's easy share, compared unrounded, gets a gentle amber "Easy too hard", never red, but only with at least 2 hours in zones, so one short week never earns it, and never in a week the plan holds no runs or rides.
+  Only the easy share is held against the plan: a sweet-spot ride in power Zone 4 counts as hard on the watch but steady in the plan, which moves steady and hard but never easy.
+  An Activity without heart rate, pace or power adds nothing, and each week says how long it had in zones, so a thin week shows as thin.
 - **Four states before there is data.** A screen that reads Activities shows loading during the first Update, no signal, an error with Try again, or empty once an Update arrived with nothing in it.
   Once the phone holds Activities, it shows them, whatever the signal.
 

@@ -9,7 +9,21 @@ import { useFlag } from '@/flags/use-flag'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { useToday } from '@/format/today'
 import { readGoalEvents } from '@/goal-events/rows'
-import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
+import {
+  MISSED_TABLES,
+  readMissed,
+  readSeasonPlans,
+  SEASON_PLAN_TABLES,
+} from '@/plan/rows'
+import { rangeStart } from '@/analytics/hours'
+import {
+  cardShare,
+  CARD_WEEKS,
+  easyAndHardLine,
+  easyWeeks,
+  readZonedSince,
+  ZONED_TABLES,
+} from '@/progress/easy-and-hard'
 import { gettingFitterLine } from '@/progress/getting-fitter'
 import { headlineOf, workoutsThisMonth } from '@/progress/headline'
 import {
@@ -49,6 +63,11 @@ export default function Progress() {
   const trained = useLiveQuery(readDone, ACTIVITY_TABLES)
   const day = useCalendarDay()
   const now = useToday()
+  const zoned = useLiveQuery(
+    readZonedSince(rangeStart(CARD_WEEKS, now)),
+    ZONED_TABLES
+  )
+  const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const flagged = {
     'progress-bests': useFlag('progress-bests'),
     'progress-getting-fitter': useFlag('progress-getting-fitter'),
@@ -61,6 +80,9 @@ export default function Progress() {
   const fitterShown = gettingFitterLine(gettingFitter.signs)
   const fitnessShown =
     training.length === 0 ? undefined : fitnessLine(conditionOf(training, now))
+  const easyShare = cardShare(
+    easyWeeks(zoned, plans.current, CARD_WEEKS, now, new Set(missed.keys()))
+  )
   const rows = shownSections<IndexRow>(
     [
       forecastsShown === undefined
@@ -76,6 +98,13 @@ export default function Progress() {
             section: 'getting-fitter',
             line: fitterShown,
             pathname: '/getting-fitter',
+          },
+      easyShare === undefined
+        ? undefined
+        : {
+            section: 'easy-and-hard',
+            line: easyAndHardLine(easyShare),
+            pathname: '/easy-and-hard',
           },
       fitnessShown === undefined
         ? undefined

@@ -1,0 +1,34 @@
+# Easy and hard shows how the last four weeks of runs and rides split between easy, steady and hard against the plan, then a bar for each of the last six weeks.
+# Its row on the Progress index waits behind the progress-easy-and-hard flag, which is off without PostHog, so the flow opens the screen by its link.
+# Run it signed in as an Athlete whose runs and rides came with time in zones, as the fake Intervals.icu sends them.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+# Opened over the Progress tab, so the link back returns to the index, as from its row.
+- tapOn:
+    id: tab-progress
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://easy-and-hard?from=progress
+- extendedWaitUntil:
+    visible:
+      id: easy-share
+    timeout: 60000
+# The card is one element for VoiceOver, read as a sentence, and says what the share means against the plan, or that there is none.
+- assertVisible:
+    id: easy-share
+    text: 'Last 4 weeks: \d+% easy\. .*'
+- takeScreenshot: easy-and-hard-${THEME || 'default'}
+# Each week reads its split, or that it has no time in zones.
+- scrollUntilVisible:
+    element: 'This week: (\d+% easy, \d+% steady, \d+% hard\. .* in zones.*|No time in zones.*)'
+    # At the largest text size the week is taller than the screen, so any of it in view will do.
+    visibilityPercentage: 1
+- takeScreenshot: easy-and-hard-weeks-${THEME || 'default'}
+- scrollUntilVisible:
+    element: Back to Progress
+    direction: UP
+- tapOn: Back to Progress
+- assertVisible:
+    id: progress-sections

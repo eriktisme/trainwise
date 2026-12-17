@@ -8,6 +8,8 @@ import { ScopedTheme } from 'uniwind'
 import { hoursChartLabel, rangeStart, weeklyHours } from '@/analytics/hours'
 import { bestPower } from '@/analytics/performance'
 import { PerformanceTile } from '@/analytics/performance-tile'
+import { cardShare } from '@/progress/easy-and-hard'
+import { EasyShareCard, EasyWeeks } from '@/progress/easy-and-hard-view'
 import {
   easyPaceSign,
   forecastSign,
@@ -21,7 +23,7 @@ import { HoursChart } from '@/charts/hours-chart'
 import { Legend } from '@/charts/legend'
 import { TrendChart } from '@/charts/trend-chart'
 import { WeekBar } from '@/charts/week-bar'
-import { conditionByDay } from '@/condition/condition'
+import { addDays, conditionByDay } from '@/condition/condition'
 import {
   conditionRows,
   daysSince,
@@ -191,6 +193,23 @@ const SAMPLE_POWER = bestPower(
   6,
   SAMPLE_TODAY
 )
+// Hours easy, steady and hard: a week before the plan, one with no zones, and one well under the plan's easy share.
+const SAMPLE_EASY_WEEKS = [
+  [2.4, 0.3, 0.4],
+  [0, 0, 0],
+  [4.1, 0.5, 0.6],
+  [3.6, 0.9, 1.1],
+  [1, 0.3, 0.4],
+  [5.2, 0.6, 0.7],
+].map(([easy = 0, steady = 0, hard = 0], at) => ({
+  start: addDays(rangeStart(6, SAMPLE_TODAY), 7 * at),
+  done: { easy: easy * 3600, steady: steady * 3600, hard: hard * 3600 },
+  planned:
+    at === 0
+      ? { easy: 0, steady: 0, hard: 0 }
+      : { easy: 4 * 3600, steady: 0.5 * 3600, hard: 0.5 * 3600 },
+}))
+const SAMPLE_EASY_SHARE = cardShare(SAMPLE_EASY_WEEKS)
 const RANGES = ['6 weeks', '3 months', '1 year'] as const
 const PRIORITIES = [
   {
@@ -1495,6 +1514,15 @@ export default function Gallery() {
               {GALLERY_SIGNS.map((sign) => (
                 <SignSection key={sign.key} sign={sign} sport="running" />
               ))}
+            </View>
+          </Section>
+
+          <Section title="Easy and hard">
+            <View testID="gallery-easy-and-hard" className="gap-5">
+              {SAMPLE_EASY_SHARE === undefined ? null : (
+                <EasyShareCard share={SAMPLE_EASY_SHARE} />
+              )}
+              <EasyWeeks weeks={SAMPLE_EASY_WEEKS} today={SAMPLE_TODAY} />
             </View>
           </Section>
 

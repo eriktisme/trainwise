@@ -77,6 +77,7 @@ export function ConnectedStack() {
               <Stack.Screen name="readiness" />
               <Stack.Screen name="forecasts" />
               <Stack.Screen name="getting-fitter" />
+              <Stack.Screen name="easy-and-hard" />
               <Stack.Screen name="fitness-and-fatigue" />
               <Stack.Screen name="weekly-review" />
               <Stack.Screen name="waiting" />
