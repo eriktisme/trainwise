@@ -193,6 +193,7 @@ _Avoid_: result, competition, event
 **Best Effort**:
 The fastest an **Activity** covered one of a set of distances, such as 10 km in 46:12 inside a longer run, or the most power it held for one of a set of durations, such as 280 W for 20 minutes.
 The **Athlete**'s bests are the best of their **Best Efforts** over the last 12 months, from races and training alike.
+One past what any person has done, such as from a GPS glitch, never counts, and the **Athlete** may hide an **Activity**'s **Best Efforts** from their bests without changing anything else about it.
 _Avoid_: PR, PB, personal record, record
 
 **Unmatched Activity**:

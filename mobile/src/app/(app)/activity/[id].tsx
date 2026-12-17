@@ -304,7 +304,10 @@ export default function ActivityScreen() {
         </View>
       )}
 
-      {asking || !bestsShown ? null : <HideFromBests activity={activity} />}
+      {/* Opened from Bests, they show, whatever the flag says. */}
+      {asking || !(bestsShown || from === 'Bests') ? null : (
+        <HideFromBests activity={activity} />
+      )}
 
       {asking ? null : (
         <Text variant="caption">
