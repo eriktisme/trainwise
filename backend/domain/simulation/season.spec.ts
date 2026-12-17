@@ -68,7 +68,7 @@ describe('a simulated season', () => {
     const rising = syntheticAthlete('rising')
     const planned = new Map(
       rising
-        .weekOf(0, 1, Math.random)
+        .weekOf(0, 1, () => 0)
         .map(({ name, day, startHour }) => [name, { day, startHour }])
     )
     // Sydney's clocks go back on Sunday 4 April 2027.
