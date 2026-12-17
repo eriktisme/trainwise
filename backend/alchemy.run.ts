@@ -1,5 +1,6 @@
 import * as Cloudflare from '@alchemy.run/cloudflare'
 import * as Neon from '@alchemy.run/neon'
+import { FLAGS } from '@repo/contracts'
 import * as Alchemy from 'alchemy'
 import * as Output from 'alchemy/Output'
 import { passphraseEncryption } from 'alchemy/State/PassphraseEncryption'
@@ -9,6 +10,7 @@ import * as Layer from 'effect/Layer'
 import * as Redacted from 'effect/Redacted'
 import { Client } from 'pg'
 
+import { FeatureFlag, FeatureFlagProvider } from './deploy/posthog-feature-flag'
 import {
   API_HOST,
   EMPTY_USER_AGENT,
@@ -58,6 +60,9 @@ const CLERK_DNS = [
   },
 ] as const
 
+// PostHog EU's private API, for erasing a person and for the app's feature flags.
+const POSTHOG_API_URL = 'https://eu.posthog.com'
+
 const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
 
@@ -94,7 +99,11 @@ const SetWorkerPassword = Alchemy.Action(
 export default Alchemy.Stack(
   'TrainWise',
   {
-    providers: Layer.mergeAll(Cloudflare.providers(), Neon.providers()),
+    providers: Layer.mergeAll(
+      Cloudflare.providers(),
+      Neon.providers(),
+      FeatureFlagProvider(POSTHOG_API_URL)
+    ),
     state: Cloudflare.state().pipe(
       Layer.provide(passphraseEncryption()),
       Layer.orDie
@@ -250,9 +259,9 @@ export default Alchemy.Stack(
         CLAUDE_URL: claudeUrl,
         AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
         // Erasing an account deletes its PostHog person, with the app's product events, through PostHog EU's private API.
-        POSTHOG_API_URL: 'https://eu.posthog.com',
+        POSTHOG_API_URL,
         POSTHOG_PROJECT_ID: Config.String('POSTHOG_PROJECT_ID'),
-        // A personal API key scoped to person:write on that project alone.
+        // A personal API key scoped to person:write and feature_flag:write on that project alone.
         POSTHOG_PERSONAL_API_KEY: Config.Redacted('POSTHOG_PERSONAL_API_KEY'),
         // A closed Week sends PostHog a week_closed event, through PostHog EU's ingestion, with the app's own project API key.
         POSTHOG_CAPTURE_URL: 'https://eu.i.posthog.com',
@@ -431,6 +440,11 @@ export default Alchemy.Stack(
       zoneId: zone.zoneId,
       fightMode: false,
     })
+
+    // Every stage would share the one PostHog project, so only prod makes the flags, and no other stage's destroy deletes them.
+    if ((yield* Alchemy.Stage) === 'prod')
+      for (const [key, name] of Object.entries(FLAGS))
+        yield* FeatureFlag(`feature-flag-${key}`, { key, name })
 
     return { apiUrl: api.url }
   })

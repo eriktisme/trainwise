@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["domain", "tests", "*.ts"]
+  "include": ["deploy", "domain", "tests", "*.ts"]
 }
