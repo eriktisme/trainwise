@@ -7,7 +7,7 @@
 
 /*
  * Every colour the app draws. Every theme defines the same variables.
- * Values are hex, as the owner chose them on the design canvas.
+ * Values are hex, as the owner chose them in the designs.
  */
 @layer theme {
   :root {
@@ -57,7 +57,7 @@
       --color-fitness: #0891b2;
       --color-fatigue: #be185d;
 
-      /* Training zones 1 to 7 as one scale, each with the text it needs; 6 and 7 carry on past the canvas's five. */
+      /* Training zones 1 to 7 as one scale, each with the text it needs; 6 and 7 carry on past the design's five. */
       --color-zone-1: #dbe6fe;
       --color-zone-2: #a9c1fb;
       --color-zone-3: #6f96f2;

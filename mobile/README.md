@@ -291,7 +291,7 @@ A zone named like "Zone 5a" takes its badge from the name, Z5a, rather than from
 ### A new Threshold
 
 When recent rides or runs show a Threshold has moved, TrainWise proposes the new one, as [`planning`](../backend/domain/contexts/planning/README.md#threshold-proposals) explains, so workouts stop being set from an old number.
-It is a kind of Proposal, so it shows the same way: a card on Home, the Plan tab and Your profile, from board B on the design canvas, with the value was and now, why, how much each zone moves, how many planned Workouts it sets, and Approve and Decline.
+It is a kind of Proposal, so it shows the same way: a card on Home, the Plan tab and Your profile, from board B in the designs, with the value was and now, why, how much each zone moves, how many planned Workouts it sets, and Approve and Decline.
 Its card opens `trainwise://threshold-proposal/<id>`, which lists each Activity that shows it against the Threshold now, and each zone's top before and after.
 The phone keeps them in `threshold_proposals`, replaced whole from each Update's last page, with `confirmed_threshold_proposals` for the outbox's replay, through `src/thresholds/proposals.ts`; `thresholdProposalView` in `src/thresholds/proposal-view.ts` puts one in words.
 
@@ -318,7 +318,7 @@ Sign out only asks Clerk to sign out; the phone keeps its database, as [Working 
 ### The Coach's settings
 
 Coach opens `coach-settings`, where the Athlete chooses how the Coach reaches them and what it does without asking, their [Coach Settings](../GLOSSARY.md), as section 5.3 of the [product brief](../PRODUCT.md) asks.
-`src/coach-settings/coach-settings-form.tsx` draws one list, the direction Erik chose on the [design canvas](https://claude.ai/artifact/PsA6sHxUFGQu2QVkJuRDEK):
+`src/coach-settings/coach-settings-form.tsx` draws one list, the direction Erik chose in the designs:
 
 - **Notifications.** Proposals, Insights, questions after an Activity, Check-ins, the Weekly Review and a daily reminder, each on or off, and the reminder's time.
   Turning Check-ins off leaves the Check-in waiting on Home.
@@ -499,7 +499,7 @@ The form's date picker is `@react-native-community/datetimepicker`, a native mod
 ## Forecasts
 
 For each Goal Event still ahead, the Athlete sees how it will likely go today and on its day, always as a range with how sure TrainWise is, never one time as if it were certain, as [`GLOSSARY.md`](../GLOSSARY.md) names a Forecast; the engine works it out as its [README](../backend/domain/engine/README.md#forecasting-a-goal-event) describes.
-The Forecast screen, `src/app/(app)/forecast.tsx`, is option A of the [Forecast canvas](https://claude.ai/artifact/NkTczS4hbCrm8Riokakzrh), which replaced the A-Readiness board, since Readiness means today only.
+The Forecast screen, `src/app/(app)/forecast.tsx`, is option A of the Forecast designs, which replaced the A-Readiness board, since Readiness means today only.
 It is opened from the Goal Events list, Home's Goal events and its race-day Workout, a Workout's [Goal Event line](#a-workouts-goal-event) when the range slipped, Analytics' Forecasts and Race week; opened by a link with nothing behind it, its way back is Home.
 
 - **The range on the day** is the biggest thing on the screen, with how sure in a word and three bars, then Today and On the day on one time axis, faster to the left, with each Target marked across both, `ForecastRange` in `src/ui`, which VoiceOver reads as every range and Target in words.
@@ -520,7 +520,7 @@ A Forecast says what it rests on, its course, as its type's band or its exact cl
 ## Insights
 
 An Insight is something TrainWise noticed that the Athlete should know before they ask, as [`GLOSSARY.md`](../GLOSSARY.md) names it; the server raises each one as the [coaching README](../backend/domain/contexts/coaching/README.md) describes.
-They show as part of what waits for the Athlete, option B of the [Insights canvas](https://claude.ai/artifact/Pk9YtF16qJj5sEyNQu7VPt), and only where the Coach tab shows, since asking the Coach about one is half of what it offers.
+They show as part of what waits for the Athlete, option B of the Insights designs, and only where the Coach tab shows, since asking the Coach about one is half of what it offers.
 
 - **Riding on a Proposal.** One that suggests a Proposal or Threshold Proposal still waiting shows as a "TrainWise noticed" band at the top of that card, and in the Coach tab's Waiting for you as the Proposal's detail.
 - **Standing alone.** Every other one is a row of its own in Waiting for you, and Home gains one row, "TrainWise noticed something" or "TrainWise noticed N things", that opens the Coach tab.
@@ -542,13 +542,13 @@ Once a Week is judged, early on Monday, the Athlete gets one look back on it and
 It is the only place they see their Kept Weeks.
 The server makes it, as [the `planning` context](../backend/domain/contexts/planning/README.md#weekly-review) describes, and every Update's last page carries it whole until the next Week is judged; the phone keeps it in `weekly_review`, one row, so it opens offline, with a line saying so.
 
-`trainwise://weekly-review` draws direction A of the [design canvas](https://claude.ai/artifact/E5V1tTs6dTPopoQ2YMAFu9), the verdict first, with option B's list of days for this week, from `weeklyReviewView` in `src/weekly-review/view.ts`:
+`trainwise://weekly-review` draws direction A of the designs, the verdict first, with option B's list of days for this week, from `weeklyReviewView` in `src/weekly-review/view.ts`:
 
 - **The verdict.** The Week's dates, a mark, a tick or a dash, and one sentence: kept, with the share of the Training Load done, or lighter than planned, said without blame and with "Nothing carries over, so there is nothing to make up", which holds because the Training Engine moves a missed session only to a later day of its own Week.
   Days of time off in the Week count as kept, from the Athlete's time off on the phone, so a Week inside one reads "Kept, with 3 days of time off" and gives the share of the other days.
 - **Training Load** done of planned, with a bar and a line at 80%, where a Week is kept; a Week with nothing planned on the days that count has no bar.
 - **The Phase,** how many of its Weeks judged so far were kept, this one included; left out outside every Phase.
-  The server sends only the count, not which Weeks, so it is a sentence rather than the canvas's row of Weeks.
+  The server sends only the count, not which Weeks, so it is a sentence rather than the design's row of Weeks.
 - **Each Goal Event's Forecast,** its range of today moved faster, held or slipped, each with its own arrow or dash; one without a range at both ends of the Week, or for a Goal Event the phone no longer holds, is left out.
 - **The smaller Wins** of the Week, which notified no one, each a `WinRow` in the banner's good-news look, opening its sheet while the phone still holds it.
 - **This week,** each day with its Workouts, Rest, or not in the plan, the hardest day tagged Hardest and each day a waiting Proposal changes tagged Changes, so neither rests on colour.
@@ -559,7 +559,7 @@ Home shows a row for it while it is of last Week until the Athlete first opens i
 
 ## Your race
 
-After an A or B Goal Event, the Athlete sees how the race went and what comes next, option A of the race recap canvas, "the result first"; the server recaps the race and offers recovery as the [engine README](../backend/domain/engine/README.md#recovering-from-a-race) describes.
+After an A or B Goal Event, the Athlete sees how the race went and what comes next, option A of the race recap designs, "the result first"; the server recaps the race and offers recovery as the [engine README](../backend/domain/engine/README.md#recovering-from-a-race) describes.
 The screen, `src/app/(app)/race/[id].tsx`, is opened from Home's card while the race-recap or next-goal-event Insight is current, and from the Goal Event's Forecast, which links to it once there is a result.
 
 - **The result** leads: the Goal Event, its distance and day, the time to the second, and one sentence on how it went against the Forecast and the minimum Target; a slower race says so plainly and that one race does not undo the training.
@@ -580,7 +580,7 @@ The gallery shows a race inside its Forecast and one slower, each with the image
 
 ## The Season Plan
 
-The Plan tab shows the Athlete's whole season at a glance and this week day by day, from boards PlanSeason and PlanWeek on the design canvas, and is where they approve a Draft.
+The Plan tab shows the Athlete's whole season at a glance and this week day by day, from boards PlanSeason and PlanWeek in the designs, and is where they approve a Draft.
 
 An Update brings the current Season Plan and the newest Draft, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes, and the phone keeps both in `season_plan_versions`, with its confirmed copy, so the plan opens with no signal.
 A Version never changes, so each Update sends back the IDs of the confirmed copy, from `heldSeasonPlansOf`, and the API leaves the plans out while they match.
@@ -588,7 +588,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
 - **Season** lists each Phase with its dates, what it is for, its run and ride share of the Training Load, in words as well as a bar, and its lightest and heaviest week, with "You are here" on today's.
   Time off and Goal Events sit among the Phases on the days they fall, and Milestones list the days ahead when the long run and the long ride first reach their longest, and when each taper starts.
   `seasonEntries` and `milestones` in `src/plan/season.ts` work them out.
-  Each Phase shows a small bar for each of its weeks and opens `trainwise://phase/<index>`, its own screen, from option A on the design canvas: what it is for, its hours each week as run and ride bars, how far the long run and long ride grow, and each week with what it holds.
+  Each Phase shows a small bar for each of its weeks and opens `trainwise://phase/<index>`, its own screen, from option A in the designs: what it is for, its hours each week as run and ride bars, how far the long run and long ride grow, and each week with what it holds.
   A week that is over says what the Athlete trained in it, this week how many of its Workouts are done, and a week ahead its long sessions, or that it is easier or holds a Goal Event, from `phaseDetail` in `src/plan/phase-detail.ts`.
   A week opens `/week/<monday>`, its own screen over the Phase, showing it as the Week view does, from `PlanWeek` in `src/plan/plan-week.tsx`, with a link back to the Phase; this week on Home opens it too, with a link back to Home.
 - **Week** opens on the week today is in, steps a week at a time with Back to this week, and shows the week's planned time and Training Load, each Sport's share of the load, and every day's Workouts, named in words with their Sport, sets and Zone, from `src/plan/week.ts`.
@@ -637,7 +637,7 @@ While a Draft asked for has not arrived, `isDrafting` says so and the tab shows 
 ### Proposals
 
 The phone also keeps the Proposals waiting for the Athlete, changes to part of the plan that TrainWise offers, in `proposals`, from each Update, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes.
-Each one shows as a card above today's Workout on Home and above the Season and Week on the Plan tab, from board A-Proposal on the design canvas: why in one sentence, its first two changes as Was and Now, each Week it touches with its planned Training Load and time before and after, and Approve and Decline.
+Each one shows as a card above today's Workout on Home and above the Season and Week on the Plan tab, from board A-Proposal in the designs: why in one sentence, its first two changes as Was and Now, each Week it touches with its planned Training Load and time before and after, and Approve and Decline.
 See every change and why opens `trainwise://proposal/<id>`, which lists every change under the Week it lands in, Before and After, with why each Workout after is planned so, and keeps Approve and Decline below the scrolling content, in reach of the thumb.
 `proposalView` in `src/plan/proposal-view.ts` works it out against the current plan on the phone, so both open offline.
 Each change is a day as it was and as it will be: a Workout moved to another day shows under the day it lands on, with what that day held before, such as the other half of a swap, or nothing; on a day that keeps another Workout untouched, before shows the moved Workout as it was.
@@ -689,7 +689,7 @@ When TrainWise refuses `proposeScenario`, because the plan moved since the what-
 
 ### Planned versus done
 
-An Activity's screen shows how it went against its Workout once the server has matched them, from board ActivityDetail on the design canvas.
+An Activity's screen shows how it went against its Workout once the server has matched them, from board ActivityDetail in the designs.
 The Workout's name becomes the title, a headline says whether it was done as planned, Time and Load say what was planned, and Step by step puts each planned step beside what was done in it.
 Once an Activity's screen is open, a pull fetches an Update, since the Match arrives with a later Update than the Activity itself.
 The headline says harder or lighter than planned when the server judged the load off target, by more than a tenth either way, and a planned step nothing was done in shows as Not done, so the table and the headline's count agree.
@@ -706,7 +706,7 @@ The question after an Activity, below, leaves effort to this one, so an Activity
 
 ### The question after an Activity
 
-When an Activity departed from its Workout in a way only the Athlete can explain, TrainWise asks one short question about it, as the [training context](../backend/domain/contexts/training/README.md#activity-questions) describes, from option B of the Activity Question design canvas with option A's Your view.
+When an Activity departed from its Workout in a way only the Athlete can explain, TrainWise asks one short question about it, as the [training context](../backend/domain/contexts/training/README.md#activity-questions) describes, from option B of the Activity Question designs with option A's Your view.
 The Update brings it on the Activity as `question`, which the phone keeps in the `question` column of `activities`.
 
 - **Asking.** A card names the measured gap in plain words, such as "It ended at 32 of 45 minutes. Why?", from `gapOf` in `src/activities/question.ts`, with the run's day and its last day to answer, and four answers: on purpose, too tired, it hurt, or felt harder than it should.
@@ -740,7 +740,7 @@ It reads the `workout_deliveries` table, which each Update replaces whole, so it
 
 ### A Workout
 
-Each run, ride and strength Workout on the Week opens its own screen, `trainwise://workout/<id>?version=<id>`, from boards A-Workout, WorkoutRide and WorkoutStrength on the design canvas.
+Each run, ride and strength Workout on the Week opens its own screen, `trainwise://workout/<id>?version=<id>`, from boards A-Workout, WorkoutRide and WorkoutStrength in the designs.
 It names the Version it was opened from, since a Workout keeps its ID from one Version to the next and the Draft may plan it differently.
 It reads the Season Plan on the phone, so it opens with no signal; a Workout the plan no longer holds says so.
 `src/plan/workout-detail.ts` works out what it shows, and `src/plan/workout-view.tsx` draws it:
@@ -753,7 +753,7 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
   A ride set in watts also says how to ride it without a power meter.
   A Workout from an API older than steps shows its main set alone.
 - **The intensity strip**, each step a bar as long as it lasts and as tall as it is hard, the work in the Sport's colour; VoiceOver reads it as words.
-- **Why this workout**, in three parts under their own questions: What it trains, Why on its day, such as Why Wednesday, and Why this hard and this long, from option A, One section, three questions, of the Why this workout design canvas.
+- **Why this workout**, in three parts under their own questions: What it trains, Why on its day, such as Why Wednesday, and Why this hard and this long, from option A, One section, three questions, of the Why this workout designs.
   The answers are the reasons the Training Engine recorded for the Workout, in each Version's `reasons`, which `workoutReasonLines` in `src/plan/workout-reasons.ts` puts into words, naming the Workout's own Sport, as `tradeOffLines` does for a Draft; one this build has no words for is left out, and so is a question with no reasons, such as strength's effort.
   What it trains opens with what its Workout Template is for, from the basis in the [Training Engine's README](../backend/domain/engine/README.md#workout-templates), since the recorded reasons never say it.
   `whyThisWorkout` in `src/plan/workout-detail.ts` puts the parts together; a Workout with no reasons, drafted before the engine recorded them or in a Version whose reasons have not arrived, says what its template is for and where it sits in its Phase and Week instead, without the questions.
@@ -769,7 +769,7 @@ It reads the Season Plan on the phone, so it opens with no signal; a Workout the
 
 ### A Workout's Goal Event
 
-So each Workout visibly leads somewhere, its reason ends with the Goal Event it is for and what the current Phase has done to that Goal Event's range today, on Home's card and on the Workout's own screen, from option A, One closing line, of the Goal Event line design canvas.
+So each Workout visibly leads somewhere, its reason ends with the Goal Event it is for and what the current Phase has done to that Goal Event's range today, on Home's card and on the Workout's own screen, from option A, One closing line, of the Goal Event line designs.
 It reads like "For City Half Marathon. This Build Phase moved your range today faster, to 1 h 41 to 1 h 45.", or that it held, or plainly that it slipped, and a slipped range adds See why, which opens the Goal Event's [Forecast](#forecasts); the whole line is the link, so it is easy to tap.
 An arrow up, a flat line or an arrow down goes before it, in the positive colour, muted or the caution colour, so the change never rests on colour alone; VoiceOver skips the mark and reads the line with each time in words.
 
@@ -780,7 +780,7 @@ There is no line with no Goal Event ahead, no range today at both ends of the Ph
 
 ## Home
 
-Home is what an Athlete sees first: today's Workout and why it is planned, once there is a Season Plan, from boards Main and A-HomeLarge on the design canvas, and the training they have done, from board A-HomePhase1.
+Home is what an Athlete sees first: today's Workout and why it is planned, once there is a Season Plan, from boards Main and A-HomeLarge in the designs, and the training they have done, from board A-HomePhase1.
 Under the title, the date and when the phone last updated, the notices about changes and the Intervals.icu row, it has, in order:
 
 1. **Race week**: in the Race Week of an A or B Goal Event, the card that leads to it, as [Race week](#race-week) describes.
@@ -822,7 +822,7 @@ Once the phone holds Activities, the screen shows them, whatever the signal.
 ### Reporting pain
 
 When something hurts, the Athlete says so in a few taps, and TrainWise eases the coming days rather than letting them train through it, as section 7 of [`PRODUCT.md`](../PRODUCT.md) asks under Medical boundaries.
-Something hurts sits under Today on Home, and at the end of today's and later Workouts of the current plan; both open `trainwise://pain`, a sheet, from option A of the Report pain design canvas.
+Something hurts sits under Today on Home, and at the end of today's and later Workouts of the current plan; both open `trainwise://pain`, a sheet, from option A of the Report pain designs.
 Answering "it hurt" to [the question after an Activity](#the-question-after-an-activity) opens it too, saying which Activity, and then sends the report as that answer.
 
 - **Asking.** Where it hurts, how much and whether it changes how they move, each a closed choice with nothing chosen for them, then Tell TrainWise; a missing answer says so beside its question.
@@ -840,7 +840,7 @@ Answering "it hurt" to [the question after an Activity](#the-question-after-an-a
 
 #### A pain report the Coach drafted
 
-The Coach never reports pain on its own word: it drafts a Pain Report in the Conversation, and the Athlete confirms it with a tap, from option A of the [Coach pain report canvas](https://claude.ai/artifact/1EYJtx5m69Lg1HW4mw9Lzr).
+The Coach never reports pain on its own word: it drafts a Pain Report in the Conversation, and the Athlete confirms it with a tap, from option A of the Coach pain report designs.
 The draft arrives with the stream's `pain` event and with the settled turn's `painDrafts`, kept in `coach_turns`.
 
 - **Report it** sends `reportPain` with the draft's own ID, as Something hurts does, so it saves with no signal, and a second tap or a second phone keeps one report.
@@ -859,7 +859,7 @@ The draft arrives with the stream's `pain` event and with the settled turn's `pa
 
 ### Race week
 
-In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before it to the day itself, Home shows a card right under its title, above anything waiting for an answer, that leads to the Race week screen, `src/app/(app)/race-week.tsx`, from option A of the [Race Week canvas](https://claude.ai/artifact/2o5QX7g3aL1fVBwxDf5ZEp), which replaced the older RaceWeek board.
+In the [Race Week](../GLOSSARY.md) of an A or B Goal Event, from 7 days before it to the day itself, Home shows a card right under its title, above anything waiting for an answer, that leads to the Race week screen, `src/app/(app)/race-week.tsx`, from option A of the Race Week designs, which replaced the older RaceWeek board.
 It holds, in race order, the Pacing Plan, the Taper's Workouts left, each opening its own screen, and the Fuelling Checklist; on the day itself the Taper is done, so the pacing and the race morning's steps lead.
 It reads only the phone, so it opens with no signal.
 
@@ -882,7 +882,7 @@ It reads only the phone, so it opens with no signal.
 
 Each morning the Athlete learns whether today is a day to push or to ease off, and why, as [`GLOSSARY.md`](../GLOSSARY.md) names Readiness: one of three words, ready, go easier or easy only, never a score, and nothing that looks like a medical reading or a grade.
 The Training Engine judges it, as [its README](../backend/domain/engine/README.md#readiness) describes; the phone only words and draws what it said.
-The design is direction A of the Readiness design canvas, the word and then the parts, with option C's Not counted today group on the screen; it replaces the HealthReadiness board.
+The design is direction A of the Readiness designs, the word and then the parts, with option C's Not counted today group on the screen; it replaces the HealthReadiness board.
 
 An Update's last page brings today's Readiness and the Wellness of the 7 days up to it, and the phone replaces both, in `readiness` and `wellness_days`, never merging, so a day the API stops sending is gone.
 Both are read only, so they have no confirmed copy, and every screen reads them from the phone, so they open with no signal and with no wait at cold start.
@@ -932,7 +932,7 @@ A day's Check-in is decided once, so it runs on a backend reset with `pnpm env:r
 
 ## The Coach
 
-The Coach tab is where the Athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, from option A of the Coach tab design canvas, waiting first with a new Conversation per question.
+The Coach tab is where the Athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, from option A of the Coach tab designs, waiting first with a new Conversation per question.
 It lists, in order:
 
 1. **Waiting for you**: Proposals and new Thresholds not yet answered, and Activities of the last 14 days that matched nothing, each opening its own screen.

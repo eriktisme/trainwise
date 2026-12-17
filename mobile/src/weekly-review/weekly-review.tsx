@@ -357,7 +357,7 @@ function Changes({
 }
 
 /**
- * The Weekly Review, option A of the design canvas: the verdict first, then
+ * The Weekly Review, option A of the designs: the verdict first, then
  * the Training Load, the Phase, each Goal Event's Forecast and the Wins,
  * then this week day by day, as option B lists it, and what waits for it.
  */
