@@ -20,7 +20,12 @@ const JUST_UPDATED_MS = 2500
 /** The mark at the start of every tab's bar, which pulses while an Update runs and lights up as the screen is pulled down. */
 export function TabMark() {
   return (
-    <Mark size={MARK_SIZE} updating={useUpdating()} offset={useBarOffset()} />
+    <Mark
+      testID="tab-mark"
+      size={MARK_SIZE}
+      updating={useUpdating()}
+      offset={useBarOffset()}
+    />
   )
 }
 

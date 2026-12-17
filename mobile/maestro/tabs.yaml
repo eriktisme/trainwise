@@ -19,4 +19,11 @@ appId: dev.trainwise.app
 - tapOn:
     id: tab-home
 - assertVisible:
-    id: last-updated
+    id: home-date
+# Every tab shows the mark, the bell and the avatar in its bar.
+- assertVisible:
+    id: tab-mark
+- assertVisible:
+    id: waiting-bell
+- assertVisible:
+    id: account

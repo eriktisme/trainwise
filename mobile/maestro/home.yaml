@@ -3,12 +3,8 @@
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-# Waits on the top of Home for an Update to have arrived, its line reading the date then when it updated with no problem between, rather than on a long scroll, before looking below the fold, where a Proposal or a question waiting above Today can push the rest.
-- extendedWaitUntil:
-    visible:
-      id: last-updated
-      text: '[^·]* · updated at .*'
-    timeout: 30000
+# Waits on the top of Home for an Update to have finished, rather than on a long scroll, before looking below the fold.
+- runFlow: subflows/home-updated.yaml
 # Today's slot holds whichever state the Athlete is in, with or without a plan, below any Proposal an earlier flow left waiting.
 - scrollUntilVisible:
     element:

@@ -1,0 +1,14 @@
+# Waits on Home for an Update to have finished, the mark in the bar no longer saying it is updating, and nothing under the bar saying it is offline or failed.
+appId: dev.trainwise.app
+---
+- extendedWaitUntil:
+    visible:
+      id: home-date
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: tab-mark
+      text: TrainWise
+    timeout: 30000
+- assertNotVisible:
+    text: '(Offline|Could not update).*'

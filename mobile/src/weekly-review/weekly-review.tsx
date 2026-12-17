@@ -412,7 +412,11 @@ export function HomeWeeklyReview() {
   return (
     <HomeWeeklyReviewRow
       shown={shown}
-      onOpen={() => router.push('/weekly-review')}
+      onOpen={() =>
+        router.push(
+          `/weekly-review?from=${encodeURIComponent('Waiting for you')}`
+        )
+      }
     />
   )
 }

@@ -38,7 +38,13 @@ export default function ThresholdProposalScreen() {
   }>()
   const back = from ?? 'Home'
   const backTo =
-    from === 'Plan' ? '/plan' : from === 'Your profile' ? '/profile' : '/'
+    from === 'Plan'
+      ? '/plan'
+      : from === 'Your profile'
+        ? '/profile'
+        : from === 'Waiting for you'
+          ? '/waiting'
+          : '/'
   const db = useDatabase()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const proposal = useThresholdProposalViews().find((each) => each.id === id)

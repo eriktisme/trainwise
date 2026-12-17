@@ -33,18 +33,12 @@ appId: dev.trainwise.app
       MOVING: '3600'
       WATTS: '246'
 # The webhooks start the sync and the measuring on the server, and an Update after them brings the Proposal.
-- repeat:
-    times: 15
-    while:
-      notVisible:
-        id: threshold-proposal
-    commands:
-      - swipe:
-          start: 50%, 30%
-          end: 50%, 80%
-      - waitForAnimationToEnd
+- runFlow:
+    file: subflows/open-waiting.yaml
+    env:
+      UNTIL: threshold-proposal
 - assertVisible: A new threshold power
-- takeScreenshot: threshold-proposal-home-${THEME || 'default'}
+- takeScreenshot: threshold-proposal-waiting-${THEME || 'default'}
 # A plan Proposal waiting above can push the card's button below the tab bar.
 - scrollUntilVisible:
     element:

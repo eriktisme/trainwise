@@ -33,11 +33,13 @@ appId: dev.trainwise.app
       - waitForAnimationToEnd
 # The recovery Proposal is drafted once the server has worked out Forecasts after the race, so it can come an Update later still.
 # Run again the same day, plan.yaml's new plan already eases the days after the race, so no Proposal comes and the review below is skipped.
+# The Proposal itself waits behind the bell, whose count says it has come.
 - repeat:
     times: 8
     while:
       notVisible:
-        id: proposal
+        id: waiting-bell
+        text: 'Waiting for you, [1-9].*'
     commands:
       - swipe:
           start: 50%, 30%

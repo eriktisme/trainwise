@@ -1,4 +1,4 @@
-# An Athlete with a Season Plan finds a Proposal waiting on Home, reads every change on its screen and declines it, then approves the next one from the card.
+# An Athlete with a Season Plan finds a Proposal behind the bell, in Waiting for you, reads every change on its screen and declines it, then approves the next one from the card.
 # TrainWise drafts Proposals on the server, so the development build's /changes screen asks the local API for one with the draftTestProposal Command.
 appId: dev.trainwise.app
 ---
@@ -6,7 +6,7 @@ appId: dev.trainwise.app
 - runFlow: plan.yaml
 - runFlow: subflows/no-proposal-waiting.yaml
 - runFlow: subflows/propose-a-change.yaml
-- takeScreenshot: proposal-home-${THEME || 'default'}
+- takeScreenshot: proposal-waiting-${THEME || 'default'}
 - assertVisible:
     id: decline-proposal
 # The screen behind the card lists every change, and its answer takes the athlete back to the card.
@@ -31,7 +31,8 @@ appId: dev.trainwise.app
     notVisible:
       id: proposal-declined
     timeout: 30000
-# The next one is approved straight from the card on Home.
+# The next one is approved straight from its card.
+- tapOn: 'Back to .*'
 - runFlow: subflows/propose-a-change.yaml
 - tapOn:
     id: approve-proposal
@@ -45,6 +46,9 @@ appId: dev.trainwise.app
       id: proposal-approved
     timeout: 30000
 - assertNotVisible: A change was not saved
+# Nothing else waits, so the list says so.
+- assertVisible: Nothing waits for you
+- tapOn: 'Back to .*'
 - scrollUntilVisible:
     element:
       id: week-glance

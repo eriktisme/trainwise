@@ -4,11 +4,7 @@ appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
 # Waits for an Update to have brought the Forecasts, as home.yaml does.
-- extendedWaitUntil:
-    visible:
-      id: last-updated
-      text: '[^·]* · updated at .*'
-    timeout: 30000
+- runFlow: subflows/home-updated.yaml
 - scrollUntilVisible:
     element:
       id: home-today

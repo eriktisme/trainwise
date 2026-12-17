@@ -1,0 +1,22 @@
+# Opens Waiting for you from the bell in the bar, then, when UNTIL names a card, pulls down until an Update brings it.
+appId: dev.trainwise.app
+---
+- tapOn:
+    id: waiting-bell
+- extendedWaitUntil:
+    visible: Waiting for you
+    timeout: 10000
+- runFlow:
+    when:
+      true: ${typeof UNTIL !== 'undefined' && UNTIL !== ''}
+    commands:
+      - repeat:
+          times: 15
+          while:
+            notVisible:
+              id: ${UNTIL}
+          commands:
+            - swipe:
+                start: 50%, 30%
+                end: 50%, 80%
+            - waitForAnimationToEnd

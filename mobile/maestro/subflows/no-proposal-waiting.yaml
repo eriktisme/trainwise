@@ -1,11 +1,7 @@
-# Declines every Proposal still waiting on Home, such as one pain.yaml or coach.yaml left, so the next one is the only card.
+# Declines every Proposal still waiting, such as one pain.yaml or coach.yaml left, so the next one is the only card, then goes back to the tab it started on.
 appId: dev.trainwise.app
 ---
-# The cards sit at the top of Home.
-- scrollUntilVisible:
-    element:
-      id: last-updated
-    direction: UP
+- runFlow: open-waiting.yaml
 # At most a few, so a Proposal that will not go fails the flow rather than loop.
 - repeat:
     times: 5
@@ -26,3 +22,4 @@ appId: dev.trainwise.app
           timeout: 30000
 - assertNotVisible:
     id: decline-proposal
+- tapOn: 'Back to .*'

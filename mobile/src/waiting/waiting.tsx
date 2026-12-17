@@ -121,15 +121,15 @@ export function WaitingForYou() {
   const rows = useWaitingRows()
   const all = useLiveQuery(readActivities, TABLES)
   const count = useWaitingCount()
-  if (count === 0)
-    return (
-      <EmptyState
-        title="Nothing waits for you"
-        message="When TrainWise proposes a change, asks about an Activity or notices something, it shows up here."
-      />
-    )
+  // Kept while a card folds to its answer, so what was said shows as the list empties.
   return (
     <>
+      {count === 0 ? (
+        <EmptyState
+          title="Nothing waits for you"
+          message="When TrainWise proposes a change, asks about an Activity or notices something, it shows up here."
+        />
+      ) : null}
       <Proposals from="Waiting for you" />
       <ThresholdProposals from="Waiting for you" />
       <HomeQuestion activities={all} today={today} />

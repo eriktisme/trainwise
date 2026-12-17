@@ -110,7 +110,9 @@ export default function Home() {
           ListHeaderComponent={
             <View className="gap-4 pt-4 pb-1">
               <View onLayout={placeTitle('block')}>
-                <Text variant="caption">{formatLongDay(today)}</Text>
+                <Text testID="home-date" variant="caption">
+                  {formatLongDay(today)}
+                </Text>
                 <View onLayout={placeTitle('row')}>
                   <Text variant="title">Today</Text>
                 </View>

@@ -36,6 +36,7 @@ interface MarkProps {
   readonly updating?: boolean
   /** How far the screen under it scrolls, negative while pulled down; the bars light up as the pull nears an update. */
   readonly offset?: SharedValue<number>
+  readonly testID?: string
 }
 
 /**
@@ -43,11 +44,12 @@ interface MarkProps {
  * its two blues stay as the brand book draws them; only their height and
  * light change.
  */
-export function Mark({ size, updating = false, offset }: MarkProps) {
+export function Mark({ size, updating = false, offset, testID }: MarkProps) {
   const still = useReduceMotion()
   const unit = size / GRID
   return (
     <View
+      testID={testID}
       accessible
       accessibilityRole="image"
       accessibilityLabel={updating ? 'TrainWise, updating' : 'TrainWise'}

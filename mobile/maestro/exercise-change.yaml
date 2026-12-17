@@ -10,7 +10,7 @@ appId: dev.trainwise.app
     env:
       PROPOSE: Propose new exercises for a strength session
 - assertVisible: 'You asked to change the exercises.*'
-- takeScreenshot: exercise-change-home-${THEME || 'default'}
+- takeScreenshot: exercise-change-waiting-${THEME || 'default'}
 - tapOn:
     id: open-proposal
 - extendedWaitUntil:
