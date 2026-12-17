@@ -6,6 +6,7 @@ import { phase, week, workout } from '@/plan/fixtures'
 
 import {
   homePlanOf,
+  nextDaysOf,
   todayOf,
   todayPlannedOf,
   tomorrowOf,
@@ -181,79 +182,17 @@ describe('tomorrow on Home', () => {
   })
 })
 
-describe('the week at a glance', () => {
-  it('marks each day done, missed, planned or rest, and today', () => {
-    const glance = weekGlance(
-      planOf([
-        workout(MONDAY, 'running', 30, { id: 'monday' }),
-        run,
-        workout(addDays(MONDAY, 2), 'cycling', 60, { id: 'wednesday' }),
-        ride,
-      ]),
-      [],
-      addDays(MONDAY, 2),
-      { done: new Set(['monday']), missed: new Map([['run', []]]) },
-      [],
-      []
-    )
-    expect(glance?.days.map(({ mark }) => mark)).toEqual([
-      'done',
-      'missed',
-      'planned',
-      'rest',
-      'rest',
-      'planned',
-      'rest',
-    ])
-    expect(glance?.days.findIndex(({ isToday }) => isToday)).toBe(2)
-  })
-
-  it('reads a double day as done only once both Workouts are', () => {
-    const plan = planOf([run, workout(TUESDAY, 'strength', 40, { id: 'gym' })])
-    const half = weekGlance(
-      plan,
-      [],
-      TUESDAY,
-      { ...NOTHING, done: new Set(['run']) },
-      [],
-      []
-    )
-    const both = weekGlance(
-      plan,
-      [],
-      TUESDAY,
-      { ...NOTHING, done: new Set(['run', 'gym']) },
-      [],
-      []
-    )
-    expect(half?.days[1]?.mark).toBe('planned')
-    expect(both?.days[1]?.mark).toBe('done')
-  })
-
-  it('never reads a day before the plan starts as rest', () => {
-    const glance = weekGlance(
-      { ...planOf([run]), startsOn: TUESDAY },
-      [],
-      TUESDAY,
-      NOTHING,
-      [],
-      []
-    )
-    expect(glance?.days[0]?.mark).toBe('outside')
-  })
-
+describe("this week's line", () => {
   it('is left out on a day the plan does not cover', () => {
     expect(
-      weekGlance(planOf([run]), [], addDays(MONDAY, -1), NOTHING, [], [])
+      weekGlance(planOf([run]), addDays(MONDAY, -1), [], [])
     ).toBeUndefined()
   })
 
   it('says what was done with nothing planned, never of a planned 0 min, and why', () => {
     const glance = weekGlance(
       planOf([]),
-      [],
       addDays(MONDAY, 2),
-      NOTHING,
       [trained(TUESDAY, 3 * 3600, 'extra')],
       [{ type: 'injury', startsOn: addDays(MONDAY, 2), endsOn: null }]
     )
@@ -265,9 +204,7 @@ describe('the week at a glance', () => {
     const wednesday = addDays(MONDAY, 2)
     const glance = weekGlance(
       { ...planOf([workout(wednesday, 'running', 60)]), startsOn: wednesday },
-      [],
       wednesday,
-      NOTHING,
       [
         trained(MONDAY, 3 * 3600, null),
         trained(wednesday, 1800, 'matched'),
@@ -276,5 +213,58 @@ describe('the week at a glance', () => {
       []
     )
     expect(glance?.caption).toBe('30 min of 1 h 00')
+    expect(glance?.doneSeconds).toBe(1800)
+  })
+})
+
+const nextAfter = (
+  workouts: readonly PlannedWorkout[],
+  done: readonly string[],
+  today = TUESDAY,
+  timeOff: Parameters<typeof nextDaysOf>[4] = []
+) => {
+  const plan = planOf(workouts)
+  const track = { ...NOTHING, done: new Set(done) }
+  return nextDaysOf(plan, [], todayOf(plan, [], today, track), today, timeOff)
+}
+
+describe('the coming days under today', () => {
+  it('lists the next three days from tomorrow, a rest day with no Workouts', () => {
+    const next = nextAfter([run, wednesdayRide, ride], [])
+    expect(next.map(({ day }) => day)).toEqual([
+      addDays(MONDAY, 2),
+      addDays(MONDAY, 3),
+      addDays(MONDAY, 4),
+    ])
+    expect(next.map(({ workouts }) => workouts.length)).toEqual([1, 0, 0])
+  })
+
+  it("starts the day after tomorrow once today is done, as tomorrow's card shows tomorrow", () => {
+    const next = nextAfter([run, wednesdayRide, ride], ['run'])
+    expect(next.map(({ day }) => day)).toEqual([
+      addDays(MONDAY, 3),
+      addDays(MONDAY, 4),
+      addDays(MONDAY, 5),
+    ])
+    expect(next[2]?.workouts.map(({ opens }) => opens)).toEqual(['ride'])
+  })
+
+  it('lists only days the plan covers, so none past its end reads as rest', () => {
+    const next = nextAfter([ride], [], addDays(MONDAY, 4))
+    expect(next.map(({ day }) => day)).toEqual([
+      addDays(MONDAY, 5),
+      addDays(MONDAY, 6),
+    ])
+  })
+
+  it('says a day is time off rather than rest', () => {
+    const next = nextAfter([run], [], TUESDAY, [
+      { type: 'illness', startsOn: addDays(MONDAY, 3), endsOn: null },
+    ])
+    expect(next.map(({ away }) => away)).toEqual([
+      undefined,
+      'illness',
+      'illness',
+    ])
   })
 })

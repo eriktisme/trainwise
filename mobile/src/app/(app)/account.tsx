@@ -14,9 +14,10 @@ import { Text } from '@/ui/text'
 import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 
 /**
- * The account menu, a sheet over Home that the avatar opens: the Athlete's
- * profile, what and when they train, their time off, the Coach, their Connections,
- * signing out, and deleting the account.
+ * The account menu, a sheet over a tab that the avatar opens: under You,
+ * the Athlete's profile, what and when they train and their time off; under
+ * TrainWise, the Coach and their Connections; then signing out, and
+ * deleting the account.
  */
 export default function AccountSheet() {
   const { signOut } = useAuth()
@@ -49,6 +50,9 @@ export default function AccountSheet() {
         )}
       </Stacking>
       <View>
+        <Text variant="label" tone="muted" accessibilityRole="header">
+          You
+        </Text>
         <ListRow
           testID="open-profile"
           title="Your profile"
@@ -69,7 +73,13 @@ export default function AccountSheet() {
           testID="open-time-off"
           title="Time off"
           onPress={() => router.replace('/time-off')}
+          last
         />
+      </View>
+      <View>
+        <Text variant="label" tone="muted" accessibilityRole="header">
+          TrainWise
+        </Text>
         <ListRow
           testID="open-coach-settings"
           title="Coach"
@@ -86,7 +96,10 @@ export default function AccountSheet() {
           }
           value={connectionsValue(state, hevy, health)}
           onPress={() => router.replace('/connections')}
+          last
         />
+      </View>
+      <View className="border-t border-border">
         <ListRow
           testID="sign-out"
           title="Sign out"

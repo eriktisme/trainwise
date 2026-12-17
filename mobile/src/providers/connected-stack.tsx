@@ -96,6 +96,15 @@ export function ConnectedStack() {
                 }}
               />
               <Stack.Screen
+                name="tell"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  contentStyle: { backgroundColor: String(sheet) },
+                }}
+              />
+              <Stack.Screen
                 name="pain"
                 options={{
                   presentation: 'formSheet',

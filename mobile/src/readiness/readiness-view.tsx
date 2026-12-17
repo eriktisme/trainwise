@@ -23,7 +23,7 @@ import {
   type TodayPlanned,
   workedOutLine,
 } from './describe'
-import { type HealthLead, wellnessAdvice } from './readiness-card'
+import { type HealthLead, wellnessAdvice } from './readiness-word'
 import type { ReadinessRow } from './rows'
 import { formWeek, type WeekDay, wellnessWeek } from './week'
 import { WeekChart } from './week-chart'

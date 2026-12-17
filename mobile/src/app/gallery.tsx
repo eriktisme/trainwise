@@ -49,8 +49,8 @@ import {
   ForecastTargets,
   RaceForecastCard,
 } from '@/forecast/forecast-view'
-import { ThisWeek } from '@/home/sections'
-import { weekGlance } from '@/home/today'
+import { NextDays, WeekLine } from '@/home/sections'
+import { nextDaysOf, todayOf, weekGlance } from '@/home/today'
 import { painAdvice } from '@/pain/advice'
 import { phase, week, workout } from '@/plan/fixtures'
 import type { WeeklyReviewRow } from '@/weekly-review/rows'
@@ -63,7 +63,7 @@ import {
 import { weeksOf } from '@/plan/week'
 import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
-import { dayOf } from '@/plan/days'
+import { dateOf, dayOf } from '@/plan/days'
 import {
   sampleReadiness,
   sampleRow,
@@ -71,7 +71,7 @@ import {
   sampleWellness,
 } from '@/readiness/fixtures'
 import { CheckInAnswered, CheckInQuestions } from '@/readiness/check-in-card'
-import { ReadinessCard } from '@/readiness/readiness-card'
+import { DateLine } from '@/readiness/readiness-word'
 import { ReadinessDetail } from '@/readiness/readiness-view'
 import { formatDate } from '@/format/format'
 import { weekOf } from '@/readiness/week'
@@ -510,31 +510,31 @@ function ReadinessSamples() {
       {READINESS_ATHLETES.map(({ name, label }) => (
         <View key={name} className="gap-1">
           <Text variant="caption">{label}</Text>
-          <ReadinessCard
+          <DateLine
             readiness={sampleRow(READINESS_SAMPLES[name])}
-            today={READINESS_TODAY}
+            today={dateOf(READINESS_TODAY)}
             planned="training"
           />
         </View>
       ))}
       <View className="gap-1">
-        <Text variant="caption">Go easier, on a day with nothing planned</Text>
-        <ReadinessCard
-          readiness={sampleRow(READINESS_SAMPLES['go-easier'])}
-          today={READINESS_TODAY}
-          planned="nothing"
+        <Text variant="caption">Yesterday’s, offline</Text>
+        <DateLine
+          readiness={sampleRow(
+            sampleReadiness(READINESS_YESTERDAY, READINESS_YESTERDAY)[
+              'go-easier'
+            ]
+          )}
+          today={dateOf(READINESS_TODAY)}
+          planned="training"
         />
       </View>
       {CHECK_INS.map(({ label, checkIn }) => (
         <View key={label} className="gap-1">
           <Text variant="caption">{label}</Text>
-          <ReadinessCard
-            readiness={sampleRow(READINESS_SAMPLES['go-easier'])}
-            today={READINESS_TODAY}
-            planned="training"
-          >
+          <Card>
             <CheckInQuestions checkIn={checkIn} onAnswer={nothing} />
-          </ReadinessCard>
+          </Card>
         </View>
       ))}
       {[true, false].map((sending) => (
@@ -542,31 +542,15 @@ function ReadinessSamples() {
           <Text variant="caption">
             {sending ? 'Checked in, offline' : 'Checked in'}
           </Text>
-          <ReadinessCard
-            readiness={sampleRow(READINESS_SAMPLES['checked-in'])}
-            today={READINESS_TODAY}
-            planned="training"
-          >
+          <Card>
             <CheckInAnswered
               checkIn={ANSWERED_CHECK_IN}
               sending={sending}
               onChange={() => undefined}
             />
-          </ReadinessCard>
+          </Card>
         </View>
       ))}
-      <View className="gap-1">
-        <Text variant="caption">Yesterday’s, offline</Text>
-        <ReadinessCard
-          readiness={sampleRow(
-            sampleReadiness(READINESS_YESTERDAY, READINESS_YESTERDAY)[
-              'go-easier'
-            ]
-          )}
-          today={READINESS_TODAY}
-          planned="training"
-        />
-      </View>
       <Text variant="label">The Readiness screen</Text>
       <View className="flex-row flex-wrap gap-2">
         {READINESS_ATHLETES.map(({ name, label }) => (
@@ -591,11 +575,11 @@ function ReadinessSamples() {
 
 const GALLERY_DAY = '2026-12-10'
 
-// Home's This week where it is easy to misread: nothing planned for time off, and a plan that starts mid-week after training.
+// Home's week line where it is easy to misread: nothing planned for time off, and a plan that starts mid-week after training.
 const glanceSample = (
   startsOn: string,
   workouts: ReturnType<typeof workout>[],
-  timeOff: Parameters<typeof weekGlance>[5]
+  timeOff: Parameters<typeof weekGlance>[3]
 ) =>
   weekGlance(
     {
@@ -609,18 +593,14 @@ const glanceSample = (
         },
       ],
     },
-    [],
     GALLERY_DAY,
-    { done: new Set(), missed: new Map() },
     [
       {
-        sport: 'cycling' as const,
         startedAt: new Date(2026, 11, 7, 7),
         durationSeconds: 3 * 3600,
         match: startsOn === '2026-12-07' ? { status: 'extra' } : null,
       },
       {
-        sport: 'running' as const,
         startedAt: new Date(2026, 11, 9, 7),
         durationSeconds: 2400,
         match: { status: 'extra' },
@@ -628,7 +608,31 @@ const glanceSample = (
     ],
     timeOff
   )
-const SAMPLE_GLANCE_TODAY = new Date(2026, 11, 10, 12)
+// Tomorrow a run, then a day of time off, then a long ride and a double day's strength.
+const NEXT_PLAN = {
+  startsOn: '2026-12-07',
+  phases: [
+    {
+      kind: 'base' as const,
+      startsOn: '2026-12-07',
+      endsOn: '2026-12-13',
+      weeks: [
+        week('2026-12-07', [
+          workout('2026-12-11', 'running', 45, { id: 'next-run' }),
+          workout('2026-12-13', 'cycling', 150, { id: 'next-ride' }),
+          workout('2026-12-13', 'strength', 30, { id: 'next-gym' }),
+        ]),
+      ],
+    },
+  ],
+}
+const NEXT_SAMPLE = nextDaysOf(
+  NEXT_PLAN,
+  [],
+  todayOf(NEXT_PLAN, [], GALLERY_DAY, { done: new Set(), missed: new Map() }),
+  GALLERY_DAY,
+  [{ type: 'travel', startsOn: '2026-12-12', endsOn: '2026-12-12' }]
+)
 const GLANCE_SAMPLES = [
   {
     title: 'Nothing planned, for time off',
@@ -1777,17 +1781,16 @@ export default function Gallery() {
               }))}
             />
           </Section>
-          <Section title="This week on Home">
-            {GLANCE_SAMPLES.map(({ title, glance }) => (
-              <View key={title} className="gap-2 pb-4">
-                <Text variant="label">{title}</Text>
-                <ThisWeek
-                  all={[]}
-                  today={SAMPLE_GLANCE_TODAY}
-                  glance={glance}
-                />
-              </View>
-            ))}
+          <Section title="Next and this week on Home">
+            <NextDays days={NEXT_SAMPLE} today={GALLERY_DAY} />
+            {GLANCE_SAMPLES.map(({ title, glance }) =>
+              glance === undefined ? null : (
+                <View key={title} className="gap-2 pb-4">
+                  <Text variant="label">{title}</Text>
+                  <WeekLine glance={glance} />
+                </View>
+              )
+            )}
           </Section>
           <Section title="A change to your plan">
             {SAMPLE_PROPOSALS.map((proposal, index) => (

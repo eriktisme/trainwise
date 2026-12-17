@@ -57,6 +57,7 @@ import { Text } from '@/ui/text'
 
 import {
   homePlanOf,
+  nextDaysOf,
   type TodayWorkout,
   todayOf,
   todayPlannedOf,
@@ -93,7 +94,7 @@ export interface Finished extends Trained {
 
 const toPlan = () => router.navigate('/plan')
 
-/** What Home shows of the Season Plan: today, and this Week at a glance, read once for both. */
+/** What Home shows of the Season Plan: today, the coming days and this Week, read once for all three. */
 export const useHomePlan = (today: string, trained: readonly Trained[]) => {
   const plans = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const drafting = useLiveQuery(isDrafting, DRAFTING_TABLES)
@@ -102,7 +103,13 @@ export const useHomePlan = (today: string, trained: readonly Trained[]) => {
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const home = homePlanOf(plans, drafting)
   if (home.kind !== 'plan')
-    return { home, day: undefined, tomorrow: undefined, glance: undefined }
+    return {
+      home,
+      day: undefined,
+      tomorrow: undefined,
+      next: [],
+      glance: undefined,
+    }
   const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
   const facts = events.map(({ id, name, priority }) => ({ id, name, priority }))
   const track = { done, missed }
@@ -111,7 +118,8 @@ export const useHomePlan = (today: string, trained: readonly Trained[]) => {
     home,
     day,
     tomorrow: tomorrowOf(home.current, facts, day, today, track),
-    glance: weekGlance(home.current, facts, today, track, trained, timeOff),
+    next: nextDaysOf(home.current, facts, day, today, timeOff),
+    glance: weekGlance(home.current, today, trained, timeOff),
   }
 }
 

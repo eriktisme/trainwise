@@ -16,7 +16,6 @@ import {
   seasonSpanOf,
   type TrainedActivity,
   trainedIn,
-  type WeekDay,
   type WeekTrack,
   weekOfToday,
   weeksOf,
@@ -60,6 +59,12 @@ type Plan = {
 }
 
 type SeasonWorkout = SeasonWeek['workouts'][number]
+
+interface TimeOffSpan {
+  readonly type: InterruptionType
+  readonly startsOn: string
+  readonly endsOn: string | null
+}
 
 /** One of today's Workouts: as the Week shows it, and as planned, for its own screen and why it is planned. */
 export interface TodayWorkout extends DayWorkout {
@@ -145,6 +150,11 @@ export const todayOf = (
   }
 }
 
+// Every Workout today is done, so tomorrow's card takes the place under it.
+const isDone = (today: Today): boolean =>
+  today.kind === 'training' &&
+  today.workouts.every((each) => each.status === 'done')
+
 /** Tomorrow, which Home shows once every Workout today is done; undefined when today still holds one, or the season ends tonight. */
 export const tomorrowOf = (
   plan: Plan,
@@ -153,11 +163,7 @@ export const tomorrowOf = (
   day: string,
   track: Omit<WeekTrack, 'activities'>
 ): Extract<Today, { kind: 'training' | 'rest' }> | undefined => {
-  if (
-    today.kind !== 'training' ||
-    today.workouts.some((each) => each.status !== 'done')
-  )
-    return undefined
+  if (!isDone(today)) return undefined
   const next = todayOf(plan, goalEvents, addDays(day, 1), track)
   return next.kind === 'training' || next.kind === 'rest' ? next : undefined
 }
@@ -176,85 +182,100 @@ export const todayPlannedOf = (
   return kind === 'rest' ? 'nothing' : 'no-plan'
 }
 
-/** How a day of the Week reads at a glance: done, missed, today, planned, or rest. */
-export type DayMark = 'done' | 'missed' | 'planned' | 'rest' | 'outside'
-
-export interface GlanceDay {
-  readonly day: string
-  /** "M", the weekday's first letter. */
-  readonly letter: string
-  readonly isToday: boolean
-  readonly mark: DayMark
-  /** "Monday, done", as VoiceOver reads it. */
-  readonly spoken: string
-}
-
-const markOf = (day: WeekDay): DayMark => {
-  const { workouts } = day
-  if (workouts.length === 0) return 'rest'
-  if (workouts.every((each) => each.status === 'done')) return 'done'
-  return workouts.some((each) => each.status === 'missed')
-    ? 'missed'
-    : 'planned'
-}
-
-const SPOKEN_MARKS: Readonly<Record<DayMark, string>> = {
-  done: 'done',
-  missed: 'missed',
-  planned: 'planned',
-  rest: 'rest',
-  outside: 'not in your plan',
-}
-
-export interface WeekGlance<A> {
-  readonly days: readonly GlanceDay[]
+export interface WeekGlance {
+  /** The Monday the Week starts on, which opens it. */
+  readonly monday: string
   /** "6 h 10 of 9 h 30", the time trained of the time planned, or "3 h 00 done" with none planned. */
   readonly caption: string
   readonly plannedSeconds: number
+  /** The time trained on the days the plan covers, counting only training. */
+  readonly doneSeconds: number
   /** Why the Week holds no Workouts, such as time off; undefined when it holds some, or does not say. */
   readonly why: string | undefined
-  /** The Activities the caption counts: on the days the plan covers, and training. */
-  readonly trained: readonly A[]
 }
 
-/** This Week's seven days, each marked, and how much of its planned time is done. */
-export const weekGlance = <A extends TrainedActivity>(
+/** How much of this Week's planned time is done. */
+export const weekGlance = (
   plan: Plan,
-  goalEvents: readonly GoalEventFacts[],
   today: string,
-  track: Omit<WeekTrack, 'activities'>,
-  activities: readonly A[],
-  timeOff: readonly {
-    readonly type: InterruptionType
-    readonly startsOn: string
-    readonly endsOn: string | null
-  }[]
-): WeekGlance<A> | undefined => {
+  activities: readonly TrainedActivity[],
+  timeOff: readonly TimeOffSpan[]
+): WeekGlance | undefined => {
   const season = seasonSpanOf(plan)
   if (seasonPlace(season, today) !== 'during') return undefined
   const weeks = weeksOf(plan.phases, plan.exerciseLists)
   const week = weeks[weekOfToday(weeks, today)]
   if (week === undefined) return undefined
-  const days = daysOf(week, goalEvents, today, season, {
-    ...track,
-    activities: [],
-  }).map((day): GlanceDay => {
-    const mark = day.place === 'during' ? markOf(day) : 'outside'
-    return {
-      day: day.day,
-      letter: day.weekday.charAt(0),
-      isToday: day.isToday,
-      mark,
-      spoken: `${day.longWeekday}${day.isToday ? ', today' : ''}, ${SPOKEN_MARKS[mark]}`,
-    }
-  })
-  const trained = trainedIn(activities, week, season)
-  const done = trained.reduce((sum, each) => sum + each.durationSeconds, 0)
+  const done = trainedIn(activities, week, season).reduce(
+    (sum, each) => sum + each.durationSeconds,
+    0
+  )
   return {
-    days,
+    monday: week.startsOn,
     caption: doneOfPlanned(done, week),
     plannedSeconds: week.minutes * 60,
+    doneSeconds: done,
     why: whyNothingPlanned(week, season, plan.reasons ?? [], timeOff),
-    trained,
   }
+}
+
+/** How many coming days Home lists under today. */
+export const NEXT_DAYS = 3
+
+/** One of the coming days under today: its Workouts, none on a rest day, and any time off over it. */
+export interface NextDay {
+  readonly day: string
+  readonly workouts: readonly {
+    readonly key: string
+    /** The ID its own screen opens by, or undefined for a Goal Event's day. */
+    readonly opens: string | undefined
+    readonly goalEventId: string | null
+    readonly title: string
+    readonly minutes: number | null
+  }[]
+  /** The time off over the day, so a day off while injured never reads as rest. */
+  readonly away: InterruptionType | undefined
+}
+
+/**
+ * The coming days Home lists under today, up to `NEXT_DAYS` of them: from
+ * tomorrow, or from the day after once tomorrow's card shows, and only the
+ * days the plan covers.
+ */
+export const nextDaysOf = (
+  plan: Plan,
+  goalEvents: readonly GoalEventFacts[],
+  today: Today,
+  day: string,
+  timeOff: readonly TimeOffSpan[]
+): NextDay[] => {
+  const season = seasonSpanOf(plan)
+  const workouts = weeksOf(plan.phases, plan.exerciseLists).flatMap(
+    (week) => week.workouts
+  )
+  const names = new Map(goalEvents.map((event) => [event.id, event.name]))
+  const first = isDone(today) ? 2 : 1
+  return Array.from({ length: NEXT_DAYS }, (_, at) => addDays(day, first + at))
+    .filter((each) => seasonPlace(season, each) === 'during')
+    .map((each) => ({
+      day: each,
+      workouts: workouts
+        .filter((workout) => workout.date === each)
+        .map((workout, at) => ({
+          key: `${each}-${at}`,
+          opens: workout.kind === 'goal-event' ? undefined : workout.id,
+          goalEventId: workout.goalEventId,
+          title: workoutTitle(
+            workout,
+            workout.goalEventId === null
+              ? undefined
+              : names.get(workout.goalEventId)
+          ),
+          minutes: workout.kind === 'goal-event' ? null : workout.minutes,
+        })),
+      away: timeOff.find(
+        ({ startsOn, endsOn }) =>
+          startsOn <= each && (endsOn === null || endsOn >= each)
+      )?.type,
+    }))
 }

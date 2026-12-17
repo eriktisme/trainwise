@@ -8,7 +8,7 @@ import { updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { useTodayPlanned } from '@/home/today-plan'
 import { dayOf } from '@/plan/days'
-import { healthOf } from '@/readiness/readiness-card'
+import { healthOf } from '@/readiness/readiness-word'
 import { ReadinessDetail } from '@/readiness/readiness-view'
 import {
   READINESS_TABLES,
