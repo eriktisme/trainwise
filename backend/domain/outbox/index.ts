@@ -42,6 +42,7 @@ export const MESSAGE_TYPES = [
   'update forecasts',
   'erase account',
   'prepare proposal',
+  'write workout review',
   'week closed',
 ] as const
 

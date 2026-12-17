@@ -1,6 +1,11 @@
 import type { Comparison, InBand } from './comparison'
 import { addDays } from './matching'
-import { QUESTION_DAYS, type QuestionReason, reasonsToAsk } from './question'
+import {
+  QUESTION_DAYS,
+  type QuestionAnswer,
+  type QuestionReason,
+  reasonsToAsk,
+} from './question'
 
 /** Why a finished Workout stands out, so the Coach writes a Workout Review of it: an Activity Question's reasons, or one of these two. */
 export type ReviewReason =
@@ -76,11 +81,11 @@ export const reasonsToReview = (
     : []),
 ]
 
-/** An Activity's question as reviewing reads it, or null when it was never asked. */
+/** An Activity's question as reviewing reads it. */
 export interface QuestionState {
   readonly expiresOn: string
   readonly withdrawn: boolean
-  readonly answered: boolean
+  readonly answer: QuestionAnswer | null
 }
 
 /*
@@ -92,10 +97,11 @@ export interface QuestionState {
 export const reviewDue = (
   day: string,
   today: string,
+  /** Null when none was asked. */
   question: QuestionState | null
 ): boolean =>
   today <= addDays(day, REVIEW_DAYS) &&
   (question === null ||
     question.withdrawn ||
-    question.answered ||
+    question.answer !== null ||
     today > question.expiresOn)

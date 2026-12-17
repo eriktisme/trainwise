@@ -58,10 +58,15 @@ const HANDLERS = {
     explainActivity(athlete, payload, (from, until) =>
       workoutsPlannedBetween(athlete, from, until)
     ),
-  rateEffort,
+  rateEffort: (athlete, payload) =>
+    rateEffort(athlete, payload, (from, until) =>
+      workoutsPlannedBetween(athlete, from, until)
+    ),
   // "It hurt" is reported as pain is, so it leads to the same Proposal and drafts the Season Plan again.
   answerActivityQuestion: async (athlete, payload, command) =>
     answerActivityQuestion(athlete, payload, command, {
+      workoutsPlanned: (from, until) =>
+        workoutsPlannedBetween(athlete, from, until),
       reportPain: async (pain) => {
         await reportPain(athlete, pain, command)
         await recordMessage(athlete, {

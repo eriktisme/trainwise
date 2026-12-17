@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Comparison, StepComparison } from './comparison'
-import { reasonsToReview, reviewDue } from './review'
+import { type QuestionState, reasonsToReview, reviewDue } from './review'
 
 // An easy 45-minute run, planned at 5:30 to 6:10 a kilometre and 130 to 150 beats.
 const steady = (
@@ -93,13 +93,17 @@ describe('what makes a finished Workout stand out', () => {
 
 describe('when a Workout Review may be asked for', () => {
   const day = '2027-01-04'
-  const waiting = { expiresOn: '2027-01-07', withdrawn: false, answered: false }
+  const waiting: QuestionState = {
+    expiresOn: '2027-01-07',
+    withdrawn: false,
+    answer: null,
+  }
 
   it('waits while the Activity Question about it waits, and goes ahead once it is answered or expired', () => {
     expect(reviewDue(day, '2027-01-05', waiting)).toBe(false)
-    expect(reviewDue(day, '2027-01-05', { ...waiting, answered: true })).toBe(
-      true
-    )
+    expect(
+      reviewDue(day, '2027-01-05', { ...waiting, answer: 'on-purpose' })
+    ).toBe(true)
     expect(reviewDue(day, '2027-01-08', waiting)).toBe(true)
   })
 

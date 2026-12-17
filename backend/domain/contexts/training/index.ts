@@ -1,4 +1,4 @@
-import { coachSettingsOf } from '@/domain/contexts/athletes'
+import { coachSettingsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import {
@@ -19,6 +19,7 @@ import * as matching from './app/match-activities'
 import type { Matched } from './app/match-activities'
 import * as rating from './app/rate-effort'
 import type { Rating } from './app/rate-effort'
+import { type ReviewPorts, whyItStandsOut } from './app/review'
 import type {
   ActivitySource,
   ActivityToMeasure,
@@ -27,11 +28,14 @@ import type {
   ProviderActivity,
 } from './domain/activity'
 import type { MatchAnswer } from './domain/match'
+import { dayWhere } from './domain/matching'
+import type { ReviewReason } from './domain/review'
 import type { WorkoutsPlanned } from './domain/workout'
 import { postgresAthletesActivities } from './adapters/postgres'
 import { postgresAthletesMatches } from './adapters/matches-postgres'
 import { postgresAthletesEfforts } from './adapters/efforts-postgres'
 import { postgresAthletesQuestions } from './adapters/questions-postgres'
+import { outboxWorkoutReviews } from './adapters/reviews-outbox'
 
 export type {
   Activity,
@@ -71,6 +75,7 @@ export type {
   QuestionReason,
 } from './domain/question'
 export type { Rating } from './app/rate-effort'
+export type { ReviewReason } from './domain/review'
 export type { Matched } from './app/match-activities'
 export { MATCH_WINDOW_DAYS } from './app/match-activities'
 export { missedWorkoutsOf } from './queries/missed-workouts'
@@ -157,8 +162,40 @@ export const matchActivities = (
       now: () => new Date(),
       timeZone,
       asks: async () => (await coachSettingsOf(athlete)).lookAtActivities,
+      reviews: outboxWorkoutReviews(athlete),
     },
     stored
+  )
+
+// What asking for a Workout Review reads, today taken where the Athlete is.
+const reviewPortsOf = (
+  athlete: AthleteScope,
+  workoutsPlanned: WorkoutsPlanned,
+  timeZone: string | null
+): ReviewPorts => {
+  const now = new Date()
+  return {
+    matches: postgresAthletesMatches(athlete),
+    questions: postgresAthletesQuestions(athlete),
+    workoutsPlanned,
+    reviews: outboxWorkoutReviews(athlete),
+    today: () => dayWhere(now, timeZone),
+    asks: async () => (await coachSettingsOf(athlete)).lookAtActivities,
+  }
+}
+
+/** Why an Activity matched to its Workout stands out, for its Workout Review, with its day; null for one matched to none without asking. */
+export const whyActivityStandsOut = (
+  athlete: AthleteScope,
+  activityId: string,
+  workoutsPlanned: WorkoutsPlanned
+): Promise<{
+  readonly day: string
+  readonly reasons: readonly ReviewReason[]
+} | null> =>
+  whyItStandsOut(
+    { matches: postgresAthletesMatches(athlete), workoutsPlanned },
+    activityId
   )
 
 /** The Athlete's answer to what an unmatched Activity was, as the `explainActivity` Command carries it. */
@@ -188,17 +225,25 @@ export const recordActivityMeasures = (
 ): Promise<number> =>
   postgresAthletesActivities(athlete).recordMeasures(provider, measured)
 
-/** How hard the Athlete says an Activity felt, as the `rateEffort` Command carries it. */
-export const rateEffort = (
+/** How hard the Athlete says an Activity felt, as the `rateEffort` Command carries it; one that changes what its Workout Review says asks the Coach to add to it. */
+export const rateEffort = async (
   athlete: AthleteScope,
-  given: Rating
+  given: Rating,
+  workoutsPlanned: WorkoutsPlanned
 ): Promise<MatchAnswer> =>
-  rating.rateEffort(postgresAthletesEfforts(athlete), given)
+  rating.rateEffort(
+    {
+      ...reviewPortsOf(athlete, workoutsPlanned, await timeZoneOf(athlete)),
+      efforts: postgresAthletesEfforts(athlete),
+    },
+    given
+  )
 
 /**
  * The Athlete's answer to the question about an Activity, as the
  * `answerActivityQuestion` Command carries it, made at `createdAt`; "it hurt"
- * goes to `reportPain`, the pain rule planning owns.
+ * goes to `reportPain`, the pain rule planning owns. A kept answer asks for
+ * the Workout Review of an Activity that stands out.
  */
 export const answerActivityQuestion = <Pain extends { readonly id: string }>(
   athlete: AthleteScope,
@@ -207,13 +252,20 @@ export const answerActivityQuestion = <Pain extends { readonly id: string }>(
   {
     reportPain,
     timeZone,
+    workoutsPlanned,
   }: {
     readonly reportPain: (pain: Pain) => Promise<void>
     readonly timeZone: string | null
+    readonly workoutsPlanned: WorkoutsPlanned
   }
 ): Promise<MatchAnswer> =>
   answering.answerQuestion(
-    { questions: postgresAthletesQuestions(athlete), reportPain, timeZone },
+    {
+      ...reviewPortsOf(athlete, workoutsPlanned, timeZone),
+      questions: postgresAthletesQuestions(athlete),
+      reportPain,
+      timeZone,
+    },
     answered,
     createdAt
   )
