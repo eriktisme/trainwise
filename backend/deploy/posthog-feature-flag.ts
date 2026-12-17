@@ -1,4 +1,3 @@
-import { isResolved } from 'alchemy/Diff'
 import * as Provider from 'alchemy/Provider'
 import { Resource } from 'alchemy/Resource'
 import * as Config from 'effect/Config'
@@ -7,7 +6,7 @@ import * as Effect from 'effect/Effect'
 import * as Redacted from 'effect/Redacted'
 
 export interface FeatureFlagProps {
-  /** The key the app reads the flag by; a new key is a new flag. */
+  /** The key the app reads the flag by. */
   readonly key: string
   /** What PostHog shows beside the key, given only when the flag is made. */
   readonly name: string
@@ -26,8 +25,9 @@ export type FeatureFlag = Resource<
 
 /**
  * A feature flag in PostHog, made off for everyone, so the owner turns it on there.
- * Once it exists the deploy never changes it, since its rollout is the owner's;
- * one already made by hand is taken over by its key, and one removed from the list is soft-deleted.
+ * Once it exists the deploy never changes it, since its rollout is the owner's,
+ * and one already made by hand is taken over by its key.
+ * One removed from the list is left in PostHog, since builds already on phones may still read it.
  */
 export const FeatureFlag = Resource<FeatureFlag>('PostHog.FeatureFlag')
 
@@ -131,11 +131,6 @@ const flagsApi = (settings: PostHogFlagSettings, fetcher: typeof fetch) => {
             : Effect.succeed(flag)
         )
       ),
-    softDelete: (flagId: number) =>
-      call(new URL(`${flagId}/`, base), {
-        method: 'PATCH',
-        body: { deleted: true },
-      }),
   }
 }
 
@@ -162,19 +157,6 @@ export const featureFlagProvider = (
 
   return {
     stables: ['flagId', 'key'] as ('flagId' | 'key')[],
-    diff: ({
-      news,
-      olds,
-    }: {
-      readonly news: unknown
-      readonly olds: FeatureFlagProps
-    }) =>
-      // A new key is a new flag, and the old one is soft-deleted.
-      Effect.succeed(
-        isResolved(news) && (news as FeatureFlagProps).key !== olds.key
-          ? { action: 'replace' as const }
-          : undefined
-      ),
     read: Effect.fn(function* ({
       olds,
       output,
@@ -197,15 +179,11 @@ export const featureFlagProvider = (
         (yield* existing(news.key, output)) ?? (yield* api.create(news))
       return attributesOf(flag)
     }),
-    // PostHog refuses a hard delete.
-    delete: Effect.fn(function* ({
-      output,
-    }: {
-      readonly output: FeatureFlagAttributes
-    }) {
-      if ((yield* api.byId(output.flagId)) !== undefined)
-        yield* api.softDelete(output.flagId)
-    }),
+    // The owner deletes it by hand once no installed build reads it.
+    delete: ({ output }: { readonly output: FeatureFlagAttributes }) =>
+      Effect.logWarning(
+        `Left the feature flag ${output.key} in PostHog; delete it there once no installed build reads it.`
+      ),
   }
 }
 

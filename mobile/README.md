@@ -584,7 +584,8 @@ It asks again at launch and after every Update that worked.
 Read a flag in one place, the screen that shows the feature.
 A new flag goes in `FLAGS` in [`@repo/contracts`](../packages/contracts/README.md), with a plain name, and the next deploy makes it in PostHog, off for everyone, as [the backend's README](../backend/README.md#the-apps-feature-flags) describes; the owner turns it on there.
 A new Progress section waits behind its own flag, `progress-bests`, `progress-getting-fitter` or `progress-easy-and-hard`, which the Progress index reads, so each can be judged and removed on its own.
-Once it has been on for everyone, remove it from `FLAGS` with every check that reads it, and the next deploy soft-deletes it in PostHog.
+Once it has been on for everyone, remove it from `FLAGS` with every check that reads it.
+The deploy leaves it in PostHog, since builds already on phones still read it and would hide the feature without it; delete it there by hand once no installed build reads it.
 
 ## Building a screen
 

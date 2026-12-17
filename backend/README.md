@@ -123,9 +123,10 @@ The list is `FLAGS` in [`@repo/contracts`](../packages/contracts/README.md), eac
 - **A new flag** is made active with a rollout of 0%, so it is off for everyone until the owner turns it on in PostHog.
 - **An existing flag is never changed**, since its rollout and conditions are the owner's: a later deploy only checks it is still there, and a flag already made by hand is taken over by its key.
   Its name is given only when it is made.
-- **A flag removed from the list** is soft-deleted in PostHog, which keeps it restorable; PostHog refuses a hard delete.
-  A changed key counts as a new flag, and the old one is soft-deleted.
-- **Only the `prod` stage** makes them, since every stage would share the one PostHog project, and another stage's destroy would delete them.
+- **A flag removed from the list stays in PostHog**, and the deploy logs that it left it.
+  Builds already on phones may still read it, and PostHog no longer answering a flag turns it off for them, so the owner deletes it by hand once no installed build reads it.
+  A changed key is a new flag beside the old one, which stays the same way.
+- **Only the `prod` stage** makes them, since every stage would share the one PostHog project.
   Locally nothing runs Alchemy, so nothing is made.
 
 ### The Coach

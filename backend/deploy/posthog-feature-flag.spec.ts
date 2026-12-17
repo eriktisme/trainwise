@@ -67,8 +67,8 @@ const providerFor = (posthog: ReturnType<typeof fakePostHog>) =>
 
 const BESTS = { key: 'progress-bests', name: 'The Bests section of Progress' }
 
-describe('a PostHog feature flag the deploy makes', () => {
-  it('is made off for everyone, and a second deploy changes nothing', async () => {
+describe('the PostHog feature flag provider', () => {
+  it('makes a missing flag off for everyone, and reconciling it again writes nothing', async () => {
     const posthog = fakePostHog()
     const provider = providerFor(posthog)
 
@@ -89,7 +89,7 @@ describe('a PostHog feature flag the deploy makes', () => {
     expect(posthog.writes).toHaveLength(1)
   })
 
-  it('takes over a flag made by hand by its key, keeping its rollout', async () => {
+  it('reads a flag made by hand by its key, and reconciling it keeps its rollout', async () => {
     const rolledOut = { groups: [{ properties: [], rollout_percentage: 100 }] }
     const posthog = fakePostHog([
       {
@@ -114,7 +114,7 @@ describe('a PostHog feature flag the deploy makes', () => {
     expect(posthog.writes).toEqual([])
   })
 
-  it('is soft-deleted once it leaves the list, and deleting it again changes nothing', async () => {
+  it('leaves the flag live in PostHog when deleting it', async () => {
     const posthog = fakePostHog()
     const provider = providerFor(posthog)
     const output = await Effect.runPromise(
@@ -122,19 +122,12 @@ describe('a PostHog feature flag the deploy makes', () => {
     )
 
     await Effect.runPromise(provider.delete({ output }))
-    await Effect.runPromise(provider.delete({ output }))
 
-    expect(posthog.flags[0]?.deleted).toBe(true)
-    expect(posthog.writes).toEqual([
-      `POST ${BASE}`,
-      `PATCH ${BASE}${output.flagId}/`,
-    ])
-    expect(
-      await Effect.runPromise(provider.read({ olds: BESTS, output }))
-    ).toBeUndefined()
+    expect(posthog.flags[0]?.deleted).toBe(false)
+    expect(posthog.writes).toEqual([`POST ${BASE}`])
   })
 
-  it('fails the deploy, naming the status, when PostHog refuses the key', async () => {
+  it('fails with the status when PostHog refuses the key', async () => {
     const posthog = fakePostHog()
     const provider = featureFlagProvider(
       {

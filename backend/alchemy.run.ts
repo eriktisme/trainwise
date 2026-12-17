@@ -441,7 +441,7 @@ export default Alchemy.Stack(
       fightMode: false,
     })
 
-    // Every stage would share the one PostHog project, so only prod makes the flags, and no other stage's destroy deletes them.
+    // Every stage would share the one PostHog project, so only prod makes the flags.
     if ((yield* Alchemy.Stage) === 'prod')
       for (const [key, name] of Object.entries(FLAGS))
         yield* FeatureFlag(`feature-flag-${key}`, { key, name })
