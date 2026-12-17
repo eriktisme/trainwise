@@ -1,5 +1,6 @@
 import { Button, ContextMenu, Host, RNHostView } from '@expo/ui/swift-ui'
 import type { ReactElement } from 'react'
+import { useWindowDimensions } from 'react-native'
 
 import type { RowAction } from './row-actions'
 
@@ -15,9 +16,11 @@ export function RowMenu({
   readonly actions: readonly RowAction[]
   readonly children: ReactElement
 }) {
+  const { fontScale } = useWindowDimensions()
   if (actions.length === 0) return children
   return (
-    <Host matchContents={{ vertical: true }}>
+    // Measured once, so a new text size with the app open starts it afresh, or the row keeps its old height and cuts its words off.
+    <Host key={fontScale} matchContents={{ vertical: true }}>
       <ContextMenu>
         <ContextMenu.Items>
           {actions.map(({ label, symbol, destructive, onPress }) => (
