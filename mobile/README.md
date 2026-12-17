@@ -299,6 +299,8 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   The next Goal Event's Forecast takes each month's last week and draws the aim, from the minimum Target to the stretch Target, as a green band.
   The easy pace is read at the heart rate the Pace and power tile uses, the top of running's Zone 2, from easy runs only: those matched to an easy or long Workout, or, with no Workout the phone knows, with an average heart rate within Zone 2; a ride has no easy power yet, since only runs' streams are fetched.
   A sign with under two months of values stays hidden, a change is green only when it got better, and a worse one is told plainly, never in red.
+  Pressing or dragging across a sign's chart reads out the nearest month's value above it, the newest until then, as the Fitness and fatigue charts do.
+  Every chart's readout keeps the height of its longest, so the chart below stays still as a readout wraps to more or fewer lines.
   The phone keeps the Threshold history whole from each Update's last page.
 - **Easy and hard** shows whether the athlete's easy training was really easy: a card with the last four weeks' easy share, such as "78% easy", and what it means against the plan, then a bar a week for six weeks, split into easy, steady and hard, with a mark at the plan's easy share.
   Both splits are worked out on the phone, in the phone's own Monday-to-Sunday weeks: what was done from each run's and ride's Time in Zones, and what was planned from each step of the current Season Plan's runs and rides, its minutes at its intensity, counted by `ZONE_KIND_OF_INTENSITY` from `@repo/contracts`, as the API counts the Zones.
