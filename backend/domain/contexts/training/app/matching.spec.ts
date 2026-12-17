@@ -39,6 +39,7 @@ const easyRun = (
   sport: 'running',
   seconds: minutes * 60,
   trainingLoad: 40,
+  effort: 3,
   steps: [
     {
       kind: 'steady',

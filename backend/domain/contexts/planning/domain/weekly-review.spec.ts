@@ -46,6 +46,7 @@ const day = (date: string, ...loads: number[]) => ({
     sport: 'running' as const,
     seconds: 3600,
     trainingLoad,
+    effort: 3,
     steps: [],
   })),
 })
