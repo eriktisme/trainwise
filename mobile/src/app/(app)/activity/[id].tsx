@@ -27,11 +27,15 @@ import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { activities, goalEvents, updateState } from '@/db/schema'
+import { useFlag } from '@/flags/use-flag'
 import { formatWeekday } from '@/format/format'
 import { useToday } from '@/format/today'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf, dayOf } from '@/plan/days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
+import { newBestsOf } from '@/progress/bests'
+import { BESTS_TABLES, readBestsActivities } from '@/progress/bests-rows'
+import { NewBestCard } from '@/progress/bests-view'
 import { workoutTitle } from '@/plan/workout'
 import { updateNow } from '@/update/background'
 import { NotYet } from '@/update/not-yet'
@@ -85,6 +89,8 @@ export default function ActivityScreen() {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const today = useToday()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const measured = useLiveQuery(readBestsActivities, BESTS_TABLES)
+  const bestsShown = useFlag('progress-bests')
   const [changing, change] = useActionState(choose<boolean>, false)
   const db = useDatabase()
   // The Match arrives with a later Update than the Activity, so a pull fetches it without leaving.
@@ -203,6 +209,12 @@ export default function ActivityScreen() {
         <ComparisonHeadline comparison={comparison} sport={activity.sport} />
       )}
       {asking ? null : <QuestionOnActivity activity={activity} today={today} />}
+      {asking || !bestsShown ? null : (
+        <NewBestCard
+          bests={newBestsOf(measured, activity.id, today)}
+          now={today}
+        />
+      )}
       {match?.status === 'replaced' && comparison === null && !asking ? (
         <Text testID="comparison-pending" variant="caption">
           How it compared with the workout arrives with the next update.

@@ -320,7 +320,7 @@ export const httpIntervalsMeasures = (
                 new UnknownShape('intervals.pace-curves', parsed.error)
               ),
             })
-            return new Map()
+            return null
           }
           return curvesOf(
             parsed.data.distances ?? BEST_EFFORT_METERS,
@@ -333,9 +333,7 @@ export const httpIntervalsMeasures = (
         },
         { refusedAs: 'pace curves refused' }
       )
-      return answer.outcome === 'answered'
-        ? { outcome: 'answered', value: answer.value ?? new Map() }
-        : answer
+      return answer
     },
     streams: ({ accessToken, activityId }) => {
       const at = new URL(

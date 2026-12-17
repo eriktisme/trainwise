@@ -18,6 +18,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
   Its `timeInZones` is a run's or ride's `ZoneTime` in each of the Athlete's Zones, lowest first, each with its `ZoneKind`, easy, steady or hard: empty when none was recorded, and null until the API has asked.
   `ZONE_KIND_OF_INTENSITY` names which of the Season Plan's step intensities count as each kind, which the API counts Zones by too, so the phone can set the plan's intended split beside what was done; the rules are in [the `training` context's README](../../backend/domain/contexts/training/README.md#time-in-zones).
   A run's `bestEfforts`, each a `BestEffort`, and a ride's `powerCurve`, each a `PowerCurvePoint`, are its Best Efforts, which the bests in Progress are found from.
+  Each is an empty list for a run or ride measured with none, such as a ride without power, and null for one not measured yet, so the phone calls a best new only once the year before it is measured in full.
   Its `effort` is how hard the Athlete said it felt, from 1 to 10, kept as their own view apart from what was measured.
   `RateEffort` is the payload of `rateEffort`, which sets that effort or, with null, takes it back, and `EffortRefusal` names why one was refused; the rules are in [the `training` context's README](../../backend/domain/contexts/training/README.md#perceived-effort).
   Its `question` is the one `ActivityQuestion` asked about how it departed from its Workout, with its `QuestionReason`s, the day it expires and the Athlete's `QuestionAnswer`, null when none was asked.

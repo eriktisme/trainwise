@@ -222,6 +222,7 @@ export {
 export {
   type Clock,
   clockFor,
+  formatBestTime,
   formatChange,
   formatCount,
   formatDate,
@@ -234,6 +235,7 @@ export {
   formatHeartRateRange,
   formatHours,
   formatLongDay,
+  formatLongMonth,
   formatMonth,
   formatPace,
   formatPaceOfSpeed,

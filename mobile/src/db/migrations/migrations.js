@@ -56,6 +56,7 @@ import m0052 from './20261217171901_seen-hints/migration.sql';
 import m0053 from './20261217172604_workout-reviews/migration.sql';
 import m0054 from './20261217181302_threshold-history/migration.sql';
 import m0055 from './20261217183006_time-in-zones/migration.sql';
+import m0056 from './20261217183256_best-efforts/migration.sql';
 
   export default {
     migrations: {
@@ -114,7 +115,8 @@ import m0055 from './20261217183006_time-in-zones/migration.sql';
 "20261217171901_seen-hints": m0052,
 "20261217172604_workout-reviews": m0053,
 "20261217181302_threshold-history": m0054,
-"20261217183006_time-in-zones": m0055
+"20261217183006_time-in-zones": m0055,
+"20261217183256_best-efforts": m0056
 }
   }
   

@@ -495,11 +495,15 @@ describe('measuring Activities', () => {
 
   // A failure keeps each run's Best Efforts as they were, for the next time it is measured.
   it.each([
-    ['in a shape it does not know', () => Response.json({ list: [] }), null],
+    [
+      'in a shape it does not know',
+      () => Response.json({ list: [] }),
+      undefined,
+    ],
     [
       'refused',
       () => Response.json({ error: 'unknown' }, { status: 400 }),
-      null,
+      undefined,
     ],
     ['failing', () => new Response('', { status: 502 }), undefined],
   ])(
@@ -589,7 +593,7 @@ describe('measuring Activities', () => {
       { meters: 400, seconds: 101 },
       { meters: 1000, seconds: 355 },
     ])
-    expect(of(none)).toBeNull()
+    expect(of(none)).toEqual([])
   })
 
   it("asks Intervals.icu nothing until the day's share has room for a whole message", async () => {

@@ -29,10 +29,10 @@ export interface IntervalsMeasuresApi {
   readonly powerCurves: (
     request: CurvesRequest
   ) => Promise<IntervalsAnswer<ReadonlyMap<string, PowerCurvePoint[]>>>
-  /** Each run's Best Efforts between two local days, both included, by its Intervals.icu ID. */
+  /** Each run's Best Efforts between two local days, both included, by its Intervals.icu ID; null when Intervals.icu refused or answered in a shape it does not know. */
   readonly paceCurves: (
     request: CurvesRequest
-  ) => Promise<IntervalsAnswer<ReadonlyMap<string, BestEffort[]>>>
+  ) => Promise<IntervalsAnswer<ReadonlyMap<string, BestEffort[]> | null>>
   /** One Activity's streams, or null once Intervals.icu no longer has it. */
   readonly streams: (request: {
     readonly accessToken: string
@@ -196,7 +196,7 @@ export const measureActivities = async (
         }),
       { accountLevel: true }
     )
-    if (asked.outcome === 'answered') efforts = asked.value
+    if (asked.outcome === 'answered') efforts = asked.value ?? undefined
     // A failure, unlike a wait for the budget, would otherwise lose the whole batch on every try.
     else if (
       asked.outcome === 'unavailable' &&
@@ -236,12 +236,15 @@ export const measureActivities = async (
               best20MinutePower:
                 curve?.find((point) => point.seconds === BEST_20_MINUTES)
                   ?.watts ?? null,
-              powerCurve: curve,
+              // An empty list for a ride or run measured with none, so the phone tells it from one not measured yet.
+              powerCurve: activity.sport === 'cycling' ? (curve ?? []) : null,
               ...(efforts === undefined
                 ? {}
                 : {
                     bestEfforts:
-                      efforts.get(activity.providerActivityId) ?? null,
+                      activity.sport === 'running'
+                        ? (efforts.get(activity.providerActivityId) ?? [])
+                        : null,
                   }),
               // Left as stored for a run whose streams were not asked for, such as one older than a year.
               ...(paces.has(activity.providerActivityId)

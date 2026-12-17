@@ -33,7 +33,7 @@ A run done from a planned Workout runs each of its steps at that step's own effo
 Heart rate drifts up through a run by 8% an hour, about 14 beats at 175, near what Coyle and Gonzalez-Alonso (2001) report for steady exercise; an effort's heart rate is its own 20 minutes in, as a 30-minute test sets the threshold heart rate from its last 20, so it starts a little lower and ends higher.
 Each minute goes to the band its heart rate falls in, and a band holds at least 2 minutes, as measuring keeps them, so a long even run spreads over several bands at one pace, as a real one does, and the engine [leaves its drift out](../engine/README.md#spotting-a-moved-threshold).
 Such a run covers what its steps do, so its bands add up to its whole distance.
-A run's Best Efforts follow from its whole time by the Riegel relation below, so a shorter stretch inside it is a little faster, and a ride's power curve holds its best 20-minute power at 20 minutes, a little more for less time and about its average for an hour.
+A run's Best Efforts follow from its whole time by the Riegel relation below, so a shorter stretch inside it is a little faster, and a ride's power curve holds its best 20-minute power at 20 minutes, a little more for less time and about its average for an hour; a run without a distance and a ride without power have an empty list, as measuring leaves them.
 That tests software and coaching decisions, not physiology, as the brief says.
 
 An athlete with a `gain` gets faster and stronger week by week, by that share by the season's end, while their Thresholds stay as set from the body they started with.

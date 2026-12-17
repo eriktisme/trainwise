@@ -1,0 +1,49 @@
+# The Bests screen: a ride's best power against the year before and a run's fastest times, each row opening the Activity it came from.
+# Its row on Progress waits behind the progress-bests flag, which is off without PostHog, so the flow opens the screen by its link.
+# Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://bests
+- extendedWaitUntil:
+    visible: Ride
+    timeout: 60000
+- tapOn: Ride
+# On a small phone or at the largest text size the chart and the rows start below the fold.
+- scrollUntilVisible:
+    element:
+      id: power-curve
+    visibilityPercentage: 1
+- scrollUntilVisible:
+    element:
+      id: best-ride-1200
+- assertVisible:
+    id: best-ride-1200
+    text: '20 min, .* W.*'
+- takeScreenshot: bests-ride-${THEME || 'default'}
+- scrollUntilVisible:
+    element: Run
+    direction: UP
+- tapOn: Run
+- assertNotVisible:
+    id: power-curve
+- scrollUntilVisible:
+    element:
+      id: best-run-5000
+- assertVisible:
+    id: best-run-5000
+    text: '5 km, .*:.*'
+- takeScreenshot: bests-run-${THEME || 'default'}
+# A row opens the Activity it came from, and the link back returns.
+- tapOn:
+    id: best-run-5000
+- extendedWaitUntil:
+    visible:
+      id: activity-facts
+    timeout: 15000
+- tapOn: Back to Bests
+- assertVisible:
+    id: best-rows

@@ -10,6 +10,8 @@ import { bestPower } from '@/analytics/performance'
 import { PerformanceTile } from '@/analytics/performance-tile'
 import { cardShare } from '@/progress/easy-and-hard'
 import { EasyShareCard, EasyWeeks } from '@/progress/easy-and-hard-view'
+import { bestsOf, latestNew } from '@/progress/bests'
+import { BestRows, NewBestCard, PowerCurveChart } from '@/progress/bests-view'
 import {
   easyPaceSign,
   forecastSign,
@@ -172,6 +174,40 @@ const GALLERY_BANDS = zoneBandsOf({
 
 // Six weeks of made-up training, so the charts show with sample content.
 const SAMPLE_TODAY = new Date(2026, 11, 9)
+
+const sampleRun = (
+  id: string,
+  startedAt: Date,
+  efforts: readonly (readonly [number, number])[]
+) => ({
+  id,
+  sport: 'running' as const,
+  startedAt,
+  bestEfforts: efforts.map(([meters, seconds]) => ({ meters, seconds })),
+  powerCurve: null,
+})
+
+// An October 10 km beaten inside a half marathon last week; no marathon yet.
+const SAMPLE_RUN_BESTS = bestsOf(
+  [
+    sampleRun('sample-october', new Date(2026, 9, 11, 9), [
+      [400, 82],
+      [1000, 228],
+      [5000, 1330],
+      [10000, 2810],
+    ]),
+    sampleRun('sample-half', new Date(2026, 11, 3, 9), [
+      [400, 88],
+      [1000, 240],
+      [5000, 1372],
+      [10000, 2772],
+      [21097.5, 6090],
+    ]),
+  ],
+  'run',
+  SAMPLE_TODAY
+)
+const SAMPLE_NEW_BEST = latestNew(SAMPLE_RUN_BESTS)
 const SAMPLE_ACTIVITIES = Array.from({ length: 42 }, (_, day) => ({
   sport: (['running', 'cycling', 'strength'] as const)[day % 3] ?? 'running',
   startedAt: new Date(2026, 9, 29 + day, 7),
@@ -1505,6 +1541,31 @@ export default function Gallery() {
                     '14 of 15 Workouts done',
                   ],
                 }}
+              />
+            </View>
+          </Section>
+
+          <Section title="Bests">
+            <View testID="gallery-bests" className="gap-5">
+              <NewBestCard
+                bests={SAMPLE_NEW_BEST === undefined ? [] : [SAMPLE_NEW_BEST]}
+                now={SAMPLE_TODAY}
+              />
+              <BestRows bests={SAMPLE_RUN_BESTS} now={SAMPLE_TODAY} />
+              <PowerCurveChart
+                thisYear={[
+                  { seconds: 5, watts: 812 },
+                  { seconds: 60, watts: 402 },
+                  { seconds: 300, watts: 318 },
+                  { seconds: 1200, watts: 285 },
+                  { seconds: 3600, watts: 262 },
+                ]}
+                lastYear={[
+                  { seconds: 5, watts: 840 },
+                  { seconds: 60, watts: 388 },
+                  { seconds: 300, watts: 301 },
+                  { seconds: 1200, watts: 270 },
+                ]}
               />
             </View>
           </Section>

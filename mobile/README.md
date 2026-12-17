@@ -284,6 +284,14 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   A Win about a Forecast, in the bell, opens the Forecasts section, whose link back then reads Waiting for you.
   The good news comes from rules, never the Coach: the next Goal Event's Forecast that came down since the last one worked out before the month began, or held when nothing improved, then a Threshold that got better this month, then the Workouts done so far; it never names what got worse, and shows no card without good news.
   Pace and power and hours by Sport sit with Fitness and fatigue, under one range: they measure the weeks the athlete picks, where Getting fitter follows the season.
+- **Bests**, behind the `progress-bests` flag, are the athlete's fastest runs over 400 m, 1 km, 5 km, 10 km, a half and a marathon, and a ride's most power for 5 seconds, 1, 5 and 20 minutes and an hour, over the last 12 months, found on the phone from each Activity's Best Efforts and power curve, so they show offline.
+  An effort counts from inside any Activity, races and training alike, such as a 10 km inside a half marathon.
+  A best is new when it beat every effort over the same distance or duration in the 12 months before it and was set in the last four weeks; the first effort in a year beats nothing, so a fresh Import marks nothing new.
+  It is also never new while a run, or ride, of those 12 months is not measured yet, which the Activity's null Best Efforts or power curve says, so a history still being measured, newest first, calls nothing new against a year it has only half read; one measured with none, such as a ride without power, has an empty list and counts.
+  `bestBeaten` and `stillNew` in `src/progress/bests.ts` hold that rule, the one place a new best is decided.
+  The index row reads the newest new best, such as "New: 10 km in 46:12", or the newest best when nothing is new.
+  The Bests screen picks the sport with a segmented control when both have bests, then shows a green card for the newest new best, such as "10 km in 46:12" and "38 s faster than your best from October", a ride's curve against the 12 months before as a dashed line, and a row for each distance or duration with its value, the month it was set and a green New pill, or "Not yet"; each row opens the Activity it came from.
+  An Activity that set a best carries the same green card while the best is still new, the same four weeks as the pill, so a beginner's early Activities do not all say New best.
 - **Getting fitter** shows three signs that the athlete is improving, a point a month over the season, the last twelve months, since a Season Plan starts again with each Version.
   The Threshold, threshold pace or, when the next Goal Event is a ride, threshold power, says how often it moved and how many of those moves the athlete approved; the phone only knows an approval made on it, since TrainWise stops sending a Threshold Proposal once it is answered.
   The next Goal Event's Forecast takes each month's last week and draws the aim, from the minimum Target to the stretch Target, as a green band.
@@ -486,6 +494,7 @@ Every screen formats through one module, shared with the Coach through [`@repo/c
 | Date       | "7 December 2026", for one that needs its year              |
 | Long day   | "Wednesday 14 January", with the year in another year       |
 | Change     | "+3", "−7" or "0", with the minus sign U+2212               |
+| Best time  | "46:12", or "1:41:30" from an hour, to the nearest second   |
 
 - **Always metric**; a setting for miles waits until an athlete needs one.
 - **British English on every phone**, whatever its region.

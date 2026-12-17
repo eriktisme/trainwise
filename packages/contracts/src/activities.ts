@@ -111,9 +111,9 @@ export const Activity = z.object({
    * TrainWise has asked, and absent from an older API.
    */
   timeInZones: z.array(ZoneTime).max(20).nullable().optional(),
-  /** A run's fastest 400 m, 1 km, 5 km, 10 km, half and marathon it covered, shortest first; null for one not worked out yet. */
+  /** A run's fastest 400 m, 1 km, 5 km, 10 km, half and marathon it covered, shortest first; empty for a run that covered none, and null for any other Sport or a run not worked out yet. */
   bestEfforts: z.array(BestEffort).nullable().optional(),
-  /** A ride's most power for 5 seconds, 1, 5 and 20 minutes and an hour it lasted, shortest first; null for one without power, or not worked out yet. */
+  /** A ride's most power for 5 seconds, 1, 5 and 20 minutes and an hour it lasted, shortest first; empty for a ride without power, and null for any other Sport or a ride not worked out yet. */
   powerCurve: z.array(PowerCurvePoint).nullable().optional(),
   /** How hard the Athlete said it felt, kept as their own view apart from what was measured; null until they say. */
   effort: Effort.nullable().optional(),
