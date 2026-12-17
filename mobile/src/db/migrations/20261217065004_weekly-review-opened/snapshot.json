@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "dbdb423c-a975-4137-a633-cff4d5922e93",
+  "id": "a0de414b-ec65-45e6-8198-abd7d6a8171b",
   "prevIds": [
-    "b534ac3e-a90d-43d6-aba4-6dbe5b25181b"
+    "c227efb2-929e-4a60-bf13-d451db526be0"
   ],
   "ddl": [
     {
@@ -151,10 +151,6 @@
       "entityType": "tables"
     },
     {
-      "name": "races",
-      "entityType": "tables"
-    },
-    {
       "name": "readiness",
       "entityType": "tables"
     },
@@ -180,6 +176,10 @@
     },
     {
       "name": "update_state",
+      "entityType": "tables"
+    },
+    {
+      "name": "weekly_review",
       "entityType": "tables"
     },
     {
@@ -2805,36 +2805,6 @@
       "entityType": "columns"
     },
     {
-      "table": "races",
-      "name": "goal_event_id",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "races",
-      "name": "result_seconds",
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "races",
-      "name": "forecast",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
       "table": "readiness",
       "name": "id",
       "type": "integer",
@@ -3365,6 +3335,116 @@
       "entityType": "columns"
     },
     {
+      "table": "weekly_review",
+      "name": "one",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "week_of",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "kept",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "planned_load",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "done_load",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "phase",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "wins",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "forecasts",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "ahead",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "weekly_review",
+      "name": "opened_at",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "wellness_days",
       "name": "day",
       "type": "text",
@@ -3848,15 +3928,6 @@
       "entityType": "pks"
     },
     {
-      "table": "races",
-      "name": "races_pk",
-      "columns": [
-        "goal_event_id"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
       "table": "readiness",
       "name": "readiness_pk",
       "columns": [
@@ -3906,6 +3977,15 @@
       "name": "update_state_pk",
       "columns": [
         "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "weekly_review",
+      "name": "weekly_review_pk",
+      "columns": [
+        "one"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -4028,6 +4108,12 @@
       "table": "update_state",
       "name": "update_state_one_row",
       "value": "\"id\" = 1",
+      "entityType": "checks"
+    },
+    {
+      "table": "weekly_review",
+      "name": "weekly_review_one_row",
+      "value": "\"one\" = 1",
       "entityType": "checks"
     }
   ],

@@ -24,6 +24,7 @@ It runs as a development build rather than in Expo Go, because the native module
 - `src/sports`, the Sports the Athlete chose to train, their Chosen Sports, and the form that ticks them, described in the same section.
 - `src/time-off`, the Athlete's time off, Interruptions in code, its form and what the plan will do with it.
 - `src/plan`, the Season Plan on the phone: the Plan tab's Season and Week views, the Draft waiting for approval, what it changes and what it gives up, each Workout's own screen, and the Proposals waiting with their card and screen, described under [The Season Plan](#the-season-plan).
+- `src/weekly-review`, the Weekly Review, its row on Home and its screen, described under [Weekly Review](#weekly-review).
 - `src/notifications`, the Notifications that tell the Athlete something waits, such as a Proposal, described under [Notifications](#notifications).
 - `src/tabs`, the app's tabs and the route each opens, described under [Tabs](#tabs).
 - `src/coach`, the Coach tab and its Conversations, described under [The Coach](#the-coach).
@@ -47,6 +48,9 @@ pnpm --filter mobile ios       # builds a development build and opens it in the 
 pnpm --filter mobile android   # the same on an Android emulator
 pnpm --filter mobile start     # only the bundler, for a development build already installed
 ```
+
+`pnpm ios` and `pnpm android` first write the native project from `app.config.ts` with `expo prebuild`, so a build always carries the current icon, permission texts and config plugins.
+Building an `ios` folder generated before such a change once shipped the old icon, and crashed at launch because the tracking permission's text was missing from `Info.plist`.
 
 To run the end-to-end flows, install [Maestro](https://maestro.dev), start the app on a simulator and the backend with `pnpm env:start backend`, then:
 
@@ -131,7 +135,7 @@ pnpm --filter mobile ios --device "<your iPhone's name>" --configuration Release
 ```
 
 Without `SENTRY_AUTH_TOKEN`, which only a build on EAS has, the build skips uploading source maps to Sentry.
-`app.config.ts` decides that when it writes the native project, so an `ios` folder from before this change keeps trying the upload, and fails the build at Bundle React Native code and images, until `expo prebuild` writes it again.
+`app.config.ts` decides that when it writes the native project, which `pnpm ios` does before every build.
 Name the iPhone, as Settings, General, About shows it, because the list to pick it from only appears in an interactive terminal.
 
 Like the development build, it runs for 7 days with a free Apple ID.
@@ -316,7 +320,7 @@ Sign out only asks Clerk to sign out; the phone keeps its database, as [Working 
 Coach opens `coach-settings`, where the Athlete chooses how the Coach reaches them and what it does without asking, their [Coach Settings](../GLOSSARY.md), as section 5.3 of the [product brief](../PRODUCT.md) asks.
 `src/coach-settings/coach-settings-form.tsx` draws one list, the direction Erik chose on the [design canvas](https://claude.ai/artifact/PsA6sHxUFGQu2QVkJuRDEK):
 
-- **Notifications.** Proposals, questions after an Activity, Check-ins and a daily reminder, each on or off, and the reminder's time.
+- **Notifications.** Proposals, Insights, questions after an Activity, Check-ins, the Weekly Review and a daily reminder, each on or off, and the reminder's time.
   Turning Check-ins off leaves the Check-in waiting on Home.
 - **Quiet hours,** on or off, from one time until another, on the phone's own clock.
 - **What the Coach may do on its own:** look at Activities, which is what asks the question after one, and prepare Proposals, for a missed Workout, a Threshold that moved or an Insight that calls for a change; the backend follows both, as [`athletes`](../backend/domain/contexts/athletes/README.md#coach-settings) describes.
@@ -326,7 +330,6 @@ A notification for something the Coach no longer does on its own shows as off an
 Each change saves at once as one `setCoachSettings` Command naming only what changed, with the brief check and light tap of a save beside the section it changed, so it works offline and a second phone follows with its next Update; offline, a note says the other phones follow once this one is back online.
 A time saves once its wheel comes to rest or closes, so turning it sends one Command.
 Until the Athlete changes one, the phone holds none and uses `DEFAULT_COACH_SETTINGS`.
-The phone keeps the Weekly Review's switch as the Update sends it, though the list draws it only once the phone posts that Notification.
 Whether this phone may notify at all stays the phone's own: when it may not, a note says so with Open Settings, and turning on a kind of Notification asks, once, if the phone has not asked yet.
 `maestro/coach-settings.yaml` walks it.
 
@@ -532,6 +535,27 @@ Every Update's last page carries every open Insight, `insights`, and the phone r
 
 `maestro/insights.yaml` raises a new threshold power with three strong rides, opens the band on its card and dismisses the Insight.
 The gallery shows the states that flow does not reach: Home's row, the Coach tab's rows, and the sheet offline, while the Coach is paused and once what it suggested no longer waits.
+
+## Weekly Review
+
+Once a Week is judged, early on Monday, the Athlete gets one look back on it and one ahead at the Week just begun, the [Weekly Review](../GLOSSARY.md), so the habit that brings them back is weekly and needs no nagging.
+It is the only place they see their Kept Weeks.
+The server makes it, as [the `planning` context](../backend/domain/contexts/planning/README.md#weekly-review) describes, and every Update's last page carries it whole until the next Week is judged; the phone keeps it in `weekly_review`, one row, so it opens offline, with a line saying so.
+
+`trainwise://weekly-review` draws direction A of the [design canvas](https://claude.ai/artifact/E5V1tTs6dTPopoQ2YMAFu9), the verdict first, with option B's list of days for this week, from `weeklyReviewView` in `src/weekly-review/view.ts`:
+
+- **The verdict.** The Week's dates, a mark, a tick or a dash, and one sentence: kept, with the share of the Training Load done, or lighter than planned, said without blame and with "Nothing carries over, so there is nothing to make up", which holds because the Training Engine moves a missed session only to a later day of its own Week.
+  Days of time off in the Week count as kept, from the Athlete's time off on the phone, so a Week inside one reads "Kept, with 3 days of time off" and gives the share of the other days.
+- **Training Load** done of planned, with a bar and a line at 80%, where a Week is kept; a Week with nothing planned on the days that count has no bar.
+- **The Phase,** how many of its Weeks judged so far were kept, this one included; left out outside every Phase.
+  The server sends only the count, not which Weeks, so it is a sentence rather than the canvas's row of Weeks.
+- **Each Goal Event's Forecast,** its range of today moved faster, held or slipped, each with its own arrow or dash; one without a range at both ends of the Week, or for a Goal Event the phone no longer holds, is left out.
+- **The smaller Wins** of the Week, which notified no one, each a `WinRow` in the banner's good-news look, opening its sheet while the phone still holds it.
+- **This week,** each day with its Workouts, Rest, or not in the plan, the hardest day tagged Hardest and each day a waiting Proposal changes tagged Changes, so neither rests on colour.
+- **The change waiting.** Each Proposal the review names, with its first reason, and the screen's one filled button, Review the change, below the scrolling content, opening it on its own screen, whose answer comes back here; with none, "This week is as you accepted it. Nothing to approve."
+
+Home shows a row for it while it is of last Week until the Athlete first opens it, from that row, the Notification or a link alike, which the phone keeps as `opened_at` on the review's row; a new review shows the row again. Monday's Notification opens it, as [Notifications](#notifications) describes, unless the Athlete turns its switch off in [the Coach's settings](#the-coachs-settings).
+`maestro/weekly-review.yaml` judges last Week kept with `judgeTestWeek` from `trainwise://changes`, opens the review from Home, accepts the change waiting in it, and sees the row gone from Home; the gallery shows a Week not kept, one inside time off, and offline.
 
 ## Your race
 
@@ -756,6 +780,8 @@ Under the title, the date and when the phone last updated, the notices about cha
 6. **Fitness and fatigue**: today's Fitness, Fatigue and Form, and what Form means in words.
 7. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
 8. **Recent activities**: every Activity, newest first, each opening its own screen.
+
+Above anything waiting for an answer, under the newest Win, a row opens the [Weekly Review](#weekly-review) while it is of last Week and not yet opened, saying whether it was kept and whether a change waits.
 
 ### Today
 
@@ -1006,7 +1032,7 @@ A Notification here is local: the app posts it itself after an Update, because r
   On Android the task needs the app's process still alive, since it updates only a database the signed-in app has opened.
 - **Once per Proposal.** After each Update, `tellOfProposals` in `src/notifications/proposals.ts` gathers every waiting Proposal of either kind, a change to the plan or a new Threshold, and `tell` in `src/notifications/notice.ts` posts a Notification for each one not yet in `told_notices`, then records it there under the kind `proposal`, with the Notification's identifier.
   `tellOfCheckIns` in `src/notifications/check-ins.ts` does the same for today's [Check-in](#the-check-in) while a question waits, under the kind `check-in`, opening Home, where the Readiness card asks it; it follows the Check-ins switch and quiet hours.
-  `tellOfQuestions` in `src/notifications/questions.ts` does the same for each question about an Activity, under the kind `question`, as [The question after an Activity](#the-question-after-an-activity) describes; another kind adds its own kind, its words and the screen it opens the same way, and shares the permission, the background task and the tap.
+  `tellOfQuestions` in `src/notifications/questions.ts` does the same for each question about an Activity, under the kind `question`, as [The question after an Activity](#the-question-after-an-activity) describes; `tellOfWeeklyReview` in `src/notifications/weekly-review.ts` does the same for the [Weekly Review](#weekly-review), under the kind `weekly-review`, once per review, only while it is of last Week, and opening it; another kind adds its own kind, its words and the screen it opens the same way, and shares the permission, the background task and the tap.
   A question counts as held only while it waits, so one answered or past its last day loses its record and its Notification.
   One that arrives with the app in front is recorded without a Notification, because its card already shows on Home.
   One that arrives while the app is closed and may not notify yet is not recorded, so it still notifies once the Athlete allows it.
@@ -1113,7 +1139,7 @@ For #23, #24 and every screen after them, once the API has the Command, as [the 
 4. **Optional, what it records once accepted or discarded**, in `COMMAND_ACCEPTS` and `COMMAND_DISCARDS` in `src/outbox/commands.ts`, only when the phone must remember something no Update brings back, as `recordWellness` does.
 
 `newId` makes a UUIDv7 from the phone's secure random source, for any record a Command creates; `saveChange` makes the Command's own ID.
-A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change, asks for a Proposal with `draftTestProposal`, and moves the next run or ride, or the next hard or long one, to today with `planTestWorkoutToday`, both local-only too.
+A development build has a screen at `trainwise://changes` that saves the `noop` Command, which only the local API accepts, to try the outbox without a real change, asks for a Proposal with `draftTestProposal`, and moves the next run or ride, or the next hard or long one, to today with `planTestWorkoutToday`, and judges last Week kept or not with `judgeTestWeek`, all local-only too.
 
 ### Changing the tables
 

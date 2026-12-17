@@ -911,6 +911,20 @@ export const planningCommands = {
           message: TEST_WORKOUT_REFUSALS[outcome],
         }
   },
+  // Judged at 91% or 58% of a made-up plan, so a Weekly Review shows whatever the Athlete trained; a Week already judged stays as it was.
+  judgeTestWeek: async (athlete, { kept }) => {
+    const lastMonday = daysBefore(weekOf(await todayOf(athlete)), 7)
+    await postgresAthletesKeptWeeks(athlete).keep([
+      {
+        weekOf: lastMonday,
+        kept,
+        plannedLoad: 455,
+        doneLoad: kept ? 412 : 264,
+        forecasts: null,
+      },
+    ])
+    return { status: 'accepted' }
+  },
   chooseWorkoutOption: (athlete, payload) =>
     chooseWorkoutOptionAt(athlete, payload),
   proposeScenario: (athlete, payload) => proposeScenarioAt(athlete, payload),

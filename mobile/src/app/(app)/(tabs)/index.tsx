@@ -33,6 +33,7 @@ import { HomeRaceRecap } from '@/race-recap/recap-view'
 import { HomeRaceWeek } from '@/race-week/race-week-view'
 import { HomeInsights } from '@/insights/insights'
 import { WinBanner } from '@/insights/win-banner'
+import { HomeWeeklyReview } from '@/weekly-review/weekly-review'
 import { HomeReadiness } from '@/readiness/readiness-card'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { ImportNotice } from '@/providers/import-notice'
@@ -123,6 +124,7 @@ export default function Home() {
             <HomeRaceRecap />
             {arrival === undefined ? null : <Arriving arrival={arrival} />}
             <WinBanner />
+            <HomeWeeklyReview />
             <Proposals from="Home" />
             <ThresholdProposals from="Home" />
             <HomeInsights />

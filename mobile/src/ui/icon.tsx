@@ -43,6 +43,10 @@ const PATHS = {
   celebrate:
     'M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M5.6 18.4l2.5-2.5M15.9 8.1l2.5-2.5',
   down: 'M6 9l6 6 6-6',
+  // How a Forecast moved over a Week, and a Week not kept, told by shape as well as words.
+  'arrow-up': 'M12 19V5M5 12l7-7 7 7',
+  'arrow-down': 'M12 5v14M19 12l-7 7-7-7',
+  dash: 'M6 12h12',
   share: 'M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5',
 } as const
 

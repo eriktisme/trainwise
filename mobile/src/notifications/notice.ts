@@ -6,7 +6,12 @@ import type { PhoneDatabase } from '@/update/update'
 import type { Reminder } from './reminder'
 
 /** What a Notification tells of, kept apart so each kind counts its own as told. */
-export type NoticeKind = 'proposal' | 'question' | 'check-in' | 'insight'
+export type NoticeKind =
+  | 'proposal'
+  | 'question'
+  | 'check-in'
+  | 'insight'
+  | 'weekly-review'
 
 /** One Notification, and the screen tapping it opens. */
 export interface Notice {

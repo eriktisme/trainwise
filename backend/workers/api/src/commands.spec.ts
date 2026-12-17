@@ -11,6 +11,7 @@ describe('the Commands for the tests', () => {
     'noop',
     'draftTestProposal',
     'planTestWorkoutToday',
+    'judgeTestWeek',
     'raceTestGoalEvent',
   ])('has %s only in the local environment', (name) => {
     expect(commandHandlersFor('local', ALWAYS)).toHaveProperty(name)

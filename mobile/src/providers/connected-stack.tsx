@@ -75,6 +75,7 @@ export function ConnectedStack() {
               <Stack.Screen name="conversation/[id]" />
               <Stack.Screen name="archived-conversations" />
               <Stack.Screen name="readiness" />
+              <Stack.Screen name="weekly-review" />
               <Stack.Screen
                 name="threshold-approved/[id]"
                 options={{

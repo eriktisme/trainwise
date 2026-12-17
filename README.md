@@ -48,7 +48,8 @@ On a day a Check-in is asked, the athlete answers it in a tap on the Home Readin
 
 The server also judges each Week once it ends, on Monday morning where the athlete is, a Kept Week when they did at least about 80% of its planned Training Load, with rest days and Interruptions counting as kept.
 From then until the next Monday, each Update carries that Week's Weekly Review: whether it was kept and how many of the Phase's Weeks were, the Training Load done against planned, the smaller Wins it brought, and how it moved each Forecast of today, then the Week just begun with its Workouts, its hardest day and any waiting Proposal that would change it.
-It asks for nothing itself, and its Notification has its own switch in Coach Settings, which the server keeps; the phone does not show the Weekly Review, its Notification or that switch yet.
+It asks for nothing itself, and its Notification has its own switch in Coach Settings.
+The phone shows it on its own screen, opened from a row on Home until it is first opened and from one Notification on Monday morning, after quiet hours: the verdict first, said plainly and without blame when the Week was not kept, then the Training Load against the 80% line, the Phase's count, each Forecast's move and the smaller Wins, then this week day by day with its hardest day, and the waiting change with Review the change.
 After two Weeks in a row above about 120% of their planned Training Load, it offers more Availability as a Proposal that raises the hours a Week to fit what the athlete did, with an Insight pointing at it, unless Fatigue is rising faster than planned; accepting it raises the hours and drafts the season again for them, and declining it is never asked again for the same Weeks.
 The phone shows it as any other Proposal; the Insight has no words on the phone yet, so it is skipped.
 
@@ -63,7 +64,7 @@ The phone shows each with what waits for the athlete: on the Proposal it suggest
 Each notifies once, or with its Proposal in its words, unless the athlete turns Insights off in Coach Settings.
 The server also notices what went well, each a Win kept for a week: a Threshold raised by a Threshold Proposal the athlete approved, a Forecast reaching a time Target for the first time or its range narrowing, the longest long run or ride of the plan done, and a Phase completed.
 The phone shows the newest Win as good news at the top of Home and the Coach tab, with its numbers and a sheet to ask the Coach about it or dismiss it everywhere.
-Only a Threshold up, a Target reached and a Phase completed post a Notification; the other Wins wait for the athlete to open the app.
+Only a Threshold up, a Target reached and a Phase completed post a Notification; the other Wins wait for the athlete to open the app, and for the Weekly Review.
 When a new Insight calls for a change and nothing waits for it yet, a weekday missed again and again, Fatigue rising or a Forecast drifting, the Coach looks into it on its own: it explores the alternatives the Training Engine offers and leaves one Proposal with its explanation, which the Insight then points at, so the athlete only reads it and accepts or declines it.
 It does so once per Insight, never past 80% of the month's Spend Cap, and not at all when the athlete turns off preparing Proposals in Coach Settings; its turn shows as a Conversation of its own, saying the Coach looked into it unasked.
 After an A or B Goal Event, the server recaps the race as an Insight, its time against the Forecast range and the Targets, and offers recovery sized to how long the race took as a Proposal the same day; a later Goal Event keeps what the Season Plan already gave it.
