@@ -160,8 +160,13 @@ describe('tomorrow on Home', () => {
   it("shows tomorrow's Workout only once every Workout today is done", () => {
     const strength = workout(TUESDAY, 'strength', 40, { id: 'gym' })
 
-    expect(tomorrowAfter([run, strength, wednesdayRide], ['run'])).toBeUndefined()
-    const tomorrow = tomorrowAfter([run, strength, wednesdayRide], ['run', 'gym'])
+    expect(
+      tomorrowAfter([run, strength, wednesdayRide], ['run'])
+    ).toBeUndefined()
+    const tomorrow = tomorrowAfter(
+      [run, strength, wednesdayRide],
+      ['run', 'gym']
+    )
     if (tomorrow?.kind !== 'training') throw new Error('Training expected.')
     expect(tomorrow.workouts.map(({ planned }) => planned.id)).toEqual(['wed'])
   })
