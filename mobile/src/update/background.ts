@@ -18,6 +18,7 @@ import { dayOf } from '@/plan/days'
 import { afterUpdate } from '@/product-events/follow'
 
 import { coalesced, nextFollow, type Seen } from './follow'
+import { whileRunning } from './running'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
 
 const updaters = new WeakMap<Database, () => Promise<UpdateOutcome>>()
@@ -129,7 +130,7 @@ export const updateNow = (db: Database): Promise<UpdateOutcome> => {
     updater = coalesced(() => update(db))
     updaters.set(db, updater)
   }
-  return updater()
+  return whileRunning(updater)
 }
 
 /**

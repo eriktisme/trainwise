@@ -17,7 +17,7 @@ import {
   WELLNESS_TABLES,
 } from '@/readiness/rows'
 import { updateNow } from '@/update/background'
-import { UpdateProblemLine } from '@/update/last-updated-line'
+import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -67,7 +67,7 @@ export default function ReadinessScreen() {
   return (
     <Screen title="Readiness" back="Home">
       {/* The detail opens with when Readiness was worked out, as Home's card says it, so a plain "Updated at" would be a second time; offline or saving still shows. */}
-      <UpdateProblemLine />
+      <LastUpdatedLine />
       <ReadinessDetail
         readiness={readiness}
         wellness={wellness}

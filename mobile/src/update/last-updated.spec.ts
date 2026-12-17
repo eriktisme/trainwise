@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { describeLastUpdated } from './last-updated'
+import { describeLastUpdated, statusLineOf } from './last-updated'
 
 // Local times, as a person reads them on their phone.
 const now = new Date(2026, 11, 7, 9, 30)
@@ -65,5 +65,35 @@ describe('describeLastUpdated while changes wait to send', () => {
     expect(
       describeLastUpdated({ ...caughtUp, failure: 'offline' }, now, 2)
     ).toBe('Offline · updated at 07:05')
+  })
+})
+
+describe('statusLineOf', () => {
+  const today = { updatedAt: new Date(2026, 11, 7, 7, 5), failure: null }
+
+  it('says nothing while what the phone shows is from today', () => {
+    expect(statusLineOf(today, now)).toBeUndefined()
+    // Before the first Update the screen's own empty state speaks.
+    expect(statusLineOf(undefined, now)).toBeUndefined()
+  })
+
+  it('speaks up once nothing new has come since an earlier day', () => {
+    expect(
+      statusLineOf(
+        { updatedAt: new Date(2026, 11, 6, 18, 2), failure: null },
+        now
+      )
+    ).toEqual({ line: 'Updated yesterday at 18:02', problem: false })
+  })
+
+  it('names a problem as one, even with today’s data', () => {
+    expect(statusLineOf({ ...today, failure: 'offline' }, now)).toEqual({
+      line: 'Offline · updated at 07:05',
+      problem: true,
+    })
+  })
+
+  it('says changes are saving until they are sent', () => {
+    expect(statusLineOf(today, now, 1)?.line).toMatch(/^Saving 1 change/)
   })
 })
