@@ -1,7 +1,11 @@
 import { router } from 'expo-router'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
-import { formatDuration, formatWeekday } from '@/format/format'
+import {
+  formatDuration,
+  formatWeekday,
+  keepTogether,
+} from '@/format/format'
 import { addDays, dateOf } from '@/plan/days'
 import { TYPE_NAMES } from '@/time-off/rules'
 import { Icon } from '@/ui/icon'
@@ -14,13 +18,12 @@ import type { NextDay, WeekGlance } from './today'
 const dayName = (day: string, today: string) =>
   day === addDays(today, 1) ? 'Tomorrow' : formatWeekday(dateOf(day))
 
-/** "Easy run · 45 min", or both of a double day, "Easy run · 45 min, Strength · 30 min". */
-const workoutsLine = (workouts: NextDay['workouts']) =>
-  workouts
-    .map(({ title, minutes }) =>
-      minutes === null ? title : `${title} · ${formatDuration(minutes * 60)}`
-    )
-    .join(', ')
+/** "Easy run · 45 min", or a Goal Event's name alone. */
+const workoutLine = ({
+  title,
+  minutes,
+}: NextDay['workouts'][number]): string =>
+  minutes === null ? title : `${title} · ${formatDuration(minutes * 60)}`
 
 /** Up to three coming days under today, each opening its Workout; a rest day or time off in muted words. */
 export function NextDays({
@@ -63,7 +66,7 @@ function NextRow({
     ? day.away === undefined
       ? 'Rest'
       : TYPE_NAMES[day.away]
-    : workoutsLine(day.workouts)
+    : day.workouts.map(workoutLine).join(', ')
   const content = (
     <Stacking>
       {(stacked) => (
@@ -73,13 +76,18 @@ function NextRow({
           <Text tone="muted" className={stacked ? '' : 'w-24'}>
             {name}
           </Text>
-          <Text
-            testID="home-next-what"
-            tone={resting ? 'muted' : 'foreground'}
-            className={`flex-1 ${resting ? '' : 'font-medium'}`}
-          >
-            {what}
-          </Text>
+          {/* Each Workout of a double day on its own line, so none breaks inside another. */}
+          <View testID="home-next-what" className="flex-1 gap-0.5">
+            {resting ? (
+              <Text tone="muted">{what}</Text>
+            ) : (
+              day.workouts.map((workout) => (
+                <Text key={workout.key} className="font-medium">
+                  {keepTogether(workoutLine(workout))}
+                </Text>
+              ))
+            )}
+          </View>
         </View>
       )}
     </Stacking>

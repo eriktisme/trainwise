@@ -50,3 +50,12 @@ appId: dev.trainwise.app
       id: home-date
     timeout: 30000
 - assertVisible: Today
+# The one-time hint at the + lies over the top of Home, so it is closed for the flows after; home.yaml checks it.
+- runFlow:
+    when:
+      visible:
+        id: close-tell-hint
+    commands:
+      - takeScreenshot: tell-hint-${THEME || 'default'}
+      - tapOn:
+          id: close-tell-hint
