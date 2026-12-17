@@ -118,7 +118,8 @@ It runs once the database is ready, each time the app comes to the front, when a
 - **During the Import** of an athlete's history, the app asks again every 5 seconds while it is in front, so Activities arrive as they are stored.
 - **The athlete is told only when it matters.** While all is well there is no spinner and no "Updated at" line: the mark in a tab's bar pulses while an Update runs.
   A line under the bar speaks only when the phone is offline, an Update failed, or changes are still saving, and when it last updated shows only after a pull to refresh.
-  The saving line keeps to the Waiting rule under How the app feels, so a change that sends at once never shows it, and the screen never jumps down for a frame and back.
+  A problem takes a line of its own and fades in, since it lasts.
+  Changes still saving show in a pill that fades in over the top of the content and out again, so nothing under it moves, and it keeps to the Waiting rule under How the app feels, so a change that sends at once never shows it.
 - **Words newer than the build.** The server may send a reason, a question or a kind this build has no words for.
   The app skips it rather than failing or showing a code, and a Restriction it does not know counts as the strictest.
 

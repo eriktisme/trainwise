@@ -1,10 +1,12 @@
 import { View } from 'react-native'
+import Animated from 'react-native-reanimated'
 
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { outbox, updateState } from '@/db/schema'
 import { readOutbox } from '@/outbox/outbox'
 import { Icon } from '@/ui/icon'
+import { fadeIn, fadeTo, useReduceMotion } from '@/ui/motion'
 import { Text } from '@/ui/text'
 import { useWaitStage } from '@/ui/use-wait-stage'
 
@@ -21,40 +23,88 @@ const readLine = (db: Database) => {
 const TABLES = [updateState, outbox]
 
 /**
+ * Offline or an Update that failed, in the caution colour, on a line of its
+ * own that fades in, since it lasts and the Athlete needs it; nothing while
+ * all is well.
+ */
+export function ProblemLine({ className }: { readonly className?: string }) {
+  const { state } = useLiveQuery(readLine, TABLES)
+  const still = useReduceMotion()
+  const status = statusLineOf(state)
+  if (status === undefined) return null
+  return (
+    <Animated.View
+      style={fadeIn(still)}
+      className={`flex-row items-start gap-1.5 ${className ?? ''}`}
+    >
+      <Icon
+        name="offline"
+        size={14}
+        line="caption"
+        colorClassName="accent-caution"
+      />
+      <Text
+        testID="last-updated"
+        variant="caption"
+        tone="caution"
+        className="flex-1"
+      >
+        {status.line}
+      </Text>
+    </Animated.View>
+  )
+}
+
+/**
+ * Changes still saving, once that wait shows, in a pill that fades in over
+ * the content and out again, so it never moves what is under it. Place it
+ * with `className`, such as `top-full` under a bar; it takes no space.
+ */
+export function SavingLine({ className }: { readonly className: string }) {
+  const { state, saving } = useLiveQuery(readLine, TABLES)
+  const stage = useWaitStage(saving > 0)
+  const still = useReduceMotion()
+  const status = statusLineOf(state, { count: saving, stage })
+  const shown = status !== undefined && !status.problem
+  // Kept in place while it fades out, with the words it had.
+  const words = statusLineOf(undefined, { count: saving, stage: 'shown' })?.line
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden={!shown}
+      importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
+      style={fadeTo(shown, still)}
+      className={`absolute inset-x-0 items-center px-4 ${className}`}
+    >
+      <View className="rounded-full border border-border bg-surface px-3 py-1.5">
+        <Text
+          testID={shown ? 'saving' : undefined}
+          variant="caption"
+          // Near its size at every text size, as iOS keeps a bar's own words, so it stays one short line over what lies under it.
+          maxFontSizeMultiplier={1.3}
+        >
+          {words}
+        </Text>
+      </View>
+    </Animated.View>
+  )
+}
+
+/**
  * What is wrong with a screen's data or on its way, only when there is
- * something: offline or an Update that failed, in the caution colour, or
- * changes still saving. Every screen that shows the Athlete's data puts it
- * at the top.
+ * something: a problem on its own line, or changes still saving in a pill
+ * over the top of the content. Every screen that shows the Athlete's data
+ * puts it at the top.
  */
 export function LastUpdatedLine({
   className,
 }: {
   readonly className?: string
 }) {
-  const { state, saving } = useLiveQuery(readLine, TABLES)
-  const status = statusLineOf(state, {
-    count: saving,
-    stage: useWaitStage(saving > 0),
-  })
-  if (status === undefined) return null
   return (
-    <View className={`flex-row items-start gap-1.5 ${className ?? ''}`}>
-      {status.problem ? (
-        <Icon
-          name="offline"
-          size={14}
-          line="caption"
-          colorClassName="accent-caution"
-        />
-      ) : null}
-      <Text
-        testID="last-updated"
-        variant="caption"
-        tone={status.problem ? 'caution' : 'muted'}
-        className="flex-1"
-      >
-        {status.line}
-      </Text>
-    </View>
+    <>
+      <ProblemLine className={className} />
+      <SavingLine className="top-0" />
+    </>
   )
 }
