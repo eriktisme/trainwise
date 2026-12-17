@@ -22,6 +22,7 @@ const turn: TurnRow = {
   painAnswers: {},
   resumesOn: null,
   insightId: null,
+  activityId: null,
 }
 
 describe('what the Coach did', () => {

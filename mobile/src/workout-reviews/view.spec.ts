@@ -20,13 +20,14 @@ const activity = (id: string, day: number): ReviewedActivity => ({
   match: {
     status: 'matched',
     workoutId: `workout-${id}`,
+    workoutDate: `2026-12-${day}`,
     comparison: {
-      completion: 'cut-short',
-      time: { planned: 3600, done: 2520 },
-      trainingLoad: { planned: 65, done: 45 },
+      completion: 'partly-completed',
+      time: { planned: 3600, done: 2520, verdict: 'under' },
+      trainingLoad: { planned: 65, done: 45, verdict: 'under' },
       steps: null,
     },
-  } as ReviewedActivity['match'],
+  },
 })
 
 const turn = (
@@ -51,13 +52,13 @@ const views = (
   workoutReviewViews({
     turns,
     states: new Map(states),
-    activities: [activity('a', 14), activity('b', 16), activity('c', 15)],
+    activities: [activity('b', 16), activity('c', 15), activity('a', 14)],
     workoutOf: ({ id }) => (id === 'a' ? 'Tempo run' : undefined),
     today: TODAY,
   })
 
 describe('Workout Reviews', () => {
-  it('lists each written review newest first, and leaves out one the Coach did not write', () => {
+  it('lists each written review, and leaves out one the Coach did not write', () => {
     const shown = views([
       turn('a', 14, 'Older. Rest.'),
       turn('b', 16, 'Newest.'),
@@ -82,8 +83,8 @@ describe('Workout Reviews', () => {
 
   it('adds the line written after a rating, and rests on the time, load and effort against the plan', () => {
     const [review] = views([
-      turn('a', 15, 'Felt far harder than planned.'),
       turn('a', 14, 'Cut short at 42 min. Keep tomorrow easy.'),
+      turn('a', 15, 'Felt far harder than planned.'),
     ])
     expect(review).toMatchObject({
       headline: 'Cut short at 42 min.',

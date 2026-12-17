@@ -198,6 +198,7 @@ export function CoachSettingsForm() {
       (after.checkIn && !before.checkIn) ||
       (after.insight && !before.insight) ||
       (after.weeklyReview && !before.weeklyReview) ||
+      (after.workoutReview && !before.workoutReview) ||
       (next.dailyReminder && !settings.dailyReminder)
     if (turnedOn && permission === 'undetermined') NOTIFIER.ask()
     scheduleReminders(db, NOTIFIER, new Date()).catch((error: unknown) =>
@@ -293,6 +294,21 @@ export function CoachSettingsForm() {
           value={shown.weeklyReview}
           onChange={(value) =>
             save('notifications', { notifyWeeklyReview: value })
+          }
+        />
+        <View className="border-b border-border" />
+        <SwitchRow
+          testID="notify-workout-reviews"
+          label="Workout Reviews"
+          detail={
+            settings.lookAtActivities
+              ? 'When the Coach looks back on a Workout that stood out; it waits for you either way'
+              : 'Off while the Coach does not look at your Activities'
+          }
+          value={shown.workoutReview}
+          disabled={!settings.lookAtActivities}
+          onChange={(value) =>
+            save('notifications', { notifyWorkoutReviews: value })
           }
         />
         <View className="border-b border-border" />

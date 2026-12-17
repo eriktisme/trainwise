@@ -1,5 +1,5 @@
 import type { WorkoutReviewState } from '@repo/contracts'
-import { eq, inArray, isNotNull } from 'drizzle-orm'
+import { asc, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
@@ -53,18 +53,19 @@ export const applyReadWorkoutReview: Apply<'readWorkoutReview'> = mark('readAt')
 export const applyDismissWorkoutReview: Apply<'dismissWorkoutReview'> =
   mark('dismissedAt')
 
-/** Every Coach turn TrainWise asked for about an Activity. */
+/** Every Coach turn TrainWise asked for about an Activity, oldest first. */
 const readReviewTurns = (db: PhoneDatabase): ReviewTurn[] =>
   db
     .select()
     .from(schema.coachTurns)
     .where(isNotNull(schema.coachTurns.activityId))
+    .orderBy(asc(schema.coachTurns.askedAt), asc(schema.coachTurns.id))
     .all()
     .flatMap(({ activityId, ...turn }) =>
       activityId === null ? [] : [{ ...turn, activityId }]
     )
 
-/** The Workout Reviews' turns, what the Athlete did with each, their Activities, and the Workout each carried out. */
+/** The Workout Reviews' turns, what the Athlete did with each, their Activities newest first, and the Workout each carried out. */
 export const readReviewInputs = (db: PhoneDatabase) => {
   const turns = readReviewTurns(db)
   const ids = [...new Set(turns.map(({ activityId }) => activityId))]
@@ -75,6 +76,7 @@ export const readReviewInputs = (db: PhoneDatabase) => {
           .select()
           .from(schema.activities)
           .where(inArray(schema.activities.id, ids))
+          .orderBy(desc(schema.activities.startedAt))
           .all()
   const { current } = readSeasonPlans(db)
   const workouts = new Map(

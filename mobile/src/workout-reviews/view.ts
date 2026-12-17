@@ -97,10 +97,11 @@ const statsOf = (activity: ReviewedActivity): WorkoutReviewView['stats'] => {
 }
 
 /**
- * The Workout Review of each Activity on the phone, newest first. Its turns
- * come in the order the Coach wrote them: the review, then at most one line
- * added after a rating. A review the Coach did not write, or whose Activity
- * the phone no longer holds, is left out.
+ * The Workout Review of each Activity on the phone, in the Activities'
+ * order, which the phone reads newest first. The turns come oldest first,
+ * as the Coach wrote them: the review, then at most one line added after a
+ * rating. A review the Coach did not write, or whose Activity the phone no
+ * longer holds, is left out.
  */
 export const workoutReviewViews = ({
   turns,
@@ -116,15 +117,12 @@ export const workoutReviewViews = ({
   readonly workoutOf: (activity: ReviewedActivity) => string | undefined
   readonly today: Date
 }): WorkoutReviewView[] =>
-  // Hermes has no toSorted, so a copy is sorted.
-  activities
-    .flatMap((activity) => {
-      const shown = activityReview(activity, turns, states, workoutOf, today)
-      return shown?.kind === 'written' ? [shown.review] : []
-    })
-    .sort((a, b) => b.writtenAt.getTime() - a.writtenAt.getTime())
+  activities.flatMap((activity) => {
+    const shown = activityReview(activity, turns, states, workoutOf, today)
+    return shown?.kind === 'written' ? [shown.review] : []
+  })
 
-/** What one Activity says about its Workout Review, or undefined when the Coach was not asked for one. */
+/** What one Activity says about its Workout Review, from turns oldest first, or undefined when the Coach was not asked for one. */
 export const activityReview = (
   activity: ReviewedActivity,
   turns: readonly ReviewTurn[],
@@ -132,9 +130,9 @@ export const activityReview = (
   workoutOf: (activity: ReviewedActivity) => string | undefined,
   today: Date
 ): ActivityReview | undefined => {
-  const [review, again] = turns
-    .filter(({ activityId }) => activityId === activity.id)
-    .sort((a, b) => a.askedAt.getTime() - b.askedAt.getTime())
+  const [review, again] = turns.filter(
+    ({ activityId }) => activityId === activity.id
+  )
   if (review?.outcome === 'over cap') return { kind: 'over cap' }
   if (!answered(review)) return undefined
   const state = states.get(activity.id)

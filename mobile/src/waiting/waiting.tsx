@@ -25,6 +25,10 @@ import {
   HomeWeeklyReview,
   useWeeklyReview,
 } from '@/weekly-review/weekly-review'
+import {
+  useWaitingReviews,
+  WaitingReviews,
+} from '@/workout-reviews/workout-reviews'
 
 // An Activity left unexplained longer than this has stopped waiting for an answer.
 const UNMATCHED_DAYS = 14
@@ -96,6 +100,7 @@ export const useWaitingCount = (): number => {
     ({ answer }) => answer === null
   )
   const reminders = useThresholdReminders()
+  const reviews = useWaitingReviews()
   const question = newestWaiting(
     useLiveQuery(readActivities, TABLES),
     dayOf(today)
@@ -107,6 +112,7 @@ export const useWaitingCount = (): number => {
     proposals.length +
     thresholds.length +
     reminders.length +
+    reviews.length +
     (question === undefined ? 0 : 1)
   )
 }
@@ -134,6 +140,7 @@ export function WaitingForYou() {
       <ThresholdProposals from="Waiting for you" />
       <HomeQuestion activities={all} today={today} />
       <WinBanner />
+      <WaitingReviews />
       <HomeWeeklyReview />
       <WaitingList items={rows} />
     </>

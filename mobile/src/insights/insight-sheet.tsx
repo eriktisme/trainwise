@@ -65,7 +65,8 @@ function AskLater({ when }: { readonly when: string }) {
   )
 }
 
-function Stats({ stats }: { readonly stats: InsightView['stats'] }) {
+/** The two or three numbers something rests on, each above its label. */
+export function Stats({ stats }: { readonly stats: InsightView['stats'] }) {
   return (
     // At the accessibility text sizes each number takes the sheet's width, so no word breaks beside another.
     <Stacking>
