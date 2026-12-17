@@ -34,6 +34,10 @@ import { whyRefused as whyAvailabilityRefused } from '@/availability/rules'
 import { inSportOrder, whyRefused as whySportsRefused } from '@/sports/rules'
 import { endedOn, whyRefused as whyTimeOffRefused } from '@/time-off/rules'
 import type { PhoneDatabase } from '@/update/update'
+import {
+  applyDismissWorkoutReview,
+  applyReadWorkoutReview,
+} from '@/workout-reviews/rows'
 
 import type { Applies } from './replay'
 
@@ -196,9 +200,8 @@ export const COMMAND_APPLIES = {
   archiveConversation: applyArchive,
   unarchiveConversation: applyUnarchive,
   deleteConversation: applyDelete,
-  // The phone keeps no Workout Review yet, so what the Athlete did with one arrives with an Update.
-  readWorkoutReview: () => undefined,
-  dismissWorkoutReview: () => undefined,
+  readWorkoutReview: applyReadWorkoutReview,
+  dismissWorkoutReview: applyDismissWorkoutReview,
   // It changes nothing TrainWise sends the phone; `src/product-events/tracking-choice.ts` remembers what was sent.
   setTrackingChoice: () => undefined,
 } satisfies Applies

@@ -32,6 +32,7 @@ import { replaceReadiness } from '@/readiness/rows'
 import { dayOf } from '@/time-off/rules'
 import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
 import { replaceWeeklyReview } from '@/weekly-review/rows'
+import { replaceWorkoutReviews } from '@/workout-reviews/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
 import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
 
@@ -374,6 +375,8 @@ export const storePage = (
     if (page.checkIn !== undefined) replaceCheckIn(tx, page.checkIn)
     // Absent from an API older than them, which leaves what the phone has.
     if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)
+    if (page.workoutReviews !== undefined)
+      replaceWorkoutReviews(tx, page.workoutReviews)
     // After the turns, so a message another phone deleted goes even when this page brought it.
     if (page.conversations !== undefined)
       replaceConversations(tx, page.conversations)

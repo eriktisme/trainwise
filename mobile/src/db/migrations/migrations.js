@@ -53,6 +53,7 @@ import m0049 from './20261217095657_forecast-phase/migration.sql';
 import m0050 from './20261217154308_workout-review-switch/migration.sql';
 import m0051 from './20261217163830_season-plan-format/migration.sql';
 import m0052 from './20261217171901_seen-hints/migration.sql';
+import m0053 from './20261217172604_workout-reviews/migration.sql';
 
   export default {
     migrations: {
@@ -108,7 +109,8 @@ import m0052 from './20261217171901_seen-hints/migration.sql';
 "20261217095657_forecast-phase": m0049,
 "20261217154308_workout-review-switch": m0050,
 "20261217163830_season-plan-format": m0051,
-"20261217171901_seen-hints": m0052
+"20261217171901_seen-hints": m0052,
+"20261217172604_workout-reviews": m0053
 }
   }
   

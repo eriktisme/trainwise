@@ -26,6 +26,7 @@ export const storeCoachTurns = (
       proposalIds: turn.proposalIds,
       painDrafts: turn.painDrafts,
       insightId: turn.insightId,
+      activityId: turn.activityId,
     }
     tx.insert(schema.coachTurns)
       .values({ id: turn.id, ...row })
@@ -97,6 +98,13 @@ export const readNewestTurn = (db: PhoneDatabase): TurnRow | undefined =>
   db
     .select()
     .from(schema.coachTurns)
+    // A turn TrainWise asked for stops at 80% of the limit, so it never says the Athlete's own messages have.
+    .where(
+      and(
+        isNull(schema.coachTurns.insightId),
+        isNull(schema.coachTurns.activityId)
+      )
+    )
     .orderBy(desc(schema.coachTurns.askedAt))
     .limit(1)
     .get()
