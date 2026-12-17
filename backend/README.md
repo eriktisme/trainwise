@@ -368,7 +368,7 @@ Two deploys never run at once, and only the `prod` stage is deployed; any other 
 `pnpm cloud:plan`, from `backend/`, shows what a deploy would change without changing anything.
 It reads the same values a deploy does: copy `backend/.envrc.example` to `backend/.envrc`, run `direnv allow`, keep the 1Password CLI signed in, and sign Alchemy in once with `pnpm exec alchemy profile edit --add Cloudflare` and `--add Neon`.
 
-To read production's logs, the repository's `.mcp.json` gives Claude Code a Cloudflare connection of its own, `cloudflare-trainwise`.
+To read production's logs, the repository's `.mcp.json` gives Claude Code a Cloudflare connection, `cloudflare`.
 The first time, run `/mcp`, choose it, and allow only the account TrainWise deploys to, with read access only.
 
 ### Checking the Coach after a deploy
