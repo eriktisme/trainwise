@@ -1,7 +1,8 @@
+import type { Flag } from '@repo/contracts'
+
 import type { Condition } from '@/condition/condition'
 import { formBand, type FormBand, shownForm } from '@/condition/describe'
 import { LOADS_PENDING } from '@/condition/training'
-import type { Flag } from '@/flags/flags'
 import { clockFor, formatTime, rowLine } from '@/forecast/describe'
 import type { ForecastState } from '@/forecast/rows'
 import { formatChange } from '@/format/format'

@@ -1,9 +1,10 @@
+import type { Flag } from '@repo/contracts'
 import Storage from 'expo-sqlite/kv-store'
 import { useSyncExternalStore } from 'react'
 
 import { posthog } from '@/product-events/posthog'
 
-import { type Flag, flagReader } from './flags'
+import { flagReader } from './flags'
 
 /** The app's flags, as PostHog last answered; every flag is off without a PostHog key. */
 export const flags = flagReader(Storage)
