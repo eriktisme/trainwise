@@ -26,14 +26,15 @@ beforeAll(async () => {
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
-  await athletes.fake('/_fake/history', { count: 6 })
+  // Eight, so a ride without a power meter is among them.
+  await athletes.fake('/_fake/history', { count: 8 })
   const connection = await athletes.connectAs(USER)
   athleteId = connection.athleteId
   await athletes.importEnded(connection)
   await waitForRows(
     ownerUrl,
     `select 1 from training.activities where athlete_id = '${connection.athleteId}' and measured_at is not null`,
-    (rows) => rows.length === 6
+    (rows) => rows.length === 8
   )
   const update = await athletes.updateOf(USER)
   activities = update.activities.changed
@@ -69,6 +70,19 @@ describe('an Activity in an Update', () => {
       bestEfforts: expect.arrayContaining([
         { meters: 5000, seconds: expect.any(Number) },
       ]),
+    })
+  })
+})
+
+describe('a ride without power, measured', () => {
+  it('carries an empty power curve, so the phone tells it from one not measured yet', () => {
+    expect(one('cycling', (each) => each.averagePower === null)).toMatchObject({
+      powerCurve: [],
+      bestEfforts: null,
+    })
+    expect(one('strength', () => true)).toMatchObject({
+      powerCurve: null,
+      bestEfforts: null,
     })
   })
 })

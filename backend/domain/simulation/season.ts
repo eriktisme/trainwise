@@ -244,14 +244,19 @@ const measured = (
         ? // Worked out from the totals, with no draw of their own, so the same seed still gives the same season.
           paceBands(bands, body, durationSeconds, distanceMeters, intensity)
         : null,
+    // Empty for a run or ride with none, as measuring leaves it.
     bestEfforts:
-      session.sport === 'running' && distanceMeters !== null
-        ? bestEffortsOf(durationSeconds, distanceMeters)
-        : null,
-    powerCurve:
-      averagePower === null
+      session.sport !== 'running'
         ? null
-        : powerCurveOf(averagePower, durationSeconds),
+        : distanceMeters === null
+          ? []
+          : bestEffortsOf(durationSeconds, distanceMeters),
+    powerCurve:
+      session.sport !== 'cycling'
+        ? null
+        : averagePower === null
+          ? []
+          : powerCurveOf(averagePower, durationSeconds),
   }
 }
 

@@ -20,6 +20,7 @@ export const SECTION_TITLES: Record<Section, string> = {
 export interface IndexRow extends SectionRow {
   readonly pathname:
     | '/forecasts'
+    | '/bests'
     | '/getting-fitter'
     | '/easy-and-hard'
     | '/fitness-and-fatigue'

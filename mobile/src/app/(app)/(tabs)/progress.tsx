@@ -24,6 +24,8 @@ import {
   readZonedSince,
   ZONED_TABLES,
 } from '@/progress/easy-and-hard'
+import { bestsLine, bestsOf } from '@/progress/bests'
+import { BESTS_TABLES, readBestsActivities } from '@/progress/bests-rows'
 import { gettingFitterLine } from '@/progress/getting-fitter'
 import { headlineOf, workoutsThisMonth } from '@/progress/headline'
 import {
@@ -61,6 +63,7 @@ export default function Progress() {
   const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const plans = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   const trained = useLiveQuery(readDone, ACTIVITY_TABLES)
+  const measured = useLiveQuery(readBestsActivities, BESTS_TABLES)
   const day = useCalendarDay()
   const now = useToday()
   const zoned = useLiveQuery(
@@ -77,6 +80,10 @@ export default function Progress() {
   const gettingFitter = useGettingFitter()
 
   const forecastsShown = forecastsLine(events, forecasts, day)
+  const bestsShown = bestsLine([
+    ...bestsOf(measured, 'run', now),
+    ...bestsOf(measured, 'ride', now),
+  ])
   const fitterShown = gettingFitterLine(gettingFitter.signs)
   const fitnessShown =
     training.length === 0 ? undefined : fitnessLine(conditionOf(training, now))
@@ -92,6 +99,9 @@ export default function Progress() {
             line: forecastsShown,
             pathname: '/forecasts',
           },
+      bestsShown === undefined
+        ? undefined
+        : { section: 'bests', line: bestsShown, pathname: '/bests' },
       fitterShown === undefined
         ? undefined
         : {

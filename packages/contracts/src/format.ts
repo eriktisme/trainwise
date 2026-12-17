@@ -126,6 +126,19 @@ export const formatWeekday = (at: Date): string => WEEKDAYS[at.getDay()] ?? ''
 export const formatLongDay = (at: Date, today?: Date): string =>
   `${formatWeekday(at)} ${at.getDate()} ${MONTHS[at.getMonth()]}${yearUnlike(at, today)}`
 
+/** "46:12", or "1:41:30" from an hour, a best time to the nearest second. */
+export const formatBestTime = (seconds: number): string => {
+  const whole = Math.round(seconds)
+  const hours = Math.floor(whole / 3600)
+  const minutes = Math.floor((whole % 3600) / 60)
+  const clock = `${pad(minutes)}:${pad(whole % 60)}`
+  return hours === 0 ? clock.replace(/^0/, '') : `${hours}:${clock}`
+}
+
+/** "October", and "December 2025" in another year than `today`. */
+export const formatLongMonth = (at: Date, today: Date): string =>
+  `${MONTHS[at.getMonth()]}${yearUnlike(at, today)}`
+
 /** "Dec", a month on a chart's axis. */
 export const formatMonth = (at: Date): string =>
   MONTHS[at.getMonth()]?.slice(0, 3) ?? ''

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatBestTime,
   formatChange,
   formatCount,
   formatDate,
@@ -12,6 +13,7 @@ import {
   formatDuration,
   formatHeartRate,
   formatLongDay,
+  formatLongMonth,
   formatPace,
   formatPaceOfSpeed,
   formatPaceRange,
@@ -25,6 +27,22 @@ describe('formatCount', () => {
   it("groups the thousands with a comma, whatever the phone's region", () => {
     expect(formatCount(412)).toBe('412')
     expect(formatCount(1037)).toBe('1,037')
+  })
+})
+
+describe('formatBestTime', () => {
+  it('shows minutes and seconds, with hours only from an hour', () => {
+    expect(formatBestTime(82)).toBe('1:22')
+    expect(formatBestTime(2772)).toBe('46:12')
+    expect(formatBestTime(6090)).toBe('1:41:30')
+  })
+})
+
+describe('formatLongMonth', () => {
+  it('names the year only for another year than today', () => {
+    const today = new Date(2026, 11, 17)
+    expect(formatLongMonth(new Date(2026, 9, 3), today)).toBe('October')
+    expect(formatLongMonth(new Date(2025, 11, 20), today)).toBe('December 2025')
   })
 })
 

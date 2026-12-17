@@ -283,8 +283,8 @@ So once an Activity is stored, a `measure activities` message works them out fro
   Unlike a run's streams, it is asked for runs of any age, so last year's bests are known too.
   Each run keeps its fastest time over each of those distances it covered, anywhere inside it.
   The document gives this request no answer's shape, so TrainWise reads the one a real answer had: `{ distances, gap, curves: [{ id, start_date_local, weight, secs }] }`, where each run's `secs` holds its best time for each distance it covered, in the order asked, and stops at the first it did not, so a 3 km run has two and a walk none.
-  An answer in another shape is logged as `pace curves unread`, and a refusal as `pace curves refused`, and either finds no Best Efforts while the rest is still measured and stored, so a wrong guess never stalls measuring or loses the Connection.
-  A failure, such as a 5xx or a timeout, is logged as `pace curves unavailable`, and the rest is stored while each run keeps the Best Efforts it had; only a wait for the budget holds the whole message back.
+  An answer in another shape is logged as `pace curves unread`, a refusal as `pace curves refused`, and a failure, such as a 5xx or a timeout, as `pace curves unavailable`; each stores the rest while each run keeps the Best Efforts it had, so a wrong guess never stalls measuring or loses the Connection, and only a wait for the budget holds the whole message back.
+- **None, or not yet.** A run measured with no Best Efforts, such as a walk, and a ride measured without a power meter keep an empty list, while one not measured yet, or whose pace curves failed, keeps null, so the phone can tell a year it has measured in full from one still filling in before it calls a best new.
 - **Pace at each heart rate.** A run's own streams, `GET /api/v1/activity/{id}/streams.json` with `time`, `heartrate` and `velocity_smooth`, one request a run, for runs with a heart rate from the last 366 days only, since Progress looks back a year at most.
   An older run keeps the pace it was given before, rather than losing it when measured again.
   `paceByHeartRateOf` in `domain/measures.ts` keeps every running sample after the first 10 minutes, when heart rate still lags behind pace, leaves out walking, under 1.5 metres a second, and pauses, and averages the speed in each band 5 beats per minute wide held for at least 2 minutes.
@@ -302,6 +302,7 @@ The `.json` suffix is our reading of the document, which names `{ext}` and says 
 - **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.
   The migration that began keeping Best Efforts, `remeasure_for_best_efforts`, set every run and ride with power measured before it waiting again, once, at the cost above.
   A run or ride the Workers still live during that deploy measured in between keeps no Best Efforts until Intervals.icu changes it.
+  `remeasure_without_best_efforts` then set waiting again, once, every run or ride measured but kept with null, so each gets its empty list; that adds a list request per hundred rides without power, and a pace request per hundred runs that had none.
 - **Time in zones.** An Activity measured before TrainWise kept its [time in zones](../training/README.md#time-in-zones) waits too, and takes them from the same list, without its streams or power asked for again; one the list no longer holds is kept with none, so it is not asked about for ever.
   The list reaches a day further each side, since one stored without its local day goes by its UTC day, which can be the next.
   The nightly catch-up and an Import bring them too, and time in zones arriving for the first time leaves what was measured as it is, so the last 14 days are not measured again.

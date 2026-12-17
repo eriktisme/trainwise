@@ -9,6 +9,7 @@ import type {
   FuellingStep,
   CourseType,
   GoalEventSport,
+  BestEffort,
   HeartRatePace,
   Insight,
   InterruptionType,
@@ -18,6 +19,7 @@ import type {
   PhaseForecast,
   PhoneMeasure,
   PlannedExercise,
+  PowerCurvePoint,
   PlannedPhase,
   PlannedReason,
   PlannedStep,
@@ -105,6 +107,14 @@ const activityColumns = () => ({
   /** A run's or ride's time in each Zone, lowest first; empty when none was recorded, null until TrainWise has asked. */
   timeInZones: text('time_in_zones', { mode: 'json' }).$type<
     readonly ZoneTime[]
+  >(),
+  /** A run's fastest time over each distance it covered, shortest first; null until measured. */
+  bestEfforts: text('best_efforts', { mode: 'json' }).$type<
+    readonly BestEffort[]
+  >(),
+  /** A ride's most power for each duration it lasted, shortest first; null without power or until measured. */
+  powerCurve: text('power_curve', { mode: 'json' }).$type<
+    readonly PowerCurvePoint[]
   >(),
   /** How hard the Athlete said it felt, 1 to 10. */
   effort: integer('effort'),
