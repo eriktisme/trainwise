@@ -17,6 +17,7 @@ import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
 import type { ApiResult } from '@/api/client'
 import { storeCoachTurns } from '@/coach/rows'
+import { replaceConsents } from '@/consents/rows'
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
@@ -357,6 +358,7 @@ export const storePage = (
       replaceChosenSports(tx, page.chosenSports)
     if (page.coachSettings !== undefined)
       replaceCoachSettings(tx, page.coachSettings)
+    if (page.consents !== undefined) replaceConsents(tx, page.consents)
     if (page.interruptions !== undefined)
       replaceInterruptions(tx, page.interruptions)
     if (page.seasonPlans !== undefined) replaceSeasonPlans(tx, page.seasonPlans)

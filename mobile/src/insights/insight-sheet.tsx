@@ -38,11 +38,13 @@ const dayOfMonth = (day: string) => {
 
 /** When the Coach can answer again, said beside the button it holds back. */
 const whenAsking = (status: CoachStatus): string | undefined =>
-  status.kind === 'offline'
-    ? 'The Coach can answer once you are back online.'
-    : status.kind === 'paused'
-      ? `The Coach answers again on ${formatLongDay(dayOfMonth(status.until))}.`
-      : undefined
+  status.kind === 'off'
+    ? 'Turn the Coach on in Privacy to ask it.'
+    : status.kind === 'offline'
+      ? 'The Coach can answer once you are back online.'
+      : status.kind === 'paused'
+        ? `The Coach answers again on ${formatLongDay(dayOfMonth(status.until))}.`
+        : undefined
 
 // An outline button that cannot be pressed yet, so the way to ask stays where it will be.
 function AskLater({ when }: { readonly when: string }) {

@@ -20,7 +20,7 @@ const resumeDay = (until: string) =>
 function Unavailable({
   status,
 }: {
-  readonly status: Exclude<CoachStatus, { kind: 'ready' }>
+  readonly status: Exclude<CoachStatus, { kind: 'ready' | 'off' }>
 }) {
   const offline = status.kind === 'offline'
   return (
@@ -80,9 +80,11 @@ export function Composer({
 }) {
   const { fontScale } = useWindowDimensions()
   const [text, setText] = useActionState(keep, '')
-  if (status.kind !== 'ready') return <Unavailable status={status} />
+  if (status.kind === 'offline' || status.kind === 'paused')
+    return <Unavailable status={status} />
+  const off = status.kind === 'off'
   const empty = text === ''
-  const ready = text.trim() !== '' && !busy
+  const ready = !off && text.trim() !== '' && !busy
   const send = () => {
     if (!ready) return
     setText('')
@@ -100,7 +102,16 @@ export function Composer({
               testID="coach-composer"
               accessibilityLabel="Ask the Coach"
               // A placeholder keeps to one line, so at the accessibility text sizes it is the one word that fits.
-              placeholder={stacked ? 'Ask' : 'Ask the Coach'}
+              placeholder={
+                off
+                  ? stacked
+                    ? 'Coach off'
+                    : 'Turn the Coach on to ask'
+                  : stacked
+                    ? 'Ask'
+                    : 'Ask the Coach'
+              }
+              editable={!off}
               multiline
               maxLength={COACH_MESSAGE_LIMIT}
               // Set at once, not in a transition: iOS grows the box only from its value, and a value that lags the keyboard drops letters.

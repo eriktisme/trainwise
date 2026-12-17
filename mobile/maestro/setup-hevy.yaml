@@ -1,4 +1,4 @@
-# An Athlete who chose strength is offered Hevy in setup, skips it, then comes back and connects it, landing on the last step.
+# An Athlete who chose strength is offered Hevy in setup, skips it, then comes back and connects it, landing on the step that asks when they can train.
 # The step is opened by its link, as setup-sports reaches it the way a new Athlete does.
 appId: dev.trainwise.app
 ---

@@ -12,8 +12,11 @@ import { TabBar } from '@/tabs/tab-top'
 import { Chip } from '@/ui/chip'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
+import { useConsents } from '@/consents/consents'
 
+import { AiLabel } from './ai-label'
 import { startConversation } from './ask'
+import { CoachConsentCard } from './coach-consent-card'
 import { CoachScreen } from './coach-screen'
 import { Composer } from './composer'
 import { ConversationRow } from './conversation-row'
@@ -63,6 +66,7 @@ export function CoachStart() {
     useLiveQuery(readConversationStates, CONVERSATION_TABLES)
   )
   const ready = status.kind === 'ready'
+  const coach = useConsents().coach
 
   const ask = (question: string) => {
     const { conversationId } = startConversation(db, question)
@@ -87,7 +91,11 @@ export function CoachStart() {
       bar={<TabBar title="Coach" from="Coach" />}
       footer={<Composer status={status} onSend={ask} />}
     >
-      <Text variant="title">Coach</Text>
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Text variant="title">Coach</Text>
+        <AiLabel />
+      </View>
+      {coach === true ? null : <CoachConsentCard keptOff={coach === false} />}
       <View className="gap-2">
         <Text variant="heading">Ask about</Text>
         <View className="flex-row flex-wrap gap-2">
@@ -116,7 +124,8 @@ export function CoachStart() {
             onPress={() => router.push('/pain?from=Coach')}
           />
         </View>
-        {!ready && workout !== undefined ? (
+        {(status.kind === 'offline' || status.kind === 'paused') &&
+        workout !== undefined ? (
           <Text variant="caption">
             Why today’s workout? shows the reasons your plan recorded for it
             until the Coach can answer again.
@@ -124,10 +133,12 @@ export function CoachStart() {
         ) : null}
       </View>
       {earlier.length === 0 && archived.length === 0 ? (
-        <Text variant="caption">
-          Ask the Coach about your plan, your training or what to change. It
-          explains and suggests, and your plan changes only when you accept.
-        </Text>
+        coach !== true ? null : (
+          <Text variant="caption">
+            Ask the Coach about your plan, your training or what to change. It
+            explains and suggests, and your plan changes only when you accept.
+          </Text>
+        )
       ) : (
         <View className="gap-1">
           <Text variant="heading">Earlier</Text>

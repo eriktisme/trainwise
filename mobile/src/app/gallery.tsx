@@ -1849,7 +1849,7 @@ export default function Gallery() {
           </Section>
 
           <Section title="Setup steps">
-            <StepProgress step={1} of={4} />
+            <StepProgress step={2} of={6} />
             <NumberedSteps
               title="Three steps, about three minutes"
               steps={[

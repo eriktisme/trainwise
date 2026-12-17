@@ -16,7 +16,7 @@ import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 /**
  * The account menu, a sheet over a tab that the avatar opens: under You,
  * the Athlete's profile, what and when they train and their time off; under
- * TrainWise, the Coach and their Connections; then signing out, and
+ * TrainWise, the Coach, their Connections and Privacy; then signing out, and
  * deleting the account.
  */
 export default function AccountSheet() {
@@ -96,6 +96,12 @@ export default function AccountSheet() {
           }
           value={connectionsValue(state, hevy, health)}
           onPress={() => router.replace('/connections')}
+        />
+        <ListRow
+          testID="open-privacy"
+          title="Privacy"
+          detail="What TrainWise uses and sends"
+          onPress={() => router.replace('/privacy')}
           last
         />
       </View>

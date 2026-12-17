@@ -50,7 +50,7 @@ function ThresholdsPlaceholder() {
 }
 
 /**
- * The second step of setup, shown once, right after connecting:
+ * The third step of setup, shown once, right after connecting:
  * the Thresholds Intervals.icu holds, for the Athlete to check while their
  * history arrives, since every Zone is set from them.
  */
@@ -82,7 +82,7 @@ export default function CheckThresholdsScreen() {
       className="flex-1 bg-background pt-safe pb-safe"
     >
       <ScrollView contentContainerClassName="gap-4 px-4 pt-5 pb-4">
-        <StepProgress step={2} of={4} />
+        <StepProgress step={3} of={6} />
         <ImportNotice />
         <Text variant="title">Check your thresholds</Text>
         <Text variant="caption">

@@ -2,13 +2,11 @@ import { Athlete } from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
 import Constants from 'expo-constants'
 import Storage from 'expo-sqlite/kv-store'
-import { getTrackingPermissionsAsync } from 'expo-tracking-transparency'
 import PostHog from 'posthog-react-native'
-import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
 
-import { type Build, sendsProductEvents, type Tracking } from './gate'
+import { type Build, sendsProductEvents } from './gate'
 import type { ScreenFrom } from './screens'
 
 /**
@@ -74,17 +72,10 @@ const knownAthlete = async (userId: string): Promise<Known | undefined> => {
 
 const BUILD: Build = __DEV__ ? 'development' : 'release'
 
-/** The iPhone's tracking setting for TrainWise, read without ever asking, so the app shows no tracking prompt. */
-export const readTracking = async (): Promise<Tracking> =>
-  (await getTrackingPermissionsAsync()).status
-
-let tracking: Promise<Tracking> = Promise.resolve('denied')
-// Read again each time the app comes to the front, so a change in Settings counts without a restart.
-if (posthog !== undefined) {
-  tracking = readTracking()
-  AppState.addEventListener('change', (state) => {
-    if (state === 'active') tracking = readTracking()
-  })
+/** The Athlete's answer to learning how they use the app: their latest on this phone, and the one TrainWise confirmed. */
+export interface AppUse {
+  readonly allowed: boolean
+  readonly confirmed: boolean
 }
 
 interface Session {
@@ -96,7 +87,11 @@ interface Session {
 let session: Session | undefined
 let signedInNow: string | undefined
 
-const sessionFor = (client: PostHog, userId: string): Session => {
+const sessionFor = (
+  client: PostHog,
+  userId: string,
+  appUse: () => AppUse
+): Session => {
   let known: Promise<Known | undefined> | undefined
   const real = async (): Promise<boolean> => {
     known ??= knownAthlete(userId)
@@ -109,11 +104,7 @@ const sessionFor = (client: PostHog, userId: string): Session => {
   return {
     userId,
     sending: async () => {
-      const sends = sendsProductEvents({
-        build: BUILD,
-        tracking: await tracking,
-        real: await real(),
-      })
+      const sends = sendsProductEvents({ ...appUse(), real: await real() })
       if (sends === client.optedOut) {
         if (sends) {
           await client.optIn()
@@ -157,14 +148,14 @@ export const tellScreen = (screen: string, from?: ScreenFrom): void => {
   sendWhenReal((client) => sendScreen(client, screen, from))
 }
 
-/** Whether PostHog has this person's events, which waits until it knows whether they are real. */
+/** Whether PostHog has this person's events, which waits until it knows whether they are real; asking also stops them at once after Don't allow. */
 export const sendsEvents = (): Promise<boolean> =>
   session?.sending() ?? Promise.resolve(false)
 
-/** Starts sending this person's events, once their Athlete is known to be real. */
-export const beginEvents = (userId: string): void => {
+/** Starts sending this person's events, once their Athlete is known to be real and they allowed it. */
+export const beginEvents = (userId: string, appUse: () => AppUse): void => {
   if (posthog === undefined || session?.userId === userId) return
-  session = sessionFor(posthog, userId)
+  session = sessionFor(posthog, userId, appUse)
   void session.sending()
   // The screen that opened before the person was known, such as Home at launch.
   const screen = screenShown

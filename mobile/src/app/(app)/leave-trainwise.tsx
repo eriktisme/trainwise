@@ -1,0 +1,55 @@
+import { useAuth } from '@clerk/expo'
+import { router } from 'expo-router'
+import { ScrollView, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { Button } from '@/ui/button'
+import { ListRow } from '@/ui/list-row'
+import { Text } from '@/ui/text'
+
+/**
+ * The ways out for an Athlete who does not agree to TrainWise using their
+ * health data: signing out keeps the account, so they can come back and
+ * agree; deleting it erases everything, behind its own two confirmations.
+ */
+export default function LeaveTrainWiseSheet() {
+  const { signOut } = useAuth()
+  const { height } = useWindowDimensions()
+  const { top } = useSafeAreaInsets()
+  return (
+    // A sheet that fits its content stops at the status bar, so at the largest text sizes it scrolls, clipped to the sheet's rounded top.
+    <ScrollView
+      testID="leave-trainwise-sheet"
+      style={{ maxHeight: height - top }}
+      className="overflow-hidden rounded-t-[50px]"
+      contentContainerClassName="gap-4 bg-sheet px-4 pt-6 pb-4"
+    >
+      <Text variant="heading" accessibilityRole="header">
+        Leave TrainWise
+      </Text>
+      <View>
+        <ListRow
+          testID="leave-sign-out"
+          title="Sign out"
+          detail="Your account stays, so you can come back and agree later"
+          onPress={() => void signOut()}
+          ends="action"
+        />
+        <ListRow
+          testID="leave-delete-account"
+          title="Delete my account"
+          detail="Erases your account and your sign-in"
+          danger
+          onPress={() => router.replace('/delete-account')}
+          last
+        />
+      </View>
+      <Button
+        testID="leave-cancel"
+        variant="outline"
+        label="Cancel"
+        onPress={() => router.back()}
+      />
+    </ScrollView>
+  )
+}

@@ -398,6 +398,29 @@ export const confirmedCoachSettings = sqliteTable(
   (table) => [check('confirmed_coach_settings_one_row', sql`${table.id} = 1`)]
 )
 
+// Each answer and the version of the words it was given to; null until the Athlete answered.
+const consentColumns = () => ({
+  id: integer('id').primaryKey(),
+  // Health data is only ever agreed, so its wording alone says it was.
+  healthDataWording: integer('health_data_wording'),
+  coachAgreed: integer('coach_agreed', { mode: 'boolean' }),
+  coachWording: integer('coach_wording'),
+  appUseAgreed: integer('app_use_agreed', { mode: 'boolean' }),
+  appUseWording: integer('app_use_wording'),
+})
+
+/** What the Athlete agreed to, in a single row, with their unsent answer on top; none until an Update or an answer brought one. */
+export const consents = sqliteTable('consents', consentColumns(), (table) => [
+  check('consents_one_row', sql`${table.id} = 1`),
+])
+
+/** The answers as TrainWise last confirmed them, which `consents` is rebuilt from; product events wait for these. */
+export const confirmedConsents = sqliteTable(
+  'confirmed_consents',
+  consentColumns(),
+  (table) => [check('confirmed_consents_one_row', sql`${table.id} = 1`)]
+)
+
 // Only type, dates and restriction: an illness, injury or surgery is health data.
 const interruptionColumns = () => ({
   id: text('id').primaryKey(),

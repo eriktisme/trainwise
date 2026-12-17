@@ -59,6 +59,7 @@ import m0055 from './20261217183006_time-in-zones/migration.sql';
 import m0056 from './20261217183256_best-efforts/migration.sql';
 import m0057 from './20261217203215_bests-hidden/migration.sql';
 import m0058 from './20261218082123_hidden-efforts/migration.sql';
+import m0059 from './20261218100707_consents/migration.sql';
 
   export default {
     migrations: {
@@ -120,7 +121,8 @@ import m0058 from './20261218082123_hidden-efforts/migration.sql';
 "20261217183006_time-in-zones": m0055,
 "20261217183256_best-efforts": m0056,
 "20261217203215_bests-hidden": m0057,
-"20261218082123_hidden-efforts": m0058
+"20261218082123_hidden-efforts": m0058,
+"20261218100707_consents": m0059
 }
   }
   

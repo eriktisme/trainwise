@@ -3,42 +3,33 @@ import { describe, expect, it } from 'vitest'
 import { sendsProductEvents } from './gate'
 
 describe('whether product events are sent', () => {
-  it('sends nothing from a release build once tracking is off for TrainWise', () => {
+  it('sends nothing before the Athlete allows it', () => {
     expect(
-      sendsProductEvents({ build: 'release', tracking: 'denied', real: true })
+      sendsProductEvents({ allowed: false, confirmed: false, real: true })
     ).toBe(false)
   })
 
-  it('sends from a release build while tracking is allowed or was never asked about', () => {
+  it('waits for TrainWise to have an Allow given offline', () => {
     expect(
-      sendsProductEvents({ build: 'release', tracking: 'granted', real: true })
-    ).toBe(true)
-    expect(
-      sendsProductEvents({
-        build: 'release',
-        tracking: 'undetermined',
-        real: true,
-      })
-    ).toBe(true)
+      sendsProductEvents({ allowed: true, confirmed: false, real: true })
+    ).toBe(false)
   })
 
-  it('always sends from a development build, whatever the setting', () => {
+  it('stops at once when the Athlete turns it off, before TrainWise hears', () => {
     expect(
-      sendsProductEvents({
-        build: 'development',
-        tracking: 'denied',
-        real: true,
-      })
+      sendsProductEvents({ allowed: false, confirmed: true, real: true })
+    ).toBe(false)
+  })
+
+  it('sends once the Athlete allowed it and TrainWise has the answer', () => {
+    expect(
+      sendsProductEvents({ allowed: true, confirmed: true, real: true })
     ).toBe(true)
   })
 
   it('never sends for a Synthetic Athlete', () => {
     expect(
-      sendsProductEvents({
-        build: 'development',
-        tracking: 'granted',
-        real: false,
-      })
+      sendsProductEvents({ allowed: true, confirmed: true, real: false })
     ).toBe(false)
   })
 })

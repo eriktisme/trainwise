@@ -11,7 +11,7 @@ import { StepProgress } from '@/ui/step-progress'
 import { Text } from '@/ui/text'
 
 /**
- * The third step of setup: which Sports the plan trains, ticked from what
+ * The fourth step of setup: which Sports the plan trains, ticked from what
  * the Athlete trained lately. An Athlete who set up before it existed is
  * asked once, on its own.
  */
@@ -42,7 +42,7 @@ export default function SetupSportsScreen() {
       className="flex-1 bg-background pt-safe pb-safe"
     >
       <ScrollView contentContainerClassName="grow gap-4 px-4 pt-5 pb-4">
-        {setUp ? null : <StepProgress step={3} of={4} />}
+        {setUp ? null : <StepProgress step={4} of={6} />}
         <ImportNotice />
         <Text variant="title">What do you want to train?</Text>
         <Text variant="caption">

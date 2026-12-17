@@ -29,6 +29,8 @@ const TONES = {
   caution: 'text-caution',
   // Something that went well, such as a Win; never emphasis.
   positive: 'text-positive',
+  // An action that erases something, such as deleting the account; never emphasis.
+  danger: 'text-danger',
   // What the one accent action concerns, such as a day a waiting change moves; never emphasis.
   accent: 'text-accent',
 } as const

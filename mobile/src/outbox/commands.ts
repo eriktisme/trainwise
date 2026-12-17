@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm'
 
 import { rememberAccepted, rememberDiscarded } from '@/apple-health/accepted'
 import * as schema from '@/db/schema'
+import { applyAnswerConsent } from '@/consents/rows'
 import { readCoachSettings } from '@/notifications/coach-settings'
 import { applyAdd, applyChange, applyRemove } from '@/goal-events/rows'
 import { applyExplain } from '@/activities/answer'
@@ -204,8 +205,9 @@ export const COMMAND_APPLIES = {
   deleteConversation: applyDelete,
   readWorkoutReview: applyReadWorkoutReview,
   dismissWorkoutReview: applyDismissWorkoutReview,
-  // It changes nothing TrainWise sends the phone; `src/product-events/tracking-choice.ts` remembers what was sent.
+  // Only builds before answerConsent saved it, and it changes nothing TrainWise sends the phone.
   setTrackingChoice: () => undefined,
+  answerConsent: applyAnswerConsent,
 } satisfies Applies
 
 /**

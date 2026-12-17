@@ -29,6 +29,8 @@ interface ListRowProps {
   readonly testID?: string
   /** What VoiceOver reads, when the shown words alone would mislead it. */
   readonly accessibilityLabel?: string
+  /** Draws the title in the danger colour, for a row that erases something. */
+  readonly danger?: boolean
   /** What else a row with `onPress` can do, offered on a long press and to VoiceOver and TalkBack as actions. */
   readonly actions?: readonly RowAction[]
 }
@@ -49,6 +51,7 @@ export function ListRow({
   last = false,
   testID,
   accessibilityLabel,
+  danger = false,
   actions = [],
 }: ListRowProps) {
   const content = (
@@ -59,7 +62,12 @@ export function ListRow({
             className={`flex-1 gap-1 ${stacked ? '' : 'flex-row items-center'}`}
           >
             <View className="flex-1 gap-0.5">
-              <Text className="font-medium">{title}</Text>
+              <Text
+                className="font-medium"
+                tone={danger ? 'danger' : undefined}
+              >
+                {title}
+              </Text>
               {detail === undefined ? null : (
                 <Text variant="caption">{detail}</Text>
               )}

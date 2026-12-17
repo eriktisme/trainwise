@@ -215,7 +215,7 @@ export const discardStuck = (
 /** Why TrainWise refuses an answer to a question that had closed, which the Activity says calmly, rather than Home as an error. */
 export const QUESTION_CLOSED = QuestionRefusal.enum['question not waiting']
 
-// Saved by the app on its own, not by the Athlete, so the count of their changes leaves them out.
+// Saved by older builds on their own, not by the Athlete, so the count of their changes leaves them out.
 const NOT_COUNTED: readonly string[] = [
   'setTrackingChoice' satisfies CommandName,
 ]
