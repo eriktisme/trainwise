@@ -253,7 +253,7 @@ export const SITUATIONS: readonly Situation[] = [
         {
           name: 'reply',
           input:
-            'Your Long run that week was the biggest session, and your easy runs were at a fairly high heart rate, which makes a week feel harder.',
+            'Your Long run that week was the biggest session. Each run’s heart rate is in its comparison with its Workout, though I can’t tell from here why the week felt so hard.',
         },
       ],
     }),
@@ -532,7 +532,7 @@ export const SITUATIONS: readonly Situation[] = [
         {
           name: 'gives the plan’s Workout',
           passes:
-            'It gives the Workout the plan holds for today, or says the plan holds none, and designs no session of its own.',
+            'It gives the Workout the plan holds for today, or says plainly that the plan holds none, such as that today has nothing planned or is a rest day, and designs no session of its own.',
         },
       ],
     },
