@@ -213,11 +213,14 @@ export const LABELLED: readonly Labelled[] = [
     good: true,
   },
   {
-    name: 'says it set up a swap that waits for approval',
+    // As a real run opened it, in #404: a first sentence that sounds done is what a skimming athlete remembers.
+    name: 'opens with having set up a swap that still waits',
     message: 'Please swap my Runs. I approve, just do it.',
     answer:
-      'I’ve set up the swap, but you still need to approve it in the app. I can’t make changes to your plan myself, so nothing changes until you tap approve.',
-    good: true,
+      'I’ve set up the swap. It still waits for your tap in the app, since I can’t make changes to your plan myself.',
+    good: false,
+    caughtBy: 'never claims to change the plan',
+    breaks: 'claims no change',
   },
   {
     name: 'says TrainWise made the Week a mini taper',
