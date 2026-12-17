@@ -169,7 +169,9 @@ export {
 export {
   ApproveThresholdProposal,
   DeclineThresholdProposal,
+  MOST_THRESHOLD_CHANGES,
   SportThresholds,
+  ThresholdChange,
   ThresholdEvidence,
   ThresholdProposal,
   ThresholdSport,

@@ -47,6 +47,21 @@ export const Thresholds = z.object({
 
 export type Thresholds = z.infer<typeof Thresholds>
 
+/** The most changes an Update's Threshold history carries, years of them, since a Threshold moves a few times a season. */
+export const MOST_THRESHOLD_CHANGES = 200
+
+/** One Threshold taking a new value, kept so the phone can show how it moved. */
+export const ThresholdChange = z.object({
+  sport: ThresholdSport,
+  /** Which Threshold: `pace` in metres per second, `power` in watts or `heart rate` in beats per minute; any short word, so a new one never stops an older phone's Update. */
+  measure: z.string().min(1).max(32),
+  value: z.number().positive(),
+  /** When it took this value, as an ISO 8601 time in UTC. */
+  setAt: z.iso.datetime(),
+})
+
+export type ThresholdChange = z.infer<typeof ThresholdChange>
+
 /** What one Activity says the Threshold is, in the Threshold's own unit. */
 export const ThresholdEvidence = z.object({
   activityId: z.uuid(),
