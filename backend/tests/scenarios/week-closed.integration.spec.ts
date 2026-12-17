@@ -1,5 +1,4 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import type { TrackingChoice } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -78,15 +77,19 @@ const mondayIn = (weeks: number): string =>
 const afterWeek = (monday: string) =>
   new Date(`${daysFrom(monday, 8)}T00:00:00Z`)
 
-// An approved Season Plan from today, and the Athlete's tracking choice as their phone sent it.
+// An approved Season Plan from today, and whether the Athlete let TrainWise learn how they use the app.
 const planned = async (
   userId: string,
-  choice: TrackingChoice,
+  allowed: boolean,
   synthetic = false
 ): Promise<void> => {
   if (synthetic) await worker.asUser(userId, addSyntheticAthlete)
   await asAthlete(userId, async (athlete) => {
-    await athletesCommands.setTrackingChoice(athlete, { choice })
+    await athletesCommands.answerConsent(
+      athlete,
+      { consent: 'app use', agreed: allowed, wording: 1 },
+      { id: uuidv7(), createdAt: new Date() }
+    )
     await setAvailability(athlete, AVAILABILITY)
     await addGoalEvent(
       athlete,
@@ -131,7 +134,7 @@ const sentTo = async (userId: string) => {
 describe('a Week closing', () => {
   it('sends PostHog one week_closed with only whether it was kept, and nothing for the history judged first', async () => {
     const user = 'user_week_closed'
-    await planned(user, 'granted')
+    await planned(user, true)
     await asAthlete(user, async (athlete) => {
       // The first time judges every Week since the plan began, and only the last of them just ended.
       await closeWeeks(athlete, afterWeek(mondayIn(2)))
@@ -168,8 +171,8 @@ describe('a Week closing', () => {
   })
 
   it('sends nothing for an Athlete who denied tracking, or a Synthetic Athlete', async () => {
-    await planned('user_week_closed_denied', 'denied')
-    await planned('user_week_closed_synthetic', 'granted', true)
+    await planned('user_week_closed_denied', false)
+    await planned('user_week_closed_synthetic', true, true)
     for (const user of [
       'user_week_closed_denied',
       'user_week_closed_synthetic',

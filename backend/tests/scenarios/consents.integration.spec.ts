@@ -1,5 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import type { TrackingChoice } from '@repo/contracts'
+import type { Consent } from '@repo/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { addSyntheticAthlete, trackedUserOf } from '@/domain/contexts/athletes'
@@ -32,9 +32,9 @@ afterAll(async () => {
   await jobs.close()
 })
 
-const choose = (userId: string, choice: TrackingChoice) =>
+const answer = (userId: string, consent: Consent, agreed: boolean) =>
   sendCommands(environment, clerk, userId, [
-    command('setTrackingChoice', { choice }),
+    command('answerConsent', { consent, agreed, wording: 1 }),
   ])
 
 const athleteOf = (userId: string): Promise<string> =>
@@ -52,54 +52,50 @@ const trackedAs = async (userId: string): Promise<string | undefined> => {
   return jobs.acrossAthletes((tx) => trackedUserOf(tx, athleteId))
 }
 
-describe('The setTrackingChoice Command', () => {
-  it('lets the server send about an Athlete only while their latest choice is not denied', async () => {
-    const user = 'user_chooses_tracking'
+describe('The answerConsent Command', () => {
+  it('lets the server send about an Athlete only once they allowed it, never on the iPhone’s setting', async () => {
+    const user = 'user_answers_app_use'
     await sendCommands(environment, clerk, user, [
-      command('noop', { outcome: 'accept' }),
+      command('setTrackingChoice', { choice: 'granted' }),
     ])
-    const unheard = await trackedAs(user)
+    const unanswered = await trackedAs(user)
 
     const answers = [
-      ...(await choose(user, 'granted')),
-      ...(await choose(user, 'granted')),
+      ...(await answer(user, 'app use', true)),
+      ...(await answer(user, 'app use', true)),
     ]
-    const granted = await trackedAs(user)
-    await choose(user, 'denied')
-    const denied = await trackedAs(user)
-    await choose(user, 'undetermined')
-    const undetermined = await trackedAs(user)
+    const allowed = await trackedAs(user)
+    await answer(user, 'app use', false)
+    const refused = await trackedAs(user)
 
     expect(answers.map(({ status }) => status)).toEqual([
       'accepted',
       'accepted',
     ])
-    expect({ unheard, granted, denied, undetermined }).toEqual({
-      unheard: undefined,
-      granted: user,
-      denied: undefined,
-      undetermined: user,
+    expect({ unanswered, allowed, refused }).toEqual({
+      unanswered: undefined,
+      allowed: user,
+      refused: undefined,
     })
   })
 
-  it('is refused for a setting iOS never reports', async () => {
-    const answers = await sendCommands(environment, clerk, 'user_restricted', [
-      {
-        ...command('setTrackingChoice', { choice: 'granted' }),
-        payload: { choice: 'restricted' },
-      },
-    ])
+  it('is refused for taking back the health data agreement', async () => {
+    const answers = await answer(
+      'user_withdraws_health_data',
+      'health data',
+      false
+    )
 
-    expect(answers.map((answer) => Reflect.get(answer, 'reason'))).toEqual([
-      'invalid payload',
+    expect(answers.map((each) => Reflect.get(each, 'reason'))).toEqual([
+      'withdrawn by deleting the account',
     ])
   })
 
-  it('never lets the server send about a Synthetic Athlete, whatever they chose', async () => {
-    const user = 'user_synthetic_tracking'
+  it('never lets the server send about a Synthetic Athlete, whatever they answered', async () => {
+    const user = 'user_synthetic_app_use'
     await worker.asUser(user, addSyntheticAthlete)
 
-    await choose(user, 'granted')
+    await answer(user, 'app use', true)
 
     expect(await trackedAs(user)).toBeUndefined()
   })

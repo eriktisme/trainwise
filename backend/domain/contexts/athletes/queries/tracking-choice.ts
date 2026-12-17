@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, isNotNull } from 'drizzle-orm'
 
 import type { Transaction } from '@/domain/db/connection'
 
@@ -7,9 +7,9 @@ import { athleteProfiles, athletes } from '../adapters/tables'
 /**
  * The one check before the server sends PostHog anything about an Athlete:
  * the Clerk user ID the app's events are tied to, to send it under, or
- * undefined when nothing may be sent. As the phone's gate does, a choice
- * not denied allows it; an Athlete whose phone never sent one counts as
- * denied, and a Synthetic Athlete never allows it. Run as trainwise_jobs.
+ * undefined when nothing may be sent. Only the Athlete's own Allow allows
+ * it; no answer counts as no, and a Synthetic Athlete never allows it.
+ * Run as trainwise_jobs.
  */
 export const trackedUserOf = async (
   tx: Transaction,
@@ -24,7 +24,9 @@ export const trackedUserOf = async (
         eq(athletes.id, athleteId),
         // Filtered even though row-level security leaves them out too, so either alone holds.
         eq(athletes.synthetic, false),
-        inArray(athleteProfiles.trackingChoice, ['granted', 'undetermined'])
+        eq(athleteProfiles.trackingChoice, 'granted'),
+        // The iPhone's setting an older build sent is not an answer.
+        isNotNull(athleteProfiles.trackingAnsweredAt)
       )
     )
   return tracked?.userId

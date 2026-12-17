@@ -10,6 +10,7 @@ import {
   jsonb,
   pgSchema,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -71,8 +72,21 @@ export const athleteProfiles = athletesSchema
       }),
       // The IANA zone the phone last sent; null until one did, when the backend assumes any zone on Earth.
       timeZone: text('time_zone'),
-      // The iPhone's tracking setting the phone last sent; null until one did, which counts as denied.
+      // Whether the Athlete let TrainWise learn how they use the app: granted or denied; null until they answered, which counts as denied.
       trackingChoice: text('tracking_choice').$type<TrackingChoice>(),
+      trackingAnsweredAt: timestamp('tracking_answered_at', {
+        withTimezone: true,
+      }),
+      trackingWording: smallint('tracking_wording'),
+      // When the Athlete agreed to TrainWise using their training and health data; null until they did, which stops every import.
+      healthDataAgreedAt: timestamp('health_data_agreed_at', {
+        withTimezone: true,
+      }),
+      healthDataWording: smallint('health_data_wording'),
+      // Whether the Coach may send what it needs to Anthropic; null until the Athlete answered, which counts as no.
+      coachAgreed: boolean('coach_agreed'),
+      coachAnsweredAt: timestamp('coach_answered_at', { withTimezone: true }),
+      coachWording: smallint('coach_wording'),
     },
     (table) => [
       check(

@@ -1,4 +1,9 @@
-import type { CoachSettings, TrackingChoice } from '@repo/contracts'
+import type {
+  CoachSettings,
+  Consent,
+  ConsentAnswer,
+  Consents,
+} from '@repo/contracts'
 
 import type { Athlete } from '../domain/athlete'
 import type { Availability } from '../domain/availability'
@@ -51,7 +56,12 @@ export interface AthletesInterruptions {
   readonly remove: (id: string) => Promise<void>
 }
 
-export interface AthletesTrackingChoice {
-  /** Keeps the choice the phone read; the same choice again writes nothing. */
-  readonly set: (choice: TrackingChoice) => Promise<void>
+export interface AthletesConsents {
+  readonly read: () => Promise<Consents>
+  /** Keeps the answer and when it was given; app use is kept as the tracking choice every PostHog event checks. */
+  readonly record: (
+    consent: Consent,
+    answer: ConsentAnswer,
+    at: Date
+  ) => Promise<void>
 }

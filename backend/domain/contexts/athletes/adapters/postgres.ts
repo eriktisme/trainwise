@@ -1,4 +1,8 @@
-import { DEFAULT_COACH_SETTINGS } from '@repo/contracts'
+import {
+  type Consent,
+  type ConsentAnswer,
+  DEFAULT_COACH_SETTINGS,
+} from '@repo/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 
 import type { AthleteScope, UserScope } from '@/domain/db/connection'
@@ -13,12 +17,13 @@ import type {
   AthletesAvailability,
   AthletesChosenSports,
   AthletesCoachSettings,
+  AthletesConsents,
   AthletesInterruptions,
-  AthletesTrackingChoice,
   UsersAthlete,
 } from '../app/ports'
 import { availabilityOf } from '../queries/availability'
 import { chosenSportsOf } from '../queries/chosen-sports'
+import { consentsOf } from '../queries/consents'
 import { storedCoachSettingsOf } from '../queries/coach-settings'
 import { INTERRUPTION } from '../queries/interruptions'
 import { rememberedTimeZone } from '../queries/time-zone'
@@ -114,19 +119,32 @@ export const postgresAthletesTimeZone = (
   },
 })
 
-export const postgresAthletesTrackingChoice = (
+const COLUMNS = {
+  'health data': (answer: ConsentAnswer, at: Date) => ({
+    healthDataAgreedAt: at,
+    healthDataWording: answer.wording,
+  }),
+  coach: (answer: ConsentAnswer, at: Date) => ({
+    coachAgreed: answer.agreed,
+    coachAnsweredAt: at,
+    coachWording: answer.wording,
+  }),
+  'app use': (answer: ConsentAnswer, at: Date) => ({
+    trackingChoice: answer.agreed ? ('granted' as const) : ('denied' as const),
+    trackingAnsweredAt: at,
+    trackingWording: answer.wording,
+  }),
+} satisfies Record<Consent, unknown>
+
+export const postgresAthletesConsents = (
   scope: AthleteScope
-): AthletesTrackingChoice => ({
-  set: async (choice) => {
+): AthletesConsents => ({
+  read: () => consentsOf(scope),
+  record: async (consent, answer, at) => {
     await scope.tx
       .update(athleteProfiles)
-      .set({ trackingChoice: choice })
-      .where(
-        and(
-          eq(athleteProfiles.athleteId, scope.athleteId),
-          sql`${athleteProfiles.trackingChoice} is distinct from ${choice}`
-        )
-      )
+      .set(COLUMNS[consent](answer, at))
+      .where(eq(athleteProfiles.athleteId, scope.athleteId))
   },
 })
 

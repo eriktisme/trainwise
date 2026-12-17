@@ -5,12 +5,15 @@ import {
   refused,
 } from '@/domain/contexts/sync'
 
+import type { ConsentRefusal } from '@repo/contracts'
+
 import type { AvailabilityRefusal } from '../domain/availability'
 import type { ChosenSportsRefusal } from '../domain/chosen-sports'
 import type { InterruptionRefusal } from '../domain/interruption'
 import { setAvailability } from './availability'
 import { chooseSports } from './chosen-sports'
 import { setCoachSettings } from './coach-settings'
+import { answerConsent } from './consents'
 import {
   addInterruption,
   changeInterruption,
@@ -22,12 +25,16 @@ import type {
   AthletesAvailability,
   AthletesChosenSports,
   AthletesCoachSettings,
+  AthletesConsents,
   AthletesInterruptions,
-  AthletesTrackingChoice,
 } from './ports'
 
 // Shown to the Athlete, who sees an Interruption as time off; each names the rule, never the Interruption's details.
-type Refusal = AvailabilityRefusal | ChosenSportsRefusal | InterruptionRefusal
+type Refusal =
+  | AvailabilityRefusal
+  | ChosenSportsRefusal
+  | ConsentRefusal
+  | InterruptionRefusal
 
 const MESSAGES: Record<Refusal, string> = {
   'hours out of range':
@@ -50,6 +57,8 @@ const MESSAGES: Record<Refusal, string> = {
   'not found':
     "This time off isn't saved, so it can't be changed, ended or removed.",
   'already exists': 'This time off already exists.',
+  'withdrawn by deleting the account':
+    'Your agreement to the use of your health data ends only by deleting your account.',
 }
 
 const answer = (outcome: Outcome<Refusal>): CommandOutcome =>
@@ -62,8 +71,12 @@ export interface AthletesCommandPorts<Scope> {
   readonly chosenSports: (athlete: Scope) => AthletesChosenSports
   readonly coachSettings: (athlete: Scope) => AthletesCoachSettings
   readonly interruptions: (athlete: Scope) => AthletesInterruptions
-  readonly trackingChoice: (athlete: Scope) => AthletesTrackingChoice
+  readonly consents: (athlete: Scope) => AthletesConsents
 }
+
+// The phone's clock may run ahead, so an answer is never dated after the server's now.
+const givenAt = (createdAt: Date) =>
+  new Date(Math.min(createdAt.getTime(), Date.now()))
 
 export const athletesCommandsWith = <Scope>(
   ports: AthletesCommandPorts<Scope>
@@ -92,9 +105,14 @@ export const athletesCommandsWith = <Scope>(
       answer(await endInterruption(ports.interruptions(athlete), payload)),
     removeInterruption: async (athlete, payload) =>
       answer(await removeInterruption(ports.interruptions(athlete), payload)),
-    // Every choice iOS reports is kept, so none is refused.
-    setTrackingChoice: async (athlete, { choice }) => {
-      await ports.trackingChoice(athlete).set(choice)
-      return ACCEPTED
-    },
+    // From builds before answerConsent: the iPhone's setting is not the Athlete's answer, so it is accepted and kept nowhere.
+    setTrackingChoice: async () => ACCEPTED,
+    answerConsent: async (athlete, payload, { createdAt }) =>
+      answer(
+        await answerConsent(
+          ports.consents(athlete),
+          payload,
+          givenAt(createdAt)
+        )
+      ),
   }) satisfies CommandHandlers<Scope>
