@@ -122,7 +122,6 @@ function SignChartContent({
       <ChartReadout
         text={chosen.readout}
         all={points.map(({ readout }) => readout)}
-        testID="sign-readout"
       />
       <View
         {...touch}

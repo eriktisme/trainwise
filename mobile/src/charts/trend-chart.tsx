@@ -72,7 +72,6 @@ export function TrendChart({
       <ChartReadout
         text={readout}
         all={days.map((day) => dayReadout(day, today))}
-        testID="trend-readout"
       />
       <View
         {...touch}

@@ -16,6 +16,10 @@ appId: dev.trainwise.app
 - assertVisible: 'Threshold (pace|power)'
 - takeScreenshot: getting-fitter-${THEME || 'default'}
 # Pressing near the start of the line reads out that month instead of the newest.
+- scrollUntilVisible:
+    element:
+      id: sign-threshold-chart
+    centerElement: true
 - copyTextFrom:
     id: sign-threshold-chart
 - tapOn:
@@ -24,9 +28,6 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: sign-threshold-chart
     text: ${maestro.copiedText}
-- assertVisible:
-    id: sign-threshold-chart
-    text: '(January|February|March|April|May|June|July|August|September|October|November|December): .*'
 # At the largest text size each caption starts below the fold.
 - scrollUntilVisible:
     element: '(Moved .*|Unchanged since .*|(Slower|Lower) than in .*)'

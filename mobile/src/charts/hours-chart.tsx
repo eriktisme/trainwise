@@ -100,7 +100,6 @@ export function HoursChart({
       <ChartReadout
         text={readout}
         all={weeks.map((week) => weekReadout(week, today, sports))}
-        testID="hours-readout"
       />
       {/* The whole height of the chart takes a touch, and a drag picks the nearest week, so a narrow bar is still easy to choose. */}
       <View
