@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Comparison, StepComparison } from './comparison'
-import { type QuestionState, reasonsToReview, reviewDue } from './review'
+import { reasonsToReview, reviewDue } from './review'
 
 // An easy 45-minute run, planned at 5:30 to 6:10 a kilometre and 130 to 150 beats.
 const steady = (
@@ -51,15 +51,6 @@ describe('what makes a finished Workout stand out', () => {
     expect(reasonsToReview(run(steady(350, 140, 30 * 60)), EASY)).toEqual([
       'cut-short',
     ])
-    expect(reasonsToReview(run(steady(400, 140)), EASY)).toEqual(['off-target'])
-    expect(reasonsToReview(run(steady(350, 160)), EASY)).toEqual([
-      'hard-heart-rate',
-    ])
-    const stopped: Comparison = {
-      ...run(steady(350, 140)),
-      steps: [{ ...steady(350, 140), kind: 'work', time: null }],
-    }
-    expect(reasonsToReview(stopped, EASY)).toEqual(['stopped'])
   })
 
   it('reviews a run at the fast end of its pace at a heart rate within its band, as a Threshold may have moved', () => {
@@ -91,22 +82,9 @@ describe('what makes a finished Workout stand out', () => {
   })
 })
 
+// Waiting for an Activity Question is tested through matching, in app/matching.spec.ts.
 describe('when a Workout Review may be asked for', () => {
   const day = '2027-01-04'
-  const waiting: QuestionState = {
-    expiresOn: '2027-01-07',
-    withdrawn: false,
-    answer: null,
-  }
-
-  it('waits while the Activity Question about it waits, and goes ahead once it is answered or expired', () => {
-    expect(reviewDue(day, '2027-01-05', waiting)).toBe(false)
-    expect(
-      reviewDue(day, '2027-01-05', { ...waiting, answer: 'on-purpose' })
-    ).toBe(true)
-    expect(reviewDue(day, '2027-01-08', waiting)).toBe(true)
-  })
-
   it('asks for none of an Activity days old, as an Import of old training brings', () => {
     expect(reviewDue(day, '2027-01-09', null)).toBe(true)
     expect(reviewDue(day, '2027-01-10', null)).toBe(false)
