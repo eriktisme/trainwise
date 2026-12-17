@@ -18,7 +18,7 @@ let athletes: ReturnType<typeof importing>
 let activities: Activity[]
 let cursor: string
 
-// A real Athlete whose short history, older than the nightly catch-up looks, was imported, then measured once the Import was done.
+// A real Athlete whose short history, inside the nightly catch-up's 14 days, was imported, then measured once the Import was done.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
@@ -26,7 +26,7 @@ beforeAll(async () => {
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
-  await athletes.fake('/_fake/history', { count: 6, daysBack: 20 })
+  await athletes.fake('/_fake/history', { count: 6 })
   const connection = await athletes.connectAs(USER)
   athleteId = connection.athleteId
   await athletes.importEnded(connection)
@@ -105,8 +105,8 @@ describe('time in zones of Activities measured before they were kept', () => {
     await runCron(environment, NIGHTLY)
     await waitForRows(
       ownerUrl,
-      `select 1 from training.activities where athlete_id = '${athleteId}' and time_in_zones is null`,
-      (rows) => rows.length === 0
+      `select 1 from training.activities where athlete_id = '${athleteId}' and time_in_zones is not null and measured_at is not null`,
+      (rows) => rows.length === activities.length
     )
 
     const next = await athletes.updateAfter(USER, latest)

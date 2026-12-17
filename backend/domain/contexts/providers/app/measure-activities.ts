@@ -90,9 +90,21 @@ const batchOf = (
   return batch
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const dayAfter = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+
+// A day wider each side, since an Activity stored without its local day goes by its UTC one, which can be a day off.
 const spanOf = (activities: readonly ActivityToMeasure[]) => {
   const days = activities.map((activity) => activity.day).toSorted()
-  return { oldest: days[0] ?? '', newest: `${days.at(-1) ?? ''}T23:59:59` }
+  const first = days[0]
+  const last = days.at(-1)
+  return first === undefined || last === undefined
+    ? { oldest: '', newest: '' }
+    : { oldest: dayAfter(first, -1), newest: `${dayAfter(last, 1)}T23:59:59` }
 }
 
 /*

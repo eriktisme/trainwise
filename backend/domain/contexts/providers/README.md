@@ -292,6 +292,8 @@ The `.json` suffix is our reading of the document, which names `{ext}` and says 
   That is about 320 requests, a third of the background lane's daily share, so a few Athletes connecting on the same day are measured within it, and more carry on the next day.
 - **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.
 - **Time in zones.** An Activity measured before TrainWise kept its [time in zones](../training/README.md#time-in-zones) waits too, and takes them from the same list, without its streams or power asked for again; one the list no longer holds is kept with none, so it is not asked about for ever.
+  The list reaches a day further each side, since one stored without its local day goes by its UTC day, which can be the next.
+  The nightly catch-up and an Import bring them too, and time in zones arriving for the first time leaves what was measured as it is, so the last 14 days are not measured again.
   A history of 3,650 Activities fills in with about 37 lists, a batch of 100 per message; that is reasoning from the batch size, not a measurement.
 - **After.** A pass that changed what the phone shows asks for the Athlete's [Forecasts](../planning/README.md#forecasts) again in the same transaction, since they read a run's heart rate and a ride's power.
 

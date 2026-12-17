@@ -442,6 +442,38 @@ describe('measuring Activities', () => {
     )
   })
 
+  it('finds an Activity stored without its local day, whose UTC day is the next', async () => {
+    const run = waiting.find(
+      (each) => each.sport === 'running' && each.averageHeartRate !== null
+    )
+    const measured: MeasuredActivity[] = []
+    const day = new Date(Date.parse(`${run?.startedOn}T00:00:00Z`) + 86_400_000)
+
+    await measureActivities({
+      ...(await portsFor()),
+      budget: backgroundBudget(0),
+      intervals: {
+        ...httpIntervalsActivities(INTERVALS_URL, fetcher),
+        ...httpIntervalsMeasures(INTERVALS_URL, fetcher),
+      },
+      toMeasure: async () =>
+        run === undefined
+          ? []
+          : [
+              {
+                ...run,
+                day: day.toISOString().slice(0, 10),
+                onlyZones: true,
+              },
+            ],
+      write: async (_connectedAt, found) => {
+        measured.push(...found)
+      },
+    })
+
+    expect(measured.map((each) => each.timeInZones?.by)).toEqual(['heart-rate'])
+  })
+
   it("asks Intervals.icu nothing until the day's share has room for a whole message", async () => {
     let sent = 0
     const counted: typeof fetch = (input, init) => {

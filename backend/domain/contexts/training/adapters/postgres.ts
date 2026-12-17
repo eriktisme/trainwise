@@ -186,6 +186,14 @@ export const postgresAthletesActivities = (
         )
       }
       if (toRecord.length === 0) return 0
+      const otherChanges = sql`((${activities.sport}, ${activities.name}, ${activities.startedAt}, ${activities.durationSeconds}, ${activities.distanceMeters}, ${activities.averageHeartRate}, ${activities.averagePower}, ${activities.trainingLoad})
+          is distinct from (excluded.sport, excluded.name, excluded.started_at, excluded.duration_seconds, excluded.distance_meters, excluded.average_heart_rate, excluded.average_power, excluded.training_load)
+          or (excluded.elevation_gain_meters is not null and excluded.elevation_gain_meters is distinct from ${activities.elevationGainMeters})
+          or (excluded.device_name is not null and excluded.device_name is distinct from ${activities.deviceName})
+          or (excluded.race is not null and excluded.race is distinct from ${activities.race})
+          or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
+          or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals}))`
+      const zonesChanged = sql`(excluded.time_in_zones is not null and excluded.time_in_zones is distinct from ${activities.timeInZones})`
       const stored = await tx
         .insert(activities)
         .values(
@@ -218,8 +226,8 @@ export const postgresAthletesActivities = (
             deviceName: sql`coalesce(excluded.device_name, ${activities.deviceName})`,
             race: sql`coalesce(excluded.race, ${activities.race})`,
             timeInZones: sql`coalesce(excluded.time_in_zones, ${activities.timeInZones})`,
-            // Changed at the Provider, such as cropped, so what was worked out from it is worked out again.
-            measuredAt: null,
+            // Changed at the Provider, such as cropped, so what was worked out from it is worked out again; time in zones arriving for the first time changes nothing measured.
+            measuredAt: sql`case when ${otherChanges} or ${activities.timeInZones} is not null then null else ${activities.measuredAt} end`,
             startedOn: sql`coalesce(excluded.started_on, ${activities.startedOn})`,
             // A list of Activities carries no intervals, so it never clears those a single fetch brought.
             intervals: sql`coalesce(excluded.intervals, ${activities.intervals})`,
@@ -227,14 +235,7 @@ export const postgresAthletesActivities = (
             storedSeq: null,
           },
           // An unchanged Activity keeps its place, so fetching it again sends the phone nothing.
-          setWhere: sql`(${activities.sport}, ${activities.name}, ${activities.startedAt}, ${activities.durationSeconds}, ${activities.distanceMeters}, ${activities.averageHeartRate}, ${activities.averagePower}, ${activities.trainingLoad})
-          is distinct from (excluded.sport, excluded.name, excluded.started_at, excluded.duration_seconds, excluded.distance_meters, excluded.average_heart_rate, excluded.average_power, excluded.training_load)
-          or (excluded.elevation_gain_meters is not null and excluded.elevation_gain_meters is distinct from ${activities.elevationGainMeters})
-          or (excluded.device_name is not null and excluded.device_name is distinct from ${activities.deviceName})
-          or (excluded.race is not null and excluded.race is distinct from ${activities.race})
-          or (excluded.time_in_zones is not null and excluded.time_in_zones is distinct from ${activities.timeInZones})
-          or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
-          or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals})`,
+          setWhere: sql`${otherChanges} or ${zonesChanged}`,
         })
         .returning({ id: activities.id, day: DAY })
       if (stored.length === 0) return 0

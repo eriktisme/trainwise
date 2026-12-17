@@ -56,7 +56,7 @@ describe('time in zones', () => {
     expect(zones?.map((zone) => zone.kind)).toEqual(['easy', 'steady', 'hard'])
   })
 
-  it('goes by heart rate, then by pace for a run and power for a ride', () => {
+  it('goes by heart rate, then by pace for a run and power for a ride, as without a threshold heart rate', () => {
     const both = { ...HEART_RATE, icu_hr_zone_times: SEVEN, ...PACE, ...POWER }
 
     expect(timeInZones({ ...RIDE, ...both })?.by).toBe('heart-rate')

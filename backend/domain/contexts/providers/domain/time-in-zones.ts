@@ -72,6 +72,7 @@ export const timeInZonesOf = (
   sport: Sport
 ): TimeInZones => {
   if (sport !== 'running' && sport !== 'cycling') return NO_TIME_IN_ZONES
+  // Heart-rate ceilings come in beats per minute, so without the threshold they were set from they cannot be placed, and pace or power counts instead.
   const lthr = listed.lthr ?? 0
   const heartRate =
     lthr > 0
@@ -86,9 +87,9 @@ export const timeInZonesOf = (
       ? zonesOf('pace', listed.pace_zone_times, listed.pace_zones)
       : zonesOf(
           'power',
-          // Its sweet spot, `SS`, overlaps two Zones, so only the Zones themselves count.
+          // Its sweet spot, `SS`, overlaps two Zones; the OpenAPI document gives no other ID's format, so every other entry is taken as a Zone, in order.
           listed.icu_zone_times
-            ?.filter(({ id }) => /^Z\d+$/.test(id ?? ''))
+            ?.filter(({ id }) => id !== 'SS')
             .map(({ secs }) => secs ?? 0),
           listed.icu_power_zones
         )

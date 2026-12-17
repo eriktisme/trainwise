@@ -57,6 +57,8 @@ This context keeps what that needs on each Activity; the screen is still to come
 
 - **Where it comes from.** Intervals.icu works out the seconds an Activity spent in each of the Athlete's Zones, and sends them on the list of Activities at no extra request, as [the Import](../providers/README.md#importing-history) asks for them.
   Heart rate comes first, since the Zones the plan sets are felt that way too; a run without it goes by pace, and a ride by power.
+  Heart-rate Zones arrive as beats per minute, so one without the threshold heart rate Intervals.icu set them from, `lthr`, goes by pace or power too.
+  Power's `SS`, its sweet spot, overlaps two Zones and is left out; the OpenAPI document names no other entry, so the rest count as Zones in order, and a list that does not match the ceilings counts as none.
   Only runs and rides keep them, since the plan's split covers only those.
 - **Easy, steady and hard.** Each Zone counts by where its middle sits against the Threshold it was set from, among the [Training Engine](../../engine/README.md)'s own bands: below where tempo starts is easy, from there to where threshold starts is steady, and above is hard.
   That is the same split the phone gives a Workout's steps: recovery and endurance easy, tempo and sweet spot steady, threshold and VO2max hard, as `ZONE_KIND_OF_INTENSITY` in [`@repo/contracts`](../../../../packages/contracts/README.md) names them.
