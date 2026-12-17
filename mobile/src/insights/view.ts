@@ -15,6 +15,7 @@ import {
   type BestsSport,
   effortValue,
   gainLine,
+  MEASURES as BEST_MEASURES,
   measureName,
 } from '@/progress/bests'
 import type { IconName } from '@/ui/icon'
@@ -423,7 +424,12 @@ const bestSet = (
   bestsShown: boolean
 ): Words | undefined => {
   const sport = BESTS_SPORTS[wordOf(params, 'sport') ?? '']
-  const measure = numberOf(params, 'measure')
+  const sent = numberOf(params, 'measure')
+  // The API echoes a distance as it measured it, such as 21097.50000001, so it is named within a metre.
+  const measure =
+    sport === undefined || sent === undefined
+      ? undefined
+      : BEST_MEASURES[sport].find((each) => Math.abs(each - sent) < 1)
   const value = numberOf(params, 'value')
   const was = numberOf(params, 'was')
   const wasOn = wordOf(params, 'wasOn')
@@ -439,7 +445,6 @@ const bestSet = (
   )
     return undefined
   const name = measureName(sport, measure)
-  if (name === '') return undefined
   const day = formatRecentDay(dateOf(on), today)
   const when =
     day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : `on ${day}`

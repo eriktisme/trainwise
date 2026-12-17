@@ -119,20 +119,14 @@ export const activityBestsBetween = (
   { tx, athleteId }: AthleteScope,
   from: Date,
   until: Date
-): Promise<
-  (Pick<Activity, 'id' | 'startedAt'> &
-    ActivityBests & {
-      /** Whether measuring has reached it; one not from a Provider has nothing to measure. */
-      readonly measured: boolean
-    })[]
-> =>
+): Promise<(Pick<Activity, 'id' | 'sport' | 'startedAt'> & ActivityBests)[]> =>
   tx
     .select({
       id: activities.id,
+      sport: activities.sport,
       startedAt: activities.startedAt,
       bestEfforts: activities.bestEfforts,
       powerCurve: activities.powerCurve,
-      measured: sql<boolean>`${activities.measuredAt} is not null or ${activities.provider} is null`,
     })
     .from(activities)
     .where(

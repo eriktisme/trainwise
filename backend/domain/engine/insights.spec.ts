@@ -313,9 +313,9 @@ describe('noticing what the Athlete should know', () => {
     measured = true
   ) => ({
     activityId: id,
+    sport: 'running',
     startedAt: `${day(offset)}T07:00:00Z`,
     day: day(offset),
-    measured,
     bestEfforts: measured
       ? [
           { meters: 5000, seconds: seconds / 2 - 60 },
@@ -325,7 +325,7 @@ describe('noticing what the Athlete should know', () => {
     powerCurve: null,
   })
 
-  it('notices a new best for a week, by the Activity, only against a year all measured, never on a tie or for the first effort in a year', () => {
+  it('notices a new best for a week, by the Activity, only against a year of its Sport all measured, never on a tie or for the first effort in a year', () => {
     const before = [run('october', -60, 2800), run('last-year', -370, 2600)]
     const noticed = noticeInsights(
       input({ bests: [...before, run('saturday', -2, 2770)] })
@@ -354,5 +354,15 @@ describe('noticing what the Athlete should know', () => {
         ],
       })
     ).toEqual([])
+    // A ride not measured yet holds back no run.
+    expect(
+      kinds({
+        bests: [
+          ...before,
+          { ...run('ride', -30, 0, false), sport: 'cycling' },
+          run('s', -2, 2770),
+        ],
+      })
+    ).toEqual(['new-best s'])
   })
 })

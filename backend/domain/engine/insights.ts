@@ -137,15 +137,14 @@ export interface InsightInput {
   readonly bests: readonly ActivityBestsDone[]
 }
 
-/** One Activity's Best Efforts: a run's fastest seconds over set distances, a ride's most watts for set durations. */
+/** One Activity's Best Efforts: a run's fastest seconds over set distances, a ride's most watts for set durations; each null until measured, and empty when measured with none. */
 export interface ActivityBestsDone {
   readonly activityId: string
+  readonly sport: string
   /** When it started, as an ISO timestamp, so two on one day keep their order. */
   readonly startedAt: string
   /** The day it started on, where the Athlete was. */
   readonly day: Day
-  /** Whether TrainWise has measured it; until then its Best Efforts are not known, rather than none. */
-  readonly measured: boolean
   readonly bestEfforts:
     | readonly { readonly meters: number; readonly seconds: number }[]
     | null
@@ -724,27 +723,42 @@ const effortsOf = (activity: ActivityBestsDone): Effort[] => [
 const beats = (a: Effort, b: Effort): boolean =>
   a.sport === 'running' ? a.value < b.value : a.value > b.value
 
+// The API echoes the distances it was asked for, possibly as 21097.50000001, so a distance matches within a metre.
+const sameMeasure = (a: Effort, b: Effort): boolean =>
+  a.sport === b.sport && Math.abs(a.measure - b.measure) < 1
+
 /*
  * An Activity of the last WIN_DAYS with an effort better than every one over
  * the same distance or duration in the BEST_YEAR_DAYS before it, by the
- * Activity, named by its longest such best. A tie beats nothing, and neither
- * does the first effort in a year. While an Activity of that year is still to
- * be measured, its efforts are unknown, so nothing is noticed until it is.
+ * Activity, named by its longest such best: the rule the app marks a best
+ * New by. A tie beats nothing, and neither does the first effort in a year.
+ * The year is the Sport's own Activities, and while one of them is not
+ * measured yet its effort is unknown, so nothing is noticed until it is.
  */
 const newBest = ({ today, bests }: InsightInput): Noticed[] =>
   bests.flatMap((activity) => {
     if (!withinWin(today, activity.day)) return []
     const at = Date.parse(activity.startedAt)
-    const before = bests.filter((other) => {
-      const started = Date.parse(other.startedAt)
-      return started < at && started >= at - BEST_YEAR_DAYS * DAY_MS
-    })
-    if (before.some(({ measured }) => !measured)) return []
-    const earlier = before.flatMap(effortsOf)
+    const yearOf = (sport: Effort['sport']) =>
+      bests.filter((other) => {
+        const started = Date.parse(other.startedAt)
+        return (
+          other.sport === sport &&
+          started < at &&
+          started >= at - BEST_YEAR_DAYS * DAY_MS
+        )
+      })
     const set = effortsOf(activity).flatMap((effort) => {
-      const same = earlier.filter(
-        (each) => each.sport === effort.sport && each.measure === effort.measure
+      const year = yearOf(effort.sport)
+      const measured = year.every((other) =>
+        effort.sport === 'running'
+          ? other.bestEfforts !== null
+          : other.powerCurve !== null
       )
+      if (!measured) return []
+      const same = year
+        .flatMap(effortsOf)
+        .filter((each) => sameMeasure(each, effort))
       // The earliest of equal efforts, since it set the best first.
       const was = same.reduce<Effort | undefined>(
         (best, each) =>
