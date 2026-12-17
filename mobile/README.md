@@ -272,6 +272,8 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
 - **Waiting for you** holds everything that needs an answer or attention, each answered in place, so the athlete knows from any tab whether there is something to do.
   The bell counts exactly what that screen shows.
 - **Home** leads with today: Readiness, today's Workout and why, then the week and what was done.
+  Today's Workout opens with a tap anywhere on its card.
+  Once it is done, it shrinks to a result row that opens its Activity and asks how hard it felt, and tomorrow's Workout or rest day takes the card under it, so Home always shows what comes next.
   It finds today by the phone's own calendar day, the same way the Plan tab does, so the two never disagree.
 - **Four states before there is data.** A screen that reads Activities shows loading during the first Update, no signal, an error with Try again, or empty once an Update arrived with nothing in it.
   Once the phone holds Activities, it shows them, whatever the signal.

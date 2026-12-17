@@ -5,6 +5,7 @@ import type {
   PlannedReason,
 } from '@repo/contracts'
 
+import { addDays } from '@/plan/days'
 import type { GoalEventFacts } from '@/plan/season'
 import {
   type DayWorkout,
@@ -142,6 +143,23 @@ export const todayOf = (
           ]
     }),
   }
+}
+
+/** Tomorrow, which Home shows once every Workout today is done; undefined when today still holds one, or the season ends tonight. */
+export const tomorrowOf = (
+  plan: Plan,
+  goalEvents: readonly GoalEventFacts[],
+  today: Today,
+  day: string,
+  track: Omit<WeekTrack, 'activities'>
+): Extract<Today, { kind: 'training' | 'rest' }> | undefined => {
+  if (
+    today.kind !== 'training' ||
+    today.workouts.some((each) => each.status !== 'done')
+  )
+    return undefined
+  const next = todayOf(plan, goalEvents, addDays(day, 1), track)
+  return next.kind === 'training' || next.kind === 'rest' ? next : undefined
 }
 
 /** Whether today holds Workouts, nothing planned, or no plan covers it, so Readiness advises only on training there is. */
