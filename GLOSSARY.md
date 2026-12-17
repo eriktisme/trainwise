@@ -236,6 +236,10 @@ _Avoid_: FTP (functional threshold power), LTHR (lactate threshold heart rate), 
 A band of intensity, set as a share of a **Threshold**, that a **Workout** targets and an **Activity** is measured in.
 _Avoid_: level, intensity band
 
+**Time in Zones**:
+How long an **Activity** spent in each of the **Athlete**'s **Zones**, each **Zone** counted easy, steady or hard as the **Season Plan**'s own intensities are.
+_Avoid_: TiZ, zone distribution, polarisation
+
 **Check-in**:
 The **Athlete**'s quick answer about how they feel today against how they usually do, about energy, soreness, motivation or perceived readiness, asked at most once a day and only when the answer could move today's **Readiness**, on a day with a hard or long **Workout**.
 Each answer becomes a part of that day's **Readiness**; soreness that hurts becomes a **Pain Report**.
