@@ -148,12 +148,11 @@ appId: dev.trainwise.app
     element:
       id: week-glance
     centerElement: true
-# Today's Workout opens its own screen, which leads back to Home; on a Goal Event's day, such as race-recap.yaml leaves, it opens the Forecast instead and has no why.
+# Today's Workout opens its own screen with a tap anywhere on its card, which leads back to Home; on a Goal Event's day, such as race-recap.yaml leaves, it opens the Forecast instead and has no why.
 - runFlow:
     when:
       visible:
-        id: home-today-open
-        text: Open workout
+        id: home-today-why
     commands:
       - scrollUntilVisible:
           element:
