@@ -282,8 +282,14 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   The rows keep one fixed order, Forecasts, Bests, Getting fitter, Easy and hard, then Fitness and fatigue, which never changes by itself and cannot be rearranged, since movable cards drew the most complaints in other apps.
   A section stays hidden until it has data, so a new athlete never sees an empty chart, and with none shown Progress shows its empty state.
   A Win about a Forecast, in the bell, opens the Forecasts section, whose link back then reads Waiting for you.
-  The good news comes from rules, never the Coach: the next Goal Event's Forecast that came down since the last one worked out before the month began, or held when nothing improved, then the Workouts done so far; it never names what got worse, and shows no card without good news.
-  Pace and power and hours by Sport sit with Fitness and fatigue, under one range, until a section of their own takes them.
+  The good news comes from rules, never the Coach: the next Goal Event's Forecast that came down since the last one worked out before the month began, or held when nothing improved, then a Threshold that got better this month, then the Workouts done so far; it never names what got worse, and shows no card without good news.
+  Pace and power and hours by Sport sit with Fitness and fatigue, under one range: they measure the weeks the athlete picks, where Getting fitter follows the season.
+- **Getting fitter** shows three signs that the athlete is improving, a point a month over the season, the last twelve months, since a Season Plan starts again with each Version.
+  The Threshold, threshold pace or, when the next Goal Event is a ride, threshold power, says how often it moved and how many of those moves the athlete approved; the phone only knows an approval made on it, since TrainWise stops sending a Threshold Proposal once it is answered.
+  The next Goal Event's Forecast takes each month's last week and draws the aim, from the minimum Target to the stretch Target, as a green band.
+  The easy pace is read at the heart rate the Pace and power tile uses, the top of running's Zone 2, from easy runs only: those matched to an easy or long Workout, or, with no Workout the phone knows, with an average heart rate within Zone 2; a ride has no easy power yet, since only runs' streams are fetched.
+  A sign with under two months of values stays hidden, a change is green only when it got better, and a worse one is told plainly, never in red.
+  The phone keeps the Threshold history whole from each Update's last page.
 - **Four states before there is data.** A screen that reads Activities shows loading during the first Update, no signal, an error with Try again, or empty once an Update arrived with nothing in it.
   Once the phone holds Activities, it shows them, whatever the signal.
 

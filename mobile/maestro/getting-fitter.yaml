@@ -14,22 +14,29 @@ appId: dev.trainwise.app
     timeout: 30000
 # Each sign says where it went from and to, and what that means.
 - assertVisible: 'Threshold (pace|power)'
-- assertVisible: '(Moved .*|Unchanged since .*|(Slower|Lower) than in .*)'
-- assertVisible:
-    id: sign-forecast
-- assertVisible: 'Forecast, .*'
 - takeScreenshot: getting-fitter-${THEME || 'default'}
+# At the largest text size each caption starts below the fold.
+- scrollUntilVisible:
+    element: '(Moved .*|Unchanged since .*|(Slower|Lower) than in .*)'
 # The table holds the same months, newest first, and swaps back.
+- scrollUntilVisible:
+    element:
+      id: sign-threshold-toggle
 - tapOn:
     id: sign-threshold-toggle
 - assertVisible:
     id: sign-threshold-table
+- takeScreenshot: getting-fitter-table-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: sign-threshold-toggle
 - tapOn:
     id: sign-threshold-toggle
 - scrollUntilVisible:
-    element:
-      id: sign-easy-pace
-- assertVisible: 'Easy pace at \d+ bpm'
+    element: 'Forecast, .*'
+- takeScreenshot: getting-fitter-forecast-${THEME || 'default'}
+- scrollUntilVisible:
+    element: 'Easy pace at \d+ bpm'
 - takeScreenshot: getting-fitter-easy-${THEME || 'default'}
 - scrollUntilVisible:
     element: Back to Progress
