@@ -590,7 +590,7 @@ A Version never changes, so each Update sends back the IDs of the confirmed copy
   `seasonEntries` and `milestones` in `src/plan/season.ts` work them out.
   Each Phase shows a small bar for each of its weeks and opens `trainwise://phase/<index>`, its own screen, from option A on the design canvas: what it is for, its hours each week as run and ride bars, how far the long run and long ride grow, and each week with what it holds.
   A week that is over says what the Athlete trained in it, this week how many of its Workouts are done, and a week ahead its long sessions, or that it is easier or holds a Goal Event, from `phaseDetail` in `src/plan/phase-detail.ts`.
-  A week opens in the Week view, which the Plan tab opens on when given a `week`.
+  A week opens `/week/<monday>`, its own screen over the Phase, showing it as the Week view does, from `PlanWeek` in `src/plan/plan-week.tsx`, with a link back to the Phase; this week on Home opens it too, with a link back to Home.
 - **Week** opens on the week today is in, steps a week at a time with Back to this week, and shows the week's planned time and Training Load, each Sport's share of the load, and every day's Workouts, named in words with their Sport, sets and Zone, from `src/plan/week.ts`.
   A strength Workout lists its Exercises under it, one a line, such as "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min", from `exerciseLines` in `src/plan/workout.ts`; one drafted before Exercises were structured shows only its time.
   A narrow line wraps between its parts, each keeping the dot after it, so no line starts with a dot or holds one alone, and the Sport's dot stays beside the Workout's title however tall its lines grow.
@@ -1182,6 +1182,8 @@ A phone can run an older build for weeks and then jump several versions, so a mi
 ## Building a screen
 
 A screen is made from `src/ui`: `Screen` for the safe area, scrolling, the link back and actions held in reach of the thumb, `Text` for every word, and the other pieces for the rest.
+`Screen` keeps a bar at the top, from `src/ui/top-bar.tsx`, as iOS keeps its navigation bar: on a screen with a link back the bar holds it and stays as the screen scrolls, and on a tab it lies over the content, unseen until the large title scrolls under it.
+Either way the title shows small in the bar once the large one is gone, faded with the scroll from Reanimated's `useScrollOffset`, so it needs no state; Home, a list rather than a `Screen`, draws the same bar.
 `Text` names Inter for each of its roles, title, heading, body, caption and label, because React Native has no default font, so text written with React Native's own `Text` shows in the system font.
 Each role has its colour, muted for a caption and foreground for the rest, and `tone` changes it, since two colour classes on one element do not say which wins.
 Each piece meets the same bar, so a screen built from them does too:
