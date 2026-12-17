@@ -8,6 +8,7 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents, outbox, updateState } from '@/db/schema'
 import { formatDayOfYear } from '@/format/format'
+import { NextGoalEvent } from '@/goal-events/next-goal-event'
 import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
@@ -122,6 +123,7 @@ export default function Plan() {
       }}
     >
       <ChangesNotice />
+      <NextGoalEvent />
       {shown === undefined ? (
         <NoPlan
           drafting={drafting}

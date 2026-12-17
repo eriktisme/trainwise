@@ -1,0 +1,10 @@
+# Opens the form for a new Goal Event from the + in the bar, through Tell TrainWise.
+appId: dev.trainwise.app
+---
+- tapOn:
+    id: open-tell
+- tapOn:
+    id: tell-goal-event
+- extendedWaitUntil:
+    visible: Add a goal event
+    timeout: 15000

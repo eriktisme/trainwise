@@ -2,7 +2,7 @@ import { addDays, startOfDay } from '@/condition/condition'
 import { formatDay, formatDuration } from '@/format/format'
 import { type Sport, sportLabel } from '@/ui/sport'
 
-/** The time ranges Analytics offers, each a whole number of weeks ending with this one. */
+/** The time ranges Progress offers, each a whole number of weeks ending with this one. */
 export const RANGES = ['6 weeks', '3 months', '1 year'] as const
 
 export type Range = (typeof RANGES)[number]

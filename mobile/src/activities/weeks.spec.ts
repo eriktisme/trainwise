@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { activityWeeks } from './weeks'
+import { activityWeeks, ofSport, sportChoices } from './weeks'
 
 // Thursday 17 December 2026.
 const today = new Date(2026, 11, 17, 9)
@@ -35,5 +35,24 @@ describe('All activities, by week', () => {
       late,
       early,
     ])
+  })
+})
+
+describe('the Sport filter', () => {
+  const run = { sport: 'running' as const }
+  const ride = { sport: 'cycling' as const }
+  const gym = { sport: 'strength' as const }
+
+  it('offers All, then each Sport the Athlete has, in a fixed order', () => {
+    expect(sportChoices([gym, run, gym])).toEqual(['All', 'Run', 'Strength'])
+  })
+
+  it('offers nothing with only one Sport, as there is nothing to choose', () => {
+    expect(sportChoices([run, run])).toEqual([])
+  })
+
+  it('keeps every Activity for All, or a Sport no longer there', () => {
+    expect(ofSport([run, ride], 'Ride')).toEqual([ride])
+    expect(ofSport([run, ride], 'Strength')).toEqual([run, ride])
   })
 })

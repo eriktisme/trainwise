@@ -1,10 +1,10 @@
-# Analytics shows Fitness and Fatigue, pace at a heart rate and best power, and hours per week by Sport, over a range the Athlete picks, each also as a table.
+# Progress shows Fitness and Fatigue, pace at a heart rate and best power, and hours per week by Sport, over a range the Athlete picks, each also as a table.
 # Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
 - tapOn:
-    id: tab-analytics
+    id: tab-progress
 - extendedWaitUntil:
     visible:
       id: trend-chart
@@ -25,7 +25,7 @@ appId: dev.trainwise.app
 - assertVisible:
     id: best-power
     text: 'Best 20 min.* power.*'
-- takeScreenshot: analytics-performance-${THEME || 'default'}
+- takeScreenshot: progress-performance-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: trend-chart

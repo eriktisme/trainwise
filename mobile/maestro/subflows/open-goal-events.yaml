@@ -1,0 +1,15 @@
+# Opens the Goal events list from the next Goal Event at the top of the Plan tab, which shows while one is ahead.
+appId: dev.trainwise.app
+---
+- tapOn:
+    id: tab-plan
+- extendedWaitUntil:
+    visible:
+      id: next-goal-event
+    timeout: 15000
+- tapOn:
+    id: next-goal-event
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000

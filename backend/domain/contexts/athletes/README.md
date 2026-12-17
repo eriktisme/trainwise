@@ -106,7 +106,7 @@ The app sends only those the Athlete changed with `setCoachSettings`, and every 
 - **What the backend follows.** `coachSettingsOf` answers them, or the defaults, and `proposalsOffAtOf` when preparing Proposals was turned off; both read the row `FOR SHARE`, so a change waits for what the Coach does under the settings it read.
   With looking at Activities off, [matching](../training/README.md#activity-questions) asks no new question; with preparing Proposals off, new evidence brings no Proposal for [Missed Workouts](../planning/README.md#missed-workouts) or a [Threshold](../planning/README.md#threshold-proposals), and the Coach prepares none [on its own](../coaching/README.md#when-the-coach-acts-on-its-own), while one already offered stays.
   Turning it back on records an `answer missed workouts` message in the same transaction, so the Missed Workouts left meanwhile are answered.
-  Matching and measuring always run, since the plan and Analytics read them, and whatever the Athlete asks for, such as reporting pain or changing a Workout, always works.
+  Matching and measuring always run, since the plan and the app's Progress tab read them, and whatever the Athlete asks for, such as reporting pain or changing a Workout, always works.
 - **Merged per field.** The row is locked, and only the fields the Command names and that differ are written, so two phones that changed different ones offline both keep theirs, and the same change sent again writes nothing; nothing in them can be refused beyond the contract's shape.
 - **Jobs read them as the Athlete**, through `asRealAthlete`, so `trainwise_jobs` has no grant on the table.
 

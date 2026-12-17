@@ -1,6 +1,6 @@
 /*
  * Fitness, Fatigue and Form, worked out on the phone from the Activities it
- * holds, so Home and Analytics show them with no signal. The model is the one
+ * holds, so Home and Progress show them with no signal. The model is the one
  * Intervals.icu uses, as the mobile README explains under Fitness and Fatigue.
  */
 
@@ -78,7 +78,7 @@ const remembered = new WeakMap<
 
 /**
  * `conditionByDay`, worked out once for each list of Activities and day, so
- * Home and Analytics reading the same live query share one answer.
+ * Home and Progress reading the same live query share one answer.
  */
 export const conditionOf = (
   activities: readonly LoadedActivity[],

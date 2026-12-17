@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 
 import { Icon, type IconName } from './icon'
 
-export type Tab = 'home' | 'plan' | 'coach' | 'analytics'
+export type Tab = 'home' | 'plan' | 'activities' | 'coach' | 'progress'
 
 const TABS: readonly {
   readonly tab: Tab
@@ -11,8 +11,9 @@ const TABS: readonly {
 }[] = [
   { tab: 'home', label: 'Home', icon: 'home' },
   { tab: 'plan', label: 'Plan', icon: 'plan' },
+  { tab: 'activities', label: 'Activities', icon: 'activities' },
   { tab: 'coach', label: 'Coach', icon: 'coach' },
-  { tab: 'analytics', label: 'Analytics', icon: 'analytics' },
+  { tab: 'progress', label: 'Progress', icon: 'analytics' },
 ]
 
 /** The name a tab goes by, as its label and in a link back to it. */
@@ -20,14 +21,14 @@ export const tabLabel = (tab: Tab): string =>
   TABS.find((each) => each.tab === tab)?.label ?? 'Home'
 
 interface TabBarProps {
-  /** The tabs to show, in the bar's order; all four when left out. */
+  /** The tabs to show, in the bar's order; all five when left out. */
   readonly tabs?: readonly Tab[]
   readonly current: Tab
   readonly onSelect: (tab: Tab) => void
 }
 
 /**
- * The four tabs along the bottom of the app, in reach of the thumb. It draws
+ * The five tabs along the bottom of the app, in reach of the thumb. It draws
  * the bar; the app shell decides what each tab opens.
  */
 export function TabBar({ tabs, current, onSelect }: TabBarProps) {
@@ -56,9 +57,8 @@ export function TabBar({ tabs, current, onSelect }: TabBarProps) {
                 colorClassName={selected ? 'accent-accent' : 'accent-muted'}
               />
               <Text
-                // iOS keeps tab labels near their size at every text size; four
-                // labels side by side on a 320-point phone fit up to 1.2 times.
-                maxFontSizeMultiplier={1.2}
+                // iOS keeps tab labels at their size at every text size; five side by side on a 320-point phone fit only at it.
+                maxFontSizeMultiplier={1}
                 className={`font-sans text-xs ${selected ? 'font-semibold text-accent' : 'font-medium text-muted'}`}
               >
                 {label}

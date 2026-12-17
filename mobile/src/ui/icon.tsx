@@ -14,6 +14,10 @@ const PATHS = {
   plan: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   coach: 'M4 5h16v11H9l-5 4z',
   analytics: 'M5 20V11M12 20V5M19 20v-6',
+  // A trace of effort, for the Activities done.
+  activities: 'M3 12h4l3-7 4 14 3-7h4',
+  // A Goal Event's flag.
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
   back: 'M15 6l-6 6 6 6',
   forward: 'M9 6l6 6-6 6',
   check: 'M5 12l5 5 9-10',

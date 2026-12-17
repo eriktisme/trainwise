@@ -3,49 +3,13 @@
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-# Home's Goal events sit below its Fitness and fatigue, so the link may be further down.
-# Centred, as at the bottom of the screen the tab bar covers it and takes the tap.
-- scrollUntilVisible:
-    element:
-      id: goal-events-link
-    centerElement: true
-- tapOn:
-    id: goal-events-link
-- extendedWaitUntil:
-    visible:
-      id: goal-events
-    timeout: 15000
 # A Goal Event left by an earlier run is removed first.
 - runFlow:
-    when:
-      visible:
-        id: goal-event-Maestro half marathon
-    commands:
-      - tapOn:
-          id: goal-event-Maestro half marathon
-      - scrollUntilVisible:
-          element:
-            id: change-goal-event
-      - tapOn:
-          id: change-goal-event
-      - scrollUntilVisible:
-          element:
-            id: remove-goal-event
-      - tapOn:
-          id: remove-goal-event
-      - tapOn: Remove
-# With none, the list says what goes here and offers to add one.
-- runFlow:
-    when:
-      visible: No goal events yet
-    commands:
-      - takeScreenshot: goal-events-empty
-- scrollUntilVisible:
-    element: Add a goal event
-- tapOn: Add a goal event
-- extendedWaitUntil:
-    visible: Add a goal event
-    timeout: 15000
+    file: subflows/remove-goal-event.yaml
+    env:
+      NAME: Maestro half marathon
+# A new one is added from the + in the bar.
+- runFlow: subflows/add-goal-event.yaml
 - takeScreenshot: goal-event-empty-form
 # Saving an empty form says what is missing, beside each field.
 - scrollUntilVisible:
@@ -110,10 +74,8 @@ appId: dev.trainwise.app
       id: save-goal-event
 - tapOn:
     id: save-goal-event
-- extendedWaitUntil:
-    visible:
-      id: goal-events
-    timeout: 15000
+# Saved, it is ahead, so Plan's next Goal Event leads to the list.
+- runFlow: subflows/open-goal-events.yaml
 # A new Goal Event's Forecast comes with a later Update, so its row says there is none yet.
 - assertVisible:
     id: goal-event-Maestro half marathon
@@ -166,7 +128,4 @@ appId: dev.trainwise.app
     id: forecast-gone
 - assertNotVisible:
     id: goal-event-Maestro half marathon
-- tapOn: Back to Home
-- scrollUntilVisible:
-    element:
-      id: goal-events-link
+- tapOn: Back to Plan

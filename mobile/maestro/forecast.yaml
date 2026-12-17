@@ -1,17 +1,9 @@
-# An Athlete opens a Goal Event's Forecast from Goal Events: the range on the day and how sure, today and the day on one axis, the Targets in words, what would help, what holds it back, and how it moved, also as a table; then from Analytics.
+# An Athlete opens a Goal Event's Forecast from Goal Events: the range on the day and how sure, today and the day on one axis, the Targets in words, what would help, what holds it back, and how it moved, also as a table; then from Progress.
 # Run it signed in as an Athlete with a Forecast, such as the Synthetic Athlete `rising` named in backend/.env, whose half marathon is 12 weeks away.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-- scrollUntilVisible:
-    element:
-      id: goal-events-link
-- tapOn:
-    id: goal-events-link
-- extendedWaitUntil:
-    visible:
-      id: goal-events
-    timeout: 15000
+- runFlow: subflows/open-goal-events.yaml
 # Each row reads its range on the day, never one time.
 - assertVisible:
     id: 'goal-event-.*'
@@ -65,15 +57,15 @@ appId: dev.trainwise.app
     visible:
       id: goal-events
     timeout: 15000
-# Analytics lists the same rows, each opening the same Forecast.
-- tapOn: Back to Home
+# Progress lists the same rows, each opening the same Forecast.
+- tapOn: Back to Plan
 - tapOn:
-    id: tab-analytics
+    id: tab-progress
 - extendedWaitUntil:
     visible:
       id: analytics-forecasts
     timeout: 60000
-- takeScreenshot: forecast-analytics-${THEME || 'default'}
+- takeScreenshot: forecast-progress-${THEME || 'default'}
 - tapOn:
     id: 'goal-event-.*'
     index: 0
@@ -81,7 +73,7 @@ appId: dev.trainwise.app
     visible:
       id: forecast-range
     timeout: 15000
-- tapOn: Back to Analytics
+- tapOn: Back to Progress
 - extendedWaitUntil:
     visible:
       id: analytics-forecasts

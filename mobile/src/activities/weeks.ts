@@ -1,5 +1,6 @@
 import { formatDays, formatDuration } from '@/format/format'
 import { addDays, dateOf, dayOf } from '@/plan/days'
+import { type Sport, sportLabel } from '@/ui/sport'
 
 /** One Monday-to-Sunday week of Activities, newest first, with its time trained. */
 export interface ActivityWeek<A> {
@@ -41,3 +42,32 @@ export const activityWeeks = <
     activities: shown,
   }))
 }
+
+// The order the filter lists Sports in, whatever order the Activities came in.
+const SPORT_ORDER: readonly Sport[] = [
+  'running',
+  'cycling',
+  'strength',
+  'mobility',
+]
+
+/** The Sport filter's choices: All, then each Sport the Athlete has Activities in; none with only one Sport, as there is nothing to choose. */
+export const sportChoices = (
+  activities: readonly { readonly sport: Sport }[]
+): string[] => {
+  const sports = SPORT_ORDER.filter((sport) =>
+    activities.some((activity) => activity.sport === sport)
+  )
+  return sports.length < 2
+    ? []
+    : ['All', ...sports.map((sport) => sportLabel[sport])]
+}
+
+/** The Activities a choice of `sportChoices` keeps; All, or a choice no longer offered, keeps every one. */
+export const ofSport = <A extends { readonly sport: Sport }>(
+  activities: readonly A[],
+  choice: string
+): readonly A[] =>
+  activities.some(({ sport }) => sportLabel[sport] === choice)
+    ? activities.filter(({ sport }) => sportLabel[sport] === choice)
+    : activities

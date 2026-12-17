@@ -4,8 +4,9 @@ import type { Tab } from '@/ui/tab-bar'
 export const TAB_ROUTES: Readonly<Record<Tab, string>> = {
   home: 'index',
   plan: 'plan',
+  activities: 'activities',
   coach: 'coach',
-  analytics: 'analytics',
+  progress: 'progress',
 }
 
 export const TABS = Object.keys(TAB_ROUTES) as readonly Tab[]
