@@ -7,6 +7,7 @@ import { formatCount, formatMonth } from '@/format/format'
 import { Stacking } from '@/ui/stacking'
 
 import { useChartColors } from './colors'
+import { ChartReadout } from './readout'
 import { niceAxis } from './scale'
 import { useScrub } from './scrub'
 
@@ -68,12 +69,11 @@ export function TrendChart({
       className="gap-1"
     >
       {/* Above the lines rather than over them, so it never hides either. */}
-      <View
+      <ChartReadout
+        text={readout}
+        all={days.map((day) => dayReadout(day, today))}
         testID="trend-readout"
-        className="self-end rounded-md bg-foreground px-2 py-1.5"
-      >
-        <Text className="font-sans text-xs text-background">{readout}</Text>
-      </View>
+      />
       <View
         {...touch}
         className="w-full"
