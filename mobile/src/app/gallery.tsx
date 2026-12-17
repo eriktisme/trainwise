@@ -95,6 +95,11 @@ import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { InsightDetail } from '@/insights/insight-sheet'
 import { WinCard, WinRow } from '@/insights/win-banner'
+import type { WorkoutReviewView } from '@/workout-reviews/view'
+import {
+  WorkoutReviewCard,
+  WorkoutReviewDetail,
+} from '@/workout-reviews/workout-reviews'
 import type { InsightRow } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
 import type { CoachStatus } from '@/coach/status'
@@ -1253,6 +1258,25 @@ const SAMPLE_PROPOSALS: readonly ProposalView[] = [
   ),
 ]
 
+const SAMPLE_WORKOUT_REVIEW: WorkoutReviewView = {
+  activityId: 'sample-review',
+  conversationId: 'sample-review-conversation',
+  writtenAt: new Date(2026, 11, 15, 19),
+  workout: 'Threshold intervals · Tue\u00a015\u00a0Dec',
+  headline:
+    'You stopped after 3 of 5 threshold blocks, at 4:12 /km against a band of 4:05–4:15 /km.',
+  rest: 'You said you were too tired, and that matches a week with two hard days back to back. Keep Thursday easy and see how Saturday’s long run feels.',
+  added:
+    'Rated 9 of 10, it felt far harder than a threshold session should, so the easier Thursday matters.',
+  stats: [
+    { value: '38 min', label: 'of 1 h 05 planned' },
+    { value: '52', label: 'load, of 78 planned' },
+    { value: '9 of 10', label: 'how hard it felt' },
+  ],
+  proposalIds: [],
+  waiting: true,
+}
+
 const SAMPLE_REVIEWS = [
   {
     title: 'Kept, a change waiting',
@@ -1891,6 +1915,34 @@ export default function Gallery() {
                 </View>
               )
             )}
+          </Section>
+
+          <Section title="Workout Review">
+            <WorkoutReviewCard
+              review={SAMPLE_WORKOUT_REVIEW}
+              onRead={nothing}
+              onDismiss={nothing}
+            />
+            {[
+              { title: 'With a drafted change', proposal: SAMPLE_PROPOSALS[0] },
+              {
+                title: 'With nothing drafted',
+                proposal: undefined,
+                review: { ...SAMPLE_WORKOUT_REVIEW, added: undefined },
+              },
+            ].map(({ title, proposal, review }) => (
+              <View key={title} className="gap-2">
+                <Text variant="caption">{title}</Text>
+                <View className="gap-4 overflow-hidden rounded-2xl bg-sheet px-4 pt-6 pb-4">
+                  <WorkoutReviewDetail
+                    review={review ?? SAMPLE_WORKOUT_REVIEW}
+                    proposal={proposal}
+                    onReview={nothing}
+                    onAsk={nothing}
+                  />
+                </View>
+              </View>
+            ))}
           </Section>
 
           <Section title="Weekly Review">

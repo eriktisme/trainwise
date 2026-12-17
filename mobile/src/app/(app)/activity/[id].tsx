@@ -40,6 +40,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Stat, StatGrid } from '@/ui/stat'
 import { Text } from '@/ui/text'
+import { ActivityReviewRow } from '@/workout-reviews/workout-reviews'
 
 const TABLES = [activities]
 const UPDATE_TABLES = [updateState]
@@ -250,6 +251,8 @@ export default function ActivityScreen() {
       {comparison === null || asking ? null : (
         <StepByStep comparison={comparison} sport={activity.sport} />
       )}
+
+      {asking ? null : <ActivityReviewRow activity={activity} />}
 
       {answered === undefined || !isAnswerable(match) ? null : (
         <View

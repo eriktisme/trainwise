@@ -49,6 +49,7 @@ const REPLAYED: readonly {
   { shown: schema.checkIns, confirmed: schema.confirmedCheckIns },
   { shown: schema.insights, confirmed: schema.confirmedInsights },
   { shown: schema.conversations, confirmed: schema.confirmedConversations },
+  { shown: schema.workoutReviews, confirmed: schema.confirmedWorkoutReviews },
 ]
 
 const columnsOf = (table: SQLiteTable) =>

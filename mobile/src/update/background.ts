@@ -14,6 +14,7 @@ import { tellOfProposals } from '@/notifications/proposals'
 import { tellOfQuestions } from '@/notifications/questions'
 import { scheduleReminders } from '@/notifications/reminder'
 import { tellOfWeeklyReview } from '@/notifications/weekly-review'
+import { tellOfWorkoutReviews } from '@/notifications/workout-reviews'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
 import * as haptics from '@/ui/haptics'
@@ -129,6 +130,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
       tellOfQuestions(db, NOTIFIER, new Date()),
       tellOfCheckIns(db, NOTIFIER, new Date()),
       tellOfWeeklyReview(db, NOTIFIER, new Date()),
+      tellOfWorkoutReviews(db, NOTIFIER, new Date()),
       scheduleReminders(db, NOTIFIER, new Date()),
     ]).catch((error: unknown) => Sentry.captureException(error))
   return updated

@@ -12,6 +12,7 @@ export type NoticeKind =
   | 'check-in'
   | 'insight'
   | 'weekly-review'
+  | 'workout-review'
 
 /** One Notification, and the screen tapping it opens. */
 export interface Notice {

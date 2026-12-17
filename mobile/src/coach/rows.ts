@@ -1,5 +1,5 @@
 import type { CoachTurn } from '@repo/contracts'
-import { and, asc, desc, eq, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm'
 
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
@@ -7,6 +7,12 @@ import type { PhoneDatabase } from '@/update/update'
 import type { TurnRow } from './turn'
 
 export const COACH_TABLES = [schema.coachTurns]
+
+// A Workout Review the Spend Cap stopped is said on its Activity only, so the Coach tab never reads as unable to answer.
+const shownInCoach = or(
+  isNull(schema.coachTurns.activityId),
+  sql`coalesce(${schema.coachTurns.outcome}, '') <> 'over cap'`
+)
 
 export const CONVERSATION_TABLES = [schema.conversations]
 
@@ -26,6 +32,7 @@ export const storeCoachTurns = (
       proposalIds: turn.proposalIds,
       painDrafts: turn.painDrafts,
       insightId: turn.insightId,
+      activityId: turn.activityId,
     }
     tx.insert(schema.coachTurns)
       .values({ id: turn.id, ...row })
@@ -77,7 +84,9 @@ export const readConversation = (
   db
     .select()
     .from(schema.coachTurns)
-    .where(eq(schema.coachTurns.conversationId, conversationId))
+    .where(
+      and(eq(schema.coachTurns.conversationId, conversationId), shownInCoach)
+    )
     .orderBy(asc(schema.coachTurns.askedAt), asc(schema.coachTurns.id))
     .all()
 
@@ -90,6 +99,7 @@ export const readMessages = (db: PhoneDatabase) =>
       askedAt: schema.coachTurns.askedAt,
     })
     .from(schema.coachTurns)
+    .where(shownInCoach)
     .all()
 
 /** The Athlete's newest message to the Coach, which says whether this month's limit was reached. */
@@ -97,6 +107,13 @@ export const readNewestTurn = (db: PhoneDatabase): TurnRow | undefined =>
   db
     .select()
     .from(schema.coachTurns)
+    // A turn TrainWise asked for stops at 80% of the limit, so it never says the Athlete's own messages have.
+    .where(
+      and(
+        isNull(schema.coachTurns.insightId),
+        isNull(schema.coachTurns.activityId)
+      )
+    )
     .orderBy(desc(schema.coachTurns.askedAt))
     .limit(1)
     .get()

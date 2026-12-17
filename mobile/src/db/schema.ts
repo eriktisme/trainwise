@@ -628,6 +628,8 @@ export const coachTurns = sqliteTable(
     resumesOn: text('resumes_on'),
     /** The Insight the Coach looked into on its own, unasked, when TrainWise rather than the Athlete asked; null for their own message. */
     insightId: text('insight_id'),
+    /** The Activity whose Workout Review this is, or adds to after a rating, written unasked; null for any other turn. */
+    activityId: text('activity_id'),
   },
   (table) => [
     index('coach_turns_conversation').on(table.conversationId, table.askedAt),
@@ -747,6 +749,25 @@ export const conversations = sqliteTable('conversations', conversationColumns())
 export const confirmedConversations = sqliteTable(
   'confirmed_conversations',
   conversationColumns()
+)
+
+const workoutReviewColumns = () => ({
+  /** The Activity the Workout Review is of, one review to an Activity. */
+  activityId: text('activity_id').primaryKey(),
+  readAt: integer('read_at', { mode: 'timestamp_ms' }),
+  dismissedAt: integer('dismissed_at', { mode: 'timestamp_ms' }),
+})
+
+/** What the Athlete did with each Workout Review, read or dismissed, with the changes not yet sent applied; the reviews themselves are Coach turns. */
+export const workoutReviews = sqliteTable(
+  'workout_reviews',
+  workoutReviewColumns()
+)
+
+/** Each Workout Review read or dismissed as TrainWise last sent it, which `workoutReviews` is rebuilt from. */
+export const confirmedWorkoutReviews = sqliteTable(
+  'confirmed_workout_reviews',
+  workoutReviewColumns()
 )
 
 const insightColumns = () => ({
