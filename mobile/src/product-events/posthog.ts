@@ -9,6 +9,7 @@ import { AppState } from 'react-native'
 import { callApi } from '@/api/client'
 
 import { type Build, sendsProductEvents, type Tracking } from './gate'
+import type { ScreenFrom } from './screens'
 
 /**
  * Every product event the app sends, with the properties each carries.
@@ -143,12 +144,17 @@ export const tell = <E extends ProductEvent>(
 ): void => sendWhenReal((client) => client.capture(event, properties[0]))
 
 let screenShown: string | undefined
+let shownFrom: ScreenFrom | undefined
 
-/** Tells PostHog which screen opened, by its route pattern alone, once for each screen opened. */
-export const tellScreen = (screen: string): void => {
+const sendScreen = (client: PostHog, screen: string, from?: ScreenFrom) =>
+  client.screen(screen, from === undefined ? undefined : { from })
+
+/** Tells PostHog which screen opened, by its route pattern and how it was reached, once for each screen opened. */
+export const tellScreen = (screen: string, from?: ScreenFrom): void => {
   if (screen === screenShown) return
   screenShown = screen
-  sendWhenReal((client) => client.screen(screen))
+  shownFrom = from
+  sendWhenReal((client) => sendScreen(client, screen, from))
 }
 
 /** Whether PostHog has this person's events, which waits until it knows whether they are real. */
@@ -162,7 +168,9 @@ export const beginEvents = (userId: string): void => {
   void session.sending()
   // The screen that opened before the person was known, such as Home at launch.
   const screen = screenShown
-  if (screen !== undefined) sendWhenReal((client) => client.screen(screen))
+  const from = shownFrom
+  if (screen !== undefined)
+    sendWhenReal((client) => sendScreen(client, screen, from))
   if (signedInNow === userId) {
     signedInNow = undefined
     tell('signed_in')

@@ -2,7 +2,11 @@
  * Every feature flag the app reads, by its key in PostHog.
  * A flag on for everyone is removed, with every check that reads it.
  */
-export const FLAGS = [] as const
+export const FLAGS = [
+  'progress-bests',
+  'progress-getting-fitter',
+  'progress-easy-and-hard',
+] as const
 
 export type Flag = (typeof FLAGS)[number]
 

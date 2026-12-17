@@ -75,6 +75,8 @@ export function ConnectedStack() {
               <Stack.Screen name="conversation/[id]" />
               <Stack.Screen name="archived-conversations" />
               <Stack.Screen name="readiness" />
+              <Stack.Screen name="forecasts" />
+              <Stack.Screen name="fitness-and-fatigue" />
               <Stack.Screen name="weekly-review" />
               <Stack.Screen name="waiting" />
               <Stack.Screen
