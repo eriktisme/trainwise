@@ -278,6 +278,11 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   Today's Workout opens with a tap anywhere on its card.
   Once it is done, it shrinks to a result row that opens its Activity and asks how hard it felt, and tomorrow's Workout or rest day takes the card under it, so Home always shows what comes next, and the coming days start the day after.
   It finds today by the phone's own calendar day, the same way the Plan tab does, so the two never disagree.
+- **Progress** is a short index rather than one long page: a soft green card with the month's clearest good news, then one row per section, each with its latest number, opening its own screen.
+  The rows keep one fixed order, Forecasts, Bests, Getting fitter, Easy and hard, then Fitness and fatigue, which never changes by itself and cannot be rearranged, since movable cards drew the most complaints in other apps.
+  A section stays hidden until it has data, so a new athlete never sees an empty chart, and with none shown Progress shows its empty state.
+  The good news comes from rules, never the Coach: the next Goal Event's Forecast that came down since the month began, or held when nothing improved, then the Workouts done so far; it never names what got worse, and shows no card without good news.
+  Pace and power and hours by Sport sit with Fitness and fatigue, under one range, until a section of their own takes them.
 - **Four states before there is data.** A screen that reads Activities shows loading during the first Update, no signal, an error with Try again, or empty once an Update arrived with nothing in it.
   Once the phone holds Activities, it shows them, whatever the signal.
 
@@ -526,6 +531,9 @@ PostHog adds the app's version and the phone's system, language and time zone; G
 | `opened_on_workout_day` | The app comes to the front on a day the Season Plan holds a Workout, once a day       |
 | `$screen`               | A screen opens, named by its route pattern, such as `/conversation/[id]`, never an ID |
 
+A Progress section's `$screen` also carries `from`, `progress` or `bell`, so the index can be told from a Win as the way in.
+How often athletes open a section, and open it again, says whether it earns its place: one that fewer than 1 in 5 of the athletes who opened it open again within 8 weeks is merged into another or removed.
+
 ### Feature flags
 
 A feature that is not ready for everyone waits behind a flag, which PostHog turns on for one athlete first and then for everyone.
@@ -533,6 +541,7 @@ The phone keeps the last answer PostHog gave, so a flag holds offline and after 
 It asks again at launch and after every Update that worked.
 
 Read a flag in one place, the screen that shows the feature.
+A new Progress section waits behind its own flag, `progress-bests`, `progress-getting-fitter` or `progress-easy-and-hard`, which the Progress index reads, so each can be judged and removed on its own.
 Once it has been on for everyone, remove it with every check that reads it.
 
 ## Building a screen
