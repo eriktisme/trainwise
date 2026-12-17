@@ -7,12 +7,12 @@ import {
 } from '@/domain/contexts/training'
 import type { ProviderWellnessDay } from '@/domain/contexts/wellness'
 import { RIEGEL_EXPONENT } from '@/domain/engine'
+import { dayIn } from '@/domain/platform/time-zone'
 
+import { addDays, momentAt, mondayOf, wallClockOf } from './fast-forward/clock'
 import { between, type Random, seededRandom } from './random'
 import type { Body, Session, SyntheticAthlete } from './roster'
 import { simulateWellness } from './wellness'
-
-const DAY = 24 * 60 * 60 * 1000
 
 export interface SeasonOptions {
   readonly seed: string
@@ -22,15 +22,6 @@ export interface SeasonOptions {
   readonly weeks: number
   // The whole season's weeks when these only open it, as before a fast-forwarded season; `weeks` when absent.
   readonly ofWeeks?: number
-}
-
-const mondayOf = (moment: Date): number => {
-  const midnight = Date.UTC(
-    moment.getUTCFullYear(),
-    moment.getUTCMonth(),
-    moment.getUTCDate()
-  )
-  return midnight - ((moment.getUTCDay() + 6) % 7) * DAY
 }
 
 // Drawn from the seeded source, so a reseed gives the same IDs and adds nothing.
@@ -348,29 +339,39 @@ export const simulateSeason = (
   { seed, endsOn, weeks, ofWeeks = weeks }: SeasonOptions
 ): Season => {
   const random = seededRandom(`${seed}:${athlete.key}`)
-  // The week of its last moment, since `endsOn` is exclusive.
-  const firstMonday =
-    mondayOf(new Date(endsOn.getTime() - 1)) - (weeks - 1) * 7 * DAY
+  const { timeZone } = athlete
+  // The weeks where the athlete lives, the last holding the last moment before `endsOn`, which is exclusive.
+  const firstMonday = addDays(
+    mondayOf(dayIn(new Date(endsOn.getTime() - 1), timeZone)),
+    -7 * (weeks - 1)
+  )
   const season: NewActivity[] = []
   for (let week = 0; week < weeks; week++) {
-    const monday = firstMonday + week * 7 * DAY
+    const monday = addDays(firstMonday, 7 * week)
     const body = bodyIn(athlete, week, ofWeeks)
     for (const session of athlete.weekOf(week, ofWeeks, random)) {
-      const startedAt = new Date(
-        monday +
-          session.day * DAY +
-          session.startHour * 60 * 60 * 1000 +
-          Math.floor(between(random, 0, 30)) * 60 * 1000
+      const startedAt = momentAt(
+        addDays(monday, session.day),
+        session.startHour * 60 + Math.floor(between(random, 0, 30)),
+        timeZone
       )
       const activity = recorded(session, body, startedAt, random)
       if (startedAt < endsOn) season.push(activity)
     }
   }
-  const wellness = simulateWellness(athlete, season, {
-    firstDay: firstMonday,
-    endsOn,
-    weeks: ofWeeks,
-    random: wellnessRandom(seed, athlete),
-  })
+  // On the athlete's wall clock, so each night follows the day they trained.
+  const wellness = simulateWellness(
+    athlete,
+    season.map((activity) => ({
+      ...activity,
+      startedAt: new Date(wallClockOf(activity.startedAt, timeZone)),
+    })),
+    {
+      firstDay: Date.parse(`${firstMonday}T00:00:00Z`),
+      endsOn: new Date(wallClockOf(endsOn, timeZone)),
+      weeks: ofWeeks,
+      random: wellnessRandom(seed, athlete),
+    }
+  )
   return { activities: season, wellness }
 }

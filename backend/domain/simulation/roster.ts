@@ -7,7 +7,7 @@ import { between, type Random } from './random'
 export interface Session {
   // 0 is Monday.
   readonly day: number
-  // Hours after midnight UTC.
+  // Hours after midnight where the athlete lives.
   readonly startHour: number
   readonly sport: Sport
   readonly name: string

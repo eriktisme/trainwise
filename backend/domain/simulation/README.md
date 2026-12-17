@@ -22,7 +22,9 @@ Each Goal Event is held a set number of days after the day seeding starts, the s
 
 ## A season
 
-`simulateSeason` makes the Activities of a number of whole weeks, Monday to Sunday, ending at a given moment; none starts at or after it.
+`simulateSeason` makes the Activities of a number of whole weeks, Monday to Sunday where the athlete lives, ending at a given moment; none starts at or after it.
+The last week is the one holding the moment just before the end, so a season ending as a Monday begins, as a fast-forwarded season's history does, has no empty week at its end.
+Each session starts at its roster hour on its roster day in the athlete's own time zone, after daylight saving changes too, so `rising`'s Thursday evening ride starts on a Thursday evening in Sydney.
 The same seed, end and number of weeks give the same Activities, IDs included, because every random draw comes from a source seeded by the seed and the athlete's key.
 Each Activity's ID is a UUIDv7 whose time is when it started.
 
@@ -42,7 +44,7 @@ So `rising`'s recent Activities show Thresholds past their own, and TrainWise [p
 ## Wellness
 
 Each morning of the season, from its first Monday until `endsOn`, has the night's sleep, the resting heart rate and the HRV as RMSSD, in the shape a Provider sends them, so Readiness can be built and tested without anyone's real data.
-A morning belongs to the day it is, in UTC, and the season's last one is in once it is 7:00 UTC.
+A morning belongs to the day it is where the athlete lives, and the season's last one is in once it is 7:00 there.
 
 They move with the training before them:
 
@@ -192,7 +194,7 @@ The User is part of the seed, so a test account named after a first start gets a
 If any Activity of a new Synthetic Athlete's season is not recorded, because its ID is taken, the seeding fails rather than leave a part season.
 Each Activity is stored with its own day where the athlete lives, as an import from Intervals.icu stores it, so matching and a plan's history read it on the day they would for a real Athlete; one seeded before that gets those days with `pnpm env:reset backend`.
 Their Wellness is written with the Activities under the Provider `synthetic` and the roster key as the account, so it is never taken for Intervals.icu's.
-Each later start adds the mornings since the last one stored, up to that start's, simulated again from their stored Activities, so the app always has this morning's and the days before never change; a Synthetic Athlete seeded before Wellness existed gets none until `pnpm env:reset backend`.
+Each later start adds the mornings since the last one stored, up to that start's, simulated again from their stored Activities on the athlete's own clock, as the season's were, so the app always has this morning's and the days before never change; a Synthetic Athlete seeded before Wellness existed gets none until `pnpm env:reset backend`.
 Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_id` is refused.
 
 `seedSyntheticAthletes` writes through the athletes, training and wellness contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.

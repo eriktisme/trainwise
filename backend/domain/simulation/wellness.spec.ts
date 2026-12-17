@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { dayIn } from '@/domain/platform/time-zone'
+
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from './roster'
 import { simulateSeason } from './season'
 
@@ -32,7 +34,7 @@ const morningsOf = (key: SyntheticAthlete['key']): Morning[] => {
   const { activities, wellness } = seasonOf(key)
   const sessions = new Map<string, { load: number; intensity: number }>()
   for (const { startedAt, durationSeconds, trainingLoad } of activities) {
-    const day = dayOf(startedAt.getTime())
+    const day = dayIn(startedAt, syntheticAthlete(key).timeZone)
     const held = sessions.get(day) ?? { load: 0, intensity: 0 }
     sessions.set(day, {
       load: held.load + trainingLoad,
