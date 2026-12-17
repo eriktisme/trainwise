@@ -190,6 +190,7 @@ SYNTHETIC_ATHLETE_USERS=two-event=user_2abc,novice=user_2def
 A User who already has a real Athlete, because they signed in before, stays real, and the start fails and says so: name another User, or reset.
 The User is part of the seed, so a test account named after a first start gets a season of its own rather than the IDs the made-up User already holds.
 If any Activity of a new Synthetic Athlete's season is not recorded, because its ID is taken, the seeding fails rather than leave a part season.
+Each Activity is stored with its own day where the athlete lives, as an import from Intervals.icu stores it, so matching and a plan's history read it on the day they would for a real Athlete; one seeded before that gets those days with `pnpm env:reset backend`.
 Their Wellness is written with the Activities under the Provider `synthetic` and the roster key as the account, so it is never taken for Intervals.icu's.
 Each later start adds the mornings since the last one stored, up to that start's, simulated again from their stored Activities, so the app always has this morning's and the days before never change; a Synthetic Athlete seeded before Wellness existed gets none until `pnpm env:reset backend`.
 Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_id` is refused.

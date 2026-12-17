@@ -29,6 +29,7 @@ import {
   type Connection,
   type JobsConnection,
 } from '@/domain/db/connection'
+import { dayIn } from '@/domain/platform/time-zone'
 
 import { seededRandom } from './random'
 import { ROSTER, type SyntheticAthlete } from './roster'
@@ -79,12 +80,21 @@ export const seasonFor = (
   athlete: SyntheticAthlete,
   userId: string,
   { seed, endsOn }: { readonly seed: string; readonly endsOn: Date }
-): Season =>
-  simulateSeason(athlete, {
+): Season => {
+  const season = simulateSeason(athlete, {
     seed: `${seed}:${userId}`,
     endsOn,
     weeks: SEASON_WEEKS,
   })
+  // Each one's own day where the athlete lives, as an import from Intervals.icu stores it.
+  return {
+    ...season,
+    activities: season.activities.map((activity) => ({
+      ...activity,
+      startedOn: dayIn(activity.startedAt, athlete.timeZone),
+    })),
+  }
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
