@@ -28,6 +28,7 @@ import {
   DeclineThresholdProposal,
 } from './thresholds'
 import { ChooseWorkoutOption } from './workout-options'
+import { WorkoutReviewCommand } from './workout-reviews'
 
 /**
  * Every Command the app may send, by name, with the shape of its payload.
@@ -88,6 +89,8 @@ export const COMMAND_PAYLOADS = {
   archiveConversation: ConversationCommand,
   unarchiveConversation: ConversationCommand,
   deleteConversation: ConversationCommand,
+  readWorkoutReview: WorkoutReviewCommand,
+  dismissWorkoutReview: WorkoutReviewCommand,
 } as const
 
 export type CommandName = keyof typeof COMMAND_PAYLOADS

@@ -2,6 +2,11 @@ import { type CoachTurn, ReportPain } from '@repo/contracts'
 import { z } from 'zod'
 
 import { PREPARED_QUESTION } from './prepare'
+import {
+  REVIEW_AGAIN_QUESTION,
+  REVIEW_QUESTION,
+  workoutReviewIdsOf,
+} from './workout-review'
 
 /** One tool the Coach called in a turn, as the turn keeps it. */
 export interface CalledTool {
@@ -33,13 +38,22 @@ export const turnForPhone = (turn: {
   readonly outcome: CoachTurn['outcome']
   readonly toolCalls: readonly CalledTool[]
   readonly insightId: string | null
+  readonly activityId: string | null
 }): CoachTurn => ({
   id: turn.id,
   conversationId: turn.conversationId,
   askedAt: turn.askedAt.toISOString(),
-  // The message the model read for a prepared turn stays on the server, as its thinking does.
-  question: turn.insightId === null ? turn.question : PREPARED_QUESTION,
+  // The message the model read for a turn TrainWise asked for stays on the server, as its thinking does.
+  question:
+    turn.insightId !== null
+      ? PREPARED_QUESTION
+      : turn.activityId === null
+        ? turn.question
+        : turn.id === workoutReviewIdsOf(turn.activityId).againId
+          ? REVIEW_AGAIN_QUESTION
+          : REVIEW_QUESTION,
   insightId: turn.insightId,
+  activityId: turn.activityId,
   answer: turn.answer,
   outcome: turn.outcome,
   tools: turn.toolCalls.map(({ name }) => name),

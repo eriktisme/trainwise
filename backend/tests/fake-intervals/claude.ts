@@ -1,6 +1,11 @@
 import type { Hono } from 'hono'
 
 import { PREPARE_OPENING } from '@/domain/contexts/coaching/domain/prepare'
+import {
+  REVIEW_AGAIN_OPENING,
+  REVIEW_MAY_PROPOSE,
+  REVIEW_OPENING,
+} from '@/domain/contexts/coaching/domain/workout-review'
 
 /** What each call to the fake Claude reports it used. */
 export const FAKE_USAGE = { input_tokens: 1000, output_tokens: 100 } as const
@@ -163,6 +168,43 @@ const preparing = (
 }
 
 /*
+ * As a good Coach writes a Workout Review: reads the Activity's day, and
+ * when it may draft, prepares a Proposal as `preparing` does, then writes
+ * the review; adding to one after a rating reads the day again and adds a
+ * sentence.
+ */
+const reviewing = (
+  messages: readonly Message[],
+  asked: string,
+  results: readonly Message[]
+): Reply => {
+  const day = /Activity of (\d{4}-\d{2}-\d{2})/.exec(asked)?.[1]
+  if (results.length === 0)
+    return {
+      kind: 'tools',
+      calls: [{ name: 'activities', input: { from: day, until: day } }],
+    }
+  if (asked.startsWith(REVIEW_AGAIN_OPENING))
+    return {
+      kind: 'text',
+      text: 'Knowing how hard it felt, keep the next easy days truly easy.',
+    }
+  const review =
+    'This session stood out against its plan, so keep the next days as planned and see how the next one feels.'
+  const next = asked.includes(REVIEW_MAY_PROPOSE)
+    ? preparing(messages, results.slice(1))
+    : null
+  if (next !== null && next.kind !== 'text') return next
+  return {
+    kind: 'text',
+    text:
+      results.length === 4
+        ? `${review} I drafted a change for it; nothing changes until you accept it in the app, and you can decline it.`
+        : review,
+  }
+}
+
+/*
  * Answers as a script in the Athlete's last message says, so a test can
  * drive the Coach's tools without a model: `call [{"name": ..., "input":
  * ...}, ...]` calls each tool in turn, first writing a step's `before` text
@@ -175,7 +217,7 @@ const preparing = (
  * `cached` is answered reporting prompt cache reads and writes,
  * `invalid` is refused before any answer starts,
  * a message TrainWise sends to prepare a Proposal is answered as `preparing`
- * does, and anything else is answered in a sentence. `slowly <ms> ` before
+ * does, one asking for a Workout Review as `reviewing` does, and anything else is answered in a sentence. `slowly <ms> ` before
  * any of these waits that long before each answer.
  */
 export const replyTo = (messages: readonly Message[]): Reply => {
@@ -190,6 +232,11 @@ export const replyTo = (messages: readonly Message[]): Reply => {
   if (asked === 'fail') return { kind: 'fail' }
   if (asked === 'cached') return { kind: 'cached' }
   if (asked.startsWith(PREPARE_OPENING)) return preparing(messages, results)
+  if (
+    asked.startsWith(REVIEW_OPENING) ||
+    asked.startsWith(REVIEW_AGAIN_OPENING)
+  )
+    return reviewing(messages, asked, results)
   if (!asked.startsWith('call '))
     return { kind: 'text', text: `You asked: ${asked}` }
   const steps = JSON.parse(asked.slice('call '.length)) as (Call | Call[])[]

@@ -196,6 +196,9 @@ export const COMMAND_APPLIES = {
   archiveConversation: applyArchive,
   unarchiveConversation: applyUnarchive,
   deleteConversation: applyDelete,
+  // The phone keeps no Workout Review yet, so what the Athlete did with one arrives with an Update.
+  readWorkoutReview: () => undefined,
+  dismissWorkoutReview: () => undefined,
   // It changes nothing TrainWise sends the phone; `src/product-events/tracking-choice.ts` remembers what was sent.
   setTrackingChoice: () => undefined,
 } satisfies Applies

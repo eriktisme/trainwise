@@ -489,6 +489,7 @@ export const fastForward = async (
       now: () => now,
       timeZone,
       asks: async () => false,
+      reviews: { ask: async () => {}, askAgain: async () => {} },
     })
     for (const week of await closeWeeks({
       keptWeeks,
@@ -1092,4 +1093,5 @@ const toMatch = (activity: NewActivity & { readonly day: string }) => ({
   averagePower: activity.averagePower,
   trainingLoad: activity.trainingLoad,
   intervals: null,
+  effort: null,
 })

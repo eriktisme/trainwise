@@ -261,6 +261,14 @@ describe('erasing an account', () => {
          values (gen_random_uuid(), $1, 'low-readiness-mornings', 'readiness', '{"code":"low-mornings-in-a-row","params":{}}', current_date)`,
         [athleteId]
       )
+    // A Workout Review read; workout-reviews.integration.spec.ts reads one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into coaching.workout_reviews (activity_id, athlete_id, read_at)
+         values (gen_random_uuid(), $1, now())`,
+        [athleteId]
+      )
     const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
     const keptHandled = await handledOf(ownerUrl, kept)

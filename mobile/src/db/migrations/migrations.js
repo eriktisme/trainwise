@@ -50,6 +50,7 @@ import m0046 from './20261216173414_weekly-review/migration.sql';
 import m0047 from './20261217065004_weekly-review-opened/migration.sql';
 import m0048 from './20261217071533_races/migration.sql';
 import m0049 from './20261217095657_forecast-phase/migration.sql';
+import m0050 from './20261217154308_workout-review-switch/migration.sql';
 
   export default {
     migrations: {
@@ -102,7 +103,8 @@ import m0049 from './20261217095657_forecast-phase/migration.sql';
 "20261216173414_weekly-review": m0046,
 "20261217065004_weekly-review-opened": m0047,
 "20261217071533_races": m0048,
-"20261217095657_forecast-phase": m0049
+"20261217095657_forecast-phase": m0049,
+"20261217154308_workout-review-switch": m0050
 }
   }
   

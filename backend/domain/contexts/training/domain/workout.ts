@@ -31,6 +31,8 @@ export interface PlannedWorkout {
   /** Null for a Goal Event, which the Athlete races rather than follows. */
   readonly seconds: number | null
   readonly trainingLoad: number | null
+  /** How hard it is meant to feel, on the 1 to 10 scale the Athlete rates effort on; null for strength and a Goal Event. */
+  readonly effort: number | null
   readonly steps: readonly PlannedStep[]
 }
 

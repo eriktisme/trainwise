@@ -52,6 +52,8 @@ export interface CoachTurns {
     turn: Pick<Turn, 'id' | 'conversationId' | 'question' | 'startedAt'> & {
       /** The Insight TrainWise asked the Coach to prepare a Proposal for; none for the Athlete's own message. */
       readonly insightId?: string
+      /** The Activity TrainWise asked the Coach to write a Workout Review of; none for the Athlete's own message. */
+      readonly activityId?: string
     },
     staleBefore: Date
   ) => Promise<boolean>

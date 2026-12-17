@@ -48,15 +48,22 @@ export interface AthletesActivities {
 }
 
 export interface AthletesEfforts {
-  /** Whether the Athlete has this Activity, so an effort is never kept for one they do not. */
-  readonly hasActivity: (activityId: string) => Promise<boolean>
   /** Sets the effort, or with null takes it back, and sends the Activity to the phone again when that changed it. */
   readonly rate: (activityId: string, effort: number | null) => Promise<void>
 }
 
-/** An Activity as matching reads it, with what it was matched to, or null when no row says. */
+/** An Activity as matching reads it, with what it was matched to, or null when no row says, and how hard the Athlete said it felt. */
 export interface StoredActivityToMatch extends ActivityToMatch {
   readonly match: Match | null
+  readonly effort: number | null
+}
+
+/** Asks the Coach for Workout Reviews, each named after its Activity, so asking again changes nothing. */
+export interface WorkoutReviews {
+  /** Asks for the Workout Review of an Activity that stands out. */
+  readonly ask: (activityId: string) => Promise<void>
+  /** Asks the Coach to add to it once, after a rating changed what it says. */
+  readonly askAgain: (activityId: string) => Promise<void>
 }
 
 export interface MissedWorkout {

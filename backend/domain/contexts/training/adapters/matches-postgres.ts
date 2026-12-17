@@ -16,7 +16,12 @@ import { recordMessage } from '@/domain/outbox'
 import type { AthletesMatches, StoredActivityToMatch } from '../app/ports'
 import type { Match, MatchStatus } from '../domain/match'
 import { numberChanges } from './postgres'
-import { activities, activityMatches, missedWorkouts } from './tables'
+import {
+  activities,
+  activityMatches,
+  missedWorkouts,
+  perceivedEfforts,
+} from './tables'
 
 // Keeps matching's advisory locks apart from any other use of them, such as planning's 26.
 const LOCK_SPACE = 27
@@ -99,9 +104,17 @@ export const postgresAthletesMatches = (
         trainingLoad: activities.trainingLoad,
         intervals: activities.intervals,
         ...MATCH_COLUMNS,
+        effort: perceivedEfforts.effort,
       })
       .from(activities)
       .leftJoin(activityMatches, eq(activityMatches.activityId, activities.id))
+      .leftJoin(
+        perceivedEfforts,
+        and(
+          eq(perceivedEfforts.athleteId, activities.athleteId),
+          eq(perceivedEfforts.activityId, activities.id)
+        )
+      )
   type Row = Awaited<ReturnType<ReturnType<typeof select>['where']>>[number]
   const toStored = (row: Row): StoredActivityToMatch => ({
     id: row.id,
@@ -114,6 +127,7 @@ export const postgresAthletesMatches = (
     trainingLoad: row.trainingLoad,
     intervals: row.intervals ?? null,
     match: toMatch(row),
+    effort: row.effort,
   })
   const changedOf = async (
     matches: ReadonlyMap<string, Match>

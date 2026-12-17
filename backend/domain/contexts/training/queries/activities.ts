@@ -13,7 +13,7 @@ import type {
   QuestionAnswer,
   QuestionReason,
 } from '../domain/question'
-import { toMatch } from '../adapters/matches-postgres'
+import { dayOfActivity, toMatch } from '../adapters/matches-postgres'
 import {
   activities,
   activityMatches,
@@ -67,24 +67,25 @@ export const activitiesStartedBetween = (
     .orderBy(asc(activities.startedAt), asc(activities.id))
 
 /**
- * The Activities that started from `from` up to the start of `day` in UTC,
- * but for any whose own day, where the Athlete was, is `day` or later, such
- * as a morning run east of UTC, which belongs to `day` and not before it.
+ * The Activities whose own day, where the Athlete was, is from `from` up to,
+ * not including, `until`, each with that day, as matching dates them.
  */
-export const activitiesStartedBefore = (
+export const activitiesOnDaysBetween = (
   { tx, athleteId }: AthleteScope,
-  from: Date,
-  day: string
-): Promise<Activity[]> =>
+  from: string,
+  until: string
+): Promise<(Activity & { readonly on: string })[]> =>
   tx
-    .select(ACTIVITY)
+    .select({ ...ACTIVITY, on: dayOfActivity })
     .from(activities)
     .where(
       and(
         eq(activities.athleteId, athleteId),
-        gte(activities.startedAt, from),
-        lt(activities.startedAt, new Date(`${day}T00:00:00Z`)),
-        sql`coalesce(${activities.startedOn}, (${activities.startedAt} at time zone 'UTC')::date) < ${day}::date`
+        // A day either side of the UTC days reaches every time zone, through the index on startedAt.
+        gte(activities.startedAt, sql`(${from}::date - 1)::timestamptz`),
+        sql`${activities.startedAt} < (${until}::date + 1)::timestamptz`,
+        sql`${dayOfActivity} >= ${from}`,
+        sql`${dayOfActivity} < ${until}`
       )
     )
     .orderBy(asc(activities.startedAt), asc(activities.id))
