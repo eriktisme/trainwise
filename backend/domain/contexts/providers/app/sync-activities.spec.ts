@@ -351,7 +351,7 @@ describe('measuring Activities', () => {
     const activity = activityFromIntervals(listed)
     return activity === undefined
       ? []
-      : [{ ...activity, day: activity.startedOn ?? '' }]
+      : [{ ...activity, day: activity.startedOn ?? '', onlyZones: false }]
   })
   const backgroundBudget = (roomInMs: number) => ({
     reserve: async () => Date.now(),
@@ -407,6 +407,38 @@ describe('measuring Activities', () => {
     )
     expect(of('running', (each) => each.elevationGainMeters)).toContainEqual(
       expect.any(Number)
+    )
+  })
+
+  it('asks only the list for Activities measured before time in zones were kept, and keeps what was measured', async () => {
+    const paths: string[] = []
+    const measured: MeasuredActivity[] = []
+    const counted: typeof fetch = (input, init) => {
+      paths.push(new URL(input instanceof Request ? input.url : input).pathname)
+      return fetcher(input, init)
+    }
+
+    await measureActivities({
+      ...(await portsFor()),
+      budget: backgroundBudget(0),
+      intervals: {
+        ...httpIntervalsActivities(INTERVALS_URL, counted),
+        ...httpIntervalsMeasures(INTERVALS_URL, counted),
+      },
+      toMeasure: async (limit) =>
+        waiting
+          .slice(0, limit)
+          .map((activity) => ({ ...activity, onlyZones: true })),
+      write: async (_connectedAt, found) => {
+        measured.push(...found)
+      },
+    })
+
+    expect(paths).toEqual([expect.stringMatching(/\/activities$/)])
+    expect(measured).toHaveLength(MEASURED_AT_ONCE)
+    expect(measured.filter((each) => 'paceByHeartRate' in each)).toEqual([])
+    expect(measured.map((each) => each.timeInZones?.by)).toEqual(
+      expect.arrayContaining(['heart-rate', 'pace', null])
     )
   })
 

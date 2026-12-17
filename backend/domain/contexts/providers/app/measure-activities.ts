@@ -5,6 +5,7 @@ import type {
 
 import { deviceNameOf, elevationGainOf, PAGE_SIZE } from '../domain/import'
 import { type IntervalsStreams, paceByHeartRateOf } from '../domain/measures'
+import { NO_TIME_IN_ZONES, timeInZonesOf } from '../domain/time-in-zones'
 import {
   type AskIntervalsPorts,
   type Asking,
@@ -61,12 +62,15 @@ export type MeasuringActivities =
   | Exclude<Asking<unknown>, { readonly outcome: 'answered' }>
 
 const needsStreams = (activity: ActivityToMeasure, now: number) =>
+  !activity.onlyZones &&
   activity.sport === 'running' &&
   activity.averageHeartRate !== null &&
   now - activity.startedAt.getTime() <= PACE_WITHIN_MS
 
 const needsPower = (activity: ActivityToMeasure) =>
-  activity.sport === 'cycling' && activity.averagePower !== null
+  !activity.onlyZones &&
+  activity.sport === 'cycling' &&
+  activity.averagePower !== null
 
 // The newest waiting, up to the most one message asks Intervals.icu about.
 const batchOf = (
@@ -95,7 +99,7 @@ const spanOf = (activities: readonly ActivityToMeasure[]) => {
  * Works out what a list of Activities never carries, for the newest of the
  * Athlete's Activities still waiting: how far each climbed and on what
  * device, each ride's best 20-minute power and each recent run's pace at
- * each heart rate. It asks one list and one set of power curves for the
+ * each heart rate, and for one measured before, only its time in zones. It asks one list and one set of power curves for the
  * whole batch, and a run's streams one at a time, so a whole history is a
  * few requests per hundred Activities. Says whether more wait, for another
  * message to carry on with, since a message sends at most a dozen requests.
@@ -171,14 +175,21 @@ export const measureActivities = async (
       const found = byId.get(activity.providerActivityId)
       return {
         providerActivityId: activity.providerActivityId,
-        best20MinutePower: power.get(activity.providerActivityId) ?? null,
-        paceByHeartRate: paces.get(activity.providerActivityId) ?? null,
-        // Left as stored when the list did not hold it.
-        ...(found === undefined
+        ...(activity.onlyZones
           ? {}
+          : {
+              best20MinutePower: power.get(activity.providerActivityId) ?? null,
+              paceByHeartRate: paces.get(activity.providerActivityId) ?? null,
+            }),
+        // Left as stored when the list did not hold it, but for time in zones still waiting, which would otherwise be asked for again.
+        ...(found === undefined
+          ? activity.onlyZones
+            ? { timeInZones: NO_TIME_IN_ZONES }
+            : {}
           : {
               elevationGainMeters: elevationGainOf(found),
               deviceName: deviceNameOf(found.device_name),
+              timeInZones: timeInZonesOf(found, activity.sport),
             }),
       }
     })
