@@ -13,6 +13,7 @@ const workout = (id: string, minutes: number): PlannedWorkout => ({
   sport: 'running',
   seconds: minutes * 60,
   trainingLoad: minutes,
+  effort: 3,
   steps: [],
 })
 

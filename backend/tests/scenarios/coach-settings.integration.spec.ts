@@ -40,6 +40,7 @@ describe('The setCoachSettings Command', () => {
         notifyCheckIns: false,
         notifyInsights: false,
         notifyWeeklyReview: false,
+        notifyWorkoutReviews: false,
       }),
     ])
     const page = await firstPage('user_sets_coach')
@@ -56,6 +57,7 @@ describe('The setCoachSettings Command', () => {
       notifyCheckIns: false,
       notifyInsights: false,
       notifyWeeklyReview: false,
+      notifyWorkoutReviews: false,
     })
   })
 

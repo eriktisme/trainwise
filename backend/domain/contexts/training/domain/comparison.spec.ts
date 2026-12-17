@@ -29,6 +29,7 @@ const thresholdRun: PlannedWorkout = {
   sport: 'running',
   seconds: 47 * 60,
   trainingLoad: 60,
+  effort: 7,
   steps: [
     step('warm-up', 15, EASY),
     step('work', 6, THRESHOLD),

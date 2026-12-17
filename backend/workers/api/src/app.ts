@@ -47,6 +47,7 @@ import {
   claudeClient,
   coachTurnsSettledAfter,
   conversationsOf,
+  workoutReviewsOf,
   insightsOf,
   noticeInsights,
   raceRecapsOf,
@@ -486,6 +487,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     readiness,
     coachTurns,
     conversations,
+    workoutReviews,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -610,6 +612,9 @@ v1.get('/updates', updatesBudget, async (c) => {
       // A whole list, so only the last page carries it, and only to a phone that keeps the turns it is about.
       conversations:
         last && wantsCoachTurns ? await conversationsOf(scope) : null,
+      // As for Conversations, since the turns carry the Workout Reviews themselves.
+      workoutReviews:
+        last && wantsCoachTurns ? await workoutReviewsOf(scope) : null,
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -749,6 +754,17 @@ v1.get('/updates', updatesBudget, async (c) => {
                 pinnedAt: pinnedAt?.toISOString() ?? null,
                 archivedAt: archivedAt?.toISOString() ?? null,
                 deletedAt: deletedAt?.toISOString() ?? null,
+              })
+            ),
+          }),
+      ...(workoutReviews === null
+        ? {}
+        : {
+            workoutReviews: workoutReviews.map(
+              ({ activityId, readAt, dismissedAt }) => ({
+                activityId,
+                readAt: readAt?.toISOString() ?? null,
+                dismissedAt: dismissedAt?.toISOString() ?? null,
               })
             ),
           }),

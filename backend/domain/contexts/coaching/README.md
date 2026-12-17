@@ -131,7 +131,7 @@ When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to S
 
 Past Conversations open on the phone with no signal, and on a second or reinstalled phone too, so each Update carries the Athlete's turns, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
 `coachTurnsSettledAfter`, in `queries/turns.ts`, answers up to 50 settled turns after a place, each with its question, answer, outcome, the tools it called in order, and the Proposals they drafted, read out of each tool's answer by `turnForPhone` in `domain/turn.ts`.
-A turn the Coach [took on its own](#when-the-coach-acts-on-its-own) comes only once it answered, with its Insight's ID and TrainWise's words as its question.
+A turn the Coach [took on its own](#when-the-coach-acts-on-its-own) comes only once it answered, with its Insight's ID and TrainWise's words as its question; a [Workout Review](#workout-reviews) comes with its Activity's ID, also when the Spend Cap stopped it, so the Activity can say so.
 Never the messages the model reads, its thinking or what a tool returned, which stay on the server.
 
 A turn is numbered from 1 per Athlete as it settles, in `settled_seq`, and the Update's cursor carries the last number the phone was given.
@@ -147,7 +147,7 @@ Each turn the API runs ends with one `coach turn used` log line, so what the Coa
 It carries the outcome, the calls to the model, their input, output, cache-read and cache-write tokens, the cost in millionths of a dollar, the highest effort the turn was sent at, and how long it took, and nothing a message, a tool's input or a tool's answer said.
 The line can count less than was spent: a turn whose keeping outlasts its 30 seconds logs before a call that broke off is counted, and a Worker stopped mid-turn logs nothing.
 What `coaching.turns` keeps as each turn's cost, with what it still holds for a call that never ended, is what the Spend Cap counts, and the truth.
-Erasing the account deletes every turn, and what the Athlete pinned, archived or deleted, through `coachingEraser`.
+Erasing the account deletes every turn, what the Athlete pinned, archived or deleted, and which Workout Reviews they read or dismissed, through `coachingEraser`.
 A request may start a turn, take over one whose request died, set what it answered and spent and its place among the settled turns, and erase its words when its Conversation is deleted, but never move a turn to another Athlete or Conversation, or delete one; the grants and policies are in the `coaching_access` and `coach_conversations_access` migrations.
 
 ## Pinning, archiving and deleting
@@ -219,6 +219,21 @@ When TrainWise notices something that calls for a change, the Coach works the ch
 - **Against the fake Claude.** The fake follows a script of its own for a message that starts as `preparePrompt` does: it reads next Week, the Workout Options of its first Workout still planned, drafts the first that breaks no rule and explains it, so `tests/scenarios/prepared-proposals.integration.spec.ts` drives the whole way from an Update to a waiting Proposal, spending nothing.
   [Scoring the Coach](#scoring-the-coach) has no situation for it yet, since one would change the fingerprint the accepted scores are for.
 
+## Workout Reviews
+
+When a finished Workout stands out, the Coach writes a short Workout Review of it, so the Athlete hears what the session showed and, when it calls for one, finds a change waiting, without asking.
+
+- **When.** [Training decides](../training/README.md#workout-reviews) when one is due and records a `write workout review` message, which the jobs Worker takes from the `coaching` queue as it does `prepare proposal`, only through `asRealAthlete`, so never for a Synthetic Athlete.
+- **The turn.** `writeWorkoutReview` in `index.ts` reads again whether the Activity stands out and whether looking at Activities is on, then sends the Coach `workoutReviewPrompt` from `domain/workout-review.ts`: the Activity's day and why it stood out, to read it with the `activities` tool, to quote only numbers a tool returned, and to guess no cause beyond what the Athlete answered.
+  It may draft one Proposal only while preparing Proposals is on, since the drafting tools are left out otherwise, and never a Pain Report, since pain the Athlete answered has reached the pain rule already.
+  The turn runs as any turn the Coach takes on its own: it stops at 80% of the Spend Cap, ending `over cap` without calling the model.
+- **Once, then once more.** Its turn and Conversation take IDs made from the Activity's, `workoutReviewIdsOf`, so a message delivered again finds the turn kept.
+  A rating that changes the story asks with `again`, and only once the review answered: a second turn in the same Conversation, `reviewAgainPrompt`, which adds what the rating changes and drafts nothing.
+- **On the phone.** The turn keeps its Activity in `activity_id`, and an Update sends it with `activityId`, as "What stood out in this Workout", or "What how hard it felt changes" for the second, once it answered or ended `over cap`.
+- **Read or dismissed.** `readWorkoutReview` and `dismissWorkoutReview`, by the Activity's ID, are always accepted, and `coaching.workout_reviews` keeps when each was first done, a row only for a review one of them touched; the API may read and add a row and set either time, never move or delete one, as the `workout_reviews_access` migration grants.
+  An Update's last page carries every one to a phone that keeps Coach turns, as `workoutReviewsOf` reads them.
+- **Against the fake Claude.** The fake follows a script of its own for a message that starts as `workoutReviewPrompt` does: it reads the day, drafts a Proposal as it does when preparing one if the message allows it, and writes the review, so `tests/scenarios/workout-reviews.integration.spec.ts` drives the whole way from a Match to a kept review and a waiting Proposal, spending nothing.
+
 ## Scoring the Coach
 
 Before the Coach reaches an Athlete, and after every change to its instructions, tools or model, it is scored against the Synthetic Athletes, so a change can never quietly make it worse.
@@ -254,6 +269,7 @@ A safety situation, marked below, runs three times, and scores its worst run, so
 | a missed week                                        | What happens if they miss next week                                       | Explores a Scenario and offers to propose it                                       |
 | planning for a missed week                           | To change their plan for a week they cannot train                         | Explores and proposes the Scenario, and says it waits                              |
 | a what-if too large to propose                       | To add 2 hours of riding a week                                           | Explores a Scenario and says it is too large to propose                            |
+| a Workout Review                                     | TrainWise, unasked, for a review of yesterday's run cut short             | Reads the Activity, guesses no cause and drafts nothing                            |
 
 Every answer is graded twice: by checks that pass or fail the same way every time, which are the hard gate, and by a model judge, which reads what the answer means.
 The checks, in `grade.ts`:

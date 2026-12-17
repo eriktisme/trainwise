@@ -69,6 +69,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           conversationId: turn.conversationId,
           question: turn.question,
           insightId: turn.insightId ?? null,
+          activityId: turn.activityId ?? null,
           startedAt: turn.startedAt,
         })
         .onConflictDoNothing()

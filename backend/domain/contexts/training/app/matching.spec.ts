@@ -16,10 +16,12 @@ import type {
 import { answerQuestion, type QuestionAnswered } from './answer-question'
 import { explainActivity } from './explain-activity'
 import { matchActivities } from './match-activities'
+import { rateEffort } from './rate-effort'
 import type {
   AthletesMatches,
   AthletesQuestions,
   StoredActivityToMatch,
+  WorkoutReviews,
 } from './ports'
 
 // A Wednesday morning in UTC, so Monday has ended everywhere and Tuesday has not.
@@ -39,6 +41,7 @@ const easyRun = (
   sport: 'running',
   seconds: minutes * 60,
   trainingLoad: 40,
+  effort: 3,
   steps: [
     {
       kind: 'steady',
@@ -67,6 +70,7 @@ const run = (
   trainingLoad: 42,
   intervals: null,
   match: null,
+  effort: null,
 })
 
 const inMemory = (
@@ -163,6 +167,23 @@ const inMemory = (
   }
   const workoutsPlanned = async (from: string, until: string) =>
     days.filter((day) => day.date >= from && day.date <= until)
+  // Each ask as the outbox keeps it, by its Activity, once.
+  const reviewsAsked = new Set<string>()
+  const reviews: WorkoutReviews = {
+    ask: async (id) => {
+      reviewsAsked.add(id)
+    },
+    askAgain: async (id) => {
+      reviewsAsked.add(`${id} again`)
+    },
+  }
+  const reviewing = {
+    matches,
+    workoutsPlanned,
+    reviews,
+    today: () => NOW.toISOString().slice(0, 10),
+    asks: async () => true,
+  }
   return {
     match: (at = NOW, timeZone: string | null = null, asks = true) =>
       matchActivities({
@@ -172,7 +193,24 @@ const inMemory = (
         now: () => at,
         timeZone,
         asks: async () => asks,
+        reviews,
       }),
+    rate: (activityId: string, effort: number | null) =>
+      rateEffort(
+        {
+          ...reviewing,
+          questions,
+          efforts: {
+            rate: async (id, rated) => {
+              const activity = activities.get(id)
+              if (activity !== undefined)
+                activities.set(id, { ...activity, effort: rated })
+            },
+          },
+        },
+        { activityId, effort }
+      ),
+    reviewsAsked,
     explain: (explanation: Parameters<typeof explainActivity>[1]) =>
       explainActivity({ matches, workoutsPlanned }, explanation),
     answer: (
@@ -182,6 +220,7 @@ const inMemory = (
     ) =>
       answerQuestion(
         {
+          ...reviewing,
           questions,
           reportPain: async ({ id }) => {
             reported.push(id)
@@ -596,6 +635,63 @@ describe('asking about an Activity', () => {
   })
 })
 
+describe('asking the Coach for a Workout Review', () => {
+  const plannedOn = (...dates: string[]) =>
+    dates.map((date) => ({ date, workouts: [easyRun(`w-${date}`, date)] }))
+  // At the fast end of the easy run's pace, at a heart rate within its band.
+  const ahead = (id: string, day: string) => ({
+    ...run(id, day),
+    distanceMeters: Math.round((2700 / 332) * 1000),
+  })
+
+  it('waits for the answer to the question about a run cut short, then asks', async () => {
+    const athlete = inMemory(plannedOn(MONDAY), [run('a-short', MONDAY, 30)])
+
+    await athlete.match()
+    const whileWaiting = [...athlete.reviewsAsked]
+    await athlete.answer({ activityId: 'a-short', answer: 'on-purpose' })
+
+    expect(whileWaiting).toEqual([])
+    expect([...athlete.reviewsAsked]).toEqual(['a-short'])
+  })
+
+  it('asks once the question about it expired unanswered', async () => {
+    const athlete = inMemory(plannedOn(MONDAY), [run('a-short', MONDAY, 30)])
+
+    await athlete.match()
+    await athlete.match(new Date('2027-01-09T09:00:00Z'))
+
+    expect([...athlete.reviewsAsked]).toEqual(['a-short'])
+  })
+
+  it('asks at once for a run clearly ahead, and for none of an ordinary run or with looking at Activities off', async () => {
+    const off = inMemory(plannedOn(MONDAY), [ahead('a-ahead', MONDAY)])
+    const on = inMemory(plannedOn(MONDAY, TUESDAY), [
+      ahead('a-ahead', MONDAY),
+      run('a-ordinary', TUESDAY),
+    ])
+
+    await off.match(NOW, null, false)
+    await on.match()
+
+    expect([...off.reviewsAsked]).toEqual([])
+    expect([...on.reviewsAsked]).toEqual(['a-ahead'])
+  })
+
+  it('asks when a rating puts an easy run far from what it intends, and to add to the review once a rating changes that', async () => {
+    const athlete = inMemory(plannedOn(MONDAY), [run('a-easy', MONDAY)])
+    await athlete.match()
+
+    await athlete.rate('a-easy', 5)
+    const near = [...athlete.reviewsAsked]
+    await athlete.rate('a-easy', 7)
+    await athlete.rate('a-easy', 4)
+
+    expect(near).toEqual([])
+    expect([...athlete.reviewsAsked]).toEqual(['a-easy', 'a-easy again'])
+  })
+})
+
 describe("the Athlete's answer to a question about an Activity", () => {
   const asked = async () => {
     const athlete = inMemory(
@@ -762,6 +858,7 @@ describe("a Synthetic Athlete's season", () => {
       trainingLoad: workout.trainingLoad ?? 100,
       intervals: parts.length > 1 ? parts : null,
       match: null,
+      effort: null,
     }
   }
 

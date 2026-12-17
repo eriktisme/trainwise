@@ -108,6 +108,14 @@ export const CoachTurn = z.object({
    * Athlete's own message, and defaulted for an API that came before.
    */
   insightId: z.uuid().nullable().default(null),
+  /**
+   * The Activity TrainWise asked the Coach to write a Workout Review of,
+   * unasked: the review, and a later turn adding to it once after a rating
+   * changed what it says, in that order in their own Conversation. Its
+   * question is then TrainWise's words; null for any other turn, and
+   * defaulted for an API that came before.
+   */
+  activityId: z.uuid().nullable().default(null),
 })
 
 export type CoachTurn = z.infer<typeof CoachTurn>

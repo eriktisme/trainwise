@@ -78,8 +78,11 @@ export const startsAnew = (kept: Turn | null, now: Date): boolean =>
 
 const staleBefore = (now: Date) => new Date(now.getTime() - STALE_MS)
 
-/** A message to the Coach: the Athlete's, or TrainWise's asking it to prepare a Proposal for an Insight. */
-export type Asked = AskCoach & { readonly insightId?: string }
+/** A message to the Coach: the Athlete's, or TrainWise's asking it to prepare a Proposal for an Insight or write a Workout Review of an Activity. */
+export type Asked = AskCoach & {
+  readonly insightId?: string
+  readonly activityId?: string
+}
 
 /**
  * Answers one message from the Athlete, sending the answer through `emit`
@@ -97,7 +100,10 @@ export const askCoach = async (
   emit: Emit
 ): Promise<CoachEnding> => {
   // Unasked, the Coach leaves the rest of the month's spend for the Athlete's own questions.
-  const cap = ask.insightId === undefined ? SPEND_CAP : NEAR_CAP
+  const cap =
+    ask.insightId === undefined && ask.activityId === undefined
+      ? SPEND_CAP
+      : NEAR_CAP
   emit({ type: 'working' })
   const now = ports.now()
   const kept = await ports.turns.find(ask.id)
@@ -120,6 +126,7 @@ export const askCoach = async (
         conversationId: ask.conversationId,
         question: ask.text,
         ...(ask.insightId === undefined ? {} : { insightId: ask.insightId }),
+        ...(ask.activityId === undefined ? {} : { activityId: ask.activityId }),
       },
       staleBefore(now)
     ))

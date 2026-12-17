@@ -144,6 +144,10 @@ export const coachSettings = athletesSchema
       notifyWeeklyReview: boolean('notify_weekly_review')
         .notNull()
         .default(true),
+      // Defaults to on, as a Workout Review notifies from the start.
+      notifyWorkoutReviews: boolean('notify_workout_reviews')
+        .notNull()
+        .default(true),
       dailyReminder: boolean('daily_reminder').notNull(),
       reminderAt: text('reminder_at').notNull(),
       quietHours: boolean('quiet_hours').notNull(),

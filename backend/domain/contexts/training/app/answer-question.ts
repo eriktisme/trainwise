@@ -7,6 +7,7 @@ import {
 import { dayWhere } from '../domain/matching'
 import type { QuestionAnswer } from '../domain/question'
 import type { AthletesQuestions } from './ports'
+import { type ReviewPorts, reviewAnswered } from './review'
 
 /** The Athlete's answer to the question about an Activity; "it hurt" carries the Pain Report it becomes. */
 export type QuestionAnswered<Pain extends { readonly id: string }> =
@@ -20,7 +21,10 @@ export type QuestionAnswered<Pain extends { readonly id: string }> =
       readonly pain: Pain
     }
 
-export interface AnswerPorts<Pain extends { readonly id: string }> {
+export interface AnswerPorts<Pain extends { readonly id: string }> extends Omit<
+  ReviewPorts,
+  'questions'
+> {
   readonly questions: AthletesQuestions
   /** The pain rule, which keeps the Pain Report and offers the Proposal easing the coming days. */
   readonly reportPain: (pain: Pain) => Promise<void>
@@ -35,7 +39,8 @@ export interface AnswerPorts<Pain extends { readonly id: string }> {
  * Athlete's own calendar, counts, even when it arrives later, as from a
  * phone offline. "It hurt" always reaches the pain rule, even when the
  * question no longer waits, since everything that hears pain passes it on;
- * so it is accepted, and only the answer itself is not kept.
+ * so it is accepted, and only the answer itself is not kept. A kept answer
+ * lets the Workout Review of an Activity that stands out be written.
  */
 export const answerQuestion = async <Pain extends { readonly id: string }>(
   ports: AnswerPorts<Pain>,
@@ -57,6 +62,7 @@ export const answerQuestion = async <Pain extends { readonly id: string }>(
       answered.answer,
       pain?.id ?? null
     ))
+  if (kept) await reviewAnswered(ports, answered.activityId)
   if (kept || pain !== null) return ACCEPTED
   return refused(why ?? 'question not waiting')
 }

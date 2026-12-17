@@ -7,6 +7,7 @@ import type {
 } from '@/domain/contexts/training'
 import {
   BANDS,
+  type Intensity,
   loadOf,
   type SeasonPlan,
   type Step,
@@ -106,6 +107,25 @@ const stepsOf = (workout: Workout): PlannedStep[] => {
   ]
 }
 
+// How hard each intensity is meant to feel on the Athlete's 1 to 10 scale, as session RPE reads it, so a rated effort far from it stands out.
+const INTENDED_EFFORT: Readonly<Record<Intensity, number>> = {
+  recovery: 2,
+  endurance: 3,
+  tempo: 5,
+  'sweet-spot': 6,
+  threshold: 7,
+  vo2max: 8,
+}
+
+// A run or ride is meant to feel as its main step, the repeats of an interval session.
+const effortOf = (workout: Workout): number | null => {
+  if (workout.kind === 'goal-event' || workout.kind === 'strength') return null
+  const { main } = workout
+  return INTENDED_EFFORT[
+    'repeats' in main ? main.work.intensity : main.intensity
+  ]
+}
+
 // Moved by hand, or swapped off today for Readiness, which names the Workout brought in its place; either may have been done before the change synced.
 const movedOf = (
   workout: Workout
@@ -134,6 +154,7 @@ const plannedOf = (
     sport: workout.sport,
     seconds: workout.kind === 'goal-event' ? null : workout.minutes * 60,
     trainingLoad: workout.kind === 'goal-event' ? null : workout.trainingLoad,
+    effort: effortOf(workout),
     steps: stepsOf(workout),
   }
 }
