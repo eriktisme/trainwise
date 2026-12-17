@@ -80,6 +80,10 @@ It checks the signature against Clerk's public key, so no request waits on a cal
 The API calls Clerk only to delete the User of an Athlete who erases their account, and Clerk tells the API with a signed webhook when a User is deleted anywhere else.
 Both are in [erasing an account](domain/erasure/README.md).
 
+To look at TrainWise's Clerk instance, its Users and its logs, the repository's `.mcp.json` gives Claude Code a Clerk connection, `clerk`.
+The first time, run `/mcp`, choose it, choose Authenticate, and select only TrainWise's workspace.
+It acts as the person who signed in, with the right to change and delete Users, so ask before it changes anything in production.
+
 ### Intervals.icu
 
 Athletes connect through OAuth, as [`providers`](domain/contexts/providers/README.md) describes.
@@ -364,7 +368,7 @@ Two deploys never run at once, and only the `prod` stage is deployed; any other 
 `pnpm cloud:plan`, from `backend/`, shows what a deploy would change without changing anything.
 It reads the same values a deploy does: copy `backend/.envrc.example` to `backend/.envrc`, run `direnv allow`, keep the 1Password CLI signed in, and sign Alchemy in once with `pnpm exec alchemy profile edit --add Cloudflare` and `--add Neon`.
 
-To read production's logs, the repository's `.mcp.json` gives Claude Code a Cloudflare connection of its own, `cloudflare-trainwise`.
+To read production's logs, the repository's `.mcp.json` gives Claude Code a Cloudflare connection, `cloudflare`.
 The first time, run `/mcp`, choose it, and allow only the account TrainWise deploys to, with read access only.
 
 ### Checking the Coach after a deploy
