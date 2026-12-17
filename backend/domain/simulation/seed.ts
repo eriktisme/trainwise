@@ -278,9 +278,10 @@ export const seedSyntheticAthletes = async (
           options.endsOn
         )
       )
-      // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead.
-      const today = dayOf(
-        new Date(Math.max(options.endsOn.getTime(), Date.now()))
+      // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead; their own day, as their phone counts it.
+      const today = dayIn(
+        new Date(Math.max(options.endsOn.getTime(), Date.now())),
+        athlete.timeZone
       )
       await connections.worker.asUser(userId, async (user) => {
         const scope = user.forAthlete(athleteId)

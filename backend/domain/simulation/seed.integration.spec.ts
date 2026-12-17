@@ -1,6 +1,6 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { Client, type QueryResultRow } from 'pg'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   currentAthlete,
@@ -287,7 +287,8 @@ describe('seeding the Synthetic Athletes', () => {
         user_id: 'user_one_passed_4',
         id: expect.any(String),
         name: 'Club 10 km',
-        date: later(15).toISOString().slice(0, 10),
+        // Dated from today in Sydney, where rising lives.
+        date: dayIn(later(15), syntheticAthlete('rising').timeZone),
       },
     ])
     const [rising] = await plansOf(['user_one_passed_4'])
@@ -317,6 +318,33 @@ describe('seeding the Synthetic Athletes', () => {
       expect(date >= later(230).toISOString().slice(0, 10)).toBe(true)
     for (const plan of await plansOf(Object.values(users)))
       expect(plan).toMatchObject({ versions: 2, approved: 2, tapers: true })
+  })
+
+  it("plans from the Synthetic Athlete's own today, where it is already a day ahead of UTC", async () => {
+    const users = syntheticUsers(
+      'two-event=user_own_today_1,novice=user_own_today_2,time-crunched=user_own_today_3,rising=user_own_today'
+    )
+    // Tuesday 08:00 in Sydney, still Monday in UTC.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-07-06T22:00:00Z'))
+    try {
+      await seedSyntheticAthletes({ worker: connection, jobs }, users, {
+        seed: SEED,
+        endsOn: new Date(),
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+
+    const planned = await asOwner(
+      ownerUrl,
+      `select v.engine_input ->> 'startsOn' as starts_on, g.date::text as race
+       from athletes.athletes a
+       join planning.season_plan_versions v on v.athlete_id = a.id
+       join planning.goal_events g on g.athlete_id = a.id and g.name = 'Club 10 km'
+       where a.user_id = 'user_own_today'`
+    )
+    expect(planned).toEqual([{ starts_on: '2026-07-07', race: '2026-07-12' }])
   })
 
   it('gives a test account named after the defaults were seeded a full season of its own', async () => {

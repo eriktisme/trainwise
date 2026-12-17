@@ -205,9 +205,9 @@ On every start it also closes their [Weeks](../contexts/planning/README.md#kept-
 
 On every start, a Synthetic Athlete gets each Goal Event of their roster entry that has none of its name on or after the start's day, with its Priority and minimum and stretch Targets, through the planning context's own `addGoalEvent` Command, and then a new approved Season Plan built towards them.
 So a fresh database gets them all, one seeded before they existed gets them too, and a Goal Event that has passed comes back on its own, such as `rising`'s 10 km, so there is always a race within the week; a Goal Event still ahead never moves.
-Each is dated from the start's day, in UTC, or from today when a spec seeds a season that ended earlier, so one is always ahead.
+Each is dated from the start's day where the athlete lives, as their phone counts today, or from today when a spec seeds a season that ended earlier, so one is always ahead.
 Its ID comes from the User, the roster entry, its name and its date, never from the day seeding runs, so seeding again never adds a second copy.
 
-Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan starting on the day, in UTC, of the start that seeds it, through the planning context's own Commands, unless they already have one and a Goal Event ahead.
+Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan starting on the athlete's own day of the start that seeds it, through the planning context's own Commands, unless they already have one and a Goal Event ahead.
 That Season Plan is built towards their Goal Events, as a real Athlete's is.
 The jobs Worker never drafts for a Synthetic Athlete, since it acts for an Athlete only through `asRealAthlete`, so seeding is how their Season Plan is made; `pnpm env:reset backend` makes a fresh one.
