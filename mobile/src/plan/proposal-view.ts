@@ -252,6 +252,8 @@ const WORDS: Readonly<
         : ''
     return `You raced ${name} for ${minutesOf(Number(p.minutes ?? 0))}, so your training stays easy through ${day('until')}${running}.`
   },
+  'out-of-interruption': (p, { today }) =>
+    `You said you can train on ${longDayOf(text(p, 'day'), today)}, so that day comes out of your time off.`,
   'exercises-changed': () =>
     'You asked to change the exercises in a strength session. TrainWise set the sets and weights.',
 }
