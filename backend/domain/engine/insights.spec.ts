@@ -354,6 +354,12 @@ describe('noticing what the Athlete should know', () => {
         ],
       })
     ).toEqual([])
+    // A run's Best Efforts kept on an Activity now a ride set no run best.
+    expect(
+      kinds({
+        bests: [...before, { ...run('s', -2, 2770), sport: 'cycling' }],
+      })
+    ).toEqual([])
     // A ride not measured yet holds back no run.
     expect(
       kinds({

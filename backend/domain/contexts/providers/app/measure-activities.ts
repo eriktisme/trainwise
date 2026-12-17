@@ -65,6 +65,8 @@ export const MEASURED_AT_ONCE = 100
 export const STREAMS_AT_ONCE = 10
 // The most one message sends: a list, a set of power curves, a set of pace curves and the streams.
 const REQUESTS_AT_ONCE = STREAMS_AT_ONCE + 3
+// A run with no Best Efforts whose pace curves fail waits to be measured again, at least each night, so an outage passes; after this many failures it keeps none, so one Intervals.icu always refuses never holds a year of bests back for good.
+export const PACE_TRIES = 3
 // Analytics looks back a year at most, so an older run's streams would never be shown.
 const PACE_WITHIN_MS = 366 * 24 * 60 * 60 * 1000
 
@@ -223,6 +225,13 @@ export const measureActivities = async (
     )
   }
   const byId = new Map(listed.value.map((each) => [each.id, each]))
+  const retried = (activity: ActivityToMeasure) =>
+    efforts === undefined && isRun(activity) && !activity.hasBestEfforts
+  const givenUp = batch.filter(
+    (activity) => retried(activity) && activity.paceTries + 1 >= PACE_TRIES
+  ).length
+  if (givenUp > 0)
+    log({ service: 'jobs', event: 'pace curves given up', count: givenUp })
   await ports.write(
     listed.connection.connectedAt,
     batch.map((activity) => {
@@ -238,14 +247,18 @@ export const measureActivities = async (
                   ?.watts ?? null,
               // An empty list for a ride or run measured with none, so the phone tells it from one not measured yet.
               powerCurve: activity.sport === 'cycling' ? (curve ?? []) : null,
-              ...(efforts === undefined
-                ? {}
-                : {
-                    bestEfforts:
-                      activity.sport === 'running'
-                        ? (efforts.get(activity.providerActivityId) ?? [])
-                        : null,
-                  }),
+              ...(retried(activity)
+                ? activity.paceTries + 1 >= PACE_TRIES
+                  ? { bestEfforts: [] }
+                  : { paceFailed: true as const }
+                : efforts === undefined
+                  ? {}
+                  : {
+                      bestEfforts:
+                        activity.sport === 'running'
+                          ? (efforts.get(activity.providerActivityId) ?? [])
+                          : null,
+                    }),
               // Left as stored for a run whose streams were not asked for, such as one older than a year.
               ...(paces.has(activity.providerActivityId)
                 ? {

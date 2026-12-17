@@ -5,24 +5,23 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { keepTimeZone, signIn } from '@/domain/contexts/athletes'
 import { insightsOf, noticeInsights } from '@/domain/contexts/coaching'
 import {
+  activitiesToMeasure,
+  type MeasuredActivity,
   recordActivities,
   recordActivitiesFrom,
+  recordActivityMeasures,
 } from '@/domain/contexts/training'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
-import { asOwner } from '@/tests/jobs'
 import { daysFrom, today } from '@/tests/season-plans'
 
 let worker: Connection
-let ownerUrl: string
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     without: ['api', 'jobs', 'intervals'],
   })
-  const database = await migratedDatabase(environment)
-  ownerUrl = database.ownerUrl
-  worker = await connect(database.workerUrl)
+  worker = await connect((await migratedDatabase(environment)).workerUrl)
 })
 
 afterAll(() => worker.close())
@@ -51,8 +50,16 @@ const afterUpdate = (userId: string) =>
     return insightsOf(athlete)
   })
 
+// Writes what measuring found, as measuring does, and answers what still waits to be measured.
+const measured = (userId: string, found: MeasuredActivity) =>
+  worker.asUser(userId, async (user) => {
+    const athlete = await signIn(user)
+    await recordActivityMeasures(athlete, 'intervals.icu', [found])
+    return activitiesToMeasure(athlete, 'intervals.icu', 10)
+  })
+
 describe('a new best', () => {
-  it('waits for every Activity of the year before it to be measured, then is a Win raised once', async () => {
+  it('waits for every Activity of the year before it to be measured, even when its pace curves fail once, then is a Win raised once', async () => {
     const saturday = uuidv7()
     await worker.asUser('user_new_best', async (user) => {
       const athlete = await signIn(user)
@@ -79,12 +86,19 @@ describe('a new best', () => {
 
     expect(await afterUpdate('user_new_best')).toEqual([])
 
-    // As measuring writes it.
-    await asOwner(
-      ownerUrl,
-      `update training.activities set measured_at = now(), best_efforts = $1 where provider_activity_id = 'i1'`,
-      [JSON.stringify([{ meters: 10_000, seconds: 2790 }])]
-    )
+    // Its pace curves fail once: it waits to be measured again, one try more, and still holds the Win back.
+    const waiting = await measured('user_new_best', {
+      providerActivityId: 'i1',
+      paceFailed: true,
+    })
+
+    expect(waiting).toMatchObject([{ providerActivityId: 'i1', paceTries: 1 }])
+    expect(await afterUpdate('user_new_best')).toEqual([])
+
+    await measured('user_new_best', {
+      providerActivityId: 'i1',
+      bestEfforts: [{ meters: 10_000, seconds: 2790 }],
+    })
     const [win] = await afterUpdate('user_new_best')
 
     expect(win).toMatchObject({

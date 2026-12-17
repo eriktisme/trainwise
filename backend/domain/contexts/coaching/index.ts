@@ -259,6 +259,29 @@ const workoutsDone = async (
   )
 }
 
+// Each run and ride of the last BESTS_DAYS, a day either side; none without one in the last WIN_DAYS, the only ones a new best can mark.
+const bestsDone = async (
+  athlete: AthleteScope,
+  today: string,
+  zone: string
+) => {
+  const until = new Date(Date.parse(`${addDays(today, 2)}T00:00:00Z`))
+  const since = (days: number) =>
+    new Date(Date.parse(`${addDays(today, -days - 1)}T00:00:00Z`))
+  if (
+    (await activityBestsBetween(athlete, since(WIN_DAYS), until)).length === 0
+  )
+    return []
+  return (await activityBestsBetween(athlete, since(BESTS_DAYS), until)).map(
+    ({ id, startedAt, ...each }) => ({
+      ...each,
+      activityId: id,
+      startedAt: startedAt.toISOString(),
+      day: dayIn(startedAt, zone),
+    })
+  )
+}
+
 /** What an Update already read, which an Insight may rest on or point at. */
 export interface UpdateRead {
   readonly forecasts: readonly GoalEventForecast[]
@@ -339,20 +362,7 @@ export const noticeInsights = async (
             phases: read.plan?.phases ?? [],
             done: await workoutsDone(inner, read.plan, today),
             moreAvailability: moreAvailabilityOffered(read.proposals),
-            bests: (
-              await activityBestsBetween(
-                inner,
-                new Date(
-                  Date.parse(`${addDays(today, -BESTS_DAYS - 1)}T00:00:00Z`)
-                ),
-                new Date(Date.parse(`${addDays(today, 2)}T00:00:00Z`))
-              )
-            ).map(({ id, startedAt, ...each }) => ({
-              ...each,
-              activityId: id,
-              startedAt: startedAt.toISOString(),
-              day: dayIn(startedAt, zone),
-            })),
+            bests: await bestsDone(inner, today, zone),
           }
         },
         waiting: async () => ({

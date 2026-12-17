@@ -114,7 +114,7 @@ export const trainingLoadsBetween = (
       )
     )
 
-/** Each of the Athlete's Activities that started from `from` up to, not including, `until`, with its Best Efforts and power curve, oldest first. */
+/** Each of the Athlete's runs and rides that started from `from` up to, not including, `until`, with its Best Efforts and power curve, oldest first. */
 export const activityBestsBetween = (
   { tx, athleteId }: AthleteScope,
   from: Date,
@@ -132,6 +132,7 @@ export const activityBestsBetween = (
     .where(
       and(
         eq(activities.athleteId, athleteId),
+        inArray(activities.sport, ['running', 'cycling']),
         gte(activities.startedAt, from),
         lt(activities.startedAt, until)
       )

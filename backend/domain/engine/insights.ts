@@ -705,19 +705,24 @@ interface Effort {
   readonly activity: ActivityBestsDone
 }
 
+// Only its own Sport's list, since one whose Sport changed at the Provider keeps the other's until measured again.
 const effortsOf = (activity: ActivityBestsDone): Effort[] => [
-  ...(activity.bestEfforts ?? []).map(({ meters, seconds }) => ({
-    sport: 'running' as const,
-    measure: meters,
-    value: seconds,
-    activity,
-  })),
-  ...(activity.powerCurve ?? []).map(({ seconds, watts }) => ({
-    sport: 'cycling' as const,
-    measure: seconds,
-    value: watts,
-    activity,
-  })),
+  ...(activity.sport === 'running' ? (activity.bestEfforts ?? []) : []).map(
+    ({ meters, seconds }) => ({
+      sport: 'running' as const,
+      measure: meters,
+      value: seconds,
+      activity,
+    })
+  ),
+  ...(activity.sport === 'cycling' ? (activity.powerCurve ?? []) : []).map(
+    ({ seconds, watts }) => ({
+      sport: 'cycling' as const,
+      measure: seconds,
+      value: watts,
+      activity,
+    })
+  ),
 ]
 
 const beats = (a: Effort, b: Effort): boolean =>
