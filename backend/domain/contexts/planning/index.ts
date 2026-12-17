@@ -1,4 +1,4 @@
-import type { ChooseWorkoutOption, ProposeScenario } from '@repo/contracts'
+import type { ProposeScenario } from '@repo/contracts'
 import {
   availabilityOf,
   coachSettingsOf,
@@ -7,6 +7,7 @@ import {
   type MirroredThresholds,
   proposalsOffAtOf,
   setAvailability,
+  takeDayOutOfInterruption,
   thresholdsOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
@@ -78,6 +79,7 @@ import * as scenarioCases from './app/scenarios'
 import type { ScenarioPorts } from './app/scenarios'
 import * as exerciseChangeCases from './app/exercise-changes'
 import * as workoutOptionCases from './app/workout-options'
+import type { ChosenOption } from './app/workout-options'
 import type { RedraftSkipped } from './app/season-plans'
 import {
   forecastSourcesOf,
@@ -539,6 +541,8 @@ const proposalPortsFor = (athlete: AthleteScope, at?: Date): ProposalPorts => {
       if (set.outcome === 'refused')
         throw new Error(`Availability refused: ${set.reason}.`)
     },
+    takeDayOutOfInterruption: (change) =>
+      takeDayOutOfInterruption(athlete, change),
   }
 }
 
@@ -664,8 +668,11 @@ export const offerRaceRecovery = async (
  * The Workout Options of each Workout from today, while nothing today is
  * done, to the end of next Week, as an Update carries them, each with the rules it would break.
  */
-export const workoutOptionsOf = (athlete: AthleteScope, at?: Date) =>
-  workoutOptionCases.workoutOptions(proposalPortsFor(athlete, at))
+export const workoutOptionsOf = (
+  athlete: AthleteScope,
+  at?: Date,
+  outOf?: string
+) => workoutOptionCases.workoutOptions(proposalPortsFor(athlete, at), outOf)
 
 /**
  * What an Update's last page carries from the current Season Plan: the
@@ -714,7 +721,7 @@ export const proposeScenarioAt = async (
 /** Drafts a Proposal from an offered Workout Option, with today at `at`, as the Coach drafts within its turn, or now. */
 export const chooseWorkoutOptionAt = (
   athlete: AthleteScope,
-  payload: ChooseWorkoutOption,
+  payload: ChosenOption,
   at?: Date
 ) =>
   workoutOptionCases.chooseWorkoutOption(

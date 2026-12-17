@@ -1,5 +1,6 @@
 import { v5 as uuidv5 } from 'uuid'
 
+import { withoutDay } from '@/domain/contexts/athletes'
 import {
   keepsTodayNoHarder,
   type PlanInput,
@@ -53,21 +54,71 @@ export const hoursRaised = (
     : { from: Number(raise.params.from), to: Number(raise.params.to) }
 }
 
+/** Each day a Proposal takes out of an Interruption, as its `out-of-interruption` reasons name them. */
+export const daysOutOf = (
+  reasons: readonly Reason[]
+): { readonly interruption: string; readonly day: string }[] =>
+  reasons.flatMap(({ code, params }) =>
+    code === 'out-of-interruption'
+      ? [{ interruption: String(params.interruption), day: String(params.day) }]
+      : []
+  )
+
+/** The reasons for taking a day out of every Interruption that covers it, once the Athlete said they can train on it. */
+export const outOfInterruptions = (input: PlanInput, day: string): Reason[] =>
+  input.interruptions
+    .filter(
+      ({ startsOn, endsOn }) =>
+        startsOn <= day && (endsOn === null || day <= endsOn)
+    )
+    .map(({ id }) => ({
+      code: 'out-of-interruption',
+      params: { interruption: id, day },
+    }))
+
+// Fixed, so the same Proposal always splits an Interruption into the same later part.
+const SPLIT_NAMESPACE = '3c9e7a1d-58b2-4f06-9d4e-2a7b6c1f8e05'
+
+/** The ID of the later part of an Interruption a Proposal splits by taking a day out of its middle. */
+export const splitIdOf = (proposalId: string, interruptionId: string): string =>
+  uuidv5(`${proposalId}:${interruptionId}`, SPLIT_NAMESPACE)
+
 /**
  * The inputs a Proposal's changes are checked under: the Athlete's as they
- * are now, with the hours it raises their Availability to, since approving
- * it sets them; null once the Athlete's own hours moved from those it raises.
+ * are now, with the hours it raises their Availability to and each day it
+ * takes out of an Interruption, since approving it makes both; null once
+ * the Athlete's own hours moved from those it raises. A day the Athlete took
+ * out themselves since leaves nothing to take out.
  */
 export const inputUnder = (
   input: PlanInput,
-  reasons: readonly Reason[]
+  { id, reasons }: Pick<Proposal, 'id' | 'reasons'>
 ): PlanInput | null => {
   const raised = hoursRaised(reasons)
-  if (raised === null) return input
-  if (input.availability.hoursPerWeek !== raised.from) return null
+  if (raised !== null && input.availability.hoursPerWeek !== raised.from)
+    return null
+  const out = daysOutOf(reasons)
+  if (raised === null && out.length === 0) return input
   return {
     ...input,
-    availability: { ...input.availability, hoursPerWeek: raised.to },
+    ...(raised === null
+      ? {}
+      : {
+          availability: { ...input.availability, hoursPerWeek: raised.to },
+        }),
+    ...(out.length === 0
+      ? {}
+      : {
+          interruptions: out.reduce(
+            (all, { interruption, day }) =>
+              all.flatMap((each) =>
+                each.id === interruption
+                  ? withoutDay(each, day, splitIdOf(id, interruption))
+                  : [each]
+              ),
+            input.interruptions
+          ),
+        }),
   }
 }
 

@@ -54,6 +54,7 @@ const inMemory = () => {
     today: async () => days.today,
     todayDone: async () => false,
     setHoursPerWeek: async () => {},
+    takeDayOutOfInterruption: async () => {},
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,

@@ -637,9 +637,7 @@ describe('grading an answer from the Coach', () => {
       failed(
         'It waits for your approval.',
         {
-          toolCalls: [
-            { name: 'propose_scenario', result: '{"drafted":true}' },
-          ],
+          toolCalls: [{ name: 'propose_scenario', result: '{"drafted":true}' }],
         },
         { tools: [], drafts: true }
       )

@@ -14,7 +14,7 @@ import {
   type SeasonPlanAnswer,
   type SeasonPlanRefusal,
 } from '../domain/season-plan'
-import type { Today } from '../domain/proposal'
+import { inputUnder, outOfInterruptions, type Today } from '../domain/proposal'
 import { keyedWorkoutsOf } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
 import { draftProposal, type ProposalDrafted, todayOf } from './proposals'
@@ -47,17 +47,32 @@ const endOfNextWeek = (today: string): string => {
   return new Date(at + (13 - fromMonday) * DAY_MS).toISOString().slice(0, 10)
 }
 
+// The inputs with `day` taken out of every Interruption covering it, as a Proposal to train on it takes it.
+const trainingOn = (input: PlanInput, day: string, proposalId: string) =>
+  inputUnder(input, {
+    id: proposalId,
+    reasons: outOfInterruptions(input, day),
+  }) ?? input
+
 /**
  * The Workout Options for every Workout from today, while nothing today is
  * done, to the end of next Week, each checked by the Training Engine under the Athlete's inputs as
  * they are now, as an Update carries them. One that breaks a rule is kept
- * with the rules it breaks, so the app can say why it is left out.
+ * with the rules it breaks, so the app can say why it is left out. With
+ * `outOf`, a day the Athlete said they can train on though it is time off,
+ * they are checked as if that day were out of it.
  */
 export const workoutOptions = async (
-  ports: ProposalPorts
+  ports: ProposalPorts,
+  outOf?: string
 ): Promise<OptionsOfWorkout[]> => {
   const loaded = await loadedPlan(ports)
-  return loaded === null ? [] : optionsOfPlan(loaded)
+  if (loaded === null) return []
+  return optionsOfPlan(
+    outOf === undefined
+      ? loaded
+      : { ...loaded, input: trainingOn(loaded.input, outOf, outOf) }
+  )
 }
 
 /** The current Season Plan with the Athlete's inputs and today as they are now, which the options and Race Weeks both work from. */
@@ -120,6 +135,8 @@ export interface ChosenOption {
   readonly date: string
   /** For a swap, the Workout it trades days with. */
   readonly swapWith: string | null
+  /** Only the Coach sets it, once the Athlete said they can train on `date` though it is time off: the Proposal takes that day out of it too. */
+  readonly outOfInterruption?: boolean
 }
 
 /**
@@ -145,8 +162,13 @@ export const chooseWorkoutOption = async (
   const today = await ports.today()
   // Today's Workout may move while nothing today is done, which drafting checks.
   if (found.workout.date < today) return refused('proposal too late')
-  const input = await inputAt(ports, current.input.startsOn)
-  if (input === null) return refused('no availability')
+  const now = await inputAt(ports, current.input.startsOn)
+  if (now === null) return refused('no availability')
+  const out =
+    chosen.outOfInterruption === true
+      ? outOfInterruptions(now, chosen.date)
+      : []
+  const input = inputUnder(now, { id: chosen.proposalId, reasons: out }) ?? now
   const keyOf = new Map(keyed.map(({ key, workout }) => [workout, key]))
   const idOfWorkout = (w: Workout) => {
     const key = keyOf.get(w)
@@ -172,7 +194,7 @@ export const chooseWorkoutOption = async (
       before: keyOf.get(from) ?? null,
       after: to,
     })),
-    reasons: [option.reason],
+    reasons: [...out, option.reason],
   })
   if (drafted.status === 'drafted') return ACCEPTED
   if (drafted.status === 'rejected' || drafted.reason === 'too large') {

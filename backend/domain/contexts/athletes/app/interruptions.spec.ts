@@ -6,6 +6,7 @@ import {
   changeInterruption,
   endInterruption,
   removeInterruption,
+  takeDayOut,
 } from './interruptions'
 import type { AthletesInterruptions } from './ports'
 
@@ -272,5 +273,75 @@ describe('easing back in after a busy period', () => {
     await changeInterruption(port, { ...withoutIt, endsOn: '2026-08-10' })
 
     expect(rows.get(busy.id)).toEqual({ ...busy, endsOn: '2026-08-10' })
+  })
+})
+
+describe('a day taken out of an Interruption', () => {
+  const SPLIT = '0193a5d0-0000-7000-8000-000000000003'
+  const dates = (rows: Map<string, Interruption>) =>
+    [...rows.values()].map(({ id, startsOn, endsOn, restriction }) => ({
+      id,
+      startsOn,
+      endsOn,
+      restriction,
+    }))
+
+  it.each([
+    [
+      'its first day, starting it later',
+      holiday,
+      '2026-08-01',
+      [[holiday.id, '2026-08-02', '2026-08-14']],
+    ],
+    [
+      'its last day, ending it sooner',
+      holiday,
+      '2026-08-14',
+      [[holiday.id, '2026-08-01', '2026-08-13']],
+    ],
+    [
+      'a day in its middle, splitting it',
+      holiday,
+      '2026-08-05',
+      [
+        [holiday.id, '2026-08-01', '2026-08-04'],
+        [SPLIT, '2026-08-06', '2026-08-14'],
+      ],
+    ],
+    [
+      'a day after it, leaving it',
+      holiday,
+      '2026-08-15',
+      [[holiday.id, '2026-08-01', '2026-08-14']],
+    ],
+    [
+      'its only day, removing it',
+      { ...holiday, endsOn: '2026-08-01' },
+      '2026-08-01',
+      [],
+    ],
+    [
+      'a day of one until cleared, keeping its Restriction after it',
+      injury,
+      '2026-03-05',
+      [
+        [injury.id, '2026-03-02', '2026-03-04'],
+        [SPLIT, '2026-03-06', null],
+      ],
+    ],
+  ] as const)('takes out %s', async (_, interruption, day, expected) => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, interruption)
+
+    await takeDayOut(port, { id: interruption.id, day, splitId: SPLIT })
+
+    expect(dates(rows)).toEqual(
+      expected.map(([id, startsOn, endsOn]) => ({
+        id,
+        startsOn,
+        endsOn,
+        restriction: interruption.restriction,
+      }))
+    )
   })
 })

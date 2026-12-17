@@ -73,6 +73,7 @@ const inMemory = () => {
   const ports: ApprovalPorts & ProposalPorts = {
     todayDone: async () => false,
     setHoursPerWeek: async () => {},
+    takeDayOutOfInterruption: async () => {},
     proposals: {
       find: async (id) => proposals.find((each) => each.id === id) ?? null,
       add: async (proposal) => {
