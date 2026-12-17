@@ -80,6 +80,10 @@ It checks the signature against Clerk's public key, so no request waits on a cal
 The API calls Clerk only to delete the User of an Athlete who erases their account, and Clerk tells the API with a signed webhook when a User is deleted anywhere else.
 Both are in [erasing an account](domain/erasure/README.md).
 
+To look at TrainWise's Clerk instance, its Users and its logs, the repository's `.mcp.json` gives Claude Code a Clerk connection, `clerk`.
+The first time, run `/mcp`, choose it, choose Authenticate, and select only TrainWise's workspace.
+It acts as the person who signed in, with the right to change and delete Users, so ask before it changes anything in production.
+
 ### Intervals.icu
 
 Athletes connect through OAuth, as [`providers`](domain/contexts/providers/README.md) describes.
