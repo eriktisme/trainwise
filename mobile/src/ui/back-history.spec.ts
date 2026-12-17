@@ -16,4 +16,10 @@ describe('earlierScreens', () => {
       { title: 'Home', steps: 2 },
     ])
   })
+  it('lists a title once, going to the nearer screen with it', () => {
+    rememberTitle('home', 'Home')
+    rememberTitle('again', 'Home')
+    const routes = [{ key: 'home' }, { key: 'again' }, { key: 'readiness' }]
+    expect(earlierScreens(routes, 2)).toEqual([{ title: 'Home', steps: 1 }])
+  })
 })

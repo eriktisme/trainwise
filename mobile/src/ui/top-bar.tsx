@@ -74,7 +74,7 @@ export function TopBar({
   }))
   const small = (
     <View
-      className="max-w-1/2 items-center px-2"
+      className="items-center px-2"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -96,7 +96,7 @@ export function TopBar({
         style={[{ height: BAR_HEIGHT }, titleShown]}
         className="absolute inset-x-0 top-0 z-10 items-center justify-center border-b border-border bg-background"
       >
-        {small}
+        <View className="max-w-1/2">{small}</View>
       </Animated.View>
     )
 
@@ -108,7 +108,10 @@ export function TopBar({
           className="flex-row items-center px-4"
         >
           <View className="flex-1 flex-row items-center">{back}</View>
-          <Animated.View style={titleShown}>{small}</Animated.View>
+          {/* Half the row at most, measured against the row, since the title alone has no width to measure against. */}
+          <Animated.View style={titleShown} className="max-w-1/2 shrink">
+            {small}
+          </Animated.View>
           <View className="flex-1 flex-row items-center justify-end">
             {action}
           </View>

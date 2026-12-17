@@ -37,13 +37,18 @@ export interface EarlierScreen {
   readonly steps: number
 }
 
-/** The screens below the current one, nearest first, as iOS lists them. */
+/** The screens below the current one, nearest first, as iOS lists them; a title shown twice goes to the nearer one. */
 export const earlierScreens = (
   routes: readonly RouteLike[],
   index: number
 ): EarlierScreen[] =>
-  Array.from({ length: index }, (_, steps) => steps + 1).flatMap((steps) => {
-    const route = routes[index - steps]
-    const title = route === undefined ? undefined : titleOf(route)
-    return title === undefined ? [] : [{ title, steps }]
-  })
+  Array.from({ length: index }, (_, steps) => steps + 1)
+    .flatMap((steps) => {
+      const route = routes[index - steps]
+      const title = route === undefined ? undefined : titleOf(route)
+      return title === undefined ? [] : [{ title, steps }]
+    })
+    .filter(
+      (screen, at, all) =>
+        all.findIndex((each) => each.title === screen.title) === at
+    )
