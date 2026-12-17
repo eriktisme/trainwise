@@ -1,7 +1,10 @@
 import type { CommandName } from '@repo/contracts'
 
+import { v5 as uuidv5 } from 'uuid'
+
 import {
   planningCommands,
+  planTestRace,
   reportPain,
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
@@ -9,6 +12,7 @@ import {
   answerActivityQuestion,
   explainActivity,
   rateEffort,
+  recordActivities,
 } from '@/domain/contexts/training'
 import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
 import { coachingCommands } from '@/domain/contexts/coaching'
@@ -78,6 +82,51 @@ const HANDLERS = {
         })
       },
     }),
+  // Races the Goal Event as the watch would sync it, then asks matching for today, which works the Forecasts out and offers recovery.
+  raceTestGoalEvent: async (athlete, { id, slower }) => {
+    const planned = await planTestRace(athlete, id)
+    if (planned.status === 'refused')
+      return {
+        status: 'refused',
+        reason: 'test race not planned',
+        message: planned.message,
+      }
+    // Matching again works the Forecasts out, which offers recovery again if a newer plan left the last offer behind.
+    if (planned.status === 'raced already') {
+      await recordMessage(athlete, {
+        type: 'match activities',
+        payload: { from: planned.today, until: planned.today },
+      })
+      return { status: 'accepted' }
+    }
+    const range = planned.onTheDay
+    const seconds =
+      range === null
+        ? 50 * 60
+        : slower === true
+          ? Math.round(range.slowestSeconds * 1.06)
+          : range.likelySeconds
+    await recordActivities(athlete, [
+      {
+        // From the Goal Event's, so sending it again records the race once.
+        id: uuidv5('race', id),
+        sport: 'running',
+        name: 'E2E race',
+        startedAt: new Date(Date.now() - seconds * 1000 - 5 * 60_000),
+        startedOn: planned.today,
+        durationSeconds: seconds,
+        distanceMeters: 10_000,
+        averageHeartRate: null,
+        averagePower: null,
+        trainingLoad: Math.round(seconds / 40),
+      },
+    ])
+    await recordMessage(athlete, {
+      type: 'match activities',
+      payload: { from: planned.today, until: planned.today },
+    })
+    return { status: 'accepted' }
+  },
 } satisfies Required<CommandHandlers<AthleteScope>>
 
 /*
@@ -123,6 +172,8 @@ const LOCAL_ONLY: ReadonlySet<CommandName> = new Set([
   'noop',
   'draftTestProposal',
   'planTestWorkoutToday',
+  'judgeTestWeek',
+  'raceTestGoalEvent',
 ])
 
 /**

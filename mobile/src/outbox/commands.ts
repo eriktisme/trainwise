@@ -173,6 +173,9 @@ export const COMMAND_APPLIES = {
   draftTestProposal: () => undefined,
   // Only TrainWise plans, so the moved Workout arrives with an Update.
   planTestWorkoutToday: () => undefined,
+  // Only TrainWise judges a Week, so the Weekly Review arrives with an Update.
+  judgeTestWeek: () => undefined,
+  raceTestGoalEvent: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.

@@ -9,7 +9,7 @@ import type { GoalEventLine, GoalEventTone } from './goal-event-line'
 // State, never emphasis: held stays muted, and the arrow's shape says it without colour.
 const MARKS = {
   improved: { icon: 'arrow-up', color: 'accent-positive' },
-  held: { icon: 'level', color: 'accent-muted' },
+  held: { icon: 'dash', color: 'accent-muted' },
   slipped: { icon: 'arrow-down', color: 'accent-caution' },
 } as const satisfies Record<GoalEventTone, unknown>
 

@@ -36,6 +36,7 @@ import type {
   ThresholdEvidence,
   ThresholdSport,
   Weekday,
+  WeeklyReview,
   WellnessDay,
   WorkoutChange,
   WorkoutOption,
@@ -712,6 +713,18 @@ export const forecasts = sqliteTable('forecasts', {
   phase: text('phase', { mode: 'json' }).$type<PhaseForecast>(),
 })
 
+/**
+ * How each A or B Goal Event raced in the last six weeks went, from its race
+ * recap, replaced whole by each Update's last page, so the race still shows
+ * once its recap has passed; read only, so it has no confirmed copy.
+ */
+export const races = sqliteTable('races', {
+  goalEventId: text('goal_event_id').primaryKey(),
+  resultSeconds: integer('result_seconds').notNull(),
+  /** The range on the day its last Forecast gave before the race, or null with none. */
+  forecast: text('forecast', { mode: 'json' }).$type<ResultRange>(),
+})
+
 const conversationColumns = () => ({
   /** The ID the phone made with the Conversation's first message. */
   id: text('id').primaryKey(),
@@ -773,6 +786,38 @@ export const readiness = sqliteTable(
     parts: text('parts', { mode: 'json' }).$type<ReadinessPart[]>().notNull(),
   },
   (table) => [check('readiness_one_row', sql`${table.id} = 1`)]
+)
+
+/**
+ * The Weekly Review of the last Week judged, one row, replaced whole by each
+ * Update's last page that carries one and taken away by one that says there
+ * is none; read only, so it has no confirmed copy.
+ */
+export const weeklyReview = sqliteTable(
+  'weekly_review',
+  {
+    one: integer('one').primaryKey(),
+    id: text('id').notNull(),
+    /** The Monday of the Week judged, YYYY-MM-DD. */
+    weekOf: text('week_of').notNull(),
+    kept: integer('kept', { mode: 'boolean' }).notNull(),
+    plannedLoad: integer('planned_load').notNull(),
+    doneLoad: integer('done_load').notNull(),
+    phase: text('phase', { mode: 'json' }).$type<WeeklyReview['phase']>(),
+    // As TrainWise sent them, since a Win passes after a week and the phone may no longer hold it.
+    wins: text('wins', { mode: 'json' })
+      .$type<WeeklyReview['wins']>()
+      .notNull(),
+    forecasts: text('forecasts', { mode: 'json' })
+      .$type<WeeklyReview['forecasts']>()
+      .notNull(),
+    ahead: text('ahead', { mode: 'json' })
+      .$type<WeeklyReview['ahead']>()
+      .notNull(),
+    /** When the Athlete first opened this review on this phone, so Home stops offering it; null until then. */
+    openedAt: text('opened_at'),
+  },
+  (table) => [check('weekly_review_one_row', sql`${table.one} = 1`)]
 )
 
 /** The Athlete's Wellness of the 7 days up to Readiness's day, replaced whole with it. */

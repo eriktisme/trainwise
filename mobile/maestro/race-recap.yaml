@@ -1,0 +1,150 @@
+# An Athlete races a Goal Event, opens how it went from Home, reviews and accepts the recovery TrainWise offers, and, once recovery is over with nothing ahead, adds the next Goal Event from the question the recap asks.
+# The development build's /changes screen races a Goal Event today with the local API's raceTestGoalEvent Command, and looks a month ahead so the question comes in the same run.
+# Run it with `pnpm --filter mobile e2e maestro/race-recap.yaml`, which passes the local API_URL.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete with an approved Season Plan, on the Plan tab.
+- runFlow: plan.yaml
+# A Goal Event ahead, such as one an earlier run added here, means the plan carries on to it and nothing asks what is next.
+- runFlow:
+    file: subflows/remove-goal-event.yaml
+    env:
+      NAME: Maestro next race
+- runFlow: subflows/open-changes.yaml
+- tapOn:
+    id: race-test-goal-event
+- tapOn: Back to Home
+# The tap can land while the button still sends, and go unheard.
+- runFlow:
+    when:
+      visible: Try a change
+    commands:
+      - tapOn: Back to Home
+# The race is matched on the server, so its recap comes with a later Update than the Command.
+- repeat:
+    times: 15
+    while:
+      notVisible:
+        id: home-race-recap
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+# The recovery Proposal is drafted once the server has worked out Forecasts after the race, so it can come an Update later still.
+# Run again the same day, plan.yaml's new plan already eases the days after the race, so no Proposal comes and the review below is skipped.
+- repeat:
+    times: 8
+    while:
+      notVisible:
+        id: proposal
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: home-race-recap
+    direction: UP
+- assertVisible:
+    id: home-race-recap
+    text: '.*E2E 10 km.*inside your Forecast.*'
+- tapOn:
+    id: home-race-recap
+- extendedWaitUntil:
+    visible:
+      id: race-recap
+    timeout: 10000
+- assertVisible:
+    id: race-verdict
+    text: 'Inside your Forecast.*'
+- assertVisible:
+    id: race-bar
+- takeScreenshot: race-recap-${THEME || 'default'}
+- runFlow:
+    when:
+      visible:
+        id: review-recovery
+    commands:
+      # Its one button opens the recovery Proposal as any other.
+      - tapOn:
+          id: review-recovery
+      - extendedWaitUntil:
+          visible:
+            id: approve-proposal-screen
+          timeout: 10000
+      - assertVisible: .*You raced E2E 10 km.*
+      - takeScreenshot: race-recovery-proposal-${THEME || 'default'}
+      - tapOn:
+          id: approve-proposal-screen
+      # Accepted, the recap has nothing left to ask; it says "Recovery, approved" until the next Update drops the answered Proposal.
+      - extendedWaitUntil:
+          visible:
+            id: race-recap
+          timeout: 10000
+      - extendedWaitUntil:
+          notVisible:
+            id: review-recovery
+          timeout: 10000
+# A month on, recovery is over and no Goal Event is ahead, so the recap asks what is next.
+- tapOn: Back to Home
+- runFlow: subflows/open-changes.yaml
+- tapOn:
+    id: look-a-month-ahead
+- tapOn: Back to Home
+- runFlow:
+    when:
+      visible: Try a change
+    commands:
+      - tapOn: Back to Home
+- repeat:
+    times: 15
+    while:
+      notVisible: Recovery is done. What is next\?
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- tapOn:
+    id: home-race-recap
+- extendedWaitUntil:
+    visible:
+      id: race-next
+    timeout: 10000
+- takeScreenshot: race-next-${THEME || 'default'}
+- tapOn:
+    id: add-next-goal-event
+- extendedWaitUntil:
+    visible: Add a goal event
+    timeout: 15000
+- tapOn:
+    id: goal-event-name
+- inputText: Maestro next race
+- tapOn:
+    id: goal-event-date
+- tapOn: Next Month
+- tapOn: '15'
+- scrollUntilVisible:
+    element:
+      id: goal-event-distance
+- tapOn:
+    id: goal-event-distance-10K
+- scrollUntilVisible:
+    element:
+      id: save-goal-event
+- tapOn:
+    id: save-goal-event
+# Saving goes back to the recap it came from.
+- extendedWaitUntil:
+    visible:
+      id: race-recap
+    timeout: 15000
+- assertNotVisible: A change was not saved
+- tapOn: Back to Home
+# Leaves no Goal Event ahead for the next run.
+- runFlow:
+    file: subflows/remove-goal-event.yaml
+    env:
+      NAME: Maestro next race

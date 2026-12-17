@@ -24,6 +24,15 @@ import {
 import { describeForecast } from '@/forecast/describe'
 import { goalEventLine } from '@/forecast/goal-event-line'
 import { GoalEventLineView } from '@/forecast/goal-event-line-view'
+import { raceRecapView } from '@/race-recap/recap'
+import { NextCard, RaceResult, RecoveryCard } from '@/race-recap/recap-view'
+import {
+  SAMPLE_RACE_DAY,
+  SAMPLE_RACE_INSIDE,
+  SAMPLE_RACE_SLOWER,
+} from '@/race-recap/samples'
+import { shareCardOf } from '@/race-recap/share'
+import { ShareCard } from '@/race-recap/share-card'
 import {
   CLOSE_HALF,
   FAR_MARATHON,
@@ -44,6 +53,13 @@ import { ThisWeek } from '@/home/sections'
 import { weekGlance } from '@/home/today'
 import { painAdvice } from '@/pain/advice'
 import { phase, week, workout } from '@/plan/fixtures'
+import type { WeeklyReviewRow } from '@/weekly-review/rows'
+import { weeklyReviewView } from '@/weekly-review/view'
+import {
+  HomeWeeklyReviewRow,
+  WeeklyReviewContent,
+  type WeeklyReviewShown,
+} from '@/weekly-review/weekly-review'
 import { weeksOf } from '@/plan/week'
 import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
@@ -78,7 +94,7 @@ import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { InsightDetail } from '@/insights/insight-sheet'
 import { HomeInsightsRow } from '@/insights/insights'
-import { WinCard } from '@/insights/win-banner'
+import { WinCard, WinRow } from '@/insights/win-banner'
 import type { InsightRow } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
 import type { CoachStatus } from '@/coach/status'
@@ -771,6 +787,30 @@ const GALLERY_FORECASTS = [
   { title: 'Nothing to go on', forecast: NOTHING_TO_GO_ON, sport: 'running' },
 ] as const
 
+// A race inside its Forecast with recovery waiting, one slower with what is next, and the image to share each.
+function RaceSamples() {
+  return [SAMPLE_RACE_INSIDE, SAMPLE_RACE_SLOWER].map((inputs) => {
+    const view = raceRecapView(inputs, 'g-half', SAMPLE_RACE_DAY)
+    const race = inputs.races[0]
+    const event = inputs.goalEvents[0]
+    if (view === undefined || race === undefined || event === undefined)
+      return null
+    return (
+      <View key={race.resultSeconds} className="gap-4">
+        <RaceResult view={view} />
+        {view.next !== undefined ? (
+          <NextCard />
+        ) : view.recovery === undefined ? null : (
+          <RecoveryCard recovery={view.recovery} />
+        )}
+        <View className="self-center overflow-hidden rounded-2xl border border-border">
+          <ShareCard fields={shareCardOf(race, event)} />
+        </View>
+      </View>
+    )
+  })
+}
+
 function Section({
   title,
   children,
@@ -973,6 +1013,53 @@ const SAMPLE_WINS = [
   ),
 ]
 
+const SAMPLE_REVIEW: WeeklyReviewRow = {
+  id: 'sample-review',
+  weekOf: '2026-12-07',
+  kept: true,
+  plannedLoad: 455,
+  doneLoad: 412,
+  phase: { kind: 'build', kept: 3, judged: 4 },
+  wins: [],
+  forecasts: [{ goalEventId: 'sample-half', today: 'improved' }],
+  ahead: {
+    weekOf: '2026-12-14',
+    workoutIds: [],
+    hardestDay: '2026-12-15',
+    proposalIds: [],
+  },
+  openedAt: null,
+}
+
+// The Weekly Review as each kind of Week reads it, kept with a change waiting, not kept, and kept inside time off.
+const sampleReview = (
+  review: Partial<WeeklyReviewRow>,
+  more: {
+    readonly timeOff?: readonly {
+      readonly startsOn: string
+      readonly endsOn: string
+    }[]
+    readonly proposals?: readonly ProposalView[]
+    readonly changed?: readonly string[]
+    readonly wins?: boolean
+  } = {}
+): WeeklyReviewShown => ({
+  view: weeklyReviewView({
+    review: { ...SAMPLE_REVIEW, ...review },
+    today: '2026-12-14',
+    timeOff: more.timeOff ?? [],
+    goalEventName: (id) =>
+      id === 'sample-half' ? 'City Half Marathon' : undefined,
+    plan: { startsOn: '2026-12-07', phases: [phase('build', '2026-12-07', 4)] },
+    changedDays: new Set(more.changed ?? []),
+  }),
+  wins:
+    more.wins === true ? SAMPLE_WINS.map((win) => ({ win, held: true })) : [],
+  proposals: more.proposals ?? [],
+  id: SAMPLE_REVIEW.id,
+  onHome: true,
+})
+
 // The sheet as the Coach can and cannot answer, and once what it suggested no longer waits.
 const INSIGHT_SHEETS: readonly {
   readonly title: string
@@ -1159,6 +1246,43 @@ const SAMPLE_PROPOSALS: readonly ProposalView[] = [
     ]
   ),
 ]
+
+const SAMPLE_REVIEWS = [
+  {
+    title: 'Kept, a change waiting',
+    offline: false,
+    shown: sampleReview(
+      {},
+      {
+        proposals: SAMPLE_PROPOSALS.slice(0, 1),
+        changed: ['2026-12-19'],
+        wins: true,
+      }
+    ),
+  },
+  {
+    title: 'Not kept, nothing waiting',
+    offline: false,
+    shown: sampleReview({
+      kept: false,
+      doneLoad: 264,
+      phase: { kind: 'build', kept: 2, judged: 4 },
+      forecasts: [{ goalEventId: 'sample-half', today: 'held' }],
+    }),
+  },
+  {
+    title: 'Kept inside time off, offline',
+    offline: true,
+    shown: sampleReview(
+      {
+        plannedLoad: 230,
+        doneLoad: 198,
+        forecasts: [{ goalEventId: 'sample-half', today: 'slipped' }],
+      },
+      { timeOff: [{ startsOn: '2026-12-07', endsOn: '2026-12-09' }] }
+    ),
+  },
+] as const
 
 const SAMPLE_MISSED = missedLines(
   [{ code: 'skipped', params: { why: 'no-room' } }],
@@ -1747,6 +1871,24 @@ export default function Gallery() {
             )}
           </Section>
 
+          <Section title="Weekly Review">
+            <HomeWeeklyReviewRow
+              shown={SAMPLE_REVIEWS[0].shown}
+              onOpen={nothing}
+            />
+            {SAMPLE_WINS.slice(0, 1).map((win) => (
+              <WinRow key={win.id} win={win} onOpen={undefined} />
+            ))}
+            {SAMPLE_REVIEWS.map(({ title, shown, offline }) => (
+              <View key={title} className="gap-2">
+                <Text variant="caption">{title}</Text>
+                <View className="rounded-2xl border border-border p-4">
+                  <WeeklyReviewContent shown={shown} offline={offline} />
+                </View>
+              </View>
+            ))}
+          </Section>
+
           <Section title="A pain report the Coach drafted">
             <DraftCard
               draft={SAMPLE_PAIN_DRAFT}
@@ -1845,6 +1987,10 @@ export default function Gallery() {
               hollow
               label="Sleep 6 h 48, from Tuesday, not counted today. Usual 6 h 12 to 8 h 12"
             />
+          </Section>
+
+          <Section title="Your race">
+            <RaceSamples />
           </Section>
 
           <Section title="Readiness">

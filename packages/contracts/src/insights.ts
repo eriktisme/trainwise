@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { ResultRange } from './forecasts'
+
 // A word the Training Engine uses, open, so an engine with a new one never stops an older phone's Update.
 const EngineWord = z.string().min(1).max(64)
 
@@ -51,3 +53,20 @@ export type Insight = z.infer<typeof Insight>
 export const DismissInsight = z.object({ id: z.uuid() })
 
 export type DismissInsight = z.infer<typeof DismissInsight>
+
+/** The most race results an Update carries: the A and B Goal Events raced in the last six weeks. */
+export const MOST_RACE_RESULTS = 20
+
+/**
+ * How an A or B Goal Event raced in the last six weeks went, as its race
+ * recap noticed it: how long the race took, and the range on the day its
+ * last Forecast gave before the race, or null with none. It outlives the
+ * recap's Insight, so the phone can show the race after the recap passes.
+ */
+export const RaceResult = z.object({
+  goalEventId: z.uuid(),
+  resultSeconds: z.int().positive(),
+  forecast: ResultRange.nullable(),
+})
+
+export type RaceResult = z.infer<typeof RaceResult>

@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 
+import { lookDaysAhead } from '@/api/test-days-ahead'
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
@@ -12,8 +13,9 @@ import { Text } from '@/ui/text'
  * Saves a change that does nothing, so the outbox can be tried before any
  * screen makes real changes. Development builds only, like the gallery:
  * `src/providers/connected-stack.tsx` guards it with `__DEV__`, and only the
- * local API accepts the noop, draftTestProposal and planTestWorkoutToday
- * Commands.
+ * local API accepts the noop, draftTestProposal, planTestWorkoutToday,
+ * judgeTestWeek and raceTestGoalEvent Commands, and the header that looks
+ * days ahead.
  */
 export default function TryAChange() {
   const db = useDatabase()
@@ -80,6 +82,57 @@ export default function TryAChange() {
             name: 'planTestWorkoutToday',
             payload: { id: newId(), hardOrLong: true },
           })
+          return updateNow(db)
+        }}
+      />
+      <Button
+        testID="judge-test-week-kept"
+        label="Judge last week kept"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, { name: 'judgeTestWeek', payload: { kept: true } })
+          return updateNow(db)
+        }}
+      />
+      <Button
+        testID="judge-test-week-not-kept"
+        label="Judge last week not kept"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, { name: 'judgeTestWeek', payload: { kept: false } })
+          return updateNow(db)
+        }}
+      />
+      <Button
+        testID="race-test-goal-event"
+        label="Race a goal event today, inside its forecast"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'raceTestGoalEvent',
+            payload: { id: newId() },
+          })
+          return updateNow(db)
+        }}
+      />
+      <Button
+        testID="race-test-goal-event-slower"
+        label="Race a goal event today, slower than its forecast"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'raceTestGoalEvent',
+            payload: { id: newId(), slower: true },
+          })
+          return updateNow(db)
+        }}
+      />
+      <Button
+        testID="look-a-month-ahead"
+        label="Notice what a month from now brings"
+        variant="outline"
+        onPress={() => {
+          lookDaysAhead(30)
           return updateNow(db)
         }}
       />

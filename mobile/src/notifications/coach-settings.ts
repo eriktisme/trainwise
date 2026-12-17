@@ -26,6 +26,7 @@ export const notifies = (settings: CoachSettings) => ({
   question: settings.notifyQuestions && settings.lookAtActivities,
   checkIn: settings.notifyCheckIns,
   insight: settings.notifyInsights,
+  weeklyReview: settings.notifyWeeklyReview,
 })
 
 const minutesOf = (time: ClockTime): number => {

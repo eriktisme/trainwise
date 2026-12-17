@@ -66,6 +66,13 @@ export const COMMAND_PAYLOADS = {
     id: z.uuid(),
     hardOrLong: z.boolean().optional(),
   }),
+  /** Judges the Week before this one as kept or not, so the app's end-to-end flows have a Weekly Review on any day; only the local API accepts it. */
+  judgeTestWeek: z.object({ kept: z.boolean() }),
+  /** Adds an A Goal Event today and records the Athlete racing it, inside its Forecast or slower, for the app's end-to-end flows; only the local API accepts it. */
+  raceTestGoalEvent: z.object({
+    id: z.uuid(),
+    slower: z.boolean().optional(),
+  }),
   chooseWorkoutOption: ChooseWorkoutOption,
   proposeScenario: ProposeScenario,
   reportPain: ReportPain,

@@ -7,7 +7,11 @@ import {
   setAvailability,
   signIn,
 } from '@/domain/contexts/athletes'
-import { insightsOf, noticeInsights } from '@/domain/contexts/coaching'
+import {
+  insightsOf,
+  noticeInsights,
+  raceRecapsOf,
+} from '@/domain/contexts/coaching'
 import {
   addGoalEvent,
   approveSeasonPlan,
@@ -34,6 +38,7 @@ import {
 } from '@/tests/season-plans'
 
 import { deliverUpdateForecasts } from '../../workers/jobs/src/forecasts'
+import { racesForPhone } from '../../workers/api/src/races'
 import { deliverMatchActivities } from '../../workers/jobs/src/matching'
 
 let worker: Connection
@@ -199,6 +204,24 @@ describe('after a race', () => {
         ({ kind }) => kind
       )
     ).toEqual(['next-goal-event'])
+    // The recap has passed by then, and the race still reaches the phone.
+    expect(
+      racesForPhone(
+        await asAthlete('user_race_recap', (athlete) =>
+          raceRecapsOf(athlete, new Date(`${daysFrom(today(), 21)}T12:00:00Z`))
+        )
+      )
+    ).toEqual([
+      {
+        goalEventId: recap?.reason.params.goalEvent,
+        resultSeconds: RACE_SECONDS,
+        forecast: {
+          fastestSeconds: recap?.reason.params.fastestSeconds,
+          likelySeconds: recap?.reason.params.likelySeconds,
+          slowestSeconds: recap?.reason.params.slowestSeconds,
+        },
+      },
+    ])
   })
 
   it('asks nothing once recovery ends while another Goal Event is still ahead', async () => {

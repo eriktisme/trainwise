@@ -13,6 +13,11 @@ appId: dev.trainwise.app
       visible:
         id: decline-proposal
     commands:
+      # A tall card, such as a race's recovery under its recap, can leave it under the tab bar, which would take the tap.
+      - scrollUntilVisible:
+          element:
+            id: decline-proposal
+          centerElement: true
       - tapOn:
           id: decline-proposal
       - extendedWaitUntil:

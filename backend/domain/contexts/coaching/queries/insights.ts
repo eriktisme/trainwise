@@ -1,6 +1,7 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, isNull, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
+import { RACES_DAYS } from '@/domain/engine'
 
 import { insightOf } from '../adapters/insights-postgres'
 import { insights } from '../adapters/tables'
@@ -51,3 +52,30 @@ export const smallerWinsOfWeek = async (
       const { win, notifies } = toneOf(kind)
       return win && !notifies
     })
+
+/**
+ * The race recaps of the last RACES_DAYS, oldest first, passed and dismissed
+ * ones too, so the phone can still show a race once its recap no longer
+ * holds; a day more, since the Athlete's today need not be UTC's.
+ */
+export const raceRecapsOf = async (
+  { tx, athleteId }: AthleteScope,
+  at = new Date()
+): Promise<Insight[]> => {
+  const since = new Date(at.getTime() - (RACES_DAYS + 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+  return (
+    await tx
+      .select()
+      .from(insights)
+      .where(
+        and(
+          eq(insights.athleteId, athleteId),
+          eq(insights.kind, 'race-recap'),
+          gte(insights.raisedOn, since)
+        )
+      )
+      .orderBy(asc(insights.raisedOn), asc(insights.id))
+  ).map(insightOf)
+}

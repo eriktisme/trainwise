@@ -55,6 +55,7 @@ export function ConnectedStack() {
               <Stack.Screen name="time-off/[id]" />
               <Stack.Screen name="workout/[id]" />
               <Stack.Screen name="proposal/[id]" />
+              <Stack.Screen name="race/[id]" />
               <Stack.Screen name="phase/[index]" />
               <Stack.Screen name="draft/index" />
               <Stack.Screen name="draft/phase/[index]" />
@@ -74,6 +75,7 @@ export function ConnectedStack() {
               <Stack.Screen name="conversation/[id]" />
               <Stack.Screen name="archived-conversations" />
               <Stack.Screen name="readiness" />
+              <Stack.Screen name="weekly-review" />
               <Stack.Screen
                 name="threshold-approved/[id]"
                 options={{
