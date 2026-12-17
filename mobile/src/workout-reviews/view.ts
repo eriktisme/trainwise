@@ -142,7 +142,8 @@ export const activityReview = (
       activityId: activity.id,
       conversationId: review.conversationId,
       writtenAt: review.askedAt,
-      workout: `${workoutOf(activity) ?? activity.name} · ${formatDay(activity.startedAt, today)}`,
+      // The day never breaks across lines, as "Tue 15" above "Dec".
+      workout: `${workoutOf(activity) ?? activity.name} · ${formatDay(activity.startedAt, today).replaceAll(' ', '\u00a0')}`,
       ...splitHeadline(review.answer),
       added: answered(again) ? again.answer.trim() : undefined,
       stats: statsOf(activity),

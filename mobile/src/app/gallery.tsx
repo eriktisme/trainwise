@@ -1261,7 +1261,7 @@ const SAMPLE_WORKOUT_REVIEW: WorkoutReviewView = {
   activityId: 'sample-review',
   conversationId: 'sample-review-conversation',
   writtenAt: new Date(2026, 11, 15, 19),
-  workout: 'Threshold intervals · Tue 15 Dec',
+  workout: 'Threshold intervals · Tue\u00a015\u00a0Dec',
   headline:
     'You stopped after 3 of 5 threshold blocks, at 4:12 /km against a band of 4:05–4:15 /km.',
   rest: 'You said you were too tired, and that matches a week with two hard days back to back. Keep Thursday easy and see how Saturday’s long run feels.',

@@ -65,7 +65,9 @@ describe('Workout Reviews', () => {
       turn('c', 15, '', 'over cap'),
     ])
     expect(shown.map(({ activityId }) => activityId)).toEqual(['b', 'a'])
-    expect(shown[1]?.workout).toBe('Tempo run · Mon 14 Dec')
+    expect(shown[1]?.workout.replaceAll('\u00a0', ' ')).toBe(
+      'Tempo run · Mon 14 Dec'
+    )
   })
 
   it('waits until the Athlete reads or dismisses it, on any phone', () => {
