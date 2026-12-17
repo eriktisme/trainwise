@@ -9,6 +9,9 @@ import type {
 } from '@repo/contracts'
 import {
   Proposal as PhoneProposal,
+  SEASON_PLAN_FORMAT,
+  SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
+  SEASON_PLAN_FORMAT_PARAMETER,
   WEEK_REASONS_FOR_PHONE,
 } from '@repo/contracts'
 
@@ -261,13 +264,6 @@ const weekReasonsForPhone = (
   return shown.length === 0 ? {} : { reasons: shown.map(reasonOf) }
 }
 
-/**
- * The shape of a Version this API sends. Raise it whenever a Version sent to
- * the phone gains a field, so each phone gets the Versions it holds again,
- * once, rather than a phone migration forgetting them.
- */
-export const SEASON_PLAN_FORMAT = 1
-
 const versionForPhone = (
   version: SeasonPlanVersion,
   approvedAt: Date | null,
@@ -308,6 +304,21 @@ const versionForPhone = (
     tradeOffs: version.plan.tradeOffs.map(reasonForPhone),
     format: SEASON_PLAN_FORMAT,
   }
+}
+
+/**
+ * Whether the phone, by its query, holds its Versions in the newest format
+ * both it and this API keep. A phone older than formats names none and is
+ * matched by IDs alone; one older than `seasonPlanFormatKnown` keeps this
+ * API's. Any other format, newer after a rollback too, sends them again.
+ */
+export const holdsFormat = (query: Record<string, string>): boolean => {
+  const held = query[SEASON_PLAN_FORMAT_PARAMETER]
+  if (held === undefined) return true
+  const known = Number(
+    query[SEASON_PLAN_FORMAT_KNOWN_PARAMETER] ?? SEASON_PLAN_FORMAT
+  )
+  return held === `${Math.min(SEASON_PLAN_FORMAT, known)}`
 }
 
 /** The current Season Plan and the Draft waiting, as an Update carries them to the phone. */

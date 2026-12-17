@@ -2,6 +2,8 @@ import {
   type Activity,
   heldSeasonPlans,
   type PlannedWorkout,
+  SEASON_PLAN_FORMAT,
+  SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
   SEASON_PLAN_FORMAT_PARAMETER,
   type SeasonPlans,
   type SeasonPlanVersion,
@@ -437,6 +439,7 @@ describe('the Season Plans the phone holds', () => {
     expect(heldSeasonPlansOf(db)).toEqual({
       seasonPlans: heldSeasonPlans(CURRENT, DRAFT),
       [SEASON_PLAN_FORMAT_PARAMETER]: '0',
+      [SEASON_PLAN_FORMAT_KNOWN_PARAMETER]: `${SEASON_PLAN_FORMAT}`,
     })
   })
 
@@ -446,15 +449,33 @@ describe('the Season Plans the phone holds', () => {
     const brought = {
       reasons: [{ code: 'preferred-day', params: { weekday: 'sunday' } }],
     }
-    await update(db, { current: null, draft: { ...held, format: 1 } })
+    await update(db, {
+      current: null,
+      draft: { ...held, format: SEASON_PLAN_FORMAT - 1 },
+    })
 
     await update(db, {
       current: null,
-      draft: { ...held, ...brought, format: 2 },
+      draft: { ...held, ...brought, format: SEASON_PLAN_FORMAT },
     })
 
     expect(readSeasonPlans(db).draft).toMatchObject(brought)
-    expect(heldSeasonPlansOf(db)[SEASON_PLAN_FORMAT_PARAMETER]).toBe('2')
+    expect(heldSeasonPlansOf(db)[SEASON_PLAN_FORMAT_PARAMETER]).toBe(
+      `${SEASON_PLAN_FORMAT}`
+    )
+  })
+
+  it('names a Version sent in a newer format than it keeps in its own, so it comes again once the app keeps more', async () => {
+    const db = openDatabase()
+
+    await update(db, {
+      current: null,
+      draft: { ...version(DRAFT, null, null), format: SEASON_PLAN_FORMAT + 1 },
+    })
+
+    expect(heldSeasonPlansOf(db)[SEASON_PLAN_FORMAT_PARAMETER]).toBe(
+      `${SEASON_PLAN_FORMAT}`
+    )
   })
 })
 

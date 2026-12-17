@@ -20,7 +20,6 @@ import {
   type IntervalsConnection,
   IntervalsRefusal,
   FOREGROUND_PARAMETER,
-  SEASON_PLAN_FORMAT_PARAMETER,
   TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
   UpdatePage,
@@ -125,8 +124,8 @@ import { checkSession, type Session } from '@/domain/platform/session'
 import wrangler from '../wrangler.json' with { type: 'json' }
 import { commandHandlersFor } from './commands'
 import {
+  holdsFormat,
   proposalsForPhone,
-  SEASON_PLAN_FORMAT,
   seasonPlansForPhone,
 } from './season-plans'
 import { thresholdProposalsForPhone } from './threshold-proposals'
@@ -670,15 +669,13 @@ v1.get('/updates', updatesBudget, async (c) => {
           easeBack,
         })
       ),
-      // Left out while the phone holds these Versions in this format, so an Import's quick Updates stay small; a phone older than formats names none.
+      // Left out while the phone holds these Versions in the newest format both know, so an Import's quick Updates stay small.
       seasonPlans:
         c.req.query('seasonPlans') ===
           heldSeasonPlans(
             seasonPlans.current?.id ?? null,
             seasonPlans.draft?.id ?? null
-          ) &&
-        (c.req.query(SEASON_PLAN_FORMAT_PARAMETER) ??
-          `${SEASON_PLAN_FORMAT}`) === `${SEASON_PLAN_FORMAT}`
+          ) && holdsFormat(c.req.query())
           ? undefined
           : seasonPlansForPhone(seasonPlans, athleteId),
       deliveries: deliveries.map((delivery) => ({

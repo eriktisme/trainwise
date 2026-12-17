@@ -239,11 +239,21 @@ export const SeasonPlans = z.object({
 export type SeasonPlans = z.infer<typeof SeasonPlans>
 
 /**
+ * The shape of a Version this build sends or keeps, its `format`. Raise it
+ * whenever a Version gains a field, so each phone gets the Versions it holds
+ * again, once, rather than a phone migration forgetting them.
+ */
+export const SEASON_PLAN_FORMAT = 1
+
+/**
  * The query parameter a phone names the lowest `format` of the Versions it
- * holds in, beside `?seasonPlans=`, so the API sends them again once its own
- * differs; a phone without it is matched by IDs alone.
+ * holds in, beside `?seasonPlans=`, so the API sends them again once that
+ * differs from what both of them know; a phone without it is matched by IDs alone.
  */
 export const SEASON_PLAN_FORMAT_PARAMETER = 'seasonPlanFormat'
+
+/** The query parameter a phone names its own `SEASON_PLAN_FORMAT` in, the newest it can keep. */
+export const SEASON_PLAN_FORMAT_KNOWN_PARAMETER = 'seasonPlanFormatKnown'
 
 /**
  * The Versions a phone already holds, as it sends them back with an Update in

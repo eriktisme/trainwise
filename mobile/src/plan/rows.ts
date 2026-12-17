@@ -1,5 +1,7 @@
 import {
   heldSeasonPlans,
+  SEASON_PLAN_FORMAT,
+  SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
   SEASON_PLAN_FORMAT_PARAMETER,
   type SeasonPlans,
   type SeasonPlanVersion,
@@ -43,7 +45,11 @@ const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
   targets: version.targets ?? [],
   reasons: version.reasons ?? [],
   tradeOffs: version.tradeOffs ?? [],
-  format: version.format ?? null,
+  // A format newer than this build's arrives with fields its schema dropped, so it counts as what this build keeps.
+  format:
+    version.format === undefined
+      ? null
+      : Math.min(version.format, SEASON_PLAN_FORMAT),
 })
 
 // A Version never changes, so its ID, approval and format say whether the phone already holds it.
@@ -89,7 +95,7 @@ export const replaceSeasonPlans = (
   }
 }
 
-/** The Versions TrainWise last sent and their lowest format, as the next Update's query names them. */
+/** The Versions TrainWise last sent, their lowest format and the newest this build keeps, as the next Update's query names them. */
 export const heldSeasonPlansOf = (
   db: PhoneDatabase
 ): Record<string, string> => {
@@ -110,7 +116,11 @@ export const heldSeasonPlansOf = (
   if (held.length === 0) return { seasonPlans }
   // One held without a format reads as 0, older than any the API sends, so it comes again.
   const lowest = Math.min(...held.map(({ format }) => format ?? 0))
-  return { seasonPlans, [SEASON_PLAN_FORMAT_PARAMETER]: `${lowest}` }
+  return {
+    seasonPlans,
+    [SEASON_PLAN_FORMAT_PARAMETER]: `${lowest}`,
+    [SEASON_PLAN_FORMAT_KNOWN_PARAMETER]: `${SEASON_PLAN_FORMAT}`,
+  }
 }
 
 // The Workouts an Activity carried out, matched or named in the Athlete's answer.

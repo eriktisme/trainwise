@@ -5,6 +5,8 @@ import {
   CommandAnswers,
   heldSeasonPlans,
   type Interruption,
+  SEASON_PLAN_FORMAT,
+  SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
   SEASON_PLAN_FORMAT_PARAMETER,
   UpdatePage,
 } from '@repo/contracts'
@@ -86,14 +88,18 @@ const page = async (
   userId: string,
   cursor: string | null,
   held?: string,
-  format?: number
+  // The format of the Versions the phone holds, and the newest its build keeps.
+  format?: { held: number; known: number }
 ): Promise<UpdatePage> => {
   const query = new URLSearchParams({
     ...(cursor === null ? {} : { cursor }),
     ...(held === undefined ? {} : { seasonPlans: held }),
     ...(format === undefined
       ? {}
-      : { [SEASON_PLAN_FORMAT_PARAMETER]: `${format}` }),
+      : {
+          [SEASON_PLAN_FORMAT_PARAMETER]: `${format.held}`,
+          [SEASON_PLAN_FORMAT_KNOWN_PARAMETER]: `${format.known}`,
+        }),
   }).toString()
   const response = await fetch(`${apiUrl()}/v1/updates?${query}`, {
     headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
@@ -319,7 +325,7 @@ describe('an Update with a Season Plan', () => {
     expect(approved.seasonPlans?.current?.id).toBe(first)
   })
 
-  it('sends a held Version again, once, after the API starts sending more of it', async () => {
+  it('sends a held Version again once the phone keeps the format the API sends, and never while it cannot', async () => {
     const user = 'user_updates_held_format'
     const id = uuidv7()
     await send(
@@ -338,13 +344,23 @@ describe('an Update with a Season Plan', () => {
         payload: { id, startsOn: new Date().toISOString().slice(0, 10) },
       }
     )
-    const format = (await page(user, null)).seasonPlans?.draft?.format ?? 0
+    const held = heldSeasonPlans(null, id)
+    // A build from before the API's format, holding all it can keep.
+    const older = SEASON_PLAN_FORMAT - 1
 
-    const older = await page(user, null, heldSeasonPlans(null, id), format - 1)
-    const same = await page(user, null, heldSeasonPlans(null, id), format)
+    const behind = await page(user, null, held, { held: older, known: older })
+    const caughtUp = await page(user, null, held, {
+      held: older,
+      known: SEASON_PLAN_FORMAT,
+    })
+    const settled = await page(user, null, held, {
+      held: SEASON_PLAN_FORMAT,
+      known: SEASON_PLAN_FORMAT,
+    })
 
-    expect(older.seasonPlans?.draft?.format).toBe(format)
-    expect(same.seasonPlans).toBeUndefined()
+    expect(behind.seasonPlans).toBeUndefined()
+    expect(caughtUp.seasonPlans?.draft?.format).toBe(SEASON_PLAN_FORMAT)
+    expect(settled.seasonPlans).toBeUndefined()
   })
 })
 
