@@ -131,6 +131,7 @@ export {
   ApproveSeasonPlan,
   DraftSeasonPlan,
   heldSeasonPlans,
+  SEASON_PLAN_FORMAT_PARAMETER,
   PlannedExercise,
   PlannedPhase,
   PlannedStep,

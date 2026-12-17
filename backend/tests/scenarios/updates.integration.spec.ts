@@ -5,6 +5,7 @@ import {
   CommandAnswers,
   heldSeasonPlans,
   type Interruption,
+  SEASON_PLAN_FORMAT_PARAMETER,
   UpdatePage,
 } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
@@ -84,11 +85,15 @@ const apiUrl = (): string => {
 const page = async (
   userId: string,
   cursor: string | null,
-  held?: string
+  held?: string,
+  format?: number
 ): Promise<UpdatePage> => {
   const query = new URLSearchParams({
     ...(cursor === null ? {} : { cursor }),
     ...(held === undefined ? {} : { seasonPlans: held }),
+    ...(format === undefined
+      ? {}
+      : { [SEASON_PLAN_FORMAT_PARAMETER]: `${format}` }),
   }).toString()
   const response = await fetch(`${apiUrl()}/v1/updates?${query}`, {
     headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
@@ -312,6 +317,34 @@ describe('an Update with a Season Plan', () => {
     expect(held.seasonPlans).toBeUndefined()
     expect(stale.seasonPlans?.draft?.id).toBe(first)
     expect(approved.seasonPlans?.current?.id).toBe(first)
+  })
+
+  it('sends a held Version again, once, after the API starts sending more of it', async () => {
+    const user = 'user_updates_held_format'
+    const id = uuidv7()
+    await send(
+      user,
+      {
+        name: 'setAvailability',
+        payload: {
+          hoursPerWeek: 5,
+          preferredDays: [{ day: 'saturday', times: ['morning'] }],
+          doubleDays: [],
+          gymAccess: false,
+        },
+      },
+      {
+        name: 'draftSeasonPlan',
+        payload: { id, startsOn: new Date().toISOString().slice(0, 10) },
+      }
+    )
+    const format = (await page(user, null)).seasonPlans?.draft?.format ?? 0
+
+    const older = await page(user, null, heldSeasonPlans(null, id), format - 1)
+    const same = await page(user, null, heldSeasonPlans(null, id), format)
+
+    expect(older.seasonPlans?.draft?.format).toBe(format)
+    expect(same.seasonPlans).toBeUndefined()
   })
 })
 

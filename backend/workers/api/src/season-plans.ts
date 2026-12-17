@@ -261,6 +261,13 @@ const weekReasonsForPhone = (
   return shown.length === 0 ? {} : { reasons: shown.map(reasonOf) }
 }
 
+/**
+ * The shape of a Version this API sends. Raise it whenever a Version sent to
+ * the phone gains a field, so each phone gets the Versions it holds again,
+ * once, rather than a phone migration forgetting them.
+ */
+export const SEASON_PLAN_FORMAT = 1
+
 const versionForPhone = (
   version: SeasonPlanVersion,
   approvedAt: Date | null,
@@ -299,6 +306,7 @@ const versionForPhone = (
     phases,
     ...shared.parts(),
     tradeOffs: version.plan.tradeOffs.map(reasonForPhone),
+    format: SEASON_PLAN_FORMAT,
   }
 }
 
