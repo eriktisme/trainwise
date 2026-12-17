@@ -1,3 +1,4 @@
+import { useScrollToTop } from 'expo-router'
 import { type ReactNode, useRef } from 'react'
 import {
   KeyboardAvoidingView,
@@ -34,6 +35,7 @@ export function CoachScreen({
   readonly testID?: string
 }) {
   const scroll = useRef<ScrollViewInstance | null>(null)
+  useScrollToTop(scroll)
   return (
     <View testID={testID} className="flex-1 bg-background pt-safe">
       {bar}

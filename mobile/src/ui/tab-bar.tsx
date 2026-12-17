@@ -15,6 +15,10 @@ const TABS: readonly {
   { tab: 'analytics', label: 'Analytics', icon: 'analytics' },
 ]
 
+/** The name a tab goes by, as its label and in a link back to it. */
+export const tabLabel = (tab: Tab): string =>
+  TABS.find((each) => each.tab === tab)?.label ?? 'Home'
+
 interface TabBarProps {
   /** The tabs to show, in the bar's order; all four when left out. */
   readonly tabs?: readonly Tab[]

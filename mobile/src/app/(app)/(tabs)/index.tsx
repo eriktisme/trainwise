@@ -1,5 +1,5 @@
 import { desc } from 'drizzle-orm'
-import { router } from 'expo-router'
+import { router, useScrollToTop } from 'expo-router'
 import { startTransition, useActionState, useRef } from 'react'
 import {
   FlatList,
@@ -66,6 +66,7 @@ export default function Home() {
   const shown = screenState(rows.length > 0, update)
   const [last] = rows
   const list = useAnimatedRef<FlatList<(typeof rows)[number]>>()
+  useScrollToTop(list)
   const offset = useScrollOffset(list)
   const { titleBottom } = useTitleBottom()
   // The title sits inside the header's first block, so its end is that block's top plus its own.
