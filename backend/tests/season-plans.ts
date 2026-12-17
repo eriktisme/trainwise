@@ -259,7 +259,7 @@ export const goEasierOn = async (
   await approveSeasonPlan(athlete, { id: plan })
 }
 
-/** Imports, as a Provider does, yesterday's run and one east of UTC on today where the Athlete was, which is never history. */
+/** Imports, as a Provider does, yesterday's runs, one of them west of UTC, and one east of UTC on today where the Athlete was, which is never history. */
 export const importLateRuns = async (workerUrl: string, userId: string) => {
   const connection = await connect(workerUrl)
   try {
@@ -293,6 +293,21 @@ export const importLateRuns = async (workerUrl: string, userId: string) => {
             averageHeartRate: 135,
             averagePower: null,
             trainingLoad: 55,
+          },
+          // An evening run west of UTC, on yesterday where the Athlete was, though today in UTC.
+          {
+            providerActivityId: 'i3',
+            sport: 'running',
+            name: 'Evening run',
+            startedAt: new Date(
+              Date.parse(`${today()}T00:00:00Z`) + 2 * 60 * 60 * 1000
+            ),
+            startedOn: daysFrom(today(), -1),
+            durationSeconds: 1800,
+            distanceMeters: 5000,
+            averageHeartRate: 135,
+            averagePower: null,
+            trainingLoad: 25,
           },
         ]
       )

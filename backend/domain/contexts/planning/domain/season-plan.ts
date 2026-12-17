@@ -121,18 +121,41 @@ export const inputsMoved = (
   { history = false }: { readonly history?: boolean } = {}
 ): boolean =>
   canonical(withoutCourses(version.input)) !==
-  canonical(
-    withoutCourses({
-      ...(history
-        ? input
-        : {
-            ...input,
-            recentActivities: version.input.recentActivities,
-            strengthHistory: version.input.strengthHistory,
-          }),
-      loadingWeeksBefore: version.input.loadingWeeksBefore,
-    })
-  )
+    canonical(
+      withoutCourses({
+        ...input,
+        recentActivities: version.input.recentActivities,
+        ...(history ? {} : { strengthHistory: version.input.strengthHistory }),
+        loadingWeeksBefore: version.input.loadingWeeksBefore,
+      })
+    ) ||
+  (history &&
+    !sameActivities(version.input.recentActivities, input.recentActivities))
+
+// A Version stored before #420 dated an Activity in UTC, a day off its own day either way, so that dating alone never drafts.
+const sameActivities = (
+  stored: PlanInput['recentActivities'],
+  now: PlanInput['recentActivities']
+): boolean => {
+  if (stored.length !== now.length) return false
+  const left = [...now]
+  return stored.every((each) => {
+    const alike = (other: (typeof now)[number]) =>
+      other.sport === each.sport && other.trainingLoad === each.trainingLoad
+    const same = left.findIndex((other) => alike(other) && other.on === each.on)
+    const index =
+      same !== -1
+        ? same
+        : left.findIndex(
+            (other) =>
+              alike(other) &&
+              Math.abs(Date.parse(other.on) - Date.parse(each.on)) <= DAY_MS
+          )
+    if (index === -1) return false
+    left.splice(index, 1)
+    return true
+  })
+}
 
 // A course shapes only its Forecast, never the plan, and a Version stored before it has none.
 const withoutCourses = (input: PlanInput): PlanInput => ({

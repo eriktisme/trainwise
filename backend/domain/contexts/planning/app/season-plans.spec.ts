@@ -110,6 +110,10 @@ const inMemory = () => {
         { on: '2027-01-03', sport: 'cycling', trainingLoad: 80 },
       ]
     },
+    // The one Activity on its own day, the day before the UTC day a Version stored before #420 holds.
+    dateOnOwnDay: () => {
+      activities = [{ on: '2026-12-28', sport: 'running', trainingLoad: 60 }]
+    },
     advanceDays: (days: number) => {
       clock += days * 24 * 60 * 60 * 1000
     },
@@ -244,6 +248,19 @@ describe('drafting a Season Plan again after a change', () => {
 
     expect(waiting).toBe(false)
     expect(await historyMayHaveMoved(ports, '2027-01-04')).toBe(false)
+  })
+
+  it('drafts nothing for an approved Version whose history was dated in UTC alone', async () => {
+    const { ports, versions, dateOnOwnDay } = inMemory()
+    const theirs = draft()
+    await draftSeasonPlan(ports, theirs)
+    await approveSeasonPlan(ports, theirs.id)
+    dateOnOwnDay()
+
+    const answer = await redraftSeasonPlan(ports, redraft())
+
+    expect(answer).toBe('unchanged')
+    expect(versions).toHaveLength(1)
   })
 
   it('drafts nothing for the days passing alone', async () => {

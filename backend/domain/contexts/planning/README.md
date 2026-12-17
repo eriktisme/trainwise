@@ -117,8 +117,8 @@ It leaves the engine version out too, so a new engine version alone drafts nothi
 
 The Draft and the record that the message was handled commit in one transaction, the Athlete's, which takes the relay's role for the record, so a message delivered twice drafts once.
 A Draft made after a change starts on the newest Version's first day while that is still today somewhere, since it was the Athlete's own today; once it is not, it starts on today in UTC, because TrainWise does not know the Athlete's time zone yet.
-For the same reason an Activity counts on its UTC date, but one whose own day, where the Athlete was, is the first day or later, such as a morning run east of UTC, is that day's and never history.
-An evening run west of UTC on the day before starts after the first day's 00:00 UTC and so is not history either, which [#420](https://github.com/eriktisme/trainwise/issues/420) tracks.
+An Activity in the history counts on its own day, where the Athlete was, as matching dates it, so an evening run west of UTC on the day before the first day is history and a morning run east of UTC on the first day is not.
+A Version stored before [#420](https://github.com/eriktisme/trainwise/issues/420) dated its history in UTC, a day off an Activity's own day either way, so the comparison takes an Activity of the same Sport and load a day apart as the same one, and that dating alone never drafts.
 The approved Season Plan stays as it is until the Athlete approves the new Draft.
 
 ### A late Activity

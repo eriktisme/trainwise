@@ -86,7 +86,7 @@ export {
   type ActivityChanges,
   type ChangedActivity,
   activitiesOf,
-  activitiesStartedBefore,
+  activitiesOnDaysBetween,
   activitiesStartedBetween,
   activityChangesAfter,
   activitiesWithMatchesBetween,

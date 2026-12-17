@@ -59,7 +59,10 @@ describe('an Activity synced after its plan was approved', () => {
     const versions = await seasonPlanVersionsOf(ownerUrl, 'user_syncs_late')
 
     expect(versions[1]?.based_on_id).toBe(approved)
-    expect(await historyLoads(ownerUrl, 'user_syncs_late')).toEqual([[], [40]])
+    expect(await historyLoads(ownerUrl, 'user_syncs_late')).toEqual([
+      [],
+      [40, 25],
+    ])
     expect(await currentVersionOf(ownerUrl, 'user_syncs_late')).toBe(approved)
   })
 })
