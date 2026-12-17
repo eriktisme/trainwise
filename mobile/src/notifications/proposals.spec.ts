@@ -4,6 +4,7 @@ import {
   type Insight,
   type Proposal,
   type ThresholdProposal,
+  type WeeklyReview,
 } from '@repo/contracts'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
@@ -16,6 +17,7 @@ import { type PhoneDatabase, runUpdate } from '@/update/update'
 import { tellOfInsights } from './insights'
 import type { AppPlace, Notice, Permission } from './notice'
 import { tellOfProposals } from './proposals'
+import { tellOfWeeklyReview } from './weekly-review'
 
 const openDatabase = (): PhoneDatabase => {
   const db = drizzle({ client: new Database(':memory:') })
@@ -297,5 +299,69 @@ describe('telling the Athlete of an Insight', () => {
     await tellOfInsights(db, notifier, NOW)
 
     expect(urls(posted)).toEqual(['/insight/big'])
+  })
+})
+
+const review = (id: string): WeeklyReview => ({
+  id,
+  weekOf: '2026-11-30',
+  kept: true,
+  plannedLoad: 455,
+  doneLoad: 412,
+  phase: null,
+  wins: [],
+  forecasts: [],
+  ahead: {
+    weekOf: '2026-12-07',
+    workoutIds: [],
+    hardestDay: null,
+    proposalIds: [],
+  },
+})
+
+const reviewed = (
+  db: PhoneDatabase,
+  weeklyReview: WeeklyReview | null,
+  coachSettings: CoachSettings | null = null
+) =>
+  runUpdate({
+    db,
+    fetchPage: async () => ({
+      ok: true,
+      data: {
+        activities: { changed: [], removed: [] },
+        coachSettings,
+        weeklyReview,
+        cursor: `cursor-${(pages += 1)}`,
+        hasMore: false,
+      },
+    }),
+  })
+
+describe('telling the Athlete of the Weekly Review', () => {
+  it('tells of each review once, after quiet hours, opening it', async () => {
+    const db = openDatabase()
+    const { posted, held, notifier } = phone('background', 'granted')
+    await reviewed(db, review('w-1'))
+    // Made at 04:00 on Monday, inside the default quiet hours.
+    await tellOfWeeklyReview(db, notifier, new Date(2026, 11, 7, 4, 10))
+    await tellOfWeeklyReview(db, notifier, new Date(2026, 11, 7, 9, 0))
+
+    expect(urls(posted)).toEqual(['/weekly-review'])
+    expect(held).toEqual([new Date(2026, 11, 7, 7, 0)])
+  })
+
+  it('never tells with its switch off, nor of a review from before this week', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone('background', 'granted')
+    await reviewed(db, review('w-1'), {
+      ...DEFAULT_COACH_SETTINGS,
+      notifyWeeklyReview: false,
+    })
+    await tellOfWeeklyReview(db, notifier, NOW)
+    await reviewed(db, review('w-2'), DEFAULT_COACH_SETTINGS)
+    await tellOfWeeklyReview(db, notifier, new Date(2026, 11, 14, 9, 0))
+
+    expect(posted).toEqual([])
   })
 })

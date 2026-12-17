@@ -66,6 +66,8 @@ export const COMMAND_PAYLOADS = {
     id: z.uuid(),
     hardOrLong: z.boolean().optional(),
   }),
+  /** Judges the Week before this one as kept or not, so the app's end-to-end flows have a Weekly Review on any day; only the local API accepts it. */
+  judgeTestWeek: z.object({ kept: z.boolean() }),
   chooseWorkoutOption: ChooseWorkoutOption,
   proposeScenario: ProposeScenario,
   reportPain: ReportPain,

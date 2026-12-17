@@ -29,6 +29,8 @@ const TONES = {
   caution: 'text-caution',
   // Something that went well, such as a Win; never emphasis.
   positive: 'text-positive',
+  // What the one accent action concerns, such as a day a waiting change moves; never emphasis.
+  accent: 'text-accent',
 } as const
 
 // A caption is muted; every other role is foreground unless `tone` says otherwise.
