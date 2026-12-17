@@ -20,7 +20,7 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
   `rememberErased` adds the erasing transaction's User to `athletes.erased_users`, and `forgetErased` deletes the rows older than a day.
 - **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete, `thresholdsOf`, `thresholdHistoryOf` and `mirrorThresholds`.
   For [Chosen Sports](#chosen-sports) it exports the use case `chooseSports`, the read `chosenSportsOf`, and the Command of the same name in `athletesCommands`.
-  For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the five Commands of the same names, which the API's registry runs.
+  For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption`, `removeInterruption` and `takeDayOutOfInterruption`, with `withoutDay`, the rule it takes a day out by, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the five Commands of the same names, which the API's registry runs.
 
 ## Availability and Interruptions
 
@@ -54,6 +54,8 @@ Nothing here rebuilds a plan; the Training Engine reads these when it plans.
 - **Removing is for a mistake.** `removeInterruption` deletes the row, so time off added by error leaves no trace, health data included.
   It deletes rather than keeps a tombstone because the Update sends every Interruption whole, so a phone drops one that stops arriving, and a repeat of the add that made it is answered from the `sync` ledger rather than run again.
   Removing what the Athlete holds about themselves altogether is erasure, which comes later.
+- **Training on a day of it after all.** `takeDayOutOfInterruption` takes one day out, as approving a [Proposal](../planning/README.md#workout-options) the Coach drafted does once the Athlete said they can train then: the first or last day shortens it, a day in its middle splits it in two, the later part with an ID the Proposal gives, and its only day removes it.
+  Each part keeps the type, Restriction and choice to ease back in, so the days still off stay as they were; one removed, or no longer covering the day, has nothing to take out.
 - **Dates are calendar days** in the Athlete's own time zone, as the phone sends them, and are never compared with today on the server, which may not know the Athlete's [time zone](#time-zone) and never knows how long a command waited on an offline phone.
 
 ### Commands arriving twice

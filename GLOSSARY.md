@@ -107,6 +107,7 @@ _Avoid_: target event, key event, focus event
 
 **Proposal**:
 A change to the **Season Plan** that waits for the **Athlete** to accept or decline it, from moving one **Workout** to reshaping a **Phase**, or a new value for a **Threshold** that recent **Activities** show has likely moved.
+One may change what the plan is built from too, such as taking a day out of an **Interruption** to move a **Workout** onto it, and then changes both together.
 One is withdrawn when what it answers changes before the **Athlete** answers it, such as a **Missed Workout** done after all.
 The **Athlete** accepts one, the word other training apps use; the code's commands still say approve.
 _Avoid_: recommendation, suggestion, plan change; approve, to the **Athlete**
@@ -142,6 +143,7 @@ _Avoid_: strength type, strength goal, split, program
 A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, an illness, an injury or surgery.
 An illness, injury or surgery may carry a **Restriction**.
 On screen it is called time off, a plainer word for the person reading it; code and the Coach's tools say Interruption.
+The **Athlete** changes one themselves, or by accepting a **Proposal** the **Coach** drafted after they said they can train on one of its days after all, which takes that day out of it.
 _Avoid_: absence, break, exception
 
 **Restriction**:
