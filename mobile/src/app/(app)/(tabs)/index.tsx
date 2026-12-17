@@ -78,9 +78,13 @@ export default function Home() {
           titleBottom={titleBottom}
           back={<TabMark />}
           action={<TabActions from="Home" />}
-          below={<TabStatus />}
+          below={
+            <>
+              <TabStatus />
+              <TellHint />
+            </>
+          }
         />
-        <TellHint />
         <ScrollView
           ref={scrolled}
           testID="home"

@@ -12,17 +12,36 @@ import { readGoalEvents } from './rows'
 
 const TABLES = [goalEvents]
 
-/** The top of the Plan tab: the next Goal Event and how far off it is, opening every Goal Event; not there with none ahead. */
+const open = () => router.push('/goal-events?from=Plan')
+
+/**
+ * The top of the Plan tab: the next Goal Event and how far off it is, or,
+ * with none ahead, a quiet row, so past ones can still be seen and changed.
+ * Either opens every Goal Event.
+ */
 export function NextGoalEvent() {
   const next = nextGoalEvent(useLiveQuery(readGoalEvents, TABLES), useToday())
-  if (next === undefined) return null
+  if (next === undefined)
+    return (
+      <Pressable
+        testID="goal-events-row"
+        accessibilityRole="button"
+        accessibilityLabel="Goal events"
+        accessibilityHint="Opens your goal events"
+        onPress={open}
+        className="min-h-11 flex-row items-center gap-3 rounded-2xl border border-border px-4 py-3 active:opacity-70"
+      >
+        <Text className="flex-1">Goal events</Text>
+        <Icon name="forward" size={18} colorClassName="accent-muted" />
+      </Pressable>
+    )
   return (
     <Pressable
       testID="next-goal-event"
       accessibilityRole="button"
       accessibilityLabel={`Next goal event, ${next.event.name}, ${next.when}`}
       accessibilityHint="Opens your goal events"
-      onPress={() => router.push('/goal-events?from=Plan')}
+      onPress={open}
       className="min-h-11 flex-row items-center gap-3 rounded-2xl border border-border px-4 py-3 active:opacity-70"
     >
       <Icon name="flag" size={20} colorClassName="accent-accent" />

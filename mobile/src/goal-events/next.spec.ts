@@ -24,7 +24,7 @@ describe('the next Goal Event on the Plan tab', () => {
   it('names the year only a year or more ahead', () => {
     expect(
       nextGoalEvent([{ name: 'Far off', date: '2028-02-13' }], TODAY)?.when
-    ).toBe('13 months · Sunday 13 February 2028')
+    ).toBe('14 months · Sunday 13 February 2028')
   })
 
   it('is not there once every Goal Event has passed', () => {
@@ -39,6 +39,8 @@ describe('the next Goal Event on the Plan tab', () => {
     expect(countdown('2026-12-21', TODAY)).toBe('4 days to go')
     expect(countdown('2026-12-24', TODAY)).toBe('7 days to go')
     expect(countdown('2026-12-26', TODAY)).toBe('9 days')
+    expect(countdown('2027-12-16', TODAY)).toBe('52 weeks')
+    expect(countdown('2027-12-17', TODAY)).toBe('12 months')
     expect(countdown('2028-02-17', TODAY)).toBe('14 months')
   })
 })

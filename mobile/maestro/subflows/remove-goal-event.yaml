@@ -1,39 +1,35 @@
-# Removes the Goal Event named NAME, if there is one, from the Goal events list that Plan's next Goal Event opens, and comes back to Plan.
+# Removes the Goal Event named NAME, if there is one, from the Goal events list that Plan's top row opens, and comes back to Plan.
 appId: dev.trainwise.app
 ---
 - tapOn:
     id: tab-plan
+# The next Goal Event when one is ahead, otherwise a quiet Goal events row; both open the list.
+- tapOn:
+    id: next-goal-event|goal-events-row
+- extendedWaitUntil:
+    visible:
+      id: goal-events
+    timeout: 15000
 - runFlow:
     when:
       visible:
-        id: next-goal-event
+        id: goal-event-${NAME}
     commands:
       - tapOn:
-          id: next-goal-event
+          id: goal-event-${NAME}
+      - scrollUntilVisible:
+          element:
+            id: change-goal-event
+      - tapOn:
+          id: change-goal-event
+      - scrollUntilVisible:
+          element:
+            id: remove-goal-event
+      - tapOn:
+          id: remove-goal-event
+      - tapOn: Remove
       - extendedWaitUntil:
           visible:
             id: goal-events
           timeout: 15000
-      - runFlow:
-          when:
-            visible:
-              id: goal-event-${NAME}
-          commands:
-            - tapOn:
-                id: goal-event-${NAME}
-            - scrollUntilVisible:
-                element:
-                  id: change-goal-event
-            - tapOn:
-                id: change-goal-event
-            - scrollUntilVisible:
-                element:
-                  id: remove-goal-event
-            - tapOn:
-                id: remove-goal-event
-            - tapOn: Remove
-            - extendedWaitUntil:
-                visible:
-                  id: goal-events
-                timeout: 15000
-      - tapOn: Back to Plan
+- tapOn: Back to Plan

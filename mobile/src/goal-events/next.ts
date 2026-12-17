@@ -9,7 +9,8 @@ export const countdown = (date: string, today: string): string => {
   if (days <= 7) return `${days} days to go`
   if (days < 14) return `${days} days`
   if (days < 365) return `${Math.floor(days / 7)} weeks`
-  return `${Math.floor(days / 30.44)} months`
+  // Rounded, so a year reads "12 months" after "52 weeks" rather than going back to 11.
+  return `${Math.round(days / 30.44)} months`
 }
 
 /** The soonest Goal Event not yet passed, with "16 weeks · Sunday 11 April" under its name, or undefined with none ahead. */

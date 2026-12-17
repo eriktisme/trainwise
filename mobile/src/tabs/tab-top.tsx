@@ -14,7 +14,7 @@ import { Text } from '@/ui/text'
 import { TopBar, useBarOffset, useTitleBottom } from '@/ui/top-bar'
 import { useWaitingCount } from '@/waiting/waiting'
 
-import { seeTellHint } from './tell-hint'
+import { placePlus, seeTellHint } from './tell-hint'
 
 const MARK_SIZE = 28
 // Long enough to read "Updated at 12:02" once, then out of the way.
@@ -43,6 +43,13 @@ export function TabActions({ from }: { readonly from: string }) {
         accessibilityRole="button"
         accessibilityLabel="Tell TrainWise"
         accessibilityHint="Says something changed, such as pain or time off"
+        onLayout={({ currentTarget }) => {
+          // Only an old renderer hands a number, which cannot be measured.
+          if (typeof currentTarget !== 'number')
+            currentTarget.measureInWindow((x, _y, width) =>
+              placePlus(x + width / 2)
+            )
+        }}
         onPress={() => {
           seeTellHint(db)
           router.push(`/tell?from=${encodeURIComponent(from)}`)

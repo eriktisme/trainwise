@@ -41,7 +41,7 @@ export function SegmentedControl<T extends string>({
                   label === undefined ? { selected } : { checked: selected }
                 }
                 onPress={() => onChange(option)}
-                className={`min-h-11 grow basis-auto items-center justify-center rounded-sm border px-2 py-2 ${
+                className={`min-h-11 shrink grow basis-auto items-center justify-center rounded-sm border px-2 py-2 ${
                   // Raised, outlined and bold, so it stands out in the dark theme too, where the fills are close.
                   selected
                     ? 'border-border bg-background dark:border-muted dark:bg-sheet-raised'

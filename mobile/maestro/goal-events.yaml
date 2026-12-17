@@ -143,3 +143,9 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: goal-event-Maestro half marathon
 - tapOn: Back to Plan
+# With no Goal Event ahead, as for this Athlete, Plan still leads to the list, so past ones can be seen and changed.
+- extendedWaitUntil:
+    visible:
+      id: goal-events-row
+    timeout: 15000
+- takeScreenshot: plan-goal-events-row-${THEME || 'default'}
