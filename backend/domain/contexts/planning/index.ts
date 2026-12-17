@@ -499,9 +499,9 @@ export const redraftSeasonPlan = (
 
 /**
  * Asks for the Season Plan to be drafted again when Activities stored or
- * removed on `from` or later may change the history an approved Version was
- * drafted from, with no Draft waiting, since nothing else would bring them
- * in. Answers whether it asked.
+ * removed from `from`, their first day where the Athlete was, may change the
+ * history an approved Version was drafted from, with no Draft waiting, since
+ * nothing else would bring them in. Answers whether it asked.
  */
 export const redraftForHistory = async (
   athlete: AthleteScope,

@@ -116,7 +116,8 @@ It leaves the engine version out too, so a new engine version alone drafts nothi
 
 The Draft and the record that the message was handled commit in one transaction, the Athlete's, which takes the relay's role for the record, so a message delivered twice drafts once.
 A Draft made after a change starts on the newest Version's first day while that is still today somewhere, since it was the Athlete's own today; once it is not, it starts on today in UTC, because TrainWise does not know the Athlete's time zone yet.
-For the same reason an Activity counts on its UTC date.
+For the same reason an Activity counts on its UTC date, but one whose own day, where the Athlete was, is the first day or later, such as a morning run east of UTC, is that day's and never history.
+An evening run west of UTC on the day before starts after the first day's 00:00 UTC and so is not history either, which [#420](https://github.com/eriktisme/trainwise/issues/420) tracks.
 The approved Season Plan stays as it is until the Athlete approves the new Draft.
 
 ### A late Activity
@@ -124,9 +125,10 @@ The approved Season Plan stays as it is until the Athlete approves the new Draft
 A watch may sync a run after the plan it belongs before was drafted, such as Tuesday's run synced on Wednesday after a Draft starting Wednesday was made.
 The engine reads the Activities of the five weeks before a plan's first day, so that run's load belongs in the plan's history, and it reaches it through a Draft the Athlete approves, never by pushing aside one they have not answered.
 
-- **Approved, no Draft waiting.** Matching, in the jobs Worker, asks `redraftForHistory` about the first day it was asked to match for stored or removed Activities.
-  When that day is on or before the newest Version's first day and that Version is approved, it records a `season plan inputs changed` message in matching's own transaction, so a repeated matching message rolls it back with the rest.
-  The first day is checked loosely, since history counts an Activity on its UTC date, which may be the day before the Athlete's own; a redraft that finds the history unchanged drafts nothing.
+- **Approved, no Draft waiting.** When matching, in the jobs Worker, was asked for by storing or removing Activities, which marks its message `stored`, it asks `redraftForHistory` about the first of their days, where the Athlete was.
+  When that day is before the newest Version's first day and that Version is approved, it records a `season plan inputs changed` message in matching's own transaction, so a repeated matching message rolls it back with the rest.
+  It takes the Athlete's Season Plan lock first, so an approval in flight either reads the Activities or is seen approved; a redraft that finds the history unchanged drafts nothing.
+  Matching asked for without storing anything, as the nightly run, an approval or explaining an Activity again ask, asks for no redraft.
   The message waits and drafts as any change does, under [Drafts after a change](#drafts-after-a-change), and its ID is a UUIDv7 like theirs, since a burst is drafted by its last message in ID order.
 - **A Draft waiting.** Matching asks for nothing, and the redraft of any other change leaves the Activities out of its comparison.
   Approving that Draft then finds the history moved since it was drafted and drafts on top of the Version it approved at once, as [Approving](#season-plans) describes.

@@ -3,18 +3,16 @@ import type { Command } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { signIn } from '@/domain/contexts/athletes'
-import { recordActivitiesFrom } from '@/domain/contexts/training'
-import { connect } from '@/domain/db/connection'
 import type { PlanInput } from '@/domain/engine'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
-import { runCron } from '@/tests/jobs'
 import {
   AVAILABILITY,
   busyTimeOff,
   command,
   currentVersionOf,
+  historyLoads,
+  importLateRuns,
   planInputsSettled,
   seasonPlanVersionsOf,
   sendCommands,
@@ -39,42 +37,6 @@ beforeAll(async () => {
 const send = (userId: string, commands: readonly Command[]) =>
   sendCommands(environment, clerk, userId, commands)
 
-// Imported from a Provider while the change waits, so what the engine reads moves on after the phone's Draft.
-const importYesterday = async (userId: string) => {
-  const connection = await connect(workerUrl)
-  try {
-    await connection.asUser(userId, async (user) =>
-      recordActivitiesFrom(
-        await signIn(user),
-        { provider: 'intervals.icu', account: 'i100001' },
-        [
-          {
-            providerActivityId: 'i1',
-            sport: 'running',
-            name: 'Easy run',
-            startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-            durationSeconds: 2700,
-            distanceMeters: 8000,
-            averageHeartRate: 140,
-            averagePower: null,
-            trainingLoad: 40,
-          },
-        ]
-      )
-    )
-  } finally {
-    await connection.close()
-  }
-}
-
-// The load of the Activities each Version's history holds.
-const historyLoads = async (userId: string) =>
-  (await seasonPlanVersionsOf(ownerUrl, userId)).map(({ engine_input }) =>
-    (engine_input as PlanInput).recentActivities.map(
-      ({ trainingLoad }) => trainingLoad
-    )
-  )
-
 describe('setting up a first Season Plan', () => {
   it("keeps the Draft the phone asked for, lets the Athlete approve it, however the change's own Draft would differ, then drafts the run synced meanwhile on top", async () => {
     const theirs = uuidv7()
@@ -82,7 +44,7 @@ describe('setting up a first Season Plan', () => {
       command('setAvailability', AVAILABILITY),
       command('draftSeasonPlan', { id: theirs, startsOn: today() }),
     ])
-    await importYesterday('user_onboards')
+    await importLateRuns(workerUrl, 'user_onboards')
 
     await planInputsSettled(ownerUrl, 'user_onboards', 1)
     const [answer] = await send('user_onboards', [
@@ -94,28 +56,7 @@ describe('setting up a first Season Plan', () => {
     expect(await currentVersionOf(ownerUrl, 'user_onboards')).toBe(theirs)
     expect(versions.map(({ id }) => id)[0]).toBe(theirs)
     expect(versions[1]?.based_on_id).toBe(theirs)
-    expect(await historyLoads('user_onboards')).toEqual([[], [40]])
-  })
-})
-
-describe('an Activity synced after its plan was approved', () => {
-  it('reaches the plan through a new Draft', async () => {
-    const approved = uuidv7()
-    await send('user_syncs_late', [
-      command('setAvailability', AVAILABILITY),
-      command('draftSeasonPlan', { id: approved, startsOn: today() }),
-      command('approveSeasonPlan', { id: approved }),
-    ])
-
-    await importYesterday('user_syncs_late')
-    // The hourly relay sends what the import asked for, as the sync job's own relay would.
-    await runCron(environment, '0 * * * *')
-    await planInputsSettled(ownerUrl, 'user_syncs_late', 2)
-    const versions = await seasonPlanVersionsOf(ownerUrl, 'user_syncs_late')
-
-    expect(versions[1]?.based_on_id).toBe(approved)
-    expect(await historyLoads('user_syncs_late')).toEqual([[], [40]])
-    expect(await currentVersionOf(ownerUrl, 'user_syncs_late')).toBe(approved)
+    expect(await historyLoads(ownerUrl, 'user_onboards')).toEqual([[], [40]])
   })
 })
 

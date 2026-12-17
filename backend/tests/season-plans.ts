@@ -9,15 +9,19 @@ import {
 import type { QueryResultRow } from 'pg'
 import { v7 as uuidv7 } from 'uuid'
 
-import { setAvailability } from '@/domain/contexts/athletes'
+import { setAvailability, signIn } from '@/domain/contexts/athletes'
 import {
   addGoalEvent,
   approveSeasonPlan,
   draftSeasonPlan,
 } from '@/domain/contexts/planning'
-import { recordActivities } from '@/domain/contexts/training'
+import {
+  recordActivities,
+  recordActivitiesFrom,
+} from '@/domain/contexts/training'
 import { recordWellnessFrom } from '@/domain/contexts/wellness'
-import type { AthleteScope } from '@/domain/db/connection'
+import { type AthleteScope, connect } from '@/domain/db/connection'
+import type { PlanInput } from '@/domain/engine'
 import type { localClerk } from '@/tests/clerk'
 import { asOwner, waitForRows } from '@/tests/jobs'
 
@@ -254,3 +258,54 @@ export const goEasierOn = async (
   await draftSeasonPlan(athlete, { id: plan, startsOn: day })
   await approveSeasonPlan(athlete, { id: plan })
 }
+
+/** Imports, as a Provider does, yesterday's run and one east of UTC on today where the Athlete was, which is never history. */
+export const importLateRuns = async (workerUrl: string, userId: string) => {
+  const connection = await connect(workerUrl)
+  try {
+    await connection.asUser(userId, async (user) =>
+      recordActivitiesFrom(
+        await signIn(user),
+        { provider: 'intervals.icu', account: 'i100001' },
+        [
+          {
+            providerActivityId: 'i1',
+            sport: 'running',
+            name: 'Easy run',
+            startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+            durationSeconds: 2700,
+            distanceMeters: 8000,
+            averageHeartRate: 140,
+            averagePower: null,
+            trainingLoad: 40,
+          },
+          // A morning run east of UTC, on today where the Athlete was, so never history.
+          {
+            providerActivityId: 'i2',
+            sport: 'running',
+            name: 'Morning run',
+            startedAt: new Date(
+              Date.parse(`${today()}T00:00:00Z`) - 60 * 60 * 1000
+            ),
+            startedOn: today(),
+            durationSeconds: 1800,
+            distanceMeters: 5000,
+            averageHeartRate: 135,
+            averagePower: null,
+            trainingLoad: 55,
+          },
+        ]
+      )
+    )
+  } finally {
+    await connection.close()
+  }
+}
+
+/** The load of the Activities each Version's history holds, oldest Version first. */
+export const historyLoads = async (ownerUrl: string, userId: string) =>
+  (await seasonPlanVersionsOf(ownerUrl, userId)).map(({ engine_input }) =>
+    (engine_input as PlanInput).recentActivities.map(
+      ({ trainingLoad }) => trainingLoad
+    )
+  )

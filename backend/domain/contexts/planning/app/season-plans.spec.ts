@@ -235,7 +235,7 @@ describe('drafting a Season Plan again after a change', () => {
     expect(versions.at(-1)?.input.recentActivities).toHaveLength(2)
   })
 
-  it('asks for no redraft while a Draft waits, or for an Activity on or after the first day', async () => {
+  it('asks for no redraft while a Draft waits, or for an Activity on the first day or after', async () => {
     const { ports } = inMemory()
     const theirs = draft()
     await draftSeasonPlan(ports, theirs)
@@ -243,7 +243,7 @@ describe('drafting a Season Plan again after a change', () => {
     await approveSeasonPlan(ports, theirs.id)
 
     expect(waiting).toBe(false)
-    expect(await historyMayHaveMoved(ports, '2027-01-05')).toBe(false)
+    expect(await historyMayHaveMoved(ports, '2027-01-04')).toBe(false)
   })
 
   it('drafts nothing for the days passing alone', async () => {

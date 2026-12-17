@@ -89,19 +89,21 @@ export const redraftSeasonPlan = async (
 }
 
 /**
- * Whether Activities stored or removed on `from` or later may change the
- * history the newest Version was drafted from, while it is approved and so
- * no Draft waits, which a redraft would push aside.
+ * Whether Activities stored or removed from `from`, their first day where
+ * the Athlete was, may change the history the newest Version was drafted
+ * from, while it is approved and so no Draft waits, which a redraft would
+ * push aside. History holds only days before a Version's first day.
  */
 export const historyMayHaveMoved = async (
   { seasonPlans }: SeasonPlanPorts,
   from: string
 ): Promise<boolean> => {
+  // So an approval in flight either sees these Activities or is seen as approved.
+  await seasonPlans.lock()
   const newest = await seasonPlans.newest()
   if (newest === null) return false
   if ((await seasonPlans.current())?.id !== newest.id) return false
-  // History counts an Activity on its UTC date, which may be the day before the Athlete's own.
-  return from <= newest.input.startsOn
+  return from < newest.input.startsOn
 }
 
 /**
