@@ -156,6 +156,12 @@ The longest golden season, two-event, comes to 99,001 bytes, 14,750 gzipped, of 
 That is still too much to send again every few seconds while an Import runs.
 So the phone sends back the IDs of the Versions it holds, as `heldSeasonPlans` writes them, in `?seasonPlans=`, and the API leaves `seasonPlans` out of a page while they still match.
 A Version never changes once drafted, so matching IDs mean the phone has it all; a phone that sends nothing gets them on every page.
+Each Version also carries its `format`, the shape it was sent in, and `SEASON_PLAN_FORMAT` here is raised whenever a Version gains a field, so each build of the API and of the app knows the format it was built with.
+The phone stores a Version's format as the lower of the one it came in and its own, since its schema drops any field newer than its build, and 0 for a Version without one.
+Each Update then names two numbers: `?seasonPlanFormat=`, the lowest format the phone holds, and `?seasonPlanFormatKnown=`, its own.
+The API leaves the Versions out only when the IDs match and the format held equals the lower of its own and the phone's, and sends them again when it differs, newer after a rollback too.
+So a new field reaches every phone once whichever ships first: an API raised first sends a phone built before it nothing more, and sends its Versions again once the app that keeps the field arrives; an app raised first gets them again once the API sends the field.
+A phone older than formats sends neither and is matched by IDs alone, as before, since it would drop the field anyway.
 A kind or a Workout Template is any short word, so an engine that adds one never stops an older phone's Update; the phone names one it does not know by its Sport.
 An API older than the field leaves it out, and the phone keeps what it has.
 

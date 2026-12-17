@@ -2,6 +2,9 @@ import {
   type Activity,
   heldSeasonPlans,
   type PlannedWorkout,
+  SEASON_PLAN_FORMAT,
+  SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
+  SEASON_PLAN_FORMAT_PARAMETER,
   type SeasonPlans,
   type SeasonPlanVersion,
 } from '@repo/contracts'
@@ -432,7 +435,47 @@ describe('the Season Plans the phone holds', () => {
 
     save(db, 'approveSeasonPlan', { id: DRAFT })
 
-    expect(heldSeasonPlansOf(db)).toBe(heldSeasonPlans(CURRENT, DRAFT))
+    // Sent by an API older than formats, so named older than any it sends.
+    expect(heldSeasonPlansOf(db)).toEqual({
+      seasonPlans: heldSeasonPlans(CURRENT, DRAFT),
+      [SEASON_PLAN_FORMAT_PARAMETER]: '0',
+      [SEASON_PLAN_FORMAT_KNOWN_PARAMETER]: `${SEASON_PLAN_FORMAT}`,
+    })
+  })
+
+  it('takes a held Version sent again in a newer format, and names it in that format', async () => {
+    const db = openDatabase()
+    const held = version(DRAFT, null, null)
+    const brought = {
+      reasons: [{ code: 'preferred-day', params: { weekday: 'sunday' } }],
+    }
+    await update(db, {
+      current: null,
+      draft: { ...held, format: SEASON_PLAN_FORMAT - 1 },
+    })
+
+    await update(db, {
+      current: null,
+      draft: { ...held, ...brought, format: SEASON_PLAN_FORMAT },
+    })
+
+    expect(readSeasonPlans(db).draft).toMatchObject(brought)
+    expect(heldSeasonPlansOf(db)[SEASON_PLAN_FORMAT_PARAMETER]).toBe(
+      `${SEASON_PLAN_FORMAT}`
+    )
+  })
+
+  it('names a Version sent in a newer format than it keeps in its own, so it comes again once the app keeps more', async () => {
+    const db = openDatabase()
+
+    await update(db, {
+      current: null,
+      draft: { ...version(DRAFT, null, null), format: SEASON_PLAN_FORMAT + 1 },
+    })
+
+    expect(heldSeasonPlansOf(db)[SEASON_PLAN_FORMAT_PARAMETER]).toBe(
+      `${SEASON_PLAN_FORMAT}`
+    )
   })
 })
 
@@ -499,7 +542,7 @@ describe('a phone upgraded to the app that shows exercises', () => {
       draft: { ...held.draft, exerciseLists: lists },
     })
 
-    expect(asked).toBe(heldSeasonPlans(null, null))
+    expect(asked).toEqual({ seasonPlans: heldSeasonPlans(null, null) })
     expect(readSeasonPlans(db).current?.exerciseLists).toEqual(lists)
   })
 })
@@ -550,7 +593,7 @@ describe('a phone upgraded to the app that shows steps', () => {
       draft: { ...held.draft, ...shared },
     })
 
-    expect(asked).toBe(heldSeasonPlans(null, null))
+    expect(asked).toEqual({ seasonPlans: heldSeasonPlans(null, null) })
     expect(readSeasonPlans(db).current).toMatchObject(shared)
   })
 })
@@ -608,7 +651,7 @@ describe.each([
       const offline = readSeasonPlans(db).draft
       await update(db, { current: null, draft: { ...held, ...brought } })
 
-      expect(asked).toBe(heldSeasonPlans(null, null))
+      expect(asked).toEqual({ seasonPlans: heldSeasonPlans(null, null) })
       expect(offline !== undefined).toBe(keptOffline)
       expect(readSeasonPlans(db).draft).toMatchObject(brought)
     })

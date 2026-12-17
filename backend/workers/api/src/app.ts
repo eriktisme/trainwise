@@ -125,7 +125,11 @@ import { checkSession, type Session } from '@/domain/platform/session'
 
 import wrangler from '../wrangler.json' with { type: 'json' }
 import { commandHandlersFor } from './commands'
-import { proposalsForPhone, seasonPlansForPhone } from './season-plans'
+import {
+  holdsFormat,
+  proposalsForPhone,
+  seasonPlansForPhone,
+} from './season-plans'
 import { thresholdProposalsForPhone } from './threshold-proposals'
 import { decodeCursor, encodeCursor } from './update-cursor'
 import { forecastsForPhone } from './forecasts'
@@ -675,13 +679,13 @@ v1.get('/updates', updatesBudget, async (c) => {
           easeBack,
         })
       ),
-      // Left out while the phone holds these Versions, so an Import's quick Updates stay small.
+      // Left out while the phone holds these Versions in the newest format both know, so an Import's quick Updates stay small.
       seasonPlans:
         c.req.query('seasonPlans') ===
-        heldSeasonPlans(
-          seasonPlans.current?.id ?? null,
-          seasonPlans.draft?.id ?? null
-        )
+          heldSeasonPlans(
+            seasonPlans.current?.id ?? null,
+            seasonPlans.draft?.id ?? null
+          ) && holdsFormat(c.req.query())
           ? undefined
           : seasonPlansForPhone(seasonPlans, athleteId),
       deliveries: deliveries.map((delivery) => ({

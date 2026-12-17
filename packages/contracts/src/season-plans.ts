@@ -224,6 +224,8 @@ export const SeasonPlanVersion = z.object({
   reasons: z.array(PlannedReason).max(2000).optional(),
   /** What the season gives up, in the engine's order; absent from an older API. */
   tradeOffs: z.array(PlannedTradeOff).max(100).optional(),
+  /** Which shape of a Version the API sent, raised whenever it starts sending more; absent from an older API. */
+  format: z.int().nonnegative().optional(),
 })
 
 export type SeasonPlanVersion = z.infer<typeof SeasonPlanVersion>
@@ -237,9 +239,26 @@ export const SeasonPlans = z.object({
 export type SeasonPlans = z.infer<typeof SeasonPlans>
 
 /**
+ * The shape of a Version this build sends or keeps, its `format`. Raise it
+ * whenever a Version gains a field, so each phone gets the Versions it holds
+ * again, once, rather than a phone migration forgetting them.
+ */
+export const SEASON_PLAN_FORMAT = 1
+
+/**
+ * The query parameter a phone names the lowest `format` of the Versions it
+ * holds in, beside `?seasonPlans=`, so the API sends them again once that
+ * differs from what both of them know; a phone without it is matched by IDs alone.
+ */
+export const SEASON_PLAN_FORMAT_PARAMETER = 'seasonPlanFormat'
+
+/** The query parameter a phone names its own `SEASON_PLAN_FORMAT` in, the newest it can keep. */
+export const SEASON_PLAN_FORMAT_KNOWN_PARAMETER = 'seasonPlanFormatKnown'
+
+/**
  * The Versions a phone already holds, as it sends them back with an Update in
- * `?seasonPlans=`. A Version never changes once drafted, so its ID is enough:
- * the API leaves `seasonPlans` out of a page when this matches what it has.
+ * `?seasonPlans=`. A Version never changes once drafted, so its ID is enough,
+ * with its `format`: the API leaves `seasonPlans` out of a page when both match.
  */
 export const heldSeasonPlans = (
   current: string | null,

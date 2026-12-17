@@ -221,6 +221,7 @@ const samplePlan = (id: string, buildFrom: string): PlanRow => ({
   targets: [],
   reasons: [],
   tradeOffs: [],
+  format: null,
 })
 const SAMPLE_CURRENT = samplePlan('sample-current', '2026-12-28')
 const SAMPLE_DRAFT = {

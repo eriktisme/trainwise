@@ -420,6 +420,8 @@ const seasonPlanColumns = () => ({
     .$type<PlannedTradeOff[]>()
     .notNull()
     .default(sql`'[]'`),
+  /** Which shape of a Version TrainWise sent it in; null for one held from before formats or sent by an older API, which the next Update sends again. */
+  format: integer('format'),
 })
 
 /** The current Season Plan and the Draft waiting, at most one of each, with the Athlete's unsent approval on top. */
