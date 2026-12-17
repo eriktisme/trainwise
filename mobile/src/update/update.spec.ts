@@ -815,9 +815,14 @@ describe('Conversations with the Coach on the phone', () => {
     await runUpdate({ db, fetchPage, now })
 
     // The phone keeps no Workout Review yet, so no turn's Activity either.
-    const { activityId: _activityId, ...kept } = settled
+    const { activityId: _activityId, ...withoutActivity } = settled
     expect(readConversation(db, asked.conversationId)).toEqual([
-      { ...kept, askedAt: asked.askedAt, resumesOn: null, painAnswers: {} },
+      {
+        ...withoutActivity,
+        askedAt: asked.askedAt,
+        resumesOn: null,
+        painAnswers: {},
+      },
     ])
   })
 })
