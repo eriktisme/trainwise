@@ -10,6 +10,8 @@ It grows one shape at a time as endpoints and sync commands arrive.
 
 ## What you will find
 
+- `src/flags.ts`: `FLAGS`, every feature flag the app reads, by its key in PostHog, with the plain name a deploy gives it there, and `Flag`, one of those keys.
+  The app reads them, and the backend's deploy makes each one in PostHog, as [the backend's README](../../backend/README.md#the-apps-feature-flags) describes.
 - `src/athletes.ts`: `Athlete`, the signed-in person's Athlete, which `GET /v1/me` answers, and whether it is a Synthetic Athlete, so the app can label one.
   `TrackingChoice` is the iPhone's tracking setting for TrainWise, `granted`, `denied` or `undetermined`, and `SetTrackingChoice` the payload of `setTrackingChoice`, which keeps it with the Athlete, as [the `athletes` context's README](../../backend/domain/contexts/athletes/README.md#tracking-choice) describes.
   `ErasedAccount` and `ErasureRefusal` are what `DELETE /v1/me` answers, as [erasing an account](../../backend/domain/erasure/README.md) describes.

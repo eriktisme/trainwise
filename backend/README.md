@@ -113,6 +113,21 @@ The server sends nothing about an Athlete unless their iPhone allows tracking fo
 Locally the jobs Worker has no keys, so both calls are skipped.
 Deployed, every value is required, so a deploy without them fails rather than erases accounts that leave a person behind.
 
+`POSTHOG_PERSONAL_API_KEY` is a personal API key scoped to the TrainWise project alone, with `person:write` for the jobs Worker and `feature_flag:write` for the deploy.
+
+#### The app's feature flags
+
+Each deploy makes every feature flag the app reads, so a flag exists in PostHog without anyone making it by hand.
+The list is `FLAGS` in [`@repo/contracts`](../packages/contracts/README.md), each key with the plain name PostHog shows beside it, and `deploy/posthog-feature-flag.ts` is the small Alchemy resource that makes each one through PostHog's API.
+
+- **A new flag** is made active with a rollout of 0%, so it is off for everyone until the owner turns it on in PostHog.
+- **An existing flag is never changed**, since its rollout and conditions are the owner's: a later deploy only checks it is still there, and a flag already made by hand is taken over by its key.
+  Its name is given only when it is made.
+- **A flag removed from the list** is soft-deleted in PostHog, which keeps it restorable; PostHog refuses a hard delete.
+  A changed key counts as a new flag, and the old one is soft-deleted.
+- **Only the `prod` stage** makes them, since every stage would share the one PostHog project, and another stage's destroy would delete them.
+  Locally nothing runs Alchemy, so nothing is made.
+
 ### The Coach
 
 The Coach answers an Athlete's questions about their plan and drafts Proposals when they ask for a change.
