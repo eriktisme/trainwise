@@ -267,7 +267,7 @@ The rules behind Chosen Sports, Availability and time off, which the code calls 
 ## What the athlete sees, and why
 
 The five tabs, Home, Plan, Activities, Coach and Progress, show for every athlete; a feature that is not ready for everyone waits behind a [feature flag](#feature-flags) instead.
-Every tab has the same bar: the TrainWise mark, a + that opens Tell TrainWise, a bell that opens Waiting for you with a count of what waits, and the avatar that opens the account menu.
+Every tab has the same bar: the TrainWise mark, which opens Home, or on Home scrolls back to the top, a + that opens Tell TrainWise, a bell that opens Waiting for you with a count of what waits, and the avatar that opens the account menu.
 The first time Home shows the +, a hint floats under the bar until the + is tapped or the hint closed; the phone keeps that it was seen in its own `seen_hints` table, which nothing sends.
 The tab bar is drawn by the app rather than the system, because native tabs allow only their icons, labels and tint to change, so they could not match the design.
 

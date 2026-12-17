@@ -40,7 +40,13 @@ export function TabMark({ toTop }: { readonly toTop?: () => void }) {
       onPress={toTop ?? (() => router.navigate('/'))}
       className="active:opacity-70"
     >
-      <Mark size={MARK_SIZE} updating={updating} offset={useBarOffset()} />
+      {/* The button says what the mark is, so TalkBack does not stop on its image as well. */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Mark size={MARK_SIZE} updating={updating} offset={useBarOffset()} />
+      </View>
     </Pressable>
   )
 }
