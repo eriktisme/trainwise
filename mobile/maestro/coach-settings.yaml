@@ -64,7 +64,7 @@ appId: dev.trainwise.app
 - tapOn: Back to Home
 - extendedWaitUntil:
     visible:
-      id: last-updated
+      id: home-date
     timeout: 15000
 - tapOn:
     id: account

@@ -1,4 +1,4 @@
-# A session is cut short on a day with a planned run or ride, so TrainWise asks why: on Home, the Athlete answers in one tap, changes it to "it hurt",
+# A session is cut short on a day with a planned run or ride, so TrainWise asks why: in Waiting for you, the Athlete answers in one tap, changes it to "it hurt",
 # which opens Something hurts for that session, then reads their answer on it as Your view and changes it there.
 # Only a session that departs from its Workout is asked about, so the development build's /changes screen first moves the next run or ride to today, with the local API's planTestWorkoutToday Command.
 # Run it with `pnpm --filter mobile e2e maestro/activity-question.yaml`, which passes the local API_URL and INTERVALS_URL.
@@ -10,16 +10,12 @@ appId: dev.trainwise.app
 - tapOn:
     id: plan-test-workout-today
 - tapOn: Back to Home
-# Accepted once Home's line says when it updated, after the date and with no problem or saving between, and no refusal shows under it, such as a Draft waiting.
+# Accepted once the Update has finished with no problem, and no refusal shows, such as a Draft waiting.
 - scrollUntilVisible:
     element:
-      id: last-updated
+      id: home-date
     direction: UP
-- extendedWaitUntil:
-    visible:
-      id: last-updated
-      text: '[^·]* · updated at .*'
-    timeout: 15000
+- runFlow: subflows/home-updated.yaml
 - assertNotVisible: A change was not saved
 # The Week marks today's Workout by its Sport, once the Update that sent the Command brings it.
 - tapOn:
@@ -50,7 +46,7 @@ appId: dev.trainwise.app
 # Home keeps where it was scrolled, so start from its top.
 - scrollUntilVisible:
     element:
-      id: last-updated
+      id: home-date
     direction: UP
 - scrollUntilVisible:
     element:
@@ -69,25 +65,19 @@ appId: dev.trainwise.app
       NAME: E2E cut-short session
       HOURS_AGO: '0.25'
       MOVING: ${output.moving}
-# The question comes with a later Update than the session, once the server has compared it with the Workout.
-- repeat:
-    times: 15
-    while:
-      notVisible:
-        id: activity-question
-    commands:
-      - swipe:
-          start: 50%, 30%
-          end: 50%, 80%
-      - waitForAnimationToEnd
+# The question comes with a later Update than the session, once the server has compared it with the Workout, behind the bell.
+- runFlow:
+    file: subflows/open-waiting.yaml
+    env:
+      UNTIL: activity-question
 - assertVisible: It ended at .*\. Why\?
-- takeScreenshot: question-home-${THEME || 'default'}
+- takeScreenshot: question-waiting-${THEME || 'default'}
 # One tap saves it, and the card folds to what was said.
 - tapOn:
     id: question-too-tired
 # The saved answer reads as one element, labelled without the sentence's full stop.
 - assertVisible: 'Saved: too tired'
-- takeScreenshot: question-home-answered-${THEME || 'default'}
+- takeScreenshot: question-waiting-answered-${THEME || 'default'}
 # Changed to "it hurt", it asks where with Something hurts, tied to this run.
 - tapOn:
     id: change-question-answer
@@ -126,10 +116,11 @@ appId: dev.trainwise.app
     id: pain-done
 - assertVisible: 'Saved: it hurt'
 # On the session, the answer is Your view, apart from what was measured, and can be changed there too.
-# The pain may bring a Proposal above the question, so find today's card from the top of Home.
+# Today's card is on Home, from its top.
+- tapOn: 'Back to .*'
 - scrollUntilVisible:
     element:
-      id: last-updated
+      id: home-date
     direction: UP
 - scrollUntilVisible:
     element:

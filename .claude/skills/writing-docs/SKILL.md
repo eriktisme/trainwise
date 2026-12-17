@@ -42,7 +42,9 @@ Each one asks the reader to take your word for it.
 
 ## README
 
-What it is, why it exists, what you will find, how to run it, the layout.
+What it does for the people using TrainWise and why it exists, how to run and test it, then the behaviour, reasons and contracts a newcomer cannot read from the code.
+It never tours what individual files or functions do: that belongs in the code, or in a one-line comment where it applies, and it rots the moment code moves.
+A short table of where to start is enough of a map.
 
 ```markdown
 # Backend
@@ -55,7 +57,7 @@ It runs on Cloudflare Workers in front of Postgres on Neon, so a request is answ
 
 From the repository root: `pnpm env:start backend`, then `pnpm env:info --json` for the API's address.
 
-## Layout
+## Where to start
 
 | Path      | What it holds                           |
 | --------- | --------------------------------------- |

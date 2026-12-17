@@ -93,7 +93,7 @@ It starts no simulator, so the Maestro flows below are on you.
 - Shared code comes last.
   Code enters `packages/` once both the app and the backend need it, such as the API's types or the sync protocol; until then, some duplication is the right answer.
 - Every package and app has a `README.md` and an `AGENTS.md`, which `packages/config`'s unit tests check.
-  The README holds the contract and the reasons, and `AGENTS.md` lists only the rules that cost the most when missed.
+  The README holds the behaviour, the contract and the reasons a newcomer needs, never a tour of what each file or function does, and `AGENTS.md` lists only the rules that cost the most when missed.
 - A test earns its place by catching a mistake a person would notice.
   Test through the public interface, and do not pin copy, repeat what the type checker proves, or assert on a mock you set up yourself.
 - Tests cost upkeep and CI time, so a change adds at most 300 net lines of test code.

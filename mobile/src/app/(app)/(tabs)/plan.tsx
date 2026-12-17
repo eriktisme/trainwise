@@ -38,8 +38,8 @@ import { SeasonView } from '@/plan/season-view'
 import { seasonPlace, seasonSpanOf } from '@/plan/week'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
-import { updateNow } from '@/update/background'
-import { LastUpdatedLine } from '@/update/last-updated-line'
+import { pullToUpdate, updateNow } from '@/update/background'
+import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
@@ -89,7 +89,7 @@ export default function Plan() {
   const availability = useAvailability()
   const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
   const [, refresh, refreshing] = useActionState(async () => {
-    await updateNow(db)
+    await pullToUpdate(db)
   }, undefined)
 
   // Before a first approval the Draft is the plan to look through; after, the review shows a Draft.
@@ -113,15 +113,15 @@ export default function Plan() {
       // Each view starts at the top, so a shorter one never clamps the header part-way under the status bar.
       key={view}
       title="Plan"
+      leading={<TabMark />}
+      action={<TabActions from="Plan" />}
+      below={<TabStatus />}
       refresh={{
         onRefresh: () => startTransition(refresh),
         refreshing,
       }}
     >
-      <View className="-mt-3 gap-1">
-        <LastUpdatedLine />
-        <ChangesNotice />
-      </View>
+      <ChangesNotice />
       {shown === undefined ? (
         <NoPlan
           drafting={drafting}

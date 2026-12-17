@@ -1,4 +1,6 @@
 import { router } from 'expo-router'
+import type { ReactNode } from 'react'
+import Animated from 'react-native-reanimated'
 import { Pressable, Text as NativeText, View } from 'react-native'
 
 import type { Database } from '@/db/database'
@@ -36,10 +38,12 @@ import { useIntervals } from '@/providers/intervals'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { TYPE_NAMES } from '@/time-off/rules'
 import { updateNow } from '@/update/background'
+import { useLanded } from '@/update/landed'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Icon } from '@/ui/icon'
+import { settleIn, useReduceMotion } from '@/ui/motion'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
@@ -333,6 +337,25 @@ const MARKS = {
   },
 } as const
 
+/** Settles the Done check in when the Workout landed while the app was open, and holds it still otherwise. */
+function LandingIcon({
+  workoutId,
+  done,
+  children,
+}: {
+  readonly workoutId: string | undefined
+  readonly done: boolean
+  readonly children: ReactNode
+}) {
+  const landed = useLanded(workoutId)
+  const still = useReduceMotion()
+  return (
+    <Animated.View style={done && landed ? settleIn(still) : undefined}>
+      {children}
+    </Animated.View>
+  )
+}
+
 function WorkoutCard({
   workout,
   version,
@@ -397,7 +420,12 @@ function WorkoutCard({
               testID={`home-today-${workout.status}`}
               className="flex-row items-center gap-1.5"
             >
-              <Icon name={mark.icon} size={16} colorClassName={mark.color} />
+              <LandingIcon
+                workoutId={planned.id}
+                done={workout.status === 'done'}
+              >
+                <Icon name={mark.icon} size={16} colorClassName={mark.color} />
+              </LandingIcon>
               <NativeText
                 className={`font-sans text-sm font-semibold ${mark.tone}`}
               >

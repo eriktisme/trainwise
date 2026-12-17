@@ -39,6 +39,32 @@ export const problemOf = (
   return failure === 'offline' ? 'Offline' : 'Could not update'
 }
 
+/** What the quiet line under the bar says, and whether it is a problem. */
+export interface StatusLine {
+  readonly line: string
+  readonly problem: boolean
+}
+
+/**
+ * The line under the bar, only when something is wrong or on its way:
+ * offline or an Update that failed, or changes still saving. When it last
+ * updated is said only after a pull to refresh, so the line never shows a
+ * time by itself.
+ */
+export const statusLineOf = (
+  state: UpdateState | undefined,
+  saving = 0
+): StatusLine | undefined => {
+  const problem = problemOf(state)
+  if (problem !== undefined) return { line: problem, problem: true }
+  if (saving > 0)
+    return {
+      line: saving === 1 ? 'Saving 1 change…' : `Saving ${saving} changes…`,
+      problem: false,
+    }
+  return undefined
+}
+
 /**
  * The line a screen shows about how current its data is, such as "Offline ·
  * updated at 09:30", or "Saving 1 change…" while `saving` changes wait to

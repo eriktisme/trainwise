@@ -6,10 +6,9 @@ import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { useHomePlan } from '@/home/today-plan'
-import { WinBanner } from '@/insights/win-banner'
 import { dayOf } from '@/plan/days'
 import type { Database } from '@/db/database'
-import { LastUpdatedLine } from '@/update/last-updated-line'
+import { TabBar } from '@/tabs/tab-top'
 import { Chip } from '@/ui/chip'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -22,7 +21,6 @@ import { readConversationStates } from './conversations'
 import { COACH_TABLES, CONVERSATION_TABLES, readMessages } from './rows'
 import { useCoachStatus } from './status'
 import { conversationsOf } from './turn'
-import { WaitingForYou } from './waiting'
 
 const readTrained = (db: Database) =>
   db
@@ -84,14 +82,10 @@ export function CoachStart() {
     <CoachScreen
       testID="coach"
       aboveTabs
+      bar={<TabBar title="Coach" from="Coach" />}
       footer={<Composer status={status} onSend={ask} />}
     >
-      <View className="pt-3">
-        <LastUpdatedLine />
-        <Text variant="title">Coach</Text>
-      </View>
-      <WinBanner />
-      <WaitingForYou />
+      <Text variant="title">Coach</Text>
       <View className="gap-2">
         <Text variant="heading">Ask about</Text>
         <View className="flex-row flex-wrap gap-2">

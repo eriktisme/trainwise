@@ -1,4 +1,4 @@
-# Asks the local API for a Proposal from the development build's /changes screen, and waits on Home until it arrives.
+# Asks the local API for a Proposal from the development build's /changes screen, and waits on Waiting for you, from the bell on Home, until it arrives.
 # PROPOSE names the button that asks, such as Propose new exercises for a strength session; by default, Propose a change to my plan.
 appId: dev.trainwise.app
 ---
@@ -21,7 +21,9 @@ appId: dev.trainwise.app
       - tapOn:
           text: Back to Home
           optional: true
-- extendedWaitUntil:
-    visible:
-      id: proposal
-    timeout: 30000
+- runFlow:
+    file: open-waiting.yaml
+    env:
+      UNTIL: proposal
+- assertVisible:
+    id: proposal

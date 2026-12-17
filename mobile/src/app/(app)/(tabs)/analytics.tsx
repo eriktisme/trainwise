@@ -43,6 +43,7 @@ import { useToday as useCalendarDay } from '@/time-off/today'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
 import { readThresholds, THRESHOLD_TABLES } from '@/thresholds/read'
+import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { SPORT_FILLS, sportLabel } from '@/ui/sport'
@@ -75,7 +76,12 @@ export default function Analytics() {
   const state = screenState(rows.length > 0, update)
 
   return (
-    <Screen title="Analytics">
+    <Screen
+      title="Analytics"
+      leading={<TabMark />}
+      action={<TabActions from="Analytics" />}
+      below={<TabStatus />}
+    >
       <Forecasts />
       {state === 'ready' ? (
         <>

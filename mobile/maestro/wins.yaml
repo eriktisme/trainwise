@@ -1,4 +1,4 @@
-# An Athlete who approves a higher threshold power finds it as good news at the top of Home, opens it, and closes it with the cross.
+# An Athlete who approves a higher threshold power finds it as good news in Waiting for you, opens it, and closes it with the cross.
 # Approving the Threshold Proposal is what raises the Win, so a second run on the same day needs `pnpm env:reset backend` first.
 appId: dev.trainwise.app
 ---
@@ -32,16 +32,10 @@ appId: dev.trainwise.app
       MOVING: '3600'
       WATTS: '246'
 # The webhooks start the sync and the measuring on the server, and an Update after them brings the Proposal.
-- repeat:
-    times: 15
-    while:
-      notVisible:
-        id: threshold-proposal
-    commands:
-      - swipe:
-          start: 50%, 30%
-          end: 50%, 80%
-      - waitForAnimationToEnd
+- runFlow:
+    file: subflows/open-waiting.yaml
+    env:
+      UNTIL: threshold-proposal
 - scrollUntilVisible:
     element:
       id: open-threshold-proposal
@@ -72,16 +66,7 @@ appId: dev.trainwise.app
       - waitForAnimationToEnd
 # The banner reads as one button, so its words are matched within its label.
 - assertVisible: '.*Your threshold power went up.*'
-- takeScreenshot: win-home-${THEME || 'default'}
-- tapOn:
-    id: tab-coach
-- extendedWaitUntil:
-    visible:
-      id: win-banner
-    timeout: 10000
-- takeScreenshot: win-coach-${THEME || 'default'}
-- tapOn:
-    id: tab-home
+- takeScreenshot: win-waiting-${THEME || 'default'}
 - tapOn: '.*Your threshold power went up.*'
 - extendedWaitUntil:
     visible:
@@ -98,12 +83,8 @@ appId: dev.trainwise.app
     timeout: 10000
 - tapOn:
     id: win-dismiss
-# Closed, it is gone from Home and from the Coach tab.
+# Closed, it is gone from Waiting for you.
 - extendedWaitUntil:
     notVisible:
       id: win-banner
     timeout: 10000
-- tapOn:
-    id: tab-coach
-- assertNotVisible:
-    id: win-banner

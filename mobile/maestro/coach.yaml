@@ -1,18 +1,21 @@
-# An Athlete with a Season Plan sees what waits for them on the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, finds the Conversation again under Earlier, and pins, archives, unarchives and deletes it.
+# An Athlete with a Season Plan opens the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, finds the Conversation again under Earlier, and pins, archives, unarchives and deletes it.
 # The local API answers through the fake Claude, so no model is called.
 appId: dev.trainwise.app
 ---
 # Leaves the Athlete with an approved Season Plan, on the Plan tab.
 - runFlow: plan.yaml
 - runFlow: subflows/propose-a-change.yaml
+- tapOn: 'Back to .*'
 - tapOn:
     id: tab-coach
 - extendedWaitUntil:
     visible:
-      id: coach-waiting
+      id: topic-week
     timeout: 15000
-# Each row reads as one element, its title then its detail.
-- assertVisible: 'A change to your plan, .*'
+# The change waits behind the bell, which every tab's bar shows with its count.
+- assertVisible:
+    id: waiting-bell
+    text: 'Waiting for you, [1-9].*'
 - takeScreenshot: coach-start-${THEME || 'default'}
 - tapOn:
     id: topic-week

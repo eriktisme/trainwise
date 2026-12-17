@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
 import type { Database } from '@/db/database'
@@ -46,6 +47,8 @@ function ReviewPlaceholder() {
  * Proposal for this week waits.
  */
 export function WeeklyReviewScreen() {
+  // Opened from Waiting for you, or from Monday's Notification over Home.
+  const { from } = useLocalSearchParams<{ from?: string }>()
   const db = useDatabase()
   const shown = useWeeklyReview()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
@@ -54,7 +57,7 @@ export function WeeklyReviewScreen() {
     const state = screenState(false, update)
     const retry = () => void updateNow(db)
     return (
-      <Screen title={TITLE} back="Home">
+      <Screen title={TITLE} back={from ?? 'Home'}>
         {state === 'offline' ? (
           <ErrorState
             title="No signal yet"
@@ -92,7 +95,7 @@ export function WeeklyReviewScreen() {
   return (
     <Screen
       title={TITLE}
-      back="Home"
+      back={from ?? 'Home'}
       footer={
         waiting === undefined ? undefined : (
           <Button

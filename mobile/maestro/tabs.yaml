@@ -19,4 +19,26 @@ appId: dev.trainwise.app
 - tapOn:
     id: tab-home
 - assertVisible:
-    id: last-updated
+    id: home-date
+# Every tab shows the mark, the bell and the avatar in its bar.
+- assertVisible:
+    id: tab-mark
+- assertVisible:
+    id: waiting-bell
+- assertVisible:
+    id: account
+# A tap on the tab already open takes it back to the top, as iOS apps do.
+- swipe:
+    start: 50%, 80%
+    end: 50%, 20%
+- swipe:
+    start: 50%, 80%
+    end: 50%, 20%
+- assertNotVisible:
+    id: home-date
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
+      id: home-date
+    timeout: 5000

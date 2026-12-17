@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 
+import { confirmSaved } from '@/ui/saved'
 import { useDatabase } from '@/db/context'
 import { newId, saveChange } from '@/outbox/send'
 import { interruptionOf, newDraft } from '@/time-off/rules'
@@ -20,6 +21,7 @@ export default function AddTimeOffScreen() {
             name: 'addInterruption',
             payload: interruptionOf(newId(), draft),
           })
+          confirmSaved()
           router.back()
         }}
       />

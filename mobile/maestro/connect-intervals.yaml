@@ -24,7 +24,7 @@ appId: dev.trainwise.app
 - runFlow: subflows/check-thresholds.yaml
 - extendedWaitUntil:
     visible:
-      id: last-updated
+      id: home-date
     timeout: 15000
 # The Import brings in the fake Intervals.icu's history, and Home lists it once it arrives.
 - extendedWaitUntil:

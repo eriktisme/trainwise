@@ -47,7 +47,8 @@ export default function ProposalScreen() {
     from?: string
   }>()
   const back = from ?? 'Home'
-  const backTo = from === 'Plan' ? '/plan' : '/'
+  const backTo =
+    from === 'Plan' ? '/plan' : from === 'Waiting for you' ? '/waiting' : '/'
   const db = useDatabase()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const proposal = useProposalViews().find((each) => each.id === id)

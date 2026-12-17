@@ -30,17 +30,11 @@ appId: dev.trainwise.app
       HOURS_AGO: '26'
       MOVING: '3600'
       WATTS: '246'
-# The Insight comes with the Threshold Proposal it suggests, in the same Update.
-- repeat:
-    times: 15
-    while:
-      notVisible:
-        id: insight-band
-    commands:
-      - swipe:
-          start: 50%, 30%
-          end: 50%, 80%
-      - waitForAnimationToEnd
+# The Insight comes with the Threshold Proposal it suggests, in the same Update, behind the bell.
+- runFlow:
+    file: subflows/open-waiting.yaml
+    env:
+      UNTIL: insight-band
 # At the largest text sizes the band can sit below the fold.
 - scrollUntilVisible:
     element:
@@ -49,17 +43,6 @@ appId: dev.trainwise.app
 # The band reads as one button, so its words are matched within its label.
 - assertVisible: '.*Your threshold power may have moved.*'
 - takeScreenshot: insight-band-${THEME || 'default'}
-# The Coach tab says why the new Threshold waits, in the Insight's words.
-- tapOn:
-    id: tab-coach
-- extendedWaitUntil:
-    visible:
-      id: coach-waiting
-    timeout: 10000
-- assertVisible: '.*Your threshold power may have moved.*'
-- takeScreenshot: insight-coach-${THEME || 'default'}
-- tapOn:
-    id: tab-home
 - scrollUntilVisible:
     element:
       id: insight-band

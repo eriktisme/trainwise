@@ -1,3 +1,4 @@
+import { useScrollToTop } from 'expo-router'
 import { type ReactNode, useRef } from 'react'
 import {
   KeyboardAvoidingView,
@@ -15,6 +16,7 @@ import {
 export function CoachScreen({
   children,
   header,
+  bar,
   footer,
   followEnd = false,
   aboveTabs = false,
@@ -23,6 +25,8 @@ export function CoachScreen({
   readonly children: ReactNode
   /** Stays in place while the content scrolls, such as the link back. */
   readonly header?: ReactNode
+  /** A whole bar of its own in the header's place, as a tab's. */
+  readonly bar?: ReactNode
   readonly footer: ReactNode
   /** Scrolls to the end whenever the content grows, as a Conversation does. */
   readonly followEnd?: boolean
@@ -31,8 +35,10 @@ export function CoachScreen({
   readonly testID?: string
 }) {
   const scroll = useRef<ScrollViewInstance | null>(null)
+  useScrollToTop(scroll)
   return (
     <View testID={testID} className="flex-1 bg-background pt-safe">
+      {bar}
       {header === undefined ? null : (
         <View className="border-b border-sheet-border bg-background px-4">
           {header}

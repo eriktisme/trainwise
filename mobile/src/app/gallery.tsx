@@ -93,12 +93,11 @@ import { SportDot } from '@/ui/sport-dot'
 import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { InsightDetail } from '@/insights/insight-sheet'
-import { HomeInsightsRow } from '@/insights/insights'
 import { WinCard, WinRow } from '@/insights/win-banner'
 import type { InsightRow } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
 import type { CoachStatus } from '@/coach/status'
-import { insightItem, WaitingList } from '@/coach/waiting'
+import { insightItem, WaitingList } from '@/waiting/waiting'
 import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
@@ -123,6 +122,7 @@ import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { useSavedConfirmation } from '@/ui/saved'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Icon } from '@/ui/icon'
+import { Mark } from '@/ui/mark'
 import { StepProgress } from '@/ui/step-progress'
 import { Stepper } from '@/ui/stepper'
 import { SwitchRow } from '@/ui/switch-row'
@@ -1716,8 +1716,16 @@ export default function Gallery() {
 
           <Section title="Saving">
             <Text variant="caption">
-              {`Wednesday 9 December · ${describeLastUpdated(undefined, SAMPLE_TODAY, 1).toLowerCase()}`}
+              {describeLastUpdated(undefined, SAMPLE_TODAY, 1)}
             </Text>
+          </Section>
+
+          <Section title="Mark">
+            <View className="flex-row items-center gap-6">
+              <Mark size={28} />
+              <Mark size={28} updating />
+              <Mark size={48} />
+            </View>
           </Section>
 
           <Section title="Motion">
@@ -1843,11 +1851,6 @@ export default function Gallery() {
               onDismiss={nothing}
             />
             <WinCard wins={SAMPLE_WINS} onOpen={nothing} onDismiss={nothing} />
-            <HomeInsightsRow
-              standing={STANDING_INSIGHTS.slice(0, 1)}
-              onOpen={nothing}
-            />
-            <HomeInsightsRow standing={STANDING_INSIGHTS} onOpen={nothing} />
             <WaitingList
               items={STANDING_INSIGHTS.map((insight) =>
                 insightItem(insight, nothing)

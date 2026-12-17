@@ -8,6 +8,7 @@ import {
   useProposalViews,
 } from '@/plan/proposal-card'
 import { Button } from '@/ui/button'
+import { CopyMenu } from '@/ui/copy-menu'
 import { Icon } from '@/ui/icon'
 import { fadeIn, useReduceMotion } from '@/ui/motion'
 import { LoadingState } from '@/ui/states'
@@ -28,13 +29,15 @@ const UPDATE_TABLES = [updateState]
 
 function Question({ text }: { readonly text: string }) {
   return (
-    <View
-      accessible
-      accessibilityLabel={`You: ${text}`}
-      className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-surface px-3.5 py-2.5"
-    >
-      <Text>{text}</Text>
-    </View>
+    <CopyMenu text={text}>
+      <View
+        accessible
+        accessibilityLabel={`You: ${text}`}
+        className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-surface px-3.5 py-2.5"
+      >
+        <Text>{text}</Text>
+      </View>
+    </CopyMenu>
   )
 }
 
@@ -59,11 +62,13 @@ export function Unasked() {
 function Answer({ text }: { readonly text: string }) {
   const paragraphs = text.split(/\n\s*\n/).filter((each) => each.trim() !== '')
   return (
-    <View testID="coach-answer" className="gap-3">
-      {paragraphs.map((paragraph, at) => (
-        <Text key={at}>{paragraph.trim()}</Text>
-      ))}
-    </View>
+    <CopyMenu text={paragraphs.map((each) => each.trim()).join('\n\n')}>
+      <View testID="coach-answer" className="gap-3">
+        {paragraphs.map((paragraph, at) => (
+          <Text key={at}>{paragraph.trim()}</Text>
+        ))}
+      </View>
+    </CopyMenu>
   )
 }
 

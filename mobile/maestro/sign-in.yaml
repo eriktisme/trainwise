@@ -31,7 +31,7 @@ appId: dev.trainwise.app
 # An Athlete who has not connected Intervals.icu is sent to connect it first, here against the fake Intervals.icu.
 - extendedWaitUntil:
     visible:
-      id: connect-intervals|last-updated
+      id: connect-intervals|home-date
     timeout: 30000
 - runFlow:
     when:
@@ -44,9 +44,9 @@ appId: dev.trainwise.app
       - tapOn: Approve
       # Connecting leads on to the rest of setup: the Thresholds, what to train and when.
       - runFlow: subflows/check-thresholds.yaml
-# Home reads from the phone's database, and says when it last fetched what changed.
+# Home reads from the phone's database.
 - extendedWaitUntil:
     visible:
-      id: last-updated
+      id: home-date
     timeout: 30000
 - assertVisible: Today

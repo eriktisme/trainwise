@@ -1,8 +1,12 @@
-# Opens the Intervals.icu screen from Home, sees it connected, and disconnects, which sends a real Athlete back to connecting.
+# Opens the Intervals.icu screen from Account, Connections, sees it connected, and disconnects, which sends a real Athlete back to connecting.
 appId: dev.trainwise.app
 ---
 - tapOn:
-    id: intervals-link
+    id: account
+- tapOn:
+    id: open-connections
+- tapOn:
+    id: open-intervals
 - extendedWaitUntil:
     visible: Connected
     timeout: 15000

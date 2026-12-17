@@ -38,7 +38,7 @@ appId: dev.trainwise.app
     commands:
       - scrollUntilVisible:
           element:
-            id: last-updated
+            id: home-date
           direction: UP
       - swipe:
           start: 50%, 30%

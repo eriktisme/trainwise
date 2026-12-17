@@ -58,7 +58,7 @@ appId: dev.trainwise.app
 # Saved on the phone at once, so Home opens with or without signal.
 - extendedWaitUntil:
     visible:
-      id: last-updated
+      id: home-date
     timeout: 15000
 - tapOn:
     id: account
