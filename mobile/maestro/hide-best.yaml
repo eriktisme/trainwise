@@ -24,6 +24,8 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: hide-from-bests-button
+    # At the largest text size it sits several screens down.
+    timeout: 60000
 - takeScreenshot: hide-best-shown-${THEME || 'default'}
 - tapOn:
     id: hide-from-bests-button
@@ -50,6 +52,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: hide-from-bests-button
+    timeout: 60000
 - tapOn: Back to Bests
 - assertVisible:
     id: best-rows
