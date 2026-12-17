@@ -359,7 +359,7 @@ describe('measuring Activities', () => {
     roomInMs: async () => roomInMs,
   })
 
-  it('measures the newest waiting with one list, one set of power curves and a run at a time, and says more wait', async () => {
+  it('measures the newest waiting with one list, one set each of power and pace curves and a run at a time, and says more wait', async () => {
     const paths: string[] = []
     const measured: MeasuredActivity[] = []
     const counted: typeof fetch = (input, init) => {
@@ -385,6 +385,9 @@ describe('measuring Activities', () => {
     expect(
       paths.filter((path) => path.endsWith('power-curves.json'))
     ).toHaveLength(1)
+    expect(
+      paths.filter((path) => path.endsWith('pace-curves.json'))
+    ).toHaveLength(1)
     expect(paths.filter((path) => path.endsWith('/streams.json'))).toHaveLength(
       STREAMS_AT_ONCE
     )
@@ -398,12 +401,28 @@ describe('measuring Activities', () => {
             )?.sport === sport
         )
         .map(measure)
+    // A ride's best 20 minutes is that point of its power curve.
     expect(of('cycling', (each) => each.best20MinutePower)).toContainEqual(
       expect.any(Number)
     )
-    // Runs with a heart rate get a pace at each, and one without gets none.
-    expect(of('running', (each) => each.paceByHeartRate === null)).toEqual(
-      expect.arrayContaining([true, false])
+    expect(of('cycling', (each) => each.best20MinutePower)).toEqual(
+      of(
+        'cycling',
+        (each) =>
+          each.powerCurve?.find(({ seconds }) => seconds === 1200)?.watts ??
+          null
+      )
+    )
+    // A run between 5 and 10 km has its fastest 5 km and nothing longer.
+    const distances = of('running', (each) =>
+      each.bestEfforts?.map(({ meters }) => meters)
+    )
+    expect(distances).toContainEqual([400, 1000, 5000])
+    expect(distances).toContainEqual([400, 1000, 5000, 10_000])
+    expect(distances.flat()).not.toContain(21_097.5)
+    // Runs with a heart rate get a pace at each, and one whose streams were not asked for keeps what it had.
+    expect(of('running', (each) => each.paceByHeartRate)).toEqual(
+      expect.arrayContaining([expect.any(Array), undefined])
     )
     expect(of('running', (each) => each.elevationGainMeters)).toContainEqual(
       expect.any(Number)
@@ -472,6 +491,105 @@ describe('measuring Activities', () => {
     })
 
     expect(measured.map((each) => each.timeInZones?.by)).toEqual(['heart-rate'])
+  })
+
+  // A failure keeps each run's Best Efforts as they were, for the next time it is measured.
+  it.each([
+    ['in a shape it does not know', () => Response.json({ list: [] }), null],
+    [
+      'refused',
+      () => Response.json({ error: 'unknown' }, { status: 400 }),
+      null,
+    ],
+    ['failing', () => new Response('', { status: 502 }), undefined],
+  ])(
+    'finds no Best Efforts in pace curves %s, and measures the rest',
+    async (_, answer, bestEfforts) => {
+      const measured: MeasuredActivity[] = []
+      const odd: typeof fetch = (input, init) =>
+        new URL(input instanceof Request ? input.url : input).pathname.endsWith(
+          'pace-curves.json'
+        )
+          ? Promise.resolve(answer())
+          : fetcher(input, init)
+
+      const measuring = await measureActivities({
+        ...(await portsFor()),
+        budget: backgroundBudget(0),
+        intervals: {
+          ...httpIntervalsActivities(INTERVALS_URL, fetcher),
+          ...httpIntervalsMeasures(INTERVALS_URL, odd),
+        },
+        toMeasure: async (limit) => waiting.slice(0, limit),
+        write: async (_connectedAt, found) => {
+          measured.push(...found)
+        },
+      })
+
+      expect(measuring).toEqual({ outcome: 'measured', more: true })
+      expect(new Set(measured.map((each) => each.bestEfforts))).toEqual(
+        new Set([bestEfforts])
+      )
+      expect(measured.map((each) => each.powerCurve)).toContainEqual(
+        expect.any(Array)
+      )
+    }
+  )
+
+  it('pairs each time with its distance, keeping only those a run covered', async () => {
+    const [long, short, none] = waiting.filter(
+      (each) => each.sport === 'running'
+    )
+    const measured: MeasuredActivity[] = []
+    // As a real answer reads: `secs` holds only the distances each run covered.
+    const real: typeof fetch = (input, init) =>
+      new URL(input instanceof Request ? input.url : input).pathname.endsWith(
+        'pace-curves.json'
+      )
+        ? Promise.resolve(
+            Response.json({
+              distances: [400.0, 1000.0, 5000.0, 10_000.0, 21_097.5, 42_195.0],
+              gap: false,
+              curves: [
+                {
+                  id: long?.providerActivityId,
+                  weight: 70,
+                  secs: [80, 297, 1587],
+                },
+                { id: short?.providerActivityId, weight: 70, secs: [101, 355] },
+                { id: none?.providerActivityId, weight: 70, secs: [] },
+              ],
+            })
+          )
+        : fetcher(input, init)
+
+    await measureActivities({
+      ...(await portsFor()),
+      budget: backgroundBudget(0),
+      intervals: {
+        ...httpIntervalsActivities(INTERVALS_URL, fetcher),
+        ...httpIntervalsMeasures(INTERVALS_URL, real),
+      },
+      toMeasure: async (limit) => waiting.slice(0, limit),
+      write: async (_connectedAt, found) => {
+        measured.push(...found)
+      },
+    })
+
+    const of = (run: typeof long) =>
+      measured.find(
+        (each) => each.providerActivityId === run?.providerActivityId
+      )?.bestEfforts
+    expect(of(long)).toEqual([
+      { meters: 400, seconds: 80 },
+      { meters: 1000, seconds: 297 },
+      { meters: 5000, seconds: 1587 },
+    ])
+    expect(of(short)).toEqual([
+      { meters: 400, seconds: 101 },
+      { meters: 1000, seconds: 355 },
+    ])
+    expect(of(none)).toBeNull()
   })
 
   it("asks Intervals.icu nothing until the day's share has room for a whole message", async () => {

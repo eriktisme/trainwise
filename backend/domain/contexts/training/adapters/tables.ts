@@ -18,7 +18,9 @@ import {
 
 import {
   type ActivityInterval,
+  type BestEffort,
   type HeartRatePace,
+  type PowerCurvePoint,
   SPORTS,
   type TimeInZones,
 } from '../domain/activity'
@@ -67,6 +69,8 @@ export const activities = trainingSchema
         jsonb('pace_by_heart_rate').$type<readonly HeartRatePace[]>(),
       // Null until the Provider was asked, which measuring does for one stored before it was kept.
       timeInZones: jsonb('time_in_zones').$type<TimeInZones>(),
+      bestEfforts: jsonb('best_efforts').$type<readonly BestEffort[]>(),
+      powerCurve: jsonb('power_curve').$type<readonly PowerCurvePoint[]>(),
       // When it was last measured; null while it waits, as after the Provider changed it.
       measuredAt: timestamp('measured_at', { withTimezone: true }),
       createdAt: timestamp('created_at', { withTimezone: true })

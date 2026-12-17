@@ -272,15 +272,24 @@ An Activity uploaded long after it was recorded, such as from a watch that synce
 
 ### Measuring Activities
 
-Analytics shows a run's pace at a heart rate and a ride's best 20-minute power, and an Activity its climb and the device that recorded it, none of which a list of Activities carries in full.
+Analytics shows a run's pace at a heart rate and a ride's best 20-minute power, the bests in Progress each run's and ride's [Best Efforts](../../../../GLOSSARY.md#training), and an Activity its climb and the device that recorded it, none of which a list of Activities carries in full.
 So once an Activity is stored, a `measure activities` message works them out from what Intervals.icu recorded, through `measureIntervalsActivities`, for the newest of the Athlete's Activities still waiting, up to 100 at a time:
 
 - **Climb and device.** One list of the days those Activities span, with `total_elevation_gain` and `device_name`, as the Import asks for.
-- **Best 20-minute power.** One request to `GET /api/v1/athlete/{id}/activity-power-curves.json`, with `secs=1200` and `type=Ride`, which answers each ride of those days at once, as Intervals.icu's [OpenAPI document](https://intervals.icu/api/v1/docs) describes it, so a whole history of rides costs a request per hundred.
+- **Power curve.** One request to `GET /api/v1/athlete/{id}/activity-power-curves.json`, with `secs=5,60,300,1200,3600` and `type=Ride`, which answers each ride of those days at once, as Intervals.icu's [OpenAPI document](https://intervals.icu/api/v1/docs) describes it, so a whole history of rides costs a request per hundred.
+  Each ride keeps the most power it held for each of those durations it lasted, and its best 20-minute power is the point at 1200 seconds.
+- **Best Efforts.** One request to `GET /api/v1/athlete/{id}/activity-pace-curves.json`, with `oldest`, `newest`, `distances=400,1000,5000,10000,21097.5,42195` and `type=Run`, the same for runs, over the days of the batch's runs.
+  Intervals.icu refuses it without `oldest` or `newest`, with a 422, as calls by hand showed, and both are days, so `newest` is the day after the last run's, in case a day is read as its midnight.
+  Unlike a run's streams, it is asked for runs of any age, so last year's bests are known too.
+  Each run keeps its fastest time over each of those distances it covered, anywhere inside it.
+  The document gives this request no answer's shape, so TrainWise reads the one a real answer had: `{ distances, gap, curves: [{ id, start_date_local, weight, secs }] }`, where each run's `secs` holds its best time for each distance it covered, in the order asked, and stops at the first it did not, so a 3 km run has two and a walk none.
+  An answer in another shape is logged as `pace curves unread`, and a refusal as `pace curves refused`, and either finds no Best Efforts while the rest is still measured and stored, so a wrong guess never stalls measuring or loses the Connection.
+  A failure, such as a 5xx or a timeout, is logged as `pace curves unavailable`, and the rest is stored while each run keeps the Best Efforts it had; only a wait for the budget holds the whole message back.
 - **Pace at each heart rate.** A run's own streams, `GET /api/v1/activity/{id}/streams.json` with `time`, `heartrate` and `velocity_smooth`, one request a run, for runs with a heart rate from the last 366 days only, since Analytics looks back a year at most.
+  An older run keeps the pace it was given before, rather than losing it when measured again.
   `paceByHeartRateOf` in `domain/measures.ts` keeps every running sample after the first 10 minutes, when heart rate still lags behind pace, leaves out walking, under 1.5 metres a second, and pauses, and averages the speed in each band 5 beats per minute wide held for at least 2 minutes.
 
-A message asks for at most 10 runs' streams, so at most 12 requests, each through the background lane of `IntervalsBudget`, as [the request budget](#the-request-budget) describes, and asks for another message while more wait.
+A message asks for at most 10 runs' streams, so at most 13 requests, each through the background lane of `IntervalsBudget`, as [the request budget](#the-request-budget) describes, and asks for another message while more wait.
 Its messages travel on a queue of their own, `measuring`, so a Sync or a new Import never waits in the queue behind a message that is measuring.
 That queue hands over one batch at a time, with `max_concurrency` at 1, since the background lane sends only 2 a second, and several consumers at once would book it further ahead than a message waits.
 The `.json` suffix is our reading of the document, which names `{ext}` and says only that `.csv` gives CSV.
@@ -288,9 +297,11 @@ The `.json` suffix is our reading of the document, which names `{ext}` and says 
 - **When.** An Import asks for it once its last page is in, and measuring waits while an Import runs, so the two never share the budget; a Sync of Activities that stored something asks too.
   Every nightly catch-up asks as well, so Activities stored before measuring existed are measured a batch at a time from the first night.
   A later message covers every earlier one waiting, so a burst of webhooks costs one pass.
-- **What it costs.** An Athlete with 3,650 Activities over five years and about 250 runs in the last year takes about 37 lists, as many power requests, and 250 streams once, then a request or two for each new Activity; that is reasoning from the batch sizes, not a measurement.
-  That is about 320 requests, a third of the background lane's daily share, so a few Athletes connecting on the same day are measured within it, and more carry on the next day.
+- **What it costs.** An Athlete with 3,650 Activities over five years and about 250 runs in the last year takes about 37 lists, as many power and as many pace requests, and 250 streams once, then a request or two for each new Activity; that is reasoning from the batch sizes, not a measurement.
+  That is about 360 requests, over a third of the background lane's daily share, so a few Athletes connecting on the same day are measured within it, and more carry on the next day.
 - **Again.** An Activity Intervals.icu changes, such as one cropped or analysed again, waits to be measured again.
+  The migration that began keeping Best Efforts, `remeasure_for_best_efforts`, set every run and ride with power measured before it waiting again, once, at the cost above.
+  A run or ride the Workers still live during that deploy measured in between keeps no Best Efforts until Intervals.icu changes it.
 - **Time in zones.** An Activity measured before TrainWise kept its [time in zones](../training/README.md#time-in-zones) waits too, and takes them from the same list, without its streams or power asked for again; one the list no longer holds is kept with none, so it is not asked about for ever.
   The list reaches a day further each side, since one stored without its local day goes by its UTC day, which can be the next.
   The nightly catch-up and an Import bring them too, and time in zones arriving for the first time leaves what was measured as it is, so the last 14 days are not measured again.

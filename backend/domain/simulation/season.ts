@@ -1,6 +1,10 @@
 import { v7 as uuidv7 } from 'uuid'
 
-import type { NewActivity } from '@/domain/contexts/training'
+import {
+  BEST_EFFORT_METERS,
+  type NewActivity,
+  POWER_CURVE_SECONDS,
+} from '@/domain/contexts/training'
 import type { ProviderWellnessDay } from '@/domain/contexts/wellness'
 import { RIEGEL_EXPONENT } from '@/domain/engine'
 
@@ -160,6 +164,30 @@ export const recorded = (
   return measured(session, body, startedAt, random, durationSeconds, intensity)
 }
 
+// A shorter stretch of a run is a little faster, by Riegel's relation; a longer one was never covered.
+const bestEffortsOf = (durationSeconds: number, distanceMeters: number) => {
+  const efforts = BEST_EFFORT_METERS.filter(
+    (meters) => meters <= distanceMeters
+  ).map((meters) => ({
+    meters,
+    seconds: Math.round(
+      durationSeconds * (meters / distanceMeters) ** RIEGEL_EXPONENT
+    ),
+  }))
+  return efforts.length === 0 ? null : efforts
+}
+
+// Its 20 minutes match its best 20-minute power, a shorter time a little more and an hour about its average.
+const powerCurveOf = (averagePower: number, durationSeconds: number) => {
+  const curve = POWER_CURVE_SECONDS.filter(
+    (seconds) => seconds <= durationSeconds
+  ).map((seconds) => ({
+    seconds,
+    watts: Math.round(averagePower * 1.08 * (1200 / seconds) ** 0.07),
+  }))
+  return curve.length === 0 ? null : curve
+}
+
 // What a device records of a session lasting this long at this intensity; only its ID is drawn.
 const measured = (
   session: Session,
@@ -216,6 +244,14 @@ const measured = (
         ? // Worked out from the totals, with no draw of their own, so the same seed still gives the same season.
           paceBands(bands, body, durationSeconds, distanceMeters, intensity)
         : null,
+    bestEfforts:
+      session.sport === 'running' && distanceMeters !== null
+        ? bestEffortsOf(durationSeconds, distanceMeters)
+        : null,
+    powerCurve:
+      averagePower === null
+        ? null
+        : powerCurveOf(averagePower, durationSeconds),
   }
 }
 

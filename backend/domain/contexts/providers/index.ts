@@ -628,8 +628,9 @@ export const syncIntervalsActivity = async (
 
 /**
  * Works out, for the newest of a real Athlete's Activities still waiting,
- * what a list never carries: climb, device, best 20-minute power and pace at
- * each heart rate. Answers whether more wait, which another message measures.
+ * what a list never carries: climb, device, power curve, Best Efforts and
+ * pace at each heart rate. Answers whether more wait, which another message
+ * measures.
  */
 export const measureIntervalsActivities = async (
   connection: JobsConnection,

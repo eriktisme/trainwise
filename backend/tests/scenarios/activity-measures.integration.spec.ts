@@ -47,11 +47,14 @@ const one = (sport: Activity['sport'], has: (each: Activity) => boolean) => {
 }
 
 describe('an Activity in an Update', () => {
-  it('carries its Provider, device and climb, a ride its best 20-minute power, and a run its pace at each heart rate', () => {
+  it('carries its Provider, device and climb, a ride its power curve, and a run its Best Efforts and pace at each heart rate', () => {
     expect(one('cycling', (each) => each.averagePower !== null)).toMatchObject({
       provider: 'intervals.icu',
       deviceName: 'Garmin Edge 840',
       best20MinutePower: expect.any(Number),
+      powerCurve: expect.arrayContaining([
+        { seconds: 1200, watts: expect.any(Number) },
+      ]),
     })
     expect(
       one('running', (each) => each.averageHeartRate !== null)
@@ -62,6 +65,9 @@ describe('an Activity in an Update', () => {
       ]),
       timeInZones: expect.arrayContaining([
         { seconds: expect.any(Number), kind: 'easy' },
+      ]),
+      bestEfforts: expect.arrayContaining([
+        { meters: 5000, seconds: expect.any(Number) },
       ]),
     })
   })

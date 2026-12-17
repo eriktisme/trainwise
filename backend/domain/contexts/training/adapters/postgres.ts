@@ -326,6 +326,12 @@ export const postgresAthletesActivities = (
           ...(each.timeInZones === undefined
             ? {}
             : { timeInZones: each.timeInZones }),
+          ...(each.powerCurve === undefined
+            ? {}
+            : { powerCurve: each.powerCurve }),
+          ...(each.bestEfforts === undefined
+            ? {}
+            : { bestEfforts: each.bestEfforts }),
           ...(each.elevationGainMeters === undefined
             ? {}
             : { elevationGainMeters: each.elevationGainMeters }),
@@ -339,10 +345,12 @@ export const postgresAthletesActivities = (
             ...shown,
             measuredAt: sql`now()`,
             // Numbered again only when the phone would show something new.
-            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.timeInZones}, ${activities.elevationGainMeters}, ${activities.deviceName})
+            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.timeInZones}, ${activities.bestEfforts}, ${activities.powerCurve}, ${activities.elevationGainMeters}, ${activities.deviceName})
               is distinct from (${each.best20MinutePower === undefined ? activities.best20MinutePower : each.best20MinutePower}::integer,
                 ${each.paceByHeartRate === undefined ? activities.paceByHeartRate : jsonOf(each.paceByHeartRate)}::jsonb,
                 ${each.timeInZones === undefined ? activities.timeInZones : jsonOf(each.timeInZones)}::jsonb,
+                ${each.bestEfforts === undefined ? activities.bestEfforts : jsonOf(each.bestEfforts)}::jsonb,
+                ${each.powerCurve === undefined ? activities.powerCurve : jsonOf(each.powerCurve)}::jsonb,
                 ${each.elevationGainMeters === undefined ? activities.elevationGainMeters : each.elevationGainMeters}::integer,
                 ${each.deviceName === undefined ? activities.deviceName : each.deviceName}::text)
               then null else ${activities.storedSeq} end`,
