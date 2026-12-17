@@ -73,6 +73,9 @@ beforeAll(async () => {
 const thresholdsOnThePhone = async () =>
   UpdatePage.parse(await (await as('/v1/updates')).json()).thresholds
 
+const historyOnThePhone = async () =>
+  UpdatePage.parse(await (await as('/v1/updates')).json()).thresholdHistory
+
 // Intervals.icu's settings for the first Sport whose types include `type`, as the fake holds them.
 const atIntervals = (type: string) => {
   const found = defaultSportSettings().find((each) => each.types.includes(type))
@@ -149,6 +152,15 @@ describe('the Thresholds and Zones', () => {
       (sport) => sport.sport === 'cycling'
     )
     expect(cycling?.thresholdPower).toBe(261)
+    const ride = atIntervals('Ride')
+    expect(
+      (await historyOnThePhone())
+        ?.filter((change) => change.measure === 'power')
+        .map(({ sport, value }) => ({ sport, value }))
+    ).toEqual([
+      { sport: 'cycling', value: ride.ftp },
+      { sport: 'cycling', value: 261 },
+    ])
     // Once when first copied and once for the change, each sent on to draft the Season Plan again.
     await waitForRows(
       ownerUrl,

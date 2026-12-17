@@ -24,7 +24,12 @@ import { MOST_RACE_WEEKS, RaceWeek } from './race-weeks'
 import { Readiness, WellnessDay } from './readiness'
 import { WorkoutDelivery } from './providers'
 import { SeasonPlans } from './season-plans'
-import { ThresholdProposal, Thresholds } from './thresholds'
+import {
+  MOST_THRESHOLD_CHANGES,
+  ThresholdChange,
+  ThresholdProposal,
+  Thresholds,
+} from './thresholds'
 import { WeeklyReview } from './weekly-review'
 import { WorkoutOptions } from './workout-options'
 import { MOST_WORKOUT_REVIEWS, WorkoutReviewState } from './workout-reviews'
@@ -56,6 +61,15 @@ export const UpdatePage = z.object({
    * small; null until they are first copied, and absent from an older API.
    */
   thresholds: Thresholds.nullable().optional(),
+  /**
+   * How the Athlete's Thresholds moved, each change oldest first, the newest
+   * `MOST_THRESHOLD_CHANGES` at most, whole on an Update's last page; absent
+   * from other pages and from an older API, which leave what the phone has.
+   */
+  thresholdHistory: z
+    .array(ThresholdChange)
+    .max(MOST_THRESHOLD_CHANGES)
+    .optional(),
   /**
    * Every Goal Event the Athlete has, whole, on every page, so the phone
    * replaces its own with them; at most 100, as the planning context allows.

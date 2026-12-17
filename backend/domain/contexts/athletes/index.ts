@@ -48,6 +48,7 @@ import {
   erasedUsers,
   interruptions,
   sportThresholds,
+  thresholdHistory,
 } from './adapters/tables'
 import type { Availability, AvailabilityRefusal } from './domain/availability'
 import type {
@@ -101,12 +102,14 @@ export { trackedUserOf } from './queries/tracking-choice'
 export type {
   MirroredThresholds,
   SportThresholds,
+  ThresholdChange,
   ThresholdSport,
   Thresholds,
   Zone,
 } from './domain/thresholds'
 export { sameThresholds, THRESHOLD_SPORTS } from './domain/thresholds'
 export { thresholdsOf } from './queries/thresholds'
+export { thresholdHistoryOf } from './queries/threshold-history'
 /** The only way a Threshold or Zone changes: copied whole from a Provider, as trainwise_mirror. */
 export { mirrorThresholdsIn as mirrorThresholds } from './adapters/thresholds'
 
@@ -191,6 +194,7 @@ const profileRows = eraserOf(
   chosenSports,
   coachSettings,
   sportThresholds,
+  thresholdHistory,
   athleteProfiles
 )
 

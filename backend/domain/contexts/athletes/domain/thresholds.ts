@@ -87,3 +87,54 @@ export const sameThresholds = (
   held: Thresholds | undefined,
   next: Thresholds
 ): boolean => held !== undefined && comparable(held) === comparable(next)
+
+/** Which Threshold of a Sport a change is to: `pace` in metres per second, `power` in watts, or `heart rate` in beats per minute. */
+export const THRESHOLD_MEASURES = ['pace', 'power', 'heart rate'] as const
+
+export type ThresholdMeasure = (typeof THRESHOLD_MEASURES)[number]
+
+/** One Threshold taking a new value, as the Athlete's Threshold history keeps it. */
+export interface ThresholdChange {
+  readonly sport: ThresholdSport
+  readonly measure: ThresholdMeasure
+  readonly value: number
+  readonly setAt: Date
+}
+
+const valueOf = (
+  sport: SportThresholds,
+  measure: ThresholdMeasure
+): number | null =>
+  measure === 'pace'
+    ? sport.thresholdPace
+    : measure === 'power'
+      ? sport.thresholdPower
+      : sport.thresholdHeartRate
+
+/**
+ * The changes mirroring `next` adds to the history whose latest change of
+ * each Sport and measure is in `latest`: every value that differs, a value
+ * the Provider no longer holds left out. Each is dated when the Provider
+ * says the Sport last changed, or `at`, the mirroring, when it says nothing
+ * or names a time no later than the change it follows.
+ */
+export const thresholdChangesOf = (
+  latest: readonly ThresholdChange[],
+  next: Thresholds,
+  at: Date
+): ThresholdChange[] =>
+  next.sports.flatMap((sport) =>
+    THRESHOLD_MEASURES.flatMap((measure) => {
+      const value = valueOf(sport, measure)
+      const before = latest.find(
+        (each) => each.sport === sport.sport && each.measure === measure
+      )
+      if (value === null || value === before?.value) return []
+      const setAt =
+        sport.setAt !== null &&
+        (before === undefined || sport.setAt > before.setAt)
+          ? sport.setAt
+          : at
+      return [{ sport: sport.sport, measure, value, setAt }]
+    })
+  )

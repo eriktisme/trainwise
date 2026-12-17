@@ -1,0 +1,201 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d9c639c7-5363-4233-988d-0262033ea3e3",
+  "prevIds": [
+    "695e87a4-4914-4bca-81b9-c2792eac0194"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "threshold_history"
+      ],
+      "writes": [
+        "s|tbl|athletes.threshold_history",
+        "n|tbl|athletes.threshold_history",
+        "e|tbl|athletes.threshold_history",
+        "n|rel|athletes.threshold_history",
+        "n|type|athletes.threshold_history",
+        "n|rel|athletes.threshold_history_pkey"
+      ],
+      "reads": [
+        "n|sch|athletes",
+        "n|enum|athletes.threshold_sport"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "threshold_history"
+      ],
+      "writes": [
+        "s|fk|athletes.threshold_history.threshold_history_athlete_id_athletes_id_fkey",
+        "n|fk|athletes.threshold_history.threshold_history_athlete_id_athletes_id_fkey",
+        "e|fk|athletes.threshold_history.threshold_history_athlete_id_athletes_id_fkey",
+        "n|con|athletes.threshold_history.threshold_history_athlete_id_athletes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|athletes.threshold_history",
+        "n|sch|athletes",
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes",
+        "n|col|athletes.threshold_history.athlete_id",
+        "n|col|athletes.athletes.id",
+        "e|uniqueness|athletes.athletes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "threshold_history",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "sport",
+        "type": "threshold_sport",
+        "typeSchema": "athletes",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "measure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "value",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "set_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "threshold_history_athlete_id_athletes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "athlete_id"
+        ],
+        "schemaTo": "athletes",
+        "tableTo": "athletes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "threshold_history_pkey",
+        "columns": [
+          "athlete_id",
+          "sport",
+          "measure",
+          "set_at"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "threshold_history_measure",
+        "value": "\"measure\" in ('pace', 'power', 'heart rate')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "threshold_history",
+        "name": "threshold_history_value",
+        "value": "\"value\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

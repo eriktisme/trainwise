@@ -75,7 +75,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/weekly-review.ts`: `WeeklyReview`, the look back on the Week judged and the Week just begun, as [Updates](#updates) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
 - `src/imports.ts`: `ImportProgress`, how far the Import of the Athlete's history from Intervals.icu has got.
-- `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them.
+- `src/thresholds.ts`: `Thresholds`, the Athlete's Thresholds and Zones for running and cycling, exactly as Intervals.icu holds them, and `ThresholdChange`, one step of how they moved.
   `ThresholdProposal` is a Threshold that recent Activities show has likely moved, waiting for the Athlete: its Sport and `measure`, `power` or `pace`, the value now and the one `proposed`, in the Threshold's own unit, how sure TrainWise is, each `ThresholdEvidence`, an Activity and what it says, each `ZoneChange`, a Zone's ceiling before and after, the Workouts whose targets it sets, and the `provider` where the Athlete changes it, `intervals.icu`.
   `ApproveThresholdProposal` and `DeclineThresholdProposal` are the payloads `COMMAND_PAYLOADS` names `approveThresholdProposal` and `declineThresholdProposal`; approving changes no Threshold, since TrainWise follows the one set at Intervals.icu, and the rules are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md#threshold-proposals).
 - `src/providers.ts`: `IntervalsConnection`, whether the Athlete has connected Intervals.icu and since when, or that the Connection was lost and when, and the shapes of connecting: `IntervalsAuthorization`, where the app sends the Athlete to approve, `ConnectIntervals`, what came back, and `IntervalsRefusal`, why it did not connect.
@@ -101,6 +101,8 @@ The Coach Settings come whole on every page too, `coachSettings`, null until the
 
 Thresholds and Zones are small and change rarely, so each page carries them whole, rather than as changes: the phone replaces what it held with them.
 They are null until TrainWise first copied them from Intervals.icu, and absent from an API older than them, when the phone keeps what it had.
+`thresholdHistory` is how they moved, whole on an Update's last page: each `ThresholdChange`, a Sport, a `measure`, `pace`, `power` or `heart rate`, in the units `Thresholds` uses, the value and `setAt`, when it took that value, oldest first, the newest `MOST_THRESHOLD_CHANGES`, 200, at most.
+A page without it, or an older API, leaves what the phone has; the rules are in [the `athletes` context's README](../../backend/domain/contexts/athletes/README.md#threshold-history).
 
 Goal Events do not follow the cursor: every page carries all of the Athlete's Goal Events, `goalEvents`, and the phone replaces its own with them.
 A Goal Event missing from the set has been removed, so the set needs no list of removed IDs that would only grow.

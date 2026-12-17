@@ -14,11 +14,11 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
 - **Its ID.** The API makes the Athlete's UUIDv7, since no request from the app makes an Athlete; records the app makes still get their IDs on the phone.
 - **Time zone.** `keepTimeZone` stores the IANA zone the phone sends with each Update, and `timeZoneOf` reads it, as [Time zone](#time-zone) describes.
 - **Tracking choice.** `setTrackingChoice` keeps the iPhone's tracking setting, and `trackedUserOf` is the check every server-side PostHog event goes through, as [Tracking choice](#tracking-choice) describes.
-- **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.availabilities`, `athletes.chosen_sports` and `athletes.interruptions`, in the context's own `athletes` schema.
+- **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.threshold_history`, `athletes.availabilities`, `athletes.chosen_sports` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Erasing.** `athletesEraser` deletes every row of these tables for an Athlete whose account is erased, the Athlete last, as [erasing an account](../../erasure/README.md) describes; `athleteOfUser` finds a User's Athlete without making one, for the retry of an erasure whose rows are already gone.
   `rememberErased` adds the erasing transaction's User to `athletes.erased_users`, and `forgetErased` deletes the rows older than a day.
-- **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete, and `thresholdsOf` and `mirrorThresholds`.
+- **Entry points.** `index.ts` exports `signIn`, which scopes a request's transaction to its Athlete, `addSyntheticAthlete`, `currentAthlete`, which reads that Athlete, `asRealAthlete`, which lets a background job act for one real Athlete as a request from them would, and never for a Synthetic Athlete, `thresholdsOf`, `thresholdHistoryOf` and `mirrorThresholds`.
   For [Chosen Sports](#chosen-sports) it exports the use case `chooseSports`, the read `chosenSportsOf`, and the Command of the same name in `athletesCommands`.
   For [Availability and Interruptions](#availability-and-interruptions) it exports the use cases `setAvailability`, `addInterruption`, `changeInterruption`, `endInterruption` and `removeInterruption`, the reads `availabilityOf` and `interruptionsOf`, and `athletesCommands`, their handlers as the five Commands of the same names, which the API's registry runs.
 
@@ -153,7 +153,7 @@ An Athlete changes one by changing it in Intervals.icu, and the next Sync copies
 When recent training shows a Threshold has likely moved, [`planning`](../planning/README.md#threshold-proposals) proposes the new value, and approving it tells the Athlete to change it in Intervals.icu, which the next Sync copies; nothing else writes them.
 
 The database holds TrainWise to it.
-Only `trainwise_mirror` may write `athletes.sport_thresholds` and the Profile's `resting_heart_rate`, `weight_kilograms` and `thresholds_mirrored_at`, and only the jobs Worker's login may take that role, so no request can change a Threshold whatever its code does.
+Only `trainwise_mirror` may write `athletes.sport_thresholds`, `athletes.threshold_history` and the Profile's `resting_heart_rate`, `weight_kilograms` and `thresholds_mirrored_at`, and only the jobs Worker's login may take that role, so no request can change a Threshold whatever its code does.
 The API's role reads them, for the [Update](../../../../packages/contracts/README.md#updates), and `domain/db/roles.integration.spec.ts` fails if it is ever granted more.
 
 - **Whole, every time.** `mirrorThresholds` replaces everything at once with what Intervals.icu said, and drops a Sport it no longer has, so TrainWise never holds a mix of old and new.
@@ -164,3 +164,18 @@ The API's role reads them, for the [Update](../../../../packages/contracts/READM
   The resting heart rate and the weight, in kilograms to 100 g, belong to the Athlete rather than a Sport, so they are on `athletes.athlete_profiles`, with `thresholds_mirrored_at`, which is null until the first copy arrives.
   The weight stays out of the Update, since no screen shows it; a ride's Forecast names it among what it rests on.
 - **Synthetic Athletes** get Thresholds made from their body, with Intervals.icu's default Zones, as [the simulation](../../simulation/README.md) describes.
+
+### Threshold history
+
+An Athlete wants to see months of work paying off, so TrainWise keeps how each Threshold moved, not only where it stands.
+
+- **What a change is.** One Threshold of a Sport taking a new value: its `measure`, `pace` in metres per second, `power` in watts or `heart rate` in beats per minute, the value, and `set_at`, when it took it.
+  Zones, the maximum heart rate, the resting heart rate and the weight are left out, since none of them is a sign of getting fitter.
+- **Written only by the mirror.** `mirrorThresholds` adds a change, in the same transaction and as `trainwise_mirror`, for each value that differs from the latest change of its Sport and measure, so the rule above holds for the history too.
+  A value Intervals.icu no longer holds adds nothing, so the history keeps the last value it had.
+  Each mirroring first takes a lock on the Athlete, so two Syncs at once, such as a webhook's and the nightly one, never both add the same change.
+- **When.** A change is dated by Intervals.icu's `updated` for the Sport, when that is later than the change before it, and otherwise by the mirroring, since `updated` moves for a change to any of the Sport's settings, and a Sync may come after a change the history already saw.
+- **Only ever added to.** `athletes.threshold_history` has no update or delete grant but the erasure's, and its key, the Athlete, Sport, measure and `set_at`, keeps one value per moment.
+- **The past before it.** Its migration filled it from the Thresholds each [Season Plan Version](../planning/README.md#season-plans) and each weekly [Forecast](../planning/README.md#forecasts) was worked out from, as their stored `engine_input` holds them, each seen when it was drafted or worked out, and from those held then: a value is dated by the day Intervals.icu said it was set when that falls since it was last seen otherwise, and else by when it was first seen.
+  So the past reaches back only as far as the Athlete's plans and Forecasts do; Intervals.icu's Activities carry the Threshold each was analysed with, which would reach further, but that they are the settings in force then is not stated in its documentation, so they are not read.
+- **In the Update.** `thresholdHistoryOf` answers the newest `MOST_THRESHOLD_CHANGES`, 200, oldest first, and the API sends them on an Update's last page as `thresholdHistory`, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
