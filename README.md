@@ -25,6 +25,7 @@ The app shows the Home, Plan, Coach and Analytics tabs, and Readiness on Home.
   Two Goal Events close together share the weeks between them by Priority, then by Sport: the one that matters more, or the first of two in one Sport, keeps its whole recovery, and a second race with no taper left is raced at the end of it, while two equal ones in different Sports give the second its taper after a week to recover.
   The Draft says what each gave up and why, and a Forecast whose taper gives way says so and is slower for it.
 - **What was done**, imported from Intervals.icu and Hevy and matched to the planned Workouts, with planned and done side by side.
+  An Activity that syncs after the plan it came before was drafted reaches that plan through a new Draft, without pushing aside a Draft the athlete has not answered yet.
 - **Wellness**, the athlete's sleep, resting heart rate and heart-rate variability, imported from Intervals.icu, and on an iPhone read from Apple Health once the athlete turns it on, as one summary a day.
 - **Workouts on the watch**, sent to the Intervals.icu calendar, which passes them on to the athlete's watch.
 - **A Strength Focus**, lower body or full body, chosen under What you train and in setup once strength is ticked; full body adds a push, a pull and a press to every strength session, in the same minutes.
