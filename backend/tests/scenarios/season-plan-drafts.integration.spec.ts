@@ -56,7 +56,10 @@ describe('setting up a first Season Plan', () => {
     expect(await currentVersionOf(ownerUrl, 'user_onboards')).toBe(theirs)
     expect(versions.map(({ id }) => id)[0]).toBe(theirs)
     expect(versions[1]?.based_on_id).toBe(theirs)
-    expect(await historyLoads(ownerUrl, 'user_onboards')).toEqual([[], [40]])
+    expect(await historyLoads(ownerUrl, 'user_onboards')).toEqual([
+      [],
+      [40, 25],
+    ])
   })
 })
 

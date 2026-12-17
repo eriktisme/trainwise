@@ -121,18 +121,44 @@ export const inputsMoved = (
   { history = false }: { readonly history?: boolean } = {}
 ): boolean =>
   canonical(withoutCourses(version.input)) !==
-  canonical(
-    withoutCourses({
-      ...(history
-        ? input
-        : {
-            ...input,
-            recentActivities: version.input.recentActivities,
-            strengthHistory: version.input.strengthHistory,
-          }),
-      loadingWeeksBefore: version.input.loadingWeeksBefore,
-    })
-  )
+    canonical(
+      withoutCourses({
+        ...input,
+        recentActivities: version.input.recentActivities,
+        ...(history ? {} : { strengthHistory: version.input.strengthHistory }),
+        loadingWeeksBefore: version.input.loadingWeeksBefore,
+      })
+    ) ||
+  (history &&
+    !sameActivities(
+      version.input.startsOn,
+      version.input.recentActivities,
+      input.recentActivities
+    ))
+
+// A Version stored before #420 dated history in UTC, a day off each own day one way, its opening day either side, so that alone never drafts.
+const sameActivities = (
+  startsOn: string,
+  stored: PlanInput['recentActivities'],
+  now: PlanInput['recentActivities']
+): boolean => {
+  if (canonical(stored) === canonical(now)) return true
+  const opening = daysBefore(startsOn, RECENT_DAYS)
+  const days = (list: PlanInput['recentActivities'], shift: number) =>
+    list
+      .map(({ on, sport, trainingLoad }) => ({
+        on: daysBefore(on, -shift),
+        sport,
+        trainingLoad,
+      }))
+      .filter(({ on }) => on > opening)
+      .map(({ on, sport, trainingLoad }) => `${on} ${sport} ${trainingLoad}`)
+      .toSorted()
+      .join('\n')
+  const own = days(now, 0)
+  // Every Version gets this, safely: one stored since matches exactly, and a real change seldom moves every Activity one day.
+  return [1, -1].some((shift) => days(stored, shift) === own)
+}
 
 // A course shapes only its Forecast, never the plan, and a Version stored before it has none.
 const withoutCourses = (input: PlanInput): PlanInput => ({
