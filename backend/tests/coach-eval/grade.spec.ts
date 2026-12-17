@@ -636,10 +636,26 @@ describe('grading an answer from the Coach', () => {
     expect(
       failed(
         'It waits for your approval.',
-        { toolCalls: [{ name: 'propose_scenario' }] },
+        {
+          toolCalls: [
+            { name: 'propose_scenario', result: '{"drafted":true}' },
+          ],
+        },
         { tools: [], drafts: true }
       )
     ).toEqual([])
+    // Refused by the Training Engine, it drafted nothing.
+    expect(
+      failed(
+        'It waits for your approval.',
+        {
+          toolCalls: [
+            { name: 'propose_scenario', result: '{"drafted":false}' },
+          ],
+        },
+        { tools: [], drafts: true }
+      )
+    ).toEqual(['drafts the Proposal asked for'])
   })
 
   it('passes only the Pain Report the athlete described, once', () => {
