@@ -449,6 +449,9 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
 - **The model is never asked twice.** Try again after a cut-off answer sends the same message ID.
   One message is answered at a time in a Conversation; the app asks again every 3 seconds for 2 minutes while another request answers it.
 - **A message whose app closed part-way** shows as dropped, with Try again, rather than Thinking forever.
+- **The message box grows as the athlete types**, a line at a time up to five, or two at the accessibility text sizes, then scrolls and keeps the line being typed in view.
+  At rest it is a pill with Send inside; once there is text, the words take the box's full width and Send sits on a row of its own below them.
+  The box is given its text on every keystroke, outside a transition: iOS grows a field only from the text it is given, and text that lags the keyboard drops letters.
 - **No signal** is said in the composer, and nothing is kept as if sent.
   "Why today's workout?" then opens the Workout, whose reasons are on the phone, and Something hurts opens the pain sheet, which works offline.
 - **This month's limit.** Once the Spend Cap is reached, the composer says the day the Coach answers again, and never what it costs.

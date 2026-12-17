@@ -36,14 +36,24 @@ appId: dev.trainwise.app
 # A follow-up joins the same Conversation.
 - tapOn:
     id: coach-composer
-- inputText: And next week?
+- inputText: And next week? My left calf felt tight in the last 2 km of Sunday's long run. Should I swap Thursday's intervals for an easy run, or move them to Saturday? It eased off after stretching and feels fine walking today. Does this change anything for the half marathon in March?
+# The box grows a line at a time to five, 103 points at the default text size, then scrolls, with Send on its own row below the words.
+- assertVisible:
+    id: coach-composer
+    height: 103
+    tolerance: 2
+- assertVisible:
+    id: coach-send
+    below:
+      id: coach-composer
+- takeScreenshot: coach-long-message-${THEME || 'default'}
 - tapOn:
     id: coach-send
 - extendedWaitUntil:
     notVisible:
       id: coach-working
     timeout: 30000
-- assertVisible: 'You: And next week\?'
+- assertVisible: 'You: And next week\?.*'
 - tapOn: Back to Coach
 - extendedWaitUntil:
     visible:

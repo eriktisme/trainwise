@@ -1,14 +1,10 @@
 import { COACH_MESSAGE_LIMIT } from '@repo/contracts'
-import { startTransition, useActionState, useRef } from 'react'
-import {
-  Pressable,
-  TextInput,
-  type TextInputInstance,
-  View,
-} from 'react-native'
+import { useActionState } from 'react'
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native'
 
 import { formatLongDay } from '@/format/format'
 import { Icon } from '@/ui/icon'
+import { lineHeight } from '@/ui/layout'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
@@ -56,11 +52,21 @@ function Unavailable({
   )
 }
 
+/** The lines the box grows to before it scrolls, fewer at the accessibility text sizes, so it leaves the Conversation in view. */
+const MOST_LINES = 5
+const MOST_LINES_STACKED = 2
+// Inter's own line at the body size, 1.21 times it, since a line height set on a field draws its text low on iOS; and `pt-3` above it.
+const LINE = 15 * 1.21
+const ABOVE_TEXT = 12
+
 /**
- * Where the Athlete writes to the Coach, in reach of the thumb. Send fills
- * only once there is something to send, so a filled button elsewhere stays
- * the one next step. With no signal, or past this month's limit, it says so
- * in its place rather than keeping a message as if sent.
+ * Where the Athlete writes to the Coach, in reach of the thumb. At rest it is
+ * one pill with Send inside; once there is text the words take the box's full
+ * width and Send sits on its own row below them, growing a line at a time
+ * until it scrolls. Send fills only once there is something to send, so a
+ * filled button elsewhere stays the one next step. With no signal, or past
+ * this month's limit, it says so in its place rather than keeping a message
+ * as if sent.
  */
 export function Composer({
   status,
@@ -72,32 +78,45 @@ export function Composer({
   readonly busy?: boolean
   readonly onSend: (text: string) => unknown
 }) {
-  const input = useRef<TextInputInstance | null>(null)
+  const { fontScale } = useWindowDimensions()
   const [text, setText] = useActionState(keep, '')
   if (status.kind !== 'ready') return <Unavailable status={status} />
+  const empty = text === ''
   const ready = text.trim() !== '' && !busy
   const send = () => {
     if (!ready) return
-    input.current?.clear()
-    startTransition(() => setText(''))
+    setText('')
     onSend(text.trim())
   }
   return (
     <View className="gap-1.5">
-      <View className="flex-row items-end gap-2">
+      {/* One tree in both shapes, so the field keeps its focus and keyboard as the first letter opens the box. */}
+      <View
+        className={`flex-row flex-wrap rounded-3xl border border-border bg-surface ${empty ? 'items-center' : ''}`}
+      >
         <Stacking>
           {(stacked) => (
             <TextInput
-              ref={input}
               testID="coach-composer"
               accessibilityLabel="Ask the Coach"
               // A placeholder keeps to one line, so at the accessibility text sizes it is the one word that fits.
               placeholder={stacked ? 'Ask' : 'Ask the Coach'}
               multiline
               maxLength={COACH_MESSAGE_LIMIT}
-              onChangeText={(next) => startTransition(() => setText(next))}
-              className="max-h-32 min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-sans text-(length:--text-base) text-foreground"
+              // Set at once, not in a transition: iOS grows the box only from its value, and a value that lags the keyboard drops letters.
+              value={text}
+              onChangeText={setText}
+              style={{
+                maxHeight:
+                  Math.ceil(
+                    (stacked ? MOST_LINES_STACKED : MOST_LINES) *
+                      lineHeight(LINE, fontScale)
+                  ) + ABOVE_TEXT,
+              }}
+              className={`font-sans text-(length:--text-base) text-foreground ${empty ? 'flex-1 py-2.5 pl-4' : 'w-full px-4 pt-3 pb-0'}`}
               placeholderTextColorClassName="accent-muted"
+              cursorColorClassName="accent-accent"
+              selectionColorClassName="accent-accent"
             />
           )}
         </Stacking>
@@ -108,15 +127,21 @@ export function Composer({
           accessibilityState={{ disabled: !ready }}
           disabled={!ready}
           onPress={send}
-          className={`size-11 items-center justify-center rounded-full active:opacity-70 ${ready ? 'bg-accent' : 'bg-surface'}`}
+          className="ml-auto size-11 items-center justify-center active:opacity-70"
         >
-          {/* The button keeps its size, so its arrow grows only a little inside it. */}
-          <Icon
-            name="send"
-            size={20}
-            most={1.2}
-            colorClassName={ready ? 'accent-accent-foreground' : 'accent-muted'}
-          />
+          <View
+            className={`size-8 items-center justify-center rounded-full ${ready ? 'bg-accent' : 'bg-border'}`}
+          >
+            {/* The button keeps its size, so its arrow grows only a little inside it. */}
+            <Icon
+              name="send"
+              size={18}
+              most={1.2}
+              colorClassName={
+                ready ? 'accent-accent-foreground' : 'accent-muted'
+              }
+            />
+          </View>
         </Pressable>
       </View>
       {busy ? (
