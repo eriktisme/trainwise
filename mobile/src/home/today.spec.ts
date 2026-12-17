@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { addDays } from '@/plan/days'
 import { phase, week, workout } from '@/plan/fixtures'
 
-import { homePlanOf, todayOf, todayPlannedOf, weekGlance } from './today'
+import {
+  homePlanOf,
+  todayOf,
+  todayPlannedOf,
+  tomorrowOf,
+  weekGlance,
+} from './today'
 
 const MONDAY = '2026-11-30'
 const NOTHING = { done: new Set<string>(), missed: new Map() }
@@ -137,6 +143,36 @@ describe('today in the plan', () => {
     const today = todayOf(plan, [], addDays(TUESDAY, 14), NOTHING)
     if (today.kind !== 'training') throw new Error('A training day expected.')
     expect(today.workouts[0]?.planned.date).toBe(addDays(TUESDAY, 14))
+  })
+})
+
+describe('tomorrow on Home', () => {
+  const wednesday = workout(addDays(MONDAY, 2), 'cycling', 60, { id: 'wed' })
+  const tomorrowAfter = (
+    workouts: readonly PlannedWorkout[],
+    done: readonly string[]
+  ) => {
+    const plan = planOf(workouts)
+    const track = { ...NOTHING, done: new Set(done) }
+    return tomorrowOf(plan, [], todayOf(plan, [], TUESDAY, track), TUESDAY, track)
+  }
+
+  it("shows tomorrow's Workout only once every Workout today is done", () => {
+    const strength = workout(TUESDAY, 'strength', 40, { id: 'gym' })
+
+    expect(tomorrowAfter([run, strength, wednesday], ['run'])).toBeUndefined()
+    const tomorrow = tomorrowAfter([run, strength, wednesday], ['run', 'gym'])
+    if (tomorrow?.kind !== 'training') throw new Error('Training expected.')
+    expect(tomorrow.workouts.map(({ planned }) => planned.id)).toEqual(['wed'])
+  })
+
+  it('says tomorrow is a rest day, and names the next Workout after it', () => {
+    const tomorrow = tomorrowAfter([run, ride], ['run'])
+
+    expect(tomorrow).toMatchObject({
+      kind: 'rest',
+      next: { day: addDays(MONDAY, 5) },
+    })
   })
 })
 

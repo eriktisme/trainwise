@@ -225,6 +225,20 @@ export const stepTarget = (
   return heartRate ?? effortWords(step)
 }
 
+/** "Steady the whole way · 140-180 W", in place of a strip that would draw one flat bar; undefined unless the Workout is one steady step. */
+export const steadyLine = (
+  sport: PlannedWorkout['sport'],
+  steps: readonly WorkoutStep[]
+): string | undefined => {
+  const [only, ...rest] = steps
+  if (only === undefined || rest.length > 0 || only.kind !== 'steady')
+    return undefined
+  const target = stepTarget(sport, only)
+  return target === ''
+    ? 'Steady the whole way'
+    : `Steady the whole way · ${target}`
+}
+
 /** Whether no step has a band, because the Athlete has no Threshold for the Sport. */
 export const noThreshold = (steps: readonly WorkoutStep[]): boolean =>
   steps.every(

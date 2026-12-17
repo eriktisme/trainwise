@@ -14,6 +14,7 @@ import { weeksOf } from './week'
 import {
   findWorkout,
   intensityStrip,
+  steadyLine,
   type SharedSteps,
   stepRows,
   stepsOf,
@@ -203,6 +204,15 @@ describe('the intensity strip', () => {
     expect(intensityStrip(stepsOf(easy, VERSION) ?? []).bars).toMatchObject([
       { work: true },
     ])
+  })
+
+  it('says a steady Workout in words, where its strip would be one flat bar', () => {
+    const easy = workout('2026-12-18', 'running', 50, { steps: [4] })
+
+    expect(steadyLine('running', stepsOf(easy, VERSION) ?? [])).toMatch(
+      /^Steady the whole way/
+    )
+    expect(steadyLine('running', stepsOfRun())).toBeUndefined()
   })
 
   it('tells VoiceOver every step it draws', () => {
