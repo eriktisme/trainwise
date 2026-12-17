@@ -33,4 +33,4 @@ Set what it waits on with GitHub's blocked-by relationship, not in the text.
 
 ## Before you start
 
-<!-- What to read first: the design board, the READMEs, the glossary terms. -->
+<!-- What to read first, all of it openable from the repo: the code, the READMEs, the glossary terms. Describe a chosen design in What it includes; never point to a private design canvas. -->
