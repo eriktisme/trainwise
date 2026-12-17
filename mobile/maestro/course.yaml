@@ -50,7 +50,8 @@ appId: dev.trainwise.app
     id: goal-event-climbing
 - eraseText: 5
 - inputText: '1,200'
-- tapOn: Total climbing in m
+# A number pad has no return key; a tap on the heading below puts it away.
+- tapOn: How much does it matter?
 - takeScreenshot: course-${THEME || 'default'}
 - scrollUntilVisible:
     element:
