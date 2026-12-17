@@ -41,6 +41,7 @@ describe('an Activity from Intervals.icu', () => {
       race: null,
       startedOn: null,
       intervals: null,
+      timeInZones: { by: null, zones: [] },
     })
   })
 

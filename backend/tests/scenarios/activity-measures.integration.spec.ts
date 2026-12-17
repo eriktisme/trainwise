@@ -5,26 +5,30 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
-import { waitForRows } from '@/tests/jobs'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 import { command, sendCommands } from '@/tests/season-plans'
 
 const USER = 'user_measures'
+const NIGHTLY = '30 3 * * *'
 const clerk = await localClerk()
 let environment: TestEnvironment
+let ownerUrl: string
+let athleteId: string
 let athletes: ReturnType<typeof importing>
 let activities: Activity[]
 let cursor: string
 
-// A real Athlete whose short history was imported, then measured once the Import was done.
+// A real Athlete whose short history, inside the nightly catch-up's 14 days, was imported, then measured once the Import was done.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: [],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
-  const { ownerUrl } = await migratedDatabase(environment)
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
   athletes = importing(environment, clerk)
   await athletes.fake('/_fake/history', { count: 6 })
   const connection = await athletes.connectAs(USER)
+  athleteId = connection.athleteId
   await athletes.importEnded(connection)
   await waitForRows(
     ownerUrl,
@@ -56,6 +60,9 @@ describe('an Activity in an Update', () => {
       paceByHeartRate: expect.arrayContaining([
         expect.objectContaining({ bpm: expect.any(Number) }),
       ]),
+      timeInZones: expect.arrayContaining([
+        { seconds: expect.any(Number), kind: 'easy' },
+      ]),
     })
   })
 })
@@ -82,5 +89,36 @@ describe('rating how hard an Activity felt', () => {
     expect(next.activities.changed).toMatchObject([
       { id: run.id, effort: 8, durationSeconds: run.durationSeconds },
     ])
+  })
+})
+
+describe('time in zones of Activities measured before they were kept', () => {
+  it("come from the next nightly run, without asking for a run's streams again, and the phone is sent them", async () => {
+    await asOwner(
+      ownerUrl,
+      `update training.activities set time_in_zones = null where athlete_id = $1`,
+      [athleteId]
+    )
+    const latest = (await athletes.updateAfter(USER, cursor)).cursor
+    const { streamed } = await athletes.fake('/_fake/activities/requests')
+
+    await runCron(environment, NIGHTLY)
+    await waitForRows(
+      ownerUrl,
+      `select 1 from training.activities where athlete_id = '${athleteId}' and time_in_zones is not null and measured_at is not null`,
+      (rows) => rows.length === activities.length
+    )
+
+    const next = await athletes.updateAfter(USER, latest)
+    expect(next.activities.changed).toHaveLength(activities.length)
+    expect(
+      next.activities.changed.filter((each) => each.timeInZones === null)
+    ).toEqual([])
+    expect(
+      next.activities.changed.find((each) => each.paceByHeartRate !== null)
+    ).toBeDefined()
+    expect(
+      (await athletes.fake('/_fake/activities/requests')).streamed
+    ).toEqual(streamed)
   })
 })

@@ -646,6 +646,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           deviceName: activity.deviceName ?? null,
           best20MinutePower: aboveZero(activity.best20MinutePower),
           paceByHeartRate: activity.paceByHeartRate,
+          timeInZones: activity.timeInZones?.zones ?? null,
           effort: activity.effort,
           match: activity.match,
           question: activity.question,

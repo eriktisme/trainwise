@@ -351,7 +351,7 @@ describe('measuring Activities', () => {
     const activity = activityFromIntervals(listed)
     return activity === undefined
       ? []
-      : [{ ...activity, day: activity.startedOn ?? '' }]
+      : [{ ...activity, day: activity.startedOn ?? '', onlyZones: false }]
   })
   const backgroundBudget = (roomInMs: number) => ({
     reserve: async () => Date.now(),
@@ -408,6 +408,70 @@ describe('measuring Activities', () => {
     expect(of('running', (each) => each.elevationGainMeters)).toContainEqual(
       expect.any(Number)
     )
+  })
+
+  it('asks only the list for Activities measured before time in zones were kept, and keeps what was measured', async () => {
+    const paths: string[] = []
+    const measured: MeasuredActivity[] = []
+    const counted: typeof fetch = (input, init) => {
+      paths.push(new URL(input instanceof Request ? input.url : input).pathname)
+      return fetcher(input, init)
+    }
+
+    await measureActivities({
+      ...(await portsFor()),
+      budget: backgroundBudget(0),
+      intervals: {
+        ...httpIntervalsActivities(INTERVALS_URL, counted),
+        ...httpIntervalsMeasures(INTERVALS_URL, counted),
+      },
+      toMeasure: async (limit) =>
+        waiting
+          .slice(0, limit)
+          .map((activity) => ({ ...activity, onlyZones: true })),
+      write: async (_connectedAt, found) => {
+        measured.push(...found)
+      },
+    })
+
+    expect(paths).toEqual([expect.stringMatching(/\/activities$/)])
+    expect(measured).toHaveLength(MEASURED_AT_ONCE)
+    expect(measured.filter((each) => 'paceByHeartRate' in each)).toEqual([])
+    expect(measured.map((each) => each.timeInZones?.by)).toEqual(
+      expect.arrayContaining(['heart-rate', 'pace', null])
+    )
+  })
+
+  it('finds an Activity stored without its local day, whose UTC day is the next', async () => {
+    const run = waiting.find(
+      (each) => each.sport === 'running' && each.averageHeartRate !== null
+    )
+    const measured: MeasuredActivity[] = []
+    const day = new Date(Date.parse(`${run?.startedOn}T00:00:00Z`) + 86_400_000)
+
+    await measureActivities({
+      ...(await portsFor()),
+      budget: backgroundBudget(0),
+      intervals: {
+        ...httpIntervalsActivities(INTERVALS_URL, fetcher),
+        ...httpIntervalsMeasures(INTERVALS_URL, fetcher),
+      },
+      toMeasure: async () =>
+        run === undefined
+          ? []
+          : [
+              {
+                ...run,
+                day: day.toISOString().slice(0, 10),
+                onlyZones: true,
+              },
+            ],
+      write: async (_connectedAt, found) => {
+        measured.push(...found)
+      },
+    })
+
+    expect(measured.map((each) => each.timeInZones?.by)).toEqual(['heart-rate'])
   })
 
   it("asks Intervals.icu nothing until the day's share has room for a whole message", async () => {

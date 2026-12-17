@@ -1,3 +1,5 @@
+import type { ZoneTime } from '@repo/contracts'
+
 export const SPORTS = ['running', 'cycling', 'strength', 'mobility'] as const
 
 export type Sport = (typeof SPORTS)[number]
@@ -21,6 +23,18 @@ export interface Activity {
   readonly deviceName?: string | null
   // Whether the Provider marks it a race; absent or null when it does not say.
   readonly race?: boolean | null
+  // Absent or null until TrainWise has asked the Provider.
+  readonly timeInZones?: TimeInZones | null
+}
+
+/** What an Activity's Zones were measured by. */
+export type ZoneMeasure = 'heart-rate' | 'pace' | 'power'
+
+/** A run's or ride's time in each of the Athlete's Zones, lowest first, each with whether it counts as easy, steady or hard. */
+export interface TimeInZones {
+  /** Null, with no Zones, when the device recorded none of them, or it is neither a run nor a ride. */
+  readonly by: ZoneMeasure | null
+  readonly zones: readonly ZoneTime[]
 }
 
 /** The pace held in one band of heart rate, 5 beats per minute wide, around `bpm`. */
@@ -77,11 +91,14 @@ export interface ActivityToMeasure {
   readonly day: string
   readonly averageHeartRate: number | null
   readonly averagePower: number | null
+  // Measured before TrainWise kept time in zones, so only those are asked for, never its streams again.
+  readonly onlyZones: boolean
 }
 
 /** What measuring found for one Activity, under its Provider's ID; a field left out stays as it was. */
-export interface MeasuredActivity extends ActivityMeasures {
+export interface MeasuredActivity extends Partial<ActivityMeasures> {
   readonly providerActivityId: string
+  readonly timeInZones?: TimeInZones
   readonly elevationGainMeters?: number | null
   readonly deviceName?: string | null
 }

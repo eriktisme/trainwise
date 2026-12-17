@@ -20,6 +20,33 @@ export const HeartRatePace = z.object({
 
 export type HeartRatePace = z.infer<typeof HeartRatePace>
 
+/** Whether time in a Zone, or a planned step, counts as easy, steady or hard. */
+export const ZoneKind = z.enum(['easy', 'steady', 'hard'])
+
+export type ZoneKind = z.infer<typeof ZoneKind>
+
+/**
+ * How each of the Season Plan's intensities counts, which the API also
+ * counts an Activity's Zones by: a Zone is the kind of the intensities whose
+ * share of the Threshold its middle falls among.
+ */
+export const ZONE_KIND_OF_INTENSITY = {
+  recovery: 'easy',
+  endurance: 'easy',
+  tempo: 'steady',
+  'sweet-spot': 'steady',
+  threshold: 'hard',
+  vo2max: 'hard',
+} as const satisfies Readonly<Record<string, ZoneKind>>
+
+/** The time an Activity spent in one of the Athlete's Zones, and how that Zone counts. */
+export const ZoneTime = z.object({
+  seconds: z.int().nonnegative(),
+  kind: ZoneKind,
+})
+
+export type ZoneTime = z.infer<typeof ZoneTime>
+
 /** How hard the Athlete says an Activity felt, from 1, very easy, to 10, the hardest they could. */
 export const Effort = z.int().min(1).max(10)
 
@@ -59,6 +86,12 @@ export const Activity = z.object({
   best20MinutePower: z.number().positive().nullable().optional(),
   /** The pace it held at each heart rate, a run's only; null for one without heart rate, or not worked out yet. */
   paceByHeartRate: z.array(HeartRatePace).nullable().optional(),
+  /**
+   * A run's or ride's time in each Zone, lowest first, by heart rate, else
+   * pace or power; empty when the device recorded none of them, null until
+   * TrainWise has asked, and absent from an older API.
+   */
+  timeInZones: z.array(ZoneTime).max(20).nullable().optional(),
   /** How hard the Athlete said it felt, kept as their own view apart from what was measured; null until they say. */
   effort: Effort.nullable().optional(),
   /**

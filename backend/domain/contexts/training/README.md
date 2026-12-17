@@ -5,6 +5,7 @@ What each athlete actually did: it keeps their Activities, the sessions a device
 An Activity belongs to one Athlete, by the Athlete's ID, and holds what a device measures: its Sport, when it started, its moving time, its distance, average heart rate and power where the device recorded them, and its Training Load.
 A measure a device did not record, such as the distance of a strength session, is absent rather than zero, so an average never counts it as nothing.
 It also keeps how far it climbed, the device that recorded it and which Provider sent it, so the Activity screen can say where it came from.
+A run or ride keeps its time in each of the Athlete's Zones, each counted easy, steady or hard, as [Time in zones](#time-in-zones) describes.
 
 - **Recording.** `recordActivities` adds the Activities the Athlete does not have yet, by their ID, and answers how many were new, so the same Activities arriving twice change nothing.
   The [simulation](../../simulation/README.md) records them this way.
@@ -35,6 +36,7 @@ It also keeps how far it climbed, the device that recorded it and which Provider
   Changes and removals come from one statement, so both are read from the same snapshot.
 - **Measures.** What a list of Activities never carries is worked out after an Activity is stored, by [`providers`](../providers/README.md#measuring-activities): a ride's best 20-minute power, and a run's pace at each heart rate, in bands 5 beats per minute wide.
   `activitiesToMeasure` answers the newest of a Provider's Activities not yet measured, and `recordActivityMeasures` stores what was found, with the climb and device, and marks each measured in `measured_at`.
+  It also answers one measured before time in zones were kept, marked `onlyZones`, so only those are asked for.
   An Activity the Provider changed waits to be measured again, and the phone is sent one again only when what it shows changed.
   A Synthetic Athlete's come measured already, from the simulation.
 - **Perceived effort.** How hard the Athlete says an Activity felt, from 1, very easy, to 10, the hardest they could, through the `rateEffort` Command, or null to take it back, as [Perceived effort](#perceived-effort) describes.
@@ -47,6 +49,24 @@ It also keeps how far it climbed, the device that recorded it and which Provider
 - **Erasing.** `trainingEraser` deletes every Activity of an Athlete whose account is erased, the IDs of those removed and their place in the Update, as [erasing an account](../../erasure/README.md) describes.
 - **Erasing matches.** `trainingEraser` also deletes what each Activity matched, how hard each felt, the questions asked about them with their answers, and the Athlete's Missed Workouts; a Workout Review is the [Coach](../coaching/README.md#workout-reviews)'s, erased with its turns.
 - **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `measuredActivitiesBetween`, the runs and rides of a stretch of days with their measures, which [Threshold Proposals](../planning/README.md#threshold-proposals) read, `activityChangesAfter`, `activitiesToMeasure`, `recordActivityMeasures`, `rateEffort`, `matchActivities`, `explainActivity`, `answerActivityQuestion`, `whyActivityStandsOut`, which [Workout Reviews](#workout-reviews) read, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, `workoutsDoneBetween`, the Workouts an Activity carried out or stood in for, which a [Forecast](../planning/README.md#forecasts) counts to say how closely the plan was followed, `trainingLoadDoneBetween`, the Training Load done each day but for an Activity the Athlete said was not training, which judges a [Kept Week](../planning/README.md#kept-weeks), the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
+
+## Time in zones
+
+The Easy and hard screen in Progress will show how each week's time split between easy, steady and hard against the plan's intended split, so the Athlete sees whether their easy training was really easy.
+This context keeps what that needs on each Activity; the screen is still to come.
+
+- **Where it comes from.** Intervals.icu works out the seconds an Activity spent in each of the Athlete's Zones, and sends them on the list of Activities at no extra request, as [the Import](../providers/README.md#importing-history) asks for them.
+  Heart rate comes first, since the Zones the plan sets are felt that way too; a run without it goes by pace, and a ride by power.
+  Heart-rate Zones arrive as beats per minute, so one without the threshold heart rate Intervals.icu set them from, `lthr`, goes by pace or power too.
+  Power's `SS`, its sweet spot, overlaps two Zones and is left out; the OpenAPI document names no other entry, so the rest count as Zones in order, and a list that does not match the ceilings counts as none.
+  Only runs and rides keep them, since the plan's split covers only those.
+- **Easy, steady and hard.** Each Zone counts by where its middle sits against the Threshold it was set from, among the [Training Engine](../../engine/README.md)'s own bands: below where tempo starts is easy, from there to where threshold starts is steady, and above is hard.
+  That is the same split the phone gives a Workout's steps: recovery and endurance easy, tempo and sweet spot steady, threshold and VO2max hard, as `ZONE_KIND_OF_INTENSITY` in [`@repo/contracts`](../../../../packages/contracts/README.md) names them.
+  On Intervals.icu's default seven Zones that makes Zones 1 and 2 easy, Zone 3 steady and Zones 4 to 7 hard, for heart rate, pace and power alike, which `time-in-zones.spec.ts` in providers holds; Zones the Athlete set themselves count the same way.
+  The middle is how the engine names the Zone a band sits in, so a Zone counts as the steps planned in it do; a sweet-spot ride held inside power Zone 4 still counts hard.
+- **None and not yet.** A run or ride with none of its Zones recorded, and every other Activity, keeps an empty list; one stored before they were kept has none at all until [measuring](../providers/README.md#measuring-activities) asks, and the phone is sent it again once it has them.
+- **The weekly split.** The phone works it out, as it does Fitness and Fatigue: it holds every Activity and the Season Plan's Workouts with each step's minutes and intensity, knows the Athlete's own weeks, and shows it offline as soon as an Activity arrives.
+  The plan's intended split is the minutes of the approved Season Plan's steps per kind, warm-ups and cool-downs counting easy, as the watch records them.
 
 ## Matching Activities to Workouts
 

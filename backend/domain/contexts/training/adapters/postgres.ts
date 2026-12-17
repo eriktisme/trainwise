@@ -7,6 +7,7 @@ import {
   isNotNull,
   isNull,
   ne,
+  or,
   sql,
 } from 'drizzle-orm'
 import { v7 as uuidv7 } from 'uuid'
@@ -61,6 +62,9 @@ export const numberChanges = async (
       .where(eq(updateCounters.athleteId, athleteId))
   return last
 }
+
+const jsonOf = (value: unknown) =>
+  value === null ? null : JSON.stringify(value)
 
 const DAY = sql<string>`coalesce(started_on, (started_at at time zone 'UTC')::date)::text`
 
@@ -182,6 +186,14 @@ export const postgresAthletesActivities = (
         )
       }
       if (toRecord.length === 0) return 0
+      const otherChanges = sql`((${activities.sport}, ${activities.name}, ${activities.startedAt}, ${activities.durationSeconds}, ${activities.distanceMeters}, ${activities.averageHeartRate}, ${activities.averagePower}, ${activities.trainingLoad})
+          is distinct from (excluded.sport, excluded.name, excluded.started_at, excluded.duration_seconds, excluded.distance_meters, excluded.average_heart_rate, excluded.average_power, excluded.training_load)
+          or (excluded.elevation_gain_meters is not null and excluded.elevation_gain_meters is distinct from ${activities.elevationGainMeters})
+          or (excluded.device_name is not null and excluded.device_name is distinct from ${activities.deviceName})
+          or (excluded.race is not null and excluded.race is distinct from ${activities.race})
+          or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
+          or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals}))`
+      const zonesChanged = sql`(excluded.time_in_zones is not null and excluded.time_in_zones is distinct from ${activities.timeInZones})`
       const stored = await tx
         .insert(activities)
         .values(
@@ -213,8 +225,9 @@ export const postgresAthletesActivities = (
             elevationGainMeters: sql`coalesce(excluded.elevation_gain_meters, ${activities.elevationGainMeters})`,
             deviceName: sql`coalesce(excluded.device_name, ${activities.deviceName})`,
             race: sql`coalesce(excluded.race, ${activities.race})`,
-            // Changed at the Provider, such as cropped, so what was worked out from it is worked out again.
-            measuredAt: null,
+            timeInZones: sql`coalesce(excluded.time_in_zones, ${activities.timeInZones})`,
+            // Changed at the Provider, such as cropped, so what was worked out from it is worked out again; time in zones arriving for the first time changes nothing measured.
+            measuredAt: sql`case when ${otherChanges} or ${activities.timeInZones} is not null then null else ${activities.measuredAt} end`,
             startedOn: sql`coalesce(excluded.started_on, ${activities.startedOn})`,
             // A list of Activities carries no intervals, so it never clears those a single fetch brought.
             intervals: sql`coalesce(excluded.intervals, ${activities.intervals})`,
@@ -222,13 +235,7 @@ export const postgresAthletesActivities = (
             storedSeq: null,
           },
           // An unchanged Activity keeps its place, so fetching it again sends the phone nothing.
-          setWhere: sql`(${activities.sport}, ${activities.name}, ${activities.startedAt}, ${activities.durationSeconds}, ${activities.distanceMeters}, ${activities.averageHeartRate}, ${activities.averagePower}, ${activities.trainingLoad})
-          is distinct from (excluded.sport, excluded.name, excluded.started_at, excluded.duration_seconds, excluded.distance_meters, excluded.average_heart_rate, excluded.average_power, excluded.training_load)
-          or (excluded.elevation_gain_meters is not null and excluded.elevation_gain_meters is distinct from ${activities.elevationGainMeters})
-          or (excluded.device_name is not null and excluded.device_name is distinct from ${activities.deviceName})
-          or (excluded.race is not null and excluded.race is distinct from ${activities.race})
-          or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
-          or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals})`,
+          setWhere: sql`${otherChanges} or ${zonesChanged}`,
         })
         .returning({ id: activities.id, day: DAY })
       if (stored.length === 0) return 0
@@ -289,13 +296,14 @@ export const postgresAthletesActivities = (
           day: DAY,
           averageHeartRate: activities.averageHeartRate,
           averagePower: activities.averagePower,
+          onlyZones: sql<boolean>`${activities.measuredAt} is not null`,
         })
         .from(activities)
         .where(
           and(
             eq(activities.athleteId, athleteId),
             eq(activities.provider, provider),
-            isNull(activities.measuredAt),
+            or(isNull(activities.measuredAt), isNull(activities.timeInZones)),
             isNotNull(activities.providerActivityId)
           )
         )
@@ -309,8 +317,15 @@ export const postgresAthletesActivities = (
       let changed = 0
       for (const each of measured) {
         const shown = {
-          best20MinutePower: each.best20MinutePower,
-          paceByHeartRate: each.paceByHeartRate,
+          ...(each.best20MinutePower === undefined
+            ? {}
+            : { best20MinutePower: each.best20MinutePower }),
+          ...(each.paceByHeartRate === undefined
+            ? {}
+            : { paceByHeartRate: each.paceByHeartRate }),
+          ...(each.timeInZones === undefined
+            ? {}
+            : { timeInZones: each.timeInZones }),
           ...(each.elevationGainMeters === undefined
             ? {}
             : { elevationGainMeters: each.elevationGainMeters }),
@@ -324,8 +339,10 @@ export const postgresAthletesActivities = (
             ...shown,
             measuredAt: sql`now()`,
             // Numbered again only when the phone would show something new.
-            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.elevationGainMeters}, ${activities.deviceName})
-              is distinct from (${each.best20MinutePower}::integer, ${each.paceByHeartRate === null ? null : JSON.stringify(each.paceByHeartRate)}::jsonb,
+            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.timeInZones}, ${activities.elevationGainMeters}, ${activities.deviceName})
+              is distinct from (${each.best20MinutePower === undefined ? activities.best20MinutePower : each.best20MinutePower}::integer,
+                ${each.paceByHeartRate === undefined ? activities.paceByHeartRate : jsonOf(each.paceByHeartRate)}::jsonb,
+                ${each.timeInZones === undefined ? activities.timeInZones : jsonOf(each.timeInZones)}::jsonb,
                 ${each.elevationGainMeters === undefined ? activities.elevationGainMeters : each.elevationGainMeters}::integer,
                 ${each.deviceName === undefined ? activities.deviceName : each.deviceName}::text)
               then null else ${activities.storedSeq} end`,

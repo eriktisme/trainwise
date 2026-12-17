@@ -20,6 +20,7 @@ import {
   type ActivityInterval,
   type HeartRatePace,
   SPORTS,
+  type TimeInZones,
 } from '../domain/activity'
 import type { MissedReason } from '../app/ports'
 import type { Comparison } from '../domain/comparison'
@@ -64,6 +65,8 @@ export const activities = trainingSchema
       best20MinutePower: integer('best_20_minute_power'),
       paceByHeartRate:
         jsonb('pace_by_heart_rate').$type<readonly HeartRatePace[]>(),
+      // Null until the Provider was asked, which measuring does for one stored before it was kept.
+      timeInZones: jsonb('time_in_zones').$type<TimeInZones>(),
       // When it was last measured; null while it waits, as after the Provider changed it.
       measuredAt: timestamp('measured_at', { withTimezone: true }),
       createdAt: timestamp('created_at', { withTimezone: true })
@@ -92,7 +95,7 @@ export const activities = trainingSchema
       index('activities_athlete_unmeasured')
         .on(table.athleteId, table.startedAt)
         .where(
-          sql`${table.measuredAt} is null and ${table.provider} is not null`
+          sql`(${table.measuredAt} is null or ${table.timeInZones} is null) and ${table.provider} is not null`
         ),
       uniqueIndex('activities_athlete_provider_activity').on(
         table.athleteId,
