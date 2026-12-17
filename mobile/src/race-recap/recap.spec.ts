@@ -42,6 +42,7 @@ const forecast = (over: Partial<ForecastRow>): ForecastRow => ({
   gaps: [],
   improvements: [],
   history: [],
+  phase: null,
   ...over,
 })
 

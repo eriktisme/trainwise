@@ -1,6 +1,8 @@
 import type { PlannedWorkout } from '@repo/contracts'
 import { Text as NativeText, View } from 'react-native'
 
+import type { GoalEventLine } from '@/forecast/goal-event-line'
+import { GoalEventLineView } from '@/forecast/goal-event-line-view'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
 import { SPORT_FILLS } from '@/ui/sport'
@@ -213,7 +215,13 @@ function Exercises({ workout }: { readonly workout: WeekWorkout }) {
   )
 }
 
-function Why({ parts }: { readonly parts: readonly WhyPart[] }) {
+function Why({
+  parts,
+  goal,
+}: {
+  readonly parts: readonly WhyPart[]
+  readonly goal: GoalEventLine | undefined
+}) {
   return (
     <View testID="workout-why" className="gap-3">
       <Text variant="heading" accessibilityRole="header">
@@ -229,6 +237,9 @@ function Why({ parts }: { readonly parts: readonly WhyPart[] }) {
           <Text>{answer}</Text>
         </View>
       ))}
+      {goal === undefined ? null : (
+        <GoalEventLineView line={goal} variant="body" from="Workout" />
+      )}
     </View>
   )
 }
@@ -242,6 +253,7 @@ export function WorkoutView({
   workout,
   steps,
   why,
+  goal,
   watch,
   missed,
 }: {
@@ -249,6 +261,8 @@ export function WorkoutView({
   /** Undefined when the plan came from an API older than steps. */
   readonly steps: readonly WorkoutStep[] | undefined
   readonly why: readonly WhyPart[]
+  /** Which Goal Event it is for and how the current Phase moved its range, when there is one to say. */
+  readonly goal?: GoalEventLine
   readonly watch: WatchLine | undefined
   /** How TrainWise answered it once missed, a line each; undefined unless it was missed. */
   readonly missed?: readonly string[]
@@ -266,7 +280,7 @@ export function WorkoutView({
       <>
         {summary}
         <Exercises workout={workout} />
-        <Why parts={why} />
+        <Why parts={why} goal={goal} />
         {watch === undefined ? null : <Watch line={watch} />}
       </>
     )
@@ -287,7 +301,7 @@ export function WorkoutView({
           <Text>{noPowerMeter}</Text>
         </View>
       )}
-      <Why parts={why} />
+      <Why parts={why} goal={goal} />
     </>
   )
 }

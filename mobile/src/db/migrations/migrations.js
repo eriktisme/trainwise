@@ -49,6 +49,7 @@ import m0045 from './20261216164432_insight-wins/migration.sql';
 import m0046 from './20261216173414_weekly-review/migration.sql';
 import m0047 from './20261217065004_weekly-review-opened/migration.sql';
 import m0048 from './20261217071533_races/migration.sql';
+import m0049 from './20261217095657_forecast-phase/migration.sql';
 
   export default {
     migrations: {
@@ -100,7 +101,8 @@ import m0048 from './20261217071533_races/migration.sql';
 "20261216164432_insight-wins": m0045,
 "20261216173414_weekly-review": m0046,
 "20261217065004_weekly-review-opened": m0047,
-"20261217071533_races": m0048
+"20261217071533_races": m0048,
+"20261217095657_forecast-phase": m0049
 }
   }
   
