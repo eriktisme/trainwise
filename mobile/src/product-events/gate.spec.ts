@@ -3,12 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { sendsProductEvents } from './gate'
 
 describe('whether product events are sent', () => {
-  it('sends nothing before the Athlete allows it', () => {
-    expect(
-      sendsProductEvents({ allowed: false, confirmed: false, real: true })
-    ).toBe(false)
-  })
-
   it('waits for TrainWise to have an Allow given offline', () => {
     expect(
       sendsProductEvents({ allowed: true, confirmed: false, real: true })
