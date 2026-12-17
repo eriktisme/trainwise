@@ -1,5 +1,7 @@
 import type { WeeklyReview } from '@repo/contracts'
 
+import { and, eq, isNull } from 'drizzle-orm'
+
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
@@ -21,11 +23,27 @@ export const replaceWeeklyReview = (
     if (held !== undefined) clearTable(tx, schema.weeklyReview)
     return
   }
-  const row = { one: ONE, ...review }
+  // The same review keeps when it was opened; a new one waits to be opened again.
+  const openedAt = held?.id === review.id ? held.openedAt : null
+  const row = { one: ONE, ...review, openedAt }
   // The same as the phone holds is left alone, so Home and the screen never redraw for nothing.
   if (JSON.stringify(held) === JSON.stringify(row)) return
   clearTable(tx, schema.weeklyReview)
   tx.insert(schema.weeklyReview).values(row).run()
+}
+
+/** Remembers that the Athlete opened this review, however they came to it, so Home stops offering it. */
+export const markWeeklyReviewOpened = (
+  db: PhoneDatabase,
+  id: string,
+  now: Date
+): void => {
+  db.update(schema.weeklyReview)
+    .set({ openedAt: now.toISOString() })
+    .where(
+      and(eq(schema.weeklyReview.id, id), isNull(schema.weeklyReview.openedAt))
+    )
+    .run()
 }
 
 export const WEEKLY_REVIEW_TABLES = [schema.weeklyReview]

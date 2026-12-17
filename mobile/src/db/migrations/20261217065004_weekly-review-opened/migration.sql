@@ -1,0 +1,1 @@
+ALTER TABLE `weekly_review` ADD `opened_at` text;

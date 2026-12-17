@@ -955,6 +955,7 @@ const SAMPLE_REVIEW: WeeklyReviewRow = {
     hardestDay: '2026-12-15',
     proposalIds: [],
   },
+  openedAt: null,
 }
 
 // The Weekly Review as each kind of Week reads it, kept with a change waiting, not kept, and kept inside time off.
@@ -982,7 +983,8 @@ const sampleReview = (
   wins:
     more.wins === true ? SAMPLE_WINS.map((win) => ({ win, held: true })) : [],
   proposals: more.proposals ?? [],
-  current: true,
+  id: SAMPLE_REVIEW.id,
+  onHome: true,
 })
 
 // The sheet as the Coach can and cannot answer, and once what it suggested no longer waits.

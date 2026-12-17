@@ -267,3 +267,9 @@ export const weeklyReviewView = (
 /** Whether the review is of the Week before the one holding today, so Home offers it and Monday's Notification may tell of it. */
 export const isCurrent = (review: WeeklyReviewRow, today: string): boolean =>
   review.ahead.weekOf <= today && today <= addDays(review.ahead.weekOf, 6)
+
+/** Whether Home offers the review: while it is current and until the Athlete first opens it. */
+export const offeredOnHome = (
+  review: WeeklyReviewRow,
+  today: string
+): boolean => review.openedAt === null && isCurrent(review, today)

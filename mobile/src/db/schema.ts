@@ -799,6 +799,8 @@ export const weeklyReview = sqliteTable(
     ahead: text('ahead', { mode: 'json' })
       .$type<WeeklyReview['ahead']>()
       .notNull(),
+    /** When the Athlete first opened this review on this phone, so Home stops offering it; null until then. */
+    openedAt: text('opened_at'),
   },
   (table) => [check('weekly_review_one_row', sql`${table.one} = 1`)]
 )

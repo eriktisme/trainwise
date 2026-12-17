@@ -23,7 +23,7 @@ import { Text } from '@/ui/text'
 import { readWeeklyReview, WEEKLY_REVIEW_TABLES } from './rows'
 import {
   type AheadDay,
-  isCurrent,
+  offeredOnHome,
   KEPT_SHARE,
   type WeeklyReviewView,
   weeklyReviewView,
@@ -41,8 +41,10 @@ export interface WeeklyReviewShown {
   }[]
   /** The Proposals the review names that the phone holds, answered on it or still waiting. */
   readonly proposals: readonly ProposalView[]
-  /** Whether the review is of last Week, so Home offers it. */
-  readonly current: boolean
+  /** The review's own ID, which opening it marks as opened. */
+  readonly id: string
+  /** Whether Home offers it: of last Week and not opened yet. */
+  readonly onHome: boolean
 }
 
 /** The Weekly Review the phone holds, in words, with the Proposals and Wins it names. */
@@ -84,7 +86,8 @@ export const useWeeklyReview = (): WeeklyReviewShown | undefined => {
       return win === undefined ? [] : [{ win, held: held.has(row.id) }]
     }),
     proposals: named,
-    current: isCurrent(review, dayOf(today)),
+    id: review.id,
+    onHome: offeredOnHome(review, dayOf(today)),
   }
 }
 
@@ -405,7 +408,7 @@ export function WeeklyReviewContent({
 /** One row on Home while this Week's review is current, opening it; left out otherwise. */
 export function HomeWeeklyReview() {
   const shown = useWeeklyReview()
-  if (shown === undefined || !shown.current) return null
+  if (shown === undefined || !shown.onHome) return null
   return (
     <HomeWeeklyReviewRow
       shown={shown}

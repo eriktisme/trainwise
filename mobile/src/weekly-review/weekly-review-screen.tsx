@@ -12,6 +12,7 @@ import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState } from '@/ui/states'
 import { Waiting } from '@/ui/waiting'
 
+import { markWeeklyReviewOpened } from './rows'
 import {
   reviewProposal,
   useWeeklyReview,
@@ -82,6 +83,10 @@ export function WeeklyReviewScreen() {
     )
   }
 
+  // Drawn means opened, from Home, the Notification or a link alike, so Home stops offering it.
+  const opened = (node: unknown) => {
+    if (node !== null) markWeeklyReviewOpened(db, shown.id, new Date())
+  }
   const waiting = waitingOf(shown.proposals)
   const more = shown.proposals.filter(({ answer }) => answer === null).length
   return (
@@ -98,10 +103,12 @@ export function WeeklyReviewScreen() {
         )
       }
     >
-      <WeeklyReviewContent
-        shown={shown}
-        offline={update?.failure === 'offline'}
-      />
+      <View ref={opened}>
+        <WeeklyReviewContent
+          shown={shown}
+          offline={update?.failure === 'offline'}
+        />
+      </View>
     </Screen>
   )
 }

@@ -1,4 +1,4 @@
-# An Athlete with a Season Plan opens the Weekly Review from Home, reads last week as kept and this week day by day, and accepts the change waiting for this week from it.
+# An Athlete with a Season Plan opens the Weekly Review from Home, reads last week as kept and this week day by day, accepts the change waiting for this week from it, and no longer finds it offered on Home.
 # Only TrainWise judges a Week and drafts a Proposal, so the development build's /changes screen asks the local API for both, with judgeTestWeek and draftTestProposal.
 # The Proposal shortens the next easy run or ride after today, so it changes this week only while one is still ahead of Sunday.
 # A Week stays as first judged, so a run after judging it not kept needs `pnpm env:reset backend` first.
@@ -70,7 +70,10 @@ appId: dev.trainwise.app
     element: Back to Home
     direction: UP
 - tapOn: Back to Home
-- extendedWaitUntil:
-    visible:
-      id: home-weekly-review
-    timeout: 10000
+# Opened once, Home stops offering it.
+- scrollUntilVisible:
+    element:
+      id: last-updated
+    direction: UP
+- assertNotVisible:
+    id: home-weekly-review

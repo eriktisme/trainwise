@@ -554,8 +554,8 @@ The server makes it, as [the `planning` context](../backend/domain/contexts/plan
 - **This week,** each day with its Workouts, Rest, or not in the plan, the hardest day tagged Hardest and each day a waiting Proposal changes tagged Changes, so neither rests on colour.
 - **The change waiting.** Each Proposal the review names, with its first reason, and the screen's one filled button, Review the change, below the scrolling content, opening it on its own screen, whose answer comes back here; with none, "This week is as you accepted it. Nothing to approve."
 
-Home shows a row for it while it is of last Week, and Monday's Notification opens it, as [Notifications](#notifications) describes, unless the Athlete turns its switch off in [the Coach's settings](#the-coachs-settings).
-`maestro/weekly-review.yaml` judges last Week kept with `judgeTestWeek` from `trainwise://changes`, opens the review from Home and accepts the change waiting in it; the gallery shows a Week not kept, one inside time off, and offline.
+Home shows a row for it while it is of last Week until the Athlete first opens it, from that row, the Notification or a link alike, which the phone keeps as `opened_at` on the review's row; a new review shows the row again. Monday's Notification opens it, as [Notifications](#notifications) describes, unless the Athlete turns its switch off in [the Coach's settings](#the-coachs-settings).
+`maestro/weekly-review.yaml` judges last Week kept with `judgeTestWeek` from `trainwise://changes`, opens the review from Home, accepts the change waiting in it, and sees the row gone from Home; the gallery shows a Week not kept, one inside time off, and offline.
 
 ## The Season Plan
 
@@ -760,7 +760,7 @@ Under the title, the date and when the phone last updated, the notices about cha
 7. **Goal events**: the next three still ahead, soonest first, with how far off each is, from `upcomingGoalEvents` in `src/home/goal-events.ts`, and the way to all of them.
 8. **Recent activities**: every Activity, newest first, each opening its own screen.
 
-Above anything waiting for an answer, under the newest Win, a row opens the [Weekly Review](#weekly-review) while it is of last Week, saying whether it was kept and whether a change waits.
+Above anything waiting for an answer, under the newest Win, a row opens the [Weekly Review](#weekly-review) while it is of last Week and not yet opened, saying whether it was kept and whether a change waits.
 
 ### Today
 

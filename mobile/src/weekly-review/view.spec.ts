@@ -21,6 +21,7 @@ const review = (change: Partial<WeeklyReviewRow> = {}): WeeklyReviewRow => ({
     hardestDay: '2026-12-17',
     proposalIds: [],
   },
+  openedAt: null,
   ...change,
 })
 
