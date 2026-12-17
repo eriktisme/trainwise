@@ -110,9 +110,8 @@ const inMemory = () => {
         { on: '2027-01-03', sport: 'cycling', trainingLoad: 80 },
       ]
     },
-    // The one Activity on its own day, the day before the UTC day a Version stored before #420 holds.
-    dateOnOwnDay: () => {
-      activities = [{ on: '2026-12-28', sport: 'running', trainingLoad: 60 }]
+    setActivities: (to: PlanInput['recentActivities']) => {
+      activities = to
     },
     advanceDays: (days: number) => {
       clock += days * 24 * 60 * 60 * 1000
@@ -250,18 +249,56 @@ describe('drafting a Season Plan again after a change', () => {
     expect(await historyMayHaveMoved(ports, '2027-01-04')).toBe(false)
   })
 
-  it('drafts nothing for an approved Version whose history was dated in UTC alone', async () => {
-    const { ports, versions, dateOnOwnDay } = inMemory()
-    const theirs = draft()
-    await draftSeasonPlan(ports, theirs)
-    await approveSeasonPlan(ports, theirs.id)
-    dateOnOwnDay()
+  const runs = (...days: string[]) =>
+    days.map((on) => ({ on, sport: 'running' as const, trainingLoad: 40 }))
 
-    const answer = await redraftSeasonPlan(ports, redraft())
+  // A Version stored before #420 holds UTC days; its first day here is 2027-01-04, so history opens on 2026-11-30.
+  it.each([
+    [
+      'two runs west of UTC',
+      runs('2026-12-29', '2026-12-30'),
+      runs('2026-12-28', '2026-12-29'),
+      false,
+    ],
+    [
+      'two runs east of UTC',
+      runs('2026-12-29', '2026-12-30'),
+      runs('2026-12-30', '2026-12-31'),
+      false,
+    ],
+    [
+      'a run west of UTC leaving the opening day',
+      runs('2026-11-30', '2026-12-29'),
+      runs('2026-12-28'),
+      false,
+    ],
+    [
+      'a run east of UTC reaching the opening day',
+      runs('2026-12-29'),
+      runs('2026-11-30', '2026-12-30'),
+      false,
+    ],
+    [
+      'one run moved a day while another stays',
+      runs('2026-12-20', '2026-12-29'),
+      runs('2026-12-20', '2026-12-28'),
+      true,
+    ],
+  ])(
+    'for history dated in UTC, with %s, drafts only for a real change',
+    async (_, stored, own, drafts) => {
+      const { ports, versions, setActivities } = inMemory()
+      setActivities(stored)
+      const theirs = draft()
+      await draftSeasonPlan(ports, theirs)
+      await approveSeasonPlan(ports, theirs.id)
+      setActivities(own)
 
-    expect(answer).toBe('unchanged')
-    expect(versions).toHaveLength(1)
-  })
+      await redraftSeasonPlan(ports, redraft())
+
+      expect(versions.length > 1).toBe(drafts)
+    }
+  )
 
   it('drafts nothing for the days passing alone', async () => {
     const { ports, versions, advanceDays } = inMemory()
