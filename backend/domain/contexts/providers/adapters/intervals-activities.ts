@@ -1,5 +1,11 @@
 import { z } from 'zod'
 
+import {
+  BEST_EFFORT_METERS,
+  POWER_CURVE_SECONDS,
+} from '@/domain/contexts/training'
+import { errorIdentity, log } from '@/domain/platform/log'
+
 import type { IntervalsAnswer } from '../app/ask-intervals'
 import type { IntervalsActivitiesApi } from '../app/import'
 import type { IntervalsMeasuresApi } from '../app/measure-activities'
@@ -9,6 +15,7 @@ import { PACE_STREAMS } from '../domain/measures'
 import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
+const DAY_MS = 24 * 60 * 60 * 1000
 
 // Intervals.icu answers null for a value it has none of, such as power on a run without a power meter, so null reads as left out.
 const optional = <T extends z.ZodType>(field: T) =>
@@ -164,6 +171,7 @@ export const httpIntervalsActivities = (
 
 // Loose on purpose, as for a list: a curve Intervals.icu could not work out comes without its watts.
 const PowerCurves = z.object({
+  secs: z.array(z.number()).nullish(),
   curves: z
     .array(
       z.object({
@@ -174,6 +182,35 @@ const PowerCurves = z.object({
     .nullish(),
 })
 
+// Intervals.icu documents no answer for pace curves; this is the shape a real one had, each curve's `secs` the best time for each distance it covered, in the order asked.
+const PaceCurves = z.object({
+  distances: z.array(z.number()).nullish(),
+  curves: z.array(
+    z.object({
+      id: z.union([z.string(), z.number()]).transform(String),
+      secs: z.array(z.number().nullable()).nullish(),
+    })
+  ),
+})
+
+// Each curve's values paired with what was asked, keeping only those held: a zero or a null was not.
+const curvesOf = <T>(
+  asked: readonly number[],
+  curves: readonly { id: string; values: readonly (number | null)[] }[],
+  point: (asked: number, value: number) => T
+): ReadonlyMap<string, T[]> =>
+  new Map(
+    curves.flatMap(({ id, values }) => {
+      const points = asked.flatMap((each, index) => {
+        const value = values[index]
+        return typeof value === 'number' && value > 0
+          ? [point(each, value)]
+          : []
+      })
+      return points.length === 0 ? [] : [[id, points] as const]
+    })
+  )
+
 const Streams = z.array(
   z.object({
     type: z.string(),
@@ -181,9 +218,7 @@ const Streams = z.array(
   })
 )
 
-const BEST_POWER_SECONDS = 20 * 60
-
-/** What measuring asks Intervals.icu besides a list: best power across Activities, and one Activity's streams. */
+/** What measuring asks Intervals.icu besides a list: power and pace curves across Activities, and one Activity's streams. */
 export const httpIntervalsMeasures = (
   url: string,
   fetcher: typeof fetch = fetch,
@@ -194,7 +229,9 @@ export const httpIntervalsMeasures = (
   const get = async <T>(
     at: URL,
     accessToken: string,
-    read: (body: unknown) => T
+    read: (body: unknown) => T,
+    // Logged under this event, any refusal answers null, never losing the Connection or waiting for an answer that never comes.
+    { refusedAs }: { readonly refusedAs?: string } = {}
   ): Promise<IntervalsAnswer<T | null>> => {
     let response: Response
     try {
@@ -213,6 +250,10 @@ export const httpIntervalsMeasures = (
         outcome: 'rate limited',
         retryAfterMs: retryAfterMs(response.headers.get('Retry-After'), now()),
       }
+    if (refusedAs !== undefined && !response.ok && response.status < 500) {
+      log({ service: 'jobs', event: refusedAs, status: response.status })
+      return { outcome: 'answered', value: null }
+    }
     if (response.status === 401) return { outcome: 'refused' }
     if (response.status === 403) return { outcome: 'forbidden' }
     if (response.status === 404) return { outcome: 'answered', value: null }
@@ -223,7 +264,7 @@ export const httpIntervalsMeasures = (
     }
   }
   return {
-    bestPower: async ({ accessToken, providerAthleteId, oldest, newest }) => {
+    powerCurves: async ({ accessToken, providerAthleteId, oldest, newest }) => {
       // One request answers every ride of the days asked, which is what keeps measuring a whole history cheap.
       const at = new URL(
         `/api/v1/athlete/${encodeURIComponent(providerAthleteId)}/activity-power-curves.json`,
@@ -233,21 +274,65 @@ export const httpIntervalsMeasures = (
         oldest,
         newest,
         type: 'Ride',
-        secs: String(BEST_POWER_SECONDS),
+        secs: POWER_CURVE_SECONDS.join(','),
       }).toString()
       const answer = await get(at, accessToken, (body) => {
         const parsed = PowerCurves.safeParse(body)
         if (!parsed.success)
           throw new UnknownShape('intervals.power-curves', parsed.error)
-        return new Map(
-          (parsed.data.curves ?? []).flatMap((curve) => {
-            const watts = curve.watts?.[0]
-            return typeof watts === 'number' && watts > 0
-              ? [[curve.id, Math.round(watts)] as const]
-              : []
-          })
+        return curvesOf(
+          parsed.data.secs ?? POWER_CURVE_SECONDS,
+          (parsed.data.curves ?? []).map(({ id, watts }) => ({
+            id,
+            values: watts ?? [],
+          })),
+          (seconds, watts) => ({ seconds, watts: Math.round(watts) })
         )
       })
+      return answer.outcome === 'answered'
+        ? { outcome: 'answered', value: answer.value ?? new Map() }
+        : answer
+    },
+    paceCurves: async ({ accessToken, providerAthleteId, oldest, newest }) => {
+      const at = new URL(
+        `/api/v1/athlete/${encodeURIComponent(providerAthleteId)}/activity-pace-curves.json`,
+        url
+      )
+      const lastDay = Date.parse(`${newest.slice(0, 10)}T00:00:00Z`)
+      at.search = new URLSearchParams({
+        // It takes only days; a day as `newest` may be read as its midnight, so the day after keeps the last day's runs in.
+        oldest: oldest.slice(0, 10),
+        newest: new Date(lastDay + DAY_MS).toISOString().slice(0, 10),
+        type: 'Run',
+        distances: BEST_EFFORT_METERS.join(','),
+      }).toString()
+      const answer = await get(
+        at,
+        accessToken,
+        (body) => {
+          const parsed = PaceCurves.safeParse(body)
+          // An answer in another shape finds no Best Efforts rather than failing the rest of what was measured.
+          if (!parsed.success) {
+            log({
+              service: 'jobs',
+              event: 'pace curves unread',
+              reason: errorIdentity(
+                new UnknownShape('intervals.pace-curves', parsed.error)
+              ),
+            })
+            return new Map()
+          }
+          return curvesOf(
+            parsed.data.distances ?? BEST_EFFORT_METERS,
+            parsed.data.curves.map(({ id, secs }) => ({
+              id,
+              values: secs ?? [],
+            })),
+            (meters, seconds) => ({ meters, seconds })
+          )
+        },
+        { refusedAs: 'pace curves refused' }
+      )
       return answer.outcome === 'answered'
         ? { outcome: 'answered', value: answer.value ?? new Map() }
         : answer

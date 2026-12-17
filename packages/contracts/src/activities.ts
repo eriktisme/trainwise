@@ -46,6 +46,25 @@ export const ZoneTime = z.object({
 })
 
 export type ZoneTime = z.infer<typeof ZoneTime>
+/** The fastest an Activity covered one distance, anywhere inside it. */
+export const BestEffort = z.object({
+  /** The distance, in metres, such as 5000 or 21097.5. */
+  meters: z.number().positive(),
+  /** How long the fastest stretch of that distance took. */
+  seconds: z.number().positive(),
+})
+
+export type BestEffort = z.infer<typeof BestEffort>
+
+/** The most power an Activity held for one duration. */
+export const PowerCurvePoint = z.object({
+  /** The duration, such as 5, 60, 300, 1200 or 3600. */
+  seconds: z.int().positive(),
+  /** The highest average power held for that long, in watts. */
+  watts: z.number().positive(),
+})
+
+export type PowerCurvePoint = z.infer<typeof PowerCurvePoint>
 
 /** How hard the Athlete says an Activity felt, from 1, very easy, to 10, the hardest they could. */
 export const Effort = z.int().min(1).max(10)
@@ -92,6 +111,10 @@ export const Activity = z.object({
    * TrainWise has asked, and absent from an older API.
    */
   timeInZones: z.array(ZoneTime).max(20).nullable().optional(),
+  /** A run's fastest 400 m, 1 km, 5 km, 10 km, half and marathon it covered, shortest first; null for one not worked out yet. */
+  bestEfforts: z.array(BestEffort).nullable().optional(),
+  /** A ride's most power for 5 seconds, 1, 5 and 20 minutes and an hour it lasted, shortest first; null for one without power, or not worked out yet. */
+  powerCurve: z.array(PowerCurvePoint).nullable().optional(),
   /** How hard the Athlete said it felt, kept as their own view apart from what was measured; null until they say. */
   effort: Effort.nullable().optional(),
   /**

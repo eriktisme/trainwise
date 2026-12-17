@@ -39,19 +39,26 @@ import { outboxWorkoutReviews } from './adapters/reviews-outbox'
 
 export type {
   Activity,
+  ActivityBests,
   ActivityInterval,
   ActivityMeasures,
   ActivitySource,
   ActivityToMeasure,
+  BestEffort,
   HeartRatePace,
   MeasuredActivity,
   NewActivity,
+  PowerCurvePoint,
   ProviderActivity,
   Sport,
   TimeInZones,
   ZoneMeasure,
 } from './domain/activity'
-export { SPORTS } from './domain/activity'
+export {
+  BEST_EFFORT_METERS,
+  POWER_CURVE_SECONDS,
+  SPORTS,
+} from './domain/activity'
 export type {
   Amount,
   Comparison,

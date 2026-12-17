@@ -50,6 +50,30 @@ export interface ActivityMeasures {
   readonly paceByHeartRate: readonly HeartRatePace[] | null
 }
 
+/** The distances a run's Best Efforts are kept for, in metres: 400 m, 1 km, 5 km, 10 km, the half and the marathon. */
+export const BEST_EFFORT_METERS = [400, 1000, 5000, 10_000, 21_097.5, 42_195]
+
+/** The durations a ride's power curve is kept for, in seconds: 5 seconds, 1, 5 and 20 minutes, and an hour. */
+export const POWER_CURVE_SECONDS = [5, 60, 300, 1200, 3600]
+
+/** The fastest an Activity covered one distance, anywhere inside it. */
+export interface BestEffort {
+  readonly meters: number
+  readonly seconds: number
+}
+
+/** The most power an Activity held for one duration. */
+export interface PowerCurvePoint {
+  readonly seconds: number
+  readonly watts: number
+}
+
+/** An Activity's Best Efforts, shortest first, each only for a distance or duration it covered; null until measured, or when there are none. */
+export interface ActivityBests {
+  readonly bestEfforts: readonly BestEffort[] | null
+  readonly powerCurve: readonly PowerCurvePoint[] | null
+}
+
 /** One part of an Activity the Provider told apart, such as one repeat of a set of intervals. */
 export interface ActivityInterval {
   readonly kind: 'work' | 'recovery'
@@ -63,7 +87,8 @@ export interface ActivityInterval {
 
 // A Synthetic Athlete's come measured already, since no Provider holds anything to measure them from.
 export type NewActivity = Omit<Activity, 'athleteId'> &
-  Partial<ActivityMeasures> & {
+  Partial<ActivityMeasures> &
+  Partial<ActivityBests> & {
     /** The day it started on where the Athlete was, which a Workout's date is in; absent when unknown. */
     readonly startedOn?: string | null
     /** Its parts in order, when the Provider sent them; absent or null when it did not. */
@@ -96,7 +121,8 @@ export interface ActivityToMeasure {
 }
 
 /** What measuring found for one Activity, under its Provider's ID; a field left out stays as it was. */
-export interface MeasuredActivity extends Partial<ActivityMeasures> {
+export interface MeasuredActivity
+  extends Partial<ActivityMeasures>, Partial<ActivityBests> {
   readonly providerActivityId: string
   readonly timeInZones?: TimeInZones
   readonly elevationGainMeters?: number | null

@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dcf5c202-7b7a-4ced-95c7-7776d8296aed",
+  "prevIds": [
+    "87a9f52d-4c00-4d35-83af-01b58b937049"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "best_efforts"
+      ],
+      "writes": [
+        "s|col|training.activities.best_efforts",
+        "n|col|training.activities.best_efforts",
+        "e|col|training.activities.best_efforts"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "power_curve"
+      ],
+      "writes": [
+        "s|col|training.activities.power_curve",
+        "n|col|training.activities.power_curve",
+        "e|col|training.activities.power_curve"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "best_efforts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "power_curve",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

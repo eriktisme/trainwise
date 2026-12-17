@@ -389,6 +389,61 @@ export const addFakeActivities = (
     return c.json({ secs, curves })
   })
 
+  // Each run's fastest time over the distances asked, in the shape a real answer had: `secs` holds only the distances the run covered.
+  app.get('/api/v1/athlete/:id/activity-pace-curves.json', (c) => {
+    const token = /^Bearer (\S+)$/.exec(
+      c.req.header('Authorization') ?? ''
+    )?.[1]
+    if (token === undefined || !isLive(token))
+      return c.json({ error: 'unauthorized' }, 401)
+    const oldest = c.req.query('oldest')
+    const newest = c.req.query('newest')
+    // As Intervals.icu answers a request without either.
+    const missing =
+      oldest === undefined
+        ? 'oldest'
+        : newest === undefined
+          ? 'newest'
+          : undefined
+    if (oldest === undefined || newest === undefined)
+      return c.json(
+        {
+          status: 422,
+          error: `Required request parameter '${missing}' for method parameter type String is not present`,
+        },
+        422
+      )
+    const distances = (c.req.query('distances') ?? '').split(',').map(Number)
+    history ??= fakeHistory(DEFAULT_HISTORY)
+    const curves = history.flatMap((activity) => {
+      const { type, distance, moving_time } = activity as {
+        type?: string
+        distance?: number
+        moving_time?: number
+      }
+      return type === 'Run' &&
+        distance !== undefined &&
+        moving_time !== undefined &&
+        activity.local.slice(0, 10) >= oldest &&
+        activity.local.slice(0, 10) <= newest
+        ? [
+            {
+              id: activity.id,
+              start_date_local: activity.local,
+              weight: 70,
+              // A shorter stretch of a run is a little faster, as Riegel's relation has it.
+              secs: distances
+                .filter((meters) => meters <= distance)
+                .map((meters) =>
+                  Math.round(moving_time * (meters / distance) ** 1.06)
+                ),
+            },
+          ]
+        : []
+    })
+    return c.json({ distances, gap: false, curves })
+  })
+
   // An Activity the watch just synced, newest of all, as an upload to Intervals.icu adds it.
   app.post('/_fake/activities/upload', async (c) => {
     const {

@@ -190,6 +190,11 @@ Each says how the **Athlete** races against how they train, which every later **
 The **Goal Event** is the dated occasion; the **Race** is what the **Athlete** did there, or at any other race.
 _Avoid_: result, competition, event
 
+**Best Effort**:
+The fastest an **Activity** covered one of a set of distances, such as 10 km in 46:12 inside a longer run, or the most power it held for one of a set of durations, such as 280 W for 20 minutes.
+The **Athlete**'s bests are the best of their **Best Efforts** over the last 12 months, from races and training alike.
+_Avoid_: PR, PB, personal record, record
+
 **Unmatched Activity**:
 An **Activity** on a day the **Season Plan** covers that matches no **Workout**, which waits for the **Athlete** to say what it was: done in place of a **Workout**, extra training, or not training at all.
 _Avoid_: unknown activity, unplanned activity

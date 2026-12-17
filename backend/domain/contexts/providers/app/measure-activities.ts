@@ -1,7 +1,10 @@
 import type {
   ActivityToMeasure,
+  BestEffort,
   MeasuredActivity,
+  PowerCurvePoint,
 } from '@/domain/contexts/training'
+import { log } from '@/domain/platform/log'
 
 import { deviceNameOf, elevationGainOf, PAGE_SIZE } from '../domain/import'
 import { type IntervalsStreams, paceByHeartRateOf } from '../domain/measures'
@@ -14,14 +17,22 @@ import {
 } from './ask-intervals'
 import type { IntervalsActivitiesApi, RequestBudget } from './import'
 
+interface CurvesRequest {
+  readonly accessToken: string
+  readonly providerAthleteId: string
+  readonly oldest: string
+  readonly newest: string
+}
+
 export interface IntervalsMeasuresApi {
-  /** Each ride's best 20-minute power between two local days, both included, by its Intervals.icu ID. */
-  readonly bestPower: (request: {
-    readonly accessToken: string
-    readonly providerAthleteId: string
-    readonly oldest: string
-    readonly newest: string
-  }) => Promise<IntervalsAnswer<ReadonlyMap<string, number>>>
+  /** Each ride's power curve between two local days, both included, by its Intervals.icu ID. */
+  readonly powerCurves: (
+    request: CurvesRequest
+  ) => Promise<IntervalsAnswer<ReadonlyMap<string, PowerCurvePoint[]>>>
+  /** Each run's Best Efforts between two local days, both included, by its Intervals.icu ID. */
+  readonly paceCurves: (
+    request: CurvesRequest
+  ) => Promise<IntervalsAnswer<ReadonlyMap<string, BestEffort[]>>>
   /** One Activity's streams, or null once Intervals.icu no longer has it. */
   readonly streams: (request: {
     readonly accessToken: string
@@ -52,8 +63,8 @@ export interface MeasureActivitiesPorts extends AskIntervalsPorts {
 export const MEASURED_AT_ONCE = 100
 // A run's streams are a request each, so a message asks for this many at most.
 export const STREAMS_AT_ONCE = 10
-// The most one message sends: a list, a set of power curves and the streams.
-const REQUESTS_AT_ONCE = STREAMS_AT_ONCE + 2
+// The most one message sends: a list, a set of power curves, a set of pace curves and the streams.
+const REQUESTS_AT_ONCE = STREAMS_AT_ONCE + 3
 // Analytics looks back a year at most, so an older run's streams would never be shown.
 const PACE_WITHIN_MS = 366 * 24 * 60 * 60 * 1000
 
@@ -71,6 +82,11 @@ const needsPower = (activity: ActivityToMeasure) =>
   !activity.onlyZones &&
   activity.sport === 'cycling' &&
   activity.averagePower !== null
+
+const isRun = (activity: ActivityToMeasure) =>
+  !activity.onlyZones && activity.sport === 'running'
+
+const BEST_20_MINUTES = 1200
 
 // The newest waiting, up to the most one message asks Intervals.icu about.
 const batchOf = (
@@ -110,11 +126,13 @@ const spanOf = (activities: readonly ActivityToMeasure[]) => {
 /*
  * Works out what a list of Activities never carries, for the newest of the
  * Athlete's Activities still waiting: how far each climbed and on what
- * device, each ride's best 20-minute power and each recent run's pace at
- * each heart rate, and for one measured before, only its time in zones. It asks one list and one set of power curves for the
- * whole batch, and a run's streams one at a time, so a whole history is a
- * few requests per hundred Activities. Says whether more wait, for another
- * message to carry on with, since a message sends at most a dozen requests.
+ * device, each ride's power curve, each run's Best Efforts and each recent
+ * run's pace at each heart rate, and for one measured before, only its time
+ * in zones. It asks one list, one set of power curves and one of pace curves
+ * for the whole batch, and a run's streams one at a time, so a whole history
+ * is a few requests per hundred Activities. Says whether more wait, for
+ * another message to carry on with, since a message sends at most 13
+ * requests.
  */
 export const measureActivities = async (
   ports: MeasureActivitiesPorts
@@ -149,12 +167,12 @@ export const measureActivities = async (
   )
   if (listed.outcome !== 'answered') return listed
   const rides = batch.filter(needsPower)
-  let power: ReadonlyMap<string, number> = new Map()
+  let power: ReadonlyMap<string, PowerCurvePoint[]> = new Map()
   if (rides.length > 0) {
     const asked = await askIntervals(
       ports,
       (accessToken, providerAthleteId) =>
-        ports.intervals.bestPower({
+        ports.intervals.powerCurves({
           accessToken,
           providerAthleteId,
           ...spanOf(rides),
@@ -163,6 +181,30 @@ export const measureActivities = async (
     )
     if (asked.outcome !== 'answered') return asked
     power = asked.value
+  }
+  const runs = batch.filter(isRun)
+  // Undefined when Intervals.icu could not answer, so each run keeps the Best Efforts it has.
+  let efforts: ReadonlyMap<string, BestEffort[]> | undefined = new Map()
+  if (runs.length > 0) {
+    const asked = await askIntervals(
+      ports,
+      (accessToken, providerAthleteId) =>
+        ports.intervals.paceCurves({
+          accessToken,
+          providerAthleteId,
+          ...spanOf(runs),
+        }),
+      { accountLevel: true }
+    )
+    if (asked.outcome === 'answered') efforts = asked.value
+    // A failure, unlike a wait for the budget, would otherwise lose the whole batch on every try.
+    else if (
+      asked.outcome === 'unavailable' &&
+      !('retryAfterSeconds' in asked)
+    ) {
+      log({ service: 'jobs', event: 'pace curves unavailable' })
+      efforts = undefined
+    } else return asked
   }
   const paces = new Map<string, MeasuredActivity['paceByHeartRate']>()
   for (const run of batch.filter((activity) => needsStreams(activity, now))) {
@@ -185,13 +227,29 @@ export const measureActivities = async (
     listed.connection.connectedAt,
     batch.map((activity) => {
       const found = byId.get(activity.providerActivityId)
+      const curve = power.get(activity.providerActivityId) ?? null
       return {
         providerActivityId: activity.providerActivityId,
         ...(activity.onlyZones
           ? {}
           : {
-              best20MinutePower: power.get(activity.providerActivityId) ?? null,
-              paceByHeartRate: paces.get(activity.providerActivityId) ?? null,
+              best20MinutePower:
+                curve?.find((point) => point.seconds === BEST_20_MINUTES)
+                  ?.watts ?? null,
+              powerCurve: curve,
+              ...(efforts === undefined
+                ? {}
+                : {
+                    bestEfforts:
+                      efforts.get(activity.providerActivityId) ?? null,
+                  }),
+              // Left as stored for a run whose streams were not asked for, such as one older than a year.
+              ...(paces.has(activity.providerActivityId)
+                ? {
+                    paceByHeartRate:
+                      paces.get(activity.providerActivityId) ?? null,
+                  }
+                : {}),
             }),
         // Left as stored when the list did not hold it, but for time in zones still waiting, which would otherwise be asked for again.
         ...(found === undefined

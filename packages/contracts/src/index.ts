@@ -1,8 +1,10 @@
 export {
   Activity,
+  BestEffort,
   Effort,
   EffortRefusal,
   HeartRatePace,
+  PowerCurvePoint,
   RateEffort,
   Sport,
   ZONE_KIND_OF_INTENSITY,
