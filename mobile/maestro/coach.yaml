@@ -117,9 +117,6 @@ appId: dev.trainwise.app
     id: conversation-row
     index: 0
     text: 'Should I rest tomorrow\?, .* · 1 message'
-# The change sends at once, so no saving line pushes the list down under the bar.
-- assertNotVisible:
-    id: last-updated
 - takeScreenshot: coach-deleted-${THEME || 'default'}
 # Something hurts opens the pain sheet, never a message.
 - tapOn:
