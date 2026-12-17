@@ -390,6 +390,19 @@ An Insight is something TrainWise noticed that the athlete should know before th
 One that suggests a Proposal still waiting rides on that Proposal's card and shares its Notification; every other one is a row of its own in Waiting for you and notifies once.
 Dismissing one takes it off this phone at once and off every other phone at its next Update, and it stays dismissed.
 
+### Workout Review
+
+When a finished Workout stands out, the server has the Coach write a [Workout Review](../GLOSSARY.md) of it, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, and an Update brings it as a Coach turn named after its Activity.
+The phone shows nothing while the Coach writes.
+
+- **It waits with what waits for you.** A card in Waiting for you shows the Workout and the review's first sentence, with Read it and Dismiss, and the bell counts it.
+- **Showing it counts as read**, however the athlete came to it: the card, the Activity or a Notification.
+  Read or dismissed, on this phone or another, it stops waiting and stays on its Activity, as a row under the numbers.
+- **The numbers it rests on** are the Activity's time and Training Load against the plan and how hard it felt, read from the phone, since the review's own numbers are in its words.
+- **A Proposal it drafted** shows in the review with Review the change, and also waits as any other Proposal, since only the athlete's answer changes the plan.
+  Ask the Coach about it opens the review's own Conversation, where the athlete carries on.
+- **This month's limit.** The Coach writes a review only below 80% of the Spend Cap, so its Activity says in one line that none was written, and that never reads as the Coach being unable to answer the athlete's own questions.
+
 ### Weekly Review
 
 Once a Week is judged, early on Monday, the athlete gets one look back on it and one ahead, the [Weekly Review](../GLOSSARY.md), so the habit that brings them back is weekly and needs no nagging.
@@ -466,7 +479,7 @@ A Notification here is local: the app posts it itself after an Update, because r
 
 - **The system decides when.** It wakes the app at most once an hour, often overnight, and not at all when Background App Refresh is off or Low Power Mode is on.
   So a Notification can come hours late, and opening the app is still the surest way to see what waits.
-- **Once per thing.** Each Proposal, question, Check-in, Insight and Weekly Review notifies once.
+- **Once per thing.** Each Proposal, question, Check-in, Insight, Weekly Review and Workout Review notifies once.
   One that arrives with the app in front does not notify, because the app already shows it, and a kind turned off never brings old ones when turned back on.
   A Notification goes away once what it announced leaves the phone, so it never opens an empty screen.
 - **Quiet hours** hold a Notification until they end.
