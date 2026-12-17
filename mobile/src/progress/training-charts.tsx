@@ -93,7 +93,7 @@ function Charts({
     <View className="gap-5 pt-1">
       {days === undefined ? (
         <View testID="fitness-and-fatigue" className="gap-2">
-          <Text variant="heading">Fitness and fatigue</Text>
+          <Text variant="heading">Fitness and Fatigue, by day</Text>
           <Text testID="loads-pending">{LOADS_PENDING}</Text>
         </View>
       ) : (
@@ -160,7 +160,7 @@ function FitnessAndFatigue({
   return (
     <ChartSection
       testID="fitness-and-fatigue"
-      title="Fitness and fatigue"
+      title="Fitness and Fatigue, by day"
       summary={describeTrend(shown, span) ?? ''}
       legend={
         <Legend
