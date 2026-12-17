@@ -20,15 +20,22 @@ const MARK_SIZE = 28
 // Long enough to read "Updated at 12:02" once, then out of the way.
 const JUST_UPDATED_MS = 2500
 
-/** The mark at the start of every tab's bar, which pulses while an Update runs and lights up as the screen is pulled down. */
+/** The mark at the start of every tab's bar, which opens Home, pulses while an Update runs and lights up as the screen is pulled down. */
 export function TabMark() {
+  const updating = useUpdating()
   return (
-    <Mark
+    <Pressable
       testID="tab-mark"
-      size={MARK_SIZE}
-      updating={useUpdating()}
-      offset={useBarOffset()}
-    />
+      accessibilityRole="button"
+      accessibilityLabel={updating ? 'TrainWise, updating' : 'TrainWise'}
+      accessibilityHint="Opens Home"
+      // Grows the 28-point mark's touch to 44 points without moving the bar.
+      hitSlop={8}
+      onPress={() => router.navigate('/')}
+      className="active:opacity-70"
+    >
+      <Mark size={MARK_SIZE} updating={updating} offset={useBarOffset()} />
+    </Pressable>
   )
 }
 
