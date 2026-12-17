@@ -11,7 +11,8 @@ export function AppTabBar({
   navigateToTab,
 }: BottomTabBarProps) {
   const current = tabOf(state.routes[state.index]?.name ?? 'index')
-  for (const route of state.routes) rememberTitle(route.key, tabLabel(tabOf(route.name)))
+  for (const route of state.routes)
+    rememberTitle(route.key, tabLabel(tabOf(route.name)))
 
   return (
     <TabBar

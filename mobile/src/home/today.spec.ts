@@ -146,22 +146,22 @@ describe('today in the plan', () => {
   })
 })
 
-describe('tomorrow on Home', () => {
-  const wednesday = workout(addDays(MONDAY, 2), 'cycling', 60, { id: 'wed' })
-  const tomorrowAfter = (
-    workouts: readonly PlannedWorkout[],
-    done: readonly string[]
-  ) => {
-    const plan = planOf(workouts)
-    const track = { ...NOTHING, done: new Set(done) }
-    return tomorrowOf(plan, [], todayOf(plan, [], TUESDAY, track), TUESDAY, track)
-  }
+const wednesdayRide = workout(addDays(MONDAY, 2), 'cycling', 60, { id: 'wed' })
+const tomorrowAfter = (
+  workouts: readonly PlannedWorkout[],
+  done: readonly string[]
+) => {
+  const plan = planOf(workouts)
+  const track = { ...NOTHING, done: new Set(done) }
+  return tomorrowOf(plan, [], todayOf(plan, [], TUESDAY, track), TUESDAY, track)
+}
 
+describe('tomorrow on Home', () => {
   it("shows tomorrow's Workout only once every Workout today is done", () => {
     const strength = workout(TUESDAY, 'strength', 40, { id: 'gym' })
 
-    expect(tomorrowAfter([run, strength, wednesday], ['run'])).toBeUndefined()
-    const tomorrow = tomorrowAfter([run, strength, wednesday], ['run', 'gym'])
+    expect(tomorrowAfter([run, strength, wednesdayRide], ['run'])).toBeUndefined()
+    const tomorrow = tomorrowAfter([run, strength, wednesdayRide], ['run', 'gym'])
     if (tomorrow?.kind !== 'training') throw new Error('Training expected.')
     expect(tomorrow.workouts.map(({ planned }) => planned.id)).toEqual(['wed'])
   })

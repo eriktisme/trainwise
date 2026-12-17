@@ -6,14 +6,20 @@ import { Pressable, Text as NativeText, View } from 'react-native'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents, updateState, workoutDeliveries } from '@/db/schema'
+import {
+  goalEvents,
+  type PhoneMatch,
+  updateState,
+  workoutDeliveries,
+} from '@/db/schema'
 import { formatDay, formatLongDay } from '@/format/format'
 import { type GoalEventLine, goalEventLine } from '@/forecast/goal-event-line'
 import { GoalEventLineView } from '@/forecast/goal-event-line-view'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
-import type { Sport } from '@/ui/sport'
+import { type Sport, SPORT_FILLS } from '@/ui/sport'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
+import type { SeasonWeek } from '@/plan/week'
 import {
   DRAFTING_TABLES,
   isDrafting,
@@ -25,6 +31,7 @@ import {
 import { spokenDetail } from '@/plan/workout'
 import {
   type SharedSteps,
+  steadyLine,
   stepsOf,
   type WatchLine,
   watchLine,
@@ -32,6 +39,7 @@ import {
   whyThisWorkout,
 } from '@/plan/workout-detail'
 import { canSend } from '@/plan/watch'
+import { EffortForm } from '@/activities/effort-form'
 import { reasonsOfWorkout, TIME_OFF_WHY } from '@/plan/workout-reasons'
 import { IntensityStrip, Watch } from '@/plan/workout-view'
 import { useIntervals } from '@/providers/intervals'
@@ -41,7 +49,7 @@ import { updateNow } from '@/update/background'
 import { useLanded } from '@/update/landed'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
-import { Card } from '@/ui/card'
+import { Card, InCard } from '@/ui/card'
 import { Icon } from '@/ui/icon'
 import { settleIn, useReduceMotion } from '@/ui/motion'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -52,8 +60,10 @@ import {
   type TodayWorkout,
   todayOf,
   todayPlannedOf,
+  tomorrowOf,
   weekGlance,
 } from './today'
+import { workoutResult } from './today-result'
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 
@@ -71,7 +81,14 @@ export interface Trained {
   readonly startedAt: Date
   readonly durationSeconds: number
   readonly workoutId: string | null
-  readonly match: { readonly status: string } | null
+  readonly match: PhoneMatch | null
+}
+
+/** An Activity as Home's result row needs it, which also says how it went. */
+export interface Finished extends Trained {
+  readonly trainingLoad: number | null
+  /** How hard the Athlete said it felt, 1 to 10. */
+  readonly effort: number | null
 }
 
 const toPlan = () => router.navigate('/plan')
@@ -84,13 +101,16 @@ export const useHomePlan = (today: string, trained: readonly Trained[]) => {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const home = homePlanOf(plans, drafting)
-  if (home.kind !== 'plan') return { home, day: undefined, glance: undefined }
+  if (home.kind !== 'plan')
+    return { home, day: undefined, tomorrow: undefined, glance: undefined }
   const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
   const facts = events.map(({ id, name, priority }) => ({ id, name, priority }))
   const track = { done, missed }
+  const day = todayOf(home.current, facts, today, track)
   return {
     home,
-    day: todayOf(home.current, facts, today, track),
+    day,
+    tomorrow: tomorrowOf(home.current, facts, day, today, track),
     glance: weekGlance(home.current, facts, today, track, trained, timeOff),
   }
 }
@@ -106,13 +126,13 @@ export const useTodayPlanned = (today: string) =>
 
 /** Home's today slot: today's Workout and why, or what stands before there is one. */
 export function TodayPlan({
-  plan: { home, day },
+  plan: { home, day, tomorrow },
   today,
   trained,
 }: {
   readonly plan: HomePlanView
   readonly today: string
-  readonly trained: readonly Trained[]
+  readonly trained: readonly Finished[]
 }) {
   const db = useDatabase()
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
@@ -189,58 +209,77 @@ export function TodayPlan({
     ({ startsOn, endsOn }) =>
       startsOn <= today && (endsOn === null || endsOn >= today)
   )
+  const cardOf = (
+    workout: TodayWorkout,
+    week: SeasonWeek,
+    of: string | undefined,
+    when: 'Today' | 'Tomorrow'
+  ) => (
+    <WorkoutCard
+      key={workout.key}
+      when={when}
+      workout={workout}
+      version={home.current}
+      why={whyInBrief(
+        whyThisWorkout(workout.planned, week, home.current.reasons, {
+          goalEvents: events,
+          timeOff,
+          today,
+        })
+      )}
+      goal={goalEventLine(
+        {
+          date: workout.planned.date,
+          reasons: reasonsOfWorkout(
+            workout.planned,
+            home.current.reasons ?? []
+          ),
+        },
+        {
+          goalEvents: events,
+          forecasts,
+          phases: home.current.phases,
+          today,
+        }
+      )}
+      of={of}
+      watch={watchLine(
+        workout.planned,
+        deliveries.find(({ workoutId }) => workoutId === workout.planned.id),
+        {
+          today,
+          done,
+          connected: canSend(intervals.status),
+        }
+      )}
+    />
+  )
   return (
     <View className="gap-3">
       {day.kind === 'training' ? (
-        day.workouts.map((workout, at) => (
-          <WorkoutCard
-            key={workout.key}
-            workout={workout}
-            version={home.current}
-            why={whyInBrief(
-              whyThisWorkout(workout.planned, day.week, home.current.reasons, {
-                goalEvents: events,
-                timeOff,
-                today,
-              })
-            )}
-            goal={goalEventLine(
-              {
-                date: workout.planned.date,
-                reasons: reasonsOfWorkout(
-                  workout.planned,
-                  home.current.reasons ?? []
-                ),
-              },
-              {
-                goalEvents: events,
-                forecasts,
-                phases: home.current.phases,
-                today,
-              }
-            )}
-            of={
-              day.workouts.length > 1
-                ? `${at + 1} of ${day.workouts.length}`
-                : undefined
-            }
-            activity={trained.find(
-              ({ workoutId }) =>
-                workoutId !== null && workoutId === workout.planned.id
-            )}
-            watch={watchLine(
-              workout.planned,
-              deliveries.find(
-                ({ workoutId }) => workoutId === workout.planned.id
-              ),
-              {
-                today,
-                done,
-                connected: canSend(intervals.status),
-              }
-            )}
-          />
-        ))
+        day.workouts.map((workout, at) => {
+          const of =
+            day.workouts.length > 1
+              ? `${at + 1} of ${day.workouts.length}`
+              : undefined
+          const activity =
+            workout.status === 'done'
+              ? trained.find(
+                  ({ workoutId }) =>
+                    workoutId !== null && workoutId === workout.planned.id
+                )
+              : undefined
+          return activity === undefined ? (
+            cardOf(workout, day.week, of, 'Today')
+          ) : (
+            <ResultRow
+              key={workout.key}
+              workout={workout}
+              of={of}
+              activity={activity}
+            />
+          )
+        })
       ) : day.kind === 'rest' ? (
         <Quiet
           testID="home-rest"
@@ -269,6 +308,29 @@ export function TodayPlan({
           title="Your season is over"
           message={`It ended ${formatLongDay(dateOf(day.endsOn), dateOf(today))}. Draft your next one on the Plan tab.`}
           action="Go to your plan"
+        />
+      )}
+      {tomorrow === undefined ? null : tomorrow.kind === 'training' ? (
+        tomorrow.workouts.map((workout, at) =>
+          cardOf(
+            workout,
+            tomorrow.week,
+            tomorrow.workouts.length > 1
+              ? `${at + 1} of ${tomorrow.workouts.length}`
+              : undefined,
+            'Tomorrow'
+          )
+        )
+      ) : (
+        <Quiet
+          testID="home-tomorrow-rest"
+          eyebrow="Tomorrow"
+          title="Rest day"
+          message={
+            tomorrow.next === undefined
+              ? 'Rest is when your body absorbs the training.'
+              : `Next: ${formatDay(dateOf(tomorrow.next.day), dateOf(today))}, ${tomorrow.next.title}.`
+          }
         />
       )}
       {home.draftWaiting ? (
@@ -356,15 +418,20 @@ function LandingIcon({
   )
 }
 
+/**
+ * One of the day's Workouts, which opens with a tap anywhere on it: the
+ * Workout, or on a Goal Event's day the Goal Event's forecast.
+ */
 function WorkoutCard({
+  when,
   workout,
   version,
   why,
   goal,
   of,
-  activity,
   watch,
 }: {
+  readonly when: 'Today' | 'Tomorrow'
   readonly workout: TodayWorkout
   /** The Season Plan it is in, which holds its steps. */
   readonly version: SharedSteps
@@ -374,15 +441,17 @@ function WorkoutCard({
   readonly goal: GoalEventLine | undefined
   /** "1 of 2" on a double day. */
   readonly of: string | undefined
-  /** The Activity that carried it out, once one has. */
-  readonly activity: Trained | undefined
   /** Whether it is on the watch, or undefined once it is done or never goes there. */
   readonly watch: WatchLine | undefined
 }) {
-  const eyebrow =
-    of === undefined ? workout.detail : `${of} · ${workout.detail}`
+  const id = when === 'Today' ? 'home-today' : 'home-tomorrow'
+  const eyebrow = [when === 'Tomorrow' ? when : undefined, of, workout.detail]
+    .filter((part) => part !== undefined)
+    .join(' · ')
   const { planned, opens } = workout
   const steps = stepsOf(planned, version)
+  const steady =
+    steps === undefined ? undefined : steadyLine(planned.sport, steps)
   const open = () =>
     opens === undefined
       ? router.push({
@@ -393,77 +462,157 @@ function WorkoutCard({
           pathname: '/workout/[id]',
           params: { id: opens, from: 'Home' },
         })
-  const mark =
-    workout.status === 'done' || workout.status === 'missed'
-      ? MARKS[workout.status]
-      : undefined
+  const mark = workout.status === 'missed' ? MARKS.missed : undefined
+  const spoken = [
+    spokenDetail(eyebrow),
+    workout.title,
+    mark?.words,
+    workout.missedNote,
+    watch?.text,
+    steady,
+    workout.isGoalEvent || why === undefined ? undefined : `Why: ${why}`,
+  ]
+    .filter((part) => part !== undefined)
+    .join('. ')
   return (
-    <Card>
-      <View testID="home-today" className="gap-3">
-        <View className="gap-1">
-          <Text
-            testID="home-today-detail"
-            variant="caption"
-            accessibilityLabel={spokenDetail(eyebrow)}
-          >
-            {eyebrow}
+    <InCard value>
+      <View testID={id} className="rounded-2xl border border-border">
+        <Pressable
+          testID={`${id}-open`}
+          accessibilityRole="button"
+          accessibilityLabel={spoken}
+          accessibilityHint={
+            workout.isGoalEvent ? 'Opens the goal event' : 'Opens the workout'
+          }
+          onPress={open}
+          className="gap-3 p-4 active:opacity-70"
+        >
+          <View className="flex-row items-start gap-3">
+            <View className="flex-1 gap-1">
+              <Text testID={`${id}-detail`} variant="caption">
+                {eyebrow}
+              </Text>
+              <NativeText
+                testID={`${id}-title`}
+                className="font-sans text-2xl font-bold text-foreground"
+              >
+                {workout.title}
+              </NativeText>
+              {mark === undefined ? null : (
+                <View
+                  testID={`${id}-missed`}
+                  className="flex-row items-center gap-1.5"
+                >
+                  <Icon
+                    name={mark.icon}
+                    size={16}
+                    colorClassName={mark.color}
+                  />
+                  <NativeText
+                    className={`font-sans text-sm font-semibold ${mark.tone}`}
+                  >
+                    {mark.words}
+                  </NativeText>
+                </View>
+              )}
+              {workout.missedNote === undefined ? null : (
+                <Text variant="caption">{workout.missedNote}</Text>
+              )}
+            </View>
+            <Icon name="forward" size={20} colorClassName="accent-muted" />
+          </View>
+          {watch === undefined ? null : <Watch line={watch} />}
+          {steady !== undefined ? (
+            <View testID="workout-steady" className="gap-2">
+              <Text className="font-semibold">{steady}</Text>
+              <View
+                className={`h-2 rounded-full ${SPORT_FILLS[planned.sport]}`}
+              />
+            </View>
+          ) : steps === undefined ? null : (
+            <IntensityStrip workout={planned} steps={steps} />
+          )}
+          {/* On a Goal Event's day the reason is the event itself. */}
+          {workout.isGoalEvent || why === undefined ? null : (
+            <Text testID={`${id}-why`} variant="caption">
+              {`Why: ${why}`}
+            </Text>
+          )}
+        </Pressable>
+        {/* Outside the card's tap, so VoiceOver reaches its own link to the forecast. */}
+        {workout.isGoalEvent || goal === undefined ? null : (
+          <View className="px-4 pb-4">
+            <GoalEventLineView line={goal} variant="caption" from="Home" />
+          </View>
+        )}
+      </View>
+    </InCard>
+  )
+}
+
+/**
+ * A Workout once it is done: how it went against the plan, which opens its
+ * Activity, and how hard it felt, asked in one tap until the Athlete says.
+ */
+function ResultRow({
+  workout,
+  of,
+  activity,
+}: {
+  readonly workout: TodayWorkout
+  /** "1 of 2" on a double day. */
+  readonly of: string | undefined
+  readonly activity: Finished
+}) {
+  const result = workoutResult(activity)
+  const positive = result.tone === 'positive'
+  const title = of === undefined ? workout.title : `${of} · ${workout.title}`
+  return (
+    <View
+      testID="home-today"
+      className={`gap-3 rounded-2xl p-4 ${positive ? 'bg-positive-soft' : 'bg-caution-soft'}`}
+    >
+      <Pressable
+        testID="home-today-activity"
+        accessibilityRole="button"
+        accessibilityLabel={[title, result.status, result.facts].join('. ')}
+        accessibilityHint="Opens how it went"
+        onPress={() => router.push(`/activity/${activity.id}`)}
+        className="min-h-11 flex-row items-center gap-3 active:opacity-70"
+      >
+        <LandingIcon workoutId={workout.planned.id} done>
+          <Icon
+            name={positive ? 'check' : 'caution'}
+            size={20}
+            colorClassName={positive ? 'accent-positive' : 'accent-caution'}
+          />
+        </LandingIcon>
+        <View className="flex-1 gap-0.5">
+          <Text testID="home-today-title" className="font-semibold">
+            {title}
           </Text>
           <NativeText
-            testID="home-today-title"
-            accessibilityRole="header"
-            className="font-sans text-2xl font-bold text-foreground"
+            testID={`home-today-${positive ? 'done' : 'partly'}`}
+            className={`font-sans text-sm font-semibold ${positive ? 'text-positive' : 'text-caution'}`}
           >
-            {workout.title}
+            {result.status}
           </NativeText>
-          {mark === undefined ? null : (
-            <View
-              testID={`home-today-${workout.status}`}
-              className="flex-row items-center gap-1.5"
-            >
-              <LandingIcon
-                workoutId={planned.id}
-                done={workout.status === 'done'}
-              >
-                <Icon name={mark.icon} size={16} colorClassName={mark.color} />
-              </LandingIcon>
-              <NativeText
-                className={`font-sans text-sm font-semibold ${mark.tone}`}
-              >
-                {mark.words}
-              </NativeText>
-            </View>
-          )}
-          {workout.missedNote === undefined ? null : (
-            <Text variant="caption">{workout.missedNote}</Text>
-          )}
-        </View>
-        {watch === undefined ? null : <Watch line={watch} />}
-        {steps === undefined ? null : (
-          <IntensityStrip workout={planned} steps={steps} />
-        )}
-        {/* On a Goal Event's day the reason is the event itself. */}
-        {workout.isGoalEvent || why === undefined ? null : (
-          <Text testID="home-today-why" variant="caption">
-            {`Why: ${why}`}
+          <Text testID="home-today-facts" variant="caption" tone="foreground">
+            {result.facts}
           </Text>
-        )}
-        {workout.isGoalEvent || goal === undefined ? null : (
-          <GoalEventLineView line={goal} variant="caption" from="Home" />
-        )}
-        {activity === undefined ? null : (
-          <Button
-            testID="home-today-activity"
-            label="See how it went"
-            onPress={() => router.push(`/activity/${activity.id}`)}
-          />
-        )}
-        <Button
-          testID="home-today-open"
-          variant={activity === undefined ? 'filled' : 'outline'}
-          label={workout.isGoalEvent ? 'Open goal event' : 'Open workout'}
-          onPress={open}
-        />
-      </View>
-    </Card>
+        </View>
+        <Icon name="forward" size={20} colorClassName="accent-muted" />
+      </Pressable>
+      {result.pending ? (
+        <Text variant="caption">
+          How it compared with the plan arrives with the next update.
+        </Text>
+      ) : null}
+      {activity.effort === null ? (
+        <View className="border-t border-border pt-3">
+          <EffortForm activityId={activity.id} effort={activity.effort} />
+        </View>
+      ) : null}
+    </View>
   )
 }
