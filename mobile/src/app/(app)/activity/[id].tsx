@@ -36,6 +36,7 @@ import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { newBestsOf } from '@/progress/bests'
 import { BESTS_TABLES, readBestsActivities } from '@/progress/bests-rows'
 import { NewBestCard } from '@/progress/bests-view'
+import { HideFromBests } from '@/progress/hide-bests'
 import { workoutTitle } from '@/plan/workout'
 import { updateNow } from '@/update/background'
 import { NotYet } from '@/update/not-yet'
@@ -302,6 +303,8 @@ export default function ActivityScreen() {
           </Text>
         </View>
       )}
+
+      {asking || !bestsShown ? null : <HideFromBests activity={activity} />}
 
       {asking ? null : (
         <Text variant="caption">

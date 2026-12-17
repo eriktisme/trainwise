@@ -11,6 +11,7 @@ const context = (waiting: Partial<InsightContext> = {}): InsightContext => ({
   goalEventName: (id) => (id === 'g-1' ? 'Rotterdam Marathon' : undefined),
   today: TODAY,
   bestsShown: true,
+  hiddenBests: new Set(),
   ...waiting,
 })
 
@@ -205,6 +206,15 @@ describe('a Win about a new best', () => {
     expect(
       insightView(win('best-set', params), context({ bestsShown: false }))
         ?.opens
+    ).toBe(undefined)
+  })
+
+  it('is left out as soon as the athlete hides its Activity from Bests', () => {
+    expect(
+      insightView(
+        win('best-set', params),
+        context({ hiddenBests: new Set(['a-1']) })
+      )
     ).toBe(undefined)
   })
 })

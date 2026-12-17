@@ -34,7 +34,7 @@ export const applyDismissInsight: Apply<'dismissInsight'> = (tx, { id }) => {
 export const readInsights = (db: PhoneDatabase): InsightRow[] =>
   db.select().from(schema.insights).all()
 
-/** The Insights and what their words and links depend on: the Proposals of either kind still waiting here, and each Goal Event's name. */
+/** The Insights and what their words and links depend on: the Proposals of either kind still waiting here, each Goal Event's name, and the Activities hidden from Bests. */
 export const readInsightInputs = (db: PhoneDatabase) => ({
   rows: readInsights(db),
   proposals: new Set(readWaitingProposals(db).map(({ id }) => id)),
@@ -44,12 +44,21 @@ export const readInsightInputs = (db: PhoneDatabase) => ({
       .map(({ id }) => id)
   ),
   goalEvents: new Map(readGoalEvents(db).map(({ id, name }) => [id, name])),
+  hiddenBests: new Set(
+    db
+      .select({ id: schema.activities.id })
+      .from(schema.activities)
+      .where(eq(schema.activities.bestsHidden, true))
+      .all()
+      .map(({ id }) => id)
+  ),
 })
 
 export type InsightInputs = ReturnType<typeof readInsightInputs>
 
 export const INSIGHT_TABLES = [
   schema.insights,
+  schema.activities,
   schema.proposals,
   schema.thresholdProposals,
   schema.goalEvents,

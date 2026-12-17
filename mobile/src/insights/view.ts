@@ -67,6 +67,8 @@ export interface InsightContext {
   readonly today: Date
   /** Whether Progress shows Bests, behind their flag, so a new best links to them only then. */
   readonly bestsShown: boolean
+  /** The Activities the athlete hid from Bests, whose new best is left out at once, before TrainWise passes it. */
+  readonly hiddenBests: ReadonlySet<string>
 }
 
 type Params = InsightRow['reason']['params']
@@ -483,7 +485,7 @@ const bestSet = (
 
 const wordsOf = (
   { reason }: InsightRow,
-  { today, goalEventName, bestsShown }: InsightContext
+  { today, goalEventName, bestsShown, hiddenBests }: InsightContext
 ): Words | undefined => {
   switch (reason.code) {
     case 'low-mornings-in-a-row':
@@ -507,7 +509,9 @@ const wordsOf = (
     case 'phase-ended':
       return phaseEnded(reason.params, today)
     case 'best-set':
-      return bestSet(reason.params, today, bestsShown)
+      return hiddenBests.has(wordOf(reason.params, 'activity') ?? '')
+        ? undefined
+        : bestSet(reason.params, today, bestsShown)
     default:
       return undefined
   }
@@ -592,7 +596,13 @@ export const ridingOn = (
 
 /** Every Insight on the phone this build has words for, oldest first. */
 export const insightViews = (
-  { rows, proposals, thresholdProposals, goalEvents }: InsightInputs,
+  {
+    rows,
+    proposals,
+    thresholdProposals,
+    goalEvents,
+    hiddenBests,
+  }: InsightInputs,
   today: Date,
   bestsShown: boolean
 ): InsightView[] =>
@@ -604,5 +614,6 @@ export const insightViews = (
         goalEventName: (id) => goalEvents.get(id),
         today,
         bestsShown,
+        hiddenBests,
       }) ?? []
   )

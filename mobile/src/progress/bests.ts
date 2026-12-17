@@ -12,6 +12,8 @@ export interface BestsActivity {
   readonly startedAt: Date
   readonly bestEfforts: readonly BestEffort[] | null
   readonly powerCurve: readonly PowerCurvePoint[] | null
+  /** The athlete hid its efforts from their bests, such as for a GPS glitch. */
+  readonly bestsHidden: boolean
 }
 
 /** The distances of a run's bests in metres, and the durations of a ride's in seconds, shortest first, as the API measures them. */
@@ -54,6 +56,17 @@ export interface NewBest {
 
 const SPORT_OF: Record<BestsSport, Sport> = { run: 'running', ride: 'cycling' }
 
+/*
+ * Efforts no person has managed, a few percent past the world's best, by
+ * distance or duration as in MEASURES: a run's fewest seconds and a ride's
+ * most watts. The server's `PLAUSIBLE_BEST`, in the engine's `insights.ts`,
+ * holds the same numbers and says where they come from.
+ */
+export const PLAUSIBLE: Record<BestsSport, readonly number[]> = {
+  run: [40, 125, 720, 1500, 3240, 6900],
+  ride: [3000, 1600, 800, 650, 600],
+}
+
 const better = (sport: BestsSport, a: number, b: number) =>
   sport === 'run' ? a < b : a > b
 
@@ -68,6 +81,12 @@ const valueOf = (
         ?.seconds
     : activity.powerCurve?.find(({ seconds }) => seconds === measure)?.watts
 
+const plausible = (sport: BestsSport, measure: number, value: number) => {
+  const limit = PLAUSIBLE[sport][MEASURES[sport].indexOf(measure)]
+  return limit === undefined || !better(sport, value, limit)
+}
+
+// An effort past PLAUSIBLE, or on an Activity the athlete hid, counts as never measured over that distance or duration.
 const effortsOf = (
   activities: readonly BestsActivity[],
   sport: BestsSport,
@@ -75,7 +94,9 @@ const effortsOf = (
 ): Effort[] =>
   activities.flatMap((activity) => {
     const value = valueOf(activity, sport, measure)
-    return value === undefined
+    return value === undefined ||
+      activity.bestsHidden ||
+      !plausible(sport, measure, value)
       ? []
       : [{ activityId: activity.id, at: activity.startedAt, value }]
   })
@@ -104,8 +125,9 @@ const endOf = (today: Date) =>
  * best when it is faster, or more power, than every effort over the same
  * distance or duration in the 12 months before it, and every run, or ride,
  * of those 12 months has been measured, so a year still filling in calls
- * nothing new. Answers the best it beat, or none, such as for the first
- * effort in a year.
+ * nothing new. An effort past PLAUSIBLE, or on an Activity the athlete hid,
+ * counts for nothing. Answers the best it beat, or none, such as for the
+ * first effort in a year.
  */
 export const bestBeaten = (
   activities: readonly BestsActivity[],
@@ -117,6 +139,7 @@ export const bestBeaten = (
   const year = activities.filter(
     (activity) =>
       activity.sport === SPORT_OF[sport] &&
+      !activity.bestsHidden &&
       between(activity.startedAt, at - YEAR_MS, at)
   )
   const measured = year.every((activity) =>
