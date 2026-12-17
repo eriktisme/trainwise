@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2cc0d3af-f683-46c9-ac98-0548a79f5480",
+  "prevIds": [
+    "695e87a4-4914-4bca-81b9-c2792eac0194"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "time_in_zones"
+      ],
+      "writes": [
+        "s|col|training.activities.time_in_zones",
+        "n|col|training.activities.time_in_zones",
+        "e|col|training.activities.time_in_zones"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "training",
+        "activities",
+        "activities_athlete_unmeasured"
+      ],
+      "writes": [
+        "s|idx|training.activities_athlete_unmeasured",
+        "n|idx|training.activities_athlete_unmeasured",
+        "e|idx|training.activities_athlete_unmeasured",
+        "n|rel|training.activities_athlete_unmeasured"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training",
+        "n|col|training.activities.athlete_id",
+        "n|col|training.activities.started_at"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "5f0ce230ec9e3828"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "time_in_zones",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"training\",\"activities_athlete_unmeasured\"]",
+      "set": {
+        "where": "(\"measured_at\" is null or \"time_in_zones\" is null) and \"provider\" is not null"
+      }
+    }
+  ]
+}

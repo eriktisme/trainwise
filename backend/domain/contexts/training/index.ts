@@ -48,6 +48,8 @@ export type {
   NewActivity,
   ProviderActivity,
   Sport,
+  TimeInZones,
+  ZoneMeasure,
 } from './domain/activity'
 export { SPORTS } from './domain/activity'
 export type {

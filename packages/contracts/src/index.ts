@@ -5,6 +5,9 @@ export {
   HeartRatePace,
   RateEffort,
   Sport,
+  ZONE_KIND_OF_INTENSITY,
+  ZoneKind,
+  ZoneTime,
 } from './activities'
 export {
   Athlete,
