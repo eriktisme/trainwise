@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { Pressable, Text as NativeText, View } from 'react-native'
 
 import { keepTogether } from '@/format/format'
-import { type PhaseWeek, phaseDetail } from '@/plan/phase-detail'
+import { phaseDetail } from '@/plan/phase-detail'
 import { usePlans } from '@/plan/use-plans'
 import { seasonSpanOf } from '@/plan/week'
 import { WeekBars } from '@/plan/week-bars'
@@ -17,14 +17,7 @@ const NOTE_TONES = {
   ahead: 'text-muted',
 }
 
-// The Week opens in the Plan tab's Week view; `at` makes a second tap on the same Week open it again.
-const openWeek = (week: PhaseWeek) =>
-  router.navigate({
-    pathname: '/plan',
-    params: { week: week.startsOn, at: String(Date.now()) },
-  })
-
-/** One Phase of the plan week by week, each Week opening in the Plan tab, read from the phone so it opens offline. */
+/** One Phase of the plan week by week, each Week opening over it, read from the phone so it opens offline. */
 export default function PhaseScreen() {
   const { index } = useLocalSearchParams<{ index: string }>()
   const { current, draft, today, done, trained } = usePlans()
@@ -121,7 +114,12 @@ export default function PhaseScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${week.name}, ${week.dates}, ${week.hours}. ${week.note}`}
               accessibilityHint="Opens the week"
-              onPress={() => openWeek(week)}
+              onPress={() =>
+                router.push({
+                  pathname: '/week/[monday]',
+                  params: { monday: week.startsOn, from: detail.name },
+                })
+              }
               className={`-mx-3 min-h-11 flex-row items-center gap-3 rounded-xl px-3 py-2.5 active:opacity-70 ${week.when === 'now' ? 'bg-accent-soft' : ''}`}
             >
               <View className="flex-1 gap-0.5">

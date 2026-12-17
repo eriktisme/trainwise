@@ -8,9 +8,12 @@ import {
   View,
 } from 'react-native'
 
+import { useAnimatedRef, useScrollOffset } from 'react-native-reanimated'
+
 import { AboveKeyboardScope, useAboveKeyboard } from './above-keyboard'
 import { Icon } from './icon'
 import { Text } from './text'
+import { TopBar, useTitleBottom } from './top-bar'
 
 interface ScreenProps {
   readonly title: string
@@ -49,60 +52,75 @@ export function Screen({
 }: ScreenProps) {
   const router = useRouter()
   const { groups, onScroll, scrollRef } = useAboveKeyboard()
+  const scrolled = useAnimatedRef<ScrollView>()
+  const offset = useScrollOffset(scrolled)
+  const bar = useTitleBottom()
   return (
     <View className="flex-1 bg-background pt-safe">
-      <ScrollView
-        ref={scrollRef}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        // A tap on a button under a field acts at once, a drag puts the keyboard away, and a covered field scrolls into view.
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        automaticallyAdjustKeyboardInsets
-        refreshControl={
-          refresh === undefined ? undefined : <RefreshControl {...refresh} />
-        }
-        contentContainerClassName={`gap-4 px-4 pb-8 ${back === undefined ? 'pt-5' : 'pt-2'}`}
-      >
-        {back === undefined ? null : (
-          <View className="flex-row items-center justify-between gap-2">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Back to ${back}`}
-              onPress={() =>
-                backTo !== undefined
-                  ? router.dismissTo(backTo)
-                  : router.canGoBack()
-                    ? router.back()
-                    : router.replace('/')
-              }
-              className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
-            >
-              <Icon
-                name="back"
-                size={18}
-                most={1.5}
-                colorClassName="accent-accent"
-              />
-              <NativeText
-                // As iOS keeps a back button near its size at every text size, so a long name stays on one line beside its chevron.
-                maxFontSizeMultiplier={1.5}
-                className="shrink font-sans text-base text-accent"
+      {/* Below the status bar, so a bar lying over the content starts there. */}
+      <View className="flex-1">
+        <TopBar
+          title={title}
+          offset={offset}
+          titleBottom={bar.titleBottom}
+          back={
+            back === undefined ? undefined : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Back to ${back}`}
+                onPress={() =>
+                  backTo !== undefined
+                    ? router.dismissTo(backTo)
+                    : router.canGoBack()
+                      ? router.back()
+                      : router.replace('/')
+                }
+                className="min-h-11 shrink flex-row items-center gap-1 active:opacity-70"
               >
-                {back}
-              </NativeText>
-            </Pressable>
-            {action}
+                <Icon
+                  name="back"
+                  size={18}
+                  most={1.5}
+                  colorClassName="accent-accent"
+                />
+                <NativeText
+                  // As iOS keeps a back button near its size at every text size, so a long name stays on one line beside its chevron.
+                  maxFontSizeMultiplier={1.5}
+                  numberOfLines={1}
+                  className="shrink font-sans text-base text-accent"
+                >
+                  {back}
+                </NativeText>
+              </Pressable>
+            )
+          }
+          action={action}
+        />
+        <ScrollView
+          ref={(node) => {
+            scrolled(node)
+            return scrollRef(node)
+          }}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          // A tap on a button under a field acts at once, a drag puts the keyboard away, and a covered field scrolls into view.
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          automaticallyAdjustKeyboardInsets
+          refreshControl={
+            refresh === undefined ? undefined : <RefreshControl {...refresh} />
+          }
+          contentContainerClassName={`gap-4 px-4 pb-8 ${back === undefined && action === undefined ? 'pt-5' : 'pt-6'}`}
+        >
+          <View className="gap-0.5" onLayout={bar.onTitleLayout}>
+            {eyebrow === undefined ? null : (
+              <Text variant="caption">{eyebrow}</Text>
+            )}
+            <Text variant="title">{title}</Text>
           </View>
-        )}
-        <View className="gap-0.5">
-          {eyebrow === undefined ? null : (
-            <Text variant="caption">{eyebrow}</Text>
-          )}
-          <Text variant="title">{title}</Text>
-        </View>
-        <AboveKeyboardScope value={groups}>{children}</AboveKeyboardScope>
-      </ScrollView>
+          <AboveKeyboardScope value={groups}>{children}</AboveKeyboardScope>
+        </ScrollView>
+      </View>
       {footer === undefined ? null : (
         <View className="gap-2 border-t border-sheet-border bg-sheet px-4 pt-3 pb-safe-or-3">
           {footer}

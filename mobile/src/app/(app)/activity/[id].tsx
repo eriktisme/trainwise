@@ -91,7 +91,7 @@ export default function ActivityScreen() {
     await updateNow(db)
   }, undefined)
   const pull = { onRefresh: () => startTransition(refresh), refreshing }
-  const back = from === 'Plan' ? 'Plan' : 'Home'
+  const back = from ?? 'Home'
 
   if (activity === undefined) {
     const state = screenState(false, update)
