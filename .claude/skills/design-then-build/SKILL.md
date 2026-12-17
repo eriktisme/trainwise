@@ -37,4 +37,5 @@ Pictures are cheap to throw away, so the alternatives are drawn first and the co
 - Put the logic a person would notice, such as which Activity matches which Workout or how a Readiness range is worded, in plain TypeScript with a Vitest spec.
 - Add or extend a Maestro flow in `mobile/maestro` for the journey, and run it on a simulator.
 - Take simulator screenshots in both themes, compare them with the chosen option, and say where the build departs from the canvas and why.
-- The canvas is private to Erik, so the pull request, the issue and the repo never link or name it: say in plain words which option was built and why, such as "option C of three, after looking at how Runna shows a finished workout".
+- The canvas is private to Erik, so the pull request, the issue and the repo never link it, name it or point to it, not even as "option C of three".
+  Describe the chosen design itself, state by state, so the issue stands alone, and let its Before you start point to code, READMEs and `GLOSSARY.md` terms a reader can open.
