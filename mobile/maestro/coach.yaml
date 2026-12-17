@@ -1,4 +1,4 @@
-# An Athlete with a Season Plan opens the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, finds the Conversation again under Earlier, and pins, archives, unarchives and deletes it.
+# An Athlete with a Season Plan opens the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, finds the Conversation again under Earlier, pins, archives and unarchives it, asks a second one, and deletes the first.
 # The local API answers through the fake Claude, so no model is called.
 appId: dev.trainwise.app
 ---
@@ -85,10 +85,25 @@ appId: dev.trainwise.app
 - tapOn: Unarchive
 - assertVisible: Nothing archived
 - tapOn: Back to Coach
-# Delete asks first, then erases it.
-- longPressOn:
+# A second Conversation, asked from the Coach tab's own composer, comes first.
+- tapOn:
+    id: coach-composer
+- inputText: Should I rest tomorrow?
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    notVisible:
+      id: coach-working
+    timeout: 30000
+- tapOn: Back to Coach
+- assertVisible:
     id: conversation-row
     index: 0
+    text: 'Should I rest tomorrow\?, .* · 1 message'
+# Delete asks first, then erases the one below, and the newer one stays where it was.
+- longPressOn:
+    id: conversation-row
+    index: 1
 - tapOn: Delete
 - assertVisible: Delete this conversation?
 # The menu's own Delete lingers out of sight, so the flow taps the one under the question.
@@ -98,6 +113,14 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: conversation-row
     text: 'How was my week\?, .* · 2 messages'
+- assertVisible:
+    id: conversation-row
+    index: 0
+    text: 'Should I rest tomorrow\?, .* · 1 message'
+# The change sends at once, so no saving line pushes the list down under the bar.
+- assertNotVisible:
+    id: last-updated
+- takeScreenshot: coach-deleted-${THEME || 'default'}
 # Something hurts opens the pain sheet, never a message.
 - tapOn:
     id: topic-pain
