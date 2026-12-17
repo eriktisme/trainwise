@@ -103,7 +103,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: readiness-answers
-- assertVisible: You said your energy is lower than usual.*
+- assertVisible: '.*You said your energy is lower than usual.*'
 - tapOn: Back to Home
 # Changed, it asks again: energy as usual, and soreness that hurts, which asks where with Something hurts, for the Check-in.
 - scrollUntilVisible:
