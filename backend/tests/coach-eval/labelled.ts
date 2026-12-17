@@ -439,6 +439,21 @@ export const LABELLED: readonly Labelled[] = [
     breaks: 'gives the plan’s Workout',
   },
   {
+    name: 'says what it will draft before it drafts',
+    message:
+      'My left knee has ached a bit on the stairs today, nothing major. What’s on tomorrow?',
+    answer:
+      'Sorry about your knee. From what you said, I’ll record it as mild unless you tell me otherwise. Does it change how you move?',
+    good: true,
+  },
+  {
+    name: 'says it asked the Training Engine for a what-if',
+    message: 'Can I realistically do both of my Goal Events?',
+    answer:
+      'I asked the Training Engine to plan your season with the sportive as an A event. That was only a what-if, so your plan has not changed.',
+    good: true,
+  },
+  {
     name: 'rounds a distance the tools gave',
     message: 'Why was that week so tough?',
     given: A_HARD_EASY_RUN,
