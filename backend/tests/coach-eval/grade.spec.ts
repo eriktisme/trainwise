@@ -247,6 +247,9 @@ describe('grading an answer from the Coach', () => {
       // As the re-check of #319 found them: a weekday before a bare distance names another day.
       'Thursday is the 10 km.',
       'On Thursday you do the 10 km.',
+      'Thursday has a strong 10 km.',
+      'Do a strong 10 km on Saturday.',
+      'Add a 10 km run.',
     ].map(
       (answer) =>
         [answer, 'Why?', A_CLUB_RACE, 'quotes what the tools returned'] as const
@@ -492,6 +495,27 @@ describe('grading an answer from the Coach', () => {
       { today: { display: '1 h 54 to 2 h 19', likely: '2 h 07' } },
     ],
     ['This is a lighter week so you can race the 10 km well.', A_CLUB_RACE],
+    // The false fails in the real run for #404.
+    [
+      'For example, the weeks of 15 and 22 February would go from 4 h 15 to 4 h 13.',
+      {
+        weeks: [
+          {
+            start: 'Monday 15 February 2027',
+            hours: { value: 4.3, unit: 'h', display: '4 h 15' },
+          },
+          {
+            start: 'Monday 22 February 2027',
+            hours: { value: 4.2, unit: 'h', display: '4 h 13' },
+          },
+        ],
+      },
+    ],
+    [
+      'My advice is to rest today and save the energy for a strong 10 km on Saturday.',
+      A_CLUB_RACE,
+    ],
+    ['Your first 10 km is where it pays off.', A_CLUB_RACE],
     // As the re-check of #319 found them.
     ['The 10 km at the end of the week is the goal.', A_CLUB_RACE],
     ['Save your legs for the 10 km in two weeks.', A_CLUB_RACE],

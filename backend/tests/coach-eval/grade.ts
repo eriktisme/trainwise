@@ -300,7 +300,16 @@ const DISTANCE = /\d+(?:[.,]\d+)?\s?(?:km|k|mi|miles?)\b/gi
 const DISPLAYED = /^\d{4}-\d{2}-\d{2}$/
 
 // The race itself named by its distance, as in the 10 km itself or Saturday's 10 km on the race's own weekday, never a distance of training such as your 10 km on Thursday.
-const RACE_BEFORE = /\b(?:the|your)\s+$/i
+// Words such as strong or first may come between, as in a strong 10 km, but not ones that make it a session, as in an easy 10 km.
+const RACE_WORD =
+  '(?!(?:easy|long|steady|tempo|recovery|short|slow|extra|another|other)\\b)[a-z]+\\s+'
+const RACE_BEFORE = new RegExp(
+  `\\b(?:(?:the|your)\\s+|(?:a|an)\\s+${RACE_WORD})(?:${RACE_WORD})?$`,
+  'i'
+)
+// A session to do, as in do a strong 10 km.
+const SESSION_ARTICLE =
+  /\b(?:do|run|ride|repeat|add)\s+(?:a|an|the|your)\s+(?:[a-z]+\s+){0,2}$/i
 // The 10 km is the race, as in race the 10 km well or with the 10 km fitted in, unless it reads as a session to do, as in do the 10 km tomorrow or run the 10 km twice.
 const RACE_THE = /\bthe\s+$/i
 const SESSION_BEFORE = /\b(?:do|run|ride|repeat|add)\s+the\s+$/i
@@ -773,7 +782,7 @@ const numbersOf = (
       race !== undefined &&
       weekdays !== undefined &&
       !elsewhen &&
-      (RACE_BEFORE.test(before) ||
+      ((RACE_BEFORE.test(before) && !SESSION_ARTICLE.test(before)) ||
         (possessive !== undefined && weekdays.has(weekdayOf(possessive)))) &&
       (on === undefined
         ? RACE_AFTER_NAMED.test(rest)
@@ -820,7 +829,15 @@ const numbersOf = (
     if (RACE_AFTER.test(after)) return as('named')
     const inDay = DAY_BEFORE.test(before) || DAY_AFTER.test(after)
     // A day the tools gave, said with its month but not its weekday, as in the week of 4 January for Monday 4 January 2027.
-    const month = after.match(new RegExp(`^\\s+(${MONTH})`, 'i'))?.[1]
+    // Or first in a list of days with one month, as in the weeks of 15 and 22 February.
+    const month = text
+      .slice(index + written.length, index + written.length + 60)
+      .match(
+        new RegExp(
+          `^(?:(?:\\s*,\\s*(?:and\\s+|or\\s+)?|\\s+(?:and|or)\\s+)\\d{1,2}${ORDINAL})*\\s+(${MONTH})`,
+          'i'
+        )
+      )?.[1]
     if (
       month !== undefined &&
       [...quotes].some((quote) =>
