@@ -1,5 +1,5 @@
 import type { Insight } from '@repo/contracts'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 
 import { clearTable } from '@/db/clear'
 import { readGoalEvents } from '@/goal-events/rows'
@@ -34,7 +34,7 @@ export const applyDismissInsight: Apply<'dismissInsight'> = (tx, { id }) => {
 export const readInsights = (db: PhoneDatabase): InsightRow[] =>
   db.select().from(schema.insights).all()
 
-/** The Insights and what their words and links depend on: the Proposals of either kind still waiting here, each Goal Event's name, and the Activities hidden from Bests. */
+/** The Insights and what their words and links depend on: the Proposals of either kind still waiting here, each Goal Event's name, and the runs and rides a new best is worded from. */
 export const readInsightInputs = (db: PhoneDatabase) => ({
   rows: readInsights(db),
   proposals: new Set(readWaitingProposals(db).map(({ id }) => id)),
@@ -44,14 +44,18 @@ export const readInsightInputs = (db: PhoneDatabase) => ({
       .map(({ id }) => id)
   ),
   goalEvents: new Map(readGoalEvents(db).map(({ id, name }) => [id, name])),
-  hiddenBests: new Set(
-    db
-      .select({ id: schema.activities.id })
-      .from(schema.activities)
-      .where(eq(schema.activities.bestsHidden, true))
-      .all()
-      .map(({ id }) => id)
-  ),
+  bestsActivities: db
+    .select({
+      id: schema.activities.id,
+      sport: schema.activities.sport,
+      startedAt: schema.activities.startedAt,
+      bestEfforts: schema.activities.bestEfforts,
+      powerCurve: schema.activities.powerCurve,
+      bestsHidden: schema.activities.bestsHidden,
+    })
+    .from(schema.activities)
+    .where(inArray(schema.activities.sport, ['running', 'cycling']))
+    .all(),
 })
 
 export type InsightInputs = ReturnType<typeof readInsightInputs>

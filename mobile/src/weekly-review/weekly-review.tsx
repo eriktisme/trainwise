@@ -85,7 +85,7 @@ export const useWeeklyReview = (): WeeklyReviewShown | undefined => {
         goalEventName,
         today,
         bestsShown,
-        hiddenBests: insights.hiddenBests,
+        bestsActivities: insights.bestsActivities,
       })
       return win === undefined ? [] : [{ win, held: held.has(row.id) }]
     }),

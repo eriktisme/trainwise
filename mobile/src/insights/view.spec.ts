@@ -11,7 +11,7 @@ const context = (waiting: Partial<InsightContext> = {}): InsightContext => ({
   goalEventName: (id) => (id === 'g-1' ? 'Rotterdam Marathon' : undefined),
   today: TODAY,
   bestsShown: true,
-  hiddenBests: new Set(),
+  bestsActivities: [],
   ...waiting,
 })
 
@@ -196,6 +196,16 @@ describe('a Win about a Forecast', () => {
   })
 })
 
+// The run that set it, and the 12 months before it, as the phone holds them.
+const run = (id: string, day: string, seconds: number, hidden = false) => ({
+  id,
+  sport: 'running' as const,
+  startedAt: new Date(`${day}T07:00:00`),
+  bestEfforts: [{ meters: 10_000, seconds }],
+  powerCurve: null,
+  bestsHidden: hidden,
+})
+
 describe('a Win about a new best', () => {
   const [, params] = WINS.find(([code]) => code === 'best-set') ?? ['', {}]
 
@@ -209,11 +219,30 @@ describe('a Win about a new best', () => {
     ).toBe(undefined)
   })
 
+  const set = run('a-1', '2026-12-13', 2772)
+
   it('is left out as soon as the athlete hides its Activity from Bests', () => {
     expect(
       insightView(
         win('best-set', params),
-        context({ hiddenBests: new Set(['a-1']) })
+        context({ bestsActivities: [{ ...set, bestsHidden: true }] })
+      )
+    ).toBe(undefined)
+  })
+
+  it('names the next best it beat as soon as the athlete hides the one it named, or goes once it beat nothing', () => {
+    const october = run('october', '2026-10-18', 2810, true)
+    const september = run('september', '2026-09-01', 2790)
+    const view = insightView(
+      win('best-set', params),
+      context({ bestsActivities: [september, october, set] })
+    )
+
+    expect(view?.stats.at(-1)?.value).toBe('46:30')
+    expect(
+      insightView(
+        win('best-set', params),
+        context({ bestsActivities: [october, set] })
       )
     ).toBe(undefined)
   })

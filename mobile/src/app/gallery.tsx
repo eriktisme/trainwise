@@ -1018,7 +1018,7 @@ const sampleInsight = (
       goalEventName: () => 'Rotterdam Marathon',
       today: new Date(2026, 11, 9),
       bestsShown: true,
-      hiddenBests: new Set(),
+      bestsActivities: [],
     }
   )
   return view === undefined ? [] : [view]

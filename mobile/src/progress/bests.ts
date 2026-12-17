@@ -72,7 +72,8 @@ const better = (sport: BestsSport, a: number, b: number) =>
 
 // The API echoes the distances it was asked for, possibly as 21097.50000001, so a distance matches within a metre.
 // Only its own Sport's list, since one whose Sport changed at the Provider keeps the other's until measured again.
-const valueOf = (
+/** An Activity's effort over one distance or duration, whether hidden or past PLAUSIBLE or not. */
+export const effortOf = (
   activity: BestsActivity,
   sport: BestsSport,
   measure: number
@@ -97,7 +98,7 @@ const effortsOf = (
   measure: number
 ): Effort[] =>
   activities.flatMap((activity) => {
-    const value = valueOf(activity, sport, measure)
+    const value = effortOf(activity, sport, measure)
     return value === undefined ||
       activity.bestsHidden ||
       !plausible(sport, measure, value)
