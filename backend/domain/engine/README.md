@@ -24,6 +24,7 @@ const plan = planSeason({
   recentActivities, // at least the four weeks before startsOn, from training
   strengthHistory, // what the Athlete lifted, once a Provider brings it
   sports, // the Chosen Sports, from the athletes context, once the Athlete chose
+  loadingWeeksBefore, // from loadingWeeksUpTo, for a Draft made while a plan is in force
 })
 renderPlan(plan) // the plan as text, one Workout to a line
 ```
@@ -38,6 +39,7 @@ The inputs mirror the contexts' shapes on purpose, so the mapping is a copy, but
 - **Strength history**: the sets the Athlete lifted, each an exercise's key, kilograms and reps, to set the weight of each Exercise; absent or empty, as it is until Hevy (#84) brings it, every weight is a reps-in-reserve cue, as [Strength Exercises](#strength-exercises) describes.
 - **Chosen Sports**: the Sports the Athlete chose to train, as [Which Sports](#which-sports) describes; absent for an Athlete who never chose.
 - **Strength Focus**: what the Athlete's strength sessions train, `lower body` or `full body`, as [Full-body strength](#full-body-strength) describes; absent is lower body.
+- **Loading Weeks before**: how many loading Weeks in a row the Season Plan in force held right before the first Week, so a Draft made mid-season carries on its recovery Week rhythm, as [The season](#the-season) describes; absent is none.
 
 The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, or for strength their Exercises, plus the trade-offs the season makes.
 

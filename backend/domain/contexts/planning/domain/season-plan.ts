@@ -110,8 +110,9 @@ export const whyNotApprovable = (
  * afresh, so an Activity synced since never drafts on its own. Neither does
  * a new engine version, since only a change to the inputs drafts.
  * Anything Activities feed is left out the same way, `strengthHistory`
- * included once a Provider fills it (#84), and so is the rhythm of the
- * loading Weeks lived, which the days passing move.
+ * included once a Provider fills it (#84), and so is the count of loading
+ * Weeks before it, which only a new approval moves and which a Version
+ * stored before engine 1.28.0 lacks, so neither drafts on its own.
  */
 export const inputsMoved = (
   version: SeasonPlanVersion,

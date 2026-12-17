@@ -9,6 +9,7 @@ import {
   weeksOf,
   workoutsOf,
 } from './examples'
+import { dayNumber, dayOf } from './days'
 import type { GoalEvent } from './inputs'
 import { loadingWeeksUpTo, planSeason } from './plan-season'
 
@@ -329,6 +330,22 @@ describe('the Phases of a season', () => {
       code: 'no-long-before-b-race',
       params: { goalEvent: 'b-ten' },
     })
+  })
+
+  it('counts no loading Weeks before a Draft made before the plan in force or after it ran out', () => {
+    const first = input({ goalEvents: [], loadingWeeksBefore: 2 })
+    const plan = planSeason(first)
+    const last = weeksOf(plan).at(-1)?.startsOn ?? ''
+
+    expect(
+      weeksOf(plan)
+        .slice(-2)
+        .map((week) => week.kind)
+    ).toEqual(['loading', 'loading'])
+    expect([
+      loadingWeeksUpTo(first, plan, '2026-12-30'),
+      loadingWeeksUpTo(first, plan, dayOf(dayNumber(last) + 21)),
+    ]).toEqual([0, 0])
   })
 
   it('refuses a date that is not on the calendar', () => {
