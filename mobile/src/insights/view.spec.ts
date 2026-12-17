@@ -10,6 +10,7 @@ const context = (waiting: Partial<InsightContext> = {}): InsightContext => ({
   thresholdProposals: new Set(),
   goalEventName: (id) => (id === 'g-1' ? 'Rotterdam Marathon' : undefined),
   today: TODAY,
+  bestsShown: true,
   ...waiting,
 })
 
@@ -78,6 +79,19 @@ const WINS: readonly [string, InsightRow['reason']['params']][] = [
       startsOn: '2026-10-05',
       endsOn: '2026-12-13',
       next: 'build',
+    },
+  ],
+  [
+    'best-set',
+    {
+      activity: 'a-1',
+      sport: 'running',
+      measure: 10_000,
+      value: 2772,
+      was: 2810,
+      wasOn: '2026-10-18',
+      on: '2026-12-13',
+      bests: 1,
     },
   ],
 ]
@@ -178,5 +192,19 @@ describe('a Win about a Forecast', () => {
     const view = insightView(win(code, params), context())
 
     expect(view === undefined ? [] : [...ridingOn([view]).keys()]).toEqual([])
+  })
+})
+
+describe('a Win about a new best', () => {
+  const [, params] = WINS.find(([code]) => code === 'best-set') ?? ['', {}]
+
+  it("opens Progress's Bests, saying the bell was the way in, only while Progress shows them", () => {
+    expect(insightView(win('best-set', params), context())?.opens?.route).toBe(
+      '/bests?from=bell'
+    )
+    expect(
+      insightView(win('best-set', params), context({ bestsShown: false }))
+        ?.opens
+    ).toBe(undefined)
   })
 })

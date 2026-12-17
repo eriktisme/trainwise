@@ -75,7 +75,7 @@ const reviewNotice = (row: ProposalRow, review: WorkoutReviewView): Notice => ({
 })
 
 const waitingNotices = (db: PhoneDatabase, now: Date): Notice[] => {
-  const riding = ridingOn(insightViews(readInsightInputs(db), now))
+  const riding = ridingOn(insightViews(readInsightInputs(db), now, false))
   const reviews = reviewsByProposal(db, now)
   return [
     ...readWaitingProposals(db).map((row) => {

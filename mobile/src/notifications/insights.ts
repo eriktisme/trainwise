@@ -19,7 +19,8 @@ export const tellOfInsights = (
   notifier: Notifier,
   now: Date
 ): Promise<void> => {
-  const views = insightViews(readInsightInputs(db), now)
+  // A Notification says only an Insight's words, so no link to a flagged section matters here.
+  const views = insightViews(readInsightInputs(db), now, false)
   const rows = readInsights(db)
   const quiet = rows.filter((row) => !row.notifies).map(({ id }) => id)
   const riding = [...ridingOn(views).values()].map(({ id }) => id)

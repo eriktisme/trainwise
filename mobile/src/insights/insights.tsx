@@ -3,6 +3,7 @@ import { AccessibilityInfo, Pressable, View } from 'react-native'
 
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
+import { useFlag } from '@/flags/use-flag'
 import { saveChange } from '@/outbox/send'
 import { useToday } from '@/format/today'
 import { Icon } from '@/ui/icon'
@@ -15,7 +16,8 @@ import { type InsightView, insightViews, ridingOn } from './view'
 export const useInsightViews = (): InsightView[] => {
   const inputs = useLiveQuery(readInsightInputs, INSIGHT_TABLES)
   const today = useToday()
-  return insightViews(inputs, today)
+  const bestsShown = useFlag('progress-bests')
+  return insightViews(inputs, today, bestsShown)
 }
 
 /** The Insights riding on a waiting Proposal of either kind, by that Proposal's ID. */
