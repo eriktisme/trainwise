@@ -24,7 +24,7 @@ export default function FitnessAndFatigueScreen() {
         <NotYet
           state={state}
           empty={{
-            title: 'No analytics yet',
+            title: 'No progress yet',
             message:
               'Your fitness, fatigue and form show up here once your training history is in.',
           }}

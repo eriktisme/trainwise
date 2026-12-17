@@ -1,4 +1,4 @@
-import { type Href, router } from 'expo-router'
+import { router } from 'expo-router'
 import { View } from 'react-native'
 
 import { Icon } from '@/ui/icon'
@@ -18,7 +18,7 @@ export const SECTION_TITLES: Record<Section, string> = {
 
 /** A row on the index, with the screen it opens; its link says the index was the way in. */
 export interface IndexRow extends SectionRow {
-  readonly pathname: Extract<Href, string>
+  readonly pathname: '/forecasts' | '/fitness-and-fatigue'
 }
 
 /** The month's clearest good news, on a soft green card that never shows what got worse. */
