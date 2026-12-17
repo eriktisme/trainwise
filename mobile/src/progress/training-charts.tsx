@@ -1,0 +1,242 @@
+import { startTransition, useActionState } from 'react'
+import { View } from 'react-native'
+
+import {
+  describeHours,
+  hoursChartLabel,
+  hoursRows,
+  type Range,
+  RANGE_WEEKS,
+  RANGES,
+  rangeStart,
+  SPORTS,
+  weeklyHours,
+} from '@/analytics/hours'
+import { bestPower, paceAtHeartRate } from '@/analytics/performance'
+import { PerformanceTile } from '@/analytics/performance-tile'
+import { ChartSection } from '@/charts/chart-section'
+import { ChartTable } from '@/charts/chart-table'
+import { HoursChart } from '@/charts/hours-chart'
+import { Legend } from '@/charts/legend'
+import { TrendChart } from '@/charts/trend-chart'
+import { type Condition, conditionOf } from '@/condition/condition'
+import {
+  conditionRows,
+  daysSince,
+  describeTrend,
+  spanOf,
+  trendChartLabel,
+} from '@/condition/describe'
+import { LOADS_PENDING, type readTraining } from '@/condition/training'
+import type { Database } from '@/db/database'
+import { useLiveQuery } from '@/db/live-query'
+import { activities } from '@/db/schema'
+import { useToday } from '@/format/today'
+import { readThresholds, THRESHOLD_TABLES } from '@/thresholds/read'
+import { SegmentedControl } from '@/ui/segmented-control'
+import { SPORT_FILLS, sportLabel } from '@/ui/sport'
+import { StatGrid } from '@/ui/stat'
+import { Text } from '@/ui/text'
+
+const readMeasured = (db: Database) =>
+  db
+    .select({
+      sport: activities.sport,
+      startedAt: activities.startedAt,
+      best20MinutePower: activities.best20MinutePower,
+      paceByHeartRate: activities.paceByHeartRate,
+    })
+    .from(activities)
+    .all()
+
+const MEASURED_TABLES = [activities]
+
+const choose = (_: Range, next: Range): Range => next
+
+/** Fitness and Fatigue, pace and power, and hours by Sport, over a range the athlete picks. */
+export function TrainingCharts({
+  rows,
+}: {
+  readonly rows: ReturnType<typeof readTraining>
+}) {
+  const [range, chooseRange] = useActionState(choose, '3 months')
+  return (
+    <>
+      <SegmentedControl
+        options={RANGES}
+        value={range}
+        onChange={(next) => startTransition(() => chooseRange(next))}
+      />
+      {/* Keyed by range, so a day or week pressed in one range is not carried into another. */}
+      <Charts key={range} rows={rows} range={range} />
+    </>
+  )
+}
+
+function Charts({
+  rows,
+  range,
+}: {
+  readonly rows: ReturnType<typeof readTraining>
+  readonly range: Range
+}) {
+  const today = useToday()
+  const weeks = RANGE_WEEKS[range]
+  const start = rangeStart(weeks, today)
+  const days = conditionOf(rows, today)
+  const hours = weeklyHours(rows, weeks, today)
+  const trained = SPORTS.filter((sport) =>
+    hours.some((week) => week.seconds[sport] > 0)
+  )
+
+  return (
+    <View className="gap-5 pt-1">
+      {days === undefined ? (
+        <View testID="fitness-and-fatigue" className="gap-2">
+          <Text variant="heading">Fitness and Fatigue, by day</Text>
+          <Text testID="loads-pending">{LOADS_PENDING}</Text>
+        </View>
+      ) : (
+        <FitnessAndFatigue
+          shown={daysSince(days, start)}
+          start={start}
+          range={range}
+          today={today}
+        />
+      )}
+      <Performance weeks={weeks} start={start} today={today} />
+      <ChartSection
+        testID="hours-by-sport"
+        title="Hours per week, by sport"
+        summary={describeHours(hours)}
+        legend={
+          <Legend
+            items={trained.map((sport) => ({
+              label: sportLabel[sport],
+              color: SPORT_FILLS[sport],
+              mark: 'square',
+            }))}
+          />
+        }
+        chart={
+          <HoursChart
+            weeks={hours}
+            label={hoursChartLabel(hours)}
+            today={today}
+            sports={trained}
+          />
+        }
+        table={
+          <ChartTable
+            testID="hours-table"
+            columns={[
+              'Week of',
+              ...trained.map((sport) => sportLabel[sport]),
+              'Total',
+            ]}
+            rows={hoursRows(hours, today, trained).map((row) => ({
+              label: row.week,
+              values: [...row.sports, row.total],
+            }))}
+          />
+        }
+      />
+    </View>
+  )
+}
+
+function FitnessAndFatigue({
+  shown,
+  start,
+  range,
+  today,
+}: {
+  readonly shown: readonly Condition[]
+  readonly start: Date
+  readonly range: Range
+  readonly today: Date
+}) {
+  const span = spanOf(shown, start, range)
+  return (
+    <ChartSection
+      testID="fitness-and-fatigue"
+      title="Fitness and Fatigue, by day"
+      summary={describeTrend(shown, span) ?? ''}
+      legend={
+        <Legend
+          items={[
+            { label: 'Fitness', color: 'bg-fitness', mark: 'line' },
+            { label: 'Fatigue', color: 'bg-fatigue', mark: 'dashed' },
+          ]}
+        />
+      }
+      chart={
+        <TrendChart
+          days={shown}
+          label={trendChartLabel(shown, span)}
+          today={today}
+        />
+      }
+      table={
+        <ChartTable
+          testID="fitness-table"
+          columns={['Day', 'Fitness', 'Fatigue', 'Form', 'Peak']}
+          rows={conditionRows(shown).map((row) => ({
+            label: row.day,
+            values: [row.fitness, row.fatigue, row.form, row.peakFatigue],
+          }))}
+        />
+      }
+    />
+  )
+}
+
+function Performance({
+  weeks,
+  start,
+  today,
+}: {
+  readonly weeks: number
+  readonly start: Date
+  readonly today: Date
+}) {
+  const measured = useLiveQuery(readMeasured, MEASURED_TABLES)
+  const thresholds = useLiveQuery(readThresholds, THRESHOLD_TABLES)
+  const zones =
+    thresholds?.sports.find((sport) => sport.sport === 'running')
+      ?.heartRateZones ?? []
+  const pace = paceAtHeartRate(measured, zones, weeks, today)
+  return (
+    <View testID="performance" className="gap-2">
+      <Text variant="heading">Pace and power</Text>
+      <StatGrid columns={2}>
+        <PerformanceTile
+          testID="pace-at-heart-rate"
+          label={
+            pace === undefined
+              ? 'Run pace at heart rate'
+              : `Run pace at ${pace.bpm} bpm`
+          }
+          performance={pace}
+          empty="No runs with heart rate in this range"
+          rangeStart={start}
+          weeks={weeks}
+          sport="running"
+        />
+        <PerformanceTile
+          testID="best-power"
+          label="Best 20 min power"
+          performance={bestPower(measured, weeks, today)}
+          empty="No rides with power in this range"
+          rangeStart={start}
+          weeks={weeks}
+          sport="cycling"
+        />
+      </StatGrid>
+      <Text variant="caption">
+        Pace at one heart rate rises as you get fitter. Each week counts the
+        four up to it.
+      </Text>
+    </View>
+  )
+}

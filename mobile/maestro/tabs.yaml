@@ -16,7 +16,7 @@ appId: dev.trainwise.app
     id: tab-progress
 - extendedWaitUntil:
     visible:
-      id: fitness-and-fatigue
+      id: progress-fitness-and-fatigue
     timeout: 30000
 # Activities lists every Activity by week, each opening its own screen.
 - tapOn:

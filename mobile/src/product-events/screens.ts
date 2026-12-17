@@ -3,6 +3,7 @@ export interface ShownState {
   readonly index?: number
   readonly routes: readonly {
     readonly name: string
+    readonly params?: object
     readonly state?: ShownState
   }[]
 }
@@ -26,4 +27,24 @@ export const screenOf = (state: ShownState | undefined): string | undefined => {
     (name) => !/^\(.*\)$/.test(name) && name !== 'index'
   )
   return `/${parts.join('/')}`
+}
+
+/** How the athlete reached a Progress section: its index, or a Win in the bell. */
+export type ScreenFrom = 'progress' | 'bell'
+
+/**
+ * How the athlete reached the screen showing, `progress` or `bell`, as a
+ * Progress section says in its link; never any other word a link carries.
+ */
+export const fromOf = (
+  state: ShownState | undefined
+): ScreenFrom | undefined => {
+  let route: ShownState['routes'][number] | undefined
+  for (let level = state; level !== undefined; level = route?.state)
+    route = level.routes[level.index ?? level.routes.length - 1]
+  const from =
+    route?.params !== undefined && 'from' in route.params
+      ? route.params.from
+      : undefined
+  return from === 'progress' || from === 'bell' ? from : undefined
 }

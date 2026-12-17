@@ -8,6 +8,7 @@ import { ScopedTheme } from 'uniwind'
 import { hoursChartLabel, rangeStart, weeklyHours } from '@/analytics/hours'
 import { bestPower } from '@/analytics/performance'
 import { PerformanceTile } from '@/analytics/performance-tile'
+import { HeadlineCard } from '@/progress/progress-index'
 import { ChartSection } from '@/charts/chart-section'
 import { ChartTable } from '@/charts/chart-table'
 import { HoursChart } from '@/charts/hours-chart'
@@ -1443,6 +1444,20 @@ export default function Gallery() {
                 sport="running"
               />
             </StatGrid>
+          </Section>
+
+          <Section title="Progress headline">
+            <View testID="gallery-progress-headline">
+              <HeadlineCard
+                headline={{
+                  when: 'December so far',
+                  facts: [
+                    'Forecast down to about 1 h 52',
+                    '14 of 15 Workouts done',
+                  ],
+                }}
+              />
+            </View>
           </Section>
 
           <Section title="List rows">

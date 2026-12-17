@@ -1,4 +1,5 @@
-# Progress shows Fitness and Fatigue, pace at a heart rate and best power, and hours per week by Sport, over a range the Athlete picks, each also as a table.
+# Progress opens on a short index: the month's good news when there is any, then a row for each section with data, in a fixed order, each with its latest number.
+# Fitness and fatigue opens its own screen: Fitness and Fatigue, pace at a heart rate and best power, and hours per week by Sport, over a range the Athlete picks, each also as a table.
 # Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
 appId: dev.trainwise.app
 ---
@@ -7,8 +8,20 @@ appId: dev.trainwise.app
     id: tab-progress
 - extendedWaitUntil:
     visible:
-      id: trend-chart
+      id: progress-fitness-and-fatigue
     timeout: 60000
+- assertVisible: 'Fitness and fatigue, (Form .*|Fitness and Fatigue appear .*)'
+- takeScreenshot: progress-index-${THEME || 'default'}
+# At the largest text size the row starts below the fold.
+- scrollUntilVisible:
+    element:
+      id: progress-fitness-and-fatigue
+- tapOn:
+    id: progress-fitness-and-fatigue
+- extendedWaitUntil:
+    visible:
+      id: trend-chart
+    timeout: 15000
 - assertVisible: 'Fitness (rose|fell|held) .*'
 # Pressing the chart reads out that day instead of today.
 - tapOn:
@@ -70,3 +83,10 @@ appId: dev.trainwise.app
       id: hours-table
     # A year of weeks is taller than the screen, so any of it in view will do.
     visibilityPercentage: 1
+# The link back returns to the index.
+- scrollUntilVisible:
+    element: Back to Progress
+    direction: UP
+- tapOn: Back to Progress
+- assertVisible:
+    id: progress-sections

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { screenOf, type ShownState } from './screens'
+import { fromOf, screenOf, type ShownState } from './screens'
 
 // The state Expo Router keeps for a signed-in screen opened over the tabs, with the ID only in its params.
 const shown = (...names: string[]) =>
@@ -34,5 +34,28 @@ describe('the screen PostHog is told of', () => {
 
   it('names nothing before a navigator shows a route', () => {
     expect(screenOf(undefined)).toBeUndefined()
+  })
+})
+
+const opened = (params: object): ShownState => ({
+  index: 0,
+  routes: [
+    {
+      name: '(app)',
+      state: { index: 0, routes: [{ name: 'fitness-and-fatigue', params }] },
+    },
+  ],
+})
+
+describe('how a screen was reached', () => {
+  it('is the way into a Progress section, the index or the bell', () => {
+    expect(fromOf(opened({ from: 'progress' }))).toBe('progress')
+    expect(fromOf(opened({ from: 'bell' }))).toBe('bell')
+  })
+
+  it('never carries any other word a link holds, such as a screen title', () => {
+    expect(fromOf(opened({ from: 'Progress', id: 'a-goal-event' }))).toBe(
+      undefined
+    )
   })
 })

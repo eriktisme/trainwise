@@ -1,4 +1,4 @@
-# An Athlete opens a Goal Event's Forecast from Goal Events: the range on the day and how sure, today and the day on one axis, the Targets in words, what would help, what holds it back, and how it moved, also as a table; then from Progress.
+# An Athlete opens a Goal Event's Forecast from Goal Events: the range on the day and how sure, today and the day on one axis, the Targets in words, what would help, what holds it back, and how it moved, also as a table; then from Progress's Forecasts.
 # Run it signed in as an Athlete with a Forecast, such as the Synthetic Athlete `rising` named in backend/.env, whose half marathon is 12 weeks away.
 appId: dev.trainwise.app
 ---
@@ -57,14 +57,22 @@ appId: dev.trainwise.app
     visible:
       id: goal-events
     timeout: 15000
-# Progress lists the same rows, each opening the same Forecast.
+# Progress's Forecasts row reads the next Goal Event's likely time and opens the same rows, each opening the same Forecast.
 - tapOn: Back to Plan
 - tapOn:
     id: tab-progress
 - extendedWaitUntil:
     visible:
-      id: analytics-forecasts
+      id: progress-forecasts
     timeout: 60000
+- assertVisible: 'Forecasts, (Forecast about .*|No forecast yet|Being worked out again|No range yet).*'
+- tapOn:
+    id: progress-forecasts
+- extendedWaitUntil:
+    visible:
+      id: 'goal-event-.*'
+      index: 0
+    timeout: 15000
 - takeScreenshot: forecast-progress-${THEME || 'default'}
 - tapOn:
     id: 'goal-event-.*'
@@ -73,8 +81,9 @@ appId: dev.trainwise.app
     visible:
       id: forecast-range
     timeout: 15000
+- tapOn: Back to Forecasts
 - tapOn: Back to Progress
 - extendedWaitUntil:
     visible:
-      id: analytics-forecasts
+      id: progress-forecasts
     timeout: 15000
