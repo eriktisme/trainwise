@@ -176,6 +176,7 @@ A development build has a screen at `trainwise://changes` that saves local-only 
 The app runs any migration the phone has not had before the first screen opens.
 A phone can run an older build for weeks and then jump several versions, so a migration that has shipped is never edited: add a new one.
 When a build starts keeping something the phone's stored rows lack, its migration makes the next Update send those rows again, rather than leaving old rows half filled.
+A Season Plan Version needs no such migration: the API raises its `format` when a Version gains a field, and the next Update sends the Versions the phone holds again, as [the contract](../packages/contracts/README.md) describes.
 
 Empty a whole table only through the helper for it, `clearTable`: SQLite empties a table deleted with no `WHERE` without telling the live queries, so screens would go on showing the rows.
 

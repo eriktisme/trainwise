@@ -91,7 +91,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
       callApi(
         `/v1/updates?${new URLSearchParams({
           ...(cursor === null ? {} : { cursor }),
-          seasonPlans: held,
+          ...held,
           coachTurns: '1',
           // Only an Update the Athlete opened the app for may decide today's Check-in before the night is in.
           ...(AppState.currentState === 'active'

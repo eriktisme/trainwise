@@ -1,5 +1,6 @@
 import {
   heldSeasonPlans,
+  SEASON_PLAN_FORMAT_PARAMETER,
   type SeasonPlans,
   type SeasonPlanVersion,
 } from '@repo/contracts'
@@ -42,11 +43,16 @@ const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
   targets: version.targets ?? [],
   reasons: version.reasons ?? [],
   tradeOffs: version.tradeOffs ?? [],
+  format: version.format ?? null,
 })
 
-// A Version never changes, so its ID and approval say whether the phone already holds it.
-const keyOf = ({ id, approvedAt }: Pick<PlanRow, 'id' | 'approvedAt'>) =>
-  `${id}:${approvedAt?.getTime() ?? ''}`
+// A Version never changes, so its ID, approval and format say whether the phone already holds it.
+const keyOf = ({
+  id,
+  approvedAt,
+  format,
+}: Pick<PlanRow, 'id' | 'approvedAt' | 'format'>) =>
+  `${id}:${approvedAt?.getTime() ?? ''}:${format ?? ''}`
 
 /** Replaces both copies with an Update page's current Season Plan and Draft, unless the phone already holds those. */
 export const replaceSeasonPlans = (
@@ -62,6 +68,7 @@ export const replaceSeasonPlans = (
       id: schema.confirmedSeasonPlanVersions.id,
       approvedAt: schema.confirmedSeasonPlanVersions.approvedAt,
       reasons: schema.confirmedSeasonPlanVersions.reasons,
+      format: schema.confirmedSeasonPlanVersions.format,
     })
     .from(schema.confirmedSeasonPlanVersions)
     .all()
@@ -82,21 +89,28 @@ export const replaceSeasonPlans = (
   }
 }
 
-/** The Versions TrainWise last sent, as `heldSeasonPlans` names them for the next Update. */
-export const heldSeasonPlansOf = (db: PhoneDatabase): string => {
+/** The Versions TrainWise last sent and their lowest format, as the next Update's query names them. */
+export const heldSeasonPlansOf = (
+  db: PhoneDatabase
+): Record<string, string> => {
   const held = db
     .select({
       id: schema.confirmedSeasonPlanVersions.id,
       approved: schema.confirmedSeasonPlanVersions.approved,
+      format: schema.confirmedSeasonPlanVersions.format,
     })
     .from(schema.confirmedSeasonPlanVersions)
     // Not naming a Version without its reasons makes the next Update send it again.
     .where(isNotNull(schema.confirmedSeasonPlanVersions.reasons))
     .all()
-  return heldSeasonPlans(
+  const seasonPlans = heldSeasonPlans(
     held.find(({ approved }) => approved)?.id ?? null,
     held.find(({ approved }) => !approved)?.id ?? null
   )
+  if (held.length === 0) return { seasonPlans }
+  // One held without a format reads as 0, older than any the API sends, so it comes again.
+  const format = Math.min(...held.map(({ format }) => format ?? 0))
+  return { seasonPlans, [SEASON_PLAN_FORMAT_PARAMETER]: `${format}` }
 }
 
 // The Workouts an Activity carried out, matched or named in the Athlete's answer.

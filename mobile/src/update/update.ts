@@ -411,10 +411,10 @@ export const runUpdate = async ({
   now = () => new Date(),
 }: {
   readonly db: PhoneDatabase
-  /** `held` names the Season Plan Versions the phone has, so the API can leave them out. */
+  /** `held` names the Season Plan Versions the phone has and their format, as query parameters, so the API can leave them out. */
   readonly fetchPage: (
     cursor: string | null,
-    held: string
+    held: Record<string, string>
   ) => Promise<ApiResult<UpdatePage>>
   readonly applies?: AnyApplies
   readonly now?: () => Date
