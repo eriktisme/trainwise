@@ -1,11 +1,14 @@
-import type { CoachTurn, UpdatePage } from '@repo/contracts'
+import type { CoachTurn, Proposal, UpdatePage } from '@repo/contracts'
 
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
-import { readNewestTurn } from '@/coach/rows'
+import { readConversation, readMessages, readNewestTurn } from '@/coach/rows'
+import type { Notice, Notifier } from '@/notifications/notice'
+import { tellOfProposals } from '@/notifications/proposals'
+import { tellOfWorkoutReviews } from '@/notifications/workout-reviews'
 import { saveCommand } from '@/outbox/outbox'
 import { runUpdate, type PhoneDatabase } from '@/update/update'
 
@@ -112,5 +115,69 @@ describe('Workout Reviews on the phone', () => {
     const db = openDatabase()
     await update(db, page({ coachTurns: [turn(RUN, 'over cap')] }))
     expect(readNewestTurn(db)).toBeUndefined()
+    expect(readMessages(db)).toEqual([])
+    expect(readConversation(db, turn(RUN, 'over cap').conversationId)).toEqual(
+      []
+    )
+  })
+})
+
+const PROPOSAL: Proposal = {
+  id: '0193a1b2-0000-7000-8000-0000000000a1',
+  seasonPlanId: '0193a1b2-0000-7000-8000-000000000001',
+  draftedAt: '2026-12-17T08:00:00Z',
+  reasons: [],
+  changes: [],
+  exerciseLists: [],
+  steps: [],
+  targets: [],
+}
+
+// A closed app with permission, which records what it posted.
+const phone = () => {
+  const posted: Notice[] = []
+  const notifier: Notifier = {
+    place: () => 'background',
+    permission: async () => 'granted',
+    ask: () => {},
+    post: async (notice) => {
+      posted.push(notice)
+      return `notification-${notice.id}`
+    },
+    dismiss: async () => {},
+    remind: async () => {},
+    silence: async () => {},
+  }
+  return { posted, notifier }
+}
+
+const tellAll = (db: PhoneDatabase, notifier: Notifier, now = NOW) =>
+  Promise.all([
+    tellOfProposals(db, notifier, now),
+    tellOfWorkoutReviews(db, notifier, now),
+  ])
+
+describe('telling the Athlete of a Workout Review', () => {
+  it('tells once of a review and the change it drafted, opening the review', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone()
+    await update(
+      db,
+      page({
+        coachTurns: [{ ...turn(RUN, 'answered'), proposalIds: [PROPOSAL.id] }],
+        proposals: [PROPOSAL],
+      })
+    )
+    await tellAll(db, notifier)
+    await tellAll(db, notifier)
+    expect(posted.map(({ url }) => url)).toEqual([`/workout-review/${RUN}`])
+  })
+
+  it('never tells of a review written days ago, as a phone catching up would find it', async () => {
+    const db = openDatabase()
+    const { posted, notifier } = phone()
+    await update(db, page({ coachTurns: [turn(RUN, 'answered')] }))
+    await tellAll(db, notifier, new Date('2026-12-20T09:00:00Z'))
+    expect(posted).toEqual([])
   })
 })

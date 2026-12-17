@@ -5,6 +5,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
+import { useRef } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useDatabase } from '@/db/context'
@@ -189,6 +190,8 @@ export function WorkoutReviewSheet({
   readonly activityId: string
 }) {
   const db = useDatabase()
+  // The ref callback runs again on each render before the read arrives, so it saves the read once.
+  const read = useRef(false)
   const review = useWorkoutReviews().find(
     (each) => each.activityId === activityId
   )
@@ -215,7 +218,8 @@ export function WorkoutReviewSheet({
     )
 
   const markRead = (node: unknown) => {
-    if (node === null || !review.waiting) return
+    if (node === null || !review.waiting || read.current) return
+    read.current = true
     saveChange(db, { name: 'readWorkoutReview', payload: { activityId } })
   }
   return (

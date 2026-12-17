@@ -11,9 +11,11 @@ import {
 import { readInsightInputs } from '@/insights/rows'
 import { type InsightView, insightViews, ridingOn } from '@/insights/view'
 import type { PhoneDatabase } from '@/update/update'
+import type { WorkoutReviewView } from '@/workout-reviews/view'
 
 import { heldUntil, notifies, readCoachSettings } from './coach-settings'
 import { type Notice, type Notifier, tell } from './notice'
+import { reviewsByProposal } from './workout-reviews'
 
 const ANSWER = 'Open it to accept or decline.'
 
@@ -64,19 +66,31 @@ const thresholdNotice = (
   }
 }
 
+// The Coach's Workout Review that drafted it speaks for both, and opens the review, where the change is one tap on.
+const reviewNotice = (row: ProposalRow, review: WorkoutReviewView): Notice => ({
+  id: row.id,
+  title: `Workout Review · ${review.workout}`,
+  body: `${review.headline} The Coach drafted a change. ${ANSWER}`,
+  url: `/workout-review/${review.activityId}`,
+})
+
 const waitingNotices = (db: PhoneDatabase, now: Date): Notice[] => {
   const riding = ridingOn(insightViews(readInsightInputs(db), now))
+  const reviews = reviewsByProposal(db, now)
   return [
-    ...readWaitingProposals(db).map((row) =>
-      planNotice(row, riding.get(row.id))
-    ),
+    ...readWaitingProposals(db).map((row) => {
+      const review = reviews.get(row.id)
+      return review === undefined
+        ? planNotice(row, riding.get(row.id))
+        : reviewNotice(row, review)
+    }),
     ...readThresholdProposals(db)
       .filter(({ answer }) => answer === null)
       .flatMap((row) => thresholdNotice(row, now, riding.get(row.id)) ?? []),
   ]
 }
 
-/** Tells the Athlete of each Proposal of either kind that arrived with an Update, once, as `tell` describes and their Coach Settings allow; one an Insight suggests says so in the Insight's words. */
+/** Tells the Athlete of each Proposal of either kind that arrived with an Update, once, as `tell` describes and their Coach Settings allow; one an Insight suggests says so in the Insight's words, and one a Workout Review drafted in the review's. */
 export const tellOfProposals = (
   db: PhoneDatabase,
   notifier: Notifier,

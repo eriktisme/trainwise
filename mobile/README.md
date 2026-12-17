@@ -401,7 +401,9 @@ The phone shows nothing while the Coach writes.
 - **The numbers it rests on** are the Activity's time and Training Load against the plan and how hard it felt, read from the phone, since the review's own numbers are in its words.
 - **A Proposal it drafted** shows in the review with Review the change, and also waits as any other Proposal, since only the athlete's answer changes the plan.
   Ask the Coach about it opens the review's own Conversation, where the athlete carries on.
-- **This month's limit.** The Coach writes a review only below 80% of the Spend Cap, so its Activity says in one line that none was written, and that never reads as the Coach being unable to answer the athlete's own questions.
+- **One Notification.** A review written in the last two days notifies once, so a phone catching up after a while never tells of old ones.
+  One that drafted a Proposal is told by that Proposal's Notification, in the review's words, opening the review.
+- **This month's limit.** The Coach writes a review only below 80% of the Spend Cap, so its Activity says in one line that none was written, and the Coach tab leaves it out, so it never reads as the Coach being unable to answer the athlete's own questions.
 
 ### Weekly Review
 
