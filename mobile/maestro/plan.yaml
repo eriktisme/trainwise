@@ -155,9 +155,11 @@ appId: dev.trainwise.app
         id: home-today-open
         text: Open workout
     commands:
+      # Today's card sits above the week at a glance, centred just before, so its reason is found upwards.
       - scrollUntilVisible:
           element:
             id: home-today-why
+          direction: UP
       - tapOn:
           id: home-today-open
       - extendedWaitUntil:
