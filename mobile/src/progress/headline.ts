@@ -68,7 +68,7 @@ interface ForecastFacts {
 const forecastFact = (
   forecast: ForecastFacts | undefined,
   today: string
-): string | undefined => {
+): { readonly fact: string; readonly held: boolean } | undefined => {
   const now = forecast?.onTheDay ?? null
   if (forecast === undefined || now === null) return undefined
   const start = `${today.slice(0, 8)}01`
@@ -82,32 +82,37 @@ const forecastFact = (
     now.likelySeconds < before.fastestSeconds &&
     before.likelySeconds > now.slowestSeconds
   )
-    return `Forecast down to about ${likely}`
+    return { fact: `Forecast down to about ${likely}`, held: false }
   if (
     now.likelySeconds > before.slowestSeconds &&
     before.likelySeconds < now.fastestSeconds
   )
     return undefined
-  return `Forecast held at about ${likely}`
+  return { fact: `Forecast held at about ${likely}`, held: true }
 }
 
 /**
  * The month's clearest good news, from rules rather than the Coach: the
- * Forecast that came down, or held when nothing improved, then the Workouts
- * done. Never what got worse; none when there is no good news to tell.
+ * Forecast that came down, or held when nothing improved, then a Threshold
+ * that got better, then the Workouts done. Never what got worse; none when there is no good news to tell.
  */
 export const headlineOf = ({
   today,
   forecast,
+  threshold,
   workouts,
 }: {
   readonly today: string
   readonly forecast: ForecastFacts | undefined
+  /** Such as "Threshold pace to 4:32 /km", when it got better this month. */
+  readonly threshold?: string
   readonly workouts: { readonly planned: number; readonly done: number }
 }): Headline | undefined => {
   const month = MONTHS[Number(today.slice(5, 7)) - 1] ?? ''
+  const moved = forecastFact(forecast, today)
   const facts = [
-    forecastFact(forecast, today),
+    moved?.held === true && threshold !== undefined ? undefined : moved?.fact,
+    threshold,
     workouts.done === 0
       ? undefined
       : `${workouts.done} of ${workouts.planned} ${workouts.planned === 1 ? 'Workout' : 'Workouts'} done`,

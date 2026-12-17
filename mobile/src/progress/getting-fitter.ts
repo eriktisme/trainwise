@@ -445,3 +445,41 @@ export const thresholdFact = (
     return to < from ? `Threshold pace to ${formatPace(to)}` : undefined
   return to > from ? `Threshold power to ${formatPower(to)}` : undefined
 }
+
+const monthIndex = (month: Month) =>
+  Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1
+
+/** A sign's chart: each month placed by its date, so a month with no value leaves a gap, the months at each end, the whole line for VoiceOver and the table's rows, newest first. */
+export const signChart = (sign: Sign) => {
+  const first = sign.points[0]
+  const last = sign.points.at(-1)
+  const span =
+    first === undefined || last === undefined
+      ? 1
+      : Math.max(monthIndex(last.month) - monthIndex(first.month), 1)
+  const start = first === undefined ? 0 : monthIndex(first.month)
+  const said = sign.points.map(
+    ({ month, value }) => `${monthName(month)} ${sign.format(value)}`
+  )
+  return {
+    points: sign.points.map(({ month, value }) => ({
+      at: (monthIndex(month) - start) / span,
+      value,
+    })),
+    from: monthName(first?.month ?? '').slice(0, 3),
+    to: monthName(last?.month ?? '').slice(0, 3),
+    label: `${sign.title}, month by month: ${said.join(', ')}.`,
+    // Read from the end rather than reversed, as the rest of the app does for Hermes.
+    rows: sign.points.flatMap((_, index) => {
+      const point = sign.points[sign.points.length - 1 - index]
+      return point === undefined
+        ? []
+        : [
+            {
+              label: monthName(point.month),
+              values: [sign.format(point.value)],
+            },
+          ]
+    }),
+  }
+}
