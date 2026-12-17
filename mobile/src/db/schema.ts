@@ -42,6 +42,7 @@ import type {
   WorkoutOption,
   Zone,
   ZoneChange,
+  ZoneTime,
 } from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 
@@ -100,6 +101,10 @@ const activityColumns = () => ({
   best20MinutePower: real('best_20_minute_power'),
   paceByHeartRate: text('pace_by_heart_rate', { mode: 'json' }).$type<
     readonly HeartRatePace[]
+  >(),
+  /** A run's or ride's time in each Zone, lowest first; empty when none was recorded, null until TrainWise has asked. */
+  timeInZones: text('time_in_zones', { mode: 'json' }).$type<
+    readonly ZoneTime[]
   >(),
   /** How hard the Athlete said it felt, 1 to 10. */
   effort: integer('effort'),
