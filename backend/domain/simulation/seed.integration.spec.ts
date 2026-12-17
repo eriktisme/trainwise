@@ -7,13 +7,18 @@ import {
   signIn,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
-import { activitiesOf, recordActivities } from '@/domain/contexts/training'
+import {
+  activitiesOf,
+  activitiesOnDaysBetween,
+  recordActivities,
+} from '@/domain/contexts/training'
 import { wellnessOf } from '@/domain/contexts/wellness'
 import {
   connect,
   type Connection,
   type JobsConnection,
 } from '@/domain/db/connection'
+import { dayIn } from '@/domain/platform/time-zone'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
@@ -115,6 +120,26 @@ describe('seeding the Synthetic Athletes', () => {
       [1, 2, 3].map((days) =>
         new Date(last + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
       )
+    )
+  })
+
+  it('dates each Activity by its own day where the Synthetic Athlete lives, as matching and a plan read it', async () => {
+    const rising = syntheticAthlete('rising')
+    await seed(syntheticUsers('rising=user_own_day'))
+
+    const read = await connection.asUser('user_own_day', async (user) =>
+      activitiesOnDaysBetween(await signIn(user), '1970-01-01', '2999-12-31')
+    )
+
+    // Its Thursday evening rides start after 14:00 UTC, already Friday in Sydney.
+    expect(
+      read.filter(
+        ({ startedAt }) =>
+          dayIn(startedAt, rising.timeZone) !== dayIn(startedAt, 'UTC')
+      )
+    ).not.toEqual([])
+    expect(read.map(({ on }) => on)).toEqual(
+      read.map(({ startedAt }) => dayIn(startedAt, rising.timeZone))
     )
   })
 
