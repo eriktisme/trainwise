@@ -53,6 +53,7 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
 
 - **Drafting.** A Draft is a new Version, made from the Athlete's Goal Events, Availability, Chosen Sports once they chose, Interruptions, Thresholds and Zones, and the Training Load of their Activities in the five weeks before its first day.
   Its strength history is empty until a Provider brings one (#84), so every strength Exercise asks for a weight that leaves two reps in reserve.
+  It also counts the loading Weeks in a row the current Season Plan held right before its first Week, with `loadingWeeksUpTo`, so a Draft made mid-season carries on the recovery Week rhythm the Athlete trained by, as [The season](../../engine/README.md#the-season) describes; at none, the input leaves the count out, and a change to it alone never drafts again.
   The app asks for one with `draftSeasonPlan`, naming the Draft's ID, a UUIDv7 made on the phone, and the phone's today as its first day.
   A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past, and one not yet today anywhere, from a phone clock set ahead, becomes the latest.
   Without Availability there is nothing to plan, and the Command is refused as `no availability`.

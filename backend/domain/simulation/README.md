@@ -168,7 +168,7 @@ The scorecard also lists each Goal Event's Forecast on the first and last day it
 `fast-forward/run.spec.ts` checks every Synthetic Athlete's season, and `fast-forward/checks.spec.ts` breaks each rule in a season made to break it.
 The two Insight rules live in `fast-forward/insight-checks.ts`, and the seasons raise each kind: `two-event` and `time-crunched` low mornings, `time-crunched` a weekday's Missed Workouts, `rising` a moved Threshold and a drifting Forecast, and `two-event` doing a block ever longer than planned rising Fatigue, which a healthy season following its plan never does.
 Every season reaches its longest long session and completes Phases, and `rising` also raises a Threshold up and reaches a Forecast's Target, so each of those Wins is raised once there.
-`rising`'s season breaks `recovery-week` today, tracked in [#255](https://github.com/eriktisme/trainwise/issues/255): approving its first Proposal redrafts the plan, since its cycling Threshold moved, and the redraft counts its loading Weeks from that Monday, so a lighter Week becomes the fourth loading Week of six in a row.
+`rising`'s season keeps `recovery-week` although approving its first Proposal redrafts the plan, since its cycling Threshold moved: the redraft carries on the loading Weeks lived, as [The season](../engine/README.md#the-season) describes, where before engine 1.28.0 it counted them afresh and planned six in a row.
 
 ## In the local environment
 

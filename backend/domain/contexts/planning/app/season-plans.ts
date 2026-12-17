@@ -1,4 +1,4 @@
-import { type PlanInput, planSeason } from '@/domain/engine'
+import { loadingWeeksUpTo, type PlanInput, planSeason } from '@/domain/engine'
 
 import {
   ACCEPTED,
@@ -32,13 +32,23 @@ const store = async (
   return ACCEPTED
 }
 
-/** What the engine plans from now, starting on a day. */
+/** What the engine plans from now, starting on a day, carrying on the recovery Week rhythm of the Season Plan the Athlete trains by. */
 export const inputAt = async (
-  { inputFor, now }: SeasonPlanPorts,
+  { inputFor, now, seasonPlans }: SeasonPlanPorts,
   startsOn: string
 ): Promise<PlanInput | null> => {
   const input = await inputFor(startsOn)
-  return input === null ? null : withinReach(input, now())
+  if (input === null) return null
+  const current = await seasonPlans.current()
+  const loadingWeeksBefore =
+    current === null
+      ? 0
+      : loadingWeeksUpTo(current.input, current.plan, startsOn)
+  // Left out at none, so an input that carries no rhythm is stored as before engine 1.28.0.
+  return withinReach(
+    loadingWeeksBefore === 0 ? input : { ...input, loadingWeeksBefore },
+    now()
+  )
 }
 
 /** Drafts the Season Plan the Athlete asked for, from the phone's today, whatever the last Draft was. */
