@@ -1,11 +1,10 @@
 import { View } from 'react-native'
-import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg'
+import Svg, { Circle, Rect } from 'react-native-svg'
 
 import { useChartColors } from '@/charts/colors'
-import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
-/** A time on the axis, from 0 at its fast end to 1 at its slow end, named in two short lines. */
+/** A time on the axis, from 0 at its fast end to 1 at its slow end, with its time and name. */
 export interface ResultMark {
   readonly at: number
   /** "1 h 45". */
@@ -17,39 +16,6 @@ export interface ResultMark {
 // The drawing's own units; it stretches to the screen's width and keeps this shape.
 const WIDTH = 288
 const BAR = 40
-const LANE = 30
-// About how wide a character of the 11-unit labels is, to keep two labels apart.
-const CHARACTER = 6.2
-
-interface Label extends ResultMark {
-  readonly strong: boolean
-}
-
-// Each label on the first line it fits beside the ones already placed, nearest first.
-const lanesOf = (labels: readonly Label[]) => {
-  const ends: number[] = []
-  const ordered = [...labels]
-  ordered.sort((a, b) => a.at - b.at)
-  return ordered.map((label) => {
-    const width = Math.max(label.time.length, label.role.length) * CHARACTER + 8
-    const x = Math.min(Math.max(label.at * WIDTH, width / 2), WIDTH - width / 2)
-    const lane = ends.findIndex((end) => end <= x - width / 2)
-    const placed = lane === -1 ? ends.length : lane
-    ends[placed] = x + width / 2
-    return { ...label, x, lane: placed }
-  })
-}
-
-/**
- * A race result on one time axis, faster to the left: the Forecast's range
- * on the day as a band, each Target as a tick, and the result as a dot,
- * each named under it. VoiceOver reads `label`, which says all of it in
- * words, and at the accessibility text sizes the names follow in words.
- */
-export function RaceResultBar(props: RaceResultBarProps) {
-  // At the accessibility text sizes the 11-point names cannot grow, so they follow in words.
-  return <Stacking>{(words) => <Bar {...props} words={words} />}</Stacking>
-}
 
 interface RaceResultBarProps {
   readonly result: number
@@ -61,42 +27,33 @@ interface RaceResultBarProps {
   readonly testID?: string
 }
 
-function Bar({
+/**
+ * A race result on one time axis, faster to the left: the Forecast's range
+ * on the day as a band, each Target as a tick, and the result as a dot. Under
+ * it one row names them, the Forecast on the left and the Targets, in
+ * their order, on the right, wrapping at the larger text sizes. VoiceOver reads `label`, which
+ * says all of it in words.
+ */
+export function RaceResultBar({
   result,
   band,
   marks,
   label,
   testID,
-  words,
-}: RaceResultBarProps & { readonly words: boolean }) {
+}: RaceResultBarProps) {
   const colors = useChartColors()
-  const labels = lanesOf([
-    ...(band === undefined
-      ? []
-      : [
-          {
-            at: (band.from + band.to) / 2,
-            time: band.words,
-            role: 'Forecast',
-            strong: true,
-          },
-        ]),
-    ...marks.map((mark) => ({ ...mark, strong: false })),
-  ])
-  const lanes = words ? 0 : Math.max(0, ...labels.map(({ lane }) => lane + 1))
-  const height = BAR + LANE * lanes
   const x = (at: number) => at * WIDTH
   return (
-    <View className="gap-2">
+    <View className="gap-3">
       <View
         testID={testID}
         accessible
         accessibilityRole="image"
         accessibilityLabel={label}
         className="w-full"
-        style={{ aspectRatio: WIDTH / height }}
+        style={{ aspectRatio: WIDTH / BAR }}
       >
-        <Svg width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${height}`}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${BAR}`}>
           <Rect
             x={0}
             y={18}
@@ -133,51 +90,39 @@ function Bar({
             stroke={colors.background}
             strokeWidth={3}
           />
-          {words
-            ? null
-            : labels.flatMap((each) => {
-                const y = BAR + LANE * each.lane + 10
-                const fill = each.strong ? colors.foreground : colors.muted
-                return [
-                  <SvgText
-                    key={`time-${each.role}`}
-                    x={each.x}
-                    y={y}
-                    fontSize={11}
-                    fontFamily="Inter"
-                    fill={fill}
-                    textAnchor="middle"
-                  >
-                    {each.time}
-                  </SvgText>,
-                  <SvgText
-                    key={`role-${each.role}`}
-                    x={each.x}
-                    y={y + 14}
-                    fontSize={11}
-                    fontFamily="Inter"
-                    fill={fill}
-                    textAnchor="middle"
-                  >
-                    {each.role}
-                  </SvgText>,
-                ]
-              })}
         </Svg>
       </View>
-      {words ? (
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          className="gap-0.5"
-        >
-          {labels.map((each) => (
-            <Text key={each.role} variant="caption">
-              {`${each.role}: ${each.time}`}
-            </Text>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="flex-row flex-wrap justify-between gap-x-4 gap-y-1"
+      >
+        {band === undefined ? null : (
+          <Named name="Forecast" time={band.words} />
+        )}
+        <View className="flex-row flex-wrap gap-x-4 gap-y-1">
+          {marks.map((mark) => (
+            <Named key={mark.role} name={mark.role} time={mark.time} />
           ))}
         </View>
-      ) : null}
+      </View>
     </View>
+  )
+}
+
+function Named({
+  name,
+  time,
+}: {
+  readonly name: string
+  readonly time: string
+}) {
+  return (
+    <Text variant="caption">
+      {`${name} `}
+      <Text variant="caption" tone="foreground" className="font-semibold">
+        {time}
+      </Text>
+    </Text>
   )
 }

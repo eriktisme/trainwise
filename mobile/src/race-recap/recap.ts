@@ -205,16 +205,8 @@ export const barOf = (race: RaceRow, event: GoalEventRow): RaceBar => {
   const lo = low - margin
   const at = (seconds: number) => (seconds - lo) / (high + margin - lo)
   const time = (seconds: number) => formatRaceTime(seconds, clock)
+  // The Target first, then the stretch Target, in the order the row under the bar names them.
   const ticks: BarTick[] = [
-    ...(targets.stretch === null
-      ? []
-      : [
-          {
-            at: at(targets.stretch),
-            time: time(targets.stretch),
-            role: 'Stretch',
-          },
-        ]),
     ...(targets.minimum === null
       ? []
       : [
@@ -222,6 +214,15 @@ export const barOf = (race: RaceRow, event: GoalEventRow): RaceBar => {
             at: at(targets.minimum),
             time: time(targets.minimum),
             role: 'Target',
+          },
+        ]),
+    ...(targets.stretch === null
+      ? []
+      : [
+          {
+            at: at(targets.stretch),
+            time: time(targets.stretch),
+            role: 'Stretch',
           },
         ]),
   ]
@@ -281,14 +282,14 @@ export const learnedOf = (
       ? ' One race moves a Forecast by 5% at most, so one hard day cannot swing it.'
       : ''
   if (later === undefined)
-    return `Your Forecast for your next ${SPORT_GOAL_EVENTS[event.sport] ?? 'Goal Event'} counts this race, set against what your training said before it.${capped}`
+    return `Your next ${SPORT_GOAL_EVENTS[event.sport] ?? 'Goal Event'}'s Forecast will count this race alongside your training.${capped}`
   const { forecast } = later
   if (forecast === undefined || forecast.day < event.date)
-    return `Your Forecast for ${later.name} counts this race the next time TrainWise works it out.${capped}`
+    return `Your ${later.name} Forecast counts this race alongside your training the next time TrainWise works it out.${capped}`
   const counted = forecast.factors.some(({ code }) => code === 'races')
   if (!counted || forecast.today === null) return undefined
   return keepTogether(
-    `Your Forecast for ${later.name} now counts this race. Its range today is ${formatRaceRange(forecast.today.fastestSeconds, forecast.today.slowestSeconds)}.${capped}`
+    `Your ${later.name} Forecast now counts this race alongside your training. Its range today is ${formatRaceRange(forecast.today.fastestSeconds, forecast.today.slowestSeconds)}.${capped}`
   )
 }
 

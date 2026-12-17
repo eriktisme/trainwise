@@ -78,12 +78,15 @@ appId: dev.trainwise.app
       - takeScreenshot: race-recovery-proposal-${THEME || 'default'}
       - tapOn:
           id: approve-proposal-screen
-      # Accepted, the recap says so and has nothing left to ask.
+      # Accepted, the recap has nothing left to ask; it says "Recovery, approved" until the next Update drops the answered Proposal.
       - extendedWaitUntil:
-          visible: Recovery, approved
+          visible:
+            id: race-recap
           timeout: 10000
-      - assertNotVisible:
-          id: review-recovery
+      - extendedWaitUntil:
+          notVisible:
+            id: review-recovery
+          timeout: 10000
 # A month on, recovery is over and no Goal Event is ahead, so the recap asks what is next.
 - tapOn: Back to Home
 - runFlow: subflows/open-changes.yaml
