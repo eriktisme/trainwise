@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 
+import { confirmSaved } from '@/ui/saved'
 import { SportsForm } from '@/sports/sports-form'
 import { AfterFirstUpdate } from '@/update/first-update'
 import { Screen } from '@/ui/screen'
@@ -14,7 +15,13 @@ export default function SportsScreen() {
         still gets trained for.
       </Text>
       <AfterFirstUpdate what="the sports you chose before">
-        <SportsForm saveLabel="Save" onSaved={() => router.back()} />
+        <SportsForm
+          saveLabel="Save"
+          onSaved={() => {
+            confirmSaved()
+            router.back()
+          }}
+        />
       </AfterFirstUpdate>
     </Screen>
   )

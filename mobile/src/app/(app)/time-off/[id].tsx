@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { Alert, View } from 'react-native'
 
+import { confirmSaved } from '@/ui/saved'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { saveChange } from '@/outbox/send'
@@ -75,6 +76,7 @@ export default function ChangeTimeOffScreen() {
                 name: 'endInterruption',
                 payload: { id: timeOff.id, endsOn: today },
               })
+              confirmSaved()
               router.back()
             }}
           />
@@ -89,6 +91,7 @@ export default function ChangeTimeOffScreen() {
             name: 'changeInterruption',
             payload: interruptionOf(timeOff.id, draft),
           })
+          confirmSaved()
           router.back()
         }}
       />

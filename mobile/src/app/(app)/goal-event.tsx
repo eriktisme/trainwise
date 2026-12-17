@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState, useMemo } from 'react'
 import { Alert, View } from 'react-native'
 
+import { confirmSaved } from '@/ui/saved'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
@@ -133,7 +134,10 @@ function GoalEventForm({
       today: () => calendarDate(new Date()),
       newId,
       save: (command) => saveChange(db, command),
-      done: () => router.back(),
+      done: () => {
+        confirmSaved()
+        router.back()
+      },
     }),
     startGoalEventForm(start)
   )

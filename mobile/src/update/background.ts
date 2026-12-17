@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/react-native'
 import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
+import { activities } from '@/db/schema'
 import { readAppleHealth } from '@/apple-health/apple-health'
 import { type Database, onClose } from '@/db/database'
 import { forgetClosedAnswers } from '@/activities/question'
@@ -15,9 +16,11 @@ import { scheduleReminders } from '@/notifications/reminder'
 import { tellOfWeeklyReview } from '@/notifications/weekly-review'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
+import * as haptics from '@/ui/haptics'
 import { afterUpdate } from '@/product-events/follow'
 
 import { coalesced, nextFollow, type Seen } from './follow'
+import { land, newlyDone } from './landed'
 import { pulled, whileRunning } from './running'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
 
@@ -57,7 +60,25 @@ const followImport = (db: Database, outcome: UpdateOutcome): void => {
   )
 }
 
+/** Today's Workouts an Activity has carried out, as the phone holds them now. */
+const doneToday = (db: Database): Set<string> => {
+  const today = dayOf(new Date())
+  return new Set(
+    db
+      .select({
+        workoutId: activities.workoutId,
+        startedAt: activities.startedAt,
+      })
+      .from(activities)
+      .all()
+      .flatMap(({ workoutId, startedAt }) =>
+        workoutId !== null && dayOf(startedAt) === today ? [workoutId] : []
+      )
+  )
+}
+
 const update = async (db: Database): Promise<UpdateOutcome> => {
+  const before = doneToday(db)
   // Apple Health is read first, so what it holds goes with this send; failing to read it never stops the Update.
   await readAppleHealth(db, {
     opened: AppState.currentState === 'active',
@@ -83,6 +104,12 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   if (updated.ok) {
     forgetClosedAnswers(db, dayOf(new Date()))
     afterUpdate(db)
+    // A Workout done while the Athlete has the app open lands with one tap; one the phone held already stays quiet.
+    const landed = newlyDone(before, doneToday(db))
+    if (landed.length > 0 && AppState.currentState === 'active') {
+      land(landed)
+      haptics.workoutLanded()
+    }
   }
   if (sent.ok && updated.ok) caughtUp(db)
   // A failed send has already asked for a retry; a failed Update after a send that worked asks here.

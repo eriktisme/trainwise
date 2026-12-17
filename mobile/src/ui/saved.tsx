@@ -47,6 +47,12 @@ export function SavedMark() {
   )
 }
 
+/** A light haptic and "Saved" for VoiceOver, for a form that goes back once it saves, where the new value shows. */
+export const confirmSaved = (): void => {
+  saved()
+  AccessibilityInfo.announceForAccessibility('Saved')
+}
+
 interface Shown {
   readonly saves: number
   readonly shown: boolean
@@ -69,8 +75,7 @@ export const useSavedConfirmation = () => {
   })
   const counted = useRef(0)
   const confirm = () => {
-    saved()
-    AccessibilityInfo.announceForAccessibility('Saved')
+    confirmSaved()
     counted.current += 1
     const save = counted.current
     startTransition(() => show({ saves: save, shown: true }))
