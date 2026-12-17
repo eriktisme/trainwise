@@ -3,6 +3,7 @@ import { Pressable, Text as NativeText, View } from 'react-native'
 import Animated, { useSharedValue } from 'react-native-reanimated'
 
 import { AccountAvatar } from '@/account/account-avatar'
+import { useDatabase } from '@/db/context'
 import { formatTime } from '@/format/format'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { usePulledAt, useUpdating } from '@/update/running'
@@ -12,6 +13,8 @@ import { useReduceMotion } from '@/ui/motion'
 import { Text } from '@/ui/text'
 import { TopBar, useBarOffset, useTitleBottom } from '@/ui/top-bar'
 import { useWaitingCount } from '@/waiting/waiting'
+
+import { placePlus, seeTellHint } from './tell-hint'
 
 const MARK_SIZE = 28
 // Long enough to read "Updated at 12:02" once, then out of the way.
@@ -29,11 +32,37 @@ export function TabMark() {
   )
 }
 
-/** The bell, opening Waiting for you with a count of what waits, and the avatar, opening Account. */
+/** The +, opening Tell TrainWise, the bell, opening Waiting for you with a count of what waits, and the avatar, opening Account. */
 export function TabActions({ from }: { readonly from: string }) {
+  const db = useDatabase()
   const count = useWaitingCount()
   return (
     <View className="flex-row items-center gap-1">
+      <Pressable
+        testID="open-tell"
+        accessibilityRole="button"
+        accessibilityLabel="Tell TrainWise"
+        accessibilityHint="Says something changed, such as pain or time off"
+        onLayout={({ currentTarget }) => {
+          // Only an old renderer hands a number, which cannot be measured.
+          if (typeof currentTarget !== 'number')
+            currentTarget.measureInWindow((x, _y, width) =>
+              placePlus(x + width / 2)
+            )
+        }}
+        onPress={() => {
+          seeTellHint(db)
+          router.push(`/tell?from=${encodeURIComponent(from)}`)
+        }}
+        className="size-11 items-center justify-center active:opacity-70"
+      >
+        <Icon
+          name="plus"
+          size={24}
+          most={1.2}
+          colorClassName="accent-foreground"
+        />
+      </Pressable>
       <Pressable
         testID="waiting-bell"
         accessibilityRole="button"

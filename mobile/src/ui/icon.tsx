@@ -14,6 +14,10 @@ const PATHS = {
   plan: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   coach: 'M4 5h16v11H9l-5 4z',
   analytics: 'M5 20V11M12 20V5M19 20v-6',
+  // A trace of effort, for the Activities done.
+  activities: 'M3 12h4l3-7 4 14 3-7h4',
+  // A Goal Event's flag.
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
   back: 'M15 6l-6 6 6 6',
   forward: 'M9 6l6 6-6 6',
   check: 'M5 12l5 5 9-10',
@@ -27,6 +31,8 @@ const PATHS = {
     'M3 3l18 18M8.5 16.4a5 5 0 016.9 0M12 20h.01M5 12.5a10 10 0 014.4-2.3M14.6 10.3a10 10 0 014.4 2.2M2 8.8a15 15 0 013.6-2.3M10 5.1a15 15 0 0112 3.7',
   clock: 'M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
   lock: 'M7 11V8a5 5 0 0110 0v3M6 11h12v10H6z',
+  // Telling TrainWise something changed, such as pain or time off.
+  plus: 'M12 5v14M5 12h14',
   bell: 'M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0',
   'bell-off':
     'M13.7 21a2 2 0 01-3.4 0M18 8a6 6 0 00-9.3-5M6 8c0 7-3 9-3 9h14M3 3l18 18',

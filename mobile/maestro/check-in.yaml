@@ -1,4 +1,4 @@
-# On a long day after a long run and a short night, TrainWise asks a Check-in: on Home's Readiness card, the Athlete answers each question in a tap,
+# On a long day after a long run and a short night, TrainWise asks a Check-in: on Home, above today's Workout, the Athlete answers each question in a tap,
 # sees the card fold to what they said, changes an answer, and says their soreness hurts, which opens Something hurts for the Check-in.
 # A day's Check-in is decided once, so run it on a fresh local backend, `pnpm env:reset backend`, with `pnpm --filter mobile e2e maestro/check-in.yaml`, which passes API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
@@ -92,10 +92,19 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible: Today’s Readiness above takes in what you said.
     timeout: 15000
-- scrollUntilVisible:
-    element: .*you said lower.*
-    direction: UP
 - takeScreenshot: check-in-answered-${THEME || 'default'}
+# The Readiness screen, from the date line, says what was said.
+- scrollUntilVisible:
+    element:
+      id: home-readiness
+    direction: UP
+- tapOn:
+    id: home-readiness
+- scrollUntilVisible:
+    element:
+      id: readiness-answers
+- assertVisible: '.*You said your energy is lower than usual.*'
+- tapOn: Back to Home
 # Changed, it asks again: energy as usual, and soreness that hurts, which asks where with Something hurts, for the Check-in.
 - scrollUntilVisible:
     element:

@@ -1,20 +1,11 @@
-# Removes the Goal Event named NAME, if there is one, from the Goal events list on Home, and comes back to Home.
+# Removes the Goal Event named NAME, if there is one, from the Goal events list that Plan's top row opens, and comes back to Plan.
 appId: dev.trainwise.app
 ---
-- runFlow:
-    when:
-      visible:
-        id: tab-home
-    commands:
-      - tapOn:
-          id: tab-home
-# Centred, as at the bottom of the screen the tab bar covers it and takes the tap.
-- scrollUntilVisible:
-    element:
-      id: goal-events-link
-    centerElement: true
 - tapOn:
-    id: goal-events-link
+    id: tab-plan
+# The next Goal Event when one is ahead, otherwise a quiet Goal events row; both open the list.
+- tapOn:
+    id: next-goal-event|goal-events-row
 - extendedWaitUntil:
     visible:
       id: goal-events
@@ -41,4 +32,4 @@ appId: dev.trainwise.app
           visible:
             id: goal-events
           timeout: 15000
-- tapOn: Back to Home
+- tapOn: Back to Plan

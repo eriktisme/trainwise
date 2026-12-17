@@ -1,7 +1,7 @@
 import type { Database } from '@/db/database'
 import { activities } from '@/db/schema'
 
-/** What Home's and Analytics' Fitness and Fatigue read, one live query both share. */
+/** What Home's and Progress' Fitness and Fatigue read, one live query both share. */
 export const readTraining = (db: Database) =>
   db
     .select({

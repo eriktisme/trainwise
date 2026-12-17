@@ -889,3 +889,11 @@ export const appleHealthSent = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.day, table.measure] })]
 )
+
+/**
+ * The one-time hints the Athlete has seen, such as where to tell TrainWise
+ * something changed, by name, so none comes back. Only the phone writes it.
+ */
+export const seenHints = sqliteTable('seen_hints', {
+  hint: text('hint').primaryKey(),
+})

@@ -272,7 +272,7 @@ An Activity uploaded long after it was recorded, such as from a watch that synce
 
 ### Measuring Activities
 
-Analytics shows a run's pace at a heart rate and a ride's best 20-minute power, the bests in Progress each run's and ride's [Best Efforts](../../../../GLOSSARY.md#training), and an Activity its climb and the device that recorded it, none of which a list of Activities carries in full.
+The app's Progress tab shows a run's pace at a heart rate and a ride's best 20-minute power, the bests each run's and ride's [Best Efforts](../../../../GLOSSARY.md#training), and an Activity its climb and the device that recorded it, none of which a list of Activities carries in full.
 So once an Activity is stored, a `measure activities` message works them out from what Intervals.icu recorded, through `measureIntervalsActivities`, for the newest of the Athlete's Activities still waiting, up to 100 at a time:
 
 - **Climb and device.** One list of the days those Activities span, with `total_elevation_gain` and `device_name`, as the Import asks for.
@@ -285,7 +285,7 @@ So once an Activity is stored, a `measure activities` message works them out fro
   The document gives this request no answer's shape, so TrainWise reads the one a real answer had: `{ distances, gap, curves: [{ id, start_date_local, weight, secs }] }`, where each run's `secs` holds its best time for each distance it covered, in the order asked, and stops at the first it did not, so a 3 km run has two and a walk none.
   An answer in another shape is logged as `pace curves unread`, and a refusal as `pace curves refused`, and either finds no Best Efforts while the rest is still measured and stored, so a wrong guess never stalls measuring or loses the Connection.
   A failure, such as a 5xx or a timeout, is logged as `pace curves unavailable`, and the rest is stored while each run keeps the Best Efforts it had; only a wait for the budget holds the whole message back.
-- **Pace at each heart rate.** A run's own streams, `GET /api/v1/activity/{id}/streams.json` with `time`, `heartrate` and `velocity_smooth`, one request a run, for runs with a heart rate from the last 366 days only, since Analytics looks back a year at most.
+- **Pace at each heart rate.** A run's own streams, `GET /api/v1/activity/{id}/streams.json` with `time`, `heartrate` and `velocity_smooth`, one request a run, for runs with a heart rate from the last 366 days only, since Progress looks back a year at most.
   An older run keeps the pace it was given before, rather than losing it when measured again.
   `paceByHeartRateOf` in `domain/measures.ts` keeps every running sample after the first 10 minutes, when heart rate still lags behind pace, leaves out walking, under 1.5 metres a second, and pauses, and averages the speed in each band 5 beats per minute wide held for at least 2 minutes.
 

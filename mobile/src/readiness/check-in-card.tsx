@@ -15,6 +15,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { saveChange } from '@/outbox/send'
 import { retellCheckIn, updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
@@ -26,9 +27,12 @@ import {
   ANSWER_SENDING_TABLES,
   askedOf,
   CHECK_IN_QUESTIONS,
+  CHECK_IN_TABLES,
+  checkInToday,
   type CheckInRow,
   isWaiting,
   readAnswerSending,
+  readCheckIn,
   savedWords,
   whyAsked,
 } from './check-in'
@@ -210,7 +214,7 @@ const choose = (_: Changing, next: Changing): Changing => next
 const answersKey = (checkIn: CheckInRow) => JSON.stringify(askedOf(checkIn))
 
 /**
- * Today's Check-in on the Home Readiness card: asked while a question
+ * Today's Check-in: asked while a question
  * waits, then folded to what was said, with Change. Answers count in
  * Readiness only once TrainWise has worked it out again.
  */
@@ -254,5 +258,19 @@ export function HomeCheckIn({ checkIn }: { readonly checkIn: CheckInRow }) {
       focus={answeredHere}
       onChange={() => startTransition(() => change(answersKey(checkIn)))}
     />
+  )
+}
+
+/** Today's Check-in on Home, in a card of its own, on a day one is asked. */
+export function TodayCheckIn({ today }: { readonly today: string }) {
+  const checkIn = checkInToday(
+    useLiveQuery(readCheckIn, CHECK_IN_TABLES),
+    today
+  )
+  if (checkIn === undefined) return null
+  return (
+    <Card>
+      <HomeCheckIn key={checkIn.day} checkIn={checkIn} />
+    </Card>
   )
 }

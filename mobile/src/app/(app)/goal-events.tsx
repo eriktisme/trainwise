@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
@@ -21,6 +21,10 @@ const add = () => router.push('/goal-event')
 
 /** The Athlete's Goal Events, soonest first, each with its range on the day and opening its Forecast. */
 export default function GoalEvents() {
+  const { from } = useLocalSearchParams<{
+    /** The screen this one was opened from, named in the link back. */
+    from?: string
+  }>()
   const events = useLiveQuery(readGoalEvents, TABLES)
   const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const db = useDatabase()
@@ -32,7 +36,7 @@ export default function GoalEvents() {
     <View testID="goal-events" className="flex-1 bg-background">
       <Screen
         title="Goal events"
-        back="Home"
+        back={from ?? 'Plan'}
         refresh={{ onRefresh: () => startTransition(refresh), refreshing }}
       >
         <Text variant="caption">

@@ -2,41 +2,13 @@
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
-- scrollUntilVisible:
-    element:
-      id: goal-events-link
-    centerElement: true
-- tapOn:
-    id: goal-events-link
-- extendedWaitUntil:
-    visible:
-      id: goal-events
-    timeout: 15000
 # A Goal Event left by an earlier run is removed first.
 - runFlow:
-    when:
-      visible:
-        id: goal-event-Maestro sportive
-    commands:
-      - tapOn:
-          id: goal-event-Maestro sportive
-      - scrollUntilVisible:
-          element:
-            id: change-goal-event
-      - tapOn:
-          id: change-goal-event
-      - scrollUntilVisible:
-          element:
-            id: remove-goal-event
-      - tapOn:
-          id: remove-goal-event
-      - tapOn: Remove
-- scrollUntilVisible:
-    element: Add a goal event
-- tapOn: Add a goal event
-- extendedWaitUntil:
-    visible: Add a goal event
-    timeout: 15000
+    file: subflows/remove-goal-event.yaml
+    env:
+      NAME: Maestro sportive
+# A new one is added from the + in the bar.
+- runFlow: subflows/add-goal-event.yaml
 - tapOn:
     id: goal-event-name
 - inputText: Maestro sportive
@@ -78,17 +50,15 @@ appId: dev.trainwise.app
     id: goal-event-climbing
 - eraseText: 5
 - inputText: '1,200'
-- tapOn: Total climbing in m
+# A number pad has no return key; a tap on the heading below puts it away.
+- tapOn: How much does it matter?
 - takeScreenshot: course-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: save-goal-event
 - tapOn:
     id: save-goal-event
-- extendedWaitUntil:
-    visible:
-      id: goal-events
-    timeout: 15000
+- runFlow: subflows/open-goal-events.yaml
 - tapOn:
     id: goal-event-Maestro sportive
 - extendedWaitUntil:

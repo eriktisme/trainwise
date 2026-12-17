@@ -41,7 +41,7 @@ export function SegmentedControl<T extends string>({
                   label === undefined ? { selected } : { checked: selected }
                 }
                 onPress={() => onChange(option)}
-                className={`min-h-11 flex-1 items-center justify-center rounded-sm border px-2 py-2 ${
+                className={`min-h-11 shrink grow basis-auto items-center justify-center rounded-sm border px-2 py-2 ${
                   // Raised, outlined and bold, so it stands out in the dark theme too, where the fills are close.
                   selected
                     ? 'border-border bg-background dark:border-muted dark:bg-sheet-raised'
@@ -49,6 +49,10 @@ export function SegmentedControl<T extends string>({
                 }`}
               >
                 <Text
+                  // Each choice is as wide as its word, and a word never breaks; on a narrow phone it shrinks a little instead.
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   className={`text-center font-sans text-md text-foreground ${selected ? 'font-semibold' : 'font-medium'}`}
                 >
                   {option}

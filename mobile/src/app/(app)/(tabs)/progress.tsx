@@ -69,7 +69,7 @@ const MEASURED_TABLES = [activities]
 
 const choose = (_: Range, next: Range): Range => next
 
-export default function Analytics() {
+export default function Progress() {
   const rows = useLiveQuery(readTraining, TRAINING_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const [range, chooseRange] = useActionState(choose, '3 months')
@@ -77,9 +77,9 @@ export default function Analytics() {
 
   return (
     <Screen
-      title="Analytics"
+      title="Progress"
       leading={<TabMark />}
-      action={<TabActions from="Analytics" />}
+      action={<TabActions from="Progress" />}
       below={<TabStatus />}
     >
       <Forecasts />
@@ -97,7 +97,7 @@ export default function Analytics() {
         <NotYet
           state={state}
           empty={{
-            title: 'No analytics yet',
+            title: 'No progress yet',
             message:
               'Your fitness, fatigue and form show up here once your training history is in.',
           }}
@@ -120,7 +120,7 @@ function Forecasts() {
   return (
     <View testID="analytics-forecasts" className="gap-1 pb-2">
       <Text variant="heading">Forecasts</Text>
-      <ForecastRows events={events} forecasts={forecasts} from="Analytics" />
+      <ForecastRows events={events} forecasts={forecasts} from="Progress" />
     </View>
   )
 }

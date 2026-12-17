@@ -1,14 +1,16 @@
-# Home shows today in the Season Plan, or what stands before there is one, then the last Activity, this week, Fitness and Fatigue, and every Activity, each of which opens.
+# Home answers what to do today: the date with Readiness in a word, today in the Season Plan or what stands before there is one, then with a plan the coming days and the week.
+# The + in the bar opens Tell TrainWise, whose rows each lead to their own screen.
 # Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env; plan.yaml walks Home with a plan.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
 # Waits on the top of Home for an Update to have finished, rather than on a long scroll, before looking below the fold.
 - runFlow: subflows/home-updated.yaml
-# Today's slot holds whichever state the Athlete is in, with or without a plan, below any Proposal an earlier flow left waiting.
+# Today's slot holds whichever state the Athlete is in, with or without a plan.
 - scrollUntilVisible:
     element:
       id: home-no-plan|home-drafting|home-draft|home-today|home-rest|home-before|home-over
+- takeScreenshot: home-${THEME || 'default'}
 # Once today's Workout is done, its result row opens how it went, and tomorrow, Workout or rest day, sits under it.
 - runFlow:
     when:
@@ -26,59 +28,70 @@ appId: dev.trainwise.app
             id: activity-facts
           timeout: 15000
       - tapOn: Back to Home
-- scrollUntilVisible:
-    element:
-      id: last-activity
-- assertVisible:
-    id: this-week
-- scrollUntilVisible:
-    element:
-      id: condition
-- assertVisible: Fitness and fatigue
-# The Goal events ahead, and the way to all of them.
-- scrollUntilVisible:
-    element:
-      id: goal-events-link
-# The last Activity opens its own screen, and comes back.
-- scrollUntilVisible:
-    element:
-      id: see-last-activity
-    direction: UP
-- tapOn:
-    id: see-last-activity
-- extendedWaitUntil:
-    visible:
-      id: activity-facts
-    timeout: 15000
-# A filed Activity shows what was measured; one no Workout stands for asks what it was first, under a one-line summary.
-# An earlier flow's session can lose its Workout when a Draft is approved on its day, which #213 tracks; once that is fixed, this can expect a filed Activity again.
+# With a plan, the coming days and the week sit under today, and the week opens its Workouts.
 - runFlow:
     when:
-      notVisible: What was it\?
+      visible:
+        id: home-today|home-rest
     commands:
-      - assertVisible: 'Time, .*'
-      - assertVisible: 'Load, .*'
-      - assertVisible: What it means
-- runFlow:
-    when:
-      visible: What was it\?
-    commands:
+      - scrollUntilVisible:
+          element:
+            id: home-week
+          centerElement: true
       - assertVisible:
-          id: answer-form
-- tapOn: Back to Home
-# So does any Activity in the list under it.
+          id: home-next
+      - tapOn:
+          id: home-week
+      - extendedWaitUntil:
+          visible:
+            id: plan-week
+          timeout: 10000
+      - tapOn: Back to Home
+# Readiness is a word on the date line, which opens the Readiness screen.
 - scrollUntilVisible:
     element:
-      id: activity-row
-    # Centred, so the tap never lands on the tab bar under the first row.
-    centerElement: true
+      id: home-date
+    direction: UP
+- runFlow:
+    when:
+      visible:
+        id: home-readiness
+    commands:
+      - tapOn:
+          id: home-readiness
+      - extendedWaitUntil:
+          visible:
+            id: readiness
+          timeout: 10000
+      - tapOn: Back to Home
+# The + opens Tell TrainWise, and each row reaches its own screen.
 - tapOn:
-    id: activity-row
-    index: 0
+    id: open-tell
 - extendedWaitUntil:
     visible:
-      id: activity-facts
-    timeout: 15000
+      id: tell-sheet
+    timeout: 5000
+- takeScreenshot: tell-${THEME || 'default'}
+- tapOn:
+    id: tell-time-off
+- extendedWaitUntil:
+    visible: Add time off
+    timeout: 5000
 - tapOn: Back to Home
-- assertVisible:
-    id: activities
+- tapOn:
+    id: open-tell
+- tapOn:
+    id: tell-goal-event
+- extendedWaitUntil:
+    visible:
+      id: goal-event-name
+    timeout: 5000
+- tapOn: Back to Home
+- tapOn:
+    id: open-tell
+- tapOn:
+    id: something-hurts
+- extendedWaitUntil:
+    visible:
+      id: pain-form
+    timeout: 5000

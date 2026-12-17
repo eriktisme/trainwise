@@ -17,8 +17,10 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 
 ## What works today
 
-The app shows the Home, Plan, Coach and Analytics tabs, and Readiness on Home.
-Every tab has the same bar: the TrainWise mark, whose bars pulse while the phone updates and light up as the athlete pulls a screen down to update, then a bell that opens Waiting for you with a count of what waits, and the avatar that opens their account.
+The app shows the Home, Plan, Activities, Coach and Progress tabs.
+Activities lists every Activity by week, with each week's time, filtered by Sport; Progress holds Fitness and Fatigue, pace and power, and hours by Sport; Plan opens with the next Goal Event and how far off it is.
+Home answers what to do today: the date with today's Readiness in a word, today's Workout or how it went, up to three coming days, and one line for the week, with what only matters for now, such as race week or a Check-in, above them.
+Every tab has the same bar: the TrainWise mark, whose bars pulse while the phone updates and light up as the athlete pulls a screen down to update, then a + that opens Tell TrainWise, for pain, time off or a new Goal Event, a bell that opens Waiting for you with a count of what waits, and the avatar that opens their account.
 Waiting for you holds every Proposal and question to answer, the newest Win, the Weekly Review and what TrainWise noticed, each answered in place.
 A line under the bar speaks only when something is wrong or on its way, offline or changes still saving; when the app last updated shows only after a pull to refresh.
 
@@ -36,7 +38,7 @@ A line under the bar speaks only when something is wrong or on its way, offline 
 - **Strength sessions in Hevy**, for an athlete who connects it through Hevy's own sign-in, offered in setup after choosing strength: the next two as routines, and each finished workout back within moments, as Hevy's webhook says it was saved.
 - **Activity Questions**, the one question about an Activity that departed from its Workout, answered in one tap in Waiting for you or on the Activity's screen.
 - **Proposals** the athlete accepts or declines before anything changes: easing the coming days after pain, today included while the athlete has not trained yet, a missed Workout, a change the athlete asked for, a new Threshold, or an easier day when Readiness says to go easier.
-- **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Analytics and the Goal Events screen, and in full on its own screen, which a Goal Event on Home, or the Goal Event's own day in today's plan, also opens.
+- **A Forecast for each Goal Event**, a range of what the athlete could likely do with how sure TrainWise is, shown on Progress and the Goal Events screen, and in full on its own screen, which the Goal Event's own day in today's plan also opens.
   A Forecast uses its course, which the athlete gives on the Goal Event as how hilly it is, Flat to Mountainous, or as its exact total climbing, which narrows the range; a ride's also uses their weight from Intervals.icu; and every Forecast learns from how the athlete raced: an Activity that carried out a Goal Event, or that Intervals.icu marks a race, moves later ones by how much faster or slower they raced than their training said.
 - **Race Week**, a screen for the seven days before an A or B Goal Event with its Pacing Plan, what is left of the taper and a Fuelling Checklist, reached from Home.
 - **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, a daily reminder of the day's Workout, and one on a morning a Check-in is asked.
@@ -48,8 +50,8 @@ A line under the bar speaks only when something is wrong or on its way, offline 
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.
 It uses the Wellness from Apple Health on mornings Intervals.icu has none, each source against its own Usual Range, and flags a night's sleep or a resting heart rate where the two truly disagree, which the Readiness screen says.
-The phone shows today's Readiness on Home, and each part of it on its own screen.
-On a day a Check-in is asked, the athlete answers it in a tap on the Home Readiness card.
+The phone shows today's Readiness as a word on Home's date line, and each part of it on its own screen.
+On a day a Check-in is asked, the athlete answers it in a tap on Home, above today's Workout.
 
 The server also judges each Week once it ends, on Monday morning where the athlete is, a Kept Week when they did at least about 80% of its planned Training Load, with rest days and Interruptions counting as kept.
 From then until the next Monday, each Update carries that Week's Weekly Review: whether it was kept and how many of the Phase's Weeks were, the Training Load done against planned, the smaller Wins it brought, and how it moved each Forecast of today, then the Week just begun with its Workouts, its hardest day and any waiting Proposal that would change it.

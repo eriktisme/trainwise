@@ -1,21 +1,52 @@
-# A signed-in Athlete sees the Home, Plan, Coach and Analytics tabs, and moves between them.
+# A signed-in Athlete sees the Home, Plan, Activities, Coach and Progress tabs, and moves between them.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
 - assertVisible:
     id: tab-home
 - assertVisible:
-    id: tab-analytics
-- assertVisible:
     id: tab-plan
+- assertVisible:
+    id: tab-activities
+- assertVisible:
+    id: tab-progress
 - assertVisible:
     id: tab-coach
 - tapOn:
-    id: tab-analytics
+    id: tab-progress
 - extendedWaitUntil:
     visible:
       id: fitness-and-fatigue
     timeout: 30000
+# Activities lists every Activity by week, each opening its own screen.
+- tapOn:
+    id: tab-activities
+- extendedWaitUntil:
+    visible:
+      id: activity-week
+    timeout: 30000
+- takeScreenshot: activities-${THEME || 'default'}
+- tapOn:
+    id: activity-row
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: activity-facts
+    timeout: 15000
+- tapOn: Back to Activities
+# A tap on the tab already open takes it back to the top, as iOS apps do; Activities is long enough to scroll.
+- swipe:
+    start: 50%, 80%
+    end: 50%, 20%
+- swipe:
+    start: 50%, 80%
+    end: 50%, 20%
+- assertNotVisible: 'This week.*'
+- tapOn:
+    id: tab-activities
+- extendedWaitUntil:
+    visible: 'This week.*'
+    timeout: 5000
 - tapOn:
     id: tab-home
 - assertVisible:
@@ -27,18 +58,3 @@ appId: dev.trainwise.app
     id: waiting-bell
 - assertVisible:
     id: account
-# A tap on the tab already open takes it back to the top, as iOS apps do.
-- swipe:
-    start: 50%, 80%
-    end: 50%, 20%
-- swipe:
-    start: 50%, 80%
-    end: 50%, 20%
-- assertNotVisible:
-    id: home-date
-- tapOn:
-    id: tab-home
-- extendedWaitUntil:
-    visible:
-      id: home-date
-    timeout: 5000
