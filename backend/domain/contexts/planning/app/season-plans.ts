@@ -1,5 +1,6 @@
 import { loadingWeeksUpTo, type PlanInput, planSeason } from '@/domain/engine'
 
+import { weekOf } from '../domain/forecast'
 import {
   ACCEPTED,
   firstDayOf,
@@ -10,6 +11,7 @@ import {
   redraftFirstDay,
   refused,
   type SeasonPlanAnswer,
+  type SeasonPlanVersion,
   whyNotApprovable,
   withinReach,
 } from '../domain/season-plan'
@@ -32,7 +34,44 @@ const store = async (
   return ACCEPTED
 }
 
-/** What the engine plans from now, starting on a day, carrying on the recovery Week rhythm of the Season Plan the Athlete trains by. */
+/**
+ * How many loading Weeks in a row the Athlete trained right before the Week
+ * of a day, as a Version holds them. A Version approving a Draft after the
+ * Draft's first Week holds the Draft's Weeks before the one it was approved
+ * in, but the Athlete trained those by the Version before it.
+ */
+const loadingWeeksLived = async (
+  seasonPlans: SeasonPlanPorts['seasonPlans'],
+  version: SeasonPlanVersion,
+  day: string
+): Promise<number> => {
+  const { input, plan, keptUntil, basedOnId } = version
+  // Set only when approving kept a day the Draft planned otherwise; days kept as the Draft planned were trained as it planned them.
+  const approvedIn = keptUntil === undefined ? null : weekOf(keptUntil)
+  if (approvedIn === null || approvedIn <= weekOf(plan.startsOn))
+    return loadingWeeksUpTo(input, plan, day)
+  const before = basedOnId === null ? null : await seasonPlans.find(basedOnId)
+  const lived =
+    before === null
+      ? 0
+      : await loadingWeeksLived(
+          seasonPlans,
+          before,
+          day < approvedIn ? day : approvedIn
+        )
+  if (weekOf(day) <= approvedIn) return lived
+  const from = {
+    ...plan,
+    startsOn: approvedIn,
+    phases: plan.phases.map((phase) => ({
+      ...phase,
+      weeks: phase.weeks.filter((week) => week.startsOn >= approvedIn),
+    })),
+  }
+  return loadingWeeksUpTo({ ...input, loadingWeeksBefore: lived }, from, day)
+}
+
+/** What the engine plans from now, starting on a day, carrying on the recovery Week rhythm the Athlete trained. */
 export const inputAt = async (
   { inputFor, now, seasonPlans }: SeasonPlanPorts,
   startsOn: string
@@ -43,7 +82,7 @@ export const inputAt = async (
   const loadingWeeksBefore =
     current === null
       ? 0
-      : loadingWeeksUpTo(current.input, current.plan, startsOn)
+      : await loadingWeeksLived(seasonPlans, current, startsOn)
   // Left out at none, so an input that carries no rhythm is stored as before engine 1.28.0.
   return withinReach(
     loadingWeeksBefore === 0 ? input : { ...input, loadingWeeksBefore },
@@ -117,6 +156,27 @@ export const historyMayHaveMoved = async (
 }
 
 /**
+ * Whether the Version approved, after its Draft's first Week, plans other
+ * Week kinds from a day than the loading Weeks the Athlete trained before it
+ * would, as only Base and Build carry the rhythm on.
+ */
+const rhythmMoved = async (
+  seasonPlans: SeasonPlanPorts['seasonPlans'],
+  fresh: PlanInput,
+  firstDay: string
+): Promise<boolean> => {
+  const approved = await seasonPlans.current()
+  if (approved === null) return false
+  const planned = loadingWeeksUpTo(approved.input, approved.plan, firstDay)
+  if (planned === (fresh.loadingWeeksBefore ?? 0)) return false
+  const kinds = (input: PlanInput) =>
+    planSeason(input)
+      .phases.flatMap(({ weeks }) => weeks.map(({ kind }) => kind))
+      .join()
+  return kinds(fresh) !== kinds({ ...fresh, loadingWeeksBefore: planned })
+}
+
+/**
  * Makes a Draft the current Season Plan; the Version it replaces stays as it
  * was. A day already planned, up to the Athlete's today, keeps its Workouts,
  * since one may be done or matched: when the Draft plans one differently, the
@@ -126,7 +186,9 @@ export const historyMayHaveMoved = async (
  * Draft it drafts on top of it. For a change such as pain reported meanwhile
  * that only spares the Athlete the delay of the change's own redraft; for an
  * Activity synced while the Draft waited it is the only redraft, since
- * none was announced then, so the Draft was not pushed aside.
+ * none was announced then, so the Draft was not pushed aside. It drafts on
+ * top too when the Draft, approved after its first Week, planned other
+ * loading Weeks there than the Athlete trained, so the rhythm carries on.
  */
 export const approveSeasonPlan = async (
   ports: ApprovalPorts,
@@ -162,9 +224,14 @@ export const approveSeasonPlan = async (
   }
   // Read on the Draft's own first day, so only a change to the inputs counts, never the days passing.
   const again = await inputAt(ports, draft.input.startsOn)
-  if (again === null || !inputsMoved(draft, again, { history: true }))
-    return ACCEPTED
-  const fresh = await inputAt(ports, redraftFirstDay(draft, now()))
-  if (fresh !== null) await store(ports, draftAfterApprovalIdOf(id), fresh)
+  if (again === null) return ACCEPTED
+  const firstDay = redraftFirstDay(draft, now())
+  const fresh = await inputAt(ports, firstDay)
+  if (fresh === null) return ACCEPTED
+  if (
+    inputsMoved(draft, again, { history: true }) ||
+    (await rhythmMoved(seasonPlans, fresh, firstDay))
+  )
+    await store(ports, draftAfterApprovalIdOf(id), fresh)
   return ACCEPTED
 }
