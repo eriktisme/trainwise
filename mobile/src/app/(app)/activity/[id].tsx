@@ -304,8 +304,9 @@ export default function ActivityScreen() {
         </View>
       )}
 
-      {/* Opened from Bests, they show, whatever the flag says. */}
-      {asking || !(bestsShown || from === 'Bests') ? null : (
+      {/* Opened from Bests they show whatever the flag says, and one hidden can always be shown again. */}
+      {asking ||
+      !(bestsShown || from === 'Bests' || activity.bestsHidden) ? null : (
         <HideFromBests activity={activity} />
       )}
 

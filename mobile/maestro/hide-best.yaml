@@ -1,6 +1,6 @@
 # Hiding a false best: on the Activity a run's 5 km best came from, Hide from Bests takes its efforts out of Bests, and Show in Bests, in the same place, brings them back.
 # Bests wait behind the progress-bests flag, which is off without PostHog, so the flow opens them by their link, as bests.yaml does.
-# It leaves one run hidden, so each run of the flow hides the next; pnpm env:reset backend brings them all back.
+# It shows the run again at the end, from the Activities tab, so the flow can run again and again.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
@@ -27,6 +27,9 @@ appId: dev.trainwise.app
     # At the largest text size it sits several screens down.
     timeout: 60000
 - takeScreenshot: hide-best-shown-${THEME || 'default'}
+# Its name, such as Run 37, to find it again in the Activities tab once it is out of Bests.
+- copyTextFrom:
+    text: Run \d+
 - tapOn:
     id: hide-from-bests-button
 - assertVisible: Hidden from your Bests.*
@@ -56,3 +59,22 @@ appId: dev.trainwise.app
 - tapOn: Back to Bests
 - assertVisible:
     id: best-rows
+# Shown again from the same place on the hidden run, reached through the Activities tab.
+- tapOn: Back to Progress
+- tapOn: Activities
+- scrollUntilVisible:
+    element:
+      id: activity-row
+      text: ${maestro.copiedText},.*
+    timeout: 60000
+- tapOn:
+    id: activity-row
+    text: ${maestro.copiedText},.*
+- scrollUntilVisible:
+    element:
+      id: show-in-bests
+    timeout: 60000
+- tapOn:
+    id: show-in-bests
+- assertVisible:
+    id: hide-from-bests-button
