@@ -17,6 +17,7 @@ import { renderMissedSeason } from './missed'
 import { renderOneDayFree } from './one-day-free'
 import { renderPainCases } from './pain'
 import { renderReadinessSeasons } from './readiness'
+import { renderRedrafts } from './redraft'
 import { SCENARIOS } from './scenarios'
 import { renderThresholdCases } from './thresholds'
 import { renderWhatIfs } from './what-ifs'
@@ -28,7 +29,7 @@ const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
   'goal-event',
 ])
 
-// What each Pain Report limits, the Proposal that eases it, each what-if a Scenario plans, how close Goal Events' Forecasts move with their Priority, each likely Threshold, how each Missed Workout is answered, each forecast, each day's Readiness and each Check-in asked and a Week with one day free are decisions too.
+// What each Pain Report limits, the Proposal that eases it, each what-if a Scenario plans, how close Goal Events' Forecasts move with their Priority, each likely Threshold, how each Missed Workout is answered, each forecast, each day's Readiness and each Check-in asked, a Week with one day free and a season drafted again mid-way are decisions too.
 const rendered = [
   ...Object.entries(SCENARIOS).map(
     ([key, scenario]) => [key, renderPlan(planSeason(scenario))] as const
@@ -42,6 +43,7 @@ const rendered = [
   ['what-ifs', renderWhatIfs()] as const,
   ['close-goal-events', renderCloseGoalEvents()] as const,
   ['one-day-free', renderOneDayFree()] as const,
+  ['redrafts', renderRedrafts()] as const,
 ]
 
 /*

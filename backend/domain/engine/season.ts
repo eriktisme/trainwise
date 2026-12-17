@@ -94,10 +94,12 @@ interface Stretch {
 
 const framesOf = (
   start: number,
-  stretches: readonly Stretch[]
+  stretches: readonly Stretch[],
+  loadingWeeksBefore: number
 ): WeekFrame[] => {
   const frames: WeekFrame[] = []
-  let sinceDown = 0
+  // The loading Weeks lived before the plan count, so a Draft made mid-season keeps their rhythm.
+  let sinceDown = Math.min(loadingWeeksBefore, RECOVERY_WEEK_EVERY - 1)
   let phaseNumber = 0
   for (const stretch of stretches) {
     if (stretch.weeks <= 0) continue
@@ -180,7 +182,8 @@ const recoveryBetween = (
 export const timelineOf = (
   startsOn: number,
   events: readonly GoalEvent[],
-  sportWithoutEvents: EnduranceSport
+  sportWithoutEvents: EnduranceSport,
+  loadingWeeksBefore = 0
 ): Timeline & {
   readonly anchorSport: (frame: WeekFrame) => EnduranceSport
 } => {
@@ -192,14 +195,18 @@ export const timelineOf = (
   if (anchors.length === 0) {
     tradeOffs.push(reason('no-goal-event', { weeks: NO_GOAL_EVENT_WEEKS }))
     return {
-      weeks: framesOf(start, [
-        {
-          phase: 'base',
-          weeks: NO_GOAL_EVENT_WEEKS,
-          anchor: null,
-          reasons: [],
-        },
-      ]),
+      weeks: framesOf(
+        start,
+        [
+          {
+            phase: 'base',
+            weeks: NO_GOAL_EVENT_WEEKS,
+            anchor: null,
+            reasons: [],
+          },
+        ],
+        loadingWeeksBefore
+      ),
       tradeOffs,
       anchorSport: () => sportWithoutEvents,
     }
@@ -321,7 +328,7 @@ export const timelineOf = (
       reasons: [reason('after-goal-event', { goalEvent: previous.id })],
     })
 
-  const frames = framesOf(start, stretches)
+  const frames = framesOf(start, stretches, loadingWeeksBefore)
 
   const marked = frames.map((frame) => {
     const inWeek = events.filter(

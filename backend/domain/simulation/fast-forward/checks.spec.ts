@@ -114,6 +114,28 @@ describe("a season's scorecard", () => {
     ])
   })
 
+  it('measures the ramp from the load done before the plan was drafted, as the engine caps it', () => {
+    const DRAFTED = '2027-02-01'
+    const before = season.observations.find(
+      (o) => o.kind === 'week' && o.startsOn === addDays(DRAFTED, -7)
+    )
+    if (before?.kind !== 'week') throw new Error('No Week before.')
+    const done = 3 * before.planned
+    const run = changed(
+      (o) =>
+        o.kind !== 'week'
+          ? o
+          : o.startsOn === before.startsOn
+            ? { ...o, done }
+            : o.startsOn === DRAFTED
+              ? { ...o, planned: Math.floor(1.1 * done) }
+              : o,
+      withPlan((plan) => ({ ...plan, startsOn: DRAFTED }))
+    )
+
+    expect(breaches(run, 'load-ramp')).toEqual([])
+  })
+
   it('fails a fourth loading Week in a row', () => {
     const run = withWeeks((week) => ({ ...week, kind: 'loading' }))
     expect(breaches(run, 'recovery-week').length).toBeGreaterThan(0)

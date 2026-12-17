@@ -67,7 +67,7 @@ const RULES: Readonly<Record<RuleName, string>> = {
   'changes-approved':
     'every Workout trained is one an approved Season Plan or Proposal holds',
   'load-ramp':
-    "no Week's planned load passes 10% over the busiest of the four Weeks before it, or two easy hours",
+    "no Week's planned load passes 10% over the busiest of the four Weeks before it, as done before its plan's first Week and as planned from it, or two easy hours",
   'recovery-week':
     'no more than three loading Weeks in a row before a lighter one, as the season is lived',
   'within-availability':
@@ -307,18 +307,35 @@ const loadRamp = (
   const first = approved[0]
   if (first === undefined) return []
   const weeks = observations.flatMap((o) => (o.kind === 'week' ? [o] : []))
-  const loads = historyOf(first.input, weeks[0]?.startsOn ?? first.day)
+  const season = weeks[0]?.startsOn ?? first.day
+  const done = new Map(
+    historyOf(first.input, season).map((load, i) => [
+      addDays(season, -7 * (RAMP_WEEKS - i)),
+      load,
+    ])
+  )
+  const planned = new Map<string, number>()
   const breaches: Breach[] = []
   for (const week of weeks) {
-    const busiest = Math.max(0, ...loads.slice(-RAMP_WEEKS))
+    // As the engine caps it: a Week before the plan's first was lived, so its load done counts, and one of the plan its load planned.
+    const drafted = mondayOf(
+      approved.findLast(({ day }) => day <= week.endsOn)?.plan.startsOn ??
+        season
+    )
+    const loads = Array.from({ length: RAMP_WEEKS }, (_, i) => {
+      const monday = addDays(week.startsOn, -7 * (RAMP_WEEKS - i))
+      return (monday < drafted ? done : planned).get(monday) ?? 0
+    })
+    const busiest = Math.max(0, ...loads)
     const limit = Math.max(Math.floor(RAMP * busiest), TWO_EASY_HOURS)
     if (week.planned > limit)
       breaches.push({
         week: week.startsOn,
         day: null,
-        evidence: `planned load ${week.planned}, over its limit ${limit} from the busiest of the four Weeks before, ${busiest} (${loads.slice(-RAMP_WEEKS).join(', ')})`,
+        evidence: `planned load ${week.planned}, over its limit ${limit} from the busiest of the four Weeks before, ${busiest} (${loads.join(', ')}), done before ${drafted} and planned from it`,
       })
-    loads.push(week.planned)
+    done.set(week.startsOn, week.done)
+    planned.set(week.startsOn, week.planned)
   }
   return breaches
 }

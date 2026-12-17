@@ -111,7 +111,9 @@ export const whyNotApprovable = (
  * Draft waits, the history before its first day counts too (#263). A new
  * engine version never counts, since only a change to the inputs drafts.
  * Anything Activities feed is history, `strengthHistory` included once a
- * Provider fills it (#84).
+ * Provider fills it (#84). The count of loading Weeks before it never
+ * counts: only a new approval moves it, and a Version stored before engine
+ * 1.28.0 lacks it.
  */
 export const inputsMoved = (
   version: SeasonPlanVersion,
@@ -120,15 +122,16 @@ export const inputsMoved = (
 ): boolean =>
   canonical(withoutCourses(version.input)) !==
   canonical(
-    withoutCourses(
-      history
+    withoutCourses({
+      ...(history
         ? input
         : {
             ...input,
             recentActivities: version.input.recentActivities,
             strengthHistory: version.input.strengthHistory,
-          }
-    )
+          }),
+      loadingWeeksBefore: version.input.loadingWeeksBefore,
+    })
   )
 
 // A course shapes only its Forecast, never the plan, and a Version stored before it has none.

@@ -8,7 +8,7 @@ import { dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
 import { THRESHOLDS, trainingOf, weeksOf, workoutsOf } from './examples'
 import type { GoalEvent, Interruption, PlanInput } from './inputs'
 import type { SeasonPlan, Week } from './plan'
-import { historyLoads, planSeason } from './plan-season'
+import { historyLoads, loadingWeeksUpTo, planSeason } from './plan-season'
 import { EASY_MOST_MINUTES, FLOOR_LOAD, LONG_LEAST_MINUTES } from './rules'
 
 // Leap days and the weeks clocks change in Europe and the United States, which a calendar bug would trip on.
@@ -772,6 +772,44 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           }
         }
       }),
+      RUNS
+    )
+  })
+
+  it('never makes more than three loading Weeks in a row with the Weeks lived before a Draft started on any day', () => {
+    fc.assert(
+      fc.property(
+        inputs,
+        fc.integer({ min: 0, max: 3 }),
+        fc.nat(),
+        (input, loadingWeeksBefore, offset) => {
+          const first = { ...input, loadingWeeksBefore }
+          const plan = planSeason(first)
+          const weeks = weeksOf(plan)
+          const day = dayOf(
+            dayNumber(input.startsOn) + (offset % (7 * weeks.length))
+          )
+          const again = weeksOf(
+            planSeason({
+              ...first,
+              startsOn: day,
+              loadingWeeksBefore: loadingWeeksUpTo(first, plan, day),
+            })
+          )
+          const lived = weeks.filter(
+            (week) => week.startsOn < (again[0]?.startsOn ?? '')
+          )
+          let row = loadingWeeksBefore
+          for (const week of [...lived, ...again]) {
+            row =
+              week.kind === 'loading' &&
+              !week.reasons.some(({ code }) => code === 'rest-already-taken')
+                ? row + 1
+                : 0
+            expect(row).toBeLessThanOrEqual(3)
+          }
+        }
+      ),
       RUNS
     )
   })

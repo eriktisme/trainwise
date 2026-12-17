@@ -103,7 +103,7 @@ describe('a fast-forwarded season', () => {
     }
   )
 
-  it('keeps every coaching rule in every season, but for the breach found when the checks were written', () => {
+  it('keeps every coaching rule in every season', () => {
     const broken = Object.fromEntries(
       ROSTER.map(({ key }) => [
         key,
@@ -113,12 +113,11 @@ describe('a fast-forwarded season', () => {
       ])
     )
 
-    // #255: a redraft on approving rising's first Proposal plans a fourth loading Week in a row.
     expect(broken).toEqual({
       'two-event': [],
       novice: [],
       'time-crunched': [],
-      rising: ['recovery-week'],
+      rising: [],
     })
   }, 30_000)
 

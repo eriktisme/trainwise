@@ -71,7 +71,7 @@ export {
   WIN_DAYS,
   type WinKind,
 } from './insights'
-export { planSeason } from './plan-season'
+export { loadingWeeksUpTo, planSeason } from './plan-season'
 export {
   type Race,
   type RaceRecovery,
