@@ -38,6 +38,7 @@ export default defineConfig({
     setupFiles: [
       ...[integrationConfig.test?.setupFiles ?? []].flat(),
       scenario('budget.ts'),
+      scenario('worker-logs.ts'),
     ],
     // budget.ts's afterAll must run after the spec's own.
     sequence: { hooks: 'stack' },

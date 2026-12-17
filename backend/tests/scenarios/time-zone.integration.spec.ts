@@ -111,11 +111,10 @@ describe("the Athlete's time zone", () => {
         [athleteId]
       )
     const before = await matchingOf(unknown)
-    // Tokyo is nine hours ahead all year, so its last 04:00 was the last 19:00 UTC.
-    const four = new Date(
-      Date.now() - ((Date.now() / 3_600_000 + 5) % 24) * 3_600_000
-    )
-    four.setUTCMinutes(0, 0, 0)
+    // Tokyo is nine hours ahead all year, so its last 04:00 was the last 19:00 UTC; one clock read, since two a tick apart gave 18:00.
+    const four = new Date()
+    if (four.getUTCHours() < 19) four.setUTCDate(four.getUTCDate() - 1)
+    four.setUTCHours(19, 0, 0, 0)
 
     await runCron(environment, HOURLY, four)
 
