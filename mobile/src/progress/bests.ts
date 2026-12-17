@@ -57,9 +57,9 @@ export interface NewBest {
 const SPORT_OF: Record<BestsSport, Sport> = { run: 'running', ride: 'cycling' }
 
 /*
- * Efforts no person has managed, a few percent past the world's best, by
- * distance or duration as in MEASURES: a run's fewest seconds and a ride's
- * most watts. The server's `PLAUSIBLE_BEST`, in the engine's `insights.ts`,
+ * Efforts no person has managed, by distance or duration as in MEASURES: a
+ * run's fewest seconds, 4 to 7% past the world record, and a ride's most
+ * watts, about 20 to 40% past world-class power. The server's `PLAUSIBLE_BEST`, in the engine's `insights.ts`,
  * holds the same numbers and says where they come from.
  */
 export const PLAUSIBLE: Record<BestsSport, readonly number[]> = {

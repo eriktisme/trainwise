@@ -710,14 +710,15 @@ interface Effort {
 }
 
 /*
- * Efforts no person has managed, a few percent past the world's best, so a
- * GPS jump or a power spike never counts as a best; `PLAUSIBLE` in the app's
- * `src/progress/bests.ts` holds the same numbers. A run's are the fewest
- * seconds, past the men's world records: 43.03 s, 2:11.96, 12:35.36,
- * 26:11.00, 56:42 and 2:00:35. A ride's are the most watts, past what track
- * sprinters, pursuit riders and Hour record holders have held. Never set from
- * the Athlete's own Threshold or history, so a real breakthrough always
- * counts; the Athlete hides any other false best.
+ * Efforts no person has managed, so a GPS jump or a power spike never counts
+ * as a best; `PLAUSIBLE` in the app's `src/progress/bests.ts` holds the same
+ * numbers. A run's are the fewest seconds, 4 to 7% past the men's world
+ * records: 43.03 s, 2:11.96, 12:35.36, 26:11.00, 56:42 and 2:00:35. A ride's
+ * are the most watts, about 20 to 40% past what world-class sprinters, pursuit
+ * riders and Hour record riders hold, since published power is scarcer and
+ * a heavier rider holds more. Never set from the Athlete's own Threshold or
+ * history, so a real breakthrough always counts; the Athlete hides any other
+ * false best.
  */
 const PLAUSIBLE_BEST = {
   running: [
