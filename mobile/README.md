@@ -556,12 +556,13 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
   Nothing else moves but the mark in a tab's bar while it updates: no screen slides, bounces or counts up.
   All of it stops under Reduce Motion, where the bar says "Updating…" in words instead.
 - **Haptics** mark only four moments: approving a plan and a finished Workout matching today's plan are a success, a refusal is a warning, and a saved form is a light tap.
+  A finished Workout taps only when it arrives while the app is open, as today's card settles its Done check in; opened later, the card just shows Done.
   Choosing, toggling and moving around stay silent.
   A simulator plays none of them, so a change to them is checked on a phone.
 - **A button that sends something** ignores every tap until it settles, so nothing goes twice.
 - **Waiting** shows nothing for the first 300 ms, then a placeholder shaped like the content for at least 500 ms, so it never blinks, and after 10 seconds says it is taking longer than usual, with a way to carry on.
 - **Saving** shows as done at once, since it is stored on the phone, and interrupts only when TrainWise refuses it.
-  A saved form shows a brief check beside the new value, with no toast.
+  A saved form shows a brief check beside the new value, with no toast; a form that goes back once it saves, such as a Goal Event or time off, gives the light tap and says Saved to VoiceOver instead.
 
 ## Testing
 
