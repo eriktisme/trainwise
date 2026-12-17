@@ -548,9 +548,7 @@ describe('the API and Thresholds', () => {
           'athletes.sport_thresholds',
           'athletes.athlete_profiles',
           'athletes.threshold_history',
-        ].includes(
-          String(row.table)
-        )
+        ].includes(String(row.table))
       )
     ).toEqual([
       {
