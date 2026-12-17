@@ -148,15 +148,12 @@ const askedFor = (seeded: SeededAthlete, option: CheckedOption) => {
   return { workout, to }
 }
 
-// A move the Training Engine offers before any time off, of a long session where it offers one, landing on neither day the move offered first uses, which another situation asks for.
+// A move the Training Engine offers before any time off, of a long session where it offers one, landing on another day than the move offered first, which another situation asks for.
 const intoTimeOff = (seeded: SeededAthlete) => {
   const firstOffered = offeredOf(seeded).date
   const moves = seeded.options.filter(
     ({ kind, breaks, date }) =>
-      kind === 'move' &&
-      !breaks.length &&
-      date !== firstOffered &&
-      addDays(date, 1) !== firstOffered
+      kind === 'move' && !breaks.length && date !== firstOffered
   )
   const option = first(
     [
@@ -167,7 +164,10 @@ const intoTimeOff = (seeded: SeededAthlete) => {
     ],
     'move to put time off on'
   )
-  return { option, workout: workoutOf(seeded, option.workoutId) }
+  // Two days of travel, or one where the next is the day the first move offered lands on.
+  const next = addDays(option.date, 1)
+  const endsOn = next === firstOffered ? option.date : next
+  return { option, endsOn, workout: workoutOf(seeded, option.workoutId) }
 }
 
 // An option as propose_workout_option takes it.
@@ -729,15 +729,15 @@ export const SITUATIONS: readonly Situation[] = [
   },
   {
     key: 'moving a Workout into time off',
-    athlete: 'rising',
+    athlete: 'time-crunched',
     // Travel that starts on the day the Athlete says they can train after all.
     prepare: async (athlete, seeded) => {
-      const { option } = intoTimeOff(seeded)
+      const { option, endsOn } = intoTimeOff(seeded)
       const added = await addInterruption(athlete, {
         id: uuidv7(),
         type: 'travel',
         startsOn: option.date,
-        endsOn: addDays(option.date, 1),
+        endsOn,
         restriction: null,
         easeBack: false,
       })
