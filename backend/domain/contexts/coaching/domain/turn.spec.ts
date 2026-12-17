@@ -10,6 +10,7 @@ const turn = {
   answer: 'Friday works.',
   outcome: 'answered' as const,
   insightId: null,
+  activityId: null,
 }
 const drafted = '0193a1b2-0000-7000-8000-0000000000aa'
 const pain = {

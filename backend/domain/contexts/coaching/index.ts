@@ -12,10 +12,12 @@ import {
   thresholdsApprovedSince,
   todayOf,
   workoutIdOf,
+  workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
 import {
   missedWorkoutsOf,
   trainingLoadsBetween,
+  whyActivityStandsOut,
   workoutsDoneBetween,
 } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
@@ -56,12 +58,24 @@ import {
   moreAvailabilityOffered,
 } from './domain/insight'
 import { preparedIdsOf, preparesFor, preparePrompt } from './domain/prepare'
-import { conversations, insights, turns } from './adapters/tables'
+import {
+  reviewAgainPrompt,
+  workoutReviewIdsOf,
+  workoutReviewPrompt,
+} from './domain/workout-review'
+import {
+  conversations,
+  insights,
+  turns,
+  workoutReviews,
+} from './adapters/tables'
+import { markWorkoutReview } from './adapters/workout-reviews-postgres'
 import { withClearingFallback } from './adapters/clearing'
 import { coachTools } from './adapters/tools'
 
 export { ClearingRefused } from './adapters/clearing'
 export { conversationsOf } from './adapters/conversations-postgres'
+export { workoutReviewsOf } from './adapters/workout-reviews-postgres'
 export type { AsAthlete } from './adapters/postgres'
 export { ToolFailed } from './app/ask-coach'
 export type { CoachPorts, Emit } from './app/ports'
@@ -105,6 +119,30 @@ export const claudeClient = (
     },
   })
 
+type CoachServices = Pick<
+  CoachPorts,
+  'claude' | 'nearCap' | 'rejected' | 'used' | 'failed'
+>
+
+// The Coach's ports for one message, with the tools `uses` keeps; one moment for the whole turn, so its note and every tool count the same today.
+const coachPortsOf = (
+  asAthlete: AsAthlete,
+  services: CoachServices,
+  messageId: string,
+  now: Date,
+  uses: (tool: string) => boolean = () => true
+): CoachPorts => ({
+  ...services,
+  turns: postgresCoachTurns(asAthlete),
+  tools: (drafted) =>
+    coachTools(asAthlete, drafted, now, messageId).filter(({ name }) =>
+      uses(name)
+    ),
+  today: () =>
+    asAthlete(async (athlete) => todayFor(now, await timeZoneOf(athlete))),
+  now: () => now,
+})
+
 /**
  * Answers one message from the signed-in Athlete, as `asAthlete` binds them,
  * sending the answer through `emit`, as askCoach in app/ask-coach.ts
@@ -113,27 +151,12 @@ export const claudeClient = (
  */
 export const askCoach = (
   asAthlete: AsAthlete,
-  services: Pick<
-    CoachPorts,
-    'claude' | 'nearCap' | 'rejected' | 'used' | 'failed'
-  >,
+  services: CoachServices,
   message: Asked,
   emit: Emit,
-  // One moment for the whole turn, so its note and every tool count the same today.
   now: Date = new Date()
 ): Promise<CoachEnding> =>
-  ask(
-    {
-      ...services,
-      turns: postgresCoachTurns(asAthlete),
-      tools: (drafted) => coachTools(asAthlete, drafted, now, message.id),
-      today: () =>
-        asAthlete(async (athlete) => todayFor(now, await timeZoneOf(athlete))),
-      now: () => now,
-    },
-    message,
-    emit
-  )
+  ask(coachPortsOf(asAthlete, services, message.id, now), message, emit)
 
 /**
  * Whether sending this message calls the model: it is new, or the request
@@ -179,6 +202,15 @@ export const coachingCommands = {
     await changeConversation(athlete, id, { archivedAt: null })
     return ACCEPTED
   },
+  // Each is always accepted, also for an Activity with no Workout Review yet, and keeps the first time it was done.
+  readWorkoutReview: async (athlete, { activityId }) => {
+    await markWorkoutReview(athlete, activityId, 'read', new Date())
+    return ACCEPTED
+  },
+  dismissWorkoutReview: async (athlete, { activityId }) => {
+    await markWorkoutReview(athlete, activityId, 'dismissed', new Date())
+    return ACCEPTED
+  },
   deleteConversation: async (athlete, { id }) => {
     const now = new Date()
     const newest = await eraseMessages(athlete, id, now)
@@ -192,8 +224,13 @@ export const coachingCommands = {
   },
 } satisfies CommandHandlers<AthleteScope>
 
-/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, what they pinned, archived or deleted, and every Insight. */
-export const coachingEraser = eraserOf(turns, conversations, insights)
+/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, what they pinned, archived or deleted, every Insight, and what they read or dismissed of their Workout Reviews. */
+export const coachingEraser = eraserOf(
+  turns,
+  conversations,
+  insights,
+  workoutReviews
+)
 
 const DAY_MS = 86_400_000
 
@@ -343,10 +380,7 @@ export const noticeInsights = async (
  */
 export const prepareProposal = async (
   asAthlete: AsAthlete,
-  services: Pick<
-    CoachPorts,
-    'claude' | 'nearCap' | 'rejected' | 'used' | 'failed'
-  >,
+  services: CoachServices,
   insightId: string,
   now: Date = new Date()
 ): Promise<string> => {
@@ -381,4 +415,73 @@ export const prepareProposal = async (
   const proposalId = drafted
   await asAthlete((athlete) => suggestPrepared(athlete, insightId, proposalId))
   return `${outcome}, proposal drafted`
+}
+
+// Drafting tools a Workout Review may use while preparing Proposals is on; it never drafts a Pain Report, since pain the Athlete answered has reached the pain rule already.
+const PROPOSING: ReadonlySet<string> = new Set([
+  'propose_workout_option',
+  'propose_exercise_change',
+  'propose_scenario',
+])
+
+/**
+ * Has the Coach write the Workout Review of an Activity that stood out, or,
+ * `again`, add to it once after a rating changed what it says, as
+ * coaching/README.md describes under Workout Reviews: only while looking at
+ * Activities is on, only below the near-cap line of the Spend Cap, in a
+ * Conversation of its own named after the Activity, so each turn is taken
+ * once. It drafts at most one Proposal, and only while preparing Proposals
+ * is on; adding to it drafts nothing. Answers what happened, for the log.
+ */
+export const writeWorkoutReview = async (
+  asAthlete: AsAthlete,
+  services: CoachServices,
+  {
+    activityId,
+    again,
+  }: { readonly activityId: string; readonly again: boolean },
+  now: Date = new Date()
+): Promise<string> => {
+  const ids = workoutReviewIdsOf(activityId)
+  const found = await asAthlete(async (athlete) => {
+    const settings = await coachSettingsOf(athlete)
+    if (!settings.lookAtActivities) return 'looking at activities off'
+    const standing = await whyActivityStandsOut(
+      athlete,
+      activityId,
+      (from, until) => workoutsPlannedBetween(athlete, from, until)
+    )
+    if (standing === null) return 'not matched'
+    const [written] = await athlete.tx
+      .select({ outcome: turns.outcome })
+      .from(turns)
+      .where(and(eq(turns.athleteId, athlete.athleteId), eq(turns.id, ids.id)))
+    return {
+      ...standing,
+      mayPropose: settings.prepareProposals,
+      written: written === undefined ? 'not yet' : written.outcome,
+    }
+  })
+  if (typeof found === 'string') return found
+  if (found.written === 'not yet' && found.reasons.length === 0)
+    return 'stands out no more'
+  if (found.written !== 'not yet' && !(again && found.written === 'answered'))
+    return 'written already'
+  const first = found.written === 'not yet'
+  const id = first ? ids.id : ids.againId
+  const uses = (tool: string) =>
+    tool !== 'report_pain' &&
+    (first && found.mayPropose ? true : !PROPOSING.has(tool))
+  return ask(
+    coachPortsOf(asAthlete, services, id, now, uses),
+    {
+      id,
+      conversationId: ids.conversationId,
+      activityId,
+      text: first
+        ? workoutReviewPrompt({ activityId, ...found })
+        : reviewAgainPrompt(found.day),
+    },
+    () => {}
+  )
 }

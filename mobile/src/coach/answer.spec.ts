@@ -93,6 +93,7 @@ describe('answering a message on the phone', () => {
             proposalIds: [],
             painDrafts: [],
             insightId: null,
+            activityId: null,
           },
         ])
         onText(sse({ type: 'text', text: 'Yes' }))
