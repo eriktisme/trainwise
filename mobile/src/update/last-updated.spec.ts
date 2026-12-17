@@ -71,29 +71,28 @@ describe('describeLastUpdated while changes wait to send', () => {
 describe('statusLineOf', () => {
   const today = { updatedAt: new Date(2026, 11, 7, 7, 5), failure: null }
 
-  it('says nothing while what the phone shows is from today', () => {
-    expect(statusLineOf(today, now)).toBeUndefined()
-    // Before the first Update the screen's own empty state speaks.
-    expect(statusLineOf(undefined, now)).toBeUndefined()
-  })
-
-  it('speaks up once nothing new has come since an earlier day', () => {
+  it('says nothing while nothing is wrong, however old the data is', () => {
+    expect(statusLineOf(today)).toBeUndefined()
+    expect(statusLineOf(undefined)).toBeUndefined()
     expect(
-      statusLineOf(
-        { updatedAt: new Date(2026, 11, 6, 18, 2), failure: null },
-        now
-      )
-    ).toEqual({ line: 'Updated yesterday at 18:02', problem: false })
+      statusLineOf({ updatedAt: new Date(2026, 11, 6, 18, 2), failure: null })
+    ).toBeUndefined()
   })
 
-  it('names a problem as one, even with today’s data', () => {
-    expect(statusLineOf({ ...today, failure: 'offline' }, now)).toEqual({
-      line: 'Offline · updated at 07:05',
+  it('names a problem without a time', () => {
+    expect(statusLineOf({ ...today, failure: 'offline' })).toEqual({
+      line: 'Offline',
       problem: true,
     })
+    expect(statusLineOf({ ...today, failure: 'failed' })?.line).toBe(
+      'Could not update'
+    )
   })
 
-  it('says changes are saving until they are sent', () => {
-    expect(statusLineOf(today, now, 1)?.line).toMatch(/^Saving 1 change/)
+  it('says changes are saving until they are sent, unless they cannot go', () => {
+    expect(statusLineOf(today, 1)?.line).toBe('Saving 1 change…')
+    expect(statusLineOf({ ...today, failure: 'offline' }, 2)?.line).toBe(
+      'Offline'
+    )
   })
 })

@@ -46,25 +46,23 @@ export interface StatusLine {
 }
 
 /**
- * The line under the bar, only when it has something to say: offline or an
- * Update that failed, changes still saving, or nothing new since an earlier
- * day. Data from today with nothing waiting needs no line, as the mark in
- * the bar already shows an Update while it runs.
+ * The line under the bar, only when something is wrong or on its way:
+ * offline or an Update that failed, or changes still saving. When it last
+ * updated is said only after a pull to refresh, so the line never shows a
+ * time by itself.
  */
 export const statusLineOf = (
   state: UpdateState | undefined,
-  now: Date,
   saving = 0
 ): StatusLine | undefined => {
-  const problem = problemOf(state) !== undefined
-  const updatedAt = state?.updatedAt ?? null
-  if (
-    !problem &&
-    saving === 0 &&
-    (updatedAt === null || sameDay(updatedAt, now))
-  )
-    return undefined
-  return { line: describeLastUpdated(state, now, saving), problem }
+  const problem = problemOf(state)
+  if (problem !== undefined) return { line: problem, problem: true }
+  if (saving > 0)
+    return {
+      line: saving === 1 ? 'Saving 1 change…' : `Saving ${saving} changes…`,
+      problem: false,
+    }
+  return undefined
 }
 
 /**

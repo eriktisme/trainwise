@@ -14,16 +14,16 @@ const readLine = (db: Database) => {
   const { waiting, stuck } = readOutbox(db)
   // A stuck change has its own card, so the line does not claim to be saving.
   const saving = stuck === null ? waiting : 0
-  return statusLineOf(db.select().from(updateState).get(), new Date(), saving)
+  return statusLineOf(db.select().from(updateState).get(), saving)
 }
 
 const TABLES = [updateState, outbox]
 
 /**
- * How current a screen's data is, only when that needs saying: offline or
- * an Update that failed, in the caution colour, changes still saving, or
- * nothing new since an earlier day. Every screen that shows the Athlete's
- * data puts it at the top.
+ * What is wrong with a screen's data or on its way, only when there is
+ * something: offline or an Update that failed, in the caution colour, or
+ * changes still saving. Every screen that shows the Athlete's data puts it
+ * at the top.
  */
 export function LastUpdatedLine({
   className,

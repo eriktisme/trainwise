@@ -20,7 +20,7 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 The app shows the Home, Plan, Coach and Analytics tabs, and Readiness on Home.
 Every tab has the same bar: the TrainWise mark, whose bars pulse while the phone updates and light up as the athlete pulls a screen down to update, then a bell that opens Waiting for you with a count of what waits, and the avatar that opens their account.
 Waiting for you holds every Proposal and question to answer, the newest Win, the Weekly Review and what TrainWise noticed, each answered in place.
-A line under the bar says how current the data is only when it needs saying: offline, changes still saving, or nothing new since an earlier day.
+A line under the bar speaks only when something is wrong or on its way, offline or changes still saving; when the app last updated shows only after a pull to refresh.
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, which says why a Week leaves out its long session or its strength, and ends each Workout's reason with the Goal Event it is for and how the current Phase moved that Goal Event's range today; strength never takes the only time a Week has for riding or running.

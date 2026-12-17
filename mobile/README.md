@@ -936,7 +936,7 @@ Both are read only, so they have no confirmed copy, and every screen reads them 
 - **Newer words** from a later engine never stop the screen: a part or question the phone does not know is skipped, a quality it has no words for is not counted, and an unknown reason on a day to ease off adds a line saying another sign counted too.
 
 Home's card sits above Today and opens `trainwise://readiness`, which shows the judgement and every part in groups: counting against today, within or better than usual, what you said, and not counted today.
-Both say when Readiness was worked out in the same words, such as "Worked out at 06:40 this morning", and the screen shows no plain "Updated at" line beside it while its data is from today, so one judgement never carries two times; when the phone is offline, still saving a change or has nothing new since an earlier day, the status line above it says so, `LastUpdatedLine`.
+Both say when Readiness was worked out in the same words, such as "Worked out at 06:40 this morning", and the screen shows no "Updated at" line beside it, so one judgement never carries two times; when the phone is offline or still saving a change, the status line above it says so, `LastUpdatedLine`.
 On Home a part that counts says so in a word as well as in colour, with no arrow, so every value in its grid starts at the same edge.
 A Readiness dated after the phone's own day, as when the phone's clock is behind, shows as today's.
 Each part draws the `RangeBar` from `src/ui`: the Usual Range as a band in the `band` token, its edges in `muted` so the band holds its contrast, and the value as a mark, with the value, the range and where it sits read aloud.
@@ -1117,14 +1117,13 @@ Thresholds and Zones sit in `sport_thresholds`, with the resting heart rate in t
 The app fills it with an Update, asking the API for what changed since the last one, as [`@repo/contracts`](../packages/contracts/README.md#updates) describes: once the database is ready, each time the app comes back to the front, when a person pulls a list down, and while the app is closed whenever the system wakes it, as [Notifications](#notifications) describes.
 Each page is stored with its cursor in one transaction, so a phone that loses signal halfway carries on from the last page it stored.
 Each page also carries the Import as it stands, which the phone keeps in `import_progress`, a table of one row, and while it says running the phone asks for another Update every 5 seconds as long as the app is in front, so the count and the Activities arrive as the Import stores them.
-The phone counts as updated only once it has every page, and remembers why the last try failed, so the status line, `LastUpdatedLine`, can say "Offline · updated at 09:30".
-That line shows only when it needs saying, from `statusLineOf` in `src/update/last-updated.ts`:
+The phone counts as updated only once it has every page, and remembers why the last try failed, so the status line, `LastUpdatedLine`, can say Offline.
+That line shows only when something is wrong or on its way, from `statusLineOf` in `src/update/last-updated.ts`, and never a time:
 
-- **Offline, or an Update that failed**, in the caution colour with the offline icon, such as "Offline · updated at 09:30" or "Could not update · updated at 09:30".
+- **Offline, or an Update that failed**, in the caution colour with the offline icon, "Offline" or "Could not update".
 - **Changes still saving**, "Saving 1 change…", while changes wait in the outbox and nothing says they cannot go.
-- **Nothing new since an earlier day**, such as "Updated yesterday at 21:10".
 
-Data from today with nothing waiting needs no line, since the mark in a tab's bar shows an Update while it runs, as [Tabs](#tabs) describes.
+Otherwise there is no line: the mark in a tab's bar shows an Update while it runs, and when it last updated shows only after a pull to refresh, as [Tabs](#tabs) describes.
 On a tab the line sits under the bar; other screens that show the Athlete's data, such as Readiness and a Forecast, keep it at the top of their content.
 Offline, `ChangesNotice` counts what waits.
 
