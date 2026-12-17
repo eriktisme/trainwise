@@ -103,7 +103,7 @@ function Waiting({
       accessibilityRole="button"
       accessibilityLabel={`${activity.title}, ${activity.detail}, matched nothing in your plan`}
       accessibilityHint="Say what it was"
-      onPress={() => router.push(`/activity/${activity.id}?from=Plan`)}
+      onPress={() => router.push(`/activity/${activity.id}?from=Week`)}
       className="min-h-11 flex-row flex-wrap items-center gap-x-2 active:opacity-70"
     >
       <ActivityLine activity={activity} note="not in the plan" />
@@ -124,7 +124,7 @@ function Extra({ activity }: { readonly activity: WeekDay['extra'][number] }) {
       accessibilityRole="button"
       accessibilityLabel={`${activity.title}, ${activity.detail}, extra training`}
       accessibilityHint="Opens the activity"
-      onPress={() => router.push(`/activity/${activity.id}?from=Plan`)}
+      onPress={() => router.push(`/activity/${activity.id}?from=Week`)}
       className="min-h-11 flex-row items-center gap-x-2 active:opacity-70"
     >
       <ActivityLine activity={activity} note="extra training" />

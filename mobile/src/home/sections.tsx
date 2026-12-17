@@ -147,11 +147,11 @@ export function ThisWeek({
       testID="this-week"
       accessibilityRole="button"
       accessibilityLabel={`This week, ${caption}. ${glance.why === undefined ? '' : `${glance.why} `}${glance.days.map(({ spoken }) => spoken).join('. ')}`}
-      accessibilityHint="Opens this week's workouts in Plan"
+      accessibilityHint="Opens this week's workouts"
       onPress={() =>
-        router.navigate({
-          pathname: '/plan',
-          params: { week: first?.day, at: String(Date.now()) },
+        router.push({
+          pathname: '/week/[monday]',
+          params: { monday: first?.day ?? '', from: 'Home' },
         })
       }
       className="gap-2.5 active:opacity-70"

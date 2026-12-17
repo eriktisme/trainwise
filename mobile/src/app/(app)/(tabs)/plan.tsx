@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
@@ -6,13 +6,7 @@ import { useAvailability } from '@/availability/availability-form'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import {
-  activities,
-  goalEvents,
-  outbox,
-  updateState,
-  workoutDeliveries,
-} from '@/db/schema'
+import { goalEvents, outbox, updateState } from '@/db/schema'
 import { formatDayOfYear } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
@@ -29,26 +23,19 @@ import {
   draftCannotAccept,
   DRAFTING_TABLES,
   isDrafting,
-  MISSED_TABLES,
   type PlanRow,
-  readMissed,
   readSeasonPlans,
   readSentApprovals,
   SEASON_PLAN_TABLES,
 } from '@/plan/rows'
-import { SeasonView } from '@/plan/season-view'
 import {
-  doneSeconds,
-  seasonPlace,
-  seasonSpanOf,
-  weekOfToday,
-  weeksOf,
-  type WeekTrack,
-} from '@/plan/week'
-import { canSend, watchRows, watchSummary } from '@/plan/watch'
-import { useIntervals } from '@/providers/intervals'
-import { WeekView } from '@/plan/week-view'
-import { weekReasonLines, whyNothingPlanned } from '@/plan/workout-reasons'
+  ACTIVITY_TABLES,
+  doneOf,
+  PlanWeek,
+  readActivities,
+} from '@/plan/plan-week'
+import { SeasonView } from '@/plan/season-view'
+import { seasonPlace, seasonSpanOf } from '@/plan/week'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -64,29 +51,9 @@ const VIEWS = ['Season', 'Week'] as const
 type PlanView = (typeof VIEWS)[number]
 
 const readUpdate = (db: Database) => db.select().from(updateState).get()
-const readActivities = (db: Database) =>
-  db
-    .select({
-      id: activities.id,
-      sport: activities.sport,
-      name: activities.name,
-      startedAt: activities.startedAt,
-      durationSeconds: activities.durationSeconds,
-      workoutId: activities.workoutId,
-      match: activities.match,
-    })
-    .from(activities)
-    .all()
-// The Workouts an Activity on the phone counts as.
-const doneOf = (trained: readonly { readonly workoutId: string | null }[]) =>
-  new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
-const readDeliveries = (db: Database) =>
-  db.select().from(workoutDeliveries).all()
 
 const UPDATE_TABLES = [updateState]
 const GOAL_EVENT_TABLES = [goalEvents]
-const ACTIVITY_TABLES = [activities]
-const DELIVERY_TABLES = [workoutDeliveries]
 const OUTBOX_TABLES = [outbox]
 
 const choose = <T,>(_: T, next: T): T => next
@@ -105,12 +72,6 @@ const statusOf = (
 }
 
 export default function Plan() {
-  // A Phase's screen opens a Week here; `at` starts the screen afresh each time, so a second tap opens it again.
-  const { week, at } = useLocalSearchParams<{ week?: string; at?: string }>()
-  return <PlanScreen key={`${week ?? ''}-${at ?? ''}`} week={week} />
-}
-
-function PlanScreen({ week: asked }: { readonly week: string | undefined }) {
   const db = useDatabase()
   const today = useToday()
   const plans = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
@@ -125,19 +86,8 @@ function PlanScreen({ week: asked }: { readonly week: string | undefined }) {
   // As approving makes it, so the card shows only what approving changes.
   const draft =
     plans.draft && approving(plans.draft, current, today, doneOf(trained))
-  const missed = useLiveQuery(readMissed, MISSED_TABLES)
-  const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
-  const { state: intervals } = useIntervals()
   const availability = useAvailability()
-  const [view, chooseView] = useActionState(
-    choose<PlanView>,
-    asked === undefined ? 'Season' : 'Week'
-  )
-  // The Monday of the Week shown, or null for the Week today is in.
-  const [monday, showWeek] = useActionState(
-    choose<string | null>,
-    asked ?? null
-  )
+  const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
   const [, refresh, refreshing] = useActionState(async () => {
     await updateNow(db)
   }, undefined)
@@ -233,106 +183,16 @@ function PlanScreen({ week: asked }: { readonly week: string | undefined }) {
               today={today}
             />
           ) : (
-            <Week
+            <PlanWeek
               plan={shown}
-              monday={monday}
-              onShow={(next) => startTransition(() => showWeek(next))}
-              goalEvents={facts}
-              trained={trained}
-              timeOff={timeOff}
-              missed={missed}
-              watch={
-                shown === current
-                  ? watchSummary(
-                      watchRows(shown.phases, deliveries, facts, {
-                        today,
-                        done: doneOf(trained),
-                        connected: canSend(intervals.status),
-                      })
-                    )
-                  : undefined
-              }
-              availability={availability}
+              isCurrent={shown === current}
+              monday={null}
               today={today}
             />
           )}
         </>
       )}
     </Screen>
-  )
-}
-
-function Week({
-  plan,
-  monday,
-  onShow,
-  goalEvents: facts,
-  trained,
-  timeOff,
-  missed,
-  watch,
-  availability,
-  today,
-}: {
-  readonly plan: PlanRow
-  readonly monday: string | null
-  readonly onShow: (monday: string | null) => void
-  readonly goalEvents: readonly {
-    readonly id: string
-    readonly name: string
-    readonly priority: string
-  }[]
-  readonly trained: ReturnType<typeof readActivities>
-  readonly timeOff: ReturnType<typeof readTimeOff>
-  readonly missed: WeekTrack['missed']
-  readonly watch: string | undefined
-  readonly availability: ReturnType<typeof useAvailability>
-  readonly today: string
-}) {
-  const weeks = weeksOf(plan.phases, plan.exerciseLists)
-  const season = seasonSpanOf(plan)
-  const now = weekOfToday(weeks, today)
-  const found =
-    monday === null ? -1 : weeks.findIndex((week) => week.startsOn === monday)
-  const at = found === -1 ? now : found
-  const week = weeks[at]
-  if (week === undefined)
-    return (
-      <EmptyState
-        title="No weeks in this plan"
-        message="This plan has no training to show yet."
-      />
-    )
-  const done = doneOf(trained)
-  const why = whyNothingPlanned(week, season, plan.reasons ?? [], timeOff)
-  return (
-    <WeekView
-      versionId={plan.id}
-      why={why}
-      // The reason that says why the Week is empty shows once, as its why.
-      notes={weekReasonLines(week, plan.reasons ?? []).filter(
-        (line) => line !== why
-      )}
-      week={week}
-      isFirst={at === 0}
-      isLast={at === weeks.length - 1}
-      isThisWeek={at === now}
-      season={season}
-      onStep={(step) =>
-        onShow(
-          step === 'today'
-            ? null
-            : (weeks[at + (step === 'next' ? 1 : -1)]?.startsOn ??
-                week.startsOn)
-        )
-      }
-      goalEvents={facts}
-      done={doneSeconds(trained, week, season)}
-      track={{ done, missed, activities: trained }}
-      watch={watch}
-      availability={availability}
-      today={today}
-    />
   )
 }
 
