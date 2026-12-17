@@ -7,14 +7,14 @@
  */
 import { writeFileSync } from 'node:fs'
 
+import { dayIn } from '@/domain/platform/time-zone'
+import { momentAt } from '@/domain/simulation/fast-forward/clock'
 import { ROSTER } from '@/domain/simulation/roster'
 import { simulateSeason } from '@/domain/simulation/season'
 
 // The golden scenarios' first day; 24 weeks before it hold two-event's illness and the build after it.
-const ENDS_ON = new Date('2027-01-04T00:00:00Z')
+const FIRST_DAY = '2027-01-04'
 const WEEKS = 24
-
-const dayOf = (at: Date): string => at.toISOString().slice(0, 10)
 
 // The kind of Workout each simulated session stands for, by its name, since the roster's own easy runs differ in intensity.
 const KIND_OF: Readonly<Record<string, 'easy' | 'long' | 'hard' | 'strength'>> =
@@ -33,9 +33,11 @@ const KIND_OF: Readonly<Record<string, 'easy' | 'long' | 'hard' | 'strength'>> =
 
 const frozen = Object.fromEntries(
   ROSTER.map((athlete) => {
+    // Its first day's start where the athlete lives, so every week is whole and each day is theirs.
+    const dayOf = (at: Date): string => dayIn(at, athlete.timeZone)
     const { activities, wellness } = simulateSeason(athlete, {
       seed: 'golden-readiness',
-      endsOn: ENDS_ON,
+      endsOn: momentAt(FIRST_DAY, 0, athlete.timeZone),
       weeks: WEEKS,
     })
     const loads = new Map<string, number>()
