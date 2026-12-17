@@ -64,8 +64,9 @@ function SignChartContent({
   // The aim's edge joins the scale, so the band shows however far off the line is.
   const lo = Math.min(...values, ...(aim === undefined ? [] : [aim.edge]))
   const hi = Math.max(...values, ...(aim === undefined ? [] : [aim.edge]))
-  // A flat line sits in the middle rather than on an edge.
-  const pad = hi === lo ? 1 : (hi - lo) * 0.15
+  // At least 8% of the values' size from bottom to top, so a few seconds of noise never fills the chart as if it were a big move; a flat line sits in the middle.
+  const least = ((hi + lo) / 2) * 0.08
+  const pad = Math.max((least - (hi - lo)) / 2, 0) + (hi - lo) * 0.15
   const top = better === 'lower' ? lo - pad : hi + pad
   const bottom = better === 'lower' ? hi + pad : lo - pad
   const y = (value: number) =>
