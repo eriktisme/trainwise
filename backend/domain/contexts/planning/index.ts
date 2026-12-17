@@ -497,6 +497,28 @@ export const redraftSeasonPlan = (
 ): Promise<SeasonPlanAnswer | RedraftSkipped> =>
   seasonPlans.redraftSeasonPlan(seasonPlanPortsFor(athlete), draft)
 
+/**
+ * Asks for the Season Plan to be drafted again when Activities stored or
+ * removed on `from` or later may change the history an approved Version was
+ * drafted from, with no Draft waiting, since nothing else would bring them
+ * in. Answers whether it asked.
+ */
+export const redraftForHistory = async (
+  athlete: AthleteScope,
+  from: string
+): Promise<boolean> => {
+  if (
+    !(await seasonPlans.historyMayHaveMoved(seasonPlanPortsFor(athlete), from))
+  )
+    return false
+  // A UUIDv7, never one from messageIdFor, since a burst of these is drafted by its last, by ID order.
+  await recordMessage(athlete, {
+    type: 'season plan inputs changed',
+    payload: {},
+  })
+  return true
+}
+
 // `at` fixes today to one moment, as a Coach turn does; otherwise each read takes the clock.
 const proposalPortsFor = (athlete: AthleteScope, at?: Date): ProposalPorts => {
   const ports = seasonPlanPortsFor(athlete)

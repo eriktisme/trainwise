@@ -4,11 +4,12 @@ import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
-import { recordActivities } from '@/domain/contexts/training'
+import { recordActivitiesFrom } from '@/domain/contexts/training'
 import { connect } from '@/domain/db/connection'
 import type { PlanInput } from '@/domain/engine'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
+import { runCron } from '@/tests/jobs'
 import {
   AVAILABILITY,
   busyTimeOff,
@@ -43,27 +44,39 @@ const importYesterday = async (userId: string) => {
   const connection = await connect(workerUrl)
   try {
     await connection.asUser(userId, async (user) =>
-      recordActivities(await signIn(user), [
-        {
-          id: uuidv7(),
-          sport: 'running',
-          name: 'Easy run',
-          startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-          durationSeconds: 2700,
-          distanceMeters: 8000,
-          averageHeartRate: 140,
-          averagePower: null,
-          trainingLoad: 40,
-        },
-      ])
+      recordActivitiesFrom(
+        await signIn(user),
+        { provider: 'intervals.icu', account: 'i100001' },
+        [
+          {
+            providerActivityId: 'i1',
+            sport: 'running',
+            name: 'Easy run',
+            startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+            durationSeconds: 2700,
+            distanceMeters: 8000,
+            averageHeartRate: 140,
+            averagePower: null,
+            trainingLoad: 40,
+          },
+        ]
+      )
     )
   } finally {
     await connection.close()
   }
 }
 
+// The load of the Activities each Version's history holds.
+const historyLoads = async (userId: string) =>
+  (await seasonPlanVersionsOf(ownerUrl, userId)).map(({ engine_input }) =>
+    (engine_input as PlanInput).recentActivities.map(
+      ({ trainingLoad }) => trainingLoad
+    )
+  )
+
 describe('setting up a first Season Plan', () => {
-  it("keeps the Draft the phone asked for, and lets the Athlete approve it, however the change's own Draft would differ", async () => {
+  it("keeps the Draft the phone asked for, lets the Athlete approve it, however the change's own Draft would differ, then drafts the run synced meanwhile on top", async () => {
     const theirs = uuidv7()
     await send('user_onboards', [
       command('setAvailability', AVAILABILITY),
@@ -75,13 +88,34 @@ describe('setting up a first Season Plan', () => {
     const [answer] = await send('user_onboards', [
       command('approveSeasonPlan', { id: theirs }),
     ])
+    const versions = await seasonPlanVersionsOf(ownerUrl, 'user_onboards')
 
     expect(answer).toMatchObject({ status: 'accepted' })
-    expect(
-      (await seasonPlanVersionsOf(ownerUrl, 'user_onboards')).map(
-        ({ id }) => id
-      )
-    ).toEqual([theirs])
+    expect(await currentVersionOf(ownerUrl, 'user_onboards')).toBe(theirs)
+    expect(versions.map(({ id }) => id)[0]).toBe(theirs)
+    expect(versions[1]?.based_on_id).toBe(theirs)
+    expect(await historyLoads('user_onboards')).toEqual([[], [40]])
+  })
+})
+
+describe('an Activity synced after its plan was approved', () => {
+  it('reaches the plan through a new Draft', async () => {
+    const approved = uuidv7()
+    await send('user_syncs_late', [
+      command('setAvailability', AVAILABILITY),
+      command('draftSeasonPlan', { id: approved, startsOn: today() }),
+      command('approveSeasonPlan', { id: approved }),
+    ])
+
+    await importYesterday('user_syncs_late')
+    // The hourly relay sends what the import asked for, as the sync job's own relay would.
+    await runCron(environment, '0 * * * *')
+    await planInputsSettled(ownerUrl, 'user_syncs_late', 2)
+    const versions = await seasonPlanVersionsOf(ownerUrl, 'user_syncs_late')
+
+    expect(versions[1]?.based_on_id).toBe(approved)
+    expect(await historyLoads('user_syncs_late')).toEqual([[], [40]])
+    expect(await currentVersionOf(ownerUrl, 'user_syncs_late')).toBe(approved)
   })
 })
 

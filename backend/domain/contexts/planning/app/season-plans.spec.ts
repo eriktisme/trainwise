@@ -14,6 +14,7 @@ import type { ApprovalPorts } from './ports'
 import {
   approveSeasonPlan,
   draftSeasonPlan,
+  historyMayHaveMoved,
   redraftSeasonPlan,
 } from './season-plans'
 
@@ -219,6 +220,32 @@ describe('drafting a Season Plan again after a change', () => {
     expect(versions.map(({ id }) => id)).toEqual([theirs.id])
   })
 
+  it('brings an Activity synced late into an approved Version, with no Draft waiting', async () => {
+    const { ports, versions, importActivity } = inMemory()
+    const theirs = draft()
+    await draftSeasonPlan(ports, theirs)
+    await approveSeasonPlan(ports, theirs.id)
+    importActivity()
+
+    const asked = await historyMayHaveMoved(ports, '2027-01-03')
+    const answer = await redraftSeasonPlan(ports, redraft())
+
+    expect(asked).toBe(true)
+    expect(answer).toEqual(ACCEPTED)
+    expect(versions.at(-1)?.input.recentActivities).toHaveLength(2)
+  })
+
+  it('asks for no redraft while a Draft waits, or for an Activity on or after the first day', async () => {
+    const { ports } = inMemory()
+    const theirs = draft()
+    await draftSeasonPlan(ports, theirs)
+    const waiting = await historyMayHaveMoved(ports, '2027-01-03')
+    await approveSeasonPlan(ports, theirs.id)
+
+    expect(waiting).toBe(false)
+    expect(await historyMayHaveMoved(ports, '2027-01-05')).toBe(false)
+  })
+
   it('drafts nothing for the days passing alone', async () => {
     const { ports, versions, advanceDays } = inMemory()
     await draftSeasonPlan(ports, draft())
@@ -349,6 +376,19 @@ describe('approving a Season Plan', () => {
         .map(({ key, workout }) => JSON.stringify({ ...workout, key }))
 
     expect(saturday(newest)).toEqual(saturday(versions[0]))
+  })
+
+  it('drafts on top of the Draft approved when an Activity synced late while it waited', async () => {
+    const { ports, versions, approved, importActivity } = inMemory()
+    const theirs = draft()
+    await draftSeasonPlan(ports, theirs)
+    importActivity()
+
+    await approveSeasonPlan(ports, theirs.id)
+
+    expect(approved).toEqual([theirs.id])
+    expect(versions.at(-1)).toMatchObject({ basedOnId: theirs.id })
+    expect(versions.at(-1)?.input.recentActivities).toHaveLength(2)
   })
 
   it('accepts approving the current Season Plan again and changes nothing', async () => {

@@ -7,6 +7,7 @@ import {
   athletesWithApprovedPlans,
   closeWeeks,
   offerMoreAvailability,
+  redraftForHistory,
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
 import { matchActivities } from '@/domain/contexts/training'
@@ -38,7 +39,9 @@ const isDay = (value: unknown): value is string =>
  * twice matches once; matching again would change nothing anyway. In the
  * same transaction it judges each Week closed since, kept or not, offers
  * more Availability after two Weeks well over plan, and asks for the
- * Athlete's Forecasts to be worked out again. It acts for the
+ * Athlete's Forecasts to be worked out again, and, when the Activities stored
+ * fall before an approved Season Plan's first day, for it to be drafted
+ * again; a repeat rolls all of it back. It acts for the
  * Athlete only through asRealAthlete, never for a Synthetic one.
  */
 export const deliverMatchActivities = async (
@@ -63,11 +66,14 @@ export const deliverMatchActivities = async (
       // The hourly run matches each Athlete at 04:00 where they are, which closes Sunday's Week on Monday morning.
       const closed = await closeWeeks(athlete)
       await offerMoreAvailability(athlete, closed)
+      // A late Activity, dated before an approved plan's first day, reaches it only through a redraft.
+      const redraft =
+        stored !== undefined && (await redraftForHistory(athlete, stored.from))
       // Matching follows every new Activity and every approved Version, each of which moves a Forecast.
       await recordMessage(athlete, { type: 'update forecasts', payload: {} })
       if (!(await recordHandledIn(athlete, message.id)))
         throw new AlreadyHandled()
-      return `${matched.changed} changed, ${matched.missed} missed, ${closed.length} Weeks closed`
+      return `${matched.changed} changed, ${matched.missed} missed, ${closed.length} Weeks closed${redraft ? ', redraft asked' : ''}`
     }
   ).catch((error: unknown) => {
     if (error instanceof AlreadyHandled) return 'already handled'
