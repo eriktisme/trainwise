@@ -267,14 +267,16 @@ The rules behind Chosen Sports, Availability and time off, which the code calls 
 ## What the athlete sees, and why
 
 The four tabs, Home, Plan, Coach and Analytics, show for every athlete; a feature that is not ready for everyone waits behind a [feature flag](#feature-flags) instead.
-Every tab has the same bar: the TrainWise mark, a bell that opens Waiting for you with a count of what waits, and the avatar that opens the account menu.
+Every tab has the same bar: the TrainWise mark, a + that opens Tell TrainWise, a bell that opens Waiting for you with a count of what waits, and the avatar that opens the account menu.
+The first time Home shows the +, a hint floats under the bar until the + is tapped or the hint closed; the phone keeps that it was seen in its own `seen_hints` table, which nothing sends.
 The tab bar is drawn by the app rather than the system, because native tabs allow only their icons, labels and tint to change, so they could not match the design.
 
 - **Waiting for you** holds everything that needs an answer or attention, each answered in place, so the athlete knows from any tab whether there is something to do.
   The bell counts exactly what that screen shows.
-- **Home** leads with today: Readiness, today's Workout and why, then the week and what was done.
+- **Home** answers one question, what to do today, and stops there: the date with Readiness in a word, today's Workout and why, then up to three coming days and one line for the week.
+  What only matters for now, such as race week, the race recap, history arriving or today's Check-in, comes before today's Workout while it matters.
   Today's Workout opens with a tap anywhere on its card.
-  Once it is done, it shrinks to a result row that opens its Activity and asks how hard it felt, and tomorrow's Workout or rest day takes the card under it, so Home always shows what comes next.
+  Once it is done, it shrinks to a result row that opens its Activity and asks how hard it felt, and tomorrow's Workout or rest day takes the card under it, so Home always shows what comes next, and the coming days start the day after.
   It finds today by the phone's own calendar day, the same way the Plan tab does, so the two never disagree.
 - **Four states before there is data.** A screen that reads Activities shows loading during the first Update, no signal, an error with Try again, or empty once an Update arrived with nothing in it.
   Once the phone holds Activities, it shows them, whatever the signal.
