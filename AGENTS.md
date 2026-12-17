@@ -42,6 +42,7 @@ Use these rather than composing your own shell.
 | A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
 | Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
 | Naming a domain idea              | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
+| Filing an issue                   | `.github/ISSUE_TEMPLATE/`, then `gh issue create --label` with its labels    |
 | The owner's goals, the build plan | `.private/` in the main checkout, below                                      |
 
 ## Done means
