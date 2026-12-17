@@ -298,7 +298,7 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep 'AI Gateway' token
 ```
 
-## 8c. PostHog: the project and the person-delete key
+## 8c. PostHog: the project and its personal API key
 
 The app and the jobs Worker send product events to PostHog EU Cloud, and erasing an account deletes the Athlete's PostHog person with their events, as [`backend/README.md`](README.md#posthog) describes.
 
@@ -310,8 +310,9 @@ The app and the jobs Worker send product events to PostHog EU Cloud, and erasing
    pbpaste | tw_keep PostHog 'project id'
    ```
 
-3. Under your account's Personal API keys, create one named `trainwise-erasure`, scoped to that project alone, with only Person, Write.
-4. Copy it and keep it, as the jobs Worker's `POSTHOG_PERSONAL_API_KEY`:
+3. Under your account's Personal API keys, create one named `trainwise-erasure`, scoped to that project alone, with only Person, Write and Feature flag, Write.
+   The jobs Worker deletes a person with it, and each deploy makes the app's feature flags with it.
+4. Copy it and keep it, as `POSTHOG_PERSONAL_API_KEY`:
 
    ```bash
    pbpaste | tw_keep PostHog 'personal api key'

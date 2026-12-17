@@ -1,15 +1,3 @@
-/**
- * Every feature flag the app reads, by its key in PostHog.
- * A flag on for everyone is removed, with every check that reads it.
- */
-export const FLAGS = [
-  'progress-bests',
-  'progress-getting-fitter',
-  'progress-easy-and-hard',
-] as const
-
-export type Flag = (typeof FLAGS)[number]
-
 /** Where the last flags PostHog answered are kept, so they hold offline and after a restart. */
 export interface FlagStore {
   readonly getItemSync: (key: string) => string | null

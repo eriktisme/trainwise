@@ -5,6 +5,6 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     ...unitConfig.test,
-    include: ['{domain,workers,tests}/**/*.spec.ts'],
+    include: ['{deploy,domain,workers,tests}/**/*.spec.ts'],
   },
 })
