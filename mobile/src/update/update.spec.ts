@@ -30,6 +30,7 @@ import {
 
 import { sampleReadiness, sampleWellness } from '@/readiness/fixtures'
 import { readReadiness, readWellness } from '@/readiness/rows'
+import { readThresholdHistory } from '@/thresholds/history'
 
 import { describeLastUpdated } from './last-updated'
 import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
@@ -701,6 +702,39 @@ describe('runUpdate, for Thresholds and Zones', () => {
     await runUpdate({ db, fetchPage })
 
     expect(thresholdsOnPhone(db).sports).toHaveLength(1)
+  })
+})
+
+const change = (value: number, setAt: string) => ({
+  sport: 'cycling' as const,
+  measure: 'power',
+  value,
+  setAt,
+})
+
+describe('the Threshold history on the phone', () => {
+  it('replaces it whole, and keeps it when a page carries none', async () => {
+    const db = openDatabase()
+    const history = (...given: ReturnType<typeof change>[]) => ({
+      ok: true as const,
+      data: { ...page('c', {}), thresholdHistory: given },
+    })
+    const { fetchPage } = api(
+      history(change(280, '2026-10-03T06:00:00.000Z')),
+      { ok: true, data: page('c', {}) },
+      history(
+        change(280, '2026-10-03T06:00:00.000Z'),
+        change(290, '2026-11-02T06:00:00.000Z')
+      )
+    )
+    const values = () => readThresholdHistory(db).map(({ value }) => value)
+
+    await runUpdate({ db, fetchPage })
+    await runUpdate({ db, fetchPage })
+    expect(values()).toEqual([280])
+
+    await runUpdate({ db, fetchPage })
+    expect(values()).toEqual([280, 290])
   })
 })
 

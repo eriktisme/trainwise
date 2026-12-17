@@ -259,6 +259,16 @@ export const sportThresholds = sqliteTable('sport_thresholds', {
   setAt: integer('set_at', { mode: 'timestamp_ms' }),
 })
 
+/** How the Athlete's Thresholds moved, a row per change, as the last Update that carried them said; read only, and replaced whole. */
+export const thresholdHistory = sqliteTable('threshold_history', {
+  id: integer('id').primaryKey(),
+  sport: text('sport').$type<ThresholdSport>().notNull(),
+  /** `pace` in metres per second, `power` in watts or `heart rate` in beats per minute; a newer word the app cannot show is kept and left out. */
+  measure: text('measure').notNull(),
+  value: real('value').notNull(),
+  setAt: integer('set_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
 /** What the Athlete Profile holds beyond a Sport, in a single row; none until the first Thresholds arrive. */
 export const athleteProfile = sqliteTable(
   'athlete_profile',
