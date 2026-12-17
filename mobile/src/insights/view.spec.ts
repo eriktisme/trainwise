@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { InsightRow } from './rows'
-import { type InsightContext, insightView } from './view'
+import { type InsightContext, insightView, ridingOn } from './view'
 
 const TODAY = new Date(2026, 11, 14)
 
@@ -155,5 +155,28 @@ describe('an Insight in words', () => {
     expect(drifting?.title).toContain('Rotterdam Marathon')
     // At the largest text sizes a race time never breaks into "3" and "h 27".
     expect(drifting?.body).not.toMatch(/\d h \d/)
+  })
+})
+
+const win = (code: string, params: InsightRow['reason']['params']) => ({
+  ...row(code, params),
+  win: true,
+})
+
+describe('a Win about a Forecast', () => {
+  it("opens Progress's Forecasts, saying the bell was the way in", () => {
+    for (const [code, params] of WINS.filter(([reason]) =>
+      reason.startsWith('forecast-')
+    ))
+      expect(insightView(win(code, params), context())?.opens?.route).toBe(
+        '/forecasts?from=bell'
+      )
+  })
+
+  it('is no suggestion a Proposal rides on', () => {
+    const [code, params] = WINS[1] ?? ['', {}]
+    const view = insightView(win(code, params), context())
+
+    expect(view === undefined ? [] : [...ridingOn([view]).keys()]).toEqual([])
   })
 })

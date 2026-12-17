@@ -281,7 +281,8 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
 - **Progress** is a short index rather than one long page: a soft green card with the month's clearest good news, then one row per section, each with its latest number, opening its own screen.
   The rows keep one fixed order, Forecasts, Bests, Getting fitter, Easy and hard, then Fitness and fatigue, which never changes by itself and cannot be rearranged, since movable cards drew the most complaints in other apps.
   A section stays hidden until it has data, so a new athlete never sees an empty chart, and with none shown Progress shows its empty state.
-  The good news comes from rules, never the Coach: the next Goal Event's Forecast that came down since the month began, or held when nothing improved, then the Workouts done so far; it never names what got worse, and shows no card without good news.
+  A Win about a Forecast, in the bell, opens the Forecasts section, whose link back then reads Waiting for you.
+  The good news comes from rules, never the Coach: the next Goal Event's Forecast that came down since the last one worked out before the month began, or held when nothing improved, then the Workouts done so far; it never names what got worse, and shows no card without good news.
   Pace and power and hours by Sport sit with Fitness and fatigue, under one range, until a section of their own takes them.
 - **Four states before there is data.** A screen that reads Activities shows loading during the first Update, no signal, an error with Try again, or empty once an Update arrived with nothing in it.
   Once the phone holds Activities, it shows them, whatever the signal.
@@ -531,8 +532,9 @@ PostHog adds the app's version and the phone's system, language and time zone; G
 | `opened_on_workout_day` | The app comes to the front on a day the Season Plan holds a Workout, once a day       |
 | `$screen`               | A screen opens, named by its route pattern, such as `/conversation/[id]`, never an ID |
 
-A Progress section's `$screen` also carries `from`, `progress` or `bell`, so the index can be told from a Win as the way in.
+A Progress section's `$screen` also carries `from`, `progress` or `bell`, so the index can be told from a Win as the way in: a Win about a Forecast opens the Forecasts section from its sheet with `from` `bell`.
 How often athletes open a section, and open it again, says whether it earns its place: one that fewer than 1 in 5 of the athletes who opened it open again within 8 weeks is merged into another or removed.
+Opening it again means opening it on a later day, so the count is of distinct days, never of events: coming back to a section from a screen it opened, such as a Forecast, sends its `$screen` again on the same day.
 
 ### Feature flags
 

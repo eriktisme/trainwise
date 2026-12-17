@@ -57,6 +57,22 @@ describe('the headline on top of Progress', () => {
     ).toEqual(['3 of 4 Workouts done'])
   })
 
+  it('compares with the last Forecast worked out before the month, not a week that straddles it', () => {
+    // January 2027 starts on a Friday, so the week of 28 December holds Sunday 3 January's slower Forecast.
+    const straddling = [
+      week('2026-12-21', 13_000),
+      { ...week('2026-12-28', 13_800), day: '2027-01-03' },
+    ]
+
+    expect(
+      headlineOf({
+        today: '2027-01-17',
+        forecast: { onTheDay: range(13_000), history: straddling },
+        workouts: noWorkouts,
+      })?.facts
+    ).toEqual(['Forecast held at about 3 h 37'])
+  })
+
   it('shows no card with no good news to tell', () => {
     expect(
       headlineOf({

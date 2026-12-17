@@ -61,8 +61,8 @@ interface ForecastFacts {
 }
 
 /*
- * How the likely time on the day moved since the last week before this
- * month, as the engine judges a Phase: a move counts only when each likely
+ * How the likely time on the day moved since the last Forecast worked out
+ * before this month, by its day rather than its week, as the engine judges a Phase: a move counts only when each likely
  * time falls outside the other's range. A slower one says nothing.
  */
 const forecastFact = (
@@ -73,7 +73,7 @@ const forecastFact = (
   if (forecast === undefined || now === null) return undefined
   const start = `${today.slice(0, 8)}01`
   const before = historyWeeks(forecast.history)
-    .filter(({ weekOf }) => weekOf < start)
+    .filter(({ day }) => day < start)
     .at(-1)?.onTheDay
   if (before === undefined) return undefined
   const clock = clockFor([now.fastestSeconds, now.slowestSeconds])

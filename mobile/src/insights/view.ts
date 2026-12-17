@@ -17,7 +17,8 @@ import type { InsightInputs, InsightRow } from './rows'
 
 /** What an Insight opens while what it suggests still waits on this phone. */
 export interface InsightOpens {
-  readonly kind: 'proposal' | 'threshold-proposal'
+  /** A suggestion waiting for an answer, or the Progress section a Win is about. */
+  readonly kind: 'proposal' | 'threshold-proposal' | 'section'
   readonly id: string
   /** "See the easier day". */
   readonly label: string
@@ -96,6 +97,8 @@ interface Words {
   readonly why: string
   readonly short: string
   readonly opensLabel: string
+  /** The Progress section a Win is about, which its sheet opens, saying the bell was the way in. */
+  readonly section?: { readonly label: string; readonly route: Href }
 }
 
 const lowMornings = (params: Params, today: Date): Words | undefined => {
@@ -243,6 +246,11 @@ const weekdayMissed = (params: Params): Words | undefined => {
 }
 
 // A Win: good news, which holds for a week and suggests nothing to open.
+const FORECASTS: Words['section'] = {
+  label: 'See your Forecasts',
+  route: '/forecasts?from=bell',
+}
+
 const winWords = (words: Omit<Words, 'icon' | 'opensLabel'>): Words => ({
   ...words,
   icon: 'celebrate',
@@ -311,6 +319,7 @@ const forecastReached = (
     ],
     why: 'Noticed from your weekly Forecasts. It stays here for a week.',
     short: `Likely ${formatRaceTime(likely, clock)}, reaches ${formatRaceTime(target, clock)}`,
+    section: FORECASTS,
   })
 }
 
@@ -346,6 +355,7 @@ const forecastNarrowed = (
     ],
     why: 'Noticed from your weekly Forecasts. It stays here for a week.',
     short: range,
+    section: FORECASTS,
   })
 }
 
@@ -474,7 +484,9 @@ export const insightView = (
             label: words.opensLabel,
             route: ROUTES[suggests.kind](suggests.id),
           }
-        : undefined,
+        : words.section === undefined
+          ? undefined
+          : { kind: 'section', id: row.id, ...words.section },
     gone:
       known && !waiting
         ? 'What it suggested no longer waits for you, so there is nothing to open.'
@@ -488,7 +500,9 @@ export const ridingOn = (
 ): ReadonlyMap<string, InsightView> =>
   new Map(
     views.flatMap((view) =>
-      view.opens === undefined ? [] : [[view.opens.id, view]]
+      view.opens === undefined || view.opens.kind === 'section'
+        ? []
+        : [[view.opens.id, view]]
     )
   )
 
