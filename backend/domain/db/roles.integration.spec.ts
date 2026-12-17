@@ -504,7 +504,7 @@ describe('reading across athletes', () => {
       {
         table: 'athletes.athlete_profiles',
         privilege: 'SELECT',
-        columns: 'athlete_id, time_zone, tracking_choice, tracking_answered_at',
+        columns: 'athlete_id, time_zone, tracking_answered_at, tracking_choice',
       },
     ])
   })
@@ -565,7 +565,7 @@ describe('the API and Thresholds', () => {
         table: 'athletes.athlete_profiles',
         privilege: 'UPDATE',
         columns:
-          'time_zone, tracking_choice, tracking_answered_at, tracking_wording, health_data_agreed_at, health_data_wording, coach_agreed, coach_answered_at, coach_wording',
+          'coach_agreed, coach_answered_at, coach_wording, health_data_agreed_at, health_data_wording, time_zone, tracking_answered_at, tracking_choice, tracking_wording',
       },
       {
         table: 'athletes.sport_thresholds',

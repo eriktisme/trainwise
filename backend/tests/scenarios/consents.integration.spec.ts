@@ -10,7 +10,7 @@ import {
 } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
-import { command, sendCommands } from '@/tests/season-plans'
+import { command, sendCommands, today } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -89,6 +89,23 @@ describe('The answerConsent Command', () => {
     expect(answers.map((each) => Reflect.get(each, 'reason'))).toEqual([
       'withdrawn by deleting the account',
     ])
+  })
+
+  it('keeps no Apple Health summary until the Athlete agrees to the use of their health data, then takes the same one', async () => {
+    const user = 'user_agrees_late'
+    const summary = command('recordWellness', {
+      provider: 'apple health',
+      values: [{ day: today(), measure: 'resting heart rate', value: 48 }],
+    })
+
+    const before = await sendCommands(environment, clerk, user, [summary])
+    await answer(user, 'health data', true)
+    const after = await sendCommands(environment, clerk, user, [summary])
+
+    expect(before).toMatchObject([
+      { status: 'refused', reason: 'no health data agreement' },
+    ])
+    expect(after).toMatchObject([{ status: 'accepted' }])
   })
 
   it('never lets the server send about a Synthetic Athlete, whatever they answered', async () => {

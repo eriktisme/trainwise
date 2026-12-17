@@ -947,8 +947,17 @@ export const deliverIntervalsWorkouts = async (
 ) => {
   const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
     asRealAthlete(connection, athleteId, work)
+  const ports = await askingPorts(connection, athleteId, settings, budget)
   return deliverWorkouts({
-    ...(await askingPorts(connection, athleteId, settings, budget)),
+    ...ports,
+    // Sending the plan reads nothing of the Athlete's, so it goes on before they agree.
+    connections: {
+      ...ports.connections,
+      find: (provider) =>
+        asAthlete((athlete) =>
+          postgresAthletesConnections(athlete).find(provider)
+        ),
+    },
     calendar: httpIntervalsCalendar(settings.intervalsUrl),
     newLeaseId: () => uuidv7(),
     claim: async (leaseId) =>

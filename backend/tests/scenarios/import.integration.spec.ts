@@ -76,6 +76,20 @@ describe('importing history from Intervals.icu', () => {
     expect((await athletes.updateOf('user_synthetic')).import).toBeNull()
   })
 
+  it('reads nothing from Intervals.icu for an Athlete who connects before agreeing to the use of their health data', async () => {
+    const { athleteId } = await athletes.connectAs('user_not_agreed', {
+      agreed: false,
+    })
+
+    const recorded = await asOwner(
+      ownerUrl,
+      `select type from outbox.messages where athlete_id = $1`,
+      [athleteId]
+    )
+    expect(recorded).toEqual([{ type: 'deliver workouts' }])
+    expect((await athletes.updateOf('user_not_agreed')).import).toBeNull()
+  })
+
   it("keeps an Athlete's progress and Activities from another Athlete", async () => {
     await waitForRows(
       ownerUrl,

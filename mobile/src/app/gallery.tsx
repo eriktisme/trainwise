@@ -140,6 +140,10 @@ import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Icon } from '@/ui/icon'
 import { Mark } from '@/ui/mark'
 import { StepProgress } from '@/ui/step-progress'
+import { BulletList } from '@/ui/bullet-list'
+import { ButtonPair } from '@/ui/button-pair'
+import { AiLabel } from '@/coach/ai-label'
+import { SETUP_STEPS } from '@/setup/steps'
 import { Stepper } from '@/ui/stepper'
 import { SwitchRow } from '@/ui/switch-row'
 import { TimeRow } from '@/ui/time-row'
@@ -1176,6 +1180,11 @@ const INSIGHT_SHEETS: readonly {
     insight: STANDING_INSIGHTS[1],
   },
   {
+    title: 'Coach off',
+    status: { kind: 'off' },
+    insight: STANDING_INSIGHTS[1],
+  },
+  {
     title: 'No longer waits',
     status: { kind: 'ready' },
     insight: STANDING_INSIGHTS[2],
@@ -1643,6 +1652,12 @@ export default function Gallery() {
                 value="4:38 /km"
                 strong
                 onPress={nothing}
+              />
+              <ListRow
+                title="Delete my account"
+                detail="Erases your account and your sign-in"
+                danger
+                onPress={nothing}
                 last
               />
             </View>
@@ -1851,14 +1866,22 @@ export default function Gallery() {
           <Section title="Setup steps">
             <StepProgress step={2} of={6} />
             <NumberedSteps
-              title="Three steps, about three minutes"
-              steps={[
-                'Connect Intervals.icu',
-                'Check your thresholds while your history comes in',
-                'Say when you can train',
-              ]}
+              title="Six steps, about five minutes"
+              steps={SETUP_STEPS}
               current={1}
             />
+            <BulletList
+              title="What it learns, if you allow it"
+              items={['Which screens you open', 'A few things you do']}
+            />
+            <ButtonPair>
+              <Button variant="outline" label="Don’t allow" onPress={nothing} />
+              <Button variant="outline" label="Allow" onPress={nothing} />
+            </ButtonPair>
+            <View className="flex-row items-center gap-2">
+              <Text variant="title">Coach</Text>
+              <AiLabel />
+            </View>
           </Section>
 
           <Section title="Coach turns">

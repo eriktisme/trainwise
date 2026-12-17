@@ -33,6 +33,11 @@ beforeAll(async () => {
   // Two sessions on Tuesdays and Thursdays and a gym, so the plan holds strength.
   const id = uuidv7()
   await sendCommands(environment, clerk, USER, [
+    command('answerConsent', {
+      consent: 'health data',
+      agreed: true,
+      wording: 1,
+    }),
     command('setAvailability', {
       hoursPerWeek: 6,
       preferredDays: [
