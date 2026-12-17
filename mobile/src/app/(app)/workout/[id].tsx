@@ -9,6 +9,8 @@ import {
   updateState,
   workoutDeliveries,
 } from '@/db/schema'
+import { goalEventLine } from '@/forecast/goal-event-line'
+import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { readGoalEvents } from '@/goal-events/rows'
 import {
   MISSED_TABLES,
@@ -18,7 +20,7 @@ import {
 } from '@/plan/rows'
 import { canSend } from '@/plan/watch'
 import { workoutTitle } from '@/plan/workout'
-import { missedLines } from '@/plan/workout-reasons'
+import { missedLines, reasonsOfWorkout } from '@/plan/workout-reasons'
 import {
   findWorkout,
   stepsOf,
@@ -75,6 +77,7 @@ export default function WorkoutScreen() {
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const options = useLiveQuery(readWorkoutOptions, WORKOUT_OPTION_TABLES)
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
+  const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const { state: intervals } = useIntervals()
 
   // The same Workout can sit in the current plan and the Draft, so the Version it was opened from goes first.
@@ -158,6 +161,18 @@ export default function WorkoutScreen() {
           timeOff,
           today,
         })}
+        // The Forecast speaks of the approved plan's Phase, never a Draft's.
+        goal={
+          from === current
+            ? goalEventLine(
+                {
+                  date: workout.date,
+                  reasons: reasonsOfWorkout(workout, from.reasons ?? []),
+                },
+                { goalEvents: events, forecasts, phases: from.phases, today }
+              )
+            : undefined
+        }
         missed={
           missedReasons === undefined
             ? undefined
