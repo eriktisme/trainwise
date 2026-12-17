@@ -2225,8 +2225,18 @@ const GALLERY_SIGNS = [
       galleryPace(272, '2026-11-20T08:00:00Z'),
     ],
     approvals: [
-      { sport: 'running', measure: 'pace', proposed: 1000 / 275 },
-      { sport: 'running', measure: 'pace', proposed: 1000 / 272 },
+      {
+        sport: 'running',
+        measure: 'pace',
+        proposed: 1000 / 275,
+        approvedAt: new Date('2026-10-10T08:00:00Z'),
+      },
+      {
+        sport: 'running',
+        measure: 'pace',
+        proposed: 1000 / 272,
+        approvedAt: new Date('2026-11-18T08:00:00Z'),
+      },
     ],
     today: SIGNS_DAY,
   }),

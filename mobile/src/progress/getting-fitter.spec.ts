@@ -19,6 +19,13 @@ const pace = (seconds: number, setAt: string) => ({
   setAt: new Date(setAt),
 })
 
+const approval = (seconds: number, approvedAt: string) => ({
+  sport: 'running' as const,
+  measure: 'pace',
+  proposed: 1000 / seconds,
+  approvedAt: new Date(approvedAt),
+})
+
 const history = [
   pace(278, '2026-05-10T08:00:00Z'),
   pace(275, '2026-10-12T08:00:00Z'),
@@ -31,8 +38,8 @@ describe('the Threshold sign', () => {
       sport: 'running',
       history,
       approvals: [
-        { sport: 'running', measure: 'pace', proposed: 1000 / 275 },
-        { sport: 'running', measure: 'pace', proposed: 1000 / 272 },
+        approval(275, '2026-10-10T08:00:00Z'),
+        approval(272, '2026-11-18T08:00:00Z'),
       ],
       today,
     })
@@ -42,6 +49,39 @@ describe('the Threshold sign', () => {
     expect(sign?.points.map(({ value }) => value)).toEqual([
       278, 278, 278, 278, 278, 275, 272, 272,
     ])
+  })
+
+  it('counts an approval once, for a move made after it', () => {
+    const moved = [
+      pace(278, '2026-01-10T08:00:00Z'),
+      pace(272, '2026-03-10T08:00:00Z'),
+      pace(275, '2026-07-10T08:00:00Z'),
+      pace(272, '2026-11-20T08:00:00Z'),
+    ]
+    const caption = (steps: typeof moved, approvedAt: string) =>
+      thresholdSign({
+        sport: 'running',
+        history: steps,
+        approvals: [approval(272, approvedAt)],
+        today,
+      })?.caption
+    // Approved in October and not yet set: March's move to 4:32 came before it.
+    expect(caption(moved.slice(0, 3), '2026-10-30T08:00:00Z')).toBe(
+      'Moved twice'
+    )
+    // Approved in February: it accounts for March's move, not November's too.
+    expect(caption(moved, '2026-02-20T08:00:00Z')).toBe(
+      'Moved 3 times, 1 approved by you'
+    )
+    // A change too small to show is no move.
+    expect(
+      caption(
+        [moved[0], pace(278.2, '2026-06-10T08:00:00Z')].flatMap(
+          (step) => step ?? []
+        ),
+        '2026-02-20T08:00:00Z'
+      )
+    ).toBe('Unchanged since January')
   })
 
   it('tells a lower power plainly, never as an improvement', () => {
@@ -174,6 +214,8 @@ describe('the easy pace sign', () => {
         // A hard Workout, and a run with no Workout above Zone 2, would make December look faster.
         run('2026-12-09T08:00:00Z', 300, { workoutId: 'hard' }),
         run('2026-12-11T08:00:00Z', 300, { averageHeartRate: 158 }),
+        // Matched to a Workout of an older Version the phone no longer holds, such as intervals with jog recoveries.
+        run('2026-12-12T08:00:00Z', 300, { workoutId: 'older' }),
         run('2026-12-13T08:00:00Z', 362, { workoutId: 'long' }),
       ],
       kinds: new Map([
@@ -188,5 +230,25 @@ describe('the easy pace sign', () => {
       change: '6:24 → 6:02 /⁠km',
       improved: true,
     })
+  })
+
+  it('gives no month a point from a few minutes at the heart rate', () => {
+    const brief = run('2026-10-04T08:00:00Z', 384)
+    expect(
+      easyPaceSign({
+        runs: [
+          {
+            ...brief,
+            paceByHeartRate: [
+              { bpm: 145, seconds: 300, metersPerSecond: 1000 / 384 },
+            ],
+          },
+          run('2026-12-06T08:00:00Z', 362),
+        ],
+        kinds: new Map(),
+        zones: ZONES,
+        today,
+      })
+    ).toBeUndefined()
   })
 })

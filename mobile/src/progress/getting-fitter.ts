@@ -116,6 +116,7 @@ export interface Approval {
   readonly sport: ThresholdSport
   readonly measure: string
   readonly proposed: number
+  readonly approvedAt: Date
 }
 
 const MEASURE_OF: Record<ThresholdSport, 'pace' | 'power'> = {
@@ -161,19 +162,28 @@ export const thresholdSign = ({
   const both = ends(points)
   if (both === undefined || !shownSign(points)) return undefined
   const { first, last } = both
+  // A change too small to show, such as a pace a fraction of a second faster, is no move.
   const moves = steps.filter(
-    (step) =>
+    (step, index) =>
       monthOfDate(step.setAt) > first.month &&
-      monthOfDate(step.setAt) <= last.month
+      monthOfDate(step.setAt) <= last.month &&
+      step.value !== steps[index - 1]?.value
   )
-  const approved = moves.filter((step) =>
-    approvals.some(
+  // Each approval accounts for one move only, the first made at or after it to the value it proposed.
+  const unused = approvals.filter(
+    (each) => each.sport === sport && each.measure === measure
+  )
+  let approved = 0
+  for (const step of moves) {
+    const at = unused.findIndex(
       (each) =>
-        each.sport === sport &&
-        each.measure === measure &&
-        shownValue(measure, each.proposed) === step.value
+        shownValue(measure, each.proposed) === step.value &&
+        step.setAt >= each.approvedAt
     )
-  ).length
+    if (at === -1) continue
+    approved += 1
+    unused.splice(at, 1)
+  }
   const better = measure === 'pace' ? 'lower' : 'higher'
   const gained =
     better === 'lower' ? first.value - last.value : last.value - first.value
@@ -223,7 +233,8 @@ const lastWeekOfEachMonth = (
 ) =>
   months.flatMap((month) => {
     const week = historyWeeks(history)
-      .filter(({ weekOf }) => weekOf.slice(0, 7) === month)
+      // By the day it was worked out, as the headline reads it, so a week starting in the month before still counts for this one.
+      .filter(({ day }) => day.slice(0, 7) === month)
       .at(-1)
     return week === undefined ? [] : [{ month, range: week.onTheDay }]
   })
@@ -325,9 +336,14 @@ const EASY_KINDS = new Set(['easy', 'long'])
 // Seconds a kilometre.
 const EASY_NOISE = 3
 
+// Reasoning, not measured: under 20 minutes at the heart rate in a month, one run's warm-up or a hill decides its pace.
+const LEAST_SECONDS_A_MONTH = 20 * 60
+
 /**
- * An easy run: one matched to an easy or long Workout, or, with no Workout
- * the phone knows, one whose average heart rate stayed within Zone 2.
+ * An easy run: one matched to an easy or long Workout, or, matched to none,
+ * one whose average heart rate stayed within Zone 2. One matched to a
+ * Workout the phone no longer holds, of an older Version, is left out, as
+ * an interval session's jog recoveries can keep its average that low.
  */
 export const isEasyRun = (
   run: MeasuredRun,
@@ -335,8 +351,10 @@ export const isEasyRun = (
   zones: readonly Zone[]
 ): boolean => {
   if (run.sport !== 'running' || run.paceByHeartRate === null) return false
-  const kind = run.workoutId === null ? undefined : kinds.get(run.workoutId)
-  if (kind !== undefined) return EASY_KINDS.has(kind)
+  if (run.workoutId !== null) {
+    const kind = kinds.get(run.workoutId)
+    return kind !== undefined && EASY_KINDS.has(kind)
+  }
   const top = zones[1]?.upTo
   return (
     top !== null &&
@@ -379,7 +397,7 @@ export const easyPaceSign = ({
       .flatMap((run) => run.paceByHeartRate ?? [])
       .filter((band) => band.bpm === bpm)
     const seconds = bands.reduce((sum, band) => sum + band.seconds, 0)
-    if (seconds === 0) return []
+    if (seconds < LEAST_SECONDS_A_MONTH) return []
     const metres = bands.reduce(
       (sum, band) => sum + band.metersPerSecond * band.seconds,
       0
