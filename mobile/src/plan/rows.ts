@@ -109,8 +109,8 @@ export const heldSeasonPlansOf = (
   )
   if (held.length === 0) return { seasonPlans }
   // One held without a format reads as 0, older than any the API sends, so it comes again.
-  const format = Math.min(...held.map(({ format }) => format ?? 0))
-  return { seasonPlans, [SEASON_PLAN_FORMAT_PARAMETER]: `${format}` }
+  const lowest = Math.min(...held.map(({ format }) => format ?? 0))
+  return { seasonPlans, [SEASON_PLAN_FORMAT_PARAMETER]: `${lowest}` }
 }
 
 // The Workouts an Activity carried out, matched or named in the Athlete's answer.
