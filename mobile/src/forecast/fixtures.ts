@@ -63,6 +63,7 @@ export const HALF_MARATHON: ForecastRow = {
     week('2026-11-30', 'medium', at(1, 52)),
     week('2026-12-07', 'medium', at(1, 52)),
   ],
+  phase: null,
 }
 
 // A B half marathon raced inside a marathon's taper, so it has none of its own.
@@ -83,6 +84,7 @@ export const CLOSE_HALF: ForecastRow = {
   ],
   improvements: [],
   history: [],
+  phase: null,
 }
 
 export const RIDE_NO_POWER: ForecastRow = {
@@ -101,6 +103,7 @@ export const RIDE_NO_POWER: ForecastRow = {
   ],
   improvements: [{ code: 'ride-with-power', params: RIDE }],
   history: [],
+  phase: null,
 }
 
 export const FAR_MARATHON: ForecastRow = {
@@ -120,6 +123,7 @@ export const FAR_MARATHON: ForecastRow = {
   gaps: [],
   improvements: [],
   history: [],
+  phase: null,
 }
 
 export const THIN_TEN_K: ForecastRow = {
@@ -145,6 +149,7 @@ export const THIN_TEN_K: ForecastRow = {
     { code: 'set-threshold', params: RUN },
   ],
   history: [],
+  phase: null,
 }
 
 export const NOTHING_TO_GO_ON: ForecastRow = {
@@ -182,4 +187,5 @@ export const FAST_FIVE_K: ForecastRow = {
   gaps: [],
   improvements: [],
   history: [],
+  phase: null,
 }

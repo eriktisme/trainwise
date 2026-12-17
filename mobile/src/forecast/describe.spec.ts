@@ -36,6 +36,7 @@ const HALF: ForecastRow = {
   gaps: [],
   improvements: [],
   history: [],
+  phase: null,
 }
 
 const givesWay = (taperWeeks: number, wanted: number, slowerBy: number) =>
