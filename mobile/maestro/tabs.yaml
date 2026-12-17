@@ -58,3 +58,10 @@ appId: dev.trainwise.app
     id: waiting-bell
 - assertVisible:
     id: account
+# The mark opens Home from any tab.
+- tapOn:
+    id: tab-progress
+- tapOn:
+    id: tab-mark
+- assertVisible:
+    id: home-date
