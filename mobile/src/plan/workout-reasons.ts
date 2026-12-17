@@ -326,7 +326,7 @@ export const workoutReasonLines = (
           count(p, 'repeats') === 1
             ? `${count(p, 'workMinutes')} minutes`
             : `${count(p, 'repeats')}\u00a0×\u00a0${count(p, 'workMinutes')}\u00a0minutes`
-        return `${work} of work, which grows through the phase and is shortest in a lighter week.`
+        return `${work} of work, which grows through the Phase and is shortest in a lighter week.`
       },
     ],
     'week-load': [
