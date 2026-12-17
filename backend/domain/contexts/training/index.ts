@@ -17,6 +17,8 @@ import * as explaining from './app/explain-activity'
 import type { Explanation } from './app/explain-activity'
 import * as matching from './app/match-activities'
 import type { Matched } from './app/match-activities'
+import * as hiding from './app/hide-bests'
+import type { Hiding } from './app/hide-bests'
 import * as rating from './app/rate-effort'
 import type { Rating } from './app/rate-effort'
 import { type ReviewPorts, whyItStandsOut } from './app/review'
@@ -34,6 +36,7 @@ import type { WorkoutsPlanned } from './domain/workout'
 import { postgresAthletesActivities } from './adapters/postgres'
 import { postgresAthletesMatches } from './adapters/matches-postgres'
 import { postgresAthletesEfforts } from './adapters/efforts-postgres'
+import { postgresHiddenBests } from './adapters/bests-postgres'
 import { postgresAthletesQuestions } from './adapters/questions-postgres'
 import { outboxWorkoutReviews } from './adapters/reviews-outbox'
 
@@ -84,6 +87,7 @@ export type {
   QuestionReason,
 } from './domain/question'
 export type { Rating } from './app/rate-effort'
+export type { Hiding } from './app/hide-bests'
 export type { ReviewReason } from './domain/review'
 export type { Matched } from './app/match-activities'
 export { MATCH_WINDOW_DAYS } from './app/match-activities'
@@ -248,6 +252,12 @@ export const rateEffort = async (
     },
     given
   )
+
+/** Hides an Activity's Best Efforts from the Athlete's bests, or brings them back, as the `hideBests` Command carries it. */
+export const hideBests = (
+  athlete: AthleteScope,
+  given: Hiding
+): Promise<MatchAnswer> => hiding.hideBests(postgresHiddenBests(athlete), given)
 
 /**
  * The Athlete's answer to the question about an Activity, as the

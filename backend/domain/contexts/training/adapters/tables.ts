@@ -71,6 +71,8 @@ export const activities = trainingSchema
       timeInZones: jsonb('time_in_zones').$type<TimeInZones>(),
       bestEfforts: jsonb('best_efforts').$type<readonly BestEffort[]>(),
       powerCurve: jsonb('power_curve').$type<readonly PowerCurvePoint[]>(),
+      // The Athlete hid its Best Efforts from their bests; never set by a Provider, so storing it again keeps it.
+      bestsHidden: boolean('bests_hidden').notNull().default(false),
       // When it was last measured; null while it waits, as after the Provider changed it.
       measuredAt: timestamp('measured_at', { withTimezone: true }),
       // How many times a run's pace curves failed while it had no Best Efforts, so measuring gives up after a few.

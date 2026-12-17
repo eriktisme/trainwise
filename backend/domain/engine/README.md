@@ -737,6 +737,8 @@ Each holds for a week from what it marks, `WIN_DAYS`, long enough for the Weekly
 The input holds each offer waiting, so the Insight holds exactly while one does.
 For them the input also holds the Threshold Proposals approved in the last 7 days, the Phases of the Season Plan accepted last, and the day and Sport of each Workout an Activity carried out in the last 14 days, `DONE_DAYS`, so a Phase's last Week is still in it.
 For a new best it holds each Activity of the last 372 days, `BESTS_DAYS`, with its Sport, Best Efforts and power curve, each null until measured and empty when measured with none, so every Activity of the last week has its whole year before it.
+An effort faster, or more power, than `PLAUSIBLE_BEST` counts for nothing, as if never measured, so a GPS jump or a power spike never sets a best or hides a real one: a few percent past the world's best at each distance or duration, such as a 10 km under 25:00 or more than 650 W for 20 minutes.
+The limits are fixed rather than set from the Athlete's own Threshold or history, so a real breakthrough is never left out; any other false best the Athlete hides, and an Activity they hid, `bestsHidden`, counts nowhere, as [hidden bests](../contexts/training/README.md#hidden-bests) describes.
 
 Every number here is our documented default, chosen to stay quiet rather than alarm, and lives in `insights.ts` rather than `rules.ts`, since none changes a plan.
 An Insight is not part of a Version and stores no engine version, so it needs no new engine version and no golden file: the [simulated seasons](../simulation/README.md#checking-a-season) restate each rule with its limits written out, so a changed rule fails there until the check is changed with it.

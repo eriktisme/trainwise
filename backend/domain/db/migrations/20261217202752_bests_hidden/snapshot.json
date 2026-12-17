@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1051a7ee-ab76-4bef-a80d-7e949268ba1a",
+  "prevIds": [
+    "ff8a1703-0fec-45bb-952a-c83c9f398a01"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "bests_hidden"
+      ],
+      "writes": [
+        "s|col|training.activities.bests_hidden",
+        "n|col|training.activities.bests_hidden",
+        "e|col|training.activities.bests_hidden"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "bests_hidden",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

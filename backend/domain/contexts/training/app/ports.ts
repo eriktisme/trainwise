@@ -52,6 +52,11 @@ export interface AthletesEfforts {
   readonly rate: (activityId: string, effort: number | null) => Promise<void>
 }
 
+export interface HiddenBests {
+  /** Hides an Activity's Best Efforts from the bests, or brings them back, sending the Activity to the phone again when that changed it; false when the Athlete has no such Activity. */
+  readonly hide: (activityId: string, hidden: boolean) => Promise<boolean>
+}
+
 /** An Activity as matching reads it, with what it was matched to, or null when no row says, and how hard the Athlete said it felt. */
 export interface StoredActivityToMatch extends ActivityToMatch {
   readonly match: Match | null

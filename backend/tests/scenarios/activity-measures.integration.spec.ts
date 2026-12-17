@@ -112,6 +112,29 @@ describe('rating how hard an Activity felt', () => {
   })
 })
 
+describe('hiding an Activity from Bests', () => {
+  it("is kept on the Activity, and the next Update brings it; another Athlete's Activity is not found", async () => {
+    const ride = one('cycling', (each) => each.averagePower !== null)
+    const latest = (await athletes.updateAfter(USER, cursor)).cursor
+
+    const answers = await sendCommands(environment, clerk, USER, [
+      command('hideBests', { activityId: ride.id, hidden: true }),
+    ])
+    const others = await sendCommands(environment, clerk, 'user_other_bests', [
+      command('hideBests', { activityId: ride.id, hidden: false }),
+    ])
+
+    expect(answers).toMatchObject([{ status: 'accepted' }])
+    expect(others).toMatchObject([
+      { status: 'refused', reason: 'activity not found' },
+    ])
+    const next = await athletes.updateAfter(USER, latest)
+    expect(next.activities.changed).toMatchObject([
+      { id: ride.id, bestsHidden: true, powerCurve: ride.powerCurve },
+    ])
+  })
+})
+
 describe('time in zones of Activities measured before they were kept', () => {
   it("come from the next nightly run, without asking for a run's streams again, and the phone is sent them", async () => {
     await asOwner(

@@ -11,6 +11,7 @@ import {
 import {
   answerActivityQuestion,
   explainActivity,
+  hideBests,
   rateEffort,
   recordActivities,
 } from '@/domain/contexts/training'
@@ -62,6 +63,7 @@ const HANDLERS = {
     rateEffort(athlete, payload, (from, until) =>
       workoutsPlannedBetween(athlete, from, until)
     ),
+  hideBests,
   // "It hurt" is reported as pain is, so it leads to the same Proposal and drafts the Season Plan again.
   answerActivityQuestion: async (athlete, payload, command) =>
     answerActivityQuestion(athlete, payload, command, {
