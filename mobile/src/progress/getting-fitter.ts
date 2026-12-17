@@ -97,9 +97,11 @@ const ends = (points: readonly SignPoint[]) => {
   return first === undefined || last === undefined ? undefined : { first, last }
 }
 
-// "4:38 → 4:32 /km", the unit said once at the end.
+// "4:38 → 4:32 /km", the unit said once at the end; one value when it never moved.
 const paceChange = (from: number, to: number) =>
-  `${formatPace(from).split(' ')[0]} → ${formatPace(to)}`
+  from === to
+    ? formatPace(to)
+    : `${formatPace(from).split('\u00a0')[0]} → ${formatPace(to)}`
 
 /** A Threshold change, as the phone keeps them. */
 export interface ThresholdStep {
@@ -197,7 +199,9 @@ export const thresholdSign = ({
     change:
       measure === 'pace'
         ? paceChange(first.value, last.value)
-        : `${Math.round(first.value)} → ${formatPower(last.value)}`,
+        : first.value === last.value
+          ? formatPower(last.value)
+          : `${Math.round(first.value)} → ${formatPower(last.value)}`,
     improved: gained > 0,
     caption,
     points,
@@ -208,6 +212,7 @@ export const thresholdSign = ({
 
 /** The next Goal Event, as much of it as its Forecast sign needs. */
 export interface ForecastGoalEvent {
+  readonly name: string
   readonly minimumTargetSeconds: number | null
   readonly stretchTargetSeconds: number | null
 }
@@ -294,7 +299,7 @@ export const forecastSign = ({
           : `Held since ${monthName(first.month)}`
   return {
     key: 'forecast',
-    title: 'Forecast',
+    title: `Forecast, ${event.name}`,
     change: `${formatRaceTime(first.value, clock)} → ${formatRaceTime(last.value, clock)}`,
     improved: move === 'improved',
     caption,
@@ -316,6 +321,9 @@ export interface MeasuredRun {
 }
 
 const EASY_KINDS = new Set(['easy', 'long'])
+
+// Seconds a kilometre.
+const EASY_NOISE = 3
 
 /**
  * An easy run: one matched to an easy or long Workout, or, with no Workout
@@ -382,7 +390,11 @@ export const easyPaceSign = ({
   const both = ends(points)
   if (both === undefined || !shownSign(points)) return undefined
   const { first, last } = both
-  const faster = first.value - last.value
+  // Reasoning, not measured: a month's easy runs wander a few seconds a kilometre with heat and terrain, so a smaller move is not called one.
+  const faster =
+    Math.abs(first.value - last.value) < EASY_NOISE
+      ? 0
+      : first.value - last.value
   return {
     key: 'easy-pace',
     title: `Easy pace at ${bpm} bpm`,
@@ -393,7 +405,7 @@ export const easyPaceSign = ({
         ? 'Same heart rate, faster: your aerobic base is growing'
         : faster < 0
           ? `Slower than in ${monthName(first.month)}`
-          : `The same as in ${monthName(first.month)}`,
+          : `About the same as in ${monthName(first.month)}`,
     points,
     better: 'lower',
     format: (value) => formatPace(value),

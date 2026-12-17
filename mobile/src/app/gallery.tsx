@@ -2231,7 +2231,11 @@ const GALLERY_SIGNS = [
     today: SIGNS_DAY,
   }),
   forecastSign({
-    event: { minimumTargetSeconds: 12_900, stretchTargetSeconds: 12_600 },
+    event: {
+      name: 'Rotterdam Marathon',
+      minimumTargetSeconds: 12_900,
+      stretchTargetSeconds: 12_600,
+    },
     history: [
       galleryWeek('2026-07-27', 13_560),
       galleryWeek('2026-08-31', 13_440),

@@ -102,7 +102,11 @@ const week = (weekOf: string, likely: number) => ({
   },
 })
 
-const aimed = { minimumTargetSeconds: 12_900, stretchTargetSeconds: 12_600 }
+const aimed = {
+  name: 'Rotterdam Marathon',
+  minimumTargetSeconds: 12_900,
+  stretchTargetSeconds: 12_600,
+}
 
 describe('the Forecast sign', () => {
   it('takes each month’s last week and says since when it is inside the aim', () => {
