@@ -1,0 +1,55 @@
+# Hiding a false best: on the Activity a run's 5 km best came from, Hide from Bests takes its efforts out of Bests, and Show in Bests, in the same place, brings them back.
+# Bests wait behind the progress-bests flag, which is off without PostHog, so the flow opens them by their link, as bests.yaml does.
+# It leaves one run hidden, so each run of the flow hides the next; pnpm env:reset backend brings them all back.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://bests
+- extendedWaitUntil:
+    visible: Run
+    timeout: 60000
+- tapOn: Run
+- scrollUntilVisible:
+    element:
+      id: best-run-5000
+- tapOn:
+    id: best-run-5000
+- extendedWaitUntil:
+    visible:
+      id: activity-facts
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: hide-from-bests-button
+- takeScreenshot: hide-best-shown-${THEME || 'default'}
+- tapOn:
+    id: hide-from-bests-button
+- assertVisible: Hidden from your Bests.*
+- takeScreenshot: hide-best-hidden-${THEME || 'default'}
+# Undone from the same place, then hidden again.
+- tapOn:
+    id: show-in-bests
+- assertVisible:
+    id: hide-from-bests-button
+- tapOn:
+    id: hide-from-bests-button
+- assertVisible:
+    id: show-in-bests
+- tapOn: Back to Bests
+- takeScreenshot: hide-best-bests-${THEME || 'default'}
+# The 5 km best now comes from another run, which is not hidden.
+- tapOn:
+    id: best-run-5000
+- extendedWaitUntil:
+    visible:
+      id: activity-facts
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: hide-from-bests-button
+- tapOn: Back to Bests
+- assertVisible:
+    id: best-rows
