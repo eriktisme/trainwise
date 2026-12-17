@@ -9,7 +9,7 @@ const HOUR = 60 * 60
 // The same spans as Fitness and Fatigue, so a hard block reads here as it does on the phone.
 const FITNESS_DAYS = 42
 const FATIGUE_DAYS = 7
-// The hour, in UTC, by which the night is in, so a season ending earlier in the day leaves that morning out.
+// The hour, on the clock the sessions are given in, by which the night is in, so a season ending earlier in the day leaves that morning out.
 const WAKE_HOUR = 7
 // Keeps a light trainer's small numbers from swinging the strain.
 const LEAST_FITNESS = 15

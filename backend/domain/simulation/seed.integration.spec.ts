@@ -1,6 +1,6 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { Client, type QueryResultRow } from 'pg'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   currentAthlete,
@@ -99,27 +99,49 @@ describe('seeding the Synthetic Athletes', () => {
     ).toEqual(new Set(['synthetic']))
   })
 
-  it('adds the mornings since on a later start, and leaves the ones before as they were', async () => {
-    const users = syntheticUsers('rising=user_wellness_later')
+  it('adds the mornings since on a later start, the ones a season seeded then would hold, and leaves the ones before as they were', async () => {
+    // Users of its own, since a seeding at an earlier end than one before it is refused.
+    const users = syntheticUsers(
+      'two-event=user_later_1,novice=user_later_2,time-crunched=user_later_3,rising=user_wellness_later'
+    )
     const wellness = () =>
       connection.asUser('user_wellness_later', async (user) =>
-        wellnessOf(await signIn(user), { from: '1970-01-01', to: '2999-12-31' })
+        (
+          await wellnessOf(await signIn(user), {
+            from: '1970-01-01',
+            to: '2999-12-31',
+          })
+        ).map(({ day, values }) => ({
+          day,
+          measures: Object.fromEntries(
+            values.map(({ measure, value }) => [measure, value])
+          ),
+        }))
       )
-    await seed(users)
+    // A Tuesday evening and the Thursday afternoon after in Sydney, so both seasons have the same weeks and sessions.
+    const [earlier, later] = [
+      new Date('2026-07-07T10:00:00Z'),
+      new Date('2026-07-09T05:00:00Z'),
+    ]
+    await seedSyntheticAthletes({ worker: connection, jobs }, users, {
+      seed: SEED,
+      endsOn: earlier,
+    })
     const before = await wellness()
 
     await seedSyntheticAthletes({ worker: connection, jobs }, users, {
       seed: SEED,
-      endsOn: new Date(ENDS_ON.getTime() + 3 * 24 * 60 * 60 * 1000),
+      endsOn: later,
     })
 
     const after = await wellness()
-    const last = Date.parse(before.at(-1)?.day ?? '')
     expect(after.slice(0, before.length)).toEqual(before)
-    expect(after.slice(before.length).map(({ day }) => day)).toEqual(
-      [1, 2, 3].map((days) =>
-        new Date(last + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-      )
+    expect(after.length).toBe(before.length + 2)
+    expect(after).toEqual(
+      seasonFor(syntheticAthlete('rising'), 'user_wellness_later', {
+        seed: SEED,
+        endsOn: later,
+      }).wellness
     )
   })
 
@@ -131,7 +153,7 @@ describe('seeding the Synthetic Athletes', () => {
       activitiesOnDaysBetween(await signIn(user), '1970-01-01', '2999-12-31')
     )
 
-    // Its Thursday evening rides start after 14:00 UTC, already Friday in Sydney.
+    // Its morning sessions start before 10:00 in Sydney, still the day before in UTC.
     expect(
       read.filter(
         ({ startedAt }) =>
@@ -265,7 +287,8 @@ describe('seeding the Synthetic Athletes', () => {
         user_id: 'user_one_passed_4',
         id: expect.any(String),
         name: 'Club 10 km',
-        date: later(15).toISOString().slice(0, 10),
+        // Dated from today in Sydney, where rising lives.
+        date: dayIn(later(15), syntheticAthlete('rising').timeZone),
       },
     ])
     const [rising] = await plansOf(['user_one_passed_4'])
@@ -295,6 +318,33 @@ describe('seeding the Synthetic Athletes', () => {
       expect(date >= later(230).toISOString().slice(0, 10)).toBe(true)
     for (const plan of await plansOf(Object.values(users)))
       expect(plan).toMatchObject({ versions: 2, approved: 2, tapers: true })
+  })
+
+  it("plans from the Synthetic Athlete's own today, where it is already a day ahead of UTC", async () => {
+    const users = syntheticUsers(
+      'two-event=user_own_today_1,novice=user_own_today_2,time-crunched=user_own_today_3,rising=user_own_today'
+    )
+    // Tuesday 08:00 in Sydney, still Monday in UTC.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-07-06T22:00:00Z'))
+    try {
+      await seedSyntheticAthletes({ worker: connection, jobs }, users, {
+        seed: SEED,
+        endsOn: new Date(),
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+
+    const planned = await asOwner(
+      ownerUrl,
+      `select v.engine_input ->> 'startsOn' as starts_on, g.date::text as race
+       from athletes.athletes a
+       join planning.season_plan_versions v on v.athlete_id = a.id
+       join planning.goal_events g on g.athlete_id = a.id and g.name = 'Club 10 km'
+       where a.user_id = 'user_own_today'`
+    )
+    expect(planned).toEqual([{ starts_on: '2026-07-07', race: '2026-07-12' }])
   })
 
   it('gives a test account named after the defaults were seeded a full season of its own', async () => {

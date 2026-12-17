@@ -5,6 +5,12 @@
  */
 import { writeFileSync } from 'node:fs'
 
+import { dayIn } from '@/domain/platform/time-zone'
+import {
+  addDays,
+  momentAt,
+  mondayOf,
+} from '@/domain/simulation/fast-forward/clock'
 import { ROSTER } from '@/domain/simulation/roster'
 import { simulateSeason } from '@/domain/simulation/season'
 import { syntheticThresholds } from '@/domain/simulation/thresholds'
@@ -35,15 +41,19 @@ const frozen = Object.fromEntries(
     const first = goalEvents[0]
     if (first === undefined)
       throw new Error(`${athlete.key} has no Goal Event.`)
-    const endsOn = new Date(`${first.date}T00:00:00Z`)
+    // The race day's start where the athlete lives, so each week and day of the season is theirs.
+    const endsOn = momentAt(first.date, 0, athlete.timeZone)
     const { activities: season } = simulateSeason(athlete, {
       seed: 'golden-forecast',
       endsOn,
       weeks: WEEKS,
     })
-    const monday = endsOn.getTime() - ((endsOn.getUTCDay() + 6) % 7) * DAY_MS
-    const startsOn = dayOf(monday - (WEEKS - 1) * 7 * DAY_MS)
-    const setOn = dayOf(monday - (FORECAST_WEEKS - 1) * 7 * DAY_MS)
+    // simulateSeason's last week, the one holding the moment before `endsOn`.
+    const monday = mondayOf(
+      dayIn(new Date(endsOn.getTime() - 1), athlete.timeZone)
+    )
+    const startsOn = addDays(monday, -7 * (WEEKS - 1))
+    const setOn = addDays(monday, -7 * (FORECAST_WEEKS - 1))
     return [
       athlete.key,
       {
@@ -60,7 +70,7 @@ const frozen = Object.fromEntries(
           })
         ),
         activities: season.map((activity) => ({
-          on: dayOf(activity.startedAt.getTime()),
+          on: dayIn(activity.startedAt, athlete.timeZone),
           sport: activity.sport,
           durationSeconds: activity.durationSeconds,
           distanceMeters: activity.distanceMeters,

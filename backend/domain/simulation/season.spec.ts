@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { NewActivity } from '@/domain/contexts/training'
+import { clockIn, dayIn } from '@/domain/platform/time-zone'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from './roster'
 import { simulateSeason } from './season'
@@ -50,6 +51,42 @@ describe('a simulated season', () => {
       expect(Math.max(...starts)).toBeLessThan(ENDS_ON.getTime())
       expect(Math.max(...starts)).toBeGreaterThan(ENDS_ON.getTime() - WEEK)
     }
+  })
+
+  it('fills each of its weeks when it ends as a Monday begins, as a fast-forwarded season does', () => {
+    const endsOn = new Date('2027-01-11T00:00:00Z')
+    const starts = simulateSeason(syntheticAthlete('novice'), {
+      seed: 'spec',
+      endsOn,
+      weeks: 2,
+    }).activities.map((activity) => activity.startedAt.getTime())
+
+    expect(Math.min(...starts)).toBeLessThan(endsOn.getTime() - WEEK)
+  })
+
+  it("starts each of rising's sessions at its hour and on its day in Sydney, either side of the clocks going back", () => {
+    const rising = syntheticAthlete('rising')
+    const planned = new Map(
+      rising
+        .weekOf(0, 1, () => 0)
+        .map(({ name, day, startHour }) => [name, { day, startHour }])
+    )
+    // Sydney's clocks go back on Sunday 4 April 2027.
+    const season = simulateSeason(rising, {
+      seed: 'spec',
+      endsOn: new Date('2027-04-19T00:00:00Z'),
+      weeks: 4,
+    }).activities
+    const local = (at: Date) => ({
+      day:
+        (new Date(`${dayIn(at, rising.timeZone)}T00:00:00Z`).getUTCDay() + 6) %
+        7,
+      startHour: Number(clockIn(at, rising.timeZone).slice(0, 2)),
+    })
+
+    expect(season.map(({ startedAt }) => local(startedAt))).toEqual(
+      season.map(({ name }) => planned.get(name))
+    )
   })
 
   it('keeps the two-event athlete on 6 to 9 hours a week, apart from two weeks off ill', () => {

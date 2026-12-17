@@ -33,6 +33,7 @@ import { dayIn } from '@/domain/platform/time-zone'
 
 import { seededRandom } from './random'
 import { ROSTER, type SyntheticAthlete } from './roster'
+import { wallClockOf } from './fast-forward/clock'
 import { type Season, simulateSeason, wellnessRandom } from './season'
 import { simulateWellness } from './wellness'
 import { syntheticThresholds } from './thresholds'
@@ -133,14 +134,19 @@ const extendWellness = async (
 ): Promise<void> => {
   const stored = await wellnessOf(athlete, {
     from: '1970-01-01',
-    to: dayOf(endsOn),
+    to: dayIn(endsOn, synthetic.timeZone),
   })
   const first = stored[0]?.day
   const last = stored.at(-1)?.day
   if (first === undefined || last === undefined) return
-  const days = simulateWellness(synthetic, await activitiesOf(athlete), {
+  // On the athlete's wall clock, as simulateSeason works out the season's wellness.
+  const sessions = (await activitiesOf(athlete)).map((activity) => ({
+    ...activity,
+    startedAt: new Date(wallClockOf(activity.startedAt, synthetic.timeZone)),
+  }))
+  const days = simulateWellness(synthetic, sessions, {
     firstDay: Date.parse(`${first}T00:00:00Z`),
-    endsOn,
+    endsOn: new Date(wallClockOf(endsOn, synthetic.timeZone)),
     weeks: SEASON_WEEKS,
     random: wellnessRandom(`${seed}:${userId}`, synthetic),
   })
@@ -272,9 +278,10 @@ export const seedSyntheticAthletes = async (
           options.endsOn
         )
       )
-      // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead.
-      const today = dayOf(
-        new Date(Math.max(options.endsOn.getTime(), Date.now()))
+      // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead; their own day, as their phone counts it.
+      const today = dayIn(
+        new Date(Math.max(options.endsOn.getTime(), Date.now())),
+        athlete.timeZone
       )
       await connections.worker.asUser(userId, async (user) => {
         const scope = user.forAthlete(athleteId)
