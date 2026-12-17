@@ -54,6 +54,7 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
 - **Drafting.** A Draft is a new Version, made from the Athlete's Goal Events, Availability, Chosen Sports once they chose, Interruptions, Thresholds and Zones, and the Training Load of their Activities in the five weeks before its first day.
   Its strength history is empty until a Provider brings one (#84), so every strength Exercise asks for a weight that leaves two reps in reserve.
   It also counts the loading Weeks in a row the current Season Plan held right before its first Week, with `loadingWeeksUpTo`, so a Draft made mid-season carries on the recovery Week rhythm the Athlete trained by, as [The season](../../engine/README.md#the-season) describes; at none, the input leaves the count out, and a change to it alone never drafts again.
+  A Version approving a Draft after the Draft's first Week holds the Draft's Weeks before the one it was approved in, but the Athlete trained those by the Version before it, so the count reads them from that Version.
   The app asks for one with `draftSeasonPlan`, naming the Draft's ID, a UUIDv7 made on the phone, and the phone's today as its first day.
   A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past, and one not yet today anywhere, from a phone clock set ahead, becomes the latest.
   Without Availability there is nothing to plan, and the Command is refused as `no availability`.
@@ -80,6 +81,8 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   Approving drafts again on top of the Version it approved at once instead, kept or not, as approving a Proposal does, so the Athlete does not wait out the redraft's delay.
   It counts an Activity synced while the Draft waited too, since no redraft was asked for it then, as [A late Activity](#a-late-activity) describes.
   Whether the inputs moved is decided as the jobs Worker decides it, under [Drafts after a change](#drafts-after-a-change), so a Draft approved days after it was made is not drafted again for the days passing alone.
+  A Draft approved after its first Week carries on the rhythm of the Weeks it planned there, not of the Weeks the Athlete trained, such as when a Goal Event it brought earlier made those Weeks a taper and a race while the Athlete kept loading.
+  So approving also drafts again when the loading Weeks trained before today's Week differ from those the Draft planned, as far as the engine counts them, so the next recovery Week comes when the Athlete needs it.
   A kept today with no Activity matched to any of its Workouts can still be eased, until one is matched, in two ways.
   Approving a Draft offers again, against this Version, each [pain](#pain) Proposal of the last seven days the Athlete has not answered, since the one drafted against the replaced Version is stale, and a pain Proposal eases or drops today's Workout.
   A report is never offered again once the Athlete approved or declined any of its Proposals, and each offer's ID names the one before it, so the newest is found by following them.

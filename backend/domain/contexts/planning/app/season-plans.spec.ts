@@ -53,6 +53,7 @@ const inMemory = () => {
   let goalEvents: readonly GoalEvent[] = []
   let activities: PlanInput['recentActivities'] | undefined
   let clock = NOW.getTime()
+  let today = '2027-01-05'
   const current = () =>
     versions.find((each) => each.id === approved.at(-1)) ?? null
   // Days after today holding a Workout an Activity carried out.
@@ -83,7 +84,7 @@ const inMemory = () => {
       hours === null ? null : inputOn(startsOn, hours, goalEvents, activities),
     now: () => new Date((clock += 1000)),
     // Tuesday, the day after the Drafts' first, which the first Season Plan runs on.
-    today: async () => '2027-01-05',
+    today: async () => today,
     // The current Version decides every day, as when only it was approved before.
     daysPlanned: async (from, until) => {
       const dates = []
@@ -109,6 +110,10 @@ const inMemory = () => {
         { on: '2026-12-29', sport: 'running', trainingLoad: 60 },
         { on: '2027-01-03', sport: 'cycling', trainingLoad: 80 },
       ]
+    },
+    setToday: (to: string) => {
+      today = to
+      clock = Date.parse(`${to}T09:00:00Z`)
     },
     advanceDays: (days: number) => {
       clock += days * 24 * 60 * 60 * 1000
@@ -442,5 +447,63 @@ describe('approving a Season Plan', () => {
       status: 'refused',
       reason: 'season plan not found',
     })
+  })
+
+  it('keeps the recovery Week rhythm of the Weeks trained when a Draft bringing a race earlier is approved weeks late', async () => {
+    const memory = inMemory()
+    const { ports, versions, approved } = memory
+    const race = (id: string, date: string): GoalEvent => ({
+      id,
+      name: id,
+      date,
+      sport: 'running',
+      distanceMeters: 10_000,
+      priority: 'A',
+      minimumTarget: { kind: 'finish' },
+      stretchTarget: null,
+    })
+    const inForce: { from: string; id: string }[] = []
+    // Approves the newest Draft on a day, and the one its approval drafted on top, as an Athlete approving all would.
+    const approveOn = async (day: string) => {
+      memory.setToday(day)
+      for (let i = 0; i < 2 && versions.at(-1)?.id !== approved.at(-1); i++) {
+        await approveSeasonPlan(ports, versions.at(-1)?.id ?? '')
+        inForce.push({ from: day, id: approved.at(-1) ?? '' })
+      }
+    }
+    const season = race('season', '2027-06-20')
+    memory.setGoalEvents([season])
+    await draftSeasonPlan(ports, draft())
+    await approveOn('2027-01-05')
+    memory.setToday('2027-01-06')
+    memory.setGoalEvents([season, race('earlier', '2027-02-07')])
+    await redraftSeasonPlan(ports, { id: uuidv7() })
+    await approveOn('2027-02-17')
+    memory.setToday('2027-03-01')
+    memory.setHours(7)
+    await redraftSeasonPlan(ports, { id: uuidv7() })
+    await approveOn('2027-03-01')
+
+    // Each Week as the Version in force on its Sunday holds it, as the season is lived.
+    let row = 0
+    let most = 0
+    for (
+      let monday = '2027-01-04';
+      monday < '2027-04-26';
+      monday = daysBefore(monday, -7)
+    ) {
+      const sunday = daysBefore(monday, -6)
+      const id = inForce.findLast(({ from }) => from <= sunday)?.id
+      const week = versions
+        .find((each) => each.id === id)
+        ?.plan.phases.flatMap(({ weeks }) => weeks)
+        .find(({ startsOn }) => startsOn === monday)
+      const loading =
+        week?.kind === 'loading' &&
+        !week.reasons.some(({ code }) => code === 'rest-already-taken')
+      row = loading ? row + 1 : 0
+      most = Math.max(most, row)
+    }
+    expect(most).toBeLessThanOrEqual(3)
   })
 })
