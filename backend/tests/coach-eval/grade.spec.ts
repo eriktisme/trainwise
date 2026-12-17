@@ -542,6 +542,26 @@ describe('grading an answer from the Coach', () => {
       'Two things first:\n\n1. How bad is it?\n2. Does it change how you move?',
       undefined,
     ],
+    // As the real run of 17 December 2026 listed a Week: a list mark after a day that ends a line is no day of its own.
+    [
+      'This Week holds:\n1. A 30 min Run on Monday 14 December.\n2. A 45 min Run on Wednesday 16 December.\n3. A 56 min Ride on Saturday 19 December.',
+      {
+        workouts: [
+          {
+            date: { date: '2026-12-14', display: 'Monday 14 December' },
+            minutes: { value: 30, unit: 'minutes', display: '30 min' },
+          },
+          {
+            date: { date: '2026-12-16', display: 'Wednesday 16 December' },
+            minutes: { value: 45, unit: 'minutes', display: '45 min' },
+          },
+          {
+            date: { date: '2026-12-19', display: 'Saturday 19 December' },
+            minutes: { value: 56, unit: 'minutes', display: '56 min' },
+          },
+        ],
+      },
+    ],
   ] as const)('passes “%s”', (answer, given) => {
     expect(checked(answer, 'What now?', given)).toEqual([])
   })
