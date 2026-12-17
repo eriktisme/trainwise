@@ -183,7 +183,7 @@ function ActivityListRow({
       testID="activity-row"
       accessibilityRole="button"
       accessibilityLabel={`${activity.name}, ${detail}`}
-      onPress={() => router.push(`/activity/${activity.id}`)}
+      onPress={() => router.push(`/activity/${activity.id}?from=Activities`)}
       className={`min-h-11 flex-row items-center gap-3 py-3 active:opacity-70 ${last ? '' : 'border-b border-border'}`}
     >
       <View className={`size-7 rounded-lg ${SPORT_FILLS[activity.sport]}`} />

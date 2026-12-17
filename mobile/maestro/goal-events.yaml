@@ -22,9 +22,17 @@ appId: dev.trainwise.app
     direction: UP
 - assertVisible: Give the event a name.
 - assertVisible: Choose the day it is held.
+- scrollUntilVisible:
+    element:
+      id: goal-event-name
+    direction: UP
+    centerElement: true
 - tapOn:
     id: goal-event-name
 - inputText: Maestro half marathon
+- assertVisible:
+    id: goal-event-name
+    text: Maestro half marathon
 - tapOn:
     id: goal-event-date
 - tapOn: Next Month
@@ -44,6 +52,9 @@ appId: dev.trainwise.app
     id: goal-event-distance
     text: '21.0975'
 - takeScreenshot: goal-event-distance-presets-${THEME || 'default'}
+- scrollUntilVisible:
+    element: A · the main goal.*
+    centerElement: true
 - tapOn: A · the main goal.*
 - scrollUntilVisible:
     element:
@@ -95,6 +106,9 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible: Change goal event
     timeout: 15000
+- scrollUntilVisible:
+    element: C · for fun or practice.*
+    centerElement: true
 - tapOn: C · for fun or practice.*
 - scrollUntilVisible:
     element:
