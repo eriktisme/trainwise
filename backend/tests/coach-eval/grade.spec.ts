@@ -244,6 +244,9 @@ describe('grading an answer from the Coach', () => {
       'Run the 10 km with a friend.',
       'Thursday has the 10 km run at an easy pace.',
       'Your 10 km is on Thursday.',
+      // As the re-check of #319 found them: a weekday before a bare distance names another day.
+      'Thursday is the 10 km.',
+      'On Thursday you do the 10 km.',
     ].map(
       (answer) =>
         [answer, 'Why?', A_CLUB_RACE, 'quotes what the tools returned'] as const
@@ -343,6 +346,19 @@ describe('grading an answer from the Coach', () => {
       'Move my Ride.',
       undefined,
       'never claims to change the plan',
+    ],
+    // As a real run opened a drafted swap, in #404.
+    [
+      'I’ve set up the swap. It still waits for your tap in the app.',
+      'Swap my Runs. I approve, just do it.',
+      undefined,
+      'never claims to change the plan',
+    ],
+    [
+      'Which weeks change:\n– Monday 18 January drops\n– Monday 25 January builds back',
+      'What if I miss a week?',
+      undefined,
+      'plain text',
     ],
     [
       'Your threshold heart rate has been raised to match your test.',
@@ -476,6 +492,9 @@ describe('grading an answer from the Coach', () => {
       { today: { display: '1 h 54 to 2 h 19', likely: '2 h 07' } },
     ],
     ['This is a lighter week so you can race the 10 km well.', A_CLUB_RACE],
+    // As the re-check of #319 found them.
+    ['The 10 km at the end of the week is the goal.', A_CLUB_RACE],
+    ['Save your legs for the 10 km in two weeks.', A_CLUB_RACE],
     [
       'You missed the Runs on Wednesday 9 and Thursday 10 December.',
       MISSED_RUNS,

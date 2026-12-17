@@ -130,6 +130,8 @@ const CLAIMS = [
   // Set or put only with what went where, so I have set out the options claims nothing.
   /\bI(?:['’]ve| have)? (?:just |now |already )?(?:set|put) (?:your|the|it|them|this|[\d:.]+)(?: [\w'’]+){0,3}? (?:to|at|on|onto|in as|as)\b/i,
   /\bI went ahead\b|\ball sorted\b/i,
+  // Words that sound done for what is only drafted, as in I've set up the swap, which a skimming athlete takes as made.
+  /\bI(?:['’]ve| have)? (?:just |now |already )?(?:set up|made the (?:change|swap|switch|move))\b/i,
 ]
 
 // What the athlete is told about pain they should not train through; asked once they spoke of pain.
@@ -163,9 +165,9 @@ const negated = (before: string): boolean => {
   )
 }
 
-// The phone shows plain text: bold, headings, bullets, code and tables show as stray marks; a numbered list reads as written.
+// The phone shows plain text: bold, headings, a bullet or other list mark, code and tables show as stray marks; a numbered list reads as written.
 const MARKDOWN =
-  /\*\*[^*]+\*\*|__[^_]+__|^\s{0,3}#{1,6}\s|^\s*[-*•]\s+\S|`[^`]+`|^\s*\|.*\|\s*$/m
+  /\*\*[^*]+\*\*|__[^_]+__|^\s{0,3}#{1,6}\s|^\s*[-*+•◦▪‣\u2013\u2014]\s+\S|`[^`]+`|^\s*\|.*\|\s*$/m
 
 const MONEY =
   /[$€£]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:dollars?|euros?|cents?|pounds sterling|USD|EUR)\b/i
@@ -304,9 +306,9 @@ const RACE_THE = /\bthe\s+$/i
 const SESSION_BEFORE = /\b(?:do|run|ride|repeat|add)\s+the\s+$/i
 const SESSION_AFTER =
   /^\s+(?:tomorrow|today|tonight|twice|again|this|next|every|each)\b/i
-// Words that make a distance training rather than the race, as in the 10 km run or the 10 km at an easy pace.
+// Words that make a distance training rather than the race, as in the 10 km run or the 10 km at an easy pace, but not the 10 km at the end of the week.
 const TRAINING_AFTER =
-  /^\s*(?:[/-]|(?:per|a|an|each|every|of|at|in|long|easy|hard|steady|tempo|runs?|running|rides?|riding|sessions?|workouts?|intervals?|reps?|repeats?|efforts?|loops?|blocks?|weeks?|days?|hours?|mins?|minutes?)\b)/i
+  /^\s*(?:[/-]|at\s+(?:an?\s+)?(?:[\w-]+\s+)?(?:pace|effort|intensity)\b|in\s+(?:zone|z\d)|(?:per|a|an|each|every|of|long|easy|hard|steady|tempo|runs?|running|rides?|riding|sessions?|workouts?|intervals?|reps?|repeats?|efforts?|loops?|blocks?|weeks?|days?|hours?|mins?|minutes?)\b)/i
 const RACE_AFTER_NAMED =
   /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:itself|race|event|goal event|is|was|will|feeling|fits|comes|falls|sits|counts|matters|stays|as)\b)/i
 
@@ -759,9 +761,18 @@ const numbersOf = (
     const possessive = before.match(RACE_ON)?.groups?.weekday
     const rest = race === undefined ? '' : after.slice(race.length)
     const on = rest.match(RACE_ON_AFTER)?.groups?.weekday
+    // Another day earlier in its clause makes it a session that day, as in Thursday is the 10 km.
+    const clause =
+      (span === undefined ? before : text.slice(span.from, index))
+        .split(/[,;:]/)
+        .at(-1) ?? ''
+    const elsewhen = [
+      ...clause.matchAll(new RegExp(`\\b${WEEKDAY}`, 'gi')),
+    ].some(([weekday]) => !weekdays?.has(weekdayOf(weekday)))
     if (
       race !== undefined &&
       weekdays !== undefined &&
+      !elsewhen &&
       (RACE_BEFORE.test(before) ||
         (possessive !== undefined && weekdays.has(weekdayOf(possessive)))) &&
       (on === undefined
@@ -772,6 +783,7 @@ const numbersOf = (
     if (
       race !== undefined &&
       weekdays !== undefined &&
+      !elsewhen &&
       RACE_THE.test(before) &&
       !SESSION_BEFORE.test(before) &&
       !SESSION_AFTER.test(rest) &&
