@@ -1,8 +1,4 @@
-import {
-  loadingWeeksUpTo,
-  type PlanInput,
-  planSeason,
-} from '@/domain/engine'
+import { loadingWeeksUpTo, type PlanInput, planSeason } from '@/domain/engine'
 
 import { weekOf } from '../domain/forecast'
 import {
