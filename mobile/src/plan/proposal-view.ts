@@ -242,6 +242,16 @@ const WORDS: Readonly<
     const asked = questionOf(change, facts)
     return `You asked what would happen if you ${asked.charAt(0).toLowerCase()}${asked.slice(1)}.`
   },
+  'race-recovery': (p, { goalEvents, today }) => {
+    const name =
+      goalEvents.find(({ id }) => id === p.goalEvent)?.name ?? 'your goal event'
+    const day = (key: string) => longDayOf(text(p, key), today)
+    const running =
+      typeof p.noRunningUntil === 'string'
+        ? `, with no running through ${day('noRunningUntil')}`
+        : ''
+    return `You raced ${name} for ${minutesOf(Number(p.minutes ?? 0))}, so your training stays easy through ${day('until')}${running}.`
+  },
   'exercises-changed': () =>
     'You asked to change the exercises in a strength session. TrainWise set the sets and weights.',
 }

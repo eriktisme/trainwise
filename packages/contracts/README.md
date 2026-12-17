@@ -67,7 +67,7 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/conversations.ts`: `ConversationCommand`, the payload of `pinConversation`, `unpinConversation`, `archiveConversation`, `unarchiveConversation` and `deleteConversation`, the Conversation's ID, and `ConversationState`, what the Athlete did to one, each as when they did it, which an Update's last page carries for every pinned, archived or deleted one, up to `MOST_CONVERSATIONS`.
   The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md#pinning-archiving-and-deleting).
 - `src/race-weeks.ts`: `RaceWeek`, an A or B Goal Event's Race Week as an Update carries it: its days to go, how long it is likely to take, a `Pacing` for each Target, the IDs of the Taper's Workouts left, the Fuelling Checklist, each step a `FuellingStep`, and a race to `confirm` under pain, as [Updates](#updates) describes.
-- `src/insights.ts`: `Insight`, something TrainWise noticed that the Athlete should know, as an Update carries it while it holds: its kind, its reason code and numbers, the `InsightSuggestion` it points at, the day it was raised, and whether it is a Win and notifies, as [Updates](#updates) describes, and `DismissInsight`, the payload of the Command that dismisses one on every phone.
+- `src/insights.ts`: `Insight`, something TrainWise noticed that the Athlete should know, as an Update carries it while it holds: its kind, its reason code and numbers, the `InsightSuggestion` it points at, the day it was raised, and whether it is a Win and notifies, as [Updates](#updates) describes, and `DismissInsight`, the payload of the Command that dismisses one on every phone, and `RaceResult`, how one race went, as an Update's `races` carries it.
 - `src/forecasts.ts`: `Forecast`, a Goal Event's Forecast as an Update carries it: today and on the day, each a `ResultRange`, how sure TrainWise is, how likely each Target is, what it rests on, holds it back and would most help, each a `ForecastReason`, its weekly history, each a `ForecastWeek`, and how the current Phase moved it, a `PhaseForecast`, as [Updates](#updates) describes.
 - `src/weekly-review.ts`: `WeeklyReview`, the look back on the Week judged and the Week just begun, as [Updates](#updates) describes.
 - `src/updates.ts`: `UpdatePage`, one page of an Update, what changed for the signed-in Athlete, which `GET /v1/updates` answers.
@@ -108,6 +108,8 @@ If that limit ever needs to rise much past 100, Goal Events should move to the c
 Every request from the app names the phone's IANA time zone, such as `Europe/Amsterdam`, in its `Time-Zone` header, `TIME_ZONE_HEADER`, read from the system each time, so a phone that travelled names its new zone with its next request.
 The API keeps it from each Update, as the Athlete's time zone, which [`athletes`](../../backend/domain/contexts/athletes/README.md#time-zone) describes; a zone it does not know is ignored, and the last good one stays.
 A header rather than a Command, since only the latest zone matters: a Command queued on an offline phone could arrive after a newer zone and undo it, and the header needs nothing stored on the phone.
+
+Only the local API reads `Test-Days-Ahead`, `TEST_DAYS_AHEAD_HEADER`, a whole number of days ahead to notice Insights at, which a development build sends from its Try a change screen, so an end-to-end flow can reach an Insight that waits for days; every other API ignores it.
 
 Conversations with the Coach follow the cursor too: a phone that keeps them asks with `?coachTurns=1`, and a page then carries up to 50 of the Athlete's turns settled after it, `coachTurns`, in the order they settled, and the phone adds or replaces each by its ID.
 A turn still being answered is not sent until it settles, and `hasMore` stays true while more settled turns wait, so a phone with a long history pages through it as it does through Activities.
@@ -196,6 +198,8 @@ Its `kind`, such as `fatigue-rising`, and its `reason`, a code and its numbers, 
 `win` is true for a Win, one that says something went well, so the phone can show it apart from one that asks the Athlete to watch something, and `notifies` is false for a smaller Win, which waits for the Weekly Review rather than sending a Notification; from an older API they read as false and true.
 The rules are in [the `coaching` context's README](../../backend/domain/contexts/coaching/README.md#insights), and each kind's in [the engine's README](../../backend/domain/engine/README.md#noticing-what-the-athlete-should-know).
 It is absent from an older API.
+
+`races` come whole on an Update's last page too, each A or B Goal Event raced in the last six weeks as a `RaceResult`: its ID, the result in seconds and the Forecast range it was raced against, or null with none, at most `MOST_RACE_RESULTS`, so the phone can show a race after its recap Insight passes; a page without them leaves what the phone has.
 
 `weeklyReview` comes whole on an Update's last page too, the `WeeklyReview` of the Week before this one from the moment it is judged, early on Monday, until the next is, or null when there is none; a page without it leaves what the phone has.
 Its ID is the same on every Update of that Week, so the phone notifies of it once, as `notifyWeeklyReview` in the Coach Settings allows.

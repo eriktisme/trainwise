@@ -191,6 +191,8 @@ The Athlete should hear what TrainWise notices, such as Fatigue rising for longe
   A dismissed one stays open, so noticing it again never raises it twice, and it keeps `dismissed_at` when it reopens under its own ID within 7 days, so it stays dismissed; one noticed again after that is a new Insight and shows.
 - **On the phone.** `insightsOf` answers the open ones the Athlete has not dismissed, oldest first, which the API sends as `insights` on an Update's last page, each checked against the contract first, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes, so every phone drops a dismissed one at its next Update.
   How the app shows them, words them and notifies of them is in [`mobile/README.md`](../../../../mobile/README.md#insights).
+- **Races.** `raceRecapsOf` answers the race recaps raised in the last six weeks, passed and dismissed ones too, oldest first, which the API sends as `races`, each race's result and the Forecast it was raced against, so the phone can show a race after its recap passes, as [`mobile/README.md`](../../../../mobile/README.md#your-race) describes.
+  It reads what the recap kept rather than the Activity again, so the phone shows the same result the recap judged.
 
 ## When the Coach acts on its own
 

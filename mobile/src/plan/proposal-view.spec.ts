@@ -218,6 +218,17 @@ describe('a Proposal in words', () => {
         },
       },
       { code: 'pain-lengthened', params: { pain: 'earlier' } },
+      {
+        code: 'race-recovery',
+        params: {
+          goalEvent: 'g-1',
+          sport: 'running',
+          minutes: 103,
+          shortUntil: '2026-12-11',
+          until: '2026-12-14',
+          noRunningUntil: '2026-12-11',
+        },
+      },
       { code: 'see-a-professional', params: {} },
       { code: 'readiness', params: { judgement: 'easy-only' } },
       { code: 'off', params: { part: 'sleep', position: 'below' } },

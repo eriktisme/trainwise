@@ -28,6 +28,8 @@ interface ScreenProps {
   }
   /** Actions held below the scrolling content, in reach of the thumb, such as Approve and Decline. */
   readonly footer?: ReactNode
+  /** One action for the whole screen, such as sharing it, beside the link back. */
+  readonly action?: ReactNode
 }
 
 /**
@@ -43,6 +45,7 @@ export function Screen({
   children,
   refresh,
   footer,
+  action,
 }: ScreenProps) {
   const router = useRouter()
   const { groups, onScroll, scrollRef } = useAboveKeyboard()
@@ -62,32 +65,35 @@ export function Screen({
         contentContainerClassName={`gap-4 px-4 pb-8 ${back === undefined ? 'pt-5' : 'pt-2'}`}
       >
         {back === undefined ? null : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Back to ${back}`}
-            onPress={() =>
-              backTo !== undefined
-                ? router.dismissTo(backTo)
-                : router.canGoBack()
-                  ? router.back()
-                  : router.replace('/')
-            }
-            className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
-          >
-            <Icon
-              name="back"
-              size={18}
-              most={1.5}
-              colorClassName="accent-accent"
-            />
-            <NativeText
-              // As iOS keeps a back button near its size at every text size, so a long name stays on one line beside its chevron.
-              maxFontSizeMultiplier={1.5}
-              className="shrink font-sans text-base text-accent"
+          <View className="flex-row items-center justify-between gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Back to ${back}`}
+              onPress={() =>
+                backTo !== undefined
+                  ? router.dismissTo(backTo)
+                  : router.canGoBack()
+                    ? router.back()
+                    : router.replace('/')
+              }
+              className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
             >
-              {back}
-            </NativeText>
-          </Pressable>
+              <Icon
+                name="back"
+                size={18}
+                most={1.5}
+                colorClassName="accent-accent"
+              />
+              <NativeText
+                // As iOS keeps a back button near its size at every text size, so a long name stays on one line beside its chevron.
+                maxFontSizeMultiplier={1.5}
+                className="shrink font-sans text-base text-accent"
+              >
+                {back}
+              </NativeText>
+            </Pressable>
+            {action}
+          </View>
         )}
         <View className="gap-0.5">
           {eyebrow === undefined ? null : (

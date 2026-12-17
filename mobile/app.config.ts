@@ -95,6 +95,7 @@ export default (): ExpoConfig => ({
       },
     ],
     'expo-secure-store',
+    'expo-sharing',
     [
       'expo-font',
       {

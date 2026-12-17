@@ -10,7 +10,12 @@ import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
 import { CoachSettings } from './coach-settings'
 import { ConversationState, MOST_CONVERSATIONS } from './conversations'
 import { ImportProgress } from './imports'
-import { Insight, MOST_INSIGHTS } from './insights'
+import {
+  Insight,
+  MOST_INSIGHTS,
+  MOST_RACE_RESULTS,
+  RaceResult,
+} from './insights'
 import { Interruption } from './interruptions'
 import { MissedWorkout } from './matches'
 import { PainReport } from './pain'
@@ -28,6 +33,9 @@ export const FOREGROUND_PARAMETER = 'foreground'
 
 /** The header each Update carries the phone's IANA time zone in, such as `Europe/Amsterdam`. */
 export const TIME_ZONE_HEADER = 'Time-Zone'
+
+/** The header a development build's Update carries to have the local API notice Insights that many days ahead, for the end-to-end flows; every other API ignores it. */
+export const TEST_DAYS_AHEAD_HEADER = 'Test-Days-Ahead'
 
 /** What changed in one kind of record: records to add or replace, and IDs to remove. */
 const RecordChanges = <T extends z.ZodType>(record: T) =>
@@ -138,6 +146,13 @@ export const UpdatePage = z.object({
    * an older API, which leave what the phone has.
    */
   insights: z.array(Insight).max(MOST_INSIGHTS).optional(),
+  /**
+   * How each A or B Goal Event raced in the last six weeks went, oldest
+   * first, whole on an Update's last page, so one older simply stops
+   * arriving; absent from other pages and from an older API, which leave
+   * what the phone has.
+   */
+  races: z.array(RaceResult).max(MOST_RACE_RESULTS).optional(),
   /**
    * The Weekly Review of the last Week judged, whole on an Update's last
    * page from early Monday, once that Week is judged, until the next is;

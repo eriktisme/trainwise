@@ -26,6 +26,7 @@ import type {
   ExerciseChange,
   Readiness,
   Reason,
+  ResultRange,
   ScenarioChange,
   SeasonPlan,
 } from '@/domain/engine'
@@ -64,6 +65,7 @@ import type { PainEased } from './app/pain'
 import * as proposalCases from './app/proposals'
 import type {
   ProposalDrafted,
+  TestRaceToday,
   TestWorkoutToday,
   WaitingProposal,
 } from './app/proposals'
@@ -307,6 +309,92 @@ export const offerMoreAvailability = async (
     })
     return null
   }
+}
+
+/** What planning a test race today came to: the day and the range its Forecast gave on the day, or why it was refused. */
+export type TestRacePlanned =
+  | {
+      readonly status: 'planned'
+      readonly today: string
+      /** The Goal Event raced: `id`, or the test race already today, which is raced once. */
+      readonly goalEventId: string
+      readonly onTheDay: ResultRange | null
+    }
+  | {
+      readonly status: 'raced already'
+      readonly today: string
+      readonly goalEventId: string
+    }
+  | { readonly status: 'refused'; readonly message: string }
+
+const TEST_RACE_NAME = 'E2E 10 km'
+
+const TEST_RACE_REFUSALS: Record<Exclude<TestRaceToday, 'planned'>, string> = {
+  'no season plan': TEST_WORKOUT_REFUSALS['no season plan'],
+  'draft waiting': TEST_WORKOUT_REFUSALS['draft waiting'],
+  'today outside the plan': TEST_WORKOUT_REFUSALS['today outside the plan'],
+}
+
+/**
+ * Adds an A 10 km run today as Goal Event `id`, puts its race on today in
+ * the approved Season Plan, works its Forecast out and sets its Targets
+ * around it, so the app's race recap flow has a race whose result it can
+ * set inside or outside the Forecast. Only the local API runs it.
+ */
+export const planTestRace = async (
+  athlete: AthleteScope,
+  id: string
+): Promise<TestRacePlanned> => {
+  const today = await todayOf(athlete)
+  // Sent again on the same day, it keeps the race already run, so a flow run twice still has one race.
+  const already = (await heldGoalEventsOf(athlete)).find(
+    ({ name, date }) => name === TEST_RACE_NAME && date === today
+  )
+  if (already !== undefined)
+    return { status: 'raced already', today, goalEventId: already.id }
+  const race = {
+    id,
+    name: TEST_RACE_NAME,
+    date: today,
+    sport: 'running' as const,
+    distanceMeters: 10_000,
+    priority: 'A' as const,
+    minimumTarget: { kind: 'finish' as const },
+    stretchTarget: null,
+  }
+  const added = await useCases.addGoalEvent(portsFor(athlete), race, new Date())
+  if (added.status !== 'accepted')
+    return { status: 'refused', message: 'The test Goal Event was refused.' }
+  const planned = await proposalCases.planTestRaceToday(
+    proposalPortsFor(athlete),
+    id,
+    race
+  )
+  if (planned !== 'planned')
+    return { status: 'refused', message: TEST_RACE_REFUSALS[planned] }
+  await updateForecasts(athlete)
+  const forecast = (await forecastsOf(athlete)).find(
+    ({ goalEventId }) => goalEventId === id
+  )?.forecast
+  const onTheDay = forecast?.kind === 'range' ? forecast.onTheDay : null
+  // A Target just slower than the likely time and a stretch one at the fast end, as an Athlete would set them.
+  if (onTheDay !== null)
+    await useCases.changeGoalEvent(
+      portsFor(athlete),
+      {
+        ...race,
+        minimumTarget: {
+          kind: 'time',
+          seconds: Math.ceil(onTheDay.likelySeconds / 60) * 60,
+        },
+        stretchTarget: {
+          kind: 'time',
+          seconds: Math.floor(onTheDay.fastestSeconds / 60) * 60,
+        },
+      },
+      new Date()
+    )
+  return { status: 'planned', today, goalEventId: id, onTheDay }
 }
 
 /** Each Goal Event's latest stored Forecast, its weekly history and how the current Phase moved it, soonest Goal Event first, as the Update and the Coach read them; the Coach gives its turn's moment. */
