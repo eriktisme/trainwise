@@ -21,15 +21,15 @@ appId: dev.trainwise.app
     visible:
       id: activity-facts
     timeout: 15000
+# Its name in the title, such as Run 37, before the title scrolls away, to find it again in the Activities tab once it is out of Bests.
+- copyTextFrom:
+    text: Run \d+
 - scrollUntilVisible:
     element:
       id: hide-from-bests-button
     # At the largest text size it sits several screens down.
     timeout: 60000
 - takeScreenshot: hide-best-shown-${THEME || 'default'}
-# Its name, such as Run 37, to find it again in the Activities tab once it is out of Bests.
-- copyTextFrom:
-    text: Run \d+
 - tapOn:
     id: hide-from-bests-button
 - assertVisible: Hidden from your Bests.*
@@ -66,7 +66,10 @@ appId: dev.trainwise.app
     element:
       id: activity-row
       text: ${maestro.copiedText},.*
-    timeout: 60000
+    # It can sit a few hundred runs down.
+    speed: 100
+    waitToSettleTimeoutMs: 300
+    timeout: 400000
 - tapOn:
     id: activity-row
     text: ${maestro.copiedText},.*
@@ -76,5 +79,6 @@ appId: dev.trainwise.app
     timeout: 60000
 - tapOn:
     id: show-in-bests
-- assertVisible:
-    id: hide-from-bests-button
+# Opened outside Bests, the control goes once the run counts again, while the progress-bests flag is off.
+- assertNotVisible:
+    id: show-in-bests
