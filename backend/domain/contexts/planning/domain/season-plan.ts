@@ -106,23 +106,29 @@ export const whyNotApprovable = (
 /**
  * Whether the inputs moved on since a Version was drafted, given them as
  * they are now on its own first day, so the days passing alone never count.
- * Its Activities stand: no change announces one, and every Draft reads them
- * afresh, so an Activity synced since never drafts on its own. Neither does
- * a new engine version, since only a change to the inputs drafts.
- * Anything Activities feed is left out the same way, `strengthHistory`
- * included once a Provider fills it (#84).
+ * Its Activities stand unless `history` is asked for, so an Activity synced
+ * since never pushes aside a Draft the Athlete has not answered; once no
+ * Draft waits, the history before its first day counts too (#263). A new
+ * engine version never counts, since only a change to the inputs drafts.
+ * Anything Activities feed is history, `strengthHistory` included once a
+ * Provider fills it (#84).
  */
 export const inputsMoved = (
   version: SeasonPlanVersion,
-  input: PlanInput
+  input: PlanInput,
+  { history = false }: { readonly history?: boolean } = {}
 ): boolean =>
   canonical(withoutCourses(version.input)) !==
   canonical(
-    withoutCourses({
-      ...input,
-      recentActivities: version.input.recentActivities,
-      strengthHistory: version.input.strengthHistory,
-    })
+    withoutCourses(
+      history
+        ? input
+        : {
+            ...input,
+            recentActivities: version.input.recentActivities,
+            strengthHistory: version.input.strengthHistory,
+          }
+    )
   )
 
 // A course shapes only its Forecast, never the plan, and a Version stored before it has none.
@@ -283,8 +289,8 @@ export const keptIdOf = (draftId: string): string =>
   uuidv5(draftId, KEPT_NAMESPACE)
 
 // Fixed, so approving the same Draft always names the same Draft after it.
-const AFTER_KEPT_NAMESPACE = '9a51c7e0-4f2d-4e86-b3a9-0d7c5e1f2b64'
+const AFTER_APPROVAL_NAMESPACE = '9a51c7e0-4f2d-4e86-b3a9-0d7c5e1f2b64'
 
-/** The ID of the Draft approving a Draft makes on top of the Version keeping days, when the inputs moved on since. */
-export const draftAfterKeptIdOf = (draftId: string): string =>
-  uuidv5(draftId, AFTER_KEPT_NAMESPACE)
+/** The ID of the Draft approving a Draft makes on top of the Version it approved, when the inputs moved on since. */
+export const draftAfterApprovalIdOf = (draftId: string): string =>
+  uuidv5(draftId, AFTER_APPROVAL_NAMESPACE)

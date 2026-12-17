@@ -4,7 +4,7 @@ import {
   interruptionsOf,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
-import { activitiesStartedBetween } from '@/domain/contexts/training'
+import { activitiesStartedBefore } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { PlanInput } from '@/domain/engine'
 
@@ -15,8 +15,9 @@ import { postgresAthletesPainReports } from './pain-postgres'
 
 /*
  * Copies the Athlete's records onto the engine's own input, field by field,
- * so the stored input holds only what the engine reads. TrainWise does not
- * know the Athlete's time zone yet, so an Activity counts on its UTC date.
+ * so the stored input holds only what the engine reads. An Activity counts
+ * on its UTC date, but one on the first day where the Athlete was, such as
+ * a morning run east of UTC, is that day's and never history.
  */
 export const planInputOf =
   (athlete: AthleteScope) =>
@@ -25,10 +26,10 @@ export const planInputOf =
     if (availability === undefined) return null
     const thresholds = await thresholdsOf(athlete)
     const chosen = await chosenSportsOf(athlete)
-    const recent = await activitiesStartedBetween(
+    const recent = await activitiesStartedBefore(
       athlete,
       new Date(`${daysBefore(startsOn, RECENT_DAYS)}T00:00:00Z`),
-      new Date(`${startsOn}T00:00:00Z`)
+      startsOn
     )
     return {
       startsOn,

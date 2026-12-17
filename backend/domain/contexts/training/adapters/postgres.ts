@@ -80,7 +80,8 @@ const askForMatching = async (
   if (from === undefined || until === undefined) return
   await recordMessage(scope, {
     type: 'match activities',
-    payload: { from, until },
+    // `stored`, so matching knows Activities changed on these days, which may move a Season Plan's history.
+    payload: { from, until, stored: true },
     id: messageIdFor(`match-activities:${scope.athleteId}:${position}`),
   })
 }
