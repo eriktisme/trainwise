@@ -1,0 +1,1 @@
+ALTER TABLE "athletes"."coach_settings" ADD COLUMN "notify_workout_reviews" boolean DEFAULT true NOT NULL;

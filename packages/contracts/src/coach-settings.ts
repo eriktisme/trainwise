@@ -21,6 +21,8 @@ export const CoachSettings = z.object({
   notifyInsights: z.boolean(),
   /** Notify on Monday morning when the Weekly Review is ready; it is still kept with this off. */
   notifyWeeklyReview: z.boolean(),
+  /** Notify once when a Workout Review is written; it still waits in the app with this off. */
+  notifyWorkoutReviews: z.boolean(),
   /** Remind the Athlete of today's Workout at `reminderAt`, on days with one. */
   dailyReminder: z.boolean(),
   reminderAt: ClockTime,
@@ -48,6 +50,7 @@ export const DEFAULT_COACH_SETTINGS: CoachSettings = {
   notifyCheckIns: true,
   notifyInsights: true,
   notifyWeeklyReview: true,
+  notifyWorkoutReviews: true,
   dailyReminder: false,
   reminderAt: '07:30',
   quietHours: true,

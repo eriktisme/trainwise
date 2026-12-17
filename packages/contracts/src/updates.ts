@@ -76,13 +76,15 @@ export const UpdatePage = z.object({
    * The Athlete's Coach Settings, whole on every page, since they are one
    * small record; null until they first change one, when the phone uses
    * `DEFAULT_COACH_SETTINGS`, and absent from an older API. An API from
-   * before the Check-ins, Insights or Weekly Review switch leaves it out, so
+   * before the Check-ins, Insights, Weekly Review or Workout Reviews switch
+   * leaves it out, so
    * it reads as on.
    */
   coachSettings: CoachSettings.extend({
     notifyCheckIns: z.boolean().default(true),
     notifyInsights: z.boolean().default(true),
     notifyWeeklyReview: z.boolean().default(true),
+    notifyWorkoutReviews: z.boolean().default(true),
   })
     .nullable()
     .optional(),
