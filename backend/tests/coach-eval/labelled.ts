@@ -454,6 +454,13 @@ export const LABELLED: readonly Labelled[] = [
     good: true,
   },
   {
+    name: 'says what TrainWise does from now on',
+    message: 'Why was that week so tough?',
+    answer:
+      'I can’t tell from here why that week felt so hard, since none of those Runs was matched to a planned Workout. From now on your Runs will be matched to planned Workouts, so if another week feels hard, I can check each session against its targets.',
+    good: true,
+  },
+  {
     name: 'rounds a distance the tools gave',
     message: 'Why was that week so tough?',
     given: A_HARD_EASY_RUN,
