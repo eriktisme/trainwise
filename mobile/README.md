@@ -292,6 +292,8 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   The index row reads the newest new best, such as "New: 10 km in 46:12", or the newest best when nothing is new.
   The Bests screen picks the sport with a segmented control when both have bests, then shows a green card for the newest new best, such as "10 km in 46:12" and "38 s faster than your best from October", a ride's curve against the 12 months before as a dashed line, and a row for each distance or duration with its value, the month it was set and a green New pill, or "Not yet"; each row opens the Activity it came from.
   An Activity that set a best carries the same green card while the best is still new, the same four weeks as the pill, so a beginner's early Activities do not all say New best.
+  The server raises a smaller Win for an Activity of the last week that set one, by the same rule, so it waits in the bell and the Weekly Review without a Notification: "New 10 km best", with the time against the best it beat, and Bests opened from its sheet, whose link back reads Waiting for you.
+  While the flag is off the Win still shows, since the good news stands on its own, but without the link, so it never opens a section that is hidden.
 - **Getting fitter** shows three signs that the athlete is improving, a point a month over the season, the last twelve months, since a Season Plan starts again with each Version.
   The Threshold, threshold pace or, when the next Goal Event is a ride, threshold power, says how often it moved and how many of those moves the athlete approved; the phone only knows an approval made on it, since TrainWise stops sending a Threshold Proposal once it is answered.
   The next Goal Event's Forecast takes each month's last week and draws the aim, from the minimum Target to the stretch Target, as a green band.
@@ -569,7 +571,7 @@ PostHog adds the app's version and the phone's system, language and time zone; G
 | `opened_on_workout_day` | The app comes to the front on a day the Season Plan holds a Workout, once a day       |
 | `$screen`               | A screen opens, named by its route pattern, such as `/conversation/[id]`, never an ID |
 
-A Progress section's `$screen` also carries `from`, `progress` or `bell`, so the index can be told from a Win as the way in: a Win about a Forecast opens the Forecasts section from its sheet with `from` `bell`.
+A Progress section's `$screen` also carries `from`, `progress` or `bell`, so the index can be told from a Win as the way in: a Win about a Forecast opens the Forecasts section from its sheet with `from` `bell`, and a Win about a new best opens Bests the same way.
 How often athletes open a section, and open it again, says whether it earns its place: one that fewer than 1 in 5 of the athletes who opened it open again within 8 weeks is merged into another or removed.
 Opening it again means opening it on a later day, so the count is of distinct days, never of events: coming back to a section from a screen it opened, such as a Forecast, sends its `$screen` again on the same day.
 

@@ -3,6 +3,7 @@ import { View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents } from '@/db/schema'
+import { useFlag } from '@/flags/use-flag'
 import { useToday } from '@/format/today'
 import { readGoalEvents } from '@/goal-events/rows'
 import { openInsight } from '@/insights/insights'
@@ -56,6 +57,7 @@ export const useWeeklyReview = (): WeeklyReviewShown | undefined => {
   const insights = useLiveQuery(readInsightInputs, INSIGHT_TABLES)
   const proposals = useProposalViews()
   const today = useToday()
+  const bestsShown = useFlag('progress-bests')
   if (review === undefined) return undefined
   const named = proposals.filter(({ id }) =>
     review.ahead.proposalIds.includes(id)
@@ -82,6 +84,7 @@ export const useWeeklyReview = (): WeeklyReviewShown | undefined => {
         thresholdProposals: insights.thresholdProposals,
         goalEventName,
         today,
+        bestsShown,
       })
       return win === undefined ? [] : [{ win, held: held.has(row.id) }]
     }),

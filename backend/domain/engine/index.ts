@@ -51,6 +51,8 @@ export {
   type TargetOutlook,
 } from './forecast'
 export {
+  type ActivityBestsDone,
+  BESTS_DAYS,
   DONE_DAYS,
   type InsightCode,
   type InsightInput,

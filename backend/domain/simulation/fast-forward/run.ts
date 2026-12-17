@@ -69,6 +69,7 @@ import {
 } from '@/domain/contexts/wellness/domain/wellness'
 import {
   BANDS,
+  BESTS_DAYS,
   conditionOn,
   DONE_DAYS,
   ENGINE_VERSION,
@@ -768,6 +769,18 @@ export const fastForward = async (
         ...(await planDone(day)),
         // A season never offers more Availability, which the jobs Worker's matching drafts.
         moreAvailability: [],
+        bests: activities
+          .filter(({ day: on }) => on >= addDays(day, -BESTS_DAYS) && on <= day)
+          .map(
+            ({ id, sport, startedAt, day: on, bestEfforts, powerCurve }) => ({
+              activityId: id,
+              sport,
+              startedAt: startedAt.toISOString(),
+              day: on,
+              bestEfforts: bestEfforts ?? null,
+              powerCurve: powerCurve ?? null,
+            })
+          ),
       }),
       waiting: async () => ({
         proposals: (await waitingProposals(ports)).map(

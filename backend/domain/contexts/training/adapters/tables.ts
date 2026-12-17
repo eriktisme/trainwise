@@ -73,6 +73,8 @@ export const activities = trainingSchema
       powerCurve: jsonb('power_curve').$type<readonly PowerCurvePoint[]>(),
       // When it was last measured; null while it waits, as after the Provider changed it.
       measuredAt: timestamp('measured_at', { withTimezone: true }),
+      // How many times a run's pace curves failed while it had no Best Efforts, so measuring gives up after a few.
+      paceTries: smallint('pace_tries').notNull().default(0),
       createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),

@@ -1,0 +1,1 @@
+ALTER TABLE "training"."activities" ADD COLUMN "pace_tries" smallint DEFAULT 0 NOT NULL;

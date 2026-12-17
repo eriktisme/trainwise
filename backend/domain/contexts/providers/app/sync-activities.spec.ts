@@ -19,6 +19,7 @@ import type { StoredConnection } from '../domain/connection'
 import { activityFromIntervals } from '../domain/import'
 import {
   MEASURED_AT_ONCE,
+  PACE_TRIES,
   measureActivities,
   STREAMS_AT_ONCE,
 } from './measure-activities'
@@ -351,7 +352,15 @@ describe('measuring Activities', () => {
     const activity = activityFromIntervals(listed)
     return activity === undefined
       ? []
-      : [{ ...activity, day: activity.startedOn ?? '', onlyZones: false }]
+      : [
+          {
+            ...activity,
+            day: activity.startedOn ?? '',
+            onlyZones: false,
+            hasBestEfforts: false,
+            paceTries: 0,
+          },
+        ]
   })
   const backgroundBudget = (roomInMs: number) => ({
     reserve: async () => Date.now(),
@@ -493,7 +502,7 @@ describe('measuring Activities', () => {
     expect(measured.map((each) => each.timeInZones?.by)).toEqual(['heart-rate'])
   })
 
-  // A failure keeps each run's Best Efforts as they were, for the next time it is measured.
+  // A failure leaves each run without Best Efforts waiting to be measured again, and one with them keeps them.
   it.each([
     [
       'in a shape it does not know',
@@ -507,7 +516,7 @@ describe('measuring Activities', () => {
     ],
     ['failing', () => new Response('', { status: 502 }), undefined],
   ])(
-    'finds no Best Efforts in pace curves %s, and measures the rest',
+    'finds no Best Efforts in pace curves %s, leaves each run with none to be measured again, and measures the rest',
     async (_, answer, bestEfforts) => {
       const measured: MeasuredActivity[] = []
       const odd: typeof fetch = (input, init) =>
@@ -534,11 +543,49 @@ describe('measuring Activities', () => {
       expect(new Set(measured.map((each) => each.bestEfforts))).toEqual(
         new Set([bestEfforts])
       )
+      const sportOf = (each: MeasuredActivity) =>
+        waiting.find(
+          (one) => one.providerActivityId === each.providerActivityId
+        )?.sport
+      expect(
+        measured.map((each) => [sportOf(each), each.paceFailed === true])
+      ).toEqual(
+        measured.map((each) => [sportOf(each), sportOf(each) === 'running'])
+      )
       expect(measured.map((each) => each.powerCurve)).toContainEqual(
         expect.any(Array)
       )
     }
   )
+
+  it('gives up on pace curves after PACE_TRIES failures, keeping a run with none as measured with none', async () => {
+    const measured: MeasuredActivity[] = []
+    const failing: typeof fetch = (input, init) =>
+      new URL(input instanceof Request ? input.url : input).pathname.endsWith(
+        'pace-curves.json'
+      )
+        ? Promise.resolve(new Response('', { status: 502 }))
+        : fetcher(input, init)
+
+    await measureActivities({
+      ...(await portsFor()),
+      budget: backgroundBudget(0),
+      intervals: {
+        ...httpIntervalsActivities(INTERVALS_URL, fetcher),
+        ...httpIntervalsMeasures(INTERVALS_URL, failing),
+      },
+      toMeasure: async (limit) =>
+        waiting
+          .slice(0, limit)
+          .map((each) => ({ ...each, paceTries: PACE_TRIES - 1 })),
+      write: async (_connectedAt, found) => {
+        measured.push(...found)
+      },
+    })
+
+    expect(measured.filter((each) => each.paceFailed)).toEqual([])
+    expect(measured.map((each) => each.bestEfforts)).toContainEqual([])
+  })
 
   it('pairs each time with its distance, keeping only those a run covered', async () => {
     const [long, short, none] = waiting.filter(

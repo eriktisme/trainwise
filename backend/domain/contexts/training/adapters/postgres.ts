@@ -297,6 +297,8 @@ export const postgresAthletesActivities = (
           averageHeartRate: activities.averageHeartRate,
           averagePower: activities.averagePower,
           onlyZones: sql<boolean>`${activities.measuredAt} is not null`,
+          hasBestEfforts: sql<boolean>`${activities.bestEfforts} is not null`,
+          paceTries: activities.paceTries,
         })
         .from(activities)
         .where(
@@ -343,7 +345,12 @@ export const postgresAthletesActivities = (
           .update(activities)
           .set({
             ...shown,
-            measuredAt: sql`now()`,
+            ...(each.paceFailed
+              ? {
+                  measuredAt: null,
+                  paceTries: sql`${activities.paceTries} + 1`,
+                }
+              : { measuredAt: sql`now()` }),
             // Numbered again only when the phone would show something new.
             storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.timeInZones}, ${activities.bestEfforts}, ${activities.powerCurve}, ${activities.elevationGainMeters}, ${activities.deviceName})
               is distinct from (${each.best20MinutePower === undefined ? activities.best20MinutePower : each.best20MinutePower}::integer,

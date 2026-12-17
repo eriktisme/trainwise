@@ -1016,6 +1016,7 @@ const sampleInsight = (
       thresholdProposals: new Set(),
       goalEventName: () => 'Rotterdam Marathon',
       today: new Date(2026, 11, 9),
+      bestsShown: true,
     }
   )
   return view === undefined ? [] : [view]
@@ -1079,6 +1080,24 @@ const SAMPLE_WINS = [
     {
       code: 'longest-session-done',
       params: { sport: 'running', minutes: 150, on: '2026-12-07' },
+    },
+    null,
+    true
+  ),
+  ...sampleInsight(
+    'gallery-win-best',
+    {
+      code: 'best-set',
+      params: {
+        activity: 'sample-run',
+        sport: 'running',
+        measure: 10_000,
+        value: 2772,
+        was: 2810,
+        wasOn: '2026-10-18',
+        on: '2026-12-06',
+        bests: 2,
+      },
     },
     null,
     true
@@ -1162,6 +1181,11 @@ const INSIGHT_SHEETS: readonly {
     title: 'A Win',
     status: { kind: 'ready' },
     insight: SAMPLE_WINS[0],
+  },
+  {
+    title: 'A new best',
+    status: { kind: 'ready' },
+    insight: SAMPLE_WINS[2],
   },
 ]
 

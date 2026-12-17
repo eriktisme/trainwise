@@ -31,6 +31,7 @@ export type WinKind =
   | 'forecast-narrowed'
   | 'milestone-reached'
   | 'phase-completed'
+  | 'new-best'
 
 export type InsightKind =
   | 'fatigue-rising'
@@ -57,6 +58,7 @@ export type InsightCode =
   | 'forecast-range-narrower'
   | 'longest-session-done'
   | 'phase-ended'
+  | 'best-set'
 
 const WIN_KINDS: ReadonlySet<InsightKind> = new Set<WinKind>([
   'threshold-up',
@@ -64,6 +66,7 @@ const WIN_KINDS: ReadonlySet<InsightKind> = new Set<WinKind>([
   'forecast-narrowed',
   'milestone-reached',
   'phase-completed',
+  'new-best',
 ])
 
 /** Whether an Insight is a Win, rather than one that asks the Athlete to watch something. */
@@ -130,6 +133,24 @@ export interface InsightInput {
   }[]
   /** Each offer of more Availability waiting, as its Proposal's `more-availability` reason holds it. */
   readonly moreAvailability: readonly MoreAvailability[]
+  /** Each Activity that started in the last BESTS_DAYS, with its Best Efforts and power curve. */
+  readonly bests: readonly ActivityBestsDone[]
+}
+
+/** One Activity's Best Efforts: a run's fastest seconds over set distances, a ride's most watts for set durations; each null until measured, and empty when measured with none. */
+export interface ActivityBestsDone {
+  readonly activityId: string
+  readonly sport: string
+  /** When it started, as an ISO timestamp, so two on one day keep their order. */
+  readonly startedAt: string
+  /** The day it started on, where the Athlete was. */
+  readonly day: Day
+  readonly bestEfforts:
+    | readonly { readonly meters: number; readonly seconds: number }[]
+    | null
+  readonly powerCurve:
+    | readonly { readonly seconds: number; readonly watts: number }[]
+    | null
 }
 
 /** More Availability that fits two Weeks done well over plan: the hours a Week `from` and `to`, the smaller `share` of plan done, and `weekOf`, the later Week's Monday. */
@@ -668,6 +689,121 @@ const phaseCompleted = ({ today, phases, done }: InsightInput): Noticed[] =>
     ]
   })
 
+// The 12 months before an effort, as the app's Bests screen counts them.
+export const BEST_YEAR_DAYS = 365
+// So every Activity a Win may still mark has its whole year before it.
+export const BESTS_DAYS = WIN_DAYS + BEST_YEAR_DAYS
+
+const DAY_MS = 86_400_000
+
+interface Effort {
+  readonly sport: 'running' | 'cycling'
+  /** Metres for a run, seconds for a ride. */
+  readonly measure: number
+  /** Seconds for a run, watts for a ride. */
+  readonly value: number
+  readonly activity: ActivityBestsDone
+}
+
+// Only its own Sport's list, since one whose Sport changed at the Provider keeps the other's until measured again.
+const effortsOf = (activity: ActivityBestsDone): Effort[] => [
+  ...(activity.sport === 'running' ? (activity.bestEfforts ?? []) : []).map(
+    ({ meters, seconds }) => ({
+      sport: 'running' as const,
+      measure: meters,
+      value: seconds,
+      activity,
+    })
+  ),
+  ...(activity.sport === 'cycling' ? (activity.powerCurve ?? []) : []).map(
+    ({ seconds, watts }) => ({
+      sport: 'cycling' as const,
+      measure: seconds,
+      value: watts,
+      activity,
+    })
+  ),
+]
+
+const beats = (a: Effort, b: Effort): boolean =>
+  a.sport === 'running' ? a.value < b.value : a.value > b.value
+
+// The API echoes the distances it was asked for, possibly as 21097.50000001, so a distance matches within a metre.
+const sameMeasure = (a: Effort, b: Effort): boolean =>
+  a.sport === b.sport && Math.abs(a.measure - b.measure) < 1
+
+/*
+ * An Activity of the last WIN_DAYS with an effort better than every one over
+ * the same distance or duration in the BEST_YEAR_DAYS before it, by the
+ * Activity, named by its longest such best: the rule the app marks a best
+ * New by. A tie beats nothing, and neither does the first effort in a year.
+ * The year is the Sport's own Activities, and while one of them is not
+ * measured yet its effort is unknown, so nothing is noticed until it is.
+ */
+const newBest = ({ today, bests }: InsightInput): Noticed[] =>
+  bests.flatMap((activity) => {
+    if (!withinWin(today, activity.day)) return []
+    const at = Date.parse(activity.startedAt)
+    const yearOf = (sport: Effort['sport']) =>
+      bests.filter((other) => {
+        const started = Date.parse(other.startedAt)
+        return (
+          other.sport === sport &&
+          started < at &&
+          started >= at - BEST_YEAR_DAYS * DAY_MS
+        )
+      })
+    const set = effortsOf(activity).flatMap((effort) => {
+      const year = yearOf(effort.sport)
+      const measured = year.every((other) =>
+        effort.sport === 'running'
+          ? other.bestEfforts !== null
+          : other.powerCurve !== null
+      )
+      if (!measured) return []
+      const same = year
+        .flatMap(effortsOf)
+        .filter((each) => sameMeasure(each, effort))
+      // The earliest of equal efforts, since it set the best first.
+      const was = same.reduce<Effort | undefined>(
+        (best, each) =>
+          best === undefined ||
+          beats(each, best) ||
+          (each.value === best.value &&
+            Date.parse(each.activity.startedAt) <
+              Date.parse(best.activity.startedAt))
+            ? each
+            : best,
+        undefined
+      )
+      return was === undefined || !beats(effort, was) ? [] : [{ effort, was }]
+    })
+    const named = set
+      .toSorted((a, b) => a.effort.measure - b.effort.measure)
+      .at(-1)
+    if (named === undefined) return []
+    const { effort, was } = named
+    return [
+      {
+        kind: 'new-best' as const,
+        subject: activity.activityId,
+        reason: {
+          code: 'best-set' as const,
+          params: {
+            activity: activity.activityId,
+            sport: effort.sport,
+            measure: effort.measure,
+            value: effort.value,
+            was: was.value,
+            wasOn: was.activity.day,
+            on: activity.day,
+            bests: set.length,
+          },
+        },
+      },
+    ]
+  })
+
 /**
  * Everything TrainWise notices today that the Athlete should know, each
  * kind by its own rule, in a fixed order, so the same input always gives
@@ -688,4 +824,5 @@ export const noticeInsights = (input: InsightInput): Noticed[] => [
   ...forecastNarrowed(input),
   ...milestoneReached(input),
   ...phaseCompleted(input),
+  ...newBest(input),
 ]

@@ -303,6 +303,7 @@ describe('a fast-forwarded season', () => {
       'two-event': [
         'low-readiness-mornings',
         'milestone-reached',
+        'new-best',
         'phase-completed',
       ],
       novice: ['milestone-reached', 'phase-completed'],
@@ -310,12 +311,14 @@ describe('a fast-forwarded season', () => {
         'low-readiness-mornings',
         'milestone-reached',
         'missed-workouts-pattern',
+        'new-best',
         'phase-completed',
       ],
       rising: [
         'forecast-drifting',
         'forecast-reached-target',
         'milestone-reached',
+        'new-best',
         'phase-completed',
         'threshold-moved',
         'threshold-up',

@@ -27,6 +27,7 @@ const input = (over: Partial<InsightInput> = {}): InsightInput => ({
   phases: [],
   done: [],
   moreAvailability: [],
+  bests: [],
   ...over,
 })
 
@@ -302,5 +303,72 @@ describe('noticing what the Athlete should know', () => {
       []
     )
     expect(kinds({ phases: [phase('taper', day(-1), [])], done })).toEqual([])
+  })
+
+  // A run `offset` days from today that covered 10 km in `seconds`, and 5 km in half that less a minute.
+  const run = (
+    id: string,
+    offset: number,
+    seconds: number,
+    measured = true
+  ) => ({
+    activityId: id,
+    sport: 'running',
+    startedAt: `${day(offset)}T07:00:00Z`,
+    day: day(offset),
+    bestEfforts: measured
+      ? [
+          { meters: 5000, seconds: seconds / 2 - 60 },
+          { meters: 10_000, seconds },
+        ]
+      : null,
+    powerCurve: null,
+  })
+
+  it('notices a new best for a week, by the Activity, only against a year of its Sport all measured, never on a tie or for the first effort in a year', () => {
+    const before = [run('october', -60, 2800), run('last-year', -370, 2600)]
+    const noticed = noticeInsights(
+      input({ bests: [...before, run('saturday', -2, 2770)] })
+    )
+
+    expect(noticed.map(({ kind, subject }) => `${kind} ${subject}`)).toEqual([
+      'new-best saturday',
+    ])
+    expect(noticed[0]?.reason.params).toMatchObject({
+      sport: 'running',
+      measure: 10_000,
+      value: 2770,
+      was: 2800,
+      wasOn: day(-60),
+      bests: 2,
+    })
+    expect(kinds({ bests: [...before, run('tie', -2, 2800)] })).toEqual([])
+    expect(kinds({ bests: [...before, run('long-ago', -7, 2770)] })).toEqual([])
+    expect(kinds({ bests: [run('first', -2, 2770)] })).toEqual([])
+    expect(
+      kinds({
+        bests: [
+          ...before,
+          run('unmeasured', -30, 0, false),
+          run('s', -2, 2770),
+        ],
+      })
+    ).toEqual([])
+    // A run's Best Efforts kept on an Activity now a ride set no run best.
+    expect(
+      kinds({
+        bests: [...before, { ...run('s', -2, 2770), sport: 'cycling' }],
+      })
+    ).toEqual([])
+    // A ride not measured yet holds back no run.
+    expect(
+      kinds({
+        bests: [
+          ...before,
+          { ...run('ride', -30, 0, false), sport: 'cycling' },
+          run('s', -2, 2770),
+        ],
+      })
+    ).toEqual(['new-best s'])
   })
 })

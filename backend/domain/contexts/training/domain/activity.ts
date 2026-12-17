@@ -118,6 +118,9 @@ export interface ActivityToMeasure {
   readonly averagePower: number | null
   // Measured before TrainWise kept time in zones, so only those are asked for, never its streams again.
   readonly onlyZones: boolean
+  // Whether it keeps Best Efforts from before, and how many times its pace curves failed while it had none.
+  readonly hasBestEfforts: boolean
+  readonly paceTries: number
 }
 
 /** What measuring found for one Activity, under its Provider's ID; a field left out stays as it was. */
@@ -127,4 +130,6 @@ export interface MeasuredActivity
   readonly timeInZones?: TimeInZones
   readonly elevationGainMeters?: number | null
   readonly deviceName?: string | null
+  /** Its pace curves failed while it had no Best Efforts, so it waits to be measured again, one try more. */
+  readonly paceFailed?: true
 }
