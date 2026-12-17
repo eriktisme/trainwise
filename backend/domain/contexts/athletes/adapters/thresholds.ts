@@ -10,6 +10,9 @@ import {
 } from '../domain/thresholds'
 import { athleteProfiles, sportThresholds, thresholdHistory } from './tables'
 
+// Its own space, beside planning's 26 and training's 27, so it waits on no other lock of the Athlete.
+const LOCK_SPACE = 28
+
 /*
  * Replaces the Athlete's Thresholds and Zones with what the Provider holds,
  * a Sport it no longer has included, and adds each value that moved to
@@ -24,6 +27,10 @@ export const mirrorThresholdsIn = async (
 ): Promise<void> => {
   if (!canCarry(thresholds))
     throw new ThresholdsRefused('Thresholds the Update cannot carry.')
+  // Two Syncs at once, such as a webhook's and the nightly one, would both read the same latest changes and add one twice.
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(${LOCK_SPACE}, hashtext(${athleteId}))`
+  )
   await tx.execute(sql`set local role trainwise_mirror`)
   const latest = await tx
     .selectDistinctOn([thresholdHistory.sport, thresholdHistory.measure], {

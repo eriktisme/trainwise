@@ -35,7 +35,8 @@ WITH seen AS (
   SELECT v.athlete_id, t->>'sport' AS sport, v.drafted_at AS seen_at, NULL::timestamptz AS set_on, t
   FROM planning.season_plan_versions v, jsonb_array_elements(v.engine_input->'thresholds') t
   UNION ALL
-  SELECT f.athlete_id, t->>'sport', f.day::timestamp AT TIME ZONE 'UTC', (t->>'setOn')::date::timestamp AT TIME ZONE 'UTC', t
+  -- Seen when worked out, as a Version is when drafted; its day is only the Athlete's date.
+  SELECT f.athlete_id, t->>'sport', f.worked_out_at, (t->>'setOn')::date::timestamp AT TIME ZONE 'UTC', t
   FROM planning.forecasts f, jsonb_array_elements(f.engine_input->'thresholds') t
   UNION ALL
   SELECT athlete_id, sport::text, now(), set_at,
