@@ -33,6 +33,10 @@ interface ScreenProps {
   readonly footer?: ReactNode
   /** One action for the whole screen, such as sharing it, beside the link back. */
   readonly action?: ReactNode
+  /** What leads the bar on a tab, the mark, which also shows a pull to refresh, so iOS's own spinner stays hidden. */
+  readonly leading?: ReactNode
+  /** What the bar holds under its row, such as being offline. */
+  readonly below?: ReactNode
 }
 
 /**
@@ -49,6 +53,8 @@ export function Screen({
   refresh,
   footer,
   action,
+  leading,
+  below,
 }: ScreenProps) {
   const router = useRouter()
   const { groups, onScroll, scrollRef } = useAboveKeyboard()
@@ -63,8 +69,10 @@ export function Screen({
           title={title}
           offset={offset}
           titleBottom={bar.titleBottom}
+          below={below}
           back={
-            back === undefined ? undefined : (
+            leading ??
+            (back === undefined ? undefined : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Back to ${back}`}
@@ -92,7 +100,7 @@ export function Screen({
                   {back}
                 </NativeText>
               </Pressable>
-            )
+            ))
           }
           action={action}
         />
@@ -108,9 +116,14 @@ export function Screen({
           keyboardDismissMode="interactive"
           automaticallyAdjustKeyboardInsets
           refreshControl={
-            refresh === undefined ? undefined : <RefreshControl {...refresh} />
+            refresh === undefined ? undefined : (
+              <RefreshControl
+                {...refresh}
+                tintColor={leading === undefined ? undefined : 'transparent'}
+              />
+            )
           }
-          contentContainerClassName={`gap-4 px-4 pb-8 ${back === undefined && action === undefined ? 'pt-5' : 'pt-6'}`}
+          contentContainerClassName={`gap-4 px-4 pb-8 ${leading !== undefined ? 'pt-2' : back === undefined && action === undefined ? 'pt-5' : 'pt-6'}`}
         >
           <View className="gap-0.5" onLayout={bar.onTitleLayout}>
             {eyebrow === undefined ? null : (

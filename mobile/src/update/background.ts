@@ -18,7 +18,7 @@ import { dayOf } from '@/plan/days'
 import { afterUpdate } from '@/product-events/follow'
 
 import { coalesced, nextFollow, type Seen } from './follow'
-import { whileRunning } from './running'
+import { pulled, whileRunning } from './running'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
 
 const updaters = new WeakMap<Database, () => Promise<UpdateOutcome>>()
@@ -154,4 +154,11 @@ export const updateInBackground = (db: Database): void => {
     following.delete(db)
     seen.delete(db)
   })
+}
+
+/** Updates now because the Athlete pulled down for it, so the bar can say when it is done. */
+export const pullToUpdate = async (db: Database): Promise<UpdateOutcome> => {
+  const outcome = await updateNow(db)
+  if (outcome.ok) pulled(new Date())
+  return outcome
 }

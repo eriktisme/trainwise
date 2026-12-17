@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, type ReactNode, use } from 'react'
 import { type LayoutChangeEvent, Text as NativeText, View } from 'react-native'
 import Animated, {
   Extrapolation,
@@ -26,6 +26,11 @@ export const useTitleBottom = () => {
   return { titleBottom, onTitleLayout }
 }
 
+const BarOffset = createContext<SharedValue<number> | undefined>(undefined)
+
+/** How far the screen under the bar scrolls, negative while pulled down, for what sits in the bar, such as the mark. */
+export const useBarOffset = () => use(BarOffset)
+
 /**
  * The bar pinned over a scrolling screen, as iOS keeps its navigation bar:
  * the link back and an action stay in reach, and the title shows small once
@@ -38,12 +43,16 @@ export function TopBar({
   titleBottom,
   back,
   action,
+  below,
 }: {
   readonly title: string
   readonly offset: SharedValue<number>
   readonly titleBottom: SharedValue<number>
+  /** What leads the bar: the link back, or on a tab the mark. */
   readonly back?: ReactNode
   readonly action?: ReactNode
+  /** What the bar holds under its row while it has something to say, such as being offline. */
+  readonly below?: ReactNode
 }) {
   const pinned = back !== undefined || action !== undefined
   // A bar over the content hides the title sooner, by its own height.
@@ -92,17 +101,24 @@ export function TopBar({
     )
 
   return (
-    <View
-      style={{ minHeight: BAR_HEIGHT }}
-      className="z-10 flex-row items-center bg-background px-4"
-    >
-      <View className="flex-1 flex-row items-center">{back}</View>
-      <Animated.View style={titleShown}>{small}</Animated.View>
-      <View className="flex-1 flex-row items-center justify-end">{action}</View>
-      <Animated.View
-        style={lineShown}
-        className="absolute inset-x-0 bottom-0 h-px bg-border"
-      />
-    </View>
+    <BarOffset value={offset}>
+      <View className="z-10 bg-background">
+        <View
+          style={{ minHeight: BAR_HEIGHT }}
+          className="flex-row items-center px-4"
+        >
+          <View className="flex-1 flex-row items-center">{back}</View>
+          <Animated.View style={titleShown}>{small}</Animated.View>
+          <View className="flex-1 flex-row items-center justify-end">
+            {action}
+          </View>
+        </View>
+        {below}
+        <Animated.View
+          style={lineShown}
+          className="absolute inset-x-0 bottom-0 h-px bg-border"
+        />
+      </View>
+    </BarOffset>
   )
 }

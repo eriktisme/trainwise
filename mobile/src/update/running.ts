@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
  * memory, as it means nothing once the app has closed.
  */
 let running = 0
+let pulledAt: Date | undefined
 const listeners = new Set<() => void>()
 
 const tell = () => {
@@ -31,3 +32,13 @@ const subscribe = (listener: () => void) => {
 /** True while any Update runs. */
 export const useUpdating = (): boolean =>
   useSyncExternalStore(subscribe, () => running > 0)
+
+/** Remembers that an Update the Athlete pulled for has just worked, for the bar to say when. */
+export const pulled = (at: Date): void => {
+  pulledAt = at
+  tell()
+}
+
+/** When the last pull to refresh brought the phone up to date, while the app has been open. */
+export const usePulledAt = (): Date | undefined =>
+  useSyncExternalStore(subscribe, () => pulledAt)

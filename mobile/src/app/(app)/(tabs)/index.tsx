@@ -4,24 +4,16 @@ import { startTransition, useActionState, useRef } from 'react'
 import {
   FlatList,
   type LayoutChangeEvent,
-  Pressable,
   RefreshControl,
   View,
 } from 'react-native'
 import { useAnimatedRef, useScrollOffset } from 'react-native-reanimated'
 
-import { AccountAvatar } from '@/account/account-avatar'
 import { describeActivity } from '@/activities/describe'
-import { HomeQuestion } from '@/activities/question-card'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import {
-  activities,
-  importProgress,
-  intervalsConnection,
-  updateState,
-} from '@/db/schema'
+import { activities, importProgress, updateState } from '@/db/schema'
 import { formatLongDay } from '@/format/format'
 import { useToday } from '@/format/today'
 import { describeArrival } from '@/home/arriving'
@@ -35,26 +27,20 @@ import {
 import { TodayPlan, useHomePlan } from '@/home/today-plan'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { dayOf } from '@/plan/days'
-import { Proposals } from '@/plan/proposal-card'
 import { HomeRaceRecap } from '@/race-recap/recap-view'
 import { HomeRaceWeek } from '@/race-week/race-week-view'
-import { HomeInsights } from '@/insights/insights'
-import { WinBanner } from '@/insights/win-banner'
-import { HomeWeeklyReview } from '@/weekly-review/weekly-review'
 import { HomeReadiness } from '@/readiness/readiness-card'
-import { ThresholdProposals } from '@/thresholds/proposal-card'
 import { ImportNotice } from '@/providers/import-notice'
 import { LostNotice } from '@/providers/lost-notice'
 import { useIntervals } from '@/providers/intervals'
-import { connectionLabel, rememberedConnection } from '@/providers/remembered'
-import { LastUpdatedLine } from '@/update/last-updated-line'
-import { updateNow } from '@/update/background'
+import { pullToUpdate } from '@/update/background'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
 import { readImportProgress } from '@/update/update'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 import { TopBar, useTitleBottom } from '@/ui/top-bar'
+import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
 
 const readActivities = (db: Database) =>
   db.select().from(activities).orderBy(desc(activities.startedAt)).all()
@@ -62,7 +48,6 @@ const readActivities = (db: Database) =>
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 
 const TABLES = [activities]
-const CONNECTION_TABLES = [intervalsConnection]
 const UPDATE_TABLES = [updateState]
 const IMPORT_TABLES = [importProgress]
 
@@ -71,10 +56,9 @@ export default function Home() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const progress = useLiveQuery(readImportProgress, IMPORT_TABLES)
   const db = useDatabase()
-  const { state, refresh: refreshIntervals } = useIntervals()
-  const remembered = useLiveQuery(rememberedConnection, CONNECTION_TABLES)
+  const { refresh: refreshIntervals } = useIntervals()
   const [, refresh, isRefreshing] = useActionState(async () => {
-    await Promise.all([updateNow(db), refreshIntervals()])
+    await Promise.all([pullToUpdate(db), refreshIntervals()])
   }, undefined)
   const today = useToday()
   const day = dayOf(today)
@@ -101,7 +85,14 @@ export default function Home() {
   return (
     <View className="flex-1 bg-background pt-safe">
       <View className="flex-1">
-        <TopBar title="Today" offset={offset} titleBottom={titleBottom} />
+        <TopBar
+          title="Today"
+          offset={offset}
+          titleBottom={titleBottom}
+          back={<TabMark />}
+          action={<TabActions from="Home" />}
+          below={<TabStatus />}
+        />
         <FlatList
           ref={list}
           testID="activities"
@@ -112,35 +103,18 @@ export default function Home() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => startTransition(refresh)}
+              // The mark in the bar shows the pull instead.
+              tintColor="transparent"
             />
           }
           ListHeaderComponent={
             <View className="gap-4 pt-4 pb-1">
               <View onLayout={placeTitle('block')}>
-                <LastUpdatedLine prefix={formatLongDay(today)} />
-                <View
-                  onLayout={placeTitle('row')}
-                  className="flex-row items-center justify-between"
-                >
+                <Text variant="caption">{formatLongDay(today)}</Text>
+                <View onLayout={placeTitle('row')}>
                   <Text variant="title">Today</Text>
-                  <Pressable
-                    testID="account"
-                    accessibilityRole="button"
-                    accessibilityLabel="Account"
-                    accessibilityHint="Opens your profile, Connections and signing out"
-                    onPress={() => router.push('/account')}
-                    className="rounded-full active:opacity-70"
-                  >
-                    <AccountAvatar />
-                  </Pressable>
                 </View>
                 <ChangesNotice />
-                <ListRow
-                  testID="intervals-link"
-                  title="Intervals.icu"
-                  value={connectionLabel(state.status, remembered)}
-                  onPress={() => router.push('/intervals')}
-                />
                 <LostNotice />
                 <ImportNotice />
               </View>
@@ -149,12 +123,6 @@ export default function Home() {
               {/* After the race, how it went comes before anything waiting for an answer, as the race did. */}
               <HomeRaceRecap />
               {arrival === undefined ? null : <Arriving arrival={arrival} />}
-              <WinBanner />
-              <HomeWeeklyReview />
-              <Proposals from="Home" />
-              <ThresholdProposals from="Home" />
-              <HomeInsights />
-              <HomeQuestion activities={rows} today={today} />
               <HomeReadiness today={today} />
               <TodayPlan plan={plan} today={day} trained={rows} />
               <ListRow

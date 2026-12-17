@@ -14,11 +14,7 @@ const readLine = (db: Database) => {
   const { waiting, stuck } = readOutbox(db)
   // A stuck change has its own card, so the line does not claim to be saving.
   const saving = stuck === null ? waiting : 0
-  return statusLineOf(
-    db.select().from(updateState).get(),
-    new Date(),
-    saving
-  )
+  return statusLineOf(db.select().from(updateState).get(), new Date(), saving)
 }
 
 const TABLES = [updateState, outbox]
@@ -29,11 +25,15 @@ const TABLES = [updateState, outbox]
  * nothing new since an earlier day. Every screen that shows the Athlete's
  * data puts it at the top.
  */
-export function LastUpdatedLine() {
+export function LastUpdatedLine({
+  className,
+}: {
+  readonly className?: string
+}) {
   const status = useLiveQuery(readLine, TABLES)
   if (status === undefined) return null
   return (
-    <View className="flex-row items-start gap-1.5">
+    <View className={`flex-row items-start gap-1.5 ${className ?? ''}`}>
       {status.problem ? (
         <Icon
           name="offline"
