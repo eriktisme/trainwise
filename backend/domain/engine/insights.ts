@@ -703,16 +703,19 @@ interface Effort {
   /** Seconds for a run, watts for a ride. */
   readonly value: number
   readonly activity: ActivityBestsDone
+  /** When the Activity started, in milliseconds. */
+  readonly at: number
 }
 
 // Only its own Sport's list, since one whose Sport changed at the Provider keeps the other's until measured again.
-const effortsOf = (activity: ActivityBestsDone): Effort[] => [
+const effortsOf = (activity: ActivityBestsDone, at: number): Effort[] => [
   ...(activity.sport === 'running' ? (activity.bestEfforts ?? []) : []).map(
     ({ meters, seconds }) => ({
       sport: 'running' as const,
       measure: meters,
       value: seconds,
       activity,
+      at,
     })
   ),
   ...(activity.sport === 'cycling' ? (activity.powerCurve ?? []) : []).map(
@@ -721,6 +724,7 @@ const effortsOf = (activity: ActivityBestsDone): Effort[] => [
       measure: seconds,
       value: watts,
       activity,
+      at,
     })
   ),
 ]
@@ -740,38 +744,36 @@ const sameMeasure = (a: Effort, b: Effort): boolean =>
  * The year is the Sport's own Activities, and while one of them is not
  * measured yet its effort is unknown, so nothing is noticed until it is.
  */
-const newBest = ({ today, bests }: InsightInput): Noticed[] =>
-  bests.flatMap((activity) => {
-    if (!withinWin(today, activity.day)) return []
+const newBest = ({ today, bests }: InsightInput): Noticed[] => {
+  // Parsed and split once, since every recent Activity reads the whole year.
+  const timed = bests.map((activity) => {
     const at = Date.parse(activity.startedAt)
-    const yearOf = (sport: Effort['sport']) =>
-      bests.filter((other) => {
-        const started = Date.parse(other.startedAt)
-        return (
-          other.sport === sport &&
-          started < at &&
-          started >= at - BEST_YEAR_DAYS * DAY_MS
-        )
-      })
-    const set = effortsOf(activity).flatMap((effort) => {
-      const year = yearOf(effort.sport)
-      const measured = year.every((other) =>
-        effort.sport === 'running'
-          ? other.bestEfforts !== null
-          : other.powerCurve !== null
-      )
-      if (!measured) return []
-      const same = year
-        .flatMap(effortsOf)
-        .filter((each) => sameMeasure(each, effort))
+    return { activity, at, efforts: effortsOf(activity, at) }
+  })
+  return timed.flatMap(({ activity, at, efforts }) => {
+    if (efforts.length === 0 || !withinWin(today, activity.day)) return []
+    // Each effort is of the Activity's own Sport, so one year serves them all.
+    const year = timed.filter(
+      (other) =>
+        other.activity.sport === activity.sport &&
+        other.at < at &&
+        other.at >= at - BEST_YEAR_DAYS * DAY_MS
+    )
+    const measured = year.every(({ activity: other }) =>
+      activity.sport === 'running'
+        ? other.bestEfforts !== null
+        : other.powerCurve !== null
+    )
+    if (!measured) return []
+    const yearEfforts = year.flatMap((other) => other.efforts)
+    const set = efforts.flatMap((effort) => {
+      const same = yearEfforts.filter((each) => sameMeasure(each, effort))
       // The earliest of equal efforts, since it set the best first.
       const was = same.reduce<Effort | undefined>(
         (best, each) =>
           best === undefined ||
           beats(each, best) ||
-          (each.value === best.value &&
-            Date.parse(each.activity.startedAt) <
-              Date.parse(best.activity.startedAt))
+          (each.value === best.value && each.at < best.at)
             ? each
             : best,
         undefined
@@ -803,6 +805,7 @@ const newBest = ({ today, bests }: InsightInput): Noticed[] =>
       },
     ]
   })
+}
 
 /**
  * Everything TrainWise notices today that the Athlete should know, each
