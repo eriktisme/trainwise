@@ -17,10 +17,13 @@ appId: dev.trainwise.app
     element:
       id: goal-event-line
       text: 'For .*\. .*range today.*'
+    # Centred, so it is clear of the tab bar on a small phone.
+    centerElement: true
 - takeScreenshot: goal-event-line-home-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: home-today-open
+    centerElement: true
 - tapOn:
     id: home-today-open
 - extendedWaitUntil:
@@ -31,6 +34,7 @@ appId: dev.trainwise.app
     element:
       id: goal-event-line
       text: 'For .*\. .*range today.*'
+    centerElement: true
 - takeScreenshot: goal-event-line-workout-${THEME || 'default'}
 # Only a slipped range links to its Forecast, which leads back to the Workout.
 - runFlow:

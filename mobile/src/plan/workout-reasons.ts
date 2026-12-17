@@ -16,6 +16,7 @@ import {
 } from '@/format/format'
 
 import { addDays, dateOf } from './days'
+import { PHASE_NAMES } from './season'
 import type { TradeOffFacts } from './trade-offs'
 
 /** What a Workout's reasons name, as the phone holds it: the same as a trade-off's. */
@@ -53,14 +54,6 @@ const capital = (words: string) =>
 const weekday = (params: Params, key = 'weekday') => capital(text(params, key))
 // A limit from a Pain Report names the pain, never time off the Athlete did not add.
 const pain = (params: Params) => params.pain !== undefined
-
-const PHASE_WORDS: Readonly<Record<string, string>> = {
-  base: 'base',
-  build: 'build',
-  peak: 'peak',
-  taper: 'taper',
-  recovery: 'recovery',
-}
 
 // What the kind of Week means for the Workouts in it, from the engine's Week kinds.
 const WEEK_KIND_WORDS: Readonly<Record<string, string>> = {
@@ -194,11 +187,11 @@ export const workoutReasonLines = (
     purpose: [
       'trains',
       (p) => {
-        const phase = PHASE_WORDS[text(p, 'phase')] ?? text(p, 'phase')
+        const phase = PHASE_NAMES[text(p, 'phase')] ?? text(p, 'phase')
         const towards =
           p.goalEvent === undefined ? '' : `, building towards ${event(p)}`
         const kind = WEEK_KIND_WORDS[text(p, 'weekKind')]
-        return `Week ${count(p, 'week')} of ${count(p, 'weeks')} of your ${phase} phase${towards}.${kind === undefined ? '' : ` ${kind}`}`
+        return `Week ${count(p, 'week')} of ${count(p, 'weeks')} of your ${phase} Phase${towards}.${kind === undefined ? '' : ` ${kind}`}`
       },
     ],
     'goal-event': [
