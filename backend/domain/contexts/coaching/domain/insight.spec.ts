@@ -50,6 +50,7 @@ describe('a Win', () => {
     'forecast-narrowed',
     'milestone-reached',
     'phase-completed',
+    'new-best',
   ]
 
   it('notifies only when it is a big one, as every warning does', () => {

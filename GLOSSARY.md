@@ -307,7 +307,7 @@ It reaches the **Athlete** in one **Notification** of its own, or, while the **P
 _Avoid_: alert, tip, observation
 
 **Win**:
-An **Insight** that says something went well, such as a **Threshold** that moved up, a **Forecast** reaching its **Target**, a **Milestone** reached or a **Phase** completed.
+An **Insight** that says something went well, such as a **Threshold** that moved up, a **Forecast** reaching its **Target**, a **Milestone** reached, a **Phase** completed or a new best.
 It marks progress the **Athlete** made, never how much they trained.
 _Avoid_: achievement, badge, positive insight
 
