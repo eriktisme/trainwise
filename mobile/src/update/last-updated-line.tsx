@@ -6,6 +6,7 @@ import { outbox, updateState } from '@/db/schema'
 import { readOutbox } from '@/outbox/outbox'
 import { Icon } from '@/ui/icon'
 import { Text } from '@/ui/text'
+import { useWaitStage } from '@/ui/use-wait-stage'
 
 import { statusLineOf } from './last-updated'
 
@@ -14,7 +15,7 @@ const readLine = (db: Database) => {
   const { waiting, stuck } = readOutbox(db)
   // A stuck change has its own card, so the line does not claim to be saving.
   const saving = stuck === null ? waiting : 0
-  return statusLineOf(db.select().from(updateState).get(), saving)
+  return { state: db.select().from(updateState).get(), saving }
 }
 
 const TABLES = [updateState, outbox]
@@ -30,7 +31,11 @@ export function LastUpdatedLine({
 }: {
   readonly className?: string
 }) {
-  const status = useLiveQuery(readLine, TABLES)
+  const { state, saving } = useLiveQuery(readLine, TABLES)
+  const status = statusLineOf(state, {
+    count: saving,
+    stage: useWaitStage(saving > 0),
+  })
   if (status === undefined) return null
   return (
     <View className={`flex-row items-start gap-1.5 ${className ?? ''}`}>
