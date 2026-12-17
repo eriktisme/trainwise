@@ -315,9 +315,9 @@ export const fastForward = async (
   const insights = inMemoryInsights()
   const keptWeeks = inMemoryKeptWeeks()
 
+  // History by each Activity's own day where the athlete is, as planInputOf reads it.
   const inputFor = async (first: string): Promise<PlanInput> => {
-    const from = Date.parse(`${addDays(first, -RECENT_DAYS)}T00:00:00Z`)
-    const until = Date.parse(`${first}T00:00:00Z`)
+    const from = addDays(first, -RECENT_DAYS)
     return {
       startsOn: first,
       goalEvents,
@@ -327,12 +327,9 @@ export const fastForward = async (
         ({ setOn: _setOn, ...each }) => each
       ),
       recentActivities: activities
-        .filter(
-          ({ startedAt }) =>
-            from <= startedAt.getTime() && startedAt.getTime() < until
-        )
+        .filter(({ day }) => from <= day && day < first)
         .map((activity) => ({
-          on: activity.startedAt.toISOString().slice(0, 10),
+          on: activity.day,
           sport: activity.sport,
           trainingLoad: activity.trainingLoad,
         })),

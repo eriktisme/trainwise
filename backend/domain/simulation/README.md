@@ -90,6 +90,8 @@ An athlete with a `gain` keeps gaining at the same rate after their first Goal E
 A run's work at threshold heart rate moves its pace, as a ride's best 20 minutes moves its power, so a faster runner gets a running Threshold Proposal once three days show it.
 `rising`'s Base has only tempo runs, whose work sits about 10 beats below threshold heart rate, so its running Threshold moves only after its 10 km, raced near threshold, and the threshold runs of the Build after it.
 On the first day the athlete asks for a Draft and approves it, as setting up does.
+Each plan reads its history by each Activity's own day where the athlete is, as the planning context [dates it](../contexts/planning/README.md#drafts-after-a-change), so an athlete west or east of UTC gets the history a real one would.
+The integration spec checks the first plan's history against the planning context's own reading of the same Activities, for an athlete in Los Angeles.
 
 Each day runs on a simulated clock in the athlete's own time zone, from the roster, so today, the night and a begun day are theirs:
 
