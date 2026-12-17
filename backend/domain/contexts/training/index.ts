@@ -100,6 +100,7 @@ export {
   type ActivityChanges,
   type ChangedActivity,
   activitiesOf,
+  activityBestsBetween,
   activitiesOnDaysBetween,
   activitiesStartedBetween,
   activityChangesAfter,

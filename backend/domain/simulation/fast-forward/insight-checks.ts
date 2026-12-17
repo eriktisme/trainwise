@@ -20,12 +20,13 @@ const FORECAST_SLOWER = 1.02
 const GRACE_DAYS = 7
 const WIN_DAYS = 7
 
-// Wins the season cannot restate, since it keeps no Phases, done Workouts or today ranges; the engine's unit tests hold their rules, and insightsOnce still holds each to once.
+// Wins the season cannot restate, since it observes no Phases, done Workouts, today ranges or Best Efforts; the engine's unit tests hold their rules, and insightsOnce still holds each to once.
 const WINS_NOT_JUDGED = [
   'forecast-reached-target',
   'forecast-narrowed',
   'milestone-reached',
   'phase-completed',
+  'new-best',
 ]
 
 const WEEKDAYS = [

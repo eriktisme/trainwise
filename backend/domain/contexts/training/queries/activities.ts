@@ -114,6 +114,36 @@ export const trainingLoadsBetween = (
       )
     )
 
+/** Each of the Athlete's Activities that started from `from` up to, not including, `until`, with its Best Efforts and power curve, oldest first. */
+export const activityBestsBetween = (
+  { tx, athleteId }: AthleteScope,
+  from: Date,
+  until: Date
+): Promise<
+  (Pick<Activity, 'id' | 'startedAt'> &
+    ActivityBests & {
+      /** Whether measuring has reached it; one not from a Provider has nothing to measure. */
+      readonly measured: boolean
+    })[]
+> =>
+  tx
+    .select({
+      id: activities.id,
+      startedAt: activities.startedAt,
+      bestEfforts: activities.bestEfforts,
+      powerCurve: activities.powerCurve,
+      measured: sql<boolean>`${activities.measuredAt} is not null or ${activities.provider} is null`,
+    })
+    .from(activities)
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        gte(activities.startedAt, from),
+        lt(activities.startedAt, until)
+      )
+    )
+    .orderBy(asc(activities.startedAt), asc(activities.id))
+
 /** The Athlete's runs and rides that started from `from` up to, not including, `until`, with what measuring found, oldest first. */
 export const measuredActivitiesBetween = (
   { tx, athleteId }: AthleteScope,

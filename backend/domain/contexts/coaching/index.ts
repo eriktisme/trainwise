@@ -15,6 +15,7 @@ import {
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
 import {
+  activityBestsBetween,
   missedWorkoutsOf,
   trainingLoadsBetween,
   whyActivityStandsOut,
@@ -25,6 +26,7 @@ import { judgementsBetween } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import {
+  BESTS_DAYS,
   CONDITION_DAYS,
   DONE_DAYS,
   MISSED_DAYS,
@@ -337,6 +339,20 @@ export const noticeInsights = async (
             phases: read.plan?.phases ?? [],
             done: await workoutsDone(inner, read.plan, today),
             moreAvailability: moreAvailabilityOffered(read.proposals),
+            bests: (
+              await activityBestsBetween(
+                inner,
+                new Date(
+                  Date.parse(`${addDays(today, -BESTS_DAYS - 1)}T00:00:00Z`)
+                ),
+                new Date(Date.parse(`${addDays(today, 2)}T00:00:00Z`))
+              )
+            ).map(({ id, startedAt, ...each }) => ({
+              ...each,
+              activityId: id,
+              startedAt: startedAt.toISOString(),
+              day: dayIn(startedAt, zone),
+            })),
           }
         },
         waiting: async () => ({
