@@ -132,6 +132,19 @@ describe("a run's bests", () => {
 })
 
 describe('the bests an Activity set', () => {
+  it("leave out a run's Best Efforts kept on an Activity now a ride, as the server's Win does", () => {
+    const year = [run('october', 60, { 10000: 2810 })]
+    const nowRide = {
+      ...run('was-run', 3, { 10000: 2772 }),
+      sport: 'cycling' as const,
+    }
+
+    expect(newBestsOf([...year, nowRide], 'was-run', NOW)).toEqual([])
+    expect(tenK(bestsOf([...year, nowRide], 'run', NOW))?.effort).toMatchObject(
+      { activityId: 'october' }
+    )
+  })
+
   it('include an effort inside a longer run, and leave out one that beat nothing', () => {
     const activities = [
       run('october', 60, { 5000: 1300, 10000: 2810 }),

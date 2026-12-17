@@ -71,15 +71,19 @@ const better = (sport: BestsSport, a: number, b: number) =>
   sport === 'run' ? a < b : a > b
 
 // The API echoes the distances it was asked for, possibly as 21097.50000001, so a distance matches within a metre.
+// Only its own Sport's list, since one whose Sport changed at the Provider keeps the other's until measured again.
 const valueOf = (
   activity: BestsActivity,
   sport: BestsSport,
   measure: number
 ): number | undefined =>
-  sport === 'run'
-    ? activity.bestEfforts?.find(({ meters }) => Math.abs(meters - measure) < 1)
-        ?.seconds
-    : activity.powerCurve?.find(({ seconds }) => seconds === measure)?.watts
+  activity.sport !== SPORT_OF[sport]
+    ? undefined
+    : sport === 'run'
+      ? activity.bestEfforts?.find(
+          ({ meters }) => Math.abs(meters - measure) < 1
+        )?.seconds
+      : activity.powerCurve?.find(({ seconds }) => seconds === measure)?.watts
 
 const plausible = (sport: BestsSport, measure: number, value: number) => {
   const limit = PLAUSIBLE[sport][MEASURES[sport].indexOf(measure)]
