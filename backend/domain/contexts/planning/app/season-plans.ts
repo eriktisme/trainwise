@@ -2,7 +2,6 @@ import {
   loadingWeeksUpTo,
   type PlanInput,
   planSeason,
-  RECOVERY_WEEK_EVERY,
 } from '@/domain/engine'
 
 import { weekOf } from '../domain/forecast'
@@ -51,6 +50,7 @@ const loadingWeeksLived = async (
   day: string
 ): Promise<number> => {
   const { input, plan, keptUntil, basedOnId } = version
+  // Set only when approving kept a day the Draft planned otherwise; days kept as the Draft planned were trained as it planned them.
   const approvedIn = keptUntil === undefined ? null : weekOf(keptUntil)
   if (approvedIn === null || approvedIn <= weekOf(plan.startsOn))
     return loadingWeeksUpTo(input, plan, day)
@@ -160,6 +160,27 @@ export const historyMayHaveMoved = async (
 }
 
 /**
+ * Whether the Version approved, after its Draft's first Week, plans other
+ * Week kinds from a day than the loading Weeks the Athlete trained before it
+ * would, as only Base and Build carry the rhythm on.
+ */
+const rhythmMoved = async (
+  seasonPlans: SeasonPlanPorts['seasonPlans'],
+  fresh: PlanInput,
+  firstDay: string
+): Promise<boolean> => {
+  const approved = await seasonPlans.current()
+  if (approved === null) return false
+  const planned = loadingWeeksUpTo(approved.input, approved.plan, firstDay)
+  if (planned === (fresh.loadingWeeksBefore ?? 0)) return false
+  const kinds = (input: PlanInput) =>
+    planSeason(input)
+      .phases.flatMap(({ weeks }) => weeks.map(({ kind }) => kind))
+      .join()
+  return kinds(fresh) !== kinds({ ...fresh, loadingWeeksBefore: planned })
+}
+
+/**
  * Makes a Draft the current Season Plan; the Version it replaces stays as it
  * was. A day already planned, up to the Athlete's today, keeps its Workouts,
  * since one may be done or matched: when the Draft plans one differently, the
@@ -211,15 +232,10 @@ export const approveSeasonPlan = async (
   const firstDay = redraftFirstDay(draft, now())
   const fresh = await inputAt(ports, firstDay)
   if (fresh === null) return ACCEPTED
-  const approved = await seasonPlans.current()
-  // The engine counts at most the loading Weeks before a recovery Week.
-  const most = (count: number) => Math.min(count, RECOVERY_WEEK_EVERY - 1)
-  // Approved after its first Week, the Draft carries on a rhythm other than the one trained meanwhile when its Weeks differ.
-  const rhythmMoved =
-    approved !== null &&
-    most(fresh.loadingWeeksBefore ?? 0) !==
-      most(loadingWeeksUpTo(approved.input, approved.plan, firstDay))
-  if (inputsMoved(draft, again, { history: true }) || rhythmMoved)
+  if (
+    inputsMoved(draft, again, { history: true }) ||
+    (await rhythmMoved(seasonPlans, fresh, firstDay))
+  )
     await store(ports, draftAfterApprovalIdOf(id), fresh)
   return ACCEPTED
 }

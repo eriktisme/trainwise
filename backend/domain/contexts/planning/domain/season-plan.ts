@@ -34,11 +34,18 @@ export interface SeasonPlanVersion {
   /**
    * For a Version approving a Draft made: the Athlete's today up to which it
    * kept the days approved Versions planned, so `plan` is `input`'s plan
-   * from the day after; absent for any other Version.
+   * from the day after; a Version a Proposal made keeps its base's, since it
+   * holds those days too; absent for any other Version.
    */
   readonly keptUntil?: string
   readonly draftedAt: Date
 }
+
+/** The `keptUntil` a Version a Proposal makes on top of this one carries on. */
+export const keptFrom = ({
+  keptUntil,
+}: SeasonPlanVersion): { readonly keptUntil?: string } =>
+  keptUntil === undefined ? {} : { keptUntil }
 
 // Each reason is stable, for code; each message is the one sentence the app shows the Athlete.
 const REFUSALS = {

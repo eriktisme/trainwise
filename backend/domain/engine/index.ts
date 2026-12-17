@@ -72,7 +72,6 @@ export {
   type WinKind,
 } from './insights'
 export { loadingWeeksUpTo, planSeason } from './plan-season'
-export { RECOVERY_WEEK_EVERY } from './rules'
 export {
   type Race,
   type RaceRecovery,
