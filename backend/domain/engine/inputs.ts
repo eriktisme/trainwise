@@ -224,6 +224,12 @@ export interface PlanInput {
   readonly strengthFocus?: StrengthFocus
   /** The Athlete's recent Pain Reports; absent from an input stored before engine 1.6.0. */
   readonly painReports?: readonly PainReport[]
+  /**
+   * How many loading Weeks in a row the Season Plan in force held right
+   * before the Week of `startsOn`, from `loadingWeeksUpTo`, so a Draft made
+   * mid-season continues their rhythm; absent is none, as in a first plan.
+   */
+  readonly loadingWeeksBefore?: number
 }
 
 /** A measure of Wellness Readiness reads; two kinds of HRV are two measures, never compared. */

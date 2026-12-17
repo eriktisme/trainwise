@@ -1,5 +1,5 @@
 import { covers, type DayRule, dayRule } from './calendar'
-import { byText, dayNumber, dayOf, mondayOf } from './days'
+import { byText, type Day, dayNumber, dayOf, mondayOf } from './days'
 import type { EnduranceSport, GoalEvent, PlanInput } from './inputs'
 import { limitOf, racesThrough, withPain } from './pain'
 import type { Phase, Reason, SeasonPlan, Week } from './plan'
@@ -216,6 +216,40 @@ const shiftedShares = (
   )
 }
 
+const isLoading = (week: Week): boolean =>
+  week.kind === 'loading' &&
+  // Time off already gave the rest of the recovery Week this one stands in for.
+  !week.reasons.some(({ code }) => code === 'rest-already-taken')
+
+/**
+ * How many loading Weeks in a row a Season Plan holds right before the Week
+ * of a day, with those its input says came before it, for the input of a
+ * Draft from that day. Weeks no plan held, before it or since it ended,
+ * break the rhythm, so they count none.
+ */
+export const loadingWeeksUpTo = (
+  input: PlanInput,
+  plan: SeasonPlan,
+  day: Day
+): number => {
+  const monday = mondayOf(dayNumber(day))
+  const first = mondayOf(dayNumber(plan.startsOn))
+  if (monday < first) return 0
+  const before = plan.phases
+    .flatMap((phase) => phase.weeks)
+    .filter((week) => dayNumber(week.startsOn) < monday)
+  const last = before.at(-1)
+  if (
+    (last === undefined ? first - 7 : dayNumber(last.startsOn)) + 7 !==
+    monday
+  )
+    return 0
+  const lighter = before.findLastIndex((week) => !isLoading(week))
+  return lighter === -1
+    ? before.length + (input.loadingWeeksBefore ?? 0)
+    : before.length - 1 - lighter
+}
+
 /**
  * The Season Plan for these inputs. Pure: the same inputs and engine version
  * always give the same plan, whatever order the lists arrive in.
@@ -263,7 +297,12 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       : own
   if (sports.length === 0) tradeOffs.push(reason('no-sport-known'))
   const strength = plansStrength(input)
-  const timeline = timelineOf(startDay, ahead, busiestSport(input, sports))
+  const timeline = timelineOf(
+    startDay,
+    ahead,
+    busiestSport(input, sports),
+    input.loadingWeeksBefore ?? 0
+  )
   tradeOffs.push(...timeline.tradeOffs)
 
   const calendar = {

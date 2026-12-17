@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest'
 import {
   codesOf,
   goalEvent,
+  history,
   input,
   trainingOf,
   weeksOf,
   workoutsOf,
 } from './examples'
 import type { GoalEvent } from './inputs'
-import { planSeason } from './plan-season'
+import { loadingWeeksUpTo, planSeason } from './plan-season'
 
 const phasesOf = (plan: ReturnType<typeof planSeason>) =>
   plan.phases.map((phase) => `${phase.kind} ${phase.weeks.length}`)
@@ -60,6 +61,24 @@ describe('the Phases of a season', () => {
       'loading',
       'recovery',
     ])
+  })
+
+  it('keeps the recovery Week of a plan drafted again on the Monday it falls, after three loading Weeks lived', () => {
+    const first = planSeason(input())
+    const weeks = weeksOf(first)
+    const recovery = weeks.findIndex((week) => week.kind === 'recovery')
+    const startsOn = weeks[recovery]?.startsOn ?? ''
+    const again = planSeason(
+      input({
+        startsOn,
+        recentActivities: history(300, ['running', 'cycling'], startsOn),
+        loadingWeeksBefore: loadingWeeksUpTo(input(), first, startsOn),
+      })
+    )
+
+    expect(weeksOf(again).map((week) => week.kind)).toEqual(
+      weeks.slice(recovery).map((week) => week.kind)
+    )
   })
 
   it('lightens the Week of a B Goal Event inside the season, and anchors one after the last A on its own build', () => {

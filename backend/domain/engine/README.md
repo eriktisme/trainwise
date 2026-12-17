@@ -119,6 +119,9 @@ Coaching practice settles each rule, rather than any one source: Pfitzinger and 
 
 Inside Base and Build, every 4th Week is a recovery Week at 65% of the training level: three loading Weeks, then one lighter one, the most common pattern in periodisation (Bompa and Haff, _Periodization_).
 Time off counts as the rest a recovery Week would have given, so a recovery Week that falls while the restart after 4 or more days of an Interruption still runs, in the Week before it, becomes a loading Week (`rest-already-taken`).
+A Draft made mid-season, such as the one approving a Proposal makes when it moves the inputs, carries on the rhythm of the Weeks the Athlete already lived rather than counting from its own first Monday.
+Its input's `loadingWeeksBefore` says how many loading Weeks in a row the Season Plan in force held right before the Draft's first Week, which `loadingWeeksUpTo(input, plan, day)` counts from that plan, adding the count its own input carried when none of its Weeks before were lighter; a Week `rest-already-taken` made loading counts as the lighter one it stands in for, and Weeks no plan held count none.
+The Draft's first loading Weeks count on from there, so it never plans more than three in a row together with the Weeks before it; absent, as in a first plan or an input stored before engine 1.28.0, is none.
 
 ## Filling a Week
 
@@ -837,6 +840,8 @@ The fingerprint covers it like a plan.
 `chosen-sports` gives the two-event Athlete running and strength as their Chosen Sports with no gym, so the sportive brings cycling back and strength is bodyweight.
 `golden/one-day-free.ts` renders into `golden/plans/one-day-free.txt` the novice starting on a Thursday with only Saturday and an hour a week, as [Filling a Week](#filling-a-week) describes; the fingerprint covers it like a plan.
 `running-with-gym` gives the novice running alone as their Chosen Sports with a gym, so it plans as the novice did: gym access says what strength could use, and changes nothing when strength is not chosen.
+`golden/redraft.ts` renders into `golden/plans/redrafts.txt` the novice's season drafted again on the Wednesday of each Week of its Base and Build: the kind of each Week lived, then of each Week of the Draft, so a reviewer sees each Draft carry on the recovery Week rhythm, as [The season](#the-season) describes; before engine 1.28.0, the Draft from 2027-01-27 planned six loading Weeks in a row.
+The fingerprint covers it like a plan.
 
 `golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
 A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the engine's fingerprint, since no Version holds options, so it needs no new engine version.
@@ -898,6 +903,7 @@ All of them are unit tests, with no database.
   - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, each strength reason true of its day and the day after, and every Week that would hold strength but has none, unless it is fully off, carrying exactly one reason, and a true one: `strength-no-room` only where every day of the Athlete's holds a long session or Goal Event, a hard session it cannot share, or comes the day before a hard session or Goal Event, `strength-turned-back` only beside a free day before a long session or a day the cap freed, `strength-made-way` never in a race Week, time off, pain or a race only where they fall, and named ahead of a turned-back day wherever time off took a free day, a trim's `limit` of `load` only in a Week trimmed to its load limit, and of `hours` only in one that was over its minutes then and fits them now, for an Athlete with a gym, one who chose bodyweight strength, and one with pain;
   - no Week holding strength alone, or nothing at all, where the same Week without a gym holds riding or running, and every `strength-made-way` Week holding the same Workouts as without a gym, with no race among them;
   - no strength the day before a hard session or a Goal Event, across the end of a Week too;
+  - no more than three loading Weeks in a row when the plan is drafted again on any day of it, counting the Weeks lived before;
   - and the same plan for the same inputs with every list shuffled.
 
   CI runs them with a fixed seed.
