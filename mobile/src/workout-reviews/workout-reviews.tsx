@@ -288,27 +288,19 @@ export function WorkoutReviewDetail({
                 : `${proposal.gist} Nothing changes until you accept it.`}
             </Text>
           </View>
-          <Stacking>
-            {(stacked) => (
-              <View className={stacked ? 'gap-2' : 'flex-row gap-2'}>
-                <View className={stacked ? undefined : 'flex-1'}>
-                  <Button
-                    testID="workout-review-open-proposal"
-                    label="Review the change"
-                    onPress={() => onReview(proposal.id)}
-                  />
-                </View>
-                <View className={stacked ? undefined : 'flex-1 justify-center'}>
-                  <Button
-                    testID="workout-review-ask"
-                    variant="outline"
-                    label="Ask the Coach about it"
-                    onPress={onAsk}
-                  />
-                </View>
-              </View>
-            )}
-          </Stacking>
+          <View className="gap-2">
+            <Button
+              testID="workout-review-open-proposal"
+              label="Review the change"
+              onPress={() => onReview(proposal.id)}
+            />
+            <Button
+              testID="workout-review-ask"
+              variant="outline"
+              label="Ask the Coach about it"
+              onPress={onAsk}
+            />
+          </View>
         </View>
       )}
     </>

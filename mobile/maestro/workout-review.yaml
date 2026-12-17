@@ -1,0 +1,112 @@
+# A session is cut short, the Athlete says why, and the Coach looks back on it unasked: the Workout Review waits behind the bell with its first sentence.
+# Read it opens the review with the numbers it rests on, which takes it out of Waiting for you; it stays on the Activity, one tap from asking the Coach more.
+# Only a session that stands out gets a review, so the development build's /changes screen first moves the next run or ride to today, as in activity-question.yaml.
+# Run it with `pnpm --filter mobile e2e maestro/workout-review.yaml`, which passes the local API_URL and INTERVALS_URL.
+appId: dev.trainwise.app
+---
+# Signs in, sets when the Athlete can train, and approves a plan.
+- runFlow: plan.yaml
+- runFlow: subflows/open-changes.yaml
+- tapOn:
+    id: plan-test-workout-today
+- tapOn: Back to Home
+- scrollUntilVisible:
+    element:
+      id: home-date
+    direction: UP
+- runFlow: subflows/home-updated.yaml
+- scrollUntilVisible:
+    element:
+      id: home-today-detail
+- copyTextFrom:
+    id: home-today-detail
+- runScript:
+    file: scripts/cut-short.js
+    env:
+      DETAIL: ${maestro.copiedText}
+- evalScript: "${output.type = /Ride/.test(maestro.copiedText) ? 'Ride' : 'Run'}"
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-review
+      TYPE: ${output.type}
+      NAME: E2E reviewed session
+      HOURS_AGO: '0.25'
+      MOVING: ${output.moving}
+# The review waits for the answer to the question about the session, so "too tired" shapes it rather than a guess.
+- runFlow:
+    file: subflows/open-waiting.yaml
+    env:
+      UNTIL: activity-question
+- tapOn:
+    id: question-too-tired
+- assertVisible: 'Saved: too tired'
+- tapOn: 'Back to .*'
+# The Coach writes it on the server once the answer arrives, and a later Update brings it.
+- runFlow:
+    file: subflows/open-waiting.yaml
+    env:
+      UNTIL: workout-review-card
+- scrollUntilVisible:
+    element:
+      id: workout-review-card
+    centerElement: true
+- assertVisible: '.*E2E reviewed session.*|Workout Review · .*'
+- assertVisible: This session stood out against its plan.*
+- takeScreenshot: workout-review-card-${THEME || 'default'}
+- tapOn:
+    id: read-workout-review
+- extendedWaitUntil:
+    visible:
+      id: workout-review-sheet
+    timeout: 10000
+# The numbers it rests on: the time against the plan, read as one element with its label.
+- assertVisible: '.*planned.*'
+- takeScreenshot: workout-review-sheet-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: workout-review-ask
+    centerElement: true
+# Read, it no longer waits once the sheet closes.
+- swipe:
+    start: 50%, 15%
+    end: 50%, 95%
+- extendedWaitUntil:
+    notVisible:
+      id: workout-review-sheet
+    timeout: 10000
+- assertNotVisible:
+    id: workout-review-card
+# It stays on the session, under the numbers.
+- tapOn: 'Back to .*'
+- scrollUntilVisible:
+    element:
+      id: home-date
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: home-today-activity
+- tapOn:
+    id: home-today-activity
+- scrollUntilVisible:
+    element:
+      id: activity-workout-review
+    centerElement: true
+- takeScreenshot: workout-review-activity-${THEME || 'default'}
+- tapOn:
+    id: activity-workout-review
+- extendedWaitUntil:
+    visible:
+      id: workout-review-sheet
+    timeout: 10000
+# Asking more opens the review's own Conversation, where the Coach wrote it unasked.
+- scrollUntilVisible:
+    element:
+      id: workout-review-ask
+    centerElement: true
+- tapOn:
+    id: workout-review-ask
+- extendedWaitUntil:
+    visible: The Coach looked back on this Workout, without being asked.
+    timeout: 10000
+- takeScreenshot: workout-review-conversation-${THEME || 'default'}
