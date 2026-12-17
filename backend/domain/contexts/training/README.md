@@ -57,6 +57,7 @@ The Workouts live in the [planning](../planning/README.md) context's Season Plan
 Its use cases take the Workouts as `PlannedWorkout`s through a function, `WorkoutsPlanned`, which the jobs Worker and the API's Command registry give them from planning's `workoutsPlannedBetween`.
 
 - **When.** Storing or removing Activities from a Provider records a `match activities` message in the same transaction, naming the first and last day it touched, with an ID made from the Athlete and the place in the Update the write took.
+  It is marked `stored`, so matching can ask planning whether a late Activity [reaches the Season Plan](../planning/README.md#a-late-activity).
   So an Activity fetched again unchanged asks for nothing, and the Import asks once per page and relays them as its last step.
   The jobs Worker matches as the Athlete, through `asRealAthlete`, and records the message handled in the same transaction, so a message delivered twice matches once.
   A run and an Athlete's answer each take the Athlete's matching lock first, a transaction-scoped advisory lock, so neither reads before the other has committed, and a run's save never replaces an answer.

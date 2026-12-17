@@ -3,9 +3,6 @@ import type { Command } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { signIn } from '@/domain/contexts/athletes'
-import { recordActivities } from '@/domain/contexts/training'
-import { connect } from '@/domain/db/connection'
 import type { PlanInput } from '@/domain/engine'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
@@ -14,6 +11,8 @@ import {
   busyTimeOff,
   command,
   currentVersionOf,
+  historyLoads,
+  importLateRuns,
   planInputsSettled,
   seasonPlanVersionsOf,
   sendCommands,
@@ -38,50 +37,26 @@ beforeAll(async () => {
 const send = (userId: string, commands: readonly Command[]) =>
   sendCommands(environment, clerk, userId, commands)
 
-// Imported from a Provider while the change waits, so what the engine reads moves on after the phone's Draft.
-const importYesterday = async (userId: string) => {
-  const connection = await connect(workerUrl)
-  try {
-    await connection.asUser(userId, async (user) =>
-      recordActivities(await signIn(user), [
-        {
-          id: uuidv7(),
-          sport: 'running',
-          name: 'Easy run',
-          startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-          durationSeconds: 2700,
-          distanceMeters: 8000,
-          averageHeartRate: 140,
-          averagePower: null,
-          trainingLoad: 40,
-        },
-      ])
-    )
-  } finally {
-    await connection.close()
-  }
-}
-
 describe('setting up a first Season Plan', () => {
-  it("keeps the Draft the phone asked for, and lets the Athlete approve it, however the change's own Draft would differ", async () => {
+  it("keeps the Draft the phone asked for, lets the Athlete approve it, however the change's own Draft would differ, then drafts the run synced meanwhile on top", async () => {
     const theirs = uuidv7()
     await send('user_onboards', [
       command('setAvailability', AVAILABILITY),
       command('draftSeasonPlan', { id: theirs, startsOn: today() }),
     ])
-    await importYesterday('user_onboards')
+    await importLateRuns(workerUrl, 'user_onboards')
 
     await planInputsSettled(ownerUrl, 'user_onboards', 1)
     const [answer] = await send('user_onboards', [
       command('approveSeasonPlan', { id: theirs }),
     ])
+    const versions = await seasonPlanVersionsOf(ownerUrl, 'user_onboards')
 
     expect(answer).toMatchObject({ status: 'accepted' })
-    expect(
-      (await seasonPlanVersionsOf(ownerUrl, 'user_onboards')).map(
-        ({ id }) => id
-      )
-    ).toEqual([theirs])
+    expect(await currentVersionOf(ownerUrl, 'user_onboards')).toBe(theirs)
+    expect(versions.map(({ id }) => id)[0]).toBe(theirs)
+    expect(versions[1]?.based_on_id).toBe(theirs)
+    expect(await historyLoads(ownerUrl, 'user_onboards')).toEqual([[], [40]])
   })
 })
 

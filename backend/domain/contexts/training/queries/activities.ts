@@ -66,6 +66,29 @@ export const activitiesStartedBetween = (
     )
     .orderBy(asc(activities.startedAt), asc(activities.id))
 
+/**
+ * The Activities that started from `from` up to the start of `day` in UTC,
+ * but for any whose own day, where the Athlete was, is `day` or later, such
+ * as a morning run east of UTC, which belongs to `day` and not before it.
+ */
+export const activitiesStartedBefore = (
+  { tx, athleteId }: AthleteScope,
+  from: Date,
+  day: string
+): Promise<Activity[]> =>
+  tx
+    .select(ACTIVITY)
+    .from(activities)
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        gte(activities.startedAt, from),
+        lt(activities.startedAt, new Date(`${day}T00:00:00Z`)),
+        sql`coalesce(${activities.startedOn}, (${activities.startedAt} at time zone 'UTC')::date) < ${day}::date`
+      )
+    )
+    .orderBy(asc(activities.startedAt), asc(activities.id))
+
 /** When each of the Athlete's Activities that started from `from` up to, not including, `until` started, and its Training Load, as Form needs them. */
 export const trainingLoadsBetween = (
   { tx, athleteId }: AthleteScope,
