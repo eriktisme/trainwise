@@ -1,11 +1,7 @@
 import { router } from 'expo-router'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
-import {
-  formatDuration,
-  formatWeekday,
-  keepTogether,
-} from '@/format/format'
+import { formatDuration, formatWeekday, keepTogether } from '@/format/format'
 import { addDays, dateOf } from '@/plan/days'
 import { TYPE_NAMES } from '@/time-off/rules'
 import { Icon } from '@/ui/icon'
@@ -19,10 +15,7 @@ const dayName = (day: string, today: string) =>
   day === addDays(today, 1) ? 'Tomorrow' : formatWeekday(dateOf(day))
 
 /** "Easy run · 45 min", or a Goal Event's name alone. */
-const workoutLine = ({
-  title,
-  minutes,
-}: NextDay['workouts'][number]): string =>
+const workoutLine = ({ title, minutes }: NextDay['workouts'][number]): string =>
   minutes === null ? title : `${title} · ${formatDuration(minutes * 60)}`
 
 /** Up to three coming days under today, each opening its Workout; a rest day or time off in muted words. */
