@@ -1,0 +1,34 @@
+{
+  "name": "site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "lint": "oxlint .",
+    "tests": "vitest run --config vitest.unit.ts",
+    "tests:integration": "vitest run --config vitest.integration.ts",
+    "tests:integration:affected": "dev-env affected site",
+    "type-check": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.22",
+    "@repo/brand": "workspace:*",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.93.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@evandam93/dev-env": "catalog:",
+    "@repo/config": "workspace:*",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "catalog:",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

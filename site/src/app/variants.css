@@ -1,0 +1,6 @@
+/*
+ * quiet.css names its themes with Uniwind's `light` and `dark` variants; on
+ * the web they follow the visitor's own setting.
+ */
+@custom-variant light (@media (prefers-color-scheme: light));
+@custom-variant dark (@media (prefers-color-scheme: dark));

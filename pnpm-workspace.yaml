@@ -2,6 +2,7 @@ packages:
   - backend
   - mobile
   - docs
+  - site
   - packages/*
 
 allowBuilds:

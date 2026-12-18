@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
-const APPS = ['backend', 'docs', 'mobile'] as const
+const APPS = ['backend', 'docs', 'mobile', 'site'] as const
 
 const workspacesIn = (directory: string): readonly string[] =>
   readdirSync(join(ROOT, directory), { withFileTypes: true })

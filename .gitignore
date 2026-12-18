@@ -40,3 +40,8 @@ expo-env.d.ts
 .private/
 # The brand book's static build, from `pnpm --filter @repo/brand brandbook:build`.
 storybook-static/
+# Next.js builds and the OpenNext Worker it is packed into.
+.next/
+.next-test/
+.open-next/
+next-env.d.ts
