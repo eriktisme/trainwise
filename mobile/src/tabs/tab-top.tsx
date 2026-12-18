@@ -5,7 +5,7 @@ import Animated, { useSharedValue } from 'react-native-reanimated'
 import { AccountAvatar } from '@/account/account-avatar'
 import { useDatabase } from '@/db/context'
 import { formatTime } from '@/format/format'
-import { LastUpdatedLine } from '@/update/last-updated-line'
+import { ProblemLine, SavingLine } from '@/update/last-updated-line'
 import { usePulledAt, useUpdating } from '@/update/running'
 import { Icon } from '@/ui/icon'
 import { Mark } from '@/ui/mark'
@@ -130,7 +130,8 @@ export function TabBar({
 /**
  * What the bar says under its row: nothing while all is current, a line
  * when it is not, "Updating…" in words when Reduce Motion keeps the mark
- * still, and when a pull to refresh is done, the time, briefly.
+ * still, changes still saving in a pill over the content, and when a pull
+ * to refresh is done, the time, briefly.
  */
 export function TabStatus() {
   const updating = useUpdating()
@@ -143,8 +144,10 @@ export function TabStatus() {
           Updating…
         </Text>
       ) : (
-        <LastUpdatedLine className="pb-2" />
+        <ProblemLine className="pb-2" />
       )}
+      {/* Outside the swap, so a change long saving keeps its wait while "Updating…" stands in. */}
+      <SavingLine className="top-full pt-2" />
       {pulledAt === undefined ? null : (
         <JustUpdated key={pulledAt.getTime()} at={pulledAt} />
       )}

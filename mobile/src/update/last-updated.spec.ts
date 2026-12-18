@@ -89,10 +89,23 @@ describe('statusLineOf', () => {
     )
   })
 
-  it('says changes are saving until they are sent, unless they cannot go', () => {
-    expect(statusLineOf(today, 1)?.line).toBe('Saving 1 change…')
-    expect(statusLineOf({ ...today, failure: 'offline' }, 2)?.line).toBe(
-      'Offline'
+  it('says changes are saving once that wait shows, unless they cannot go', () => {
+    expect(statusLineOf(today, { count: 2, stage: 'shown' })?.line).toBe(
+      'Saving 2 changes…'
     )
+    expect(
+      statusLineOf(
+        { ...today, failure: 'offline' },
+        { count: 2, stage: 'shown' }
+      )?.line
+    ).toBe('Offline')
+  })
+
+  it('says nothing of a change that sends before its wait shows, so the screen does not jump', () => {
+    expect(statusLineOf(today, { count: 1, stage: 'hidden' })).toBeUndefined()
+  })
+
+  it('keeps a shown line a moment after the last change has gone, so it never blinks', () => {
+    expect(statusLineOf(today, { count: 0, stage: 'shown' })).toBeDefined()
   })
 })
