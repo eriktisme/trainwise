@@ -21,7 +21,7 @@ flowchart LR
   jobs -->|relays the outbox| queues[[queues]]
   queues -->|each message once| jobs
   queues -.->|after the retries| dead[[dead-letters queue]] --> jobs
-  jobs --> workflows[[nightly run and Import Workflows]]
+  jobs --> workflows[[nightly run, Import and prepared Proposal Workflows]]
   icu[Intervals.icu and Hevy] -.->|webhooks| api
   jobs -->|Activities, Thresholds, Workouts| icu
   api -->|the Coach| gateway[AI Gateway] --> claude[Claude]
@@ -145,6 +145,7 @@ How it answers, its tools and its Spend Cap are in [`coaching`](domain/contexts/
 It reaches Claude through Cloudflare AI Gateway, as a thin pass-through with logging and caching off, so no prompt or answer is kept outside TrainWise's database.
 The gateway holds the Anthropic key itself, which Cloudflare calls Bring Your Own Key, so no Worker ever holds it.
 The Spend Cap and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only its address.
+A Proposal the Coach prepares on its own, which nobody waits on, goes through the gateway to the Message Batches API instead, at half the price, as [When the Coach acts on its own](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes; every question an Athlete asks stays a live call.
 
 Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its BYOK only setting, which Alchemy cannot do yet.
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
