@@ -72,7 +72,8 @@ const WORDS: Readonly<
       }
     const take =
       perTake < 1 ? 'Half a gel or half a banana' : 'A gel or a banana'
-    return { text: `${take} every ${everyMinutes} minutes`, detail }
+    // A no-break space, so a line never ends on the number.
+    return { text: `${take} every ${everyMinutes}\u00a0minutes`, detail }
   },
   'drink-during': ({ millilitresLow, millilitresHigh, toThirst }) => {
     const usual =

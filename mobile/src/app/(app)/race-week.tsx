@@ -19,7 +19,7 @@ import { AREA_NAMES } from '@/pain/advice'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { workoutTitle } from '@/plan/workout'
 import { findWorkout, workoutSummary } from '@/plan/workout-detail'
-import { fuellingChecklist } from '@/race-week/fuelling'
+import { fuellingChecklist } from '@/fuelling/fuelling'
 import { describePacing } from '@/race-week/pacing'
 import {
   answerFor,

@@ -2,6 +2,7 @@ import type { PlannedWorkout } from '@repo/contracts'
 import { Text as NativeText, View } from 'react-native'
 
 import type { GoalEventLine } from '@/forecast/goal-event-line'
+import { NOT_ADVICE, workoutFuelling } from '@/fuelling/fuelling'
 import { GoalEventLineView } from '@/forecast/goal-event-line-view'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
@@ -215,6 +216,54 @@ function Exercises({ workout }: { readonly workout: WeekWorkout }) {
   )
 }
 
+function Fuelling({ workout }: { readonly workout: PlannedWorkout }) {
+  const groups = workoutFuelling(workout.fuelling)
+  if (groups.length === 0) return null
+  return (
+    <View testID="workout-fuelling" className="gap-2">
+      <Text variant="heading" accessibilityRole="header">
+        Fuelling
+      </Text>
+      {/* At the accessibility text sizes the label goes above, as a step's time does. */}
+      <Stacking>
+        {(stacked) => (
+          <View>
+            {groups.map(({ when, title, items }) => (
+              <View
+                key={when}
+                testID={`workout-fuel-${when}`}
+                accessible
+                accessibilityLabel={[
+                  title,
+                  ...items.flatMap(({ text, detail }) =>
+                    detail === undefined ? [text] : [text, detail]
+                  ),
+                ].join('. ')}
+                className={`gap-x-3 gap-y-1 border-b border-border py-3 ${stacked ? '' : 'flex-row'}`}
+              >
+                <Text className={`font-semibold ${stacked ? '' : 'w-16'}`}>
+                  {title}
+                </Text>
+                <View className="flex-1 gap-2">
+                  {items.map(({ code, text, detail }) => (
+                    <View key={code} className="gap-0.5">
+                      <Text>{text}</Text>
+                      {detail === undefined ? null : (
+                        <Text variant="caption">{`${detail}.`}</Text>
+                      )}
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </Stacking>
+      <Text variant="caption">{NOT_ADVICE}</Text>
+    </View>
+  )
+}
+
 function Why({
   parts,
   goal,
@@ -246,8 +295,9 @@ function Why({
 
 /**
  * One planned Workout: what to do step by step in the Athlete's own
- * numbers, how hard it gets over time, why it is in the plan, and whether
- * it is on the watch. Strength lists its exercises instead.
+ * numbers, how hard it gets over time, how to fuel a long one, why it is in
+ * the plan, and whether it is on the watch. Strength lists its exercises
+ * instead.
  */
 export function WorkoutView({
   workout,
@@ -301,6 +351,7 @@ export function WorkoutView({
           <Text>{noPowerMeter}</Text>
         </View>
       )}
+      <Fuelling workout={workout} />
       <Why parts={why} goal={goal} />
     </>
   )

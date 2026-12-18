@@ -1,0 +1,93 @@
+# An Athlete opens a run or ride longer than an hour and reads how to fuel it under its steps, then a shorter one, which has no fuelling.
+appId: dev.trainwise.app
+---
+# Approves a Season Plan, and ends on Home.
+- runFlow: plan.yaml
+- runFlow:
+    file: subflows/plan-view.yaml
+    env:
+      VIEW: Week
+# Taller than the screen, and below the fold at the largest text size, so part of it is enough.
+- scrollUntilVisible:
+    element:
+      id: plan-week
+    visibilityPercentage: 10
+# Next Week's days are all ahead, so it holds both a long session and a short one.
+- scrollUntilVisible:
+    element:
+      id: next-week
+    direction: UP
+- tapOn:
+    id: next-week
+# Its row reads as its Sport and length, such as "Ride · 2 h 30", past an hour.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+      text: '.*(Run|Ride)\W+(1\Wh\W(0[1-9]|[1-5]\d)|[2-9]\Wh\W\d\d).*'
+    centerElement: true
+    # A Week at the largest text size is many screens tall.
+    timeout: 60000
+- tapOn:
+    id: week-workout
+    text: '.*(Run|Ride)\W+(1\Wh\W(0[1-9]|[1-5]\d)|[2-9]\Wh\W\d\d).*'
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: workout-fuelling
+    visibilityPercentage: 10
+- scrollUntilVisible:
+    element:
+      id: workout-fuel-during
+    # Taller than the screen at the largest text size.
+    visibilityPercentage: 10
+- assertVisible:
+    id: workout-fuel-during
+    text: 'During.*Take \d+ gels? or bananas?.*every 20\Wminutes.*Drink to thirst.*'
+- takeScreenshot: workout-fuelling-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: workout-fuel-after
+    # Taller than the screen at the largest text size.
+    visibilityPercentage: 10
+- scrollUntilVisible:
+    element: Back to Week
+    direction: UP
+- tapOn: Back to Week
+# The Week keeps where it was scrolled, so a row can sit under the top or tab bar and still count as visible; from its foot, the search scrolls up and centres the row it finds.
+- scrollUntilVisible:
+    element:
+      id: edit-availability
+- scrollUntilVisible:
+    element:
+      id: week-workout
+      text: '.*(Run|Ride)\W+\d+\Wmin.*'
+    direction: UP
+    centerElement: true
+    # A Week at the largest text size is many screens tall.
+    timeout: 60000
+- tapOn:
+    id: week-workout
+    text: '.*(Run|Ride)\W+\d+\Wmin.*'
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+# Fuelling would sit just above Why, so it is on screen as Why's top comes into view.
+- scrollUntilVisible:
+    element:
+      id: workout-why
+    visibilityPercentage: 10
+    timeout: 60000
+- assertNotVisible:
+    id: workout-fuelling
+- scrollUntilVisible:
+    element: Back to Week
+    direction: UP
+- tapOn: Back to Week
+- scrollUntilVisible:
+    element:
+      id: plan-week
+    visibilityPercentage: 10

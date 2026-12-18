@@ -393,6 +393,41 @@ const SAMPLE_RIDE = workout('2026-12-22', 'cycling', 85, {
   steps: [0, 1, 2, 3],
   reasons: [0, 1, 2, 3, 4, 5],
 })
+// A 3-hour ride, fuelled as the engine fuels one.
+const SAMPLE_LONG_RIDE = workout('2026-12-26', 'cycling', 180, {
+  kind: 'long',
+  template: 'long-ride',
+  trainingLoad: 165,
+  zone: 2,
+  reasons: [0, 1, 2, 3, 4, 5],
+  fuelling: [
+    {
+      code: 'meal-before',
+      when: 'before',
+      params: { hoursLow: 2, hoursHigh: 3 },
+    },
+    {
+      code: 'carbohydrate-during',
+      when: 'during',
+      params: {
+        gramsLow: 60,
+        gramsHigh: 90,
+        everyMinutes: 20,
+        practisedOnly: 1,
+        perTake: 1,
+        takes: 8,
+        items: 8,
+      },
+    },
+    {
+      code: 'drink-during',
+      when: 'during',
+      params: { millilitresLow: 400, millilitresHigh: 800, toThirst: 1 },
+    },
+    { code: 'electrolytes', when: 'during', params: {} },
+    { code: 'recover-after', when: 'after', params: {} },
+  ],
+})
 const SAMPLE_RIDE_STEPS = stepsOf(SAMPLE_RIDE, {
   steps: [
     { kind: 'warm-up', minutes: 15, intensity: 'endurance' },
@@ -2207,6 +2242,19 @@ export default function Gallery() {
                     SAMPLE_FACTS
                   )}
                   watch={{ text: 'On your watch', tone: 'positive' }}
+                />
+              </Section>
+              <Section title="A long ride, with its fuelling">
+                <WorkoutView
+                  workout={{ ...SAMPLE_LONG_RIDE, exercises: [] }}
+                  steps={undefined}
+                  why={whyThisWorkout(
+                    SAMPLE_LONG_RIDE,
+                    SAMPLE_PLAN_WEEK,
+                    SAMPLE_REASONS,
+                    SAMPLE_FACTS
+                  )}
+                  watch={undefined}
                 />
               </Section>
               <Section title="A missed ride">

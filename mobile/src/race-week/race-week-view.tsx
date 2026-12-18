@@ -15,7 +15,7 @@ import { Stat, StatGrid } from '@/ui/stat'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
 
-import { type Fuelling, NOT_ADVICE } from './fuelling'
+import { type Fuelling, NOT_ADVICE } from '@/fuelling/fuelling'
 import type { PacingView } from './pacing'
 import { homeRaceWeek, type PacingGate } from './race-week'
 import { RACE_WEEK_TABLES, readRaceWeeks } from './rows'
