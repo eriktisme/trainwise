@@ -80,10 +80,10 @@ A failed Command is reported by its name, such as `addInterruption`, and the `sy
 A plan should train what the Athlete wants to train, not only what they trained before, so they choose their Sports, as [`GLOSSARY.md`](../../../../GLOSSARY.md) defines Chosen Sports.
 Setup asks for them, pre-filled from what the Athlete trained lately, and the app sends them with `chooseSports`, a Command like `setAvailability`.
 
-- **From a closed list**: running, cycling and strength.
-  Mobility is left out, since the Training Engine plans none.
-- **At least one of running and cycling**, since strength is planned around the runs and rides; a choice without either is refused as `no endurance sport`, and one naming a Sport twice as `sport listed twice`.
-- **Set as a whole**, and stored in one order, running, cycling, strength, so the same choice made in any order writes nothing the second time.
+- **From a closed list**: running, cycling, strength and mobility.
+  Mobility is off until the Athlete ticks it, and setup never pre-fills it, so an Athlete who does not want it sees nothing new.
+- **At least one of running and cycling**, since strength and mobility are planned around the runs and rides; a choice without either is refused as `no endurance sport`, and one naming a Sport twice as `sport listed twice`.
+- **Set as a whole**, and stored in one order, running, cycling, strength, mobility, so the same choice made in any order writes nothing the second time.
 - **Strength and the gym are two things.** Choosing strength says the Athlete wants it; the gym in their Availability says what equipment they have, as the [Training Engine](../../engine/README.md#which-sports) describes.
 - **A Strength Focus goes with them**, lower body or full body, as [`GLOSSARY.md`](../../../../GLOSSARY.md) defines it, sent in the same `chooseSports` as `strengthFocus`, and lower body until the Athlete chooses.
   An app from before it sends none, and then the focus stays as it was, so an older phone choosing its Sports never resets it.

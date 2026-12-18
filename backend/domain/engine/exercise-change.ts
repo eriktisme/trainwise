@@ -50,8 +50,6 @@ const refused = (
   refused: { code, params },
 })
 
-const isKey = (key: string): key is ExerciseKey => Object.hasOwn(EXERCISES, key)
-
 const TEMPLATE_LIST: readonly WorkoutTemplate[] = Object.values(TEMPLATES)
 
 const PRESCRIBED = TEMPLATE_LIST.flatMap(({ shape }) =>
@@ -62,6 +60,16 @@ const PRESCRIBED = TEMPLATE_LIST.flatMap(({ shape }) =>
       }))
     : []
 )
+
+/** The catalogue's strength Exercises, which a strength Workout may swap in; mobility's holds are not among them. */
+export const STRENGTH_EXERCISES: readonly ExerciseKey[] = (
+  Object.keys(EXERCISES) as ExerciseKey[]
+).filter((key) =>
+  PRESCRIBED.some(({ prescription }) => prescription.exercise === key)
+)
+
+const isKey = (key: string): key is ExerciseKey =>
+  (STRENGTH_EXERCISES as readonly string[]).includes(key)
 
 // As a template of the Workout's own minutes prescribes it, or else as the first that holds it; every Exercise is in one.
 const prescriptionOf = (

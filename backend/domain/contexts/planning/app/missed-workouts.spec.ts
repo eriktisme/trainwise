@@ -4,6 +4,7 @@ import { type PlanInput, planSeason } from '@/domain/engine'
 import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
+import { keyedWorkoutsOf } from '../domain/workouts'
 import type { SeasonPlanVersion } from '../domain/season-plan'
 import {
   answerMissedWorkouts,
@@ -19,7 +20,7 @@ const twoEvent = SCENARIOS['two-event'] as PlanInput
 const TUESDAY = 'id-2027-01-12/0'
 const WEDNESDAY = 'id-2027-01-13/0'
 
-const inMemory = (missed: string[]) => {
+const inMemory = (missed: string[], input = twoEvent) => {
   const at = {
     version: 'first',
     today: '2027-01-14',
@@ -31,16 +32,15 @@ const inMemory = (missed: string[]) => {
     id: 'first',
     basedOnId: null,
     engineVersion: '1.8.0',
-    input: twoEvent,
-    plan: planSeason(twoEvent),
+    input,
+    plan: planSeason(input),
     draftedAt: new Date(0),
   }
   const noted = new Map<string, readonly unknown[]>()
   const stored: (Proposal & { answer: ProposalAnswer | null })[] = []
   const ports: MissedWorkoutPorts = {
     // With `draftFails`, `draftProposal` finds no Availability, after the engine resolved.
-    inputFor: async () =>
-      at.draftFails && ++reads % 2 === 0 ? null : twoEvent,
+    inputFor: async () => (at.draftFails && ++reads % 2 === 0 ? null : input),
     now: () => new Date('2027-01-14T08:00:00Z'),
     today: async () => at.today,
     todayDone: async () => false,
@@ -102,6 +102,26 @@ describe('Missed Workouts', () => {
     expect(stored[0]?.changes.map(({ before }) => before)).toEqual([
       '2027-01-15/0',
     ])
+  })
+
+  it('leave a missed mobility session alone, drafting no Resolution for it', async () => {
+    const input: PlanInput = {
+      ...twoEvent,
+      sports: ['running', 'cycling', 'strength', 'mobility'],
+    }
+    const mobility = keyedWorkoutsOf(planSeason(input)).find(
+      ({ workout }) => workout.kind === 'mobility'
+    )
+    const { ports, stored, noted } = inMemory([`id-${mobility?.key}`], input)
+
+    const answer = await answerMissedWorkouts(ports, {
+      id: 'a',
+      day: mobility?.workout.date ?? '',
+    })
+
+    expect(answer.proposal).toEqual({ status: 'nothing missed' })
+    expect(stored).toEqual([])
+    expect(noted.size).toBe(0)
   })
 
   it('draft nothing while the Athlete turned off preparing Proposals', async () => {

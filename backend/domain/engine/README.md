@@ -41,7 +41,7 @@ The inputs mirror the contexts' shapes on purpose, so the mapping is a copy, but
 - **Strength Focus**: what the Athlete's strength sessions train, `lower body` or `full body`, as [Full-body strength](#full-body-strength) describes; absent is lower body.
 - **Loading Weeks before**: how many loading Weeks in a row the Season Plan in force held right before the first Week, so a Draft made mid-season carries on its recovery Week rhythm, as [The season](#the-season) describes; absent is none.
 
-The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, or for strength their Exercises, plus the trade-offs the season makes.
+The Season Plan that comes back holds Phases, each made of Weeks, each holding Workouts with their steps and targets, or for strength and mobility their Exercises, plus the trade-offs the season makes.
 
 ## Which Sports
 
@@ -52,6 +52,7 @@ The Athlete says which Sports they want to train, their Chosen Sports, as [`GLOS
 - **Strength** is planned when chosen, with or without a gym.
   Gym access only says what equipment it can use: with a gym, the weighted Templates; without one, the bodyweight ones, as [Workout Templates](#workout-templates) lists them.
   Before 1.9.0 strength chosen without a gym planned none, and the plan said so as `strength-needs-gym`; Versions stored then keep that trade-off.
+- **Mobility** is planned only when chosen, from engine 1.29.0, as [Mobility](#mobility) describes; an Athlete who never chose gets none.
 - **An Athlete who never chose**, whose input has no `sports`, is planned as before 1.4.0: every endurance Sport with a Goal Event ahead or an Activity before the plan, and strength whenever they can get to a gym.
   So every stored Version's input still gives the same plan.
 
@@ -190,6 +191,23 @@ Strength alone still beats the one session, as it beats nothing.
 Before, about one Week in 70 of random seasons ended empty while a day was free, and said nothing.
 `golden/plans/one-day-free.txt` shows both: the novice starting on a Thursday after a big Tuesday and Wednesday, with only Saturday and an hour a week, whose first Week says there is no room, and whose holiday Week keeps one 30-minute run.
 
+### Mobility
+
+An Athlete who chose mobility gets one or two short sessions of holds a Week, 15 or 20 minutes each, from engine 1.29.0.
+Mobility is the last thing placed, once the Week is filled, trimmed and given its one session, so it never takes time from riding, running or strength, and the Week's other Workouts are exactly those it holds without mobility.
+
+- **Where.** On one of the Athlete's days that holds no other Workout (`mobility-session` with `after` `rest`), or else after its easy sessions (`after` `easy`), never beside a hard, long or strength session and never on a Goal Event's day.
+  The second goes on a day not next to the first where one is free.
+  A day an Interruption stops training, or whose Restriction is other than `easy-only`, takes none; `easy-only` keeps it.
+- **How long.** `mobility`, 20 minutes, where the Athlete's hours for the Week, and the day's own limit, have 20 minutes left after the other Workouts, and `mobility-short`, 15 minutes, where only that is left.
+- **None.** A Week with no such day, or too few minutes left, has none and says so (`mobility-no-room`, `limit` `days` or `hours`), as it does for strength; a Week with no day the Athlete trains says nothing.
+- **Its Training Load** is worked out at 40% of the Threshold, lighter than a recovery spin, by our choice, so 20 minutes is 5.
+  The Week's own Training Load leaves it out, so mobility never moves the training level or the load limit of the Weeks after, and checking a change counts neither its load nor a session for it on its day.
+  A mobility session following another one on a day is no second session, so it needs no double day.
+- **Missed.** A missed mobility session is not worth a Proposal, so planning drafts no Resolution for it, as [`planning`](../contexts/planning/README.md) describes.
+
+An Athlete whose hours their riding and running already fill gets mobility only in their lighter Weeks; `golden/plans/mobility.txt` shows the time-crunched Athlete's season, with none under the sore foot's `no-running`.
+
 ## The load limit
 
 No Week holds more Training Load than 10% above the busiest of the four Weeks before it, recent Activities counting for the Weeks before the plan.
@@ -295,6 +313,8 @@ A hard session grows through its Phase, from the fewest repeats in the first Wee
 | `bodyweight-strength`    | 45 min, without a gym: Bulgarian split squat, single-leg glute bridge, push-up, single-leg calf raise, plank, side plank, 2 to 3 sets of 10 to 15 or 30 to 40 s | Single-leg work, so body weight alone loads each leg enough; see [Bodyweight strength](#bodyweight-strength) |
 | `bodyweight-power`       | 45 min, without a gym: Bulgarian split squat, jump squat, single-leg hip thrust, push-up, single-leg calf raise, side plank, 2 to 3 sets of 8 to 20 or 40 s     | Harder variations and jumps for Build (Spurrs and others, 2003; Saunders and others, 2006)                   |
 | `bodyweight-maintenance` | 30 min, without a gym: Bulgarian split squat 2 x 10, single-leg glute bridge 2 x 12, single-leg calf raise 2 x 15, plank 2 x 40 s                               | Keeping strength through Peak and Taper, as `strength-maintenance` does                                      |
+| `mobility`               | 20 min: hip flexor, hamstring, pigeon, quad and calf stretches 2 x 40 s on each side, child's pose 2 x 60 s                                                     | Our choice of static holds for the hips and legs running and cycling tighten; see [Mobility](#mobility)      |
+| `mobility-short`         | 15 min: the same without the quad stretch                                                                                                                       | The same, where only 15 minutes are left                                                                     |
 
 Every hard session starts with 15 minutes easy and ends with 10.
 Training Load is hours times the share of the Threshold squared times 100, the scale Intervals.icu uses, so a planned Week compares with recorded ones.
@@ -317,6 +337,11 @@ Hevy's API spec, at `https://developers.hevy.com/openapi.json`, gives no list of
 - `D04AC939`, `2B4B7310` and `C6C9B8A0` are in Hevy's own exercise list for its routine-building GPT, in [`hevyapp/hevy-gpt`](https://github.com/hevyapp/hevy-gpt), and `D04AC939` is the example in Hevy's API spec.
 - All five are in two exports of `GET /v1/exercise_templates` that people published, [`johnson4601/AI_Fitness`](https://github.com/johnson4601/AI_Fitness) and [`SleepyPlaytapus/hevy-custom-routines`](https://github.com/SleepyPlaytapus/hevy-custom-routines), with these titles; the first also gives each one's type, `weight_reps` for all but the plank, which is `duration`.
 - `20C1A3CB` and `6DA40660` are only in those two exports, not in Hevy's own list, so the first call with a real key should check them.
+
+### Mobility Exercises
+
+The mobility Templates hold their own Exercises, each held for time with no weight and 10 seconds' rest: `hip-flexor-stretch`, `hamstring-stretch`, `quad-stretch`, `calf-stretch` and `pigeon-stretch`, each on each side, and `childs-pose`.
+Mobility stays on the phone and is never sent to Hevy, so they have no Hevy ID.
 
 ### Bodyweight strength
 
@@ -390,7 +415,7 @@ For sending them to Hevy (#84), two things the engine's shape does not say the s
 ### Changing one Workout's Exercises
 
 `withExercises` changes the Exercises of one strength Workout at the Athlete's request, which the Coach drafts as a Proposal, as [Planning](../contexts/planning/README.md#changing-a-strength-workouts-exercises) describes.
-It takes only keys from the catalogue in `exercises.ts`, and prescribes each new one itself: the sets, reps and rest a template of the Workout's own length gives it, or else the first template holding it, and a weight from the strength history as any other.
+It takes only keys from the catalogue in `exercises.ts` that a strength template holds, never a mobility hold, and prescribes each new one itself: the sets, reps and rest a template of the Workout's own length gives it, or else the first template holding it, and a weight from the strength history as any other.
 An Exercise it keeps stays as planned, and the Workout keeps its day, minutes and Training Load, so nothing else in its Week moves.
 It refuses an unknown key, one the Workout does not hold, one twice, one with weights without a gym, none left, and more than six, the most any template holds; `exerciseChangeReason` gives the Proposal its `exercises-changed` reason.
 
@@ -846,6 +871,7 @@ Three more weigh [two close Goal Events](#two-close-goal-events) for the same At
 The fingerprint covers it like a plan.
 `chosen-sports` gives the two-event Athlete running and strength as their Chosen Sports with no gym, so the sportive brings cycling back and strength is bodyweight.
 `golden/one-day-free.ts` renders into `golden/plans/one-day-free.txt` the novice starting on a Thursday with only Saturday and an hour a week, as [Filling a Week](#filling-a-week) describes; the fingerprint covers it like a plan.
+`mobility` gives the time-crunched Athlete every Sport and mobility as their Chosen Sports, so a reviewer sees where mobility finds room in their few hours, and that the sore foot's Restriction takes it out.
 `running-with-gym` gives the novice running alone as their Chosen Sports with a gym, so it plans as the novice did: gym access says what strength could use, and changes nothing when strength is not chosen.
 `golden/redraft.ts` renders into `golden/plans/redrafts.txt` the novice's season drafted again on the Wednesday of each Week of its Base and Build: the kind of each Week lived, then of each Week of the Draft, so a reviewer sees each Draft carry on the recovery Week rhythm, as [The season](#the-season) describes; before engine 1.28.0, the Draft from 2027-01-27 planned six loading Weeks in a row.
 The fingerprint covers it like a plan.
@@ -907,6 +933,7 @@ All of them are unit tests, with no database.
   - no running in the days after a running Goal Event;
   - no long session before a B race in its Week;
   - restart days that stay easy;
+  - mobility only on a day holding nothing else or only easy sessions, at most two a Week, with every other Workout and the Week's Training Load as without mobility, no rule broken that the plan without it keeps, and a Week without mobility saying why unless it holds no training;
   - Workouts only on the Athlete's days, slots and hours;
   - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, each strength reason true of its day and the day after, and every Week that would hold strength but has none, unless it is fully off, carrying exactly one reason, and a true one: `strength-no-room` only where every day of the Athlete's holds a long session or Goal Event, a hard session it cannot share, or comes the day before a hard session or Goal Event, `strength-turned-back` only beside a free day before a long session or a day the cap freed, `strength-made-way` never in a race Week, time off, pain or a race only where they fall, and named ahead of a turned-back day wherever time off took a free day, a trim's `limit` of `load` only in a Week trimmed to its load limit, and of `hours` only in one that was over its minutes then and fits them now, for an Athlete with a gym, one who chose bodyweight strength, and one with pain;
   - no Week holding strength alone, or nothing at all, where the same Week without a gym holds riding or running, and every `strength-made-way` Week holding the same Workouts as without a gym, with no race among them;

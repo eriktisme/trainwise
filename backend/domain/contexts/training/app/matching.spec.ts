@@ -404,14 +404,30 @@ describe('matching Activities to Workouts', () => {
     expect(athlete.matchOf('a-monday')).toEqual({ status: 'not-training' })
   })
 
-  it('files mobility as extra without asking, since no Workout is ever mobility', async () => {
+  it('matches mobility to a mobility Workout, and files any other mobility as extra without asking', async () => {
+    const mobility: PlannedWorkout = {
+      ...easyRun('w-mobility', MONDAY, 20),
+      sport: 'mobility',
+      effort: null,
+      steps: [],
+    }
     const athlete = inMemory(
-      [{ date: MONDAY, workouts: [] }],
-      [run('a-yoga', MONDAY, 30, 'mobility')]
+      [
+        { date: MONDAY, workouts: [mobility] },
+        { date: TUESDAY, workouts: [] },
+      ],
+      [
+        run('a-stretch', MONDAY, 20, 'mobility'),
+        run('a-yoga', TUESDAY, 30, 'mobility'),
+      ]
     )
 
     await athlete.match()
 
+    expect(athlete.matchOf('a-stretch')).toMatchObject({
+      status: 'matched',
+      workoutId: 'w-mobility',
+    })
     expect(athlete.matchOf('a-yoga')).toEqual({ status: 'extra' })
   })
 

@@ -26,6 +26,8 @@ export interface DayRule {
   readonly hard: boolean
   readonly long: boolean
   readonly strength: boolean
+  /** Whether a mobility session may come: a preferred day with no Goal Event, off or Restriction other than easy-only. */
+  readonly mobility: boolean
   /** On or after the day the plan starts. */
   readonly started: boolean
   /** One of the Athlete's days within the plan, whatever time off or a Goal Event does to it. */
@@ -79,6 +81,7 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
   // The plan decides whether a Week has strength at all; a day only rules it out.
   let strength = true
   let strengthOut: Reason | null = null
+  let mobility = true
   let mostMinutes: number | null = null
   let interrupted = false
   let off = false
@@ -109,7 +112,10 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
         only = only.filter((sport) =>
           RESTRICTED_SPORTS[restriction].includes(sport)
         )
-        if (restriction !== 'easy-only') short = true
+        if (restriction !== 'easy-only') {
+          short = true
+          mobility = false
+        }
         reasons.push(reason('restriction', { ...limitOf(each), restriction }))
       }
       // The Athlete's own Sports where the Restriction allows them, or else what it allows, such as cycling for a runner.
@@ -221,6 +227,12 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     hard: hard && !off,
     long: long && !off,
     strength: strength && !off,
+    mobility:
+      mobility &&
+      !off &&
+      events.length === 0 &&
+      n >= input.startsOn &&
+      preferred,
     started: n >= input.startsOn,
     preferred: n >= input.startsOn && preferred,
     strengthOut,

@@ -210,7 +210,11 @@ const keyed = (plan: SeasonPlan): KeyedWorkout[] => {
 
 // The steps of a planned run or ride, as a watch tells them apart.
 const stepsOf = (workout: Workout) => {
-  if (workout.kind === 'goal-event' || workout.kind === 'strength')
+  if (
+    workout.kind === 'goal-event' ||
+    workout.kind === 'strength' ||
+    workout.kind === 'mobility'
+  )
     return undefined
   const { warmUp, main, coolDown } = workout
   const set =

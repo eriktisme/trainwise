@@ -370,6 +370,10 @@ const SAMPLE_WEEK_NOTES = [
     { code: 'strength-around-goal-event', params: { goalEvent: 'race' } },
     { code: 'strength-turned-back', params: {} },
   ]),
+  ...weekReasonLines({ reasons: [0, 1], workouts: [] }, [
+    { code: 'mobility-no-room', params: { limit: 'days' } },
+    { code: 'mobility-no-room', params: { limit: 'hours' } },
+  ]),
   ...weekReasonLines(
     { reasons: [0], workouts: [{ sport: 'running', kind: 'easy' }] },
     [{ code: 'strength-made-way', params: {} }]

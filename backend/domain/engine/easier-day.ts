@@ -69,7 +69,11 @@ const placesOn = (input: PlanInput, plan: SeasonPlan) => {
     strength: false,
   }
   return (workout: Workout, date: string) => {
-    if (workout.kind === 'goal-event' || workout.kind === 'strength')
+    if (
+      workout.kind === 'goal-event' ||
+      workout.kind === 'strength' ||
+      workout.kind === 'mobility'
+    )
       return false
     const rule = dayRule(
       { ...calendar, sports: [workout.sport] },

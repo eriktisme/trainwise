@@ -15,6 +15,7 @@ import {
   daysCovered,
   type KeyedWorkout,
   keyedWorkoutsOf,
+  counterOf,
   placeOf,
 } from './workouts'
 
@@ -144,7 +145,9 @@ const inWeek = (week: Week, date: string): boolean => {
   return week.startsOn <= date && date <= last.toISOString().slice(0, 10)
 }
 
-const loadOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.trainingLoad)
+// A Week's own Training Load leaves Goal Events and mobility out.
+const loadOf = (w: Workout) =>
+  w.kind === 'goal-event' || w.kind === 'mobility' ? 0 : w.trainingLoad
 const minutesOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.minutes)
 const sum = (workouts: readonly Workout[], of: (w: Workout) => number) =>
   workouts.reduce((total, w) => total + of(w), 0)
@@ -202,7 +205,7 @@ export const applyChanges = (
   // After the highest place its day used, so a new Workout never takes a freed one.
   const nextKey = (w: Workout): string => {
     if (w.kind === 'goal-event') return `${w.date}/race-${w.goalEventId}`
-    const counter = `${w.date}/${w.kind === 'strength' ? 'strength-' : ''}`
+    const counter = counterOf(w)
     const places = [...used].flatMap((key) => placeOf(key, counter) ?? [])
     const key = `${counter}${Math.max(-1, ...places) + 1}`
     used.add(key)

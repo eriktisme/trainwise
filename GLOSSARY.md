@@ -129,7 +129,7 @@ Gym access says what equipment strength can use, not whether the **Athlete** wan
 _Avoid_: schedule, capacity
 
 **Chosen Sports**:
-The **Sports** the **Athlete** wants their **Season Plan** to train: running, cycling or both, and whether strength goes alongside.
+The **Sports** the **Athlete** wants their **Season Plan** to train: running, cycling or both, and whether strength and mobility go alongside.
 The **Training Engine** plans only these, except that a **Goal Event** in a **Sport** left out brings that **Sport** back, and the **Draft** says so.
 On screen it is called what you train.
 _Avoid_: disciplines, sport selection, sport preferences, training sports
@@ -175,7 +175,7 @@ A session the **Athlete** is meant to do on a given day, with its structure and 
 _Avoid_: planned workout, session, training
 
 **Exercise**:
-One movement of a strength **Workout**, such as a back squat or a plank, with its sets, the reps or time of each, the rest between them and the weight to lift, if it takes one.
+One movement of a strength or mobility **Workout**, such as a back squat, a plank or a hamstring stretch, with its sets, the reps or time of each, the rest between them and the weight to lift, if it takes one.
 _Avoid_: movement, lift, drill
 
 **Activity**:

@@ -149,7 +149,12 @@ const shortenedIntervals = (
 
 /** An easy or long session at two thirds, or a hard one at its Template's shortest; null for one that cannot be shorter. */
 export const shortened = (workout: Workout): EnduranceWorkout | null => {
-  if (workout.kind === 'goal-event' || workout.kind === 'strength') return null
+  if (
+    workout.kind === 'goal-event' ||
+    workout.kind === 'strength' ||
+    workout.kind === 'mobility'
+  )
+    return null
   return 'repeats' in workout.main
     ? shortenedIntervals(workout)
     : shortenedSteady(workout, workout.main)
@@ -250,10 +255,11 @@ export const eased = (input: PlanInput, workout: Workout): Workout | null => {
   }
 }
 
+// A Week's own Training Load leaves mobility out, as filling it does.
 const sizeOf = (w: Workout) =>
   w.kind === 'goal-event'
     ? { load: 0, minutes: 0 }
-    : { load: w.trainingLoad, minutes: w.minutes }
+    : { load: w.kind === 'mobility' ? 0 : w.trainingLoad, minutes: w.minutes }
 
 /** The plan with each change made in its Week, each Week's totals moved by what it lost and gained. */
 export const withChanges = (

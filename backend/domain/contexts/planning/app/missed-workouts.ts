@@ -103,7 +103,11 @@ export const answerMissedWorkouts = async (
   const open = (await ports.missedWorkouts(from, until))
     .filter(
       ({ workoutId, reasons }) =>
-        reasons.length === 0 && !answered.has(workoutId) && byId.has(workoutId)
+        reasons.length === 0 &&
+        !answered.has(workoutId) &&
+        // Missed mobility is not worth a Proposal, so no Resolution answers it.
+        byId.get(workoutId)?.workout.kind !== 'mobility' &&
+        byId.has(workoutId)
     )
     .map(({ workoutId }) => workoutId)
   const offers = (proposal: Proposal) =>

@@ -134,7 +134,11 @@ describe('the Season Plan an Update carries', () => {
         })
       )
       const planned = keyedWorkoutsOf(version.plan).map(({ workout }) => {
-        if (workout.kind === 'strength' || workout.kind === 'goal-event')
+        if (
+          workout.kind === 'strength' ||
+          workout.kind === 'mobility' ||
+          workout.kind === 'goal-event'
+        )
           return undefined
         const { warmUp, main, coolDown } = workout
         const middle =
@@ -270,7 +274,9 @@ describe('the Season Plan an Update carries', () => {
         })
       )
     const planned = workoutsOf(plan).map((workout) =>
-      workout.kind === 'strength' || workout.kind === 'goal-event'
+      workout.kind === 'strength' ||
+      workout.kind === 'mobility' ||
+      workout.kind === 'goal-event'
         ? []
         : [
             workout.warmUp,

@@ -452,6 +452,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
           )
         : null,
       ...(whatIf.strengthTwice === true ? { strengthSessions: 2 } : {}),
+      mobility: input.sports?.includes('mobility') ?? false,
       progress: frame.progress,
       target,
       ceiling: room,

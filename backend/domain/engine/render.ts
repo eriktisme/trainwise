@@ -73,6 +73,8 @@ export const workoutText = (workout: Workout): string => {
   if (workout.kind === 'goal-event')
     return `    ${day}  ${workout.sport.padEnd(8)} GOAL EVENT ${workout.goalEventId}${reasonsText(workout.reasons)}`
   const head = `    ${day}  ${workout.sport.padEnd(8)} ${workout.template.padEnd(20)} ${String(workout.minutes).padStart(3)}' load ${String(workout.trainingLoad).padStart(3)}`
+  if (workout.kind === 'mobility')
+    return `${head}  ${workout.exercises.map(exerciseText).join(', ')}${reasonsText(workout.reasons)}`
   if (workout.kind === 'strength') {
     const exercises = exercisesOf(workout)
     const text =

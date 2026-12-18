@@ -308,6 +308,14 @@ type ShownWorkout = { readonly date: string; readonly reasons: unknown } & (
       readonly exercises: readonly ShownExercise[] | readonly string[]
     }
   | {
+      readonly kind: 'mobility'
+      readonly sport: string
+      readonly template: string
+      readonly minutes: number
+      readonly trainingLoad: number
+      readonly exercises: readonly ShownExercise[]
+    }
+  | {
       readonly kind: 'goal-event'
       readonly sport: string
       readonly goalEventId: string
@@ -377,7 +385,7 @@ export const workoutShown = (workout: ShownWorkout, today: string) => {
     minutes: minutes(workout.minutes),
     trainingLoad: plannedLoad(workout.trainingLoad),
   }
-  if (workout.kind === 'strength')
+  if (workout.kind === 'strength' || workout.kind === 'mobility')
     return {
       ...sized,
       exercises: workout.exercises.map(exercise),

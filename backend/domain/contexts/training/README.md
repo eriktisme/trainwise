@@ -95,7 +95,7 @@ Its use cases take the Workouts as `PlannedWorkout`s through a function, `Workou
   When several could pair, the closest pairs go first: nearest in time, and for intervals nearest in the number of repeats done, a repeat more or fewer weighing as much as a tenth of the time.
   Laps all of one kind count as no repeats told apart, so they never make a Workout look partly done.
   Each Activity matches at most one Workout and each Workout at most one Activity, and ties go by ID, so the same day always pairs the same way.
-  TrainWise never plans mobility, so a mobility Activity is filed as extra without asking.
+  A mobility Activity matches a mobility Workout as any other does; one that matches none is filed as extra without asking, since mobility is planned only for an Athlete who chose it.
 - **Moved Workouts.** A Workout the Athlete moved off today to a later day, through a [Workout Option](../planning/README.md#workout-options), carries the day it came from as `movedFrom`, and an Activity of its Sport on that day matches it as if it were still there, after any Workout still planned on that day.
 - **Swapped for Readiness.** A session swapped off today for an [easier day](../planning/README.md#easier-days) carries `movedFrom` and, as `swappedWith`, the Workout brought onto today in its place: an Activity today is whichever of the two it is closer to, with no preference for the one still planned there, and once the swapped one is done there, the one brought in is not missed.
   The one brought in carries neither, so it never takes an Activity on the day it came from.

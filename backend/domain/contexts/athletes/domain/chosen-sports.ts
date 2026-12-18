@@ -1,4 +1,9 @@
-export const CHOSEN_SPORTS = ['running', 'cycling', 'strength'] as const
+export const CHOSEN_SPORTS = [
+  'running',
+  'cycling',
+  'strength',
+  'mobility',
+] as const
 
 export type ChosenSport = (typeof CHOSEN_SPORTS)[number]
 
@@ -15,7 +20,7 @@ export interface SportsChoice {
 
 export type ChosenSportsRefusal = 'no endurance sport' | 'sport listed twice'
 
-/** Strength is planned around runs and rides, so a choice needs at least one of them. */
+/** Strength and mobility are planned around runs and rides, so a choice needs at least one of them. */
 export const whyRefused = (
   sports: readonly ChosenSport[]
 ): ChosenSportsRefusal | undefined => {

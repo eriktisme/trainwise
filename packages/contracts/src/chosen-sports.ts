@@ -1,7 +1,12 @@
 import { z } from 'zod'
 
-/** A Sport the Athlete may choose to train: mobility is left out, since the Training Engine plans none. */
-export const ChosenSport = z.enum(['running', 'cycling', 'strength'])
+/** A Sport the Athlete may choose to train. */
+export const ChosenSport = z.enum([
+  'running',
+  'cycling',
+  'strength',
+  'mobility',
+])
 
 export type ChosenSport = z.infer<typeof ChosenSport>
 
@@ -12,7 +17,7 @@ export type StrengthFocus = z.infer<typeof StrengthFocus>
 
 /** The Sports the Athlete chose to train, as `GLOSSARY.md` defines Chosen Sports, with their Strength Focus. */
 export const ChosenSports = z.object({
-  sports: z.array(ChosenSport).max(3),
+  sports: z.array(ChosenSport).max(4),
   // Optional, since an API before it sends none; the phone reads none as lower body.
   strengthFocus: StrengthFocus.optional(),
 })

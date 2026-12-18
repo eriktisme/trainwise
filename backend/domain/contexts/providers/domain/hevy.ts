@@ -84,7 +84,9 @@ const exerciseNotes = ({ eachSide, weight }: Exercise): string | null => {
   return notes.length === 0 ? null : notes.join(' ')
 }
 
-const exerciseOf = (exercise: Exercise): HevyExercise => ({
+const exerciseOf = (
+  exercise: Exercise & { readonly hevyTemplateId: string }
+): HevyExercise => ({
   exercise_template_id: exercise.hevyTemplateId,
   superset_id: null,
   rest_seconds: exercise.restSeconds,
@@ -109,7 +111,12 @@ export const routineOf = (workout: StrengthWorkout): HevyRoutine => {
         ? // Planned before Workouts listed their exercises as data, so its text is all there is.
           `Planned by TrainWise for ${day}: ${workout.exercises.map(String).join(', ')}.`
         : `Planned by TrainWise for ${day}, about ${workout.minutes} minutes.`,
-    exercises: exercises === null ? [] : exercises.map(exerciseOf),
+    exercises: (exercises ?? []).flatMap((exercise) =>
+      // Every strength Exercise has a Hevy ID; only mobility's have none.
+      exercise.hevyTemplateId === null
+        ? []
+        : [exerciseOf({ ...exercise, hevyTemplateId: exercise.hevyTemplateId })]
+    ),
   }
 }
 

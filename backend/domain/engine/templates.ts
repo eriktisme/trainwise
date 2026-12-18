@@ -2,7 +2,7 @@ import type { ExerciseKey, ExercisePrescription } from './exercises'
 import type { PlannedSport } from './inputs'
 import type { Intensity } from './intensity'
 
-export type WorkoutKind = 'easy' | 'long' | 'hard' | 'strength'
+export type WorkoutKind = 'easy' | 'long' | 'hard' | 'strength' | 'mobility'
 
 export interface IntervalShape {
   readonly kind: 'intervals'
@@ -28,11 +28,17 @@ export interface StrengthShape {
   readonly exercises: readonly ExercisePrescription[]
 }
 
+export interface MobilityShape {
+  readonly kind: 'mobility'
+  readonly minutes: number
+  readonly exercises: readonly ExercisePrescription[]
+}
+
 export interface WorkoutTemplate {
   readonly name: string
   readonly sport: PlannedSport
   readonly kind: WorkoutKind
-  readonly shape: IntervalShape | SteadyShape | StrengthShape
+  readonly shape: IntervalShape | SteadyShape | StrengthShape | MobilityShape
 }
 
 const steady = (
@@ -304,6 +310,39 @@ export const TEMPLATES = {
         reps('push-up', 2, 10, 90),
         reps('inverted-row', 2, 8, 90),
         hold('plank', 2, 40, 60),
+      ],
+    },
+  },
+  mobility: {
+    name: 'mobility',
+    sport: 'mobility',
+    kind: 'mobility',
+    shape: {
+      kind: 'mobility',
+      minutes: 20,
+      exercises: [
+        hold('hip-flexor-stretch', 2, 40, 10, true),
+        hold('hamstring-stretch', 2, 40, 10, true),
+        hold('pigeon-stretch', 2, 40, 10, true),
+        hold('quad-stretch', 2, 40, 10, true),
+        hold('calf-stretch', 2, 40, 10, true),
+        hold('childs-pose', 2, 60, 10),
+      ],
+    },
+  },
+  'mobility-short': {
+    name: 'mobility-short',
+    sport: 'mobility',
+    kind: 'mobility',
+    shape: {
+      kind: 'mobility',
+      minutes: 15,
+      exercises: [
+        hold('hip-flexor-stretch', 2, 40, 10, true),
+        hold('hamstring-stretch', 2, 40, 10, true),
+        hold('pigeon-stretch', 2, 40, 10, true),
+        hold('calf-stretch', 2, 40, 10, true),
+        hold('childs-pose', 2, 60, 10),
       ],
     },
   },

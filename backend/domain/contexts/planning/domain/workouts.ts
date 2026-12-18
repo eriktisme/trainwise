@@ -37,6 +37,10 @@ export const placeOf = (key: string, counter: string): number | null =>
     ? Number(key.slice(counter.length))
     : null
 
+/** What a Workout's place on its day counts from: strength and mobility each their own, so neither shifts the places of the day's runs and rides. */
+export const counterOf = (workout: Exclude<Workout, { kind: 'goal-event' }>) =>
+  `${workout.date}/${workout.kind === 'strength' || workout.kind === 'mobility' ? `${workout.kind}-` : ''}`
+
 /** Every Workout of the plan, in its order, with its key. */
 export const keyedWorkoutsOf = (plan: SeasonPlan): KeyedWorkout[] => {
   const workouts = plan.phases.flatMap((phase) =>
@@ -60,7 +64,7 @@ export const keyedWorkoutsOf = (plan: SeasonPlan): KeyedWorkout[] => {
       keyed.push({ key: workout.key, workout })
       continue
     }
-    const counter = `${workout.date}/${workout.kind === 'strength' ? 'strength-' : ''}`
+    const counter = counterOf(workout)
     // After every place its day has taken, never a lower one a removed Workout freed.
     const highest = Math.max(
       -1,
@@ -89,7 +93,12 @@ const stepOf = (step: Step): PlannedStep => ({
 
 // Each repeat is a step of its own, in the order the Athlete does them.
 const stepsOf = (workout: Workout): PlannedStep[] => {
-  if (workout.kind === 'goal-event' || workout.kind === 'strength') return []
+  if (
+    workout.kind === 'goal-event' ||
+    workout.kind === 'strength' ||
+    workout.kind === 'mobility'
+  )
+    return []
   const { main } = workout
   const middle =
     'repeats' in main
@@ -119,7 +128,12 @@ const INTENDED_EFFORT: Readonly<Record<Intensity, number>> = {
 
 // A run or ride is meant to feel as its main step, the repeats of an interval session.
 const effortOf = (workout: Workout): number | null => {
-  if (workout.kind === 'goal-event' || workout.kind === 'strength') return null
+  if (
+    workout.kind === 'goal-event' ||
+    workout.kind === 'strength' ||
+    workout.kind === 'mobility'
+  )
+    return null
   const { main } = workout
   return INTENDED_EFFORT[
     'repeats' in main ? main.work.intensity : main.intensity

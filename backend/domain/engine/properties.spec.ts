@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { checkChange, countedLoad, doneOf } from './check'
 import { dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
-import { THRESHOLDS, trainingOf, weeksOf, workoutsOf } from './examples'
+import {
+  codesOf,
+  THRESHOLDS,
+  trainingOf,
+  weeksOf,
+  workoutsOf,
+} from './examples'
 import type { GoalEvent, Interruption, PlanInput } from './inputs'
 import type { SeasonPlan, Week } from './plan'
 import { historyLoads, loadingWeeksUpTo, planSeason } from './plan-season'
@@ -811,6 +817,44 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
         }
       ),
       RUNS
+    )
+  })
+
+  it('plans mobility only into what a Week leaves, keeping every other Workout as without it, and says why a Week has none', () => {
+    const chosen = fc.subarray(['running', 'cycling', 'strength'] as const, {
+      minLength: 1,
+    })
+    fc.assert(
+      fc.property(inputs, chosen, (input, sports) => {
+        const without = planSeason({ ...input, sports })
+        const plan = planSeason({ ...input, sports: [...sports, 'mobility'] })
+        expect(checkChange(input, without, plan)).toEqual([])
+        weeksOf(plan).forEach((week, i) => {
+          const before = weeksOf(without)[i]
+          const mobility = week.workouts.filter((w) => w.kind === 'mobility')
+          expect(week.workouts.filter((w) => w.kind !== 'mobility')).toEqual(
+            before?.workouts
+          )
+          expect(week.trainingLoad).toBe(before?.trainingLoad)
+          expect(mobility.length).toBeLessThanOrEqual(2)
+          for (const { date } of mobility)
+            expect(
+              week.workouts.every(
+                (w) =>
+                  w.date !== date || w.kind === 'easy' || w.kind === 'mobility'
+              )
+            ).toBe(true)
+          // Silent only in a Week with no day the Athlete trains, which holds no training either.
+          const said = codesOf(week.reasons).includes('mobility-no-room')
+          if (mobility.length > 0 || said)
+            expect(said).toBe(mobility.length === 0)
+          else
+            expect(week.workouts.every((w) => w.kind === 'goal-event')).toBe(
+              true
+            )
+        })
+      }),
+      { ...RUNS, numRuns: 200 }
     )
   })
 
