@@ -92,10 +92,8 @@ export function Composer({
   }
   return (
     <View className="gap-1.5">
-      {/* One tree in both shapes, so the field keeps its focus and keyboard as the first letter opens the box. */}
-      <View
-        className={`flex-row flex-wrap rounded-3xl border border-border bg-surface ${empty ? 'items-center' : ''}`}
-      >
+      {/* One tree in both shapes, so the field keeps its focus and keyboard as the first letter opens the box. Only Send moves: React Native kept the open layout after sending when the field switched between flex-1 in a wrapping row and full width. */}
+      <View className="rounded-3xl border border-border bg-surface">
         <Stacking>
           {(stacked) => (
             <TextInput
@@ -124,7 +122,7 @@ export function Composer({
                       lineHeight(LINE, fontScale)
                   ) + ABOVE_TEXT,
               }}
-              className={`font-sans text-(length:--text-base) text-foreground ${empty ? 'flex-1 py-2.5 pl-4' : 'w-full px-4 pt-3 pb-0'}`}
+              className={`font-sans text-(length:--text-base) text-foreground ${empty ? 'py-[13px] pr-12 pl-4' : 'px-4 pt-3 pb-0'}`}
               placeholderTextColorClassName="accent-muted"
               cursorColorClassName="accent-accent"
               selectionColorClassName="accent-accent"
@@ -138,7 +136,7 @@ export function Composer({
           accessibilityState={{ disabled: !ready }}
           disabled={!ready}
           onPress={send}
-          className="ml-auto size-11 items-center justify-center active:opacity-70"
+          className={`w-11 items-center justify-center active:opacity-70 ${empty ? 'absolute inset-y-0 right-0' : 'h-11 self-end'}`}
         >
           <View
             className={`size-8 items-center justify-center rounded-full ${ready ? 'bg-accent' : 'bg-border'}`}

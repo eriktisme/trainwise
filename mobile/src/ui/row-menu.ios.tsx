@@ -20,7 +20,12 @@ export function RowMenu({
   if (actions.length === 0) return children
   return (
     // Measured once, so a new text size with the app open starts it afresh, or the row keeps its old height and cuts its words off.
-    <Host key={fontScale} matchContents={{ vertical: true }}>
+    // Without the safe area, or a row measured under the status bar comes out shorter by it and the next row draws over its end.
+    <Host
+      key={fontScale}
+      ignoreSafeArea="all"
+      matchContents={{ vertical: true }}
+    >
       <ContextMenu>
         <ContextMenu.Items>
           {actions.map(({ label, symbol, destructive, onPress }) => (

@@ -50,6 +50,11 @@ appId: dev.trainwise.app
 - takeScreenshot: coach-long-message-${THEME || 'default'}
 - tapOn:
     id: coach-send
+# Sent, the box is back to its one-line pill at once.
+- assertVisible:
+    id: coach-composer
+    height: 44
+    tolerance: 2
 - extendedWaitUntil:
     notVisible:
       id: coach-working
