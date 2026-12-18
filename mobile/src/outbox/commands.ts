@@ -27,6 +27,7 @@ import { applyDismissInsight } from '@/insights/rows'
 import { applyHideBests } from '@/progress/bests-rows'
 import { applyRecordCheckIn } from '@/readiness/check-in'
 import { dayOf } from '@/plan/days'
+import { applyDecline } from '@/plan/not-planned'
 import { applyApprove } from '@/plan/rows'
 import {
   applyApproveThresholdProposal,
@@ -166,6 +167,7 @@ export const COMMAND_APPLIES = {
   // Only the Training Engine drafts, so the Draft arrives with an Update.
   draftSeasonPlan: () => undefined,
   approveSeasonPlan: applyApprove,
+  declineSeasonPlan: applyDecline,
   explainActivity: applyExplain,
   rateEffort: applyRateEffort,
   hideBests: applyHideBests,

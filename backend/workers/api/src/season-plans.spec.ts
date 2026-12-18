@@ -60,7 +60,7 @@ describe('the Season Plan an Update carries', () => {
             ...versionOf(scenario, CURRENT),
             approvedAt: new Date('2026-12-02T08:00:00Z'),
           },
-          draft: versionOf(scenario, DRAFT),
+          draft: { ...versionOf(scenario, DRAFT), changes: [] },
         },
         ATHLETE
       )
@@ -414,7 +414,10 @@ describe('the Season Plan an Update carries', () => {
 
   it("carries the Draft's trade-offs, so the phone can say what the season gave up", () => {
     const { draft } = seasonPlansForPhone(
-      { current: null, draft: versionOf('chosen-sports', DRAFT) },
+      {
+        current: null,
+        draft: { ...versionOf('chosen-sports', DRAFT), changes: [] },
+      },
       ATHLETE
     )
 

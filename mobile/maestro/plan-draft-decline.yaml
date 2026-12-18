@@ -1,0 +1,153 @@
+# An Athlete with an approved plan adds time off, which makes a new Draft, and declines it: the plan stays as it is and says the time off is not in it, until they draft a plan with it after all, and decline that one too from its review.
+# The local API drafts a couple of seconds after a change, so the Draft arrives with the Update after that.
+appId: dev.trainwise.app
+---
+- runFlow: plan.yaml
+# Home can be left scrolled below its header.
+- scrollUntilVisible:
+    element:
+      id: account
+    direction: UP
+- tapOn:
+    id: account
+- tapOn:
+    id: open-time-off
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000
+# A run that stopped halfway may have left time off behind; remove it first, so the Draft comes from this run's change.
+- repeat:
+    while:
+      visible: .*Injury · .*
+    commands:
+      - tapOn: .*Injury · .*
+      - runFlow: subflows/remove-time-off.yaml
+- tapOn: Add time off
+- extendedWaitUntil:
+    visible:
+      id: save-time-off
+    timeout: 15000
+- tapOn:
+    id: type-injury
+- tapOn:
+    id: until-cleared
+- scrollUntilVisible:
+    element:
+      id: limit-no-running
+- tapOn:
+    id: limit-no-running
+- scrollUntilVisible:
+    element:
+      id: save-time-off
+- tapOn:
+    id: save-time-off
+- extendedWaitUntil:
+    visible: .*Injury · No running.*until you're cleared.*
+    timeout: 15000
+- tapOn: Back to Home
+- tapOn:
+    id: tab-plan
+# Pulled down until the Draft the change made arrives.
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        id: plan-draft
+    commands:
+      - swipe:
+          direction: DOWN
+      - waitForAnimationToEnd:
+          timeout: 3000
+- takeScreenshot: draft-caption-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: decline-draft
+    centerElement: true
+    # At the largest text size the card alone is several screens long.
+    timeout: 120000
+- takeScreenshot: draft-card-${THEME || 'default'}
+- tapOn:
+    id: decline-draft
+# Declining leaves the plan as it is at once, and lists the time off it leaves out.
+- assertNotVisible:
+    id: plan-draft
+- scrollUntilVisible:
+    element: Not in your plan
+    direction: UP
+    timeout: 120000
+- takeScreenshot: not-planned-${THEME || 'default'}
+# Pulling down brings nothing back: TrainWise drafts the declined change again only when asked.
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: plan-draft
+- scrollUntilVisible:
+    element: Time off from .*
+    timeout: 120000
+- scrollUntilVisible:
+    element:
+      id: draft-with-them
+    timeout: 120000
+- tapOn:
+    id: draft-with-them
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        id: plan-draft
+    commands:
+      - swipe:
+          direction: DOWN
+      - waitForAnimationToEnd:
+          timeout: 3000
+- scrollUntilVisible:
+    element: .*which you declined before.*
+    visibilityPercentage: 10
+    timeout: 120000
+- takeScreenshot: draft-again-caption-${THEME || 'default'}
+- assertNotVisible:
+    id: not-planned
+- scrollUntilVisible:
+    element:
+      id: see-draft-changes
+    centerElement: true
+    timeout: 120000
+- takeScreenshot: draft-again-${THEME || 'default'}
+# Declining from the review goes back to the Plan tab, which keeps the plan and the note.
+- tapOn:
+    id: see-draft-changes
+- extendedWaitUntil:
+    visible:
+      id: decline-draft-review
+    timeout: 5000
+- takeScreenshot: draft-review-footer-${THEME || 'default'}
+- tapOn:
+    id: decline-draft-review
+- extendedWaitUntil:
+    visible: Not in your plan
+    timeout: 15000
+- assertNotVisible:
+    id: plan-draft
+# Leaves no time off behind for the flows after it.
+- tapOn:
+    id: tab-home
+# Home can be left scrolled below its header.
+- scrollUntilVisible:
+    element:
+      id: account
+    direction: UP
+- tapOn:
+    id: account
+- tapOn:
+    id: open-time-off
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000
+- repeat:
+    while:
+      visible: .*Injury · .*
+    commands:
+      - tapOn: .*Injury · .*
+      - runFlow: subflows/remove-time-off.yaml

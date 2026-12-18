@@ -16,6 +16,8 @@ import {
   waitingProposals,
 } from './proposals'
 
+import { NO_DECLINES } from '@/tests/declines'
+
 // A plan made before the Athlete added Friday to their days, so a ride can move there.
 const withFriday = (overrides: Partial<PlanInput> = {}): PlanInput => {
   const { availability } = input()
@@ -57,6 +59,7 @@ const inMemory = (start: PlanInput = withFriday()) => {
     takeDayOutOfInterruption: async () => {},
     seasonPlans: {
       lock: async () => {},
+      ...NO_DECLINES,
       find: async (id) => versions.find((each) => each.id === id) ?? null,
       current: async () =>
         versions.find((each) => each.id === approved.at(-1)) ?? null,

@@ -19,6 +19,8 @@ import {
   scenarioReason,
 } from './scenarios'
 
+import { NO_DECLINES } from '@/tests/declines'
+
 // A Synthetic Athlete on the first day of their approved Season Plan.
 const inMemory = (input: PlanInput) => {
   const versions: SeasonPlanVersion[] = [
@@ -50,6 +52,7 @@ const inMemory = (input: PlanInput) => {
     }),
     seasonPlans: {
       lock: async () => {},
+      ...NO_DECLINES,
       find: async (id) => versions.find((each) => each.id === id) ?? null,
       current: async () =>
         versions.find((each) => each.id === approved.at(-1)) ?? null,

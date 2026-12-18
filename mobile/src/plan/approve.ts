@@ -1,3 +1,5 @@
+import { AccessibilityInfo } from 'react-native'
+
 import type { Database } from '@/db/database'
 import { saveChange } from '@/outbox/send'
 import { tell } from '@/product-events/posthog'
@@ -9,5 +11,14 @@ export const approveDraft = (db: Database, id: string) => {
   saveChange(db, { name: 'approveSeasonPlan', payload: { id } })
   tell('season_plan_accepted')
   planApproved()
+  return updateNow(db)
+}
+
+/** Declines the Draft, which leaves every screen at once while the plan stays as it is. */
+export const declineDraft = (db: Database, id: string) => {
+  saveChange(db, { name: 'declineSeasonPlan', payload: { id } })
+  AccessibilityInfo.announceForAccessibility(
+    'Declined. Your plan stays as it is.'
+  )
   return updateNow(db)
 }

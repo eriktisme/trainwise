@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, lt, notExists, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
@@ -7,8 +7,18 @@ import {
   type SeasonPlanVersion,
   withPastDays,
 } from '../domain/season-plan'
+import {
+  type InputChange,
+  inputChanges,
+  sameChange,
+} from '../domain/input-changes'
 import { postgresAthletesSeasonPlans } from '../adapters/season-plans-postgres'
-import { seasonPlanApprovals } from '../adapters/tables'
+import {
+  proposalAnswers,
+  seasonPlanApprovals,
+  seasonPlanDeclines,
+  seasonPlanVersions,
+} from '../adapters/tables'
 import { plansDeciding } from './workouts'
 
 /** The Version the Athlete approved last, or null before they approved any. */
@@ -45,11 +55,84 @@ export const seasonPlanWithPastOf = async (
   return current === null ? null : withPastDaysOf(athlete, current)
 }
 
+/** A Draft as the phone shows it: what the Athlete changed since the plan it was drafted on, each marked when they declined it before. */
+export type DraftNow = SeasonPlanVersion & {
+  readonly changes: readonly (InputChange & {
+    readonly declinedBefore: boolean
+  })[]
+}
+
 /** What the phone keeps of the Season Plan: the current one, its past days included, with when it was approved, and the Draft waiting, if any. */
 export interface SeasonPlansNow {
   readonly current: (SeasonPlanVersion & { readonly approvedAt: Date }) | null
-  /** The newest Version when it is not the current one; it can always be approved, since an approval makes a Version current. */
-  readonly draft: SeasonPlanVersion | null
+  /** The newest Version when it is neither the current one nor declined; it can always be approved, since an approval makes a Version current. */
+  readonly draft: DraftNow | null
+}
+
+/**
+ * The Version drafted last before this one that a Proposal's approval did
+ * not make, when the Athlete declined it: the Draft whose changes this one
+ * offers again.
+ */
+const declinedJustBefore = async (
+  athlete: AthleteScope,
+  draft: SeasonPlanVersion
+): Promise<SeasonPlanVersion | null> => {
+  const [row] = await athlete.tx
+    .select({
+      id: seasonPlanVersions.id,
+      declined: seasonPlanDeclines.versionId,
+    })
+    .from(seasonPlanVersions)
+    .leftJoin(
+      seasonPlanDeclines,
+      eq(seasonPlanDeclines.versionId, seasonPlanVersions.id)
+    )
+    .where(
+      and(
+        eq(seasonPlanVersions.athleteId, athlete.athleteId),
+        // Compared in SQL, since a JavaScript Date drops the microseconds Postgres orders by.
+        lt(
+          seasonPlanVersions.draftedAt,
+          sql`(select ${seasonPlanVersions.draftedAt} from ${seasonPlanVersions} where ${seasonPlanVersions.id} = ${draft.id})`
+        ),
+        notExists(
+          athlete.tx
+            .select({ id: proposalAnswers.proposalId })
+            .from(proposalAnswers)
+            .where(eq(proposalAnswers.versionId, seasonPlanVersions.id))
+        )
+      )
+    )
+    .orderBy(desc(seasonPlanVersions.draftedAt), desc(seasonPlanVersions.id))
+    .limit(1)
+  if (row === undefined || row.declined === null) return null
+  return postgresAthletesSeasonPlans(athlete).find(row.id)
+}
+
+/** What a Draft was made from: the changes since the Version it was drafted on, so the Athlete knows why it waits. */
+const draftNow = async (
+  athlete: AthleteScope,
+  draft: SeasonPlanVersion
+): Promise<DraftNow> => {
+  const plans = postgresAthletesSeasonPlans(athlete)
+  const base =
+    draft.basedOnId === null ? null : await plans.find(draft.basedOnId)
+  if (base === null) return { ...draft, changes: [] }
+  const earlier = await declinedJustBefore(athlete, draft)
+  const earlierBase =
+    earlier?.basedOnId == null ? null : await plans.find(earlier.basedOnId)
+  const declined =
+    earlier === null || earlierBase === null
+      ? []
+      : inputChanges(earlierBase.input, earlier.input)
+  return {
+    ...draft,
+    changes: inputChanges(base.input, draft.input).map((change) => ({
+      ...change,
+      declinedBefore: declined.some((each) => sameChange(each, change)),
+    })),
+  }
 }
 
 export const seasonPlansOf = async (
@@ -58,7 +141,13 @@ export const seasonPlansOf = async (
   const plans = postgresAthletesSeasonPlans(athlete)
   const current = await plans.current()
   const newest = await plans.newest()
-  const draft = newest !== null && newest.id !== current?.id ? newest : null
+  const waiting =
+    newest !== null &&
+    newest.id !== current?.id &&
+    (await plans.declinedAt(newest.id)) === null
+      ? newest
+      : null
+  const draft = waiting === null ? null : await draftNow(athlete, waiting)
   if (current === null) return { current: null, draft }
   const [approval] = await athlete.tx
     .select({ approvedAt: seasonPlanApprovals.approvedAt })

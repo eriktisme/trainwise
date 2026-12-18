@@ -33,6 +33,7 @@ import { replaceCheckIn } from '@/readiness/check-in'
 import { replaceReadiness } from '@/readiness/rows'
 import { dayOf } from '@/time-off/rules'
 import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
+import { replaceNotPlanned } from '@/plan/not-planned'
 import { replaceWeeklyReview } from '@/weekly-review/rows'
 import { replaceWorkoutReviews } from '@/workout-reviews/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
@@ -362,6 +363,7 @@ export const storePage = (
     if (page.interruptions !== undefined)
       replaceInterruptions(tx, page.interruptions)
     if (page.seasonPlans !== undefined) replaceSeasonPlans(tx, page.seasonPlans)
+    if (page.notPlanned !== undefined) replaceNotPlanned(tx, page.notPlanned)
     if (page.deliveries !== undefined) replaceDeliveries(tx, page.deliveries)
     if (page.missedWorkouts !== undefined)
       replaceMissedWorkouts(tx, page.missedWorkouts)

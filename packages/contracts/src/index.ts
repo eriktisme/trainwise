@@ -143,8 +143,11 @@ export {
 } from './matches'
 export {
   ApproveSeasonPlan,
+  DeclineSeasonPlan,
   DraftSeasonPlan,
   heldSeasonPlans,
+  InputChange,
+  NotPlanned,
   SEASON_PLAN_FORMAT,
   SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
   SEASON_PLAN_FORMAT_PARAMETER,

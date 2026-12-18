@@ -101,6 +101,20 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
 - **Stale Drafts.** A Draft is refused as `season plan moved on` when another Version was approved after it was drafted, since it was made against a plan that is no longer the Athlete's, and as `newer draft` when a later Draft holds later changes.
   A Version the Athlete does not have, another Athlete's included, is `season plan not found`.
   Each refusal carries one sentence the app shows.
+- **Declining.** `declineSeasonPlan` keeps the Season Plan as it is and stops offering the Draft, by adding a row to `planning.season_plan_declines`; the Version stays, as every Version does.
+  What the Draft was made from stays saved, such as the Goal Event the Athlete added, but the plan does not train for it until a later Draft holds it.
+  An Update never sends a declined Draft, so the card leaves every phone, and approving one afterwards is refused as `season plan declined`.
+  Declining the current Season Plan is refused as `season plan approved`, and declining before any plan is approved as `no season plan to keep`, since there is nothing to keep; the app offers no Decline on a first plan.
+  Declining a stale Draft is accepted, so the Athlete can always clear what their phone shows, and so is declining again.
+- **A decline stands** until a Draft is drafted after it: a Version a Proposal's approval made is no Draft, so it never ends one.
+  While it stands only a change of the Athlete's own drafts again, and that Draft holds the declined change too, since it reads every input as it is now.
+  So neither a synced Activity, through [A late Activity](#a-late-activity), nor an approved Proposal, which drafts again when the inputs moved, offers the declined change again: `nothingNewSinceDecline` in `app/season-plans.ts` draws nothing when the inputs hold no more than the declined Draft's.
+  Nor does undoing the declined change draft anything, such as removing the race again, since the inputs then hold no more than the plan the Athlete kept.
+  The Athlete can still ask for a Draft themselves at any time, with `draftSeasonPlan`, as the app's "Draft a plan with them" does.
+- **What a Draft was made from.** An Update gives each Draft its `changes`: what the Athlete changed since the Version it was drafted on, each Goal Event and time off by name and day, and the rest, Availability, Chosen Sports, Thresholds and a new Pain Report, as a line each, from `inputChanges` in `domain/input-changes.ts`.
+  Activities never count, since they are what the Athlete did, not a change, and neither does a course, which shapes only the Forecast.
+  A change the Athlete declined in the Draft just before it is marked `declinedBefore`, so the card can say this Draft brings it back.
+  While a decline stands, every page also carries `notPlanned`: how the inputs now differ from the current Version's, which the Plan tab shows as "Not in your plan" and the Coach's `week` tool gives, so it can say why a race is not in the plan; it is null once nothing is left out.
 - **One at a time.** Drafting and approving take a lock on the Athlete for their transaction, so a Draft the jobs Worker makes and an approval the Athlete sends never interleave.
 
 ### Drafts after a change
@@ -116,6 +130,7 @@ So a change waits before it drafts: the jobs Worker relays a `season plan inputs
 4. It drafts nothing when the newest Version was drafted from the inputs as they are now, since that Version already holds the change.
    So when the phone sets the Availability and asks for a Draft at once, as setting up does, the change's own Draft never pushes the Athlete's aside, which approving would then refuse as `newer draft`.
    Nor does a Goal Event changed and changed back within the delay draft anything.
+5. It drafts nothing while a declined Draft stands and the inputs hold no more than it or the plan the Athlete kept, as [Declining](#season-plans) describes.
 
 An integration spec that never sends a burst can set the delay to 0 with the `seasonPlanDraftDelaySeconds` setting of `startTestEnvironment`, rather than wait 2 seconds for each Draft.
 
@@ -474,7 +489,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   `index.ts` exports them as `planningCommands`, the handlers the API's registry runs in each Command's transaction.
 - **Reading.** `goalEventsOf` answers the Athlete's Goal Events, soonest first.
   An Update sends them all on every page, and the phone replaces its own with them, so a removed one simply drops out.
-- **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan` and `approveSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
+- **Use cases for Season Plans.** `draftSeasonPlan`, `redraftSeasonPlan`, `approveSeasonPlan` and `declineSeasonPlan`, in `app/season-plans.ts`; the rules for a stale Draft are `whyNotApprovable` in `domain/season-plan.ts`.
 - **Use cases for Proposals.** `draftProposal`, `approveProposal` and `declineProposal`, in `app/proposals.ts`, and `workoutOptions` and `chooseWorkoutOption` in `app/workout-options.ts`; making the changes to a plan is `applyChanges` in `domain/proposal.ts`.
 - **Scenarios.** `exploreScenario` and `proposeScenario`, in `app/scenarios.ts`, with the difference a what-if makes and the comparison in `domain/scenario.ts`.
 - **Pain.** `reportPain`, in `app/pain.ts`, with the Pain Report and its Proposal's ID in `domain/pain.ts`.
@@ -499,7 +514,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
   The API may read, add, change and delete a Goal Event, but never change its ID, Athlete or creation time.
   The nightly run's query across athletes reads, as `trainwise_jobs`, only a Goal Event's Athlete and date, to ask for [Forecasts](#forecasts).
-- **Season Plan tables.** `planning.season_plan_versions`, one row per Version, and `planning.season_plan_approvals`, one row per approval, keyed by the Version.
+- **Season Plan tables.** `planning.season_plan_versions`, one row per Version, `planning.season_plan_approvals`, one row per approval, keyed by the Version, and `planning.season_plan_declines`, one row per declined Draft, keyed by it.
   The API may only read and add rows to either, never change or delete one, so a Version stays as it was made.
   An approval's foreign key names the Version and its Athlete together, since a foreign key check reads past row-level security.
   A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.

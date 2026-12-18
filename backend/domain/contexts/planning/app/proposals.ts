@@ -38,7 +38,7 @@ import {
 } from '../domain/season-plan'
 import { type KeyedWorkout, keyedWorkoutsOf } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
-import { inputAt } from './season-plans'
+import { inputAt, nothingNewSinceDecline } from './season-plans'
 
 /** What drafting a Proposal came to: offered, or never offered and why. */
 export type ProposalDrafted =
@@ -382,6 +382,8 @@ export const approveProposal = async (
     whyNotApprovable(newest, current.id, newest.id) === null
   if (!draftWaited && !inputsMoved({ ...current, input: made }, input))
     return ACCEPTED
+  // A declined Draft waited for nothing, and its changes come back only with one of the Athlete's own.
+  if (await nothingNewSinceDecline(ports)) return ACCEPTED
   const fresh = await inputAt(ports, redraftFirstDay(newest, now()))
   if (fresh === null) return ACCEPTED
   const plan = planSeason(fresh)

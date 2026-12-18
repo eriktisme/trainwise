@@ -96,6 +96,7 @@ import {
   proposalsOf,
   raceWeekNear,
   recentPainReportsOf,
+  notPlannedOf,
   seasonPlansOf,
   thresholdProposalsOf,
   weeklyReviewOf,
@@ -130,6 +131,7 @@ import { commandHandlersFor } from './commands'
 import {
   holdsFormat,
   proposalsForPhone,
+  notPlannedForPhone,
   seasonPlansForPhone,
 } from './season-plans'
 import { thresholdProposalsForPhone } from './threshold-proposals'
@@ -481,6 +483,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     consents,
     interruptions,
     seasonPlans,
+    notPlanned,
     deliveries,
     missedWorkouts,
     proposals,
@@ -595,6 +598,7 @@ v1.get('/updates', updatesBudget, async (c) => {
       consents: await consentsOf(scope),
       interruptions: await interruptionsOf(scope),
       seasonPlans: plans,
+      notPlanned: await notPlannedOf(scope),
       deliveries: await workoutDeliveriesOf(scope),
       // Only the current plan's, the days the phone shows, so the list never outgrows one season.
       missedWorkouts:
@@ -697,6 +701,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           ) && holdsFormat(c.req.query())
           ? undefined
           : seasonPlansForPhone(seasonPlans, athleteId),
+      notPlanned: notPlannedForPhone(notPlanned),
       deliveries: deliveries.map((delivery) => ({
         ...delivery,
         updatedAt: delivery.updatedAt.toISOString(),

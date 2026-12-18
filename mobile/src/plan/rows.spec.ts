@@ -27,6 +27,7 @@ import {
   readSeasonPlans,
   readSentApprovals,
 } from './rows'
+import { readNotPlanned } from './not-planned'
 import { bandsOf } from './workout-detail'
 
 const MIGRATIONS = new URL('../db/migrations', import.meta.url).pathname
@@ -84,7 +85,7 @@ const update = (
 let made = 0
 const save = (
   db: PhoneDatabase,
-  name: 'approveSeasonPlan' | 'draftSeasonPlan',
+  name: 'approveSeasonPlan' | 'declineSeasonPlan' | 'draftSeasonPlan',
   payload: { id: string; startsOn?: string }
 ): string => {
   made += 1
@@ -102,6 +103,50 @@ const shownIds = (db: PhoneDatabase) => {
   const { current, draft } = readSeasonPlans(db)
   return { current: current?.id, draft: draft?.id }
 }
+
+describe('declining a Draft on the phone', () => {
+  const marathon = {
+    kind: 'goal-event-added',
+    name: 'Spring Marathon',
+    date: '2027-04-11',
+  }
+
+  it('takes it off at once, with no signal, says what the plan leaves out, and puts it back when refused', async () => {
+    const db = openDatabase()
+    await update(db, {
+      current: version(CURRENT, null, '2026-12-02T08:00:00Z'),
+      draft: { ...version(DRAFT, CURRENT, null), changes: [marathon] },
+    })
+    const decline = save(db, 'declineSeasonPlan', { id: DRAFT })
+
+    expect(shownIds(db)).toEqual({ current: CURRENT, draft: undefined })
+    expect(readNotPlanned(db)?.changes).toEqual([marathon])
+
+    await sendWaiting({
+      db,
+      post: async () => ({
+        ok: true,
+        data: {
+          answers: [
+            { id: decline, status: 'refused', reason: 'x', message: 'No.' },
+          ],
+        },
+      }),
+    })
+
+    expect(shownIds(db)).toEqual({ current: CURRENT, draft: DRAFT })
+    expect(readNotPlanned(db)).toBeUndefined()
+  })
+
+  it('never declines a first plan, which has none to keep', async () => {
+    const db = openDatabase()
+    await update(db, { current: null, draft: version(DRAFT, null, null) })
+
+    save(db, 'declineSeasonPlan', { id: DRAFT })
+
+    expect(shownIds(db)).toEqual({ current: undefined, draft: DRAFT })
+  })
+})
 
 describe('approving a Draft on the phone', () => {
   const waitingDraft = {

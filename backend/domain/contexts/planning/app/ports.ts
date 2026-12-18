@@ -49,6 +49,18 @@ export interface AthletesSeasonPlans {
   readonly add: (version: Omit<SeasonPlanVersion, 'draftedAt'>) => Promise<void>
   /** Approved at the database's clock, so the Version approved last is always the one approved last. */
   readonly approve: (id: string) => Promise<void>
+  /** Records that the Athlete declined a Draft, so it is no longer offered. */
+  readonly decline: (id: string) => Promise<void>
+  /** When the Athlete declined a Version, or null when they did not. */
+  readonly declinedAt: (id: string) => Promise<Date | null>
+  /**
+   * The Draft declined last, while no Draft was drafted after it, so the
+   * changes it held are still saved but not planned; a Version a Proposal's
+   * approval made is no Draft, so it never ends one.
+   */
+  readonly standingDecline: () => Promise<
+    (SeasonPlanVersion & { readonly declinedAt: Date }) | null
+  >
 }
 
 export interface SeasonPlanPorts {

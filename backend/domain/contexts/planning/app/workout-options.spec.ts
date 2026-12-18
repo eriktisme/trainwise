@@ -10,6 +10,8 @@ import type { ProposalPorts } from './ports'
 import { approveProposal } from './proposals'
 import { chooseWorkoutOption, workoutOptions } from './workout-options'
 
+import { NO_DECLINES } from '@/tests/declines'
+
 // The plan's first Monday, so its first two Weeks are open but for today.
 const TODAY = '2027-01-04'
 
@@ -35,6 +37,7 @@ const inMemory = (planned: PlanInput = input(), today = TODAY) => {
     takeDayOutOfInterruption: async () => {},
     seasonPlans: {
       lock: async () => {},
+      ...NO_DECLINES,
       find: async (id) => versions.find((each) => each.id === id) ?? null,
       current: async () =>
         versions.find((each) => each.id === approved.at(-1)) ?? null,

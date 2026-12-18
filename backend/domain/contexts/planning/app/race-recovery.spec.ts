@@ -8,6 +8,8 @@ import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { RaceRecoveryPorts } from './ports'
 import { offerRaceRecovery } from './race-recovery'
 
+import { NO_DECLINES } from '@/tests/declines'
+
 // The novice's half marathon, run in 2:30 on 2027-04-18, which the plan's own Recovery leaves too long.
 const novice = SCENARIOS.novice
 const RACED = '2027-04-18'
@@ -50,6 +52,7 @@ const inMemory = ({
     ],
     seasonPlans: {
       lock: async () => {},
+      ...NO_DECLINES,
       find: async () => version(current),
       current: async () => version(current),
       newest: async () => version(current),

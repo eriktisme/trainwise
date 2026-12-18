@@ -103,6 +103,48 @@ export const draftSeasonPlan = async (
   return store(ports, id, input)
 }
 
+/**
+ * Leaves the Season Plan as it is and stops offering the Draft; what it was
+ * made from stays saved. Declining a stale Draft is accepted too, so the
+ * Athlete can always clear what the phone shows, and so is declining again.
+ */
+export const declineSeasonPlan = async (
+  { seasonPlans }: SeasonPlanPorts,
+  id: string
+): Promise<SeasonPlanAnswer> => {
+  await seasonPlans.lock()
+  const draft = await seasonPlans.find(id)
+  if (draft === null) return refused('season plan not found')
+  const current = await seasonPlans.current()
+  if (current === null) return refused('no season plan to keep')
+  if (current.id === id || current.id === keptIdOf(id))
+    return refused('season plan approved')
+  await seasonPlans.decline(id)
+  return ACCEPTED
+}
+
+/**
+ * Whether a declined Draft still stands and the inputs hold nothing it did
+ * not: the changes the Athlete declined and no more, so a synced Activity or
+ * an accepted Proposal never offers them again, or the plan they kept, as
+ * when they undid the declined change. Only a change of their own drafts.
+ */
+export const nothingNewSinceDecline = async (
+  ports: SeasonPlanPorts
+): Promise<boolean> => {
+  const { seasonPlans } = ports
+  const declined = await seasonPlans.standingDecline()
+  if (declined === null) return false
+  // Each read on the Version's own first day, so the days passing alone never count.
+  const sinceDeclined = await inputAt(ports, declined.input.startsOn)
+  if (sinceDeclined === null || !inputsMoved(declined, sinceDeclined))
+    return true
+  const current = await seasonPlans.current()
+  if (current === null) return false
+  const sinceKept = await inputAt(ports, current.input.startsOn)
+  return sinceKept !== null && !inputsMoved(current, sinceKept)
+}
+
 /** Why a change made no new Draft. */
 export type RedraftSkipped = 'no season plan yet' | 'unchanged'
 
@@ -130,6 +172,7 @@ export const redraftSeasonPlan = async (
   if (since === null) return refused('no availability')
   const approved = (await seasonPlans.current())?.id === newest.id
   if (!inputsMoved(newest, since, { history: approved })) return 'unchanged'
+  if (await nothingNewSinceDecline(ports)) return 'unchanged'
   const firstDay = redraftFirstDay(newest, now())
   const input =
     firstDay === newest.input.startsOn ? since : await inputAt(ports, firstDay)
@@ -202,6 +245,8 @@ export const approveSeasonPlan = async (
   // Approving the current one again, as a repeated Command does, changes nothing.
   if (current?.id === id || current?.id === keptIdOf(id)) return ACCEPTED
   const newest = await seasonPlans.newest()
+  if ((await seasonPlans.declinedAt(id)) !== null)
+    return refused('season plan declined')
   const refusal = whyNotApprovable(draft, current?.id ?? null, newest?.id ?? id)
   if (refusal !== null) return refused(refusal)
   const until = await today()

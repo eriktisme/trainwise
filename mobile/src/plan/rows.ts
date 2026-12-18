@@ -45,6 +45,7 @@ const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
   targets: version.targets ?? [],
   reasons: version.reasons ?? [],
   tradeOffs: version.tradeOffs ?? [],
+  changes: version.changes ?? [],
   // A format newer than this build's arrives with fields its schema dropped, so it counts as what this build keeps.
   format:
     version.format === undefined
@@ -193,7 +194,7 @@ const approvals = (
     .all()
     .map(({ payload }) => (payload as { readonly id: string }).id)
 
-const DRAFT_MOVED_ON =
+export const DRAFT_MOVED_ON =
   'You accepted a change to your plan since this draft was made, so it can no longer be accepted.'
 // Only TrainWise can tell: it refuses this Draft once it makes the change, and accepts it if it refuses the change.
 export const DRAFT_WAITS =

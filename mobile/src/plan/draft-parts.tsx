@@ -7,31 +7,48 @@ import { Screen } from '@/ui/screen'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
-import { approveDraft } from './approve'
-import { ACCEPTED_PROPOSAL_TABLES, draftCannotAccept } from './rows'
+import { approveDraft, declineDraft } from './approve'
+import {
+  ACCEPTED_PROPOSAL_TABLES,
+  DRAFT_WAITS,
+  draftCannotAccept,
+} from './rows'
 import { usePlans } from './use-plans'
 
-/** Approve, at the foot of every screen of a Draft's review, or why it cannot be accepted; it goes back to the Plan tab, which shows the plan approved. */
+/** Accept and Decline, at the foot of every screen of a Draft's review, or why it cannot be accepted; each goes back to the Plan tab. */
 export function ApproveFooter() {
   const { db, draft } = usePlans()
   const cannotAccept = useLiveQuery(draftCannotAccept, ACCEPTED_PROPOSAL_TABLES)
-  if (cannotAccept !== undefined)
-    return (
-      <Text testID="draft-cannot-accept" variant="caption" tone="foreground">
-        {cannotAccept}
-      </Text>
-    )
+  const answer = (send: typeof approveDraft) => {
+    if (draft === undefined) return undefined
+    const sent = send(db, draft.id)
+    router.dismissTo('/plan')
+    return sent
+  }
   return (
-    <Button
-      testID="approve-draft-review"
-      label="Accept the draft"
-      onPress={() => {
-        if (draft === undefined) return undefined
-        const sent = approveDraft(db, draft.id)
-        router.dismissTo('/plan')
-        return sent
-      }}
-    />
+    <View className="gap-3">
+      {cannotAccept === undefined ? (
+        <Button
+          testID="approve-draft-review"
+          label="Accept the draft"
+          onPress={() => answer(approveDraft)}
+        />
+      ) : (
+        <Text testID="draft-cannot-accept" variant="caption" tone="foreground">
+          {cannotAccept}
+        </Text>
+      )}
+      <Button
+        testID="decline-draft-review"
+        variant={
+          cannotAccept === undefined || cannotAccept === DRAFT_WAITS
+            ? 'outline'
+            : 'filled'
+        }
+        label="Decline"
+        onPress={() => answer(declineDraft)}
+      />
+    </View>
   )
 }
 
@@ -41,7 +58,7 @@ export function NoDraft({ title }: { readonly title: string }) {
     <Screen title={title} back="Plan" backTo="/plan">
       <EmptyState
         title="No draft is waiting"
-        message="It was accepted, or a newer one replaced it. The Plan tab shows your plan as it is."
+        message="It was accepted or declined, or a newer one replaced it. The Plan tab shows your plan as it is."
       />
     </Screen>
   )

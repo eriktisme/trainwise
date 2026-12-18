@@ -1,5 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import type { Command } from '@repo/contracts'
+import { type Command, UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -114,6 +114,44 @@ describe('Season Plan Commands', () => {
       message: expect.any(String),
     })
     expect(await currentOf('user_approves')).toBe(newer)
+  })
+
+  it('decline a Draft, which no Update offers again, naming what the plan leaves out, and refuse approving it', async () => {
+    const first = uuidv7()
+    const declined = uuidv7()
+    const [availability, race] = settingUp()
+    await send('user_declines', [availability!, draft(first), approve(first)])
+
+    const answers = await send('user_declines', [
+      race!,
+      draft(declined),
+      command('declineSeasonPlan', { id: declined }),
+      approve(declined),
+    ])
+    const response = await fetch(
+      `${environment.services.api?.url}/v1/updates`,
+      {
+        headers: {
+          Authorization: `Bearer ${await clerk.sessionToken('user_declines')}`,
+        },
+      }
+    )
+    const update = UpdatePage.parse(await response.json())
+
+    expect(answers.map(({ status }) => status)).toEqual([
+      'accepted',
+      'accepted',
+      'accepted',
+      'refused',
+    ])
+    expect(answers.at(-1)).toMatchObject({ reason: 'season plan declined' })
+    expect(update.seasonPlans?.current?.id).toBe(first)
+    expect(update.seasonPlans?.draft).toBeNull()
+    expect(update.notPlanned).toMatchObject({
+      draftId: declined,
+      changes: [{ kind: 'goal-event-added', name: 'Autumn half marathon' }],
+    })
+    expect(await currentOf('user_declines')).toBe(first)
   })
 
   it('refuse approving a Season Plan another Athlete drafted, as not found', async () => {

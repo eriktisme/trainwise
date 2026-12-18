@@ -119,13 +119,14 @@ import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
 import { DraftCard as PlanDraftCard } from '@/plan/draft-card'
+import { NotPlannedNote } from '@/plan/not-planned-note'
 import {
   proposalReasonLines,
   type ProposalView,
   WAITS_FOR_CHANGE,
   WAITS_FOR_PLAN,
 } from '@/plan/proposal-view'
-import { DRAFT_WAITS, type PlanRow } from '@/plan/rows'
+import { DRAFT_MOVED_ON, DRAFT_WAITS, type PlanRow } from '@/plan/rows'
 import {
   missedLines,
   weekReasonLines,
@@ -294,13 +295,31 @@ const samplePlan = (id: string, buildFrom: string): PlanRow => ({
   targets: [],
   reasons: [],
   tradeOffs: [],
+  changes: [],
   format: null,
 })
 const SAMPLE_CURRENT = samplePlan('sample-current', '2026-12-28')
+const SAMPLE_INPUT_CHANGES = [
+  { kind: 'goal-event-added', name: 'Spring Marathon', date: '2027-04-11' },
+  { kind: 'time-off-added', date: '2027-03-03', endsOn: '2027-03-09' },
+]
 const SAMPLE_DRAFT = {
   ...samplePlan('sample-draft', '2027-01-04'),
   approved: false,
   approvedAt: null,
+  changes: SAMPLE_INPUT_CHANGES,
+}
+// The next Draft after a decline, which brings the declined changes back.
+const SAMPLE_DRAFT_AGAIN = {
+  ...SAMPLE_DRAFT,
+  draftedAt: new Date(2026, 11, 20),
+  changes: [
+    { kind: 'availability' },
+    ...SAMPLE_INPUT_CHANGES.map((change) => ({
+      ...change,
+      declinedBefore: true,
+    })),
+  ],
 }
 
 // A ride set in watts and a strength Workout, as the Training Engine plans them, for the Workout screen's two shapes.
@@ -2026,6 +2045,7 @@ export default function Gallery() {
               current={SAMPLE_CURRENT}
               draft={SAMPLE_DRAFT}
               onApprove={nothing}
+              onDecline={nothing}
               today="2026-12-16"
               tradeOffs={[]}
             />
@@ -2035,8 +2055,37 @@ export default function Gallery() {
               current={SAMPLE_CURRENT}
               draft={SAMPLE_DRAFT}
               onApprove={nothing}
+              onDecline={nothing}
               today="2026-12-16"
               tradeOffs={[]}
+            />
+            {/* Once a Proposal accepted since has reached TrainWise, so Decline is the one next step. */}
+            <PlanDraftCard
+              cannotAccept={DRAFT_MOVED_ON}
+              current={SAMPLE_CURRENT}
+              draft={SAMPLE_DRAFT}
+              onApprove={nothing}
+              onDecline={nothing}
+              today="2026-12-16"
+              tradeOffs={[]}
+            />
+            <PlanDraftCard
+              current={SAMPLE_CURRENT}
+              draft={SAMPLE_DRAFT_AGAIN}
+              onApprove={nothing}
+              onDecline={nothing}
+              today="2026-12-20"
+              tradeOffs={[]}
+            />
+            <NotPlannedNote
+              drafting={false}
+              notPlanned={{
+                draftId: 'sample-draft',
+                declinedAt: new Date(2026, 11, 18),
+                changes: SAMPLE_INPUT_CHANGES,
+              }}
+              onDraft={nothing}
+              today="2026-12-18"
             />
           </Section>
 

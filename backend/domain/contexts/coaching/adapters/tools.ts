@@ -16,6 +16,7 @@ import { interruptionsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import {
   chooseWorkoutOptionAt,
   currentSeasonPlanOf,
+  notPlannedOf,
   seasonPlanWithPastOf,
   draftExerciseChangeAt,
   exploreScenario,
@@ -336,6 +337,22 @@ const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
  * Proposal through the same checks as the app's Commands, or a Pain Report,
  * each waiting for the Athlete, named from `turnId` and what it drafts.
  */
+// Left out with nothing left out, so the week tool reads as before for an Athlete who never declined a Draft.
+const notPlannedShown = async (athlete: AthleteScope, today: string) => {
+  const left = await notPlannedOf(athlete)
+  if (left === null) return {}
+  return {
+    notPlanned: left.changes.map((change) => ({
+      change: change.kind,
+      ...('name' in change ? { name: change.name } : {}),
+      ...('date' in change ? { date: shownDay(change.date, today) } : {}),
+      ...('endsOn' in change && change.endsOn !== null
+        ? { endsOn: shownDay(change.endsOn, today) }
+        : {}),
+    })),
+  }
+}
+
 export const coachTools = (
   asAthlete: AsAthlete,
   drafted: (event: CoachDrafted) => void,
@@ -345,7 +362,7 @@ export const coachTools = (
   betaZodTool({
     name: 'week',
     description:
-      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase, what the Week aims for, each Workout with its ID, whether it is done, missed, still planned from today on, or, on a day before today, `no-activity`, with no Activity that carried it out and not yet marked missed, and the reasons the Training Engine recorded for it, and the athlete’s Goal Events, which reasons name by ID.',
+      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase, what the Week aims for, each Workout with its ID, whether it is done, missed, still planned from today on, or, on a day before today, `no-activity`, with no Activity that carried it out and not yet marked missed, and the reasons the Training Engine recorded for it, and the athlete’s Goal Events, which reasons name by ID. When the athlete declined a Draft of their plan, notPlanned lists the changes they made that the plan therefore leaves out, such as a Goal Event added.',
     inputSchema: z.object({ day: Day.optional() }),
     run: async ({ day }) =>
       json(
@@ -418,6 +435,7 @@ export const coachTools = (
                     sport: event.sport,
                     priority: event.priority,
                   })),
+                  ...(await notPlannedShown(athlete, today)),
                 }
               }
           const endsOn = current.plan.phases.at(-1)?.endsOn
@@ -425,6 +443,7 @@ export const coachTools = (
             found: 'outside the season plan',
             planStartsOn: shownDay(current.plan.startsOn, today),
             planEndsOn: endsOn === undefined ? null : shownDay(endsOn, today),
+            ...(await notPlannedShown(athlete, today)),
           }
         })
       ),
