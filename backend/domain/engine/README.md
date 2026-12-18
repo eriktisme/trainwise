@@ -556,11 +556,29 @@ It needs no Forecast and reads only the plan, the Goal Events, the Thresholds an
 Carbohydrate during is 30 to 60 grams an hour up to two and a half hours, and beyond it 60 to 90 grams up to what the Athlete has practised in training, `practisedOnly`, since a gut that has not practised it may not take it.
 Drinking during is to thirst, `toThirst`, never a volume to force down, since drinking too much is a risk of its own.
 These are general endurance guidance from the sources below, not medical or dietary advice, as section 7 of the [product brief](../../../PRODUCT.md) asks; the app says so, and an Athlete with a condition that changes what they may eat or drink follows their own professional's advice.
+The table lives in `fuelling.ts`, which [a Workout's fuelling](#fuelling-a-workout) reads too, so the numbers have one source.
 
 A Race Week is not stored: the planning context works it out again for each Update, as [`planning`](../contexts/planning/README.md#race-week) describes.
 So, like the Workout Options, it needs no new engine version; `golden/race-week.spec.ts` renders each Synthetic Athlete's Race Weeks into `golden/race-weeks/<scenario>.txt`, seen from 7 days before each A or B Goal Event, with two more cases on the two-event Athlete: `pain-before-race`, a sore knee reported two days before the 10 km, and `timed-ride`, the sportive with a minimum and a stretch time.
 A changed rule fails it until `-u` rewrites the files and a reviewer reads the diff.
 Weather, the course's profile, the Athlete's own fuelling history and the Forecast are left out.
+
+## Fuelling a Workout
+
+A long run or ride is where the gut learns to take carbohydrate, so race day never asks for something the Athlete has not practised.
+`workoutFuelling(workout)` gives a run or ride how to fuel it, from its planned minutes and the same table as the Fuelling Checklist above, as steps of the same shape, before, during and after:
+
+| Code                  | When   | Comes            | Params                       |
+| --------------------- | ------ | ---------------- | ---------------------------- |
+| `meal-before`         | before | Past 60 minutes  | `hoursLow` 2, `hoursHigh` 3  |
+| `carbohydrate-during` | during | Past 60 minutes  | As in the Fuelling Checklist |
+| `drink-during`        | during | Past 60 minutes  | As in the Fuelling Checklist |
+| `electrolytes`        | during | Past 120 minutes |                              |
+| `recover-after`       | after  | Past 60 minutes  |                              |
+
+A run or ride of 60 minutes or less, a strength Workout and a Goal Event get none; a Goal Event's own fuelling is its Race Week's.
+Above 60 grams of carbohydrate an hour it is `practisedOnly`, as on race day, and the range does not build up week by week, since the long sessions themselves are the practice.
+Like a Race Week it is not stored and needs no new engine version: the API works it out for each Workout it sends, as [`@repo/contracts`](../../../packages/contracts/README.md#updates) describes.
 
 ## Recovering from a race
 
@@ -989,7 +1007,8 @@ All of them are unit tests, with no database.
 | `missed.ts`      | The Resolution of Missed Workouts                                       |
 | `scenario.ts`    | A what-if planned on a copy of the inputs                               |
 | `thresholds.ts`  | Spotting a Threshold that moved, and its numbers                        |
-| `race-week.ts`   | Race Week: pacing, the rest of the Taper and fuelling, and its numbers  |
+| `race-week.ts`   | Race Week: pacing and the rest of the Taper, and its numbers            |
+| `fuelling.ts`    | Fuelling for a Goal Event and a long Workout, and its numbers           |
 | `forecast.ts`    | Forecasting a Goal Event as a range, and its numbers                    |
 | `condition.ts`   | Fitness, Fatigue and Form, as the app works them out                    |
 | `readiness.ts`   | Judging today's Readiness against the Usual Range, and its numbers      |

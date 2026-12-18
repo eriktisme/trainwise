@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { Sport } from './activities'
+import { FuellingStep } from './fuelling'
 
 /** The payload of the command that asks the Training Engine for a Draft of the Season Plan. */
 export const DraftSeasonPlan = z.object({
@@ -156,6 +157,12 @@ export const PlannedWorkout = z.object({
    * an older API, and for a Workout an engine before 1.5.0 planned.
    */
   reasons: z.array(z.int().nonnegative()).max(30).optional(),
+  /**
+   * How to fuel a run or ride long enough to need it, before, during and
+   * after; absent for a shorter one, strength, a Goal Event, and from an
+   * older API.
+   */
+  fuelling: z.array(FuellingStep).max(10).optional(),
 })
 
 export type PlannedWorkout = z.infer<typeof PlannedWorkout>
@@ -281,9 +288,9 @@ export type SeasonPlans = z.infer<typeof SeasonPlans>
  * whenever a Version gains a field, or the API sends more of it, so each
  * phone gets the Versions it holds again, once, rather than a phone migration
  * forgetting them. 2 sends the current one with the days before its first,
- * and 3 a Draft with its `changes`.
+ * 3 a Draft with its `changes`, and 4 each long Workout's `fuelling`.
  */
-export const SEASON_PLAN_FORMAT = 3
+export const SEASON_PLAN_FORMAT = 4
 
 /**
  * The query parameter a phone names the lowest `format` of the Versions it

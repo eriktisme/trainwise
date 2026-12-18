@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { FuellingStep } from './fuelling'
+
 // A word the Training Engine uses, open, so an engine with a new one never stops an older phone's Update.
 const EngineWord = z.string().min(1).max(64)
 
@@ -64,22 +66,6 @@ export const Pacing = z.object({
 })
 
 export type Pacing = z.infer<typeof Pacing>
-
-/**
- * One step of the Fuelling Checklist, by its code, such as
- * `carbohydrate-during`, and its numbers; the phone words it and skips one it
- * has no words for. `practisedOnly` on carbohydrate means up to what the
- * Athlete has practised in training, and `toThirst` on drinking means to
- * thirst, never a volume to force down.
- */
-export const FuellingStep = z.object({
-  code: EngineWord,
-  /** `days-before`, `evening-before`, `morning`, `during` or `after`. */
-  when: EngineWord,
-  params: z.record(z.string().max(64), z.number()),
-})
-
-export type FuellingStep = z.infer<typeof FuellingStep>
 
 /**
  * What an A or B Goal Event's Race Week holds, from 7 days before it to the

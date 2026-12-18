@@ -35,6 +35,7 @@ import {
   type Reason,
   type Step,
   type Workout,
+  workoutFuelling,
 } from '@/domain/engine'
 
 const reasonForPhone = ({ code, params }: Reason): PlannedReason => ({
@@ -145,14 +146,17 @@ const workoutForPhone = (
   }
   const { main } = workout
   const steps = stepsForPhone(workout, stepOf)
+  const fuelling = workoutFuelling(workout)
+  const fuelled = fuelling.length === 0 ? {} : { fuelling }
   return 'repeats' in main
     ? {
         ...shared,
         intervals: { repeats: main.repeats, minutes: main.work.minutes },
         zone: zoneOf(main.work),
         steps,
+        ...fuelled,
       }
-    : { ...shared, intervals: null, zone: zoneOf(main), steps }
+    : { ...shared, intervals: null, zone: zoneOf(main), steps, ...fuelled }
 }
 
 const bandsOf = (sport: Workout['sport'], step: Step): StepTargets => {

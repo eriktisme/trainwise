@@ -199,7 +199,8 @@ export {
   Zone,
   ZoneChange,
 } from './thresholds'
-export { FuellingStep, MOST_RACE_WEEKS, Pacing, RaceWeek } from './race-weeks'
+export { FuellingStep } from './fuelling'
+export { MOST_RACE_WEEKS, Pacing, RaceWeek } from './race-weeks'
 export {
   ExploreScenario,
   GoalEventOutlook,

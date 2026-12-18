@@ -1,5 +1,6 @@
 import { covers } from './calendar'
 import { byText, type Day, dayNumber, mondayOf } from './days'
+import { type FuellingStep, raceFuelling } from './fuelling'
 import type {
   EnduranceSport,
   GoalEvent,
@@ -16,8 +17,9 @@ import { zoneAt } from './targets'
 
 /*
  * Race Week: the pacing, the rest of the Taper and the fuelling for an A or B
- * Goal Event. Its numbers live here rather than in rules.ts, since no plan
- * uses them; the README gives the basis of each.
+ * Goal Event. Its numbers live here, and the fuelling's in fuelling.ts,
+ * rather than in rules.ts, since no plan uses them; the README gives the
+ * basis of each.
  */
 
 /** Days before a Goal Event its Race Week starts; the day itself is in it too. */
@@ -54,33 +56,6 @@ const ESTIMATED_SPEED: Readonly<Record<EnduranceSport, number>> = {
   running: 2.5,
   cycling: 25 / 3.6,
 }
-
-/** Carbohydrate during, in grams an hour, by how many minutes the Goal Event is likely to take; none up to the first. Above 60 grams only up to what the gut has practised. */
-const CARBOHYDRATE: readonly {
-  readonly fromMinutes: number
-  readonly grams: Range
-  readonly practisedOnly: boolean
-}[] = [
-  { fromMinutes: 150, grams: { low: 60, high: 90 }, practisedOnly: true },
-  { fromMinutes: 60, grams: { low: 30, high: 60 }, practisedOnly: false },
-]
-
-/** Taking carbohydrate every this many minutes, rather than all at once. */
-const CARBOHYDRATE_EVERY_MINUTES = 20
-
-/** Carbohydrate-rich meals for this many days before, from this many minutes of racing. */
-const LOADING_DAYS = 2
-const LOADING_FROM_MINUTES = 90
-
-/** Drinking during, in millilitres an hour, to thirst, from this many minutes. */
-const FLUID_MILLILITRES: Range = { low: 400, high: 800 }
-const FLUID_FROM_MINUTES = 60
-
-/** Electrolytes in what is drunk during, from this many minutes. */
-const ELECTROLYTES_FROM_MINUTES = 120
-
-/** The last meal this many hours before the start. */
-const BREAKFAST_HOURS_BEFORE = 3
 
 /** One elapsed time on the way, at this many metres. */
 export interface Split {
@@ -128,31 +103,6 @@ export interface RidePacing {
 }
 
 export type Pacing = RunPacing | RidePacing
-
-export type FuellingCode =
-  | 'carbohydrate-days-before'
-  | 'meal-evening-before'
-  | 'breakfast'
-  | 'drink-before'
-  | 'nothing-new'
-  | 'carbohydrate-during'
-  | 'drink-during'
-  | 'electrolytes'
-  | 'recover-after'
-
-export type FuellingWhen =
-  | 'days-before'
-  | 'evening-before'
-  | 'morning'
-  | 'during'
-  | 'after'
-
-/** One step of the Fuelling Checklist, as a code and its numbers, so the app words it and the Athlete ticks it. */
-export interface FuellingStep {
-  readonly code: FuellingCode
-  readonly when: FuellingWhen
-  readonly params: Readonly<Record<string, number>>
-}
 
 /** A Pain Report's Restriction that covers the Goal Event's day, so the Athlete confirms they still race before pushing for a Target. */
 export interface RaceToConfirm {
@@ -351,53 +301,6 @@ const expectedMinutesOf = (event: GoalEvent, pacing: readonly Pacing[]) => {
   return Math.round(seconds / 60)
 }
 
-const fuellingFor = (minutes: number): FuellingStep[] => {
-  const step = (
-    code: FuellingCode,
-    when: FuellingWhen,
-    params: Record<string, number> = {}
-  ): FuellingStep => ({ code, when, params })
-  const carbohydrate = CARBOHYDRATE.find(
-    ({ fromMinutes }) => minutes > fromMinutes
-  )
-  return [
-    ...(minutes > LOADING_FROM_MINUTES
-      ? [
-          step('carbohydrate-days-before', 'days-before', {
-            days: LOADING_DAYS,
-          }),
-        ]
-      : []),
-    step('meal-evening-before', 'evening-before'),
-    step('breakfast', 'morning', { hoursBefore: BREAKFAST_HOURS_BEFORE }),
-    step('drink-before', 'morning'),
-    step('nothing-new', 'morning'),
-    ...(carbohydrate === undefined
-      ? []
-      : [
-          step('carbohydrate-during', 'during', {
-            gramsLow: carbohydrate.grams.low,
-            gramsHigh: carbohydrate.grams.high,
-            everyMinutes: CARBOHYDRATE_EVERY_MINUTES,
-            ...(carbohydrate.practisedOnly ? { practisedOnly: 1 } : {}),
-          }),
-        ]),
-    ...(minutes > FLUID_FROM_MINUTES
-      ? [
-          step('drink-during', 'during', {
-            millilitresLow: FLUID_MILLILITRES.low,
-            millilitresHigh: FLUID_MILLILITRES.high,
-            toThirst: 1,
-          }),
-        ]
-      : []),
-    ...(minutes > ELECTROLYTES_FROM_MINUTES
-      ? [step('electrolytes', 'during')]
-      : []),
-    step('recover-after', 'after'),
-  ]
-}
-
 /**
  * The Race Week of each A or B Goal Event that the approved Season Plan
  * holds on its day, from 7 days before it to the day itself: how to pace it
@@ -488,7 +391,7 @@ export const raceWeeks = (
                 workout.date < event.date
             )
             .map(({ workout }) => workout),
-          fuelling: fuellingFor(expectedMinutes),
+          fuelling: raceFuelling(expectedMinutes),
           confirm,
         },
       ]
