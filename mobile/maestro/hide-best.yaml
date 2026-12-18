@@ -78,13 +78,19 @@ appId: dev.trainwise.app
 # Shown again from the same place on the hidden run, reached through the Activities tab.
 - tapOn: Back to Progress
 - tapOn: Activities
+# It can sit a few hundred runs down, and a fast swipe can fling past it, so the flow goes to the oldest run, the list's last row, which nothing flings past, and walks back up.
+- scrollUntilVisible:
+    element:
+      id: activity-row
+      text: Run 1,.*
+    speed: 100
+    waitToSettleTimeoutMs: 300
+    timeout: 400000
 - scrollUntilVisible:
     element:
       id: activity-row
       text: ${maestro.copiedText},.*
-    # It can sit a few hundred runs down.
-    speed: 100
-    waitToSettleTimeoutMs: 300
+    direction: UP
     timeout: 400000
 - tapOn:
     id: activity-row
