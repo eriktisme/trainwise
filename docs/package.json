@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "links": "mint broken-links",
-    "validate": "mint validate"
+    "brand": "node brand.mjs",
+    "build": "MINTLIFY_TELEMETRY_DISABLED=1 mint validate",
+    "lint": "node brand.mjs --check && MINTLIFY_TELEMETRY_DISABLED=1 mint validate --no-build && MINTLIFY_TELEMETRY_DISABLED=1 mint broken-links"
   },
   "devDependencies": {
     "@evandam93/dev-env": "catalog:",

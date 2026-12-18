@@ -5,7 +5,11 @@ const port = process.argv[2]
 const preview = spawn('mint', ['dev', '--port', port, '--no-open'], {
   stdio: ['inherit', 'pipe', 'inherit'],
   // Mintlify listens on `localhost`, which Node otherwise resolves to IPv6 alone.
-  env: { ...process.env, NODE_OPTIONS: '--dns-result-order=ipv4first' },
+  env: {
+    ...process.env,
+    NODE_OPTIONS: '--dns-result-order=ipv4first',
+    MINTLIFY_TELEMETRY_DISABLED: '1',
+  },
 })
 preview.stdout.on('data', (text) => {
   process.stdout.write(text)
