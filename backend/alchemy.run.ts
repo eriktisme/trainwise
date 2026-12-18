@@ -1,5 +1,6 @@
 import * as Cloudflare from '@alchemy.run/cloudflare'
 import * as Neon from '@alchemy.run/neon'
+import { readFileSync } from 'node:fs'
 import { FLAGS } from '@repo/contracts'
 import * as Alchemy from 'alchemy'
 import * as Output from 'alchemy/Output'
@@ -18,10 +19,18 @@ import {
   UNSERVED_PATH,
 } from './workers/api/src/edge'
 
-// The home page at the zone's apex, which the site's Worker serves.
-const SITE_HOST = 'trainwise.dev'
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
+
+const SITE_HOST = 'trainwise.dev'
+
+// The site's own list, which its vinext config sets too; read from disk, since the backend imports nothing from another app.
+const SITE_HEADERS: readonly { key: string; value: string }[] = JSON.parse(
+  readFileSync(
+    new URL('../site/security-headers.json', import.meta.url),
+    'utf8'
+  )
+)
 
 // The production Clerk instance's records, as its dashboard lists them under Domains.
 const CLERK_DNS = [
@@ -354,6 +363,12 @@ export default Alchemy.Stack(
       })
     )
 
+    // Managed, shown only when Cloudflare needs the visitor to act; the API checks its tokens, so the secret never reaches the site.
+    const turnstile = yield* Cloudflare.Turnstile.Widget('waitlist-turnstile', {
+      domains: [SITE_HOST],
+      mode: 'managed',
+    })
+
     const api = yield* Cloudflare.Worker('api', {
       main: `./workers/api/${wrangler.main}`,
       // Beside the Neon project above: an Update awaits about 60 queries in turn, each a round trip to the database.
@@ -399,6 +414,8 @@ export default Alchemy.Stack(
         CLAUDE_URL: claudeUrl,
         // An API token with AI Gateway Run, sent as cf-aig-authorization; the Anthropic key stays on the gateway.
         AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
+        TURNSTILE_URL: 'https://challenges.cloudflare.com',
+        TURNSTILE_SECRET_KEY: turnstile.secret,
         ...rateLimits,
       },
       domain: API_HOST,
@@ -406,16 +423,13 @@ export default Alchemy.Stack(
       workersDev: false,
     })
 
-    /*
-     * The trainwise.dev home page and its waitlist form: the Next.js app in
-     * site/, built with vinext and served by its own Worker. Its form adds an
-     * address to Clerk's waitlist with the same secret key the API uses.
-     */
     const site = yield* Cloudflare.Website.Vinext('site', {
       rootDir: '../site',
       env: {
-        CLERK_API_URL: 'https://api.clerk.com',
-        CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
+        // Holds no secret: the API adds the address to Clerk.
+        WAITLIST: Cloudflare.WorkerEntrypoint(api, 'Waitlist'),
+        // Public, and built into the page, which a VITE_ prefix does.
+        VITE_TURNSTILE_SITE_KEY: turnstile.sitekey,
       },
       domain: SITE_HOST,
       // One public address, so the zone's security rules see every request.
@@ -472,6 +486,27 @@ export default Alchemy.Stack(
             period: 10,
             requestsPerPeriod: 10,
             mitigationTimeout: 10,
+          },
+        },
+      ],
+    })
+
+    // vinext's headers() never reaches the static files the asset layer serves, so the zone sets them on every site response; the API is left as it was.
+    yield* Cloudflare.Ruleset.Ruleset('site-headers', {
+      zone,
+      phase: 'http_response_headers_transform',
+      rules: [
+        {
+          description: "Set the site's security headers",
+          expression: `http.host eq "${SITE_HOST}"`,
+          action: 'rewrite',
+          actionParameters: {
+            headers: Object.fromEntries(
+              SITE_HEADERS.map(({ key, value }) => [
+                key,
+                { operation: 'set', value },
+              ])
+            ),
           },
         },
       ],
