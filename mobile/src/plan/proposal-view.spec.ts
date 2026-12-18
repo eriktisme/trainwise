@@ -105,6 +105,21 @@ const strength = (date: string, id?: string) =>
     ...(id === undefined ? {} : { id }),
   })
 
+// A swap's wording, with `by` set or not.
+const swapGist = (params: Record<string, string>) =>
+  proposalView(
+    proposal({
+      reasons: [
+        {
+          code: 'swapped',
+          params: { from: '2026-12-10', to: '2026-12-12', ...params },
+        },
+      ],
+    }),
+    current,
+    facts
+  ).gist
+
 describe('a Proposal in words', () => {
   it('reads each Workout before and after, by day, with what it does to the Week it lands in', () => {
     const view = proposalView(proposal(), current, facts)
@@ -274,22 +289,8 @@ describe('a Proposal in words', () => {
   })
 
   it('says the Coach suggests a Workout Option it drafted, never that the Athlete chose it', () => {
-    const swap = (params: Record<string, string>) =>
-      proposalView(
-        proposal({
-          reasons: [
-            {
-              code: 'swapped',
-              params: { from: '2026-12-10', to: '2026-12-12', ...params },
-            },
-          ],
-        }),
-        current,
-        facts
-      ).gist
-
-    expect(swap({ by: 'coach' })).toMatch(/^The Coach suggests swapping /)
-    expect(swap({})).toMatch(/^You chose to swap /)
+    expect(swapGist({ by: 'coach' })).toMatch(/^The Coach suggests swapping /)
+    expect(swapGist({})).toMatch(/^You chose to swap /)
   })
 
   it('leads an easier day with Readiness, says plainly where the long session goes, skips a change it has no words for, and names no illness', () => {
