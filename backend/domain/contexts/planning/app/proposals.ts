@@ -15,6 +15,7 @@ import {
   daysOutOf,
   hoursRaised,
   inputUnder,
+  withDaysOut,
   redraftIdOf,
   tooLarge,
   keyedChangesOf,
@@ -354,11 +355,13 @@ export const approveProposal = async (
     return refused('proposal moved on')
   const newest = await seasonPlans.newest()
   const versionId = versionIdOf(id)
+  // Holds the days it takes out of time off, which its changes already plan, so they alone draft nothing.
+  const made = withDaysOut(current.input, proposal)
   await seasonPlans.add({
     id: versionId,
     basedOnId: current.id,
     engineVersion: current.engineVersion,
-    input: current.input,
+    input: made,
     plan: changed.plan,
     ...keptFrom(current),
   })
@@ -377,7 +380,8 @@ export const approveProposal = async (
     newest !== null &&
     newest.id !== current.id &&
     whyNotApprovable(newest, current.id, newest.id) === null
-  if (!draftWaited && !inputsMoved(current, input)) return ACCEPTED
+  if (!draftWaited && !inputsMoved({ ...current, input: made }, input))
+    return ACCEPTED
   const fresh = await inputAt(ports, redraftFirstDay(newest, now()))
   if (fresh === null) return ACCEPTED
   const plan = planSeason(fresh)

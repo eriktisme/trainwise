@@ -31,14 +31,14 @@ const withFriday = (overrides: Partial<PlanInput> = {}): PlanInput => {
   })
 }
 
-const inMemory = () => {
+const inMemory = (start: PlanInput = withFriday()) => {
   const plan = planSeason(input())
   const first: SeasonPlanVersion = {
     id: 'first',
     basedOnId: null,
     // Older than the engine now, as a Version approved before an upgrade is.
     engineVersion: '0.0.0',
-    input: withFriday(),
+    input: start,
     plan,
     draftedAt: new Date(0),
   }
@@ -46,7 +46,7 @@ const inMemory = () => {
   const approved = ['first']
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
   // What the Athlete's inputs are now, which a test changes as the Athlete would.
-  const inputs: { now: PlanInput } = { now: withFriday() }
+  const inputs: { now: PlanInput } = { now: start }
   const days = { today: '2027-01-04' }
   const ports: ProposalPorts = {
     inputFor: async () => inputs.now,
@@ -230,6 +230,31 @@ describe('a Proposal', () => {
       basedOnId: made?.id,
       input: inputs.now,
     })
+  })
+
+  it('once approved, taking a day out of time off it moves a Workout onto, drafts nothing more, since its changes already plan that day', async () => {
+    const travel = interruption({
+      id: 'travel',
+      type: 'travel',
+      startsOn: '2027-01-08',
+      endsOn: '2027-01-08',
+    })
+    const { ports, first, versions } = inMemory(
+      withFriday({ interruptions: [travel] })
+    )
+    await draftProposal(ports, {
+      ...moveRide(first),
+      reasons: [
+        {
+          code: 'out-of-interruption',
+          params: { interruption: 'travel', day: '2027-01-08' },
+        },
+      ],
+    })
+
+    await approveProposal(ports, 'move-ride')
+
+    expect(versions.map(({ basedOnId }) => basedOnId)).toEqual([null, 'first'])
   })
 
   it('is never offered when larger than the phone takes, or when it reaches a day that has begun', async () => {

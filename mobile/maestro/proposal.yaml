@@ -1,5 +1,5 @@
 # An Athlete with a Season Plan finds a Proposal behind the bell, in Waiting for you, reads every change on its screen and declines it, then approves the next one from the card.
-# Then one moving a Workout onto a day of travel they said they can train on, which leads with that day coming out of their time off, and approving it leaves the travel a day shorter.
+# Then one moving a Workout onto a day of travel they said they can train on, which leads with that day coming out of their time off, and approving it leaves the travel a day shorter and no Draft waiting.
 # TrainWise drafts Proposals on the server, so the development build's /changes screen asks the local API for one with the draftTestProposal Command.
 appId: dev.trainwise.app
 ---
@@ -67,8 +67,18 @@ appId: dev.trainwise.app
       id: proposal-approved
     timeout: 30000
 - assertNotVisible: A change was not saved
-# The two days of travel now hold one, the day after; removed, so the next run starts clean.
+# Its Workout already plans the day it takes out of the travel, so accepting it leaves no Draft waiting.
 - tapOn: 'Back to .*'
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element:
+      id: plan-status
+      text: 'Accepted \d+ .*'
+    direction: UP
+- assertNotVisible:
+    id: plan-draft
+# The two days of travel now hold one, the day after; removed, so the next run starts clean.
 - tapOn:
     id: account
 - tapOn:

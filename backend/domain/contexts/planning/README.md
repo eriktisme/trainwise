@@ -191,6 +191,7 @@ A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../
   Drafting it again against the current Version is the drafter's job, since only it knows what to change.
 - **Declining.** `declineProposal` leaves the Season Plan as it is, and the Proposal is no longer offered; approving it afterwards is refused as `proposal declined`, and declining an approved one as `proposal approved`.
 - **After a Proposal.** A Version a Proposal made holds its base's plan with the changes, and its base's input and engine version, so it is not `planSeason(input)` again: it replays as the Version it was drafted against with the Proposal's changes, which the answer that made it names.
+  Its input does take out each day the Proposal takes out of time off, `withDaysOut` in `domain/proposal.ts`, since its changes already plan that day, so the Version reflects it and that day alone never drafts again.
   It keeps its base's `kept_until` too, since it holds the same kept days, so the loading Weeks trained still count from the Version before a Draft approved late.
   A Draft waiting when a Proposal is approved could no longer be approved, and the change it held may have no redraft still to come.
   So when a Draft waited, or the inputs moved on since the base was drafted, as [`inputsMoved`](#drafts-after-a-change) decides, approving drafts the whole plan again on top of the new Version, from the inputs as they are now, so no change the Athlete made is lost.
@@ -213,10 +214,11 @@ When a Workout does not fit the day, the Athlete can move it, swap it with anoth
   Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
 - **Into time off.** Once the Athlete tells the Coach they can train on a day of their time off after all, `workoutOptionsOf` with that day checks every option as if the day were out of each Interruption covering it, and `chooseWorkoutOption` with `outOfInterruption`, which only the Coach sends, drafts the option with an `out-of-interruption` reason per Interruption, its ID and the `day`, before the option's own.
   The Proposal is checked under the inputs with that day taken out, `inputUnder` in `domain/proposal.ts`, so hard and long days, the load limit, Availability and the easy days after the shortened time off all still hold.
-  Approving it takes the day out through the [`athletes`](../athletes/README.md#availability-and-interruptions) context's `takeDayOutOfInterruption`, the later part of one it splits taking an ID from the Proposal's, `splitIdOf`, and, since the inputs moved, drafts the whole plan again on top of it, as more Availability does.
+  Approving it takes the day out through the [`athletes`](../athletes/README.md#availability-and-interruptions) context's `takeDayOutOfInterruption`, the later part of one it splits taking an ID from the Proposal's, `splitIdOf`, and the Version it makes holds that day out in its input, as [After a Proposal](#proposals) describes.
+  So, unlike more Availability, it leaves no Draft waiting: the Athlete accepted the change, and a Draft made the whole plan again without it, which accepting would have undone.
   A day the Athlete took out themselves meanwhile leaves nothing to take out, and the move is checked as it stands.
   It is never offered on the phone's own options, since only the Athlete's word to the Coach reopens a day they set aside.
-  The local API's `draftTestProposal` with `timeOff` adds two days of travel where the first offered move lands and drafts that move, so the app's flow can walk one.
+  The local API's `draftTestProposal` with `timeOff` adds two days of travel where the first offered move lands, or the first offered swap on a day whose Week leaves no move clean, and drafts that option, so the app's flow can walk one.
 
 ## Changing a strength Workout's Exercises
 
