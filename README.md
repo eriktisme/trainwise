@@ -13,7 +13,7 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 - **The glossary**, [`GLOSSARY.md`](GLOSSARY.md): the one meaning of each word TrainWise uses for its own ideas, such as Workout, Activity and Season Plan.
 - **A mobile app**, in `mobile/`: Expo and React Native, with Expo Router for screens and Uniwind for Tailwind styling.
 - **A backend**, in `backend/`: an API and a jobs Worker on Cloudflare Workers, Postgres on Neon behind Hyperdrive, the Training Engine that builds each Season Plan, and the Alchemy stack that deploys them.
-- **The docs website**, in `docs/`: the public pages where an athlete learns what TrainWise does and how to use it, built with Mintlify and not published yet.
+- **The docs website**, in `docs/`: the public pages where an athlete learns what TrainWise does and how to use it, built with Mintlify and served at [docs.trainwise.dev](https://docs.trainwise.dev).
   A change to what the athlete sees updates its page in the same pull request.
 - **Shared packages**, in `packages/`: the TypeScript and Vitest settings every workspace extends with the repository's own checks, and the contract, the shapes the app and the API send each other.
 
