@@ -61,8 +61,8 @@ export const daysPlannedBetween = async (
     }
   )
 
-// Each approved Version that decides some of the days, with the days it decides.
-const plansDeciding = async (
+/** Each approved Version that decides some of the days from `from` to `until`, with the days it decides. */
+export const plansDeciding = async (
   { tx, athleteId }: AthleteScope,
   from: string,
   until: string

@@ -240,10 +240,11 @@ export type SeasonPlans = z.infer<typeof SeasonPlans>
 
 /**
  * The shape of a Version this build sends or keeps, its `format`. Raise it
- * whenever a Version gains a field, so each phone gets the Versions it holds
- * again, once, rather than a phone migration forgetting them.
+ * whenever a Version gains a field, or the API sends more of it, so each
+ * phone gets the Versions it holds again, once, rather than a phone migration
+ * forgetting them. 2 sends the current one with the days before its first.
  */
-export const SEASON_PLAN_FORMAT = 1
+export const SEASON_PLAN_FORMAT = 2
 
 /**
  * The query parameter a phone names the lowest `format` of the Versions it
