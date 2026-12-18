@@ -31,6 +31,7 @@ export default function DraftReviewScreen() {
     goalEvents: events,
     timeOff,
     today,
+    phases: draft.phases,
   })
   const counts = [
     ...(review.moved.length === 0

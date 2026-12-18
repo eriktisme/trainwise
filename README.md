@@ -26,6 +26,7 @@ A line under the bar speaks only when something is wrong or on its way, offline 
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, today's done Workout shown against its plan with tomorrow's under it, which says why a Week leaves out its long session or its strength, and ends each Workout's reason with the Goal Event it is for and how the current Phase moved that Goal Event's range today; strength never takes the only time a Week has for riding or running.
+  Accepting a new Draft changes the plan from its first day on, so every earlier Week keeps the Workouts planned for it then, with what was done, and its Phase counts on.
   Each Phase opens its weeks, and a new Draft opens a review of what it changes, the season, each Phase week by week and each week day by day, before the athlete accepts it.
   Two Goal Events close together share the weeks between them by Priority, then by Sport: the one that matters more, or the first of two in one Sport, keeps its whole recovery, and a second race with no taper left is raced at the end of it, while two equal ones in different Sports give the second its taper after a week to recover.
   The Draft says what each gave up and why, and a Forecast whose taper gives way says so and is slower for it.

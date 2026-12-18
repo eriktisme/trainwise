@@ -63,6 +63,7 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
 - **Drafting after a change.** Each accepted Command that changes what the engine reads, a Goal Event, the Availability, the Chosen Sports or an Interruption, records a `season plan inputs changed` message, and so does a Sync of Thresholds that finds them changed; the jobs Worker then drafts again, as [Drafts after a change](#drafts-after-a-change) describes.
   Matching records one too when it was asked for Activities stored or removed on or before the newest Version's first day while that Version is approved, as [A late Activity](#a-late-activity) describes.
 - **Approving.** `approveSeasonPlan` makes a Draft the current Season Plan by adding an approval; the Version it replaces stays as it was.
+  Approving changes the plan from the Draft's first day on and never takes the plan's past away: each earlier day is still the one the Version current then planned, as `daysDecidedBy` reads it.
   The current Season Plan is the Version approved last.
   Approving the current one again, as a repeated Command does, changes nothing.
   A real Athlete's approval records a `deliver workouts` message in the same transaction, so the new plan's next seven days reach their watch, as [`providers`](../providers/README.md#sending-workouts-to-the-watch) describes.
@@ -90,6 +91,13 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   An [easier day](#easier-days) for Readiness is offered against whichever Version is current at the next Update.
   A day no approved Version plans, such as every day of a first Season Plan, is the Draft's.
   The phone, approving offline, keeps the same days by the same rule from the current Version it holds, as [the app's README](../../../../mobile/README.md#the-season-plan) describes.
+- **The plan with its past.** A Draft starts on today, so the Version approving it plans nothing before.
+  What shows the Athlete their plan, the Update the phone reads, the Forecasts' Phase and the Coach's `week` and `workout` tools, reads `seasonPlanWithPastOf` or `seasonPlansOf`, which put the days before the current Version's first back with `withPastDays` in `domain/season-plan.ts`.
+  Each earlier day comes from the Version that decided it, each Workout under its key, so its ID and its match hold, and the Week split by the approval holds the earlier Version's days before it and the Draft's after.
+  A Phase the Draft carries on, such as Base approved in its middle, stays one, so its Weeks count on, rather than starting again at week 1.
+  Only Versions reaching the current one's first day without a gap count, since one before a gap is an earlier season.
+  It is read, never stored: a Version stays what the engine planned, and a change to the plan is still made to the current Version itself, as a Proposal is.
+  So a Version approved before this rule shows its past at once, with nothing to change in the data.
 - **Stale Drafts.** A Draft is refused as `season plan moved on` when another Version was approved after it was drafted, since it was made against a plan that is no longer the Athlete's, and as `newer draft` when a later Draft holds later changes.
   A Version the Athlete does not have, another Athlete's included, is `season plan not found`.
   Each refusal carries one sentence the app shows.

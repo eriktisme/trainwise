@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import { workout } from './fixtures'
+import { phase, workout } from './fixtures'
 import {
   heldSeasonPlansOf,
   isDrafting,
@@ -309,8 +309,8 @@ const rideDoneEarly: Activity = {
 const shownWeek = (db: PhoneDatabase) => {
   const shown = readSeasonPlans(db).current
   if (shown === undefined) return undefined
-  const [phase] = shown.phases
-  const [days] = phase?.weeks ?? []
+  const [first] = shown.phases
+  const [days] = first?.weeks ?? []
   return {
     trainingLoad: days?.trainingLoad,
     minutes: days?.minutes,
@@ -337,6 +337,61 @@ const shownWeek = (db: PhoneDatabase) => {
     ),
   }
 }
+
+describe('approving a Draft made mid-season', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps every earlier Week as the plan had it, and its Phase counting on', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 9, 12))
+    const db = openDatabase()
+    const [drafted] = phase('base', '2026-12-07', 2).weeks
+    // Its first day is Wednesday, so it plans nothing on Tuesday.
+    const firstWeek = drafted && {
+      ...drafted,
+      workouts: drafted.workouts.filter(({ date }) => date >= '2026-12-09'),
+    }
+    await update(db, {
+      current: {
+        ...version(CURRENT, null, '2026-11-23T08:00:00Z'),
+        startsOn: '2026-11-23',
+        phases: [phase('base', '2026-11-23', 4)],
+      },
+      draft: {
+        ...version(DRAFT, CURRENT, null),
+        startsOn: '2026-12-09',
+        phases: [
+          {
+            ...phase('base', '2026-12-07', 2),
+            weeks: [
+              ...(firstWeek ? [firstWeek] : []),
+              ...phase('base', '2026-12-14', 1).weeks,
+            ],
+          },
+        ],
+      },
+    })
+
+    save(db, 'approveSeasonPlan', { id: DRAFT })
+
+    const shown = readSeasonPlans(db).current
+    expect(shown?.startsOn).toBe('2026-11-23')
+    expect(shown?.phases.map(({ kind }) => kind)).toEqual(['base'])
+    expect(
+      shown?.phases[0]?.weeks.map(({ startsOn, workouts }) => [
+        startsOn,
+        workouts.map(({ date }) => date),
+      ])
+    ).toEqual([
+      ['2026-11-23', ['2026-11-24', '2026-11-28']],
+      ['2026-11-30', ['2026-12-01', '2026-12-05']],
+      ['2026-12-07', ['2026-12-08', '2026-12-12']],
+      ['2026-12-14', ['2026-12-15', '2026-12-19']],
+    ])
+  })
+})
 
 describe('approving a Draft offline on a day already begun', () => {
   afterEach(() => {

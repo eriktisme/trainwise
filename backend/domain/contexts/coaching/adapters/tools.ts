@@ -16,6 +16,7 @@ import { interruptionsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import {
   chooseWorkoutOptionAt,
   currentSeasonPlanOf,
+  seasonPlanWithPastOf,
   draftExerciseChangeAt,
   exploreScenario,
   forecastsOf,
@@ -317,7 +318,7 @@ const inWeek = (startsOn: string, day: string) =>
   startsOn <= day && day <= addDays(startsOn, 6)
 
 const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
-  const current = await currentSeasonPlanOf(athlete)
+  const current = await seasonPlanWithPastOf(athlete)
   if (current === null) return null
   const keyed = keyedWorkoutsOf(current.plan)
   const found = keyed.find(
@@ -349,7 +350,7 @@ export const coachTools = (
     run: async ({ day }) =>
       json(
         await asAthlete(async (athlete) => {
-          const current = await currentSeasonPlanOf(athlete)
+          const current = await seasonPlanWithPastOf(athlete)
           if (current === null) return { found: 'no approved season plan' }
           const today = await todayAt(athlete, now)
           const asked = day ?? today

@@ -172,6 +172,7 @@ export default function Plan() {
                 goalEvents: events,
                 timeOff,
                 today,
+                phases: draft.phases,
               })}
             />
           )}
