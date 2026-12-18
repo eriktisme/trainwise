@@ -33,12 +33,22 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
     const turn = await answerTurn({
       db,
       asked,
-      stream: (body, onText) => streamApi('/v1/coach/messages', body, onText),
+      stream: async (body, onText) => {
+        const sent = await streamApi('/v1/coach/messages', body, onText)
+        // A refusal this build should never get, such as the Coach off while the phone shows it on; the API reports its own 5xx.
+        if (!sent.ok && sent.reason === 'rejected')
+          Sentry.captureMessage(`Coach message refused: ${sent.status}`)
+        return sent
+      },
       wait,
       isOpen: () => open,
     })
-    // A Proposal the Coach drafted arrives with an Update, as any other.
-    if (open && turn !== undefined && turn.proposalIds.length > 0)
+    // A Proposal the Coach drafted arrives with an Update, as any other; so does TrainWise's answer to whether the Coach is on.
+    if (
+      open &&
+      turn !== undefined &&
+      (turn.proposalIds.length > 0 || turn.outcome === 'coach off')
+    )
       await updateNow(db)
   } catch (error) {
     Sentry.captureException(error)

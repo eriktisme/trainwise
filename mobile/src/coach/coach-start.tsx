@@ -16,7 +16,7 @@ import { useConsents } from '@/consents/consents'
 
 import { AiLabel } from './ai-label'
 import { startConversation } from './ask'
-import { CoachConsentCard } from './coach-consent-card'
+import { CoachConsentStep, CoachKeptOff } from './coach-consent'
 import { CoachScreen } from './coach-screen'
 import { Composer } from './composer'
 import { ConversationRow } from './conversation-row'
@@ -84,6 +84,9 @@ export function CoachStart() {
       })
   }
 
+  if (coach === null)
+    return <CoachConsentStep returning={earlier.length + archived.length > 0} />
+
   return (
     <CoachScreen
       testID="coach"
@@ -95,7 +98,7 @@ export function CoachStart() {
         <Text variant="title">Coach</Text>
         <AiLabel />
       </View>
-      {coach === true ? null : <CoachConsentCard keptOff={coach === false} />}
+      {coach ? null : <CoachKeptOff />}
       <View className="gap-2">
         <Text variant="heading">Ask about</Text>
         <View className="flex-row flex-wrap gap-2">
@@ -133,7 +136,7 @@ export function CoachStart() {
         ) : null}
       </View>
       {earlier.length === 0 && archived.length === 0 ? (
-        coach !== true ? null : (
+        !coach ? null : (
           <Text variant="caption">
             Ask the Coach about your plan, your training or what to change. It
             explains and suggests, and your plan changes only when you accept.

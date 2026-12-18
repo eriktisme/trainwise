@@ -8,6 +8,7 @@ import { Text } from '@/ui/text'
  * A full screen that asks for an answer: its words scroll on a small phone,
  * while the buttons stay pinned below them, above a hairline. In Setup it
  * shows the step bar; asked of an Athlete who set up before, it does not.
+ * On a tab, such as the Coach's, the tab bar stays below it.
  */
 export function ConsentStep({
   testID,
@@ -16,6 +17,7 @@ export function ConsentStep({
   lead,
   children,
   buttons,
+  aboveTabs = false,
 }: {
   readonly testID: string
   /** Where Setup is, or undefined outside Setup. */
@@ -25,6 +27,8 @@ export function ConsentStep({
   readonly lead?: string
   readonly children: ReactNode
   readonly buttons: ReactNode
+  /** Sits above the tab bar, which keeps clear of the home indicator itself. */
+  readonly aboveTabs?: boolean
 }) {
   return (
     <View testID={testID} className="flex-1 bg-background pt-safe">
@@ -40,7 +44,9 @@ export function ConsentStep({
         )}
         {children}
       </ScrollView>
-      <View className="gap-2 border-t border-border bg-background px-4 pt-3 pb-safe-or-3">
+      <View
+        className={`gap-2 border-t border-border bg-background px-4 pt-3 ${aboveTabs ? 'pb-3' : 'pb-safe-or-3'}`}
+      >
         {buttons}
       </View>
     </View>
