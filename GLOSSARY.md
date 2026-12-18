@@ -76,6 +76,7 @@ _Avoid_: revision, snapshot, copy
 A **Version** that waits for the **Athlete** to accept it, made when they ask for one or when something the **Season Plan** is built from changes, such as their **Goal Events**, **Availability**, **Interruptions** or **Thresholds**.
 Where a **Proposal** changes part of the **Season Plan**, a **Draft** is the whole of it, made again.
 A **Draft** made before another **Version** was accepted, or replaced by a newer **Draft**, can no longer be accepted.
+The **Athlete** may decline a **Draft**: their **Season Plan** stays as it is, and what the **Draft** was made from stays saved but unplanned until their next change drafts again.
 _Avoid_: candidate, pending plan, new plan
 
 **Phase**:
