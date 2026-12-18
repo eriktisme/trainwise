@@ -730,21 +730,27 @@ export const fastForward = async (
     }
   }
 
-  // The current plan's Phases, and its Workouts of the last DONE_DAYS an Activity carried out, as the coaching context reads them.
+  // The current plan's Phases, and its Workouts of the last DONE_DAYS an Activity carried out, and whether in full, as the coaching context reads them.
   const planDone = async (day: string) => {
     const plan = (await seasonPlans.current())?.plan ?? null
     if (plan === null) return { phases: [], done: [] }
     const from = addDays(day, 1 - DONE_DAYS)
     const done = matching.doneBetween(from, day)
+    const completed = matching.completedBetween(from, day)
     return {
       phases: plan.phases,
-      done: keyedWorkoutsOf(plan).flatMap(({ key, workout }) =>
-        workout.date >= from &&
-        done.has(workoutIdOf(athleteId, key)) &&
-        'sport' in workout
-          ? [{ day: workout.date, sport: workout.sport }]
+      done: keyedWorkoutsOf(plan).flatMap(({ key, workout }) => {
+        const id = workoutIdOf(athleteId, key)
+        return workout.date >= from && done.has(id) && 'sport' in workout
+          ? [
+              {
+                day: workout.date,
+                sport: workout.sport,
+                completed: completed.has(id),
+              },
+            ]
           : []
-      ),
+      }),
     }
   }
 
