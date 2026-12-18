@@ -30,12 +30,12 @@ const listening = () => {
   ]
 }
 
-// Expo's manifest names the project it serves, so a flow never runs another checkout's code.
+// Expo's manifest names the project it serves, so a flow never runs another checkout's code; a busy bundler takes seconds to answer.
 const servesThisCheckout = async (port) => {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/`, {
       headers: { 'expo-platform': 'ios' },
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(15_000),
     })
     const manifest = await response.json()
     return manifest.extra?.expoClient?.['_internal']?.projectRoot === mobile
@@ -46,9 +46,9 @@ const servesThisCheckout = async (port) => {
 
 const args = process.argv.slice(2)
 const ownPort = async () => {
-  for (const port of listening())
-    if (await servesThisCheckout(port)) return port
-  return undefined
+  const ports = listening()
+  const serves = await Promise.all(ports.map(servesThisCheckout))
+  return ports.find((_, index) => serves[index])
 }
 const portGiven = args.some((arg) => arg.startsWith('BUNDLER_PORT='))
 const port = portGiven ? undefined : await ownPort()
