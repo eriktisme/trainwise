@@ -22,6 +22,7 @@ allowBuilds:
 # React and Expo versions, which follow the Expo SDK rather than this list.
 catalog:
   '@alchemy.run/cloudflare': 2.0.0-beta.88
+  '@alchemy.run/frontend-frameworks': 2.0.0-beta.88
   '@alchemy.run/neon': 2.0.0-beta.88
   '@clerk/backend': 3.36.2
   '@cloudflare/workers-types': 5.20261203.1

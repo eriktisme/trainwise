@@ -13,6 +13,9 @@ import { Lockup } from '../home/lockup'
 import { formPlace, type Place } from '../waitlist/place'
 import { WaitlistForm, type Start } from '../waitlist/waitlist-form'
 
+// Rendered for each request: a browser without JavaScript comes back here with the waitlist's answer in the address.
+export const dynamic = 'force-dynamic'
+
 const COLUMN = 'mx-auto box-border w-full max-w-[1080px] px-8 max-sm:px-5'
 const SECTION = `${COLUMN} py-[88px] max-sm:py-16`
 const HEADING =

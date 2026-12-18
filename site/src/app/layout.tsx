@@ -1,11 +1,10 @@
-import favicon from '@repo/brand/logo/favicon.svg'
+import favicon from '@repo/brand/logo/favicon.svg?url'
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
 import type { ReactNode } from 'react'
 
-import './globals.css'
+import '@fontsource-variable/inter'
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
+import './globals.css'
 
 const TITLE = "TrainWise - See how ready you'll be on race day"
 const DESCRIPTION =
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/' },
-  icons: { icon: { url: favicon.src, type: 'image/svg+xml' } },
+  icons: { icon: { url: favicon, type: 'image/svg+xml' } },
   openGraph: {
     type: 'website',
     url: '/',
@@ -28,7 +27,7 @@ export const metadata: Metadata = {
 }
 
 const RootLayout = ({ children }: { readonly children: ReactNode }) => (
-  <html lang="en" className={inter.variable}>
+  <html lang="en">
     <body className="m-0 bg-background font-sans text-foreground antialiased">
       {children}
     </body>

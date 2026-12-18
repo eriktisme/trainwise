@@ -1,11 +1,8 @@
 {
   "extends": "@repo/config/tsconfig/react.json",
   "compilerOptions": {
-    "types": ["node"],
-    "plugins": [{ "name": "next" }],
-    "allowJs": false,
-    "incremental": false
+    "types": ["node", "vite/client", "vinext/types"]
   },
-  "include": ["next-env.d.ts", ".next/types/**/*.ts", "src", "*.ts"],
-  "exclude": ["node_modules", ".next", ".open-next"]
+  "include": ["src", "worker", "*.ts"],
+  "exclude": ["node_modules", "dist"]
 }

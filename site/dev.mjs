@@ -1,4 +1,4 @@
-// Runs `next dev` on the one port dev-env gave it, pointed at the fake Clerk that the backend's fake Intervals.icu Worker serves.
+// Runs vinext's dev server, `vite dev`, on the one port dev-env gave it, pointed at the fake Clerk that the backend's fake Intervals.icu Worker serves.
 import { execFileSync, spawn } from 'node:child_process'
 import { join } from 'node:path'
 
@@ -34,21 +34,30 @@ if (clerkUrl === undefined && mode !== 'test')
     "The backend's fake Clerk is not running, so the waitlist form will say it couldn't reach TrainWise. Start both with: pnpm env:start backend site\n"
   )
 
-const next = spawn(
+const vite = spawn(
   'pnpm',
-  ['exec', 'next', 'dev', '--port', port, '--hostname', '127.0.0.1'],
+  [
+    'exec',
+    'vite',
+    'dev',
+    '--port',
+    port,
+    '--strictPort',
+    '--host',
+    '127.0.0.1',
+    // A test's server runs beside a developer's on purpose, so it skips Vite's one-server lock and keeps its own cache.
+    ...(mode === 'test' ? ['--bypass-lock'] : []),
+  ],
   {
     stdio: 'inherit',
     env: {
       ...process.env,
       CLERK_API_URL: clerkUrl ?? '',
       CLERK_SECRET_KEY: clerkUrl === undefined ? '' : FAKE_CLERK_SECRET,
-      // Its own build folder, since Next.js lets one dev server at a time use a folder.
-      ...(mode === 'test' ? { NEXT_DIST_DIR: '.next-test' } : {}),
-      NEXT_TELEMETRY_DISABLED: '1',
+      ...(mode === 'test' ? { VITE_CACHE_DIR: 'node_modules/.vite-test' } : {}),
     },
   }
 )
 for (const signal of ['SIGINT', 'SIGTERM'])
-  process.on(signal, () => next.kill(signal))
-next.on('exit', (code) => process.exit(code ?? 1))
+  process.on(signal, () => vite.kill(signal))
+vite.on('exit', (code) => process.exit(code ?? 1))

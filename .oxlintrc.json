@@ -21,10 +21,7 @@
     "**/.expo/**",
     "**/worker-configuration.d.ts",
     "**/uniwind-types.d.ts",
-    "**/storybook-static/**",
-    "**/.next/**",
-    "**/.next-test/**",
-    "**/.open-next/**"
+    "**/storybook-static/**"
   ],
   "rules": {
     "import/no-unassigned-import": "off",

@@ -24,9 +24,6 @@
     "backend/domain/db/migrations",
     "mobile/src/db/migrations",
     "**/storybook-static",
-    ".next",
-    ".next-test",
-    ".open-next",
-    "next-env.d.ts"
+    ".vinext"
   ]
 }
