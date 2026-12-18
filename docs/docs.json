@@ -23,10 +23,15 @@
           "getting-started/what-trainwise-is",
           "getting-started/sign-in",
           "getting-started/first-plan",
-          "getting-started/intervals-icu",
-          "getting-started/hevy",
-          "getting-started/apple-health",
           "getting-started/privacy"
+        ]
+      },
+      {
+        "group": "Connections",
+        "pages": [
+          "connections/intervals-icu",
+          "connections/hevy",
+          "connections/apple-health"
         ]
       },
       {
