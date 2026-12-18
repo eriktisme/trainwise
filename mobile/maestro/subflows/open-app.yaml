@@ -21,6 +21,10 @@ appId: dev.trainwise.app
     visible: Reload
     timeout: 30000
     optional: true
+# When the bundler does not answer, Expo's error screen shows a Reload button too, and no Close.
+- assertNotVisible:
+    text: There was a problem loading the project.*
+    label: The app loaded its bundle from this checkout's bundler
 # A tap while the menu still slides in can miss, so it closes it until it is gone.
 - repeat:
     times: 3
