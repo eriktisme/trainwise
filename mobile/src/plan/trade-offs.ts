@@ -1,5 +1,6 @@
 import type {
   InterruptionType,
+  PlannedPhase,
   PlannedTradeOff,
   Priority,
 } from '@repo/contracts'
@@ -22,6 +23,8 @@ export interface TradeOffFacts {
   }[]
   /** YYYY-MM-DD. */
   readonly today: string
+  /** The Draft's Phases as approving makes them, past Weeks included, when the line is about a Draft. */
+  readonly phases?: readonly Pick<PlannedPhase, 'kind' | 'endsOn'>[]
 }
 
 const SPORT_WORDS: Readonly<Record<string, string>> = {
@@ -58,9 +61,13 @@ const count = (params: Params, key: string) => Number(params[key] ?? 0)
  */
 export const tradeOffLines = (
   tradeOffs: readonly PlannedTradeOff[],
-  { goalEvents, timeOff, today }: TradeOffFacts
+  { goalEvents, timeOff, today, phases }: TradeOffFacts
 ): string[] => {
   const day = (date: string) => formatDayOfYear(dateOf(date), dateOf(today))
+  // Base's last day, not the engine's count of Weeks from the Draft's first, so it agrees with "week 4 of 15" when Base began earlier.
+  const baseEndsOn = phases
+    ?.filter(({ kind }) => kind === 'base')
+    .at(-1)?.endsOn
   const event = (params: Params, key = 'goalEvent') => {
     const found = goalEvents.find(({ id }) => id === params[key])
     return found === undefined
@@ -100,7 +107,9 @@ export const tradeOffLines = (
     'no-sport-known': () =>
       'No recent training and no goal event, so your plan has no sport to train yet.',
     'no-goal-event': (p) =>
-      `With no goal event, your plan builds your base for ${weeks(count(p, 'weeks'))}.`,
+      baseEndsOn === undefined
+        ? `With no goal event, your plan builds your base for ${weeks(count(p, 'weeks'))}.`
+        : `With no goal event, your plan builds your base until ${day(baseEndsOn)}.`,
     'anchored-on-lower-priority': (p) =>
       `Your plan builds towards ${event(p)}, ${PRIORITY_WORDS[text(p, 'priority') as Priority] ?? 'a'} event, since no A event comes after it.`,
     'a-events-same-week': (p) =>
