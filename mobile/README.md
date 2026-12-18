@@ -670,7 +670,9 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
   Vitest does not render components here.
 - **Screens and journeys** are Maestro flows in `maestro`, run on a simulator with `pnpm --filter mobile e2e`; CI starts no simulator, so they are on whoever changes the app.
   Each flow opens the app signed out, signs in as one of Clerk's test addresses, which send no email, agrees to the use of health data, connects the fake Intervals.icu and says no to TrainWise learning how the app is used, so it starts on Home; a flow that asks the Coach turns it on first.
-- **The bundler's port.** The flows expect it on 8081; when another checkout has that port, start this one's with `--port 8082` and pass `-e BUNDLER_PORT=8082` to `maestro test`.
+- **The bundler** is this checkout's own: `pnpm --filter mobile e2e` asks each running one which project it serves and passes its port as `BUNDLER_PORT`, and stops when none serves this checkout.
+  A flow run without it opens the bundler on 8081, which may be another checkout's, so the app runs that checkout's code and its settings, such as which Clerk instance it signs in to.
+  Pass `--device <udid>` to run on this checkout's simulator rather than whichever booted first.
 - **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account and that ask for consent sign up a new address each run.
   It holds at most 100 Users, so delete the old `maestro-erased-` and `maestro-consent-` ones in Clerk's dashboard now and then.
 - **A day's Check-in is decided once**, so the Check-in flow runs on a backend reset with `pnpm env:reset backend`.
