@@ -1,0 +1,14 @@
+{
+  "name": "docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "links": "mint broken-links",
+    "validate": "mint validate"
+  },
+  "devDependencies": {
+    "@evandam93/dev-env": "catalog:",
+    "mint": "4.3.191"
+  }
+}
