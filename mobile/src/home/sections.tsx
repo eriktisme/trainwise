@@ -1,4 +1,5 @@
 import { router } from 'expo-router'
+import type { ReactNode } from 'react'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
 import { formatDuration, formatWeekday, keepTogether } from '@/format/format'
@@ -15,10 +16,13 @@ const dayName = (day: string, today: string) =>
   day === addDays(today, 1) ? 'Tomorrow' : formatWeekday(dateOf(day))
 
 /** "Easy run · 45 min", or a Goal Event's name alone. */
-const workoutLine = ({ title, minutes }: NextDay['workouts'][number]): string =>
-  minutes === null ? title : `${title} · ${formatDuration(minutes * 60)}`
+const workoutLine = (
+  { title, minutes }: NextDay['workouts'][number],
+  between = ' · '
+): string =>
+  minutes === null ? title : `${title}${between}${formatDuration(minutes * 60)}`
 
-/** Up to three coming days under today, each opening its Workout; a rest day or time off in muted words. */
+/** Up to three coming days under today, each Workout opening its own screen; a rest day or time off in muted words. */
 export function NextDays({
   days,
   today,
@@ -53,73 +57,108 @@ function NextRow({
   readonly name: string
   readonly last: boolean
 }) {
-  const [first] = day.workouts
-  const resting = first === undefined
-  const what = resting
-    ? day.away === undefined
-      ? 'Rest'
-      : TYPE_NAMES[day.away]
-    : day.workouts.map(workoutLine).join(', ')
-  const content = (
-    <Stacking>
-      {(stacked) => (
-        <View
-          className={`flex-1 ${stacked ? 'gap-0.5' : 'flex-row items-baseline gap-3'}`}
-        >
-          <Text tone="muted" className={stacked ? '' : 'w-24'}>
-            {name}
-          </Text>
-          {/* Each Workout of a double day on its own line, so none breaks inside another. */}
-          <View testID="home-next-what" className="flex-1 gap-0.5">
-            {resting ? (
-              <Text tone="muted">{what}</Text>
-            ) : (
-              day.workouts.map((workout) => (
-                <Text key={workout.key} className="font-medium">
-                  {keepTogether(workoutLine(workout))}
-                </Text>
-              ))
-            )}
-          </View>
-        </View>
-      )}
-    </Stacking>
-  )
-  const row = `min-h-11 flex-row items-center gap-3 py-3 ${last ? '' : 'border-b border-border'}`
-  if (resting)
+  const divider = last ? '' : 'border-b border-border'
+  if (day.workouts.length === 0) {
+    const what = day.away === undefined ? 'Rest' : TYPE_NAMES[day.away]
     return (
       <View
         testID="home-next-day"
         accessible
         accessibilityLabel={`${name}, ${what}`}
-        className={row}
+        className={`min-h-11 flex-row items-center gap-3 py-3 ${divider}`}
       >
-        {content}
+        <DayLine name={name}>
+          <Text tone="muted">{what}</Text>
+        </DayLine>
       </View>
     )
-  // A double day opens its first Workout, whose screen leads on to the day.
+  }
+  // A double day's lines sit closer than its rows do, each still a 44 pt target, so the day reads as one.
+  const double = day.workouts.length > 1
+  return (
+    <View testID="home-next-day" className={double ? `py-0.5 ${divider}` : ''}>
+      {day.workouts.map((workout, at) => (
+        <NextWorkout
+          key={workout.key}
+          workout={workout}
+          name={name}
+          first={at === 0}
+          className={double ? 'py-1.5' : `py-3 ${divider}`}
+        />
+      ))}
+    </View>
+  )
+}
+
+/** The day's name in its column, or the same width left blank under it, beside what the day holds. */
+function DayLine({
+  name,
+  children,
+}: {
+  readonly name: string | undefined
+  readonly children: ReactNode
+}) {
+  return (
+    <Stacking>
+      {(stacked) => (
+        <View
+          className={`flex-1 ${stacked ? 'gap-0.5' : 'flex-row items-baseline gap-3'}`}
+        >
+          {name === undefined ? (
+            stacked ? null : (
+              <View className="w-24" />
+            )
+          ) : (
+            <Text tone="muted" className={stacked ? '' : 'w-24'}>
+              {name}
+            </Text>
+          )}
+          <View className="flex-1">{children}</View>
+        </View>
+      )}
+    </Stacking>
+  )
+}
+
+/** One Workout of a coming day, opening its own screen, or a Goal Event's forecast. */
+function NextWorkout({
+  workout,
+  name,
+  first,
+  className,
+}: {
+  readonly workout: NextDay['workouts'][number]
+  readonly name: string
+  /** Whether it is the day's first, beside which the day's name shows. */
+  readonly first: boolean
+  readonly className: string
+}) {
+  const { opens, goalEventId } = workout
+  const line = workoutLine(workout)
   const open = () =>
-    first.opens === undefined
+    opens === undefined
       ? router.push({
           pathname: '/forecast',
-          params: { id: first.goalEventId ?? '', from: 'Home' },
+          params: { id: goalEventId ?? '', from: 'Home' },
         })
       : router.push({
           pathname: '/workout/[id]',
-          params: { id: first.opens, from: 'Home' },
+          params: { id: opens, from: 'Home' },
         })
   return (
     <Pressable
-      testID="home-next-day"
+      testID={first ? 'home-next-workout' : 'home-next-also'}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${what}`}
+      accessibilityLabel={`${name}, ${workoutLine(workout, ', ')}`}
       accessibilityHint={
-        first.opens === undefined ? 'Opens the goal event' : 'Opens the workout'
+        opens === undefined ? 'Opens the goal event' : 'Opens the workout'
       }
       onPress={open}
-      className={`${row} active:opacity-70`}
+      className={`min-h-11 flex-row items-center gap-3 active:opacity-70 ${className}`}
     >
-      {content}
+      <DayLine name={first ? name : undefined}>
+        <Text className="font-medium">{keepTogether(line)}</Text>
+      </DayLine>
       <Icon name="forward" size={18} colorClassName="accent-muted" />
     </Pressable>
   )

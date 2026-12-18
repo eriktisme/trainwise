@@ -75,7 +75,7 @@ export const remindersOf = (db: PhoneDatabase, now: Date): Reminder[] => {
           body:
             planned.length === 1
               ? workoutDetail(first, undefined) || 'Open TrainWise to see it.'
-              : 'Two sessions today. Open TrainWise for both.',
+              : 'Two workouts today. Open TrainWise for both.',
         },
       ]
     })
