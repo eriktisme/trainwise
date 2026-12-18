@@ -673,8 +673,10 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
 - **The bundler** is this checkout's own: `pnpm --filter mobile e2e` asks each running one which project it serves and passes its port as `BUNDLER_PORT`, and stops when none serves this checkout.
   A flow run without it opens the bundler on 8081, which may be another checkout's, so the app runs that checkout's code and its settings, such as which Clerk instance it signs in to.
   Pass `--device <udid>` to run on this checkout's simulator rather than whichever booted first.
-- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account and that ask for consent sign up a new address each run.
-  It holds at most 100 Users, so delete the old `maestro-erased-` and `maestro-consent-` ones in Clerk's dashboard now and then.
+- **Flows share one Athlete**, the usual test address, on one local backend, so a flow must leave nothing that changes what a later flow sees.
+  Pain is the case that bites: a Pain Report's Restriction takes the coming days' running or training out of every plan drafted after it, so the flows that report pain, `pain.yaml` and `coach-pain.yaml`, sign up an Athlete of their own.
+- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account, ask for consent and report pain sign up a new address each run.
+  It holds at most 100 Users, so delete the old `maestro-erased-`, `maestro-consent-` and `maestro-pain-` ones in Clerk's dashboard now and then.
 - **A day's Check-in is decided once**, so the Check-in flow runs on a backend reset with `pnpm env:reset backend`.
 - **How a screen looks** is checked by eye: `pnpm --filter mobile e2e:gallery` photographs the gallery in both themes, at the default text size and at iOS's largest, into `mobile/screenshots`.
   It changes the text size of the booted simulator, so run it with only one booted, and look at every picture.
