@@ -273,6 +273,25 @@ describe('a Proposal in words', () => {
     expect(new Set(views.slice(4, 8).map(({ gist }) => gist)).size).toBe(4)
   })
 
+  it('says the Coach suggests a Workout Option it drafted, never that the Athlete chose it', () => {
+    const swap = (params: Record<string, string>) =>
+      proposalView(
+        proposal({
+          reasons: [
+            {
+              code: 'swapped',
+              params: { from: '2026-12-10', to: '2026-12-12', ...params },
+            },
+          ],
+        }),
+        current,
+        facts
+      ).gist
+
+    expect(swap({ by: 'coach' })).toMatch(/^The Coach suggests swapping /)
+    expect(swap({})).toMatch(/^You chose to swap /)
+  })
+
   it('leads an easier day with Readiness, says plainly where the long session goes, skips a change it has no words for, and names no illness', () => {
     const view = proposalView(
       proposal({

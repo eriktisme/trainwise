@@ -848,6 +848,7 @@ const draftTestTimeOffMove = async (
         ? null
         : workoutIdOf(athlete.athleteId, move.swapWith),
     outOfInterruption: true,
+    byCoach: true,
   })
   return { status: answer.status === 'accepted' ? 'drafted' : 'not drafted' }
 }
