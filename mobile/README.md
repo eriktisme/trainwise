@@ -219,7 +219,7 @@ Each answer is an `answerConsent` Command, so it saves offline and the other pho
   It is asked once, never again after either answer, and either opens Home.
 - **The Coach**, asked on the Coach tab, since an athlete may use TrainWise without it, as [The Coach](#the-coach) describes.
 - **Athletes who set up before these were asked** see the health step at their next launch, titled TrainWise now asks first and without the step bar, and the app-use step after it with a line saying it used to follow the iPhone's tracking setting.
-  Setup's own steps show the step bar instead: the phone notes, outside the athlete's database, that this person agreed in Setup's first step, so a restart halfway through still shows it.
+  Setup's own steps show the step bar instead: the phone notes, outside the athlete's database, that this person agreed in Setup's first step, so a restart halfway through still shows it, and forgets it once the last step is answered.
 - **Privacy**, opened from the account menu, shows each answer: the health data agreement as Agreed, the Coach as a switch whose turning off asks first, and app use as a switch, with a line while an offline change waits to send.
   A row may promise only what is built, so the data export and the privacy policy join it when they exist.
 
