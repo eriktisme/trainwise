@@ -23,6 +23,11 @@ appId: dev.trainwise.app
           element:
             id: home-tomorrow|home-tomorrow-rest
           centerElement: true
+      # Centring tomorrow can leave the result row under the bar, where a tap lands on the title and only scrolls Home to its top.
+      - scrollUntilVisible:
+          element:
+            id: home-today-activity
+          direction: UP
       - tapOn:
           id: home-today-activity
       - extendedWaitUntil:
