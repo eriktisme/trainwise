@@ -824,7 +824,7 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
       claudeSettings(this.env),
       event.payload
     )
-    const firstMs = Number(this.env.BATCH_POLL_SECONDS) * 1000
+    const firstMs = Number(this.env.BATCH_POLL_MS)
     let used: CallUse = {
       calls: 0,
       inputTokens: 0,

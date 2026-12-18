@@ -11,6 +11,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
+import { FAKE_GATEWAY_TOKEN } from '@/tests/fake-intervals/claude'
 import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { migratedDatabase } from '@/tests/database'
 import { handledOf, rowsOf } from '@/tests/erasure'
@@ -191,6 +192,19 @@ const bothRemoveAnActivity = async (athleteIds: readonly string[]) => {
   )
 }
 
+// The fake Claude's Message Batches API, as the Coach reaches it through the gateway.
+const batchesApi = (path: string, init?: RequestInit) =>
+  fetch(
+    `${environment.services.intervals?.url}/anthropic/v1/messages/batches${path}`,
+    {
+      ...init,
+      headers: {
+        'cf-aig-authorization': `Bearer ${FAKE_GATEWAY_TOKEN}`,
+        'content-type': 'application/json',
+      },
+    }
+  )
+
 const tokens = async () =>
   (await athletes.fake('/_fake/tokens')) as {
     issued: string[]
@@ -286,6 +300,33 @@ describe('erasing an account', () => {
          values (gen_random_uuid(), $1, now())`,
         [athleteId]
       )
+    // A Message Batch the Coach sent and has not deleted yet; prepared-proposals.integration.spec.ts sends them for real.
+    const batchOf: Record<string, string> = {}
+    for (const athleteId of [erased, kept]) {
+      const sent = (await (
+        await batchesApi('', {
+          method: 'POST',
+          body: JSON.stringify({
+            requests: [
+              {
+                custom_id: 'turn',
+                params: {
+                  model: 'claude-opus-5-5',
+                  max_tokens: 1,
+                  messages: [{ role: 'user', content: 'Hello' }],
+                },
+              },
+            ],
+          }),
+        })
+      ).json()) as { id: string }
+      batchOf[athleteId] = sent.id
+      await asOwner(
+        ownerUrl,
+        `insert into coaching.batches (id, athlete_id, turn_id, call, attempt) values ($1, $2, gen_random_uuid(), 1, 1)`,
+        [sent.id, athleteId]
+      )
+    }
     const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
     const keptHandled = await handledOf(ownerUrl, kept)
@@ -318,5 +359,8 @@ describe('erasing an account', () => {
     expect(await athletes.fake('/_fake/posthog/deleted')).toEqual({
       deleted: [{ distinctId: 'user_erased', withEvents: true }],
     })
+    // Anthropic keeps a batch 29 days unless it is deleted.
+    expect((await batchesApi(`/${batchOf[erased]}`)).status).toBe(404)
+    expect((await batchesApi(`/${batchOf[kept]}`)).status).toBe(200)
   })
 })
