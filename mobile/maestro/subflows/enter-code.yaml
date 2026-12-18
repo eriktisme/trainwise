@@ -27,4 +27,6 @@ appId: dev.trainwise.app
       - inputText: Maestro
       - tapOn: Last name
       - inputText: Test
+      # As with the email, so Continue is not under the keyboard at the largest text size.
+      - pressKey: Enter
       - tapOn: Continue

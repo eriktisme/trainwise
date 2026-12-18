@@ -1,12 +1,57 @@
-# An Athlete ticks mobility under What you train, approves the Draft that follows, and opens a mobility session from the Week to read its holds.
+# A new Athlete ticks mobility under What you train, approves the Draft that follows, and opens a mobility session from the Week to read its holds.
 # It signs up a test address of its own on each run, since mobility changes every plan drafted after it; delete the old `maestro-mobility-` Users in Clerk's dashboard now and then.
 appId: dev.trainwise.app
 ---
-# Leaves the Athlete with an approved Season Plan, on Home.
+# A new Athlete goes through setup, which asks what to train and when, and lands on Home.
 - runFlow:
-    file: plan.yaml
+    file: sign-in.yaml
     env:
       EMAIL: ${'maestro-mobility-' + Date.now() + '+clerk_test@trainwise.dev'}
+# Setup trains one evening a week, which a long run fills, so the Athlete gives the week more days for mobility to find room in.
+- tapOn:
+    id: account
+- tapOn:
+    id: open-availability
+- scrollUntilVisible:
+    element:
+      id: monday-evening
+- tapOn:
+    id: monday-evening
+- scrollUntilVisible:
+    element:
+      id: wednesday-evening
+- tapOn:
+    id: wednesday-evening
+- scrollUntilVisible:
+    element:
+      id: thursday-evening
+- tapOn:
+    id: thursday-evening
+- scrollUntilVisible:
+    element:
+      id: saturday-morning
+- tapOn:
+    id: saturday-morning
+- scrollUntilVisible:
+    element:
+      id: save-availability
+    timeout: 60000
+- tapOn:
+    id: save-availability
+- runFlow:
+    when:
+      notVisible:
+        id: home-date
+    commands:
+      - scrollUntilVisible:
+          element: Back to Home
+          direction: UP
+          timeout: 60000
+      - tapOn: Back to Home
+- extendedWaitUntil:
+    visible:
+      id: home-date
+    timeout: 15000
 - tapOn:
     id: account
 - tapOn:
@@ -33,9 +78,22 @@ appId: dev.trainwise.app
     visible:
       id: home-date
     timeout: 15000
-# Choosing mobility drafts the plan again, which waits for approval.
+# Choosing mobility drafts the season again; without a plan yet, the Athlete asks for a Draft.
 - tapOn:
     id: tab-plan
+- scrollUntilVisible:
+    element:
+      id: plan-empty|plan-draft|plan-drafting
+    visibilityPercentage: 10
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: plan-empty
+    commands:
+      - scrollUntilVisible:
+          element: Draft my plan
+      - tapOn: Draft my plan
 - scrollUntilVisible:
     element:
       id: approve-draft
@@ -70,6 +128,7 @@ appId: dev.trainwise.app
                 element:
                   id: next-week
                 direction: UP
+                centerElement: true
             - tapOn:
                 id: next-week
 - scrollUntilVisible:
@@ -81,7 +140,7 @@ appId: dev.trainwise.app
     visible:
       id: workout-exercises
     timeout: 10000
-- assertVisible: 'Hip flexor stretch'
+- assertVisible: 'Hip flexor stretch.*'
 - takeScreenshot: mobility-workout-${THEME || 'default'}
 - scrollUntilVisible:
     element:
