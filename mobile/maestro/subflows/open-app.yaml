@@ -11,7 +11,7 @@ appId: dev.trainwise.app
       visible: DEVELOPMENT SERVERS
     commands:
       # The same flags `expo run:ios` passes: no first-run introduction and no floating menu button over the app.
-      # `-e BUNDLER_PORT=8082` points it at a bundler on another port, such as a second checkout's.
+      # `pnpm --filter mobile e2e` passes BUNDLER_PORT, this checkout's bundler; 8081 is for a bare `maestro test` in the only checkout running one.
       - runFlow:
           file: open-link.yaml
           env:
