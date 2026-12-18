@@ -98,7 +98,7 @@ export function CoachStart() {
         <Text variant="title">Coach</Text>
         <AiLabel />
       </View>
-      {coach === false ? <CoachKeptOff /> : null}
+      {coach ? null : <CoachKeptOff />}
       <View className="gap-2">
         <Text variant="heading">Ask about</Text>
         <View className="flex-row flex-wrap gap-2">
@@ -136,7 +136,7 @@ export function CoachStart() {
         ) : null}
       </View>
       {earlier.length === 0 && archived.length === 0 ? (
-        coach !== true ? null : (
+        !coach ? null : (
           <Text variant="caption">
             Ask the Coach about your plan, your training or what to change. It
             explains and suggests, and your plan changes only when you accept.
