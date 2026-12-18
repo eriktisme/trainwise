@@ -1,8 +1,12 @@
 import { z } from 'zod/mini'
 
-/** What the waitlist form sends: a full email address, such as name@example.com. The form checks it before posting and the route again on arrival. */
+/**
+ * What the waitlist form sends: a full email address, such as name@example.com.
+ * The form checks it before posting and the route again on arrival. It is
+ * lowercased, so one person cannot join twice with different capitals.
+ */
 export const WaitlistRequest = z.object({
-  email: z.pipe(z.string().check(z.trim()), z.email()),
+  email: z.pipe(z.string().check(z.trim(), z.toLowerCase()), z.email()),
 })
 
 export type WaitlistRequest = z.infer<typeof WaitlistRequest>

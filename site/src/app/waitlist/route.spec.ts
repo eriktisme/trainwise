@@ -56,6 +56,16 @@ describe('joining the waitlist', () => {
     ])
   })
 
+  it('sends Clerk one address however it was capitalised, so one person joins once', async () => {
+    await join('Runner@Example.com')
+    await join('runner@example.COM')
+
+    expect(received.map((body) => JSON.parse(body).email_address)).toEqual([
+      'runner@example.com',
+      'runner@example.com',
+    ])
+  })
+
   it('refuses an address that is not a full email, without asking Clerk', async () => {
     const response = await join('runner@gmail')
 
