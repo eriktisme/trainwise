@@ -78,11 +78,7 @@ const answer = (
   return new Response(null, { status: 303, headers })
 }
 
-/*
- * With JavaScript the form asks for JSON and shows the answer in place; without,
- * the browser follows the redirect to the answer's own page, so the home page
- * stays the same for everyone and cacheable.
- */
+// Without JavaScript the answer is its own page, so the home page stays the same for everyone and cacheable.
 export const POST = async (request: Request): Promise<Response> => {
   const origin = request.headers.get('Origin')
   if (origin !== null && origin !== new URL(request.url).origin)

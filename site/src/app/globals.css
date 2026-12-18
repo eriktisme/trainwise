@@ -3,12 +3,7 @@
 @import './variants.css';
 @import '@repo/brand/quiet.css';
 
-/*
- * quiet.css sets its colours as variables of each theme, which Uniwind reads
- * and Tailwind on the web does not. These name the ones the page uses, so a
- * class such as `bg-surface` reads `var(--color-surface)`; `reference` keeps
- * them from replacing quiet.css's values.
- */
+/* Tailwind on the web cannot read quiet.css's theme variables as Uniwind does; `reference` names them without replacing their values. */
 @theme reference {
   --color-background: currentColor;
   --color-surface: currentColor;
@@ -42,11 +37,7 @@
     U+2215, U+FEFF, U+FFFD;
 }
 
-/*
- * Arial sized to Inter's metrics, shown until Inter arrives so the swap moves
- * nothing. Computed from Inter's hhea metrics at weight 400 and its average
- * advance over English text against Arial's.
- */
+/* Arial sized to Inter's metrics, so the swap when Inter arrives moves nothing. */
 @font-face {
   font-family: 'Inter Fallback';
   src: local('Arial'), local('ArialMT');

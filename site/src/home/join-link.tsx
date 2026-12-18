@@ -2,11 +2,6 @@
 
 import type { MouseEvent } from 'react'
 
-/*
- * Brings the hero's waitlist form into view and puts the cursor in its email
- * field, at once under Reduce Motion. Without JavaScript it is a plain link to
- * the field.
- */
 const toForm = (event: MouseEvent<HTMLAnchorElement>): void => {
   const target =
     document.getElementById('email-hero') ??

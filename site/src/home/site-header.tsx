@@ -2,7 +2,6 @@ import { JoinLink } from './join-link'
 import { Lockup } from './lockup'
 import { COLUMN } from './styles'
 
-/** The logo home and the way to the waitlist, on one line on a phone too, where "Race week" waits for a wider screen. */
 export const SiteHeader = () => (
   <header
     id="top"

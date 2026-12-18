@@ -1,12 +1,5 @@
 import type { ReactNode } from 'react'
 
-/*
- * The page's figures, drawn from the app's own colours and words rather than
- * screenshots. Every number in them is an example, from one season: a
- * marathon with a Target of 4 h 00 and a stretch Target of 3 h 35, a Forecast
- * of 3 h 31 to 3 h 49 and a result of 3:37:12.
- */
-
 // Durations as the app writes them, "3 h 40", kept on one line.
 const H = '\u00a0h\u00a0'
 
@@ -14,7 +7,6 @@ const TARGET = 240
 const STRETCH = 215
 const RANGE = { low: 211, likely: 220, high: 229 }
 
-// The Forecast's scale, 3:10 to 4:10, in minutes.
 const SCALE_FROM = 190
 const SCALE_TO = 250
 const at = (minutes: number): string =>
@@ -25,7 +17,6 @@ const MARKS = [
   { minutes: TARGET, label: `Target 4${H}00` },
 ] as const
 
-// The Forecast screen's sections, each with a reason the engine gives a marathon whose longest run is short.
 const REASONS = [
   ['What would help most', `Build your longest run towards 2${H}15`],
   [
@@ -39,7 +30,6 @@ const Caption = ({ children }: { readonly children: ReactNode }) => (
   <figcaption className="text-sm text-muted">{children}</figcaption>
 )
 
-// A term over its detail, as the app sets a heading over its rows: the term foreground and semibold, the detail muted.
 const Terms = ({
   rows,
 }: {
@@ -112,10 +102,6 @@ export const ForecastCard = () => (
   </figure>
 )
 
-/*
- * Weekly Fitness and Fatigue over an example season of 17 weeks, ending in
- * the marathon's week. Weeks are counted from 0.
- */
 const FITNESS = [
   38, 41, 44, 42, 37, 36, 38, 41, 42, 45, 48, 51, 51, 54, 57, 56, 52,
 ]
@@ -132,7 +118,6 @@ const line = (values: readonly number[]): string =>
         `${x(week).toFixed(1)},${(240 - (value / CHART_TOP) * 240).toFixed(1)}`
     )
     .join(' ')
-// Two weeks off, from week 3 to week 5, where both lines dip; the marathon in the last week.
 const TIME_OFF = { from: 3, to: 5 }
 const RACE = WEEKS - 1
 
@@ -257,13 +242,11 @@ export const SeasonChart = () => (
   </figure>
 )
 
-// Paced to the stretch Target, 3:35:00, as the engine splits it: every 5 km and the finish, each rounded to the second.
 const MARATHON_METRES = 42_195
 const STRETCH_SECONDS = STRETCH * 60
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
-// A race clock as the app writes one: "3:35:00", or "25:29" under an hour.
 const raceClock = (seconds: number): string => {
   const whole = Math.round(seconds)
   const hours = Math.floor(whole / 3600)
@@ -283,7 +266,6 @@ const SPLITS = [5, 10, 15, 20, 25, 30, 35, 40, 42.195].map((km) => ({
 const PER_KM = Math.round(STRETCH_SECONDS / (MARATHON_METRES / 1000))
 const PACE = `${Math.floor(PER_KM / 60)}:${pad(PER_KM % 60)} /km`
 
-// The app's words for a 4 h 00 minimum Target, a few of each group.
 const FUELLING = [
   ['Days before', ['Eat more carbohydrate than usual for the 2 days before']],
   ['Evening before', ['A familiar dinner, rich in carbohydrate']],
@@ -301,7 +283,6 @@ const FUELLING = [
 export const PacingPlan = () => (
   <figure className="m-0 flex min-w-0 flex-[1_1_400px] flex-col gap-3 self-start rounded-3xl border border-border p-6 max-sm:p-5">
     <span className="text-[18px] leading-6 font-bold">Pacing plan</span>
-    {/* The app's switch between Targets, the stretch one shown. */}
     <div
       aria-label="Paced for the stretch Target of 3:35:00, beside the minimum Target of 4:00:00."
       role="img"
@@ -352,11 +333,6 @@ export const FuellingChecklist = () => (
   </figure>
 )
 
-/*
- * The result, 3:37:12, as the race recap draws it: the Forecast's range on
- * the day as a grey band, each Target as a tick and the result as a dot, on
- * an axis with a sixth of the span as margin either side.
- */
 const RESULT_SECONDS = 3 * 3600 + 37 * 60 + 12
 const BAR_LOW = RANGE.low * 60
 const BAR_HIGH = TARGET * 60

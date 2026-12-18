@@ -1,4 +1,3 @@
-/** The form field Turnstile's token is posted in, as Cloudflare names it. */
 export const TURNSTILE_FIELD = 'cf-turnstile-response'
 
 const SCRIPT =
@@ -55,10 +54,6 @@ const load = (): Promise<TurnstileApi> =>
 
 const WAIT_MS = 60_000
 
-/**
- * One form's Turnstile widget, which stays out of sight unless Cloudflare
- * needs the visitor to act. Each token is good for one join.
- */
 export const turnstileIn = (container: () => HTMLElement | null) => {
   let widget: string | undefined
   let token: string | undefined
@@ -108,7 +103,6 @@ export const turnstileIn = (container: () => HTMLElement | null) => {
 
   return {
     prepare: () => void prepare(),
-    /** A fresh token, or undefined when Turnstile failed or could not load. */
     token: async (): Promise<string | undefined> => {
       const api = await prepare()
       if (api === undefined) return undefined
@@ -121,7 +115,6 @@ export const turnstileIn = (container: () => HTMLElement | null) => {
         })
       })
     },
-    /** Spends the token, so the next join gets a new one. */
     reset: () => {
       token = undefined
       if (widget !== undefined) window.turnstile?.reset(widget)

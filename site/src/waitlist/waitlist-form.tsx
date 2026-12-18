@@ -8,7 +8,6 @@ import type { Place } from './place'
 import { WaitlistAnswer, WaitlistRequest, type JoinResult } from './schema'
 import { TURNSTILE_FIELD, turnstileIn } from './turnstile'
 
-/** Where a form starts: ready, or the answer a form without JavaScript got from /waitlist. */
 export type Start = 'ready' | JoinResult | 'needs-javascript'
 
 const NOT_AN_EMAIL = 'Enter a full email address, like name@example.com.'
@@ -124,12 +123,6 @@ const CheckIcon = () => (
 // Module-level, so React calls it once when the element appears rather than on every render.
 const focus = (element: HTMLElement | null): void => element?.focus()
 
-/**
- * The waitlist form, in the hero and at the foot of the page. It is a plain
- * form posting to /waitlist, which a browser without JavaScript sends; with
- * JavaScript, react-hook-form checks the address with the route's own schema
- * and posts it in place.
- */
 export const WaitlistForm = ({
   place,
   start = 'ready',
@@ -137,7 +130,6 @@ export const WaitlistForm = ({
 }: {
   readonly place: Place
   readonly start?: Start
-  /** The address a form without JavaScript sent, kept on its answer. */
   readonly email?: string
 }) => {
   const {
@@ -155,7 +147,6 @@ export const WaitlistForm = ({
     defaultValues: { email: startEmail },
     errors: START_ERRORS[start],
   })
-  // A form answered without JavaScript opens on the list until "Use another email".
   const [sentBack, setSentBack] = useState(start === 'joined')
   const takeCursor = useRef(false)
   const inputId = `email-${place}`
@@ -236,7 +227,6 @@ export const WaitlistForm = ({
       : isSubmitting
         ? 'Adding you to the list…'
         : 'We only use your email to send your invite.'
-  // Typing again after a problem returns the form to ready.
   const email = register('email', { onChange: () => clearErrors() })
 
   return (
@@ -292,7 +282,6 @@ export const WaitlistForm = ({
           </span>
         </button>
       </div>
-      {/* Holds Turnstile, which takes no room unless Cloudflare needs the visitor to act. */}
       <div id={checkId} className="data-shown:mt-2.5" />
       <div
         id={noteId}

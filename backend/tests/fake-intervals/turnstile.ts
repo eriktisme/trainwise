@@ -24,7 +24,6 @@ export const addFakeTurnstile = (app: Hono): void => {
     return c.json({ success: true, 'error-codes': [] })
   })
 
-  // For trying the site's form: the next `times` checks fail, as a bot's would.
   app.post('/_fake/turnstile/fail', async (c) => {
     const { times } = await c.req.json<{ times: number }>()
     failing += times

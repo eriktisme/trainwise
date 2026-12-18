@@ -1,4 +1,3 @@
-// The page's column and type, shared by the home page and the waitlist's answer page.
 export const COLUMN =
   'mx-auto box-border w-full max-w-[1080px] px-8 max-sm:px-5'
 export const SECTION = `${COLUMN} py-[88px] max-sm:py-16`

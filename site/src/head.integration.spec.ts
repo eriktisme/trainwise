@@ -9,7 +9,6 @@ beforeAll(async () => {
   html = await response.text()
 })
 
-// What a search engine or a link preview reads, rendered by Next.js itself.
 const tag = (pattern: RegExp): string | undefined => pattern.exec(html)?.[1]
 
 describe("the home page's head", () => {

@@ -13,11 +13,7 @@ import { SiteHeader } from '../home/site-header'
 import { COLUMN, HEADING, LEAD, SECTION } from '../home/styles'
 import { WaitlistForm } from '../waitlist/waitlist-form'
 
-/*
- * The same for every visitor, so the edge keeps it: fresh for five minutes,
- * then served stale while it refreshes, which bounds how long an old page
- * outlives a deploy (with the hour in vite.config.ts's expireTime).
- */
+// Bounds how long an old page outlives a deploy, with the hour in vite.config.ts's expireTime.
 export const revalidate = 300
 
 const Section = ({

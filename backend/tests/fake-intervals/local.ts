@@ -50,7 +50,6 @@ export const localClerkBindings = async (
   return { CLERK_API_URL: await fakeUrl(), CLERK_SECRET_KEY: FAKE_CLERK_SECRET }
 }
 
-// Locally and in every test the waitlist's Turnstile check reaches the fake siteverify, with Cloudflare's always-passing testing secret.
 export const localTurnstileBindings = async (
   fakeUrl: () => Promise<string>
 ): Promise<Record<string, string>> => ({

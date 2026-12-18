@@ -20,11 +20,7 @@ export const WEBHOOK_PATHS = [
   '/webhooks/clerk',
 ]
 
-/*
- * The trainwise.dev site's waitlist form, which a person sends once or twice.
- * Not the API's: it is only limited by IP with the paths above, so a script
- * cannot fill Clerk's waitlist, since the one rate limiting rule spans the zone.
- */
+// The site's waitlist form, listed here because the zone's one rate limiting rule spans every hostname.
 export const SITE_FORM_PATHS = ['/waitlist']
 
 // Everything under these needs a session, which the API checks.

@@ -1,10 +1,6 @@
 import { z } from 'zod/mini'
 
-/**
- * What the waitlist form sends: a full email address, such as name@example.com,
- * of at most 254 characters. It is lowercased, so one person cannot join twice
- * with different capitals.
- */
+// Lowercased, so one person cannot join twice with different capitals.
 export const WaitlistRequest = z.object({
   email: z.pipe(
     z.string().check(z.trim(), z.toLowerCase(), z.maxLength(254)),

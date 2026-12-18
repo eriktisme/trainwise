@@ -1,11 +1,10 @@
-// Runs vinext's dev server, `vite dev`, on the one port dev-env gave it, with the waitlist bound to the backend's local API.
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 const [port, mode] = process.argv.slice(2)
 
-// Cloudflare's always-passing testing key; TURNSTILE_SITE_KEY=2x00000000000000000000AB tries the always-failing one.
+// Cloudflare's always-passing testing key, never a real one.
 const TURNSTILE_SITE_KEY =
   process.env.TURNSTILE_SITE_KEY ?? '1x00000000000000000000AA'
 

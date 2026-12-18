@@ -24,7 +24,7 @@ import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
 const SITE_HOST = 'trainwise.dev'
 
-// The site's own list, which its vinext config sets too; read from disk, since the backend imports nothing from another app.
+// Read from disk, since the backend imports nothing from another app.
 const SITE_HEADERS: readonly { key: string; value: string }[] = JSON.parse(
   readFileSync(
     new URL('../site/security-headers.json', import.meta.url),
@@ -363,7 +363,6 @@ export default Alchemy.Stack(
       })
     )
 
-    // Managed, shown only when Cloudflare needs the visitor to act; the API checks its tokens, so the secret never reaches the site.
     const turnstile = yield* Cloudflare.Turnstile.Widget('waitlist-turnstile', {
       domains: [SITE_HOST],
       mode: 'managed',
@@ -426,9 +425,8 @@ export default Alchemy.Stack(
     const site = yield* Cloudflare.Website.Vinext('site', {
       rootDir: '../site',
       env: {
-        // Holds no secret: the API adds the address to Clerk.
         WAITLIST: Cloudflare.WorkerEntrypoint(api, 'Waitlist'),
-        // Public, and built into the page, which a VITE_ prefix does.
+        // A VITE_ prefix builds it into the page, which a site key may be.
         VITE_TURNSTILE_SITE_KEY: turnstile.sitekey,
       },
       domain: SITE_HOST,
@@ -491,7 +489,7 @@ export default Alchemy.Stack(
       ],
     })
 
-    // vinext's headers() never reaches the static files the asset layer serves, so the zone sets them on every site response; the API is left as it was.
+    // vinext's headers() never reaches the static files, so the zone sets them; scoped to the site's host, so the API's responses are untouched.
     yield* Cloudflare.Ruleset.Ruleset('site-headers', {
       zone,
       phase: 'http_response_headers_transform',

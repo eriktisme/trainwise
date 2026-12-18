@@ -5,11 +5,7 @@ import { getPlatformProxy } from 'wrangler'
 
 import type { WaitlistService } from './src/waitlist/service'
 
-/*
- * `cloudflare:workers` when the site runs in Node, under `vite dev` or `vinext start`: the
- * waitlist binding reaches the local API's Waitlist entrypoint through the backend's
- * Wrangler dev registry, which dev.mjs names in WRANGLER_REGISTRY_PATH.
- */
+// `cloudflare:workers` in Node, reaching the local API's Waitlist entrypoint through the backend's Wrangler dev registry.
 let proxy:
   | ReturnType<typeof getPlatformProxy<{ WAITLIST: WaitlistService }>>
   | undefined

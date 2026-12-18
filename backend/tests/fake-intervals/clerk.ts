@@ -3,7 +3,6 @@ import type { Hono } from 'hono'
 /** The secret the local API sends to the fake Clerk; never a real Clerk key. */
 export const FAKE_CLERK_SECRET = 'sk_test_local_only'
 
-// The API's Clerk Backend API calls, deleting a User and adding a waitlist address, so nothing local reaches a real Clerk.
 export const addFakeClerk = (app: Hono): void => {
   const deleted: string[] = []
   const failing: number[] = []
@@ -42,7 +41,6 @@ export const addFakeClerk = (app: Hono): void => {
     return c.json(entry)
   })
 
-  // For trying the site's form: every address on the waitlist, in order.
   app.get('/_fake/clerk/waitlist', (c) => c.json({ waitlist }))
 
   // For tests: every User deleted, in order.
@@ -58,7 +56,6 @@ export const addFakeClerk = (app: Hono): void => {
     return c.json({ failing: failing.length })
   })
 
-  // For trying the site's form: the next `times` waitlist joins fail with `status`, such as 503.
   app.post('/_fake/clerk/waitlist/fail', async (c) => {
     const { status, times } = await c.req.json<{
       status: number

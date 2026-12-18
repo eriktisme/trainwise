@@ -9,7 +9,6 @@ const TITLE = 'TrainWise - See your likely race time, months before race day'
 const DESCRIPTION =
   'TrainWise forecasts each race as a range, says how sure it is and what would help, and plans the weeks between here and there. Join the beta for an invite.'
 
-// Untyped, since `next` is not a package here; the head spec checks what it renders.
 export const metadata = {
   metadataBase: new URL('https://trainwise.dev'),
   title: TITLE,

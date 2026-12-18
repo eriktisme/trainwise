@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { JoinResult } from '../../waitlist/schema'
 
-// The API Worker's Waitlist entrypoint, which the site reaches through its service binding.
 const binding = vi.hoisted(() => ({
   answer: 'joined' as JoinResult | Error,
   calls: [] as string[][],
