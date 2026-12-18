@@ -29,7 +29,7 @@ export const metadata = {
     siteName: 'TrainWise',
     title: TITLE,
     description: DESCRIPTION,
-    locale: 'en_GB',
+    locale: 'en_US',
   },
   twitter: { card: 'summary', title: TITLE, description: DESCRIPTION },
 }
@@ -38,7 +38,7 @@ const RootLayout = ({ children }: { readonly children: ReactNode }) => {
   // Fetched with the page rather than after the stylesheet, the same file globals.css names.
   preload(inter, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   return (
-    <html lang="en-GB">
+    <html lang="en-US">
       <body className="m-0 bg-background font-sans text-foreground antialiased">
         {children}
       </body>
