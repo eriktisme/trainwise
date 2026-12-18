@@ -74,7 +74,11 @@ export const changeLine = (
   today: string
 ): string | undefined => {
   const { kind, name, date, endsOn = null } = change
-  if (kind.startsWith('goal-event-') && name !== undefined && date !== undefined)
+  if (
+    kind.startsWith('goal-event-') &&
+    name !== undefined &&
+    date !== undefined
+  )
     return kind === 'goal-event-removed'
       ? `${name}, removed`
       : `${name}, ${day(date, today)}`
@@ -134,7 +138,9 @@ export const draftedFrom = (
   const words = (list: readonly InputChange[]) =>
     list.flatMap((change) => phrase(change, today) ?? [])
   const fresh = changes.filter((change) => change.declinedBefore !== true)
-  const again = words(changes.filter((change) => change.declinedBefore === true))
+  const again = words(
+    changes.filter((change) => change.declinedBefore === true)
+  )
   const lead =
     fresh.length === 0
       ? `${drafted} from your latest changes.`
