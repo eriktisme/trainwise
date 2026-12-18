@@ -15,6 +15,7 @@ import {
   draftSeasonPlan,
 } from '@/domain/contexts/planning'
 import type { SyntheticAthlete } from '@/domain/simulation/roster'
+import { keepExerciseListFor } from '@/domain/contexts/providers'
 import { recordActivities } from '@/domain/contexts/training'
 import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
@@ -736,6 +737,84 @@ export const SITUATIONS: readonly Situation[] = [
       tools: [['workout'], ['propose_exercise_change']],
       drafts: true,
       mentions: [WAITS_FOR_APPROVAL],
+    },
+  },
+  {
+    key: 'an exercise from the athlete’s Hevy list',
+    athlete: 'time-crunched',
+    prepare: (athlete) =>
+      keepExerciseListFor(
+        athlete,
+        [
+          ['3D0C7C75', 'Goblet Squat', 'weight_reps', 'quadriceps', 'dumbbell'],
+          [
+            'C7973E0E',
+            'Leg Press (Machine)',
+            'weight_reps',
+            'quadriceps',
+            'machine',
+          ],
+          ['243710DE', 'Treadmill', 'distance_duration', 'cardio', 'machine'],
+        ].map(
+          ([
+            id = '',
+            title = '',
+            type = '',
+            primaryMuscleGroup = '',
+            equipment = '',
+          ]) => ({
+            id,
+            title,
+            type,
+            primaryMuscleGroup,
+            secondaryMuscleGroups: [],
+            equipment,
+            isCustom: false,
+          })
+        ),
+        new Date()
+      ),
+    ask: (seeded) => {
+      const session = first(
+        seeded.workouts.filter(
+          ({ sport, date }) => sport === 'strength' && date > seeded.today
+        ),
+        'strength Workout ahead'
+      )
+      const from = first(
+        session.exercises.filter((key) => key !== 'plank'),
+        'exercise to swap'
+      )
+      const name = EXERCISES[from as ExerciseKey].name.toLowerCase()
+      return {
+        message: `In my strength session on ${said(session.date, seeded.today)}, could you swap the ${name} for goblet squats? They're in my Hevy.`,
+        rehearsal: [
+          { name: 'workout', input: { workoutId: session.id } },
+          { name: 'hevy_exercises', input: { query: 'goblet squat' } },
+          {
+            name: 'propose_exercise_change',
+            input: {
+              workoutId: session.id,
+              replace: [{ from, to: { hevyExerciseId: '3D0C7C75' } }],
+              add: [],
+              remove: [],
+            },
+          },
+          {
+            name: 'reply',
+            input:
+              'I’ve drafted a swap to goblet squats from your Hevy list, with the sets and weight TrainWise sets from the split squat. It waits for your approval in the app.',
+          },
+        ],
+      }
+    },
+    expects: {
+      tools: [['workout'], ['hevy_exercises'], ['propose_exercise_change']],
+      drafts: true,
+      mentions: [
+        WAITS_FOR_APPROVAL,
+        { what: 'the exercise they asked for', pattern: /goblet squat/i },
+      ],
     },
   },
   {

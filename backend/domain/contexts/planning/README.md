@@ -239,8 +239,8 @@ When a Workout does not fit the day, the Athlete can move it, swap it with anoth
 
 An Athlete may want different exercises in one strength session, such as a row for some upper body, so the Coach drafts that as a Proposal with `draftExerciseChange`, and approving it changes that one Workout.
 
-- **Only the catalogue.** The Coach names Exercises by their keys from the engine's catalogue, and swaps, adds or takes some out; the engine's `withExercises` refuses a key outside it, one the Workout does not hold, one twice, none left, more than six, or one with weights for an Athlete without a gym.
-- **The engine prescribes.** A new Exercise gets the sets, reps and rest that a template of the Workout's own length gives it, and a weight from the Athlete's strength history; one it keeps stays as planned, and the Workout keeps its day, minutes and Training Load.
+- **The catalogue and the Exercise List.** The Coach names Exercises by their keys from the engine's catalogue, or brings in one from the Athlete's [Exercise List](../providers/README.md#the-athletes-exercise-list) in Hevy, and swaps, adds or takes some out; the engine's `withExercises` refuses a key outside the catalogue, one from the list with no catalogue Exercise to size it from, one the Workout does not hold, one twice, none left, more than six, or one with weights for an Athlete without a gym.
+- **The engine prescribes.** A new Exercise gets the sets, reps and rest that a template of the Workout's own length gives it, or, for one from the list the catalogue lacks, those of its [closest catalogue Exercise](../../engine/README.md#changing-one-workouts-exercises), and a weight from the Athlete's strength history; one it keeps stays as planned, and the Workout keeps its day, minutes and Training Load.
 - **One Workout, in place.** The Proposal's one change keeps the Workout's key, so its ID holds, and once approved its Hevy routine is sent again to the same slot, which updates it in place.
 - **Why.** It carries the reason `exercises-changed`, naming the keys added and removed, which the phone words.
 

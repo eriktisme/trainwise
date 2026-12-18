@@ -449,6 +449,21 @@ Its public API is described by its [OpenAPI document](https://developers.hevy.co
   Hevy wants a 200 within 5 seconds and sends again after 1, 5 and 15 minutes otherwise; once the last fails it removes the app's webhook URL and emails its owner, who adds it again on [the app's page](../../../first_deploy.md#5b-hevy-the-oauth-app).
   Any other `type` is answered and ignored.
 
+### The Athlete's Exercise List
+
+An Athlete who connected Hevy can have the Coach put any exercise from their Hevy exercise list into a strength session, their own custom exercises included, not only the twenty or so of the [engine's catalogue](../../engine/README.md#strength-exercises).
+The list, the Exercise List in [`GLOSSARY.md`](../../../../GLOSSARY.md), comes from `GET /v1/exercise_templates` with the Athlete's own access token, a hundred to a page, and TrainWise keeps a copy of it, so a search never waits on Hevy.
+
+- **The copy.** `providers.hevy_exercises` holds one row per exercise: Hevy's ID, title, type, primary and secondary muscle groups, equipment and whether it is custom, each as Hevy says it, since its list uses types such as `bodyweight_weighted` that its spec does not name.
+  Each read replaces the copy whole, so an exercise deleted in Hevy goes too, and only while the Connection it read with still stands; a read that fails partway keeps the copy as it was.
+- **When it is read.** A `sync hevy exercises` message, which the jobs Worker handles as it does `sync hevy workouts`, is recorded on connecting, and by a search that finds the copy over a week old or finds nothing, so an exercise just made in Hevy turns up on the next search.
+  The search's message is named after the Athlete and the quarter hour, so however often the Coach searches, Hevy is asked for the list at most four times an hour; Hevy publishes no rate limit, and a 429 waits as long as its `Retry-After` says.
+  A Synthetic Athlete never asks.
+- **Searching.** `searchExerciseListOf` finds the titles holding every word of the search in any order, each whole, as the start of a word, or within a typo or two by length, or the search written together over whole words, such as `pushup` for Push Up; it narrows by Hevy's muscle group, primary or secondary, and equipment, and answers the best fits first.
+  With no copy, such as for an Athlete without Hevy, it answers that there is no list, so the Coach keeps to the catalogue.
+- **Choosing one.** `listedExercisesOf` answers the exercises of the copy with the IDs the Coach names, which the engine sizes from its closest catalogue Exercise, as [Changing one Workout's Exercises](../../engine/README.md#changing-one-workouts-exercises) describes; the routine sent to Hevy names it by its own ID.
+- **Leaving.** Disconnecting, connecting another Hevy account and erasing the account delete the copy.
+
 ## Background jobs
 
 The Import and every later Sync need the token from a background job.
@@ -459,10 +474,10 @@ It reads `provider_athlete_id` to find the Athletes a [webhook](#webhooks) names
 
 ## Tables
 
-`providers.connections`, one row per Athlete and Provider, in the context's own `providers` schema, `providers.imports`, the progress of each Connection's Import, also one row per Athlete and Provider, `providers.deliveries`, one row per Workout sent to a Provider, `providers.delivery_leases`, the [one run at a time](#sending-workouts-to-the-watch) sending for each Athlete and Provider, and `providers.hevy_routines`, the Athlete's two [Hevy routine slots](#sending-strength-sessions-to-hevy).
+`providers.connections`, one row per Athlete and Provider, in the context's own `providers` schema, `providers.imports`, the progress of each Connection's Import, also one row per Athlete and Provider, `providers.deliveries`, one row per Workout sent to a Provider, `providers.delivery_leases`, the [one run at a time](#sending-workouts-to-the-watch) sending for each Athlete and Provider, `providers.hevy_routines`, the Athlete's two [Hevy routine slots](#sending-strength-sessions-to-hevy), and `providers.hevy_exercises`, the copy of [the Athlete's Exercise List](#the-athletes-exercise-list).
 Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
 One Intervals.icu account may be connected to several Athletes, so `provider_athlete_id` is not unique, and a webhook that names it reaches every Athlete connected to that account.
-The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on all five, each with its own policy on `athletes.current_athlete_id()`; no query across athletes reads `providers.deliveries`, `providers.delivery_leases` or `providers.hevy_routines`.
+The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on the first five, and `SELECT`, `INSERT` and `DELETE` on `providers.hevy_exercises`, which is only ever replaced, each with its own policy on `athletes.current_athlete_id()`; no query across athletes reads `providers.deliveries`, `providers.delivery_leases`, `providers.hevy_routines` or `providers.hevy_exercises`.
 `trainwise_jobs` reads three columns of `providers.imports`, as [Background jobs](#background-jobs) says.
 
 ## Entry points
@@ -472,7 +487,7 @@ For the Import it exports `importIntervalsHistory`, which the jobs Worker's Work
 For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`; for wellness, `syncIntervalsWellness`, `askForMorningWellness`, which the API's Update calls, `askForNightlyWellness` and `wellnessWindowOf`, which reads a message's window.
 For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
 For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf` with its `WorkoutDelivery` type, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
-For Hevy it exports `startConnectingHevy`, `finishConnectingHevy`, `HEVY_APP_RETURN_URL`, `HevyWebhookBody`, `isFromHevy`, `receiveHevyWebhook`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`.
+For Hevy it exports `startConnectingHevy`, `finishConnectingHevy`, `HEVY_APP_RETURN_URL`, `HevyWebhookBody`, `isFromHevy`, `receiveHevyWebhook`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`; for the Exercise List, `syncExerciseListOf`, `searchExerciseListOf`, `listedExercisesOf` and `keepExerciseListFor`, which only the Coach's eval uses, to give a Synthetic Athlete a list.
 For erasing an account it exports `revokeIntervalsBeforeErasure`, `clearHevyBeforeErasure` and `providersEraser`.
 
 ## Testing
@@ -486,5 +501,5 @@ It also lists wellness, 60 made-up days by default with no HRV every fifth night
 It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
 It also keeps a calendar, with the bulk event endpoints in Intervals.icu's shape, which answers 403 to a token granted no `CALENDAR:WRITE`; `GET /_fake/events` lists every event on it, and `/_fake/events/fail` fails the next writes, before they are applied or, with `applied`, after, as a lost answer would.
 The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.
-The same Worker stands in for Hevy, from `tests/fake-intervals/hevy.ts`: under `/hevy` it serves the OAuth app's consent page, with Allow and Deny, single-use codes and single-use refresh tokens for its own client, `FAKE_HEVY_CLIENT`, and it answers the API with each account's bearer token, 401 to any other, keeps folders, routines and workouts per account, ten to a page, and refuses a fifth routine with 403 `routine-limit-exceeded`, as a free account does.
+The same Worker stands in for Hevy, from `tests/fake-intervals/hevy.ts`: under `/hevy` it serves the OAuth app's consent page, with Allow and Deny, single-use codes and single-use refresh tokens for its own client, `FAKE_HEVY_CLIENT`, and it answers the API with each account's bearer token, 401 to any other, lists the same exercise templates to every account, 26 built-in ones from a published export of Hevy's list, two of them cardio machines, and one custom, `FAKE_CUSTOM_EXERCISE`, keeps folders, routines and workouts per account, ten to a page, and refuses a fifth routine with 403 `routine-limit-exceeded`, as a free account does.
 `POST /_fake/hevy/workouts` finishes a workout from the first routine of the `TrainWise` folder, `/_fake/hevy/webhooks/send` sends the signed webhook for it to the address a test gives, `GET /_fake/hevy/routines` lists every routine, `/_fake/hevy/revoke` takes TrainWise's access to an account away, `/_fake/hevy/expires-in` shortens the next access tokens and `/_fake/hevy/refreshes` counts renewals, and `/_fake/hevy/fail` fails the next requests.
