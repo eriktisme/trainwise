@@ -63,6 +63,8 @@ appId: dev.trainwise.app
     element:
       id: decline-draft
     centerElement: true
+    # At the largest text size the card alone is several screens long.
+    timeout: 120000
 - takeScreenshot: draft-card-${THEME || 'default'}
 - tapOn:
     id: decline-draft
@@ -70,11 +72,9 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: plan-draft
 - scrollUntilVisible:
-    element:
-      id: not-planned
+    element: Not in your plan
     direction: UP
-- assertVisible: Not in your plan
-- assertVisible: .*Time off.*
+    timeout: 120000
 - takeScreenshot: not-planned-${THEME || 'default'}
 # Pulling down brings nothing back: TrainWise drafts the declined change again only when asked.
 - swipe:
@@ -83,6 +83,13 @@ appId: dev.trainwise.app
     timeout: 3000
 - assertNotVisible:
     id: plan-draft
+- scrollUntilVisible:
+    element: Time off from .*
+    timeout: 120000
+- scrollUntilVisible:
+    element:
+      id: draft-with-them
+    timeout: 120000
 - tapOn:
     id: draft-with-them
 - repeat:
@@ -95,7 +102,10 @@ appId: dev.trainwise.app
           direction: DOWN
       - waitForAnimationToEnd:
           timeout: 3000
-- assertVisible: .*which you declined before.*
+- scrollUntilVisible:
+    element: .*which you declined before.*
+    visibilityPercentage: 10
+    timeout: 120000
 - takeScreenshot: draft-again-caption-${THEME || 'default'}
 - assertNotVisible:
     id: not-planned
@@ -103,6 +113,7 @@ appId: dev.trainwise.app
     element:
       id: see-draft-changes
     centerElement: true
+    timeout: 120000
 - takeScreenshot: draft-again-${THEME || 'default'}
 # Declining from the review goes back to the Plan tab, which keeps the plan and the note.
 - tapOn:
@@ -115,8 +126,7 @@ appId: dev.trainwise.app
 - tapOn:
     id: decline-draft-review
 - extendedWaitUntil:
-    visible:
-      id: not-planned
+    visible: Not in your plan
     timeout: 15000
 - assertNotVisible:
     id: plan-draft
