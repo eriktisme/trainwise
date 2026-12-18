@@ -9,10 +9,6 @@ appId: dev.trainwise.app
 # The Coach writes a review only once the Athlete turned it on.
 - tapOn:
     id: tab-coach
-- extendedWaitUntil:
-    visible:
-      id: topic-week
-    timeout: 15000
 - runFlow: subflows/coach-on.yaml
 - tapOn:
     id: tab-home

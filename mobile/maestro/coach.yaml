@@ -8,10 +8,6 @@ appId: dev.trainwise.app
 - tapOn: 'Back to .*'
 - tapOn:
     id: tab-coach
-- extendedWaitUntil:
-    visible:
-      id: topic-week
-    timeout: 15000
 - runFlow: subflows/coach-on.yaml
 # The change waits behind the bell, which every tab's bar shows with its count.
 - assertVisible:

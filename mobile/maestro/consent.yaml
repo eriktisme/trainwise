@@ -99,7 +99,8 @@ appId: dev.trainwise.app
 # What it sends opens in place.
 - tapOn:
     id: coach-sends
-- assertVisible: Pain you tell it about
+# The list reads as one element, so its last item is found within it.
+- assertVisible: '.*Pain you tell it about'
 - takeScreenshot: coach-consent-sends-${THEME || 'default'}
 - tapOn:
     id: keep-coach-off
