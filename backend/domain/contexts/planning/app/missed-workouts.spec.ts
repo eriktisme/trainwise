@@ -12,6 +12,8 @@ import {
 import type { MissedWorkoutPorts } from './ports'
 import { approveProposal } from './proposals'
 
+import { NO_DECLINES } from '@/tests/declines'
+
 // Its second Week: an easy ride on Tuesday, a tempo run on Wednesday, and Friday's easy run after.
 const twoEvent = SCENARIOS['two-event'] as PlanInput
 const TUESDAY = 'id-2027-01-12/0'
@@ -46,6 +48,7 @@ const inMemory = (missed: string[]) => {
     takeDayOutOfInterruption: async () => {},
     seasonPlans: {
       lock: async () => {},
+      ...NO_DECLINES,
       find: async () => first,
       current: async () => ({ ...first, id: at.version }),
       newest: async () => first,

@@ -23,7 +23,11 @@ import { ProposeScenario } from './scenarios'
 import { RecordWellness } from './readiness'
 import { AnswerActivityQuestion } from './questions'
 import { ApproveProposal, DeclineProposal } from './proposals'
-import { ApproveSeasonPlan, DraftSeasonPlan } from './season-plans'
+import {
+  ApproveSeasonPlan,
+  DeclineSeasonPlan,
+  DraftSeasonPlan,
+} from './season-plans'
 import {
   ApproveThresholdProposal,
   DeclineThresholdProposal,
@@ -52,6 +56,7 @@ export const COMMAND_PAYLOADS = {
   removeInterruption: RemoveInterruption,
   draftSeasonPlan: DraftSeasonPlan,
   approveSeasonPlan: ApproveSeasonPlan,
+  declineSeasonPlan: DeclineSeasonPlan,
   explainActivity: ExplainActivity,
   rateEffort: RateEffort,
   hideBests: HideBests,

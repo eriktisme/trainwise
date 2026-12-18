@@ -130,6 +130,10 @@ export const inMemoryPlanning = (
         stamp()
         approvals.push(id)
       },
+      // A Synthetic Athlete accepts every Draft, so it never declines one.
+      decline: async () => {},
+      declinedAt: async () => null,
+      standingDecline: async () => null,
     },
     proposals: {
       find: async (id) => {

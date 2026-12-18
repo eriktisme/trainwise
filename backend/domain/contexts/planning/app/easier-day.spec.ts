@@ -15,6 +15,8 @@ import {
   waitingProposals,
 } from './proposals'
 
+import { NO_DECLINES } from '@/tests/declines'
+
 // The plan's first Tuesday, with its hard run.
 const TUESDAY = '2027-01-05'
 
@@ -43,6 +45,7 @@ const inMemory = (prepares = true) => {
     preparesProposals: async () => prepares,
     seasonPlans: {
       lock: async () => {},
+      ...NO_DECLINES,
       find: async (id) => versions.find((each) => each.id === id) ?? null,
       current: async () => current(),
       newest: async () => versions.at(-1) ?? null,

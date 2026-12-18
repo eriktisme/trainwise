@@ -17,6 +17,11 @@ export const ApproveSeasonPlan = z.object({ id: z.uuid() })
 
 export type ApproveSeasonPlan = z.infer<typeof ApproveSeasonPlan>
 
+/** The payload of the command that keeps the Season Plan as it is and stops offering a Draft. */
+export const DeclineSeasonPlan = z.object({ id: z.uuid() })
+
+export type DeclineSeasonPlan = z.infer<typeof DeclineSeasonPlan>
+
 // A word the Training Engine uses, such as `build` or `threshold-run`: open, so an engine with a new one never stops an older phone's Update.
 const EngineWord = z.string().min(1).max(64)
 
@@ -200,6 +205,36 @@ export const PlannedPhase = z.object({
 
 export type PlannedPhase = z.infer<typeof PlannedPhase>
 
+/**
+ * One change the Athlete made to what the Training Engine plans from, such
+ * as `goal-event-added` with its name and day, `time-off-added` with its
+ * days, or `availability`; a kind is open, so an API naming a new one never
+ * stops an older phone's Update.
+ */
+export const InputChange = z.object({
+  kind: z.string().min(1).max(64),
+  /** A Goal Event's name. */
+  name: z.string().max(200).optional(),
+  /** A Goal Event's day, or time off's first day. */
+  date: z.iso.date().optional(),
+  /** Time off's last day, or null while it runs until cleared. */
+  endsOn: z.iso.date().nullable().optional(),
+  /** On a Draft: the Athlete declined this change in an earlier Draft. */
+  declinedBefore: z.boolean().optional(),
+})
+
+export type InputChange = z.infer<typeof InputChange>
+
+/** What the plan leaves out after the Athlete declined a Draft, until a later Draft holds it or they undo it. */
+export const NotPlanned = z.object({
+  /** The Draft they declined. */
+  draftId: z.uuid(),
+  declinedAt: z.iso.datetime(),
+  changes: z.array(InputChange).max(100),
+})
+
+export type NotPlanned = z.infer<typeof NotPlanned>
+
 /** One Version of the Season Plan, as the phone keeps it. */
 export const SeasonPlanVersion = z.object({
   id: z.uuid(),
@@ -224,6 +259,8 @@ export const SeasonPlanVersion = z.object({
   reasons: z.array(PlannedReason).max(2000).optional(),
   /** What the season gives up, in the engine's order; absent from an older API. */
   tradeOffs: z.array(PlannedTradeOff).max(100).optional(),
+  /** For a Draft: what the Athlete changed since the plan it was drafted on; absent from an older API. */
+  changes: z.array(InputChange).max(100).optional(),
   /** Which shape of a Version the API sent, raised whenever it starts sending more; absent from an older API. */
   format: z.int().nonnegative().optional(),
 })
@@ -242,9 +279,10 @@ export type SeasonPlans = z.infer<typeof SeasonPlans>
  * The shape of a Version this build sends or keeps, its `format`. Raise it
  * whenever a Version gains a field, or the API sends more of it, so each
  * phone gets the Versions it holds again, once, rather than a phone migration
- * forgetting them. 2 sends the current one with the days before its first.
+ * forgetting them. 2 sends the current one with the days before its first,
+ * and 3 a Draft with its `changes`.
  */
-export const SEASON_PLAN_FORMAT = 2
+export const SEASON_PLAN_FORMAT = 3
 
 /**
  * The query parameter a phone names the lowest `format` of the Versions it

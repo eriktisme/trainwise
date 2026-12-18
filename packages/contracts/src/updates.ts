@@ -24,7 +24,7 @@ import { Proposal } from './proposals'
 import { MOST_RACE_WEEKS, RaceWeek } from './race-weeks'
 import { Readiness, WellnessDay } from './readiness'
 import { WorkoutDelivery } from './providers'
-import { SeasonPlans } from './season-plans'
+import { NotPlanned, SeasonPlans } from './season-plans'
 import {
   MOST_THRESHOLD_CHANGES,
   ThresholdChange,
@@ -119,6 +119,12 @@ export const UpdatePage = z.object({
    * the phone has.
    */
   seasonPlans: SeasonPlans.optional(),
+  /**
+   * What the plan leaves out since the Athlete declined a Draft, whole on
+   * every page; null when nothing is, and absent from an older API, which
+   * leaves what the phone has.
+   */
+  notPlanned: NotPlanned.nullable().optional(),
   /**
    * Every Workout sent to Intervals.icu or Hevy and where it stands, whole on
    * every page, since only the coming week's and the next strength sessions

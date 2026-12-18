@@ -11,10 +11,13 @@ import {
   keptIdOf,
   type SeasonPlanVersion,
 } from '../domain/season-plan'
+import { declinesInMemory } from '@/tests/declines'
+
 import type { ApprovalPorts, ProposalPorts } from './ports'
 import { approveProposal, draftProposal } from './proposals'
 import {
   approveSeasonPlan,
+  declineSeasonPlan,
   draftSeasonPlan,
   historyMayHaveMoved,
   redraftSeasonPlan,
@@ -70,6 +73,8 @@ const inMemory = () => {
     }))
   }
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
+  const byProposal = new Set<string>()
+  const declines = declinesInMemory(versions, byProposal)
   const ports: ApprovalPorts & ProposalPorts = {
     todayDone: async () => false,
     setHoursPerWeek: async () => {},
@@ -81,13 +86,15 @@ const inMemory = () => {
       },
       waiting: async (id) =>
         proposals.filter((each) => each.draftedAgainstId === id),
-      answer: async (id, answer) => {
+      answer: async (id, answer, versionId) => {
+        if (versionId !== null) byProposal.add(versionId)
         const found = proposals.find((each) => each.id === id)
         if (found !== undefined) found.answer = answer
       },
     },
     seasonPlans: {
       lock: async () => {},
+      ...declines,
       find: async (id) => versions.find((each) => each.id === id) ?? null,
       current: async () => current(),
       newest: async () => versions.at(-1) ?? null,
@@ -621,6 +628,96 @@ describe('approving a Season Plan', () => {
 
     await approveSeasonPlan(ports, late)
 
+    expect(versions.at(-1)?.id).toBe(approved.at(-1))
+  })
+})
+
+describe('declining a Draft', () => {
+  // A plan in force, then a Draft from more hours that the Athlete declines.
+  const declined = async () => {
+    const memory = inMemory()
+    const first = draft()
+    await draftSeasonPlan(memory.ports, first)
+    await approveSeasonPlan(memory.ports, first.id)
+    memory.setHours(8)
+    const drafted = redraft()
+    await redraftSeasonPlan(memory.ports, drafted)
+    const answer = await declineSeasonPlan(memory.ports, drafted.id)
+    return { ...memory, first, drafted, answer }
+  }
+
+  it('keeps the plan, and refuses to approve the Draft afterwards', async () => {
+    const { ports, approved, first, drafted, answer } = await declined()
+
+    const again = await declineSeasonPlan(ports, drafted.id)
+    const approving = await approveSeasonPlan(ports, drafted.id)
+
+    expect([answer, again]).toEqual([ACCEPTED, ACCEPTED])
+    expect(approving).toMatchObject({ reason: 'season plan declined' })
+    expect(approved).toEqual([first.id])
+  })
+
+  it('refuses the plan in force, and a first plan with nothing to keep', async () => {
+    const { ports, first } = await declined()
+    const fresh = inMemory()
+    const only = draft()
+    await draftSeasonPlan(fresh.ports, only)
+
+    expect(await declineSeasonPlan(ports, first.id)).toMatchObject({
+      reason: 'season plan approved',
+    })
+    expect(await declineSeasonPlan(fresh.ports, only.id)).toMatchObject({
+      reason: 'no season plan to keep',
+    })
+  })
+
+  it('offers nothing again for a synced Activity or an undone change, and drafts it with the next change', async () => {
+    const {
+      ports,
+      versions,
+      drafted,
+      importActivity,
+      setHours,
+      setGoalEvents,
+    } = await declined()
+
+    importActivity()
+    const synced = await redraftSeasonPlan(ports, redraft())
+    setHours(6)
+    const undone = await redraftSeasonPlan(ports, redraft())
+    setHours(8)
+    setGoalEvents([
+      {
+        id: 'spring',
+        name: 'Spring Marathon',
+        date: '2027-04-11',
+        sport: 'running',
+        distanceMeters: 42_195,
+        priority: 'A',
+        minimumTarget: { kind: 'finish' },
+        stretchTarget: null,
+      },
+    ])
+    const next = await redraftSeasonPlan(ports, redraft())
+
+    expect([synced, undone, next]).toEqual(['unchanged', 'unchanged', ACCEPTED])
+    expect(versions.at(-2)?.id).toBe(drafted.id)
+    expect(versions.at(-1)?.input.availability.hoursPerWeek).toBe(8)
+  })
+
+  it('drafts nothing again when the Athlete accepts a Proposal after it', async () => {
+    const { ports, versions, approved } = await declined()
+    const kept = versions.find(({ id }) => id === approved.at(-1))
+    const saturday = keyedWorkoutsOf(kept!.plan).find(
+      ({ workout }) => workout.date > '2027-01-06'
+    )!
+    const proposal = { id: uuidv7(), reasons: [] }
+    await draftProposal(ports, {
+      ...proposal,
+      changes: [{ before: saturday.key, after: saturday.workout }],
+    })
+
+    expect(await approveProposal(ports, proposal.id)).toEqual(ACCEPTED)
     expect(versions.at(-1)?.id).toBe(approved.at(-1))
   })
 })

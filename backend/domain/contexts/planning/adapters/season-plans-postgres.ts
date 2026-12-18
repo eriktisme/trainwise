@@ -1,11 +1,16 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, notExists, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 import { rememberedPerTransaction } from '@/domain/db/remembered'
 
 import type { AthletesSeasonPlans } from '../app/ports'
 import type { SeasonPlanVersion } from '../domain/season-plan'
-import { seasonPlanApprovals, seasonPlanVersions } from './tables'
+import {
+  proposalAnswers,
+  seasonPlanApprovals,
+  seasonPlanDeclines,
+  seasonPlanVersions,
+} from './tables'
 
 type Row = typeof seasonPlanVersions.$inferSelect
 
@@ -90,6 +95,71 @@ export const postgresAthletesSeasonPlans = (
         athleteId,
         approvedAt: sql`clock_timestamp()`,
       })
+    },
+    decline: async (id) => {
+      await tx
+        .insert(seasonPlanDeclines)
+        .values({
+          versionId: id,
+          athleteId,
+          declinedAt: sql`clock_timestamp()`,
+        })
+        .onConflictDoNothing()
+    },
+    declinedAt: async (id) => {
+      const [row] = await tx
+        .select({ declinedAt: seasonPlanDeclines.declinedAt })
+        .from(seasonPlanDeclines)
+        .where(
+          and(
+            eq(seasonPlanDeclines.athleteId, athleteId),
+            eq(seasonPlanDeclines.versionId, id)
+          )
+        )
+      return row?.declinedAt ?? null
+    },
+    standingDecline: async () => {
+      const [row] = await tx
+        .select({
+          version: seasonPlanVersions,
+          declinedAt: seasonPlanDeclines.declinedAt,
+        })
+        .from(seasonPlanDeclines)
+        .innerJoin(
+          seasonPlanVersions,
+          eq(seasonPlanVersions.id, seasonPlanDeclines.versionId)
+        )
+        .where(and(theirs, eq(seasonPlanDeclines.athleteId, athleteId)))
+        .orderBy(
+          desc(seasonPlanVersions.draftedAt),
+          desc(seasonPlanVersions.id)
+        )
+        .limit(1)
+      if (row === undefined) return null
+      const declined = row.version
+      // Compared in SQL, since a JavaScript Date drops the microseconds Postgres orders by.
+      const [later] = await tx
+        .select({ id: seasonPlanVersions.id })
+        .from(seasonPlanVersions)
+        .where(
+          and(
+            theirs,
+            gt(
+              seasonPlanVersions.draftedAt,
+              sql`(select ${seasonPlanVersions.draftedAt} from ${seasonPlanVersions} where ${seasonPlanVersions.id} = ${declined.id})`
+            ),
+            notExists(
+              tx
+                .select({ id: proposalAnswers.proposalId })
+                .from(proposalAnswers)
+                .where(eq(proposalAnswers.versionId, seasonPlanVersions.id))
+            )
+          )
+        )
+        .limit(1)
+      return later === undefined
+        ? { ...toVersion(declined), declinedAt: row.declinedAt }
+        : null
     },
   }
 }

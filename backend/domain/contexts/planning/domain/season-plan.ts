@@ -56,6 +56,12 @@ const REFUSALS = {
     'Your plan has changed since this draft was made, so it was not accepted. Look at the newest draft instead.',
   'newer draft':
     'There is a newer draft of your plan, made from your latest changes. Accept that one instead.',
+  'season plan declined':
+    'You declined this draft, so it was not accepted. Change anything, or draft your plan again, for a new one.',
+  'season plan approved':
+    'This plan is already the one you follow, so it was not declined.',
+  'no season plan to keep':
+    'You have no plan to keep yet, so this draft was not declined.',
   'proposal not found': 'That change to your plan could not be found.',
   'proposal moved on':
     'Your plan has changed since this change was proposed, so it was not made.',

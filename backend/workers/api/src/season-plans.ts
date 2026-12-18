@@ -1,4 +1,6 @@
 import type {
+  InputChange as PhoneInputChange,
+  NotPlanned as PhoneNotPlanned,
   PlannedExercise,
   PlannedReason,
   PlannedStep,
@@ -18,7 +20,9 @@ import {
 import { log } from '@/domain/platform/log'
 
 import {
+  type InputChange,
   keyedWorkoutsOf,
+  type NotPlanned,
   type SeasonPlanVersion,
   type SeasonPlansNow,
   type WaitingProposal,
@@ -330,8 +334,37 @@ export const seasonPlansForPhone = (
     current === null
       ? null
       : versionForPhone(current, current.approvedAt, athleteId),
-  draft: draft === null ? null : versionForPhone(draft, null, athleteId),
+  draft:
+    draft === null
+      ? null
+      : {
+          ...versionForPhone(draft, null, athleteId),
+          changes: draft.changes.map(changeForPhone),
+        },
 })
+
+/** A change as the phone words it: its kind, and the name and days it names, nothing else of the input. */
+export const changeForPhone = (
+  change: InputChange & { readonly declinedBefore?: boolean }
+): PhoneInputChange => ({
+  kind: change.kind,
+  ...('name' in change ? { name: change.name } : {}),
+  ...('date' in change ? { date: change.date } : {}),
+  ...('endsOn' in change ? { endsOn: change.endsOn } : {}),
+  ...(change.declinedBefore === true ? { declinedBefore: true } : {}),
+})
+
+/** What the plan leaves out after a decline, as an Update carries it. */
+export const notPlannedForPhone = (
+  notPlanned: NotPlanned | null
+): PhoneNotPlanned | null =>
+  notPlanned === null
+    ? null
+    : {
+        draftId: notPlanned.draftId,
+        declinedAt: notPlanned.declinedAt.toISOString(),
+        changes: notPlanned.changes.map(changeForPhone),
+      }
 
 /** The Proposals waiting for the Athlete, each Workout before by its ID and after as the phone shows it. */
 export const proposalsForPhone = (

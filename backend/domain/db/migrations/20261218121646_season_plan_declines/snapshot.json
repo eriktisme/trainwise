@@ -1,0 +1,192 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4877f68f-30b0-4902-b96b-ea6a2d7de876",
+  "prevIds": [
+    "8a21de09-361b-4e73-a844-97dfb3a79b2c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "planning",
+        "season_plan_declines"
+      ],
+      "writes": [
+        "s|tbl|planning.season_plan_declines",
+        "n|tbl|planning.season_plan_declines",
+        "e|tbl|planning.season_plan_declines",
+        "n|rel|planning.season_plan_declines",
+        "n|type|planning.season_plan_declines",
+        "n|rel|planning.season_plan_declines_pkey"
+      ],
+      "reads": [
+        "n|sch|planning"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "planning",
+        "season_plan_declines",
+        "season_plan_declines_athlete"
+      ],
+      "writes": [
+        "s|idx|planning.season_plan_declines_athlete",
+        "n|idx|planning.season_plan_declines_athlete",
+        "e|idx|planning.season_plan_declines_athlete",
+        "n|rel|planning.season_plan_declines_athlete"
+      ],
+      "reads": [
+        "n|tbl|planning.season_plan_declines",
+        "n|sch|planning",
+        "n|col|planning.season_plan_declines.athlete_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "planning",
+        "season_plan_declines"
+      ],
+      "writes": [
+        "s|fk|planning.season_plan_declines.season_plan_declines_version",
+        "n|fk|planning.season_plan_declines.season_plan_declines_version",
+        "e|fk|planning.season_plan_declines.season_plan_declines_version",
+        "n|con|planning.season_plan_declines.season_plan_declines_version"
+      ],
+      "reads": [
+        "n|tbl|planning.season_plan_declines",
+        "n|sch|planning",
+        "n|tbl|planning.season_plan_versions",
+        "n|sch|planning",
+        "n|col|planning.season_plan_declines.version_id",
+        "n|col|planning.season_plan_declines.athlete_id",
+        "n|col|planning.season_plan_versions.id",
+        "n|col|planning.season_plan_versions.athlete_id",
+        "e|uniqueness|planning.season_plan_versions.athlete_id.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "name": "season_plan_declines",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "season_plan_declines",
+        "name": "version_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "season_plan_declines",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "season_plan_declines",
+        "name": "declined_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "season_plan_declines",
+        "name": "season_plan_declines_athlete",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "season_plan_declines",
+        "name": "season_plan_declines_version",
+        "nameExplicit": true,
+        "columns": [
+          "version_id",
+          "athlete_id"
+        ],
+        "schemaTo": "planning",
+        "tableTo": "season_plan_versions",
+        "columnsTo": [
+          "id",
+          "athlete_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "planning",
+        "table": "season_plan_declines",
+        "name": "season_plan_declines_pkey",
+        "columns": [
+          "version_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

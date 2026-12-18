@@ -43,6 +43,7 @@ import {
   proposalAnswers,
   proposals,
   seasonPlanApprovals,
+  seasonPlanDeclines,
   seasonPlanVersions,
   thresholdProposalAnswers,
 } from './adapters/tables'
@@ -73,6 +74,7 @@ import type {
   WaitingProposal,
 } from './app/proposals'
 import * as seasonPlans from './app/season-plans'
+import { type InputChange, inputChanges } from './domain/input-changes'
 import * as thresholdProposalCases from './app/threshold-proposals'
 import * as raceRecoveryCases from './app/race-recovery'
 import type { RecoveryOffered } from './app/race-recovery'
@@ -194,8 +196,10 @@ export type {
   ScenarioWeek,
   WeekTotals,
 } from './domain/scenario'
+export type { InputChange } from './domain/input-changes'
 export {
   currentSeasonPlanOf,
+  type DraftNow,
   seasonPlanWithPastOf,
   type SeasonPlansNow,
   seasonPlansOf,
@@ -495,6 +499,34 @@ const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
     )
   },
 })
+
+/** What the plan leaves out after the Athlete declined a Draft: the declined Draft, and how the inputs now differ from the plan they kept. */
+export interface NotPlanned {
+  readonly draftId: string
+  readonly declinedAt: Date
+  readonly changes: readonly InputChange[]
+}
+
+/**
+ * While a declined Draft stands, what the Athlete changed that their plan
+ * does not train for, or null when nothing is left out, as when they undid
+ * the change or a later Draft holds it.
+ */
+export const notPlannedOf = async (
+  athlete: AthleteScope
+): Promise<NotPlanned | null> => {
+  const ports = seasonPlanPortsFor(athlete)
+  const declined = await ports.seasonPlans.standingDecline()
+  if (declined === null) return null
+  const current = await ports.seasonPlans.current()
+  if (current === null) return null
+  const now = await seasonPlans.inputAt(ports, current.input.startsOn)
+  if (now === null) return null
+  const changes = inputChanges(current.input, now)
+  return changes.length === 0
+    ? null
+    : { draftId: declined.id, declinedAt: declined.declinedAt, changes }
+}
 
 /** Drafts the Season Plan again after something it plans from changed, unless the newest Version already holds the change. */
 export const redraftSeasonPlan = (
@@ -989,6 +1021,8 @@ export const planningCommands = {
     if (answer.status === 'accepted') await easePainAgain(athlete)
     return answer
   },
+  declineSeasonPlan: (athlete, { id }) =>
+    seasonPlans.declineSeasonPlan(seasonPlanPortsFor(athlete), id),
   approveProposal: (athlete, { id }) =>
     proposalCases.approveProposal(proposalPortsFor(athlete), id),
   declineProposal: (athlete, { id }) =>
@@ -1067,13 +1101,14 @@ export const {
   removeGoalEvent,
   draftSeasonPlan,
   approveSeasonPlan,
+  declineSeasonPlan,
   approveProposal,
   declineProposal,
   chooseWorkoutOption,
   proposeScenario,
 } = planningCommands
 
-/** Deletes every Goal Event and its Forecasts, Kept Week, Pain Report, Season Plan, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */
+/** Deletes every Goal Event and its Forecasts, Kept Week, Pain Report, Season Plan, decline, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */
 export const planningEraser = eraserOf(
   forecasts,
   keptWeeks,
@@ -1083,5 +1118,6 @@ export const planningEraser = eraserOf(
   proposalAnswers,
   proposals,
   seasonPlanApprovals,
+  seasonPlanDeclines,
   seasonPlanVersions
 )

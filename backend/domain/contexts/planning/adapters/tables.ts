@@ -148,6 +148,29 @@ export const seasonPlanApprovals = planningSchema
   )
   .enableRLS()
 
+// A Draft the Athlete declined, which is no longer offered; declining adds a row and changes none.
+export const seasonPlanDeclines = planningSchema
+  .table(
+    'season_plan_declines',
+    {
+      versionId: uuid('version_id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      declinedAt: timestamp('declined_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      index('season_plan_declines_athlete').on(table.athleteId),
+      // A foreign key check reads past row-level security, so it names the Athlete as well.
+      foreignKey({
+        name: 'season_plan_declines_version',
+        columns: [table.versionId, table.athleteId],
+        foreignColumns: [seasonPlanVersions.id, seasonPlanVersions.athleteId],
+      }),
+    ]
+  )
+  .enableRLS()
+
 // Only ever added, never changed: approving or declining one adds its answer.
 export const proposals = planningSchema
   .table(

@@ -19,6 +19,8 @@ import {
 import { easePainAgain, reportPain } from './pain'
 import type { PainPorts } from './ports'
 
+import { NO_DECLINES } from '@/tests/declines'
+
 // A hard run and strength on the Wednesday after the report, as the golden pain cases have.
 const twoEvent = SCENARIOS['two-event'] as PlanInput
 
@@ -50,6 +52,7 @@ const inMemory = (approved = true, season = twoEvent) => {
     takeDayOutOfInterruption: async () => {},
     seasonPlans: {
       lock: async () => {},
+      ...NO_DECLINES,
       find: async () => current,
       current: async () => (approved ? current : null),
       newest: async () => current,
