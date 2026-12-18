@@ -226,6 +226,13 @@ export const workoutReasonLines = (
       'trains',
       () => 'Easy volume, the base most of your training stands on.',
     ],
+    'mobility-session': [
+      'trains',
+      (p) =>
+        text(p, 'after') === 'rest'
+          ? 'Short holds for your hips and legs, on a day with no other training, so they take nothing from it.'
+          : 'Short holds for your hips and legs after an easy workout, so they take nothing from your training.',
+    ],
     'cross-training': [
       'trains',
       (p) =>
@@ -493,6 +500,10 @@ const WEEK_WORDS: Readonly<
     ]
     return `No strength this week: there is time for only a little training, so it goes to your ${doing.length === 0 ? 'other training' : doing.join(' and ')}.`
   },
+  'mobility-no-room': (params) =>
+    text(params, 'limit') === 'hours'
+      ? 'No mobility this week: your other training fills the hours you have.'
+      : 'No mobility this week: none of your training days is free or holds only easy training.',
   'no-session-fits': (params) =>
     text(params, 'limit') === 'hours'
       ? 'No training this week: even a short easy workout does not fit the hours you have left in it.'

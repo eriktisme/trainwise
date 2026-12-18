@@ -1,7 +1,12 @@
 import { z } from 'zod'
 
 /** A Sport the Athlete may choose to train. */
-export const ChosenSport = z.enum(['running', 'cycling', 'strength', 'mobility'])
+export const ChosenSport = z.enum([
+  'running',
+  'cycling',
+  'strength',
+  'mobility',
+])
 
 export type ChosenSport = z.infer<typeof ChosenSport>
 

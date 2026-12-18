@@ -623,8 +623,15 @@ export const watchLine = (
             tone: 'caution',
           }
         : { text: 'Waiting to go to Hevy', tone: 'muted' }
+  // Mobility is never sent anywhere; strength waits only for Hevy.
   if (where.status === 'app-only')
-    return { text: 'Stays in the app for now', tone: 'muted' }
+    return {
+      text:
+        workout.sport === 'mobility'
+          ? 'Stays in the app'
+          : 'Stays in the app for now',
+      tone: 'muted',
+    }
   if (workout.date > lastWatchDay(today))
     return { text: 'Goes to your watch in the week before it', tone: 'muted' }
   if (where.status === 'on-watch')

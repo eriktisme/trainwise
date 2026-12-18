@@ -228,7 +228,11 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     long: long && !off,
     strength: strength && !off,
     mobility:
-      mobility && !off && events.length === 0 && n >= input.startsOn && preferred,
+      mobility &&
+      !off &&
+      events.length === 0 &&
+      n >= input.startsOn &&
+      preferred,
     started: n >= input.startsOn,
     preferred: n >= input.startsOn && preferred,
     strengthOut,

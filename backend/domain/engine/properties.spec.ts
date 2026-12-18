@@ -840,7 +840,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           for (const { date } of mobility)
             expect(
               week.workouts.every(
-                (w) => w.date !== date || w.kind === 'easy' || w.kind === 'mobility'
+                (w) =>
+                  w.date !== date || w.kind === 'easy' || w.kind === 'mobility'
               )
             ).toBe(true)
           // Silent only in a Week with no day the Athlete trains, which holds no training either.

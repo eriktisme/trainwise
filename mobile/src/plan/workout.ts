@@ -25,6 +25,8 @@ const TEMPLATE_NAMES: Readonly<Record<string, string>> = {
   'bodyweight-full-body': 'Bodyweight full body',
   'bodyweight-full-body-power': 'Bodyweight full-body power',
   'bodyweight-full-body-maintenance': 'Bodyweight full body, shorter',
+  mobility: 'Mobility',
+  'mobility-short': 'Mobility, shorter',
 }
 
 const SPORT_WORDS: Readonly<Record<string, string>> = {
@@ -94,6 +96,12 @@ const EXERCISE_NAMES: Readonly<Record<string, string>> = {
   'dumbbell-overhead-press': 'Dumbbell overhead press',
   'inverted-row': 'Inverted row',
   'pike-push-up': 'Pike push-up',
+  'hip-flexor-stretch': 'Hip flexor stretch',
+  'hamstring-stretch': 'Hamstring stretch',
+  'calf-stretch': 'Calf stretch',
+  'quad-stretch': 'Quad stretch',
+  'pigeon-stretch': 'Pigeon stretch',
+  'childs-pose': 'Child’s pose',
 }
 
 // No rest, as after the last of a circuit, says nothing.
@@ -135,7 +143,7 @@ export interface ExerciseRow {
   readonly rest: string | null
 }
 
-/** A strength Workout's exercises, each in its parts. */
+/** A strength or mobility Workout's exercises, each in its parts. */
 export const exerciseRows = (
   exercises: readonly PlannedExercise[]
 ): ExerciseRow[] =>
@@ -155,7 +163,7 @@ export const exerciseRows = (
     rest: restText(each.restSeconds),
   }))
 
-/** A strength Workout's exercises, one a line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
+/** A strength or mobility Workout's exercises, one a line: "Back squat · 3 × 6 · 2 reps in reserve · rest 3 min". */
 export const exerciseLines = (
   exercises: readonly PlannedExercise[]
 ): string[] =>

@@ -101,7 +101,7 @@ interface SportsFormProps {
 }
 
 /**
- * Run, Ride and strength, ticked or not, saved as a whole with
+ * Run, Ride, strength and mobility, ticked or not, saved as a whole with
  * `chooseSports`. Before the Athlete has chosen, it starts from what they
  * trained lately, once the Import has brought some of it.
  */
@@ -185,7 +185,7 @@ function SportsFields({
         />
         <CheckList
           label="Alongside them"
-          choices={SPORT_CHOICES(['strength'])}
+          choices={SPORT_CHOICES(['strength', 'mobility'])}
           values={draft.sports}
           onToggle={(sport) => act({ kind: 'toggle', sport })}
         />

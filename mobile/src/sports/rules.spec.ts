@@ -68,8 +68,9 @@ describe('choosing Sports', () => {
     expect(toggled(['running', 'cycling'], 'running')).toEqual(['cycling'])
   })
 
-  it('needs Run or Ride, since strength is planned around them', () => {
+  it('needs Run or Ride, since strength and mobility are planned around them', () => {
     expect(whyRefused(['strength'])).toBe('no endurance sport')
+    expect(whyRefused(['mobility'])).toBe('no endurance sport')
     expect(whyRefused([])).toBe('no endurance sport')
     expect(whyRefused(['cycling', 'strength'])).toBeUndefined()
   })

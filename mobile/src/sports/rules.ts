@@ -10,6 +10,7 @@ export const CHOSEN_SPORTS: readonly ChosenSport[] = [
   'running',
   'cycling',
   'strength',
+  'mobility',
 ]
 
 export const ENDURANCE: readonly ChosenSport[] = ['running', 'cycling']
@@ -66,6 +67,7 @@ export interface WhatWasTrained {
 /**
  * What setup ticks before the Athlete says: each Sport they trained at least
  * twice in the last twelve weeks, and each with a Goal Event still ahead.
+ * Mobility is never ticked for them, as it is planned only once chosen.
  */
 export const prefilled = ({
   activities,
@@ -79,12 +81,13 @@ export const prefilled = ({
     .slice(0, 10)
   return CHOSEN_SPORTS.filter(
     (sport) =>
-      activities.filter(
-        (each) =>
-          each.sport === sport &&
-          each.startedAt.getTime() >= since &&
-          each.startedAt.getTime() <= now.getTime()
-      ).length >= FEWEST_ACTIVITIES ||
+      (sport !== 'mobility' &&
+        activities.filter(
+          (each) =>
+            each.sport === sport &&
+            each.startedAt.getTime() >= since &&
+            each.startedAt.getTime() <= now.getTime()
+        ).length >= FEWEST_ACTIVITIES) ||
       goalEvents.some((each) => each.sport === sport && each.date >= today)
   )
 }

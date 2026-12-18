@@ -447,18 +447,24 @@ const withMobility = (request: WeekRequest, week: FilledWeek): FilledWeek => {
   const on = (i: number) =>
     week.workouts.filter((w) => w.date === dayOf(days[i]?.n ?? 0))
   const minutesOn = (i: number) =>
-    on(i).reduce((sum, w) => (w.kind === 'goal-event' ? sum : sum + w.minutes), 0)
+    on(i).reduce(
+      (sum, w) => (w.kind === 'goal-event' ? sum : sum + w.minutes),
+      0
+    )
   const candidates = days.flatMap((rule, i) => {
     if (!rule.mobility) return []
     const held = on(i)
     if (held.length === 0) return [{ day: i, after: 'rest' }]
-    return held.every((w) => w.kind === 'easy') ? [{ day: i, after: 'easy' }] : []
+    return held.every((w) => w.kind === 'easy')
+      ? [{ day: i, after: 'easy' }]
+      : []
   })
   let left = request.mostMinutes - week.minutes
   const placed: MobilityWorkout[] = []
   const taken: number[] = []
   for (let session = 0; session < MOBILITY_SESSIONS; session++) {
-    const near = (day: number) => taken.some((each) => Math.abs(each - day) <= 1)
+    const near = (day: number) =>
+      taken.some((each) => Math.abs(each - day) <= 1)
     const ordered = candidates
       .filter(({ day }) => !taken.includes(day))
       .toSorted(

@@ -40,8 +40,7 @@ const inMemory = (missed: string[], input = twoEvent) => {
   const stored: (Proposal & { answer: ProposalAnswer | null })[] = []
   const ports: MissedWorkoutPorts = {
     // With `draftFails`, `draftProposal` finds no Availability, after the engine resolved.
-    inputFor: async () =>
-      at.draftFails && ++reads % 2 === 0 ? null : input,
+    inputFor: async () => (at.draftFails && ++reads % 2 === 0 ? null : input),
     now: () => new Date('2027-01-14T08:00:00Z'),
     today: async () => at.today,
     todayDone: async () => false,
