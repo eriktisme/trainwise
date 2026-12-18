@@ -60,6 +60,22 @@ const CLERK_DNS = [
   },
 ] as const
 
+// Mintlify's records for the docs website at docs.trainwise.dev, as its dashboard lists them under Domain; its CNAME comes once these validate.
+const MINTLIFY_DNS = [
+  {
+    id: 'mintlify-certificate',
+    type: 'TXT',
+    name: '_acme-challenge.docs',
+    content: 'feucC2JsxVpKH6gva4-6pwlz1nbEv4G4bSxtzBrrxvk',
+  },
+  {
+    id: 'mintlify-hostname',
+    type: 'TXT',
+    name: '_cf-custom-hostname.docs',
+    content: 'ac36834a-8a16-4d47-b8d9-7f05028f58e3',
+  },
+] as const
+
 // PostHog EU's private API, for erasing a person and for the app's feature flags.
 const POSTHOG_API_URL = 'https://eu.posthog.com'
 
@@ -389,7 +405,7 @@ export default Alchemy.Stack(
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
 
     // DNS only: Clerk verifies each record by looking it up, and a proxied one answers with Cloudflare's addresses.
-    for (const record of CLERK_DNS)
+    for (const record of [...CLERK_DNS, ...MINTLIFY_DNS])
       yield* Cloudflare.DNS.Record(record.id, {
         zoneId: zone.zoneId,
         type: record.type,

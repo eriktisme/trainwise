@@ -6,8 +6,8 @@ It exists so that an athlete has one place to look, written in the words they kn
 It covers only what "What works today" in the root [`README.md`](../README.md) says is built.
 Developer docs stay in the READMEs.
 
-The site is built with [Mintlify](https://www.mintlify.com/docs) and will be served at docs.trainwise.dev.
-It is not published yet: it goes public with the app's public release, and which Mintlify plan it runs on is still open, so nothing here is hosted.
+The site is built with [Mintlify](https://www.mintlify.com/docs), which hosts it at docs.trainwise.dev.
+Its DNS records are in [`backend/alchemy.run.ts`](../backend/alchemy.run.ts), beside the rest of trainwise.dev's.
 
 ## Running it
 
