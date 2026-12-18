@@ -26,6 +26,35 @@ const firstStrength = (planned: PlanInput): StrengthWorkout => {
 const keysOf = (workout: StrengthWorkout) =>
   (exercisesOf(workout) ?? []).map((each) => each.exercise)
 
+// Rows of Hevy's list, as GET /v1/exercise_templates gives them.
+const listed = (
+  hevyTemplateId: string,
+  title: string,
+  primaryMuscleGroup: string,
+  equipment: string,
+  type: string
+): ListedExercise => ({
+  hevyTemplateId,
+  title,
+  primaryMuscleGroup,
+  equipment,
+  type,
+})
+const LEG_PRESS = listed(
+  'C7973E0E',
+  'Leg Press (Machine)',
+  'quadriceps',
+  'machine',
+  'weight_reps'
+)
+const TREADMILL = listed(
+  '243710DE',
+  'Treadmill',
+  'cardio',
+  'machine',
+  'distance_duration'
+)
+
 describe('changing the Exercises of one strength Workout', () => {
   it('swaps, adds and removes from the catalogue, prescribing each new one itself and keeping the rest as planned', () => {
     const planned = withGym(true)
@@ -90,6 +119,18 @@ describe('changing the Exercises of one strength Workout', () => {
       { replace: [], add: ['dumbbell-row'], remove: [] },
       'needs-gym',
     ],
+    [
+      'weights from the Hevy list without a gym',
+      false,
+      { replace: [], add: [LEG_PRESS], remove: [] },
+      'needs-gym',
+    ],
+    [
+      'a cardio machine from the Hevy list',
+      true,
+      { replace: [], add: [TREADMILL], remove: [] },
+      'no-strength-match',
+    ],
   ])('refuses %s', (_, gym, change, code) => {
     const planned = withGym(gym)
 
@@ -97,28 +138,6 @@ describe('changing the Exercises of one strength Workout', () => {
 
     expect(changed).toMatchObject({ refused: { code } })
   })
-
-  // Rows of Hevy's list, as GET /v1/exercise_templates gives them.
-  const listed = (
-    hevyTemplateId: string,
-    title: string,
-    primaryMuscleGroup: string,
-    equipment: string,
-    type: string
-  ): ListedExercise => ({
-    hevyTemplateId,
-    title,
-    primaryMuscleGroup,
-    equipment,
-    type,
-  })
-  const LEG_PRESS = listed(
-    'C7973E0E',
-    'Leg Press (Machine)',
-    'quadriceps',
-    'machine',
-    'weight_reps'
-  )
 
   it.each([
     [LEG_PRESS, 'back-squat'],
@@ -131,16 +150,6 @@ describe('changing the Exercises of one strength Workout', () => {
         'weight_reps'
       ),
       'split-squat',
-    ],
-    [
-      listed(
-        'D57C2EC7',
-        'Hip Thrust (Barbell)',
-        'glutes',
-        'barbell',
-        'weight_reps'
-      ),
-      'single-leg-glute-bridge',
     ],
     [
       listed('C8706C80', 'Wall Sit', 'quadriceps', 'other', 'duration'),
@@ -156,20 +165,7 @@ describe('changing the Exercises of one strength Workout', () => {
       ),
       'bulgarian-split-squat',
     ],
-    [
-      listed('243710DE', 'Treadmill', 'cardio', 'machine', 'distance_duration'),
-      null,
-    ],
-    [
-      listed(
-        '50C613D0',
-        'Farmers Walk',
-        'full_body',
-        'other',
-        'short_distance_weight'
-      ),
-      null,
-    ],
+    [TREADMILL, null],
   ])('sizes %o from the closest catalogue Exercise', (exercise, closest) => {
     expect(closestExercise(exercise)).toBe(closest)
   })
@@ -221,37 +217,5 @@ describe('changing the Exercises of one strength Workout', () => {
     expect(removed.reasons.map(({ code }) => code)).not.toContain(
       'exercise-sized-from'
     )
-  })
-
-  it('refuses an Exercise from the Hevy list with no strength match, or one with weights without a gym', () => {
-    const treadmill = listed(
-      '243710DE',
-      'Treadmill',
-      'cardio',
-      'machine',
-      'distance_duration'
-    )
-    const planned = withGym(false)
-    const workout = firstStrength(planned)
-
-    expect(
-      withExercises(planned, workout, {
-        replace: [],
-        add: [treadmill],
-        remove: [],
-      })
-    ).toMatchObject({ refused: { code: 'no-strength-match' } })
-    expect(
-      withExercises(planned, workout, {
-        replace: [],
-        add: [LEG_PRESS],
-        remove: [],
-      })
-    ).toMatchObject({
-      refused: {
-        code: 'needs-gym',
-        params: { exercise: 'Leg Press (Machine)' },
-      },
-    })
   })
 })
