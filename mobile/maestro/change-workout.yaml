@@ -28,13 +28,10 @@ appId: dev.trainwise.app
       - takeScreenshot: change-workout-today-${THEME || 'default'}
       - tapOn: Back to .*
       - tapOn: Back to Home
-- tapOn:
-    id: tab-plan
-# The Plan tab keeps where it was scrolled to, which can leave the Week and Season switch above the screen.
-- scrollUntilVisible:
-    element: Week
-    direction: UP
-- tapOn: Week
+- runFlow:
+    file: subflows/plan-view.yaml
+    env:
+      VIEW: Week
 - extendedWaitUntil:
     visible:
       id: plan-week

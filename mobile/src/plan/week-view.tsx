@@ -342,33 +342,57 @@ export function WeekView({
   return (
     <View testID="plan-week" className="gap-4">
       <View className="gap-1">
-        <View className="flex-row items-center justify-between">
-          <Step
-            label="Previous week"
-            icon="back"
-            disabled={isFirst}
-            onPress={() => onStep('previous')}
-          />
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={`${span}. ${place}`}
-            className="flex-1 items-center"
-          >
-            <Text testID="week-span" className="text-center font-semibold">
-              {span}
-            </Text>
-            <Text variant="caption" className="text-center">
-              {place}
-            </Text>
-          </View>
-          <Step
-            label="Next week"
-            icon="forward"
-            disabled={isLast}
-            onPress={() => onStep('next')}
-          />
-        </View>
+        <Stacking>
+          {(stacked) => {
+            const previous = (
+              <Step
+                label="Previous week"
+                icon="back"
+                disabled={isFirst}
+                onPress={() => onStep('previous')}
+              />
+            )
+            const heading = (
+              <View
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={`${span}. ${place}`}
+                className={stacked ? 'items-center' : 'flex-1 items-center'}
+              >
+                <Text testID="week-span" className="text-center font-semibold">
+                  {span}
+                </Text>
+                <Text variant="caption" className="text-center">
+                  {place}
+                </Text>
+              </View>
+            )
+            const next = (
+              <Step
+                label="Next week"
+                icon="forward"
+                disabled={isLast}
+                onPress={() => onStep('next')}
+              />
+            )
+            // Squeezed between the arrows, a month's name would break mid-word at the accessibility text sizes.
+            return stacked ? (
+              <View className="gap-1">
+                {heading}
+                <View className="flex-row justify-between">
+                  {previous}
+                  {next}
+                </View>
+              </View>
+            ) : (
+              <View className="flex-row items-center justify-between">
+                {previous}
+                {heading}
+                {next}
+              </View>
+            )
+          }}
+        </Stacking>
         {isThisWeek ? null : (
           <View className="items-center">
             <Button

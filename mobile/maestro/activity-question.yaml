@@ -18,13 +18,10 @@ appId: dev.trainwise.app
 - runFlow: subflows/home-updated.yaml
 - assertNotVisible: A change was not saved
 # The Week marks today's Workout by its Sport, once the Update that sent the Command brings it.
-- tapOn:
-    id: tab-plan
-# The Plan tab keeps where it was scrolled, which can leave the switch between Season and Week above the screen.
-- scrollUntilVisible:
-    element: Week
-    direction: UP
-- tapOn: Week
+- runFlow:
+    file: subflows/plan-view.yaml
+    env:
+      VIEW: Week
 # A Proposal waiting above the Week can push it below the fold.
 - scrollUntilVisible:
     element:

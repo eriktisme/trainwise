@@ -8,6 +8,7 @@ import { seasonSpanOf } from '@/plan/week'
 import { WeekBars } from '@/plan/week-bars'
 import { Icon } from '@/ui/icon'
 import { Screen } from '@/ui/screen'
+import { Stacking } from '@/ui/stacking'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
@@ -67,14 +68,16 @@ export default function PhaseScreen() {
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            className="flex-row gap-3"
+            className="shrink flex-row flex-wrap gap-x-3 gap-y-1"
           >
-            {(
-              [
-                ['bg-run', 'Run'],
-                ['bg-ride', 'Ride'],
-              ] as const
-            ).map(([fill, name]) => (
+            {[
+              ['bg-run', 'Run'] as const,
+              ['bg-ride', 'Ride'] as const,
+              // The grey the bars stack strength and mobility in, named only when a Week has some.
+              ...(detail.weeks.some((week) => week.minutes.other > 0)
+                ? [['bg-muted', 'Other'] as const]
+                : []),
+            ].map(([fill, name]) => (
               <View key={name} className="flex-row items-center gap-1.5">
                 <View className={`size-2.5 rounded-sm ${fill}`} />
                 <NativeText className="font-sans text-xs text-muted">
@@ -108,34 +111,51 @@ export default function PhaseScreen() {
         <Text variant="heading">Weeks</Text>
         <View>
           {detail.weeks.map((week) => (
-            <Pressable
-              key={week.startsOn}
-              testID={week.when === 'now' ? 'phase-week-now' : 'phase-week'}
-              accessibilityRole="button"
-              accessibilityLabel={`${week.name}, ${week.dates}, ${week.hours}. ${week.note}`}
-              accessibilityHint="Opens the week"
-              onPress={() =>
-                router.push({
-                  pathname: '/week/[monday]',
-                  params: { monday: week.startsOn, from: detail.name },
-                })
-              }
-              className={`-mx-3 min-h-11 flex-row items-center gap-3 rounded-xl px-3 py-2.5 active:opacity-70 ${week.when === 'now' ? 'bg-accent-soft' : ''}`}
-            >
-              <View className="flex-1 gap-0.5">
-                <View className="flex-row flex-wrap items-baseline gap-x-2">
-                  <Text className="font-semibold">{week.name}</Text>
-                  <Text variant="caption">{week.dates}</Text>
-                </View>
-                <NativeText
-                  className={`font-sans text-sm ${NOTE_TONES[week.when]}`}
+            <Stacking key={week.startsOn}>
+              {(stacked) => (
+                <Pressable
+                  testID={week.when === 'now' ? 'phase-week-now' : 'phase-week'}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${week.name}, ${week.dates}, ${week.hours}. ${week.note}`}
+                  accessibilityHint="Opens the week"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/week/[monday]',
+                      params: { monday: week.startsOn, from: detail.name },
+                    })
+                  }
+                  className={`-mx-3 min-h-11 flex-row items-center gap-3 rounded-xl px-3 py-2.5 active:opacity-70 ${week.when === 'now' ? 'bg-accent-soft' : ''}`}
                 >
-                  {keepTogether(week.note)}
-                </NativeText>
-              </View>
-              <Text className="font-semibold">{keepTogether(week.hours)}</Text>
-              <Icon name="forward" size={16} colorClassName="accent-muted" />
-            </Pressable>
+                  <View className="flex-1 gap-0.5">
+                    <View className="flex-row flex-wrap items-baseline gap-x-2">
+                      <Text className="font-semibold">{week.name}</Text>
+                      <Text variant="caption">{week.dates}</Text>
+                    </View>
+                    <NativeText
+                      className={`font-sans text-sm ${NOTE_TONES[week.when]}`}
+                    >
+                      {keepTogether(week.note)}
+                    </NativeText>
+                    {/* Beside the dates at the accessibility text sizes, the hours would break a month's name mid-word. */}
+                    {stacked ? (
+                      <Text className="font-semibold">
+                        {keepTogether(week.hours)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {stacked ? null : (
+                    <Text className="font-semibold">
+                      {keepTogether(week.hours)}
+                    </Text>
+                  )}
+                  <Icon
+                    name="forward"
+                    size={16}
+                    colorClassName="accent-muted"
+                  />
+                </Pressable>
+              )}
+            </Stacking>
           ))}
         </View>
       </View>
