@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers'
+import { cookies } from 'vinext/shims/headers'
 
 import { Lockup } from '../../../home/lockup'
 import { COLUMN, HEADING, LEAD, SECTION } from '../../../home/styles'
