@@ -33,7 +33,7 @@ import { useToday } from '@/format/today'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf, dayOf } from '@/plan/days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
-import { newBestsOf } from '@/progress/bests'
+import { hideableEfforts, newBestsOf } from '@/progress/bests'
 import { BESTS_TABLES, readBestsActivities } from '@/progress/bests-rows'
 import { NewBestCard } from '@/progress/bests-view'
 import { HideFromBests } from '@/progress/hide-bests'
@@ -306,8 +306,16 @@ export default function ActivityScreen() {
 
       {/* Opened from Bests they show whatever the flag says, and one hidden can always be shown again. */}
       {asking ||
-      !(bestsShown || from === 'Bests' || activity.bestsHidden) ? null : (
-        <HideFromBests activity={activity} />
+      !(
+        bestsShown ||
+        from === 'Bests' ||
+        activity.bestsHidden ||
+        activity.hiddenEfforts.length > 0
+      ) ? null : (
+        <HideFromBests
+          activity={activity}
+          efforts={hideableEfforts(measured, activity.id, today)}
+        />
       )}
 
       {asking ? null : (

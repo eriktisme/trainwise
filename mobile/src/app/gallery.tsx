@@ -186,6 +186,7 @@ const sampleRun = (
   bestEfforts: efforts.map(([meters, seconds]) => ({ meters, seconds })),
   powerCurve: null,
   bestsHidden: false,
+  hiddenEfforts: [],
 })
 
 // An October 10 km beaten inside a half marathon last week; no marathon yet.

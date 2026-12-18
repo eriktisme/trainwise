@@ -71,6 +71,7 @@ const toRow = (activity: Activity): typeof schema.activities.$inferInsert => ({
   powerCurve: activity.powerCurve ?? null,
   effort: activity.effort ?? null,
   bestsHidden: activity.bestsHidden ?? false,
+  hiddenEfforts: activity.hiddenEfforts ?? [],
   question: activity.question ?? null,
 })
 

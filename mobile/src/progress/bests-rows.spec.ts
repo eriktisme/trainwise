@@ -36,33 +36,52 @@ const update = (db: PhoneDatabase, activity: Activity) =>
 
 const hidden = (db: PhoneDatabase) =>
   db
-    .select({ hidden: schema.activities.bestsHidden })
+    .select({
+      all: schema.activities.bestsHidden,
+      one: schema.activities.hiddenEfforts,
+    })
     .from(schema.activities)
     .where(eq(schema.activities.id, RUN))
-    .get()?.hidden
+    .get()
 
-const hide = (db: PhoneDatabase, id: string, value: boolean) =>
+const hide = (
+  db: PhoneDatabase,
+  id: string,
+  payload: { hidden: boolean; measure?: number }
+) =>
   saveCommand(db, {
     id,
     name: 'hideBests',
-    payload: { activityId: RUN, hidden: value },
+    payload: { activityId: RUN, ...payload },
     createdAt: new Date(),
   })
 
 describe('hiding an Activity from Bests', () => {
-  it('shows at once, stays through an Update that came before TrainWise had it, and is undone the same way', async () => {
+  it('shows at once, all of it or one effort, stays through an Update that came before TrainWise had it, and is undone the same way', async () => {
     const db = drizzle({ client: new Database(':memory:') })
     migrate(db, {
       migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
     })
     await update(db, run)
 
-    hide(db, '0193a1b2-0000-7000-8000-444444444441', true)
+    hide(db, '0193a1b2-0000-7000-8000-444444444441', { hidden: true })
+    hide(db, '0193a1b2-0000-7000-8000-444444444443', {
+      hidden: true,
+      measure: 10_000,
+    })
     const atOnce = hidden(db)
-    await update(db, { ...run, bestsHidden: false })
+    await update(db, { ...run, bestsHidden: false, hiddenEfforts: [] })
     const afterUpdate = hidden(db)
-    hide(db, '0193a1b2-0000-7000-8000-444444444442', false)
+    hide(db, '0193a1b2-0000-7000-8000-444444444442', { hidden: false })
+    hide(db, '0193a1b2-0000-7000-8000-444444444444', {
+      hidden: false,
+      measure: 10_000,
+    })
 
-    expect([atOnce, afterUpdate, hidden(db)]).toEqual([true, true, false])
+    expect([atOnce, afterUpdate, hidden(db)]).toEqual([
+      { all: true, one: [10_000] },
+      { all: true, one: [10_000] },
+      { all: false, one: [] },
+    ])
   })
 })

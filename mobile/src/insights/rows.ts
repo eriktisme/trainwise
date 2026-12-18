@@ -52,6 +52,7 @@ export const readInsightInputs = (db: PhoneDatabase) => ({
       bestEfforts: schema.activities.bestEfforts,
       powerCurve: schema.activities.powerCurve,
       bestsHidden: schema.activities.bestsHidden,
+      hiddenEfforts: schema.activities.hiddenEfforts,
     })
     .from(schema.activities)
     .where(inArray(schema.activities.sport, ['running', 'cycling']))

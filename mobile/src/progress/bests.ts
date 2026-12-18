@@ -12,8 +12,10 @@ export interface BestsActivity {
   readonly startedAt: Date
   readonly bestEfforts: readonly BestEffort[] | null
   readonly powerCurve: readonly PowerCurvePoint[] | null
-  /** The athlete hid its efforts from their bests, such as for a GPS glitch. */
+  /** The athlete hid all its efforts from their bests, such as for a GPS glitch. */
   readonly bestsHidden: boolean
+  /** The distances or durations of the efforts the athlete hid one by one. */
+  readonly hiddenEfforts: readonly number[]
 }
 
 /** The distances of a run's bests in metres, and the durations of a ride's in seconds, shortest first, as the API measures them. */
@@ -91,7 +93,12 @@ const plausible = (sport: BestsSport, measure: number, value: number) => {
   return limit === undefined || !better(sport, value, limit)
 }
 
-// An effort past PLAUSIBLE, or on an Activity the athlete hid, counts as never measured over that distance or duration.
+/** The athlete hid an Activity's effort over one distance or duration, alone or with all of its efforts. */
+export const isHidden = (activity: BestsActivity, measure: number): boolean =>
+  activity.bestsHidden ||
+  activity.hiddenEfforts.some((each) => Math.abs(each - measure) < 1)
+
+// An effort past PLAUSIBLE, or one the athlete hid, counts as never measured over that distance or duration.
 const effortsOf = (
   activities: readonly BestsActivity[],
   sport: BestsSport,
@@ -100,7 +107,7 @@ const effortsOf = (
   activities.flatMap((activity) => {
     const value = effortOf(activity, sport, measure)
     return value === undefined ||
-      activity.bestsHidden ||
+      isHidden(activity, measure) ||
       !plausible(sport, measure, value)
       ? []
       : [{ activityId: activity.id, at: activity.startedAt, value }]
@@ -130,8 +137,8 @@ const endOf = (today: Date) =>
  * best when it is faster, or more power, than every effort over the same
  * distance or duration in the 12 months before it, and every run, or ride,
  * of those 12 months has been measured, so a year still filling in calls
- * nothing new. An effort past PLAUSIBLE, or on an Activity the athlete hid,
- * counts for nothing. Answers the best it beat, or none, such as for the
+ * nothing new. An effort past PLAUSIBLE, or one the athlete hid, counts for
+ * nothing. Answers the best it beat, or none, such as for the
  * first effort in a year.
  */
 export const bestBeaten = (
@@ -213,6 +220,45 @@ export const newBestsOf = (
         : [{ sport, measure, effort, previous }]
     })
   )
+
+/** One of an Activity's efforts the athlete may hide from their bests, or show again. */
+export interface HideableEffort {
+  readonly sport: BestsSport
+  readonly measure: number
+  readonly value: number
+  readonly hidden: boolean
+}
+
+/**
+ * The efforts of one Activity worth hiding one by one, shortest first: each
+ * that holds a best on the Bests screen or is new on its card, and each the
+ * athlete hid, so it can be shown again. None while all of them are hidden.
+ */
+export const hideableEfforts = (
+  activities: readonly BestsActivity[],
+  activityId: string,
+  today: Date
+): HideableEffort[] => {
+  const activity = activities.find(({ id }) => id === activityId)
+  const sport = (['run', 'ride'] as const).find(
+    (each) => SPORT_OF[each] === activity?.sport
+  )
+  if (activity === undefined || sport === undefined || activity.bestsHidden)
+    return []
+  const standing = bestsOf(activities, sport, today)
+  const fresh = newBestsOf(activities, activityId, today)
+  return MEASURES[sport].flatMap((measure) => {
+    const value = effortOf(activity, sport, measure)
+    if (value === undefined || !plausible(sport, measure, value)) return []
+    const hidden = isHidden(activity, measure)
+    const counted =
+      standing.some(
+        (best) =>
+          best.measure === measure && best.effort?.activityId === activityId
+      ) || fresh.some((best) => best.measure === measure)
+    return hidden || counted ? [{ sport, measure, value, hidden }] : []
+  })
+}
 
 const newest = <B extends { readonly effort: Effort | undefined }>(
   bests: readonly B[]

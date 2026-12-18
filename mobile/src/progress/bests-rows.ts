@@ -16,6 +16,7 @@ export const readBestsActivities = (db: Database): BestsActivity[] =>
       bestEfforts: activities.bestEfforts,
       powerCurve: activities.powerCurve,
       bestsHidden: activities.bestsHidden,
+      hiddenEfforts: activities.hiddenEfforts,
     })
     .from(activities)
     .where(inArray(activities.sport, ['running', 'cycling']))
@@ -23,13 +24,27 @@ export const readBestsActivities = (db: Database): BestsActivity[] =>
 
 export const BESTS_TABLES = [activities]
 
-/** What `hideBests` shows at once: the Activity's efforts out of the bests, or back in. */
+/** What `hideBests` shows at once: all the Activity's efforts, or with `measure` one of them, out of the bests or back in, as the server keeps them. */
 export const applyHideBests: Apply<'hideBests'> = (
   tx,
-  { activityId, hidden }
+  { activityId, hidden, measure }
 ) => {
+  const ofActivity = eq(activities.id, activityId)
+  if (measure === undefined) {
+    tx.update(activities).set({ bestsHidden: hidden }).where(ofActivity).run()
+    return
+  }
+  const held = tx
+    .select({ hiddenEfforts: activities.hiddenEfforts })
+    .from(activities)
+    .where(ofActivity)
+    .get()
+  if (held === undefined) return
+  const others = held.hiddenEfforts.filter(
+    (each) => Math.abs(each - measure) >= 1
+  )
   tx.update(activities)
-    .set({ bestsHidden: hidden })
-    .where(eq(activities.id, activityId))
+    .set({ hiddenEfforts: hidden ? [...others, measure] : others })
+    .where(ofActivity)
     .run()
 }

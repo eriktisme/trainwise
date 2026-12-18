@@ -5,6 +5,7 @@ import {
   bestsLine,
   bestsOf,
   gainLine,
+  hideableEfforts,
   latestNew,
   newBestsOf,
   powerCurveOf,
@@ -27,6 +28,7 @@ const run = (
   })),
   powerCurve: null,
   bestsHidden: false,
+  hiddenEfforts: [] as number[],
 })
 
 const ride = (
@@ -43,6 +45,7 @@ const ride = (
     watts,
   })),
   bestsHidden: false,
+  hiddenEfforts: [] as number[],
 })
 
 const tenK = (bests: ReturnType<typeof bestsOf>) =>
@@ -204,15 +207,22 @@ describe('a false best', () => {
     ])
   })
 
-  it('the athlete hid counts nowhere, so the next best takes over, and comes back once shown', () => {
-    const glitch = run('glitch', 3, { 10000: 2500 })
+  it('the athlete hid counts nowhere, one effort or all of an Activity, so the next best takes over, and comes back once shown', () => {
+    const glitch = run('glitch', 3, { 5000: 1200, 10000: 2500 })
     const year = [run('october', 60, { 10000: 2810 })]
     const hidden = { ...glitch, bestsHidden: true }
+    const tenKHidden = { ...glitch, hiddenEfforts: [10000] }
 
-    expect(tenK(bestsOf([...year, hidden], 'run', NOW))?.effort).toMatchObject({
-      activityId: 'october',
-    })
+    for (const each of [hidden, tenKHidden])
+      expect(tenK(bestsOf([...year, each], 'run', NOW))?.effort).toMatchObject({
+        activityId: 'october',
+      })
     expect(newBestsOf([...year, hidden], 'glitch', NOW)).toEqual([])
     expect(tenK(bestsOf([...year, glitch], 'run', NOW))?.isNew).toBe(true)
+    // Its 5 km still holds the best, and its 10 km waits to be shown again.
+    expect(hideableEfforts([...year, tenKHidden], 'glitch', NOW)).toEqual([
+      { sport: 'run', measure: 5000, value: 1200, hidden: false },
+      { sport: 'run', measure: 10000, value: 2500, hidden: true },
+    ])
   })
 })

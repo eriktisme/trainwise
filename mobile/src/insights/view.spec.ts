@@ -204,6 +204,7 @@ const run = (id: string, day: string, seconds: number, hidden = false) => ({
   bestEfforts: [{ meters: 10_000, seconds }],
   powerCurve: null,
   bestsHidden: hidden,
+  hiddenEfforts: [] as number[],
 })
 
 describe('a Win about a new best', () => {
@@ -221,13 +222,14 @@ describe('a Win about a new best', () => {
 
   const set = run('a-1', '2026-12-13', 2772)
 
-  it('is left out as soon as the athlete hides its Activity from Bests', () => {
-    expect(
-      insightView(
-        win('best-set', params),
-        context({ bestsActivities: [{ ...set, bestsHidden: true }] })
-      )
-    ).toBe(undefined)
+  it('is left out as soon as the athlete hides its Activity, or the one best it set, from Bests', () => {
+    for (const hidden of [{ bestsHidden: true }, { hiddenEfforts: [10_000] }])
+      expect(
+        insightView(
+          win('best-set', params),
+          context({ bestsActivities: [{ ...set, ...hidden }] })
+        )
+      ).toBe(undefined)
   })
 
   it('names the next best it beat as soon as the athlete hides the one it named, or goes once it beat nothing', () => {

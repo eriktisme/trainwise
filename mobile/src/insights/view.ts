@@ -16,6 +16,7 @@ import {
   type BestsSport,
   effortOf,
   effortValue,
+  isHidden,
   gainLine,
   MEASURES as BEST_MEASURES,
   measureName,
@@ -430,10 +431,8 @@ const bestSet = (
   activities: readonly BestsActivity[]
 ): Words | undefined => {
   const activityId = wordOf(params, 'activity') ?? ''
-  if (
-    activities.some(({ id, bestsHidden }) => id === activityId && bestsHidden)
-  )
-    return undefined
+  const own = activities.find(({ id }) => id === activityId)
+  if (own?.bestsHidden) return undefined
   const sport = BESTS_SPORTS[wordOf(params, 'sport') ?? '']
   const sent = numberOf(params, 'measure')
   // The API echoes a distance as it measured it, such as 21097.50000001, so it is named within a metre.
@@ -445,7 +444,6 @@ const bestSet = (
   const was = numberOf(params, 'was')
   const wasOn = wordOf(params, 'wasOn')
   const on = wordOf(params, 'on')
-  const bests = numberOf(params, 'bests') ?? 1
   if (
     sport === undefined ||
     measure === undefined ||
@@ -455,40 +453,33 @@ const bestSet = (
     on === undefined
   )
     return undefined
-  // Once the athlete hid the best it beat, the phone's own rule names the next one at once, or none, before TrainWise's next Update.
-  const beatHidden = activities.some(
-    (activity) =>
-      activity.bestsHidden && effortOf(activity, sport, measure) === was
-  )
-  const fresh = beatHidden
-    ? newBestsOf(activities, activityId, today).find(
-        (best) => best.sport === sport && best.measure === measure
+  // Once the athlete hid the effort it names or the best it beat, the phone's own rule words it at once, or drops it, before TrainWise's next Update.
+  const changed =
+    (own !== undefined && isHidden(own, measure)) ||
+    activities.some(
+      (activity) =>
+        isHidden(activity, measure) &&
+        effortOf(activity, sport, measure) === was
+    )
+  const fresh = changed
+    ? newBestsOf(activities, activityId, today).filter(
+        (best) => best.sport === sport
       )
-    : undefined
-  if (beatHidden && fresh === undefined) return undefined
-  const previous = fresh?.previous ?? {
-    activityId: '',
-    at: dateOf(wasOn),
-    value: was,
+    : []
+  const named = fresh.at(-1) ?? {
+    sport,
+    measure,
+    effort: { activityId, at: dateOf(on), value },
+    previous: { activityId: '', at: dateOf(wasOn), value: was },
   }
-  const name = measureName(sport, measure)
+  if (changed && fresh.length === 0) return undefined
+  const bests = changed ? fresh.length : (numberOf(params, 'bests') ?? 1)
+  const name = measureName(sport, named.measure)
   const day = formatRecentDay(dateOf(on), today)
   const when =
     day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : `on ${day}`
-  const now = effortValue(sport, value)
-  const gain = gainLine(
-    {
-      sport,
-      measure,
-      effort: {
-        activityId,
-        at: dateOf(on),
-        value,
-      },
-      previous,
-    },
-    today
-  )
+  const now = effortValue(sport, named.effort.value)
+  const gain = gainLine(named, today)
   // "10 km", but "a half marathon".
   const distance = /^\d/.test(name) ? name : `a ${name}`
   const did =
@@ -500,7 +491,7 @@ const bestSet = (
     body: `Your ${sport} ${when} ${did}, ${gain}.${bests > 1 ? ` That ${sport} set ${bests} new bests in all.` : ''}`,
     stats: [
       { value: now, label: `${name} now` },
-      { value: effortValue(sport, previous.value), label: 'before' },
+      { value: effortValue(sport, named.previous.value), label: 'before' },
     ],
     why: `Noticed from its Best Efforts, against every one of yours over the same ${sport === 'run' ? 'distance' : 'duration'} in the 12 months before it. It stays here for a week.`,
     short: `${now} · ${day}`,

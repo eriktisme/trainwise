@@ -118,10 +118,15 @@ const activityColumns = () => ({
   >(),
   /** How hard the Athlete said it felt, 1 to 10. */
   effort: integer('effort'),
-  /** The athlete hid its efforts from their bests, such as for a GPS glitch. */
+  /** The athlete hid all its efforts from their bests, such as for a GPS glitch. */
   bestsHidden: integer('bests_hidden', { mode: 'boolean' })
     .notNull()
     .default(false),
+  /** The distances in metres, or durations in seconds, of the efforts the athlete hid one by one. */
+  hiddenEfforts: text('hidden_efforts', { mode: 'json' })
+    .$type<readonly number[]>()
+    .notNull()
+    .default(sql`'[]'`),
   /** The question TrainWise asks about how it departed from its Workout, with the Athlete's answer; null when it asks none. */
   question: text('question', { mode: 'json' }).$type<ActivityQuestion>(),
 })
