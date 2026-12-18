@@ -60,7 +60,7 @@ const CLERK_DNS = [
   },
 ] as const
 
-// Mintlify's records for the docs website at docs.trainwise.dev, as its dashboard lists them under Domain; its CNAME comes once these validate.
+// Mintlify's records for the docs website at docs.trainwise.dev, as its dashboard lists them under Domain; DNS only, since Mintlify serves the address itself.
 const MINTLIFY_DNS = [
   {
     id: 'mintlify-certificate',
@@ -73,6 +73,12 @@ const MINTLIFY_DNS = [
     type: 'TXT',
     name: '_cf-custom-hostname.docs',
     content: 'ac36834a-8a16-4d47-b8d9-7f05028f58e3',
+  },
+  {
+    id: 'mintlify-docs',
+    type: 'CNAME',
+    name: 'docs',
+    content: 'cname.mintlify.builders',
   },
 ] as const
 
