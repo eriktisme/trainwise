@@ -53,6 +53,7 @@ type Connection = Awaited<ReturnType<typeof athletes.connectAs>>
 // Everything an Athlete can tell TrainWise or have it bring in: a Connection's Import, Activities, Thresholds, a Goal Event, the Chosen Sports, Availability, time off, an approved Season Plan and the Workouts it sent, and the messages and Commands that carried them.
 const everythingOf = async (userId: string, connection: Connection) => {
   const draft = uuidv7()
+  const declined = uuidv7()
   await athletes.importEnded(connection)
   const answers = CommandAnswers.parse(
     await (
@@ -98,6 +99,12 @@ const everythingOf = async (userId: string, connection: Connection) => {
               startsOn: new Date().toISOString().slice(0, 10),
             }),
             command('approveSeasonPlan', { id: draft }),
+            // A second Draft, declined, so the Athlete has a decline to erase too.
+            command('draftSeasonPlan', {
+              id: declined,
+              startsOn: new Date().toISOString().slice(0, 10),
+            }),
+            command('declineSeasonPlan', { id: declined }),
             command('reportPain', {
               id: uuidv7(),
               area: 'knee',
@@ -110,6 +117,8 @@ const everythingOf = async (userId: string, connection: Connection) => {
     ).json()
   ).answers
   expect(answers.map(({ status }) => status)).toEqual([
+    'accepted',
+    'accepted',
     'accepted',
     'accepted',
     'accepted',
