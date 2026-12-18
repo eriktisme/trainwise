@@ -6,14 +6,30 @@ import type { Range, Workout } from './plan'
  * Workout's fuelling read the same table here; the README gives the basis.
  */
 
-/** Carbohydrate during, in grams an hour, by how many minutes it is likely to take; none up to the first. Above 60 grams only up to what the gut has practised. */
+/**
+ * Carbohydrate during, in grams an hour, by how many minutes it is likely to
+ * take; none up to the first. Above 60 grams only up to what the gut has
+ * practised. `perTake` is how many gels or bananas, about 25 g each, every
+ * 20 minutes come to: one at 60 to 90 g an hour, half at 30 to 60.
+ */
 const CARBOHYDRATE: readonly {
   readonly fromMinutes: number
   readonly grams: Range
   readonly practisedOnly: boolean
+  readonly perTake: number
 }[] = [
-  { fromMinutes: 150, grams: { low: 60, high: 90 }, practisedOnly: true },
-  { fromMinutes: 60, grams: { low: 30, high: 60 }, practisedOnly: false },
+  {
+    fromMinutes: 150,
+    grams: { low: 60, high: 90 },
+    practisedOnly: true,
+    perTake: 1,
+  },
+  {
+    fromMinutes: 60,
+    grams: { low: 30, high: 60 },
+    practisedOnly: false,
+    perTake: 0.5,
+  },
 ]
 
 /** Taking carbohydrate every this many minutes, rather than all at once. */
@@ -69,6 +85,19 @@ const step = (
   params: Record<string, number> = {}
 ): FuellingStep => ({ code, when, params })
 
+/**
+ * How many times to take carbohydrate, every 20 minutes from the first 20
+ * and none at the finish, and how many gels or bananas that comes to, whole
+ * ones rounded up, so a 3-hour ride takes 8.
+ */
+const carbohydrateToTake = (
+  minutes: number,
+  perTake: number
+): { readonly takes: number; readonly items: number } => {
+  const takes = Math.max(Math.ceil(minutes / CARBOHYDRATE_EVERY_MINUTES) - 1, 0)
+  return { takes, items: Math.ceil(takes * perTake) }
+}
+
 const during = (minutes: number): FuellingStep[] => {
   const carbohydrate = CARBOHYDRATE.find(
     ({ fromMinutes }) => minutes > fromMinutes
@@ -82,6 +111,8 @@ const during = (minutes: number): FuellingStep[] => {
             gramsHigh: carbohydrate.grams.high,
             everyMinutes: CARBOHYDRATE_EVERY_MINUTES,
             ...(carbohydrate.practisedOnly ? { practisedOnly: 1 } : {}),
+            perTake: carbohydrate.perTake,
+            ...carbohydrateToTake(minutes, carbohydrate.perTake),
           }),
         ]),
     ...(minutes > FLUID_FROM_MINUTES

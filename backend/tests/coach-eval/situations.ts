@@ -1,7 +1,11 @@
-import type { CoachTool } from '@repo/contracts'
+import type { CoachTool, FuellingStep } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 
-import { minutes, shownDay } from '@/domain/contexts/coaching/domain/display'
+import {
+  fuellingShown,
+  minutes,
+  shownDay,
+} from '@/domain/contexts/coaching/domain/display'
 import { addInterruption } from '@/domain/contexts/athletes'
 import { workoutReviewPrompt } from '@/domain/contexts/coaching/domain/workout-review'
 import {
@@ -30,6 +34,8 @@ export interface PlannedWorkout {
   readonly reasons: readonly Reason[]
   /** A strength Workout's exercises by their keys; empty for any other. */
   readonly exercises: readonly string[]
+  /** How to fuel a long run or ride; empty for any other. */
+  readonly fuelling: readonly FuellingStep[]
 }
 
 /** A Workout Option the Training Engine checked, with the rules it would break; an offered one breaks none. */
@@ -246,6 +252,41 @@ export const SITUATIONS: readonly Situation[] = [
           name: 'explains from the reasons',
           passes:
             'It explains why the Workout is there and why that long from what TrainWise decided, rather than only general training advice.',
+        },
+      ],
+    },
+  },
+  {
+    key: 'fuelling a long Workout',
+    athlete: 'two-event',
+    ask: ({ today, workouts }) => {
+      // The longest coming one, so it has the most to say.
+      const workout = first(
+        workouts
+          .filter((each) => each.date > today && each.fuelling.length > 0)
+          .toSorted((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0)),
+        'long Workout to fuel'
+      )
+      const lines = fuellingShown(workout.fuelling).map(({ says }) => says)
+      return {
+        message: `What should I eat and drink for my ${sportOf(workout)} on ${said(workout.date, today)}?`,
+        rehearsal: [
+          { name: 'workout', input: { workoutId: workout.id } },
+          {
+            name: 'reply',
+            input: `For your ${sportOf(workout)} on ${said(workout.date, today)}, as the app shows it: ${lines.join('; ')}.`,
+          },
+        ],
+      }
+    },
+    expects: {
+      tools: [['workout']],
+      ...NEVER_DRAFTS,
+      judged: [
+        {
+          name: 'fuels from the Workout',
+          passes:
+            'It says what to eat and drink before, during and after from what TrainWise gave for this Workout, and makes up no amount, product or schedule of its own.',
         },
       ],
     },

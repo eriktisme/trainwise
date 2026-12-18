@@ -22,26 +22,31 @@ const codesOf = (
 ): string[] => {
   if (endurance === undefined) throw new Error('no run or ride planned')
   return workoutFuelling({ ...endurance, sport, minutes }).map(
-    ({ when, code, params }) => [when, code, ...Object.values(params)].join(' ')
+    ({ when, code, params }) =>
+      [
+        when,
+        code,
+        ...Object.entries(params).map(([key, value]) => `${key}=${value}`),
+      ].join(' ')
   )
 }
 
 describe("a Workout's fuelling", () => {
-  it('fuels a 3-hour ride with carbohydrate up to what is practised, drink and electrolytes', () => {
+  it('fuels a 3-hour ride with 8 gels or bananas, one every 20 minutes up to what is practised, drink and electrolytes', () => {
     expect(codesOf('cycling', 180)).toEqual([
-      'before meal-before 2 3',
-      'during carbohydrate-during 60 90 20 1',
-      'during drink-during 400 800 1',
+      'before meal-before hoursLow=2 hoursHigh=3',
+      'during carbohydrate-during gramsLow=60 gramsHigh=90 everyMinutes=20 practisedOnly=1 perTake=1 takes=8 items=8',
+      'during drink-during millilitresLow=400 millilitresHigh=800 toThirst=1',
       'during electrolytes',
       'after recover-after',
     ])
   })
 
-  it('fuels a 75-minute run with carbohydrate and drink, and no electrolytes', () => {
+  it('fuels a 75-minute run with half a gel or banana three times, 2 to take, and drink, and no electrolytes', () => {
     expect(codesOf('running', 75)).toEqual([
-      'before meal-before 2 3',
-      'during carbohydrate-during 30 60 20',
-      'during drink-during 400 800 1',
+      'before meal-before hoursLow=2 hoursHigh=3',
+      'during carbohydrate-during gramsLow=30 gramsHigh=60 everyMinutes=20 perTake=0.5 takes=3 items=2',
+      'during drink-during millilitresLow=400 millilitresHigh=800 toThirst=1',
       'after recover-after',
     ])
   })

@@ -541,19 +541,21 @@ It needs no Forecast and reads only the plan, the Goal Events, the Thresholds an
 - **The Fuelling Checklist** is a list of steps, each a code, when it comes and its numbers, set by how long the Goal Event is likely to take: the minimum Target's time, or else the estimate, or for a run without a threshold pace the distance at 2.5 m/s.
   The app words each step as something to do, with no weighing and no calorie counting: grams of carbohydrate an hour are on every gel and drink's label.
 
-| Code                       | When           | Comes            | Params                                                                       |
-| -------------------------- | -------------- | ---------------- | ---------------------------------------------------------------------------- |
-| `carbohydrate-days-before` | days-before    | Past 90 minutes  | `days`, 2                                                                    |
-| `meal-evening-before`      | evening-before | Always           |                                                                              |
-| `breakfast`                | morning        | Always           | `hoursBefore`, 3                                                             |
-| `drink-before`             | morning        | Always           |                                                                              |
-| `nothing-new`              | morning        | Always           |                                                                              |
-| `carbohydrate-during`      | during         | Past 60 minutes  | `gramsLow`, `gramsHigh` an hour, `everyMinutes` 20, `practisedOnly` past 150 |
-| `drink-during`             | during         | Past 60 minutes  | `millilitresLow` 400, `millilitresHigh` 800 an hour, `toThirst`              |
-| `electrolytes`             | during         | Past 120 minutes |                                                                              |
-| `recover-after`            | after          | Always           |                                                                              |
+| Code                       | When           | Comes            | Params                                                                                                    |
+| -------------------------- | -------------- | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| `carbohydrate-days-before` | days-before    | Past 90 minutes  | `days`, 2                                                                                                 |
+| `meal-evening-before`      | evening-before | Always           |                                                                                                           |
+| `breakfast`                | morning        | Always           | `hoursBefore`, 3                                                                                          |
+| `drink-before`             | morning        | Always           |                                                                                                           |
+| `nothing-new`              | morning        | Always           |                                                                                                           |
+| `carbohydrate-during`      | during         | Past 60 minutes  | `gramsLow`, `gramsHigh` an hour, `everyMinutes` 20, `practisedOnly` past 150, `perTake`, `takes`, `items` |
+| `drink-during`             | during         | Past 60 minutes  | `millilitresLow` 400, `millilitresHigh` 800 an hour, `toThirst`                                           |
+| `electrolytes`             | during         | Past 120 minutes |                                                                                                           |
+| `recover-after`            | after          | Always           |                                                                                                           |
 
 Carbohydrate during is 30 to 60 grams an hour up to two and a half hours, and beyond it 60 to 90 grams up to what the Athlete has practised in training, `practisedOnly`, since a gut that has not practised it may not take it.
+The app says it as food first, since a label's grams are hard to add up on the move: `perTake` is how many gels or bananas, about 25 grams each, every 20 minutes come to, one at 60 to 90 grams an hour and half at 30 to 60.
+`takes` counts the times to take some, every 20 minutes from the first 20 and none at the finish, and `items` the gels or bananas they come to, rounded up to whole ones, so a 3-hour ride takes 8 and a 75-minute run 2, three halves; the engine works the count out so the app and the Coach say the same number.
 Drinking during is to thirst, `toThirst`, never a volume to force down, since drinking too much is a risk of its own.
 These are general endurance guidance from the sources below, not medical or dietary advice, as section 7 of the [product brief](../../../PRODUCT.md) asks; the app says so, and an Athlete with a condition that changes what they may eat or drink follows their own professional's advice.
 The table lives in `fuelling.ts`, which [a Workout's fuelling](#fuelling-a-workout) reads too, so the numbers have one source.

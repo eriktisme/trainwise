@@ -199,7 +199,12 @@ export {
   Zone,
   ZoneChange,
 } from './thresholds'
-export { FuellingStep } from './fuelling'
+export {
+  fuellingCount,
+  FuellingStep,
+  fuellingWords,
+  type FuellingWords,
+} from './fuelling'
 export { MOST_RACE_WEEKS, Pacing, RaceWeek } from './race-weeks'
 export {
   ExploreScenario,

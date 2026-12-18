@@ -48,6 +48,7 @@ import {
   MOST_EXERCISES,
   STRENGTH_EXERCISES,
   type Workout,
+  workoutFuelling,
 } from '@/domain/engine'
 import { clockIn, dayIn, todayFor } from '@/domain/platform/time-zone'
 
@@ -56,6 +57,7 @@ import {
   activityMeasures,
   comparisonShown,
   condition as conditionShown,
+  fuellingShown,
   goalEventShown,
   historyShown,
   metres,
@@ -148,15 +150,19 @@ const draftIdOf = (turnId: string, tool: CoachTool, input: object): string =>
 // What every tool answers: JSON, so text an Athlete or a device wrote stays data.
 const json = (value: unknown): string => JSON.stringify(value)
 
-/** One Workout as the Coach reads it, its reasons included, with the ID the app and a Match name it by. */
+/** One Workout as the Coach reads it, its reasons and fuelling included, with the ID the app and a Match name it by. */
 const workoutFor = (
   athleteId: string,
   { key, workout }: KeyedWorkout,
   today: string
-) => ({
-  id: workoutIdOf(athleteId, key),
-  ...workoutShown(workout, today),
-})
+) => {
+  const fuelling = fuellingShown(workoutFuelling(workout))
+  return {
+    id: workoutIdOf(athleteId, key),
+    ...workoutShown(workout, today),
+    ...(fuelling.length === 0 ? {} : { fuelling }),
+  }
+}
 
 const brief = (
   athleteId: string,
@@ -452,7 +458,7 @@ export const coachTools = (
   betaZodTool({
     name: 'workout',
     description:
-      'One Workout of the approved Season Plan in full: its steps, targets or exercises, and the reasons the Training Engine recorded for it.',
+      'One Workout of the approved Season Plan in full: its steps, targets or exercises, the reasons the Training Engine recorded for it, and for a long run or ride its fuelling, what to eat and drink before, during and after, in the app’s words.',
     inputSchema: z.object({ workoutId: WorkoutId }),
     run: async ({ workoutId }) =>
       json(
