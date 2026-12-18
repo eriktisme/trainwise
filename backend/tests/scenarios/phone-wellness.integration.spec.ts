@@ -1,6 +1,7 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import {
   type CommandPayload,
+  CONSENT_WORDING,
   TIME_ZONE_HEADER,
   UpdatePage,
 } from '@repo/contracts'
@@ -50,8 +51,19 @@ const phoneWeeks = (sleepToday = 26_000): CommandPayload<'recordWellness'> => ({
   ).flat(),
 })
 
+// Apple Health is read only once the Athlete agreed to the use of their health data, as Setup asks first.
+const agreed = () =>
+  command('answerConsent', {
+    consent: 'health data',
+    agreed: true,
+    wording: CONSENT_WORDING['health data'],
+  })
+
 const send = (userId: string, payload: CommandPayload<'recordWellness'>) =>
-  sendCommands(environment, clerk, userId, [command('recordWellness', payload)])
+  sendCommands(environment, clerk, userId, [
+    agreed(),
+    command('recordWellness', payload),
+  ])
 
 const partOf = (page: UpdatePage, name: string) =>
   page.readiness?.parts.find(({ part }) => part === name)
@@ -77,6 +89,7 @@ describe('Wellness from the phone', () => {
     })
 
     const answers = await sendCommands(environment, clerk, 'user_phone_only', [
+      agreed(),
       first,
       corrected,
     ])
@@ -85,6 +98,7 @@ describe('Wellness from the phone', () => {
     const page = await updateOf('user_phone_only')
 
     expect(answers.map(({ status }) => status)).toEqual([
+      'accepted',
       'accepted',
       'accepted',
     ])
