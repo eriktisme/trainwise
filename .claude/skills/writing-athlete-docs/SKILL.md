@@ -32,6 +32,7 @@ Every page, and every section of one, maps to something the athlete can see or d
   No "coming soon", no "not yet", and no list of what is not built.
 - **No training theory for its own sake.**
   Explain an idea only as far as the reader needs it to understand a screen or a rule: what Fitness is, because the app charts it; not how to periodise a season.
+  A "How it works" page explains the rules TrainWise applies, as the app uses them, with no formulas and no research citations.
 - **A limit is said where it matters**, on the page of the thing it limits, such as a forecast not covering a run longer than a marathon.
 - **The test for any sentence:** which screen or which rule is this about?
   With no answer, it goes.
