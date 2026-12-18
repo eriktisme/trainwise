@@ -7,6 +7,8 @@ import appIcon from '../logo/app-icon.svg?url'
 import splashDark from '../logo/splash-dark.svg?url'
 import splash from '../logo/splash.svg?url'
 import favicon from '../logo/favicon.svg?url'
+import lockupDark from '../logo/lockup-dark.svg?url'
+import lockup from '../logo/lockup.svg?url'
 import markDark from '../logo/intervals-dark.svg?url'
 import mark from '../logo/intervals.svg?url'
 import { Code, Page, Section } from '../book/page'
@@ -57,26 +59,6 @@ function Misuse({
   )
 }
 
-function Lockup({
-  src,
-  size,
-}: {
-  readonly src: string
-  readonly size: number
-}) {
-  return (
-    <span className="flex items-center gap-2">
-      <img src={src} width={size} height={size} alt="" />
-      <span
-        className="font-bold tracking-[-0.02em]"
-        style={{ fontSize: size * 0.8 }}
-      >
-        TrainWise
-      </span>
-    </span>
-  )
-}
-
 function Logo() {
   return (
     <Page
@@ -97,15 +79,22 @@ function Logo() {
                 height={96}
                 alt={`The mark, ${theme}`}
               />
-              <Lockup src={theme === 'light' ? mark : markDark} size={32} />
+              <img
+                src={theme === 'light' ? lockup : lockupDark}
+                height={32}
+                alt={`The lockup, ${theme}`}
+              />
               <p className="text-sm text-(--color-muted)">{theme}</p>
             </ThemeFrame>
           ))}
         </div>
         <p className="max-w-2xl text-(--color-muted)">
           The lockup sets TrainWise in Inter Bold at -0.02em beside the mark,
-          its cap height about two thirds of the mark's. Files:{' '}
-          <Code>intervals.svg</Code> and <Code>intervals-dark.svg</Code>.
+          its cap height about two thirds of the mark's. Its letters are
+          outlines, so it draws the same where Inter is not installed. Files:{' '}
+          <Code>intervals.svg</Code> and <Code>intervals-dark.svg</Code> for the
+          mark, <Code>lockup.svg</Code> and <Code>lockup-dark.svg</Code> for the
+          lockup.
         </p>
       </Section>
 

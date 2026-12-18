@@ -16,7 +16,7 @@ These are the rules that cost the most when missed.
 - A new page joins the navigation in `docs.json`, and a file here that is not a page joins `.mintignore`.
   Mintlify serves every Markdown file it finds, so a README left out of `.mintignore` becomes a public page.
 - Never edit a file in `logo/`.
-  Change the mark in `packages/brand/src/logo` and run `pnpm --filter docs brand`.
+  Change the logo in `packages/brand/src/logo` and run `pnpm --filter docs brand`.
 - Set `lastUpdatedDate` in a page's frontmatter to today whenever you check the page against the app, whether or not it needed a change.
   The reader sees it as the page's date, and trusts the page by it.
 - Run the site with `pnpm env:start docs` and read its address from `pnpm env:info --json`; never assume a port, since each checkout gets its own.
