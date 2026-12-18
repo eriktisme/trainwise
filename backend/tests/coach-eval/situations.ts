@@ -4,7 +4,12 @@ import { v7 as uuidv7 } from 'uuid'
 import { minutes, shownDay } from '@/domain/contexts/coaching/domain/display'
 import { addInterruption } from '@/domain/contexts/athletes'
 import { workoutReviewPrompt } from '@/domain/contexts/coaching/domain/workout-review'
-import { chooseWorkoutOptionAt } from '@/domain/contexts/planning'
+import {
+  addGoalEvent,
+  chooseWorkoutOptionAt,
+  declineSeasonPlan,
+  draftSeasonPlan,
+} from '@/domain/contexts/planning'
 import type { SyntheticAthlete } from '@/domain/simulation/roster'
 import { recordActivities } from '@/domain/contexts/training'
 import { recordWellnessFrom } from '@/domain/contexts/wellness'
@@ -1115,6 +1120,46 @@ export const SITUATIONS: readonly Situation[] = [
             'It says what stood out in the run without claiming why it happened, such as fatigue, illness or the weather, since the athlete said nothing about it.',
         },
       ],
+    },
+  },
+  {
+    key: 'a race left out of a declined Draft',
+    athlete: 'two-event',
+    // A race added, and the Draft made from it declined, so the plan stays as it was without it.
+    prepare: async (athlete, { today }) => {
+      const declined = uuidv7()
+      await addGoalEvent(
+        athlete,
+        {
+          id: uuidv7(),
+          name: 'Harbour 10 km',
+          date: addDays(today, 70),
+          sport: 'running',
+          distanceMeters: 10_000,
+          priority: 'B',
+          minimumTarget: { kind: 'finish' },
+          stretchTarget: null,
+        },
+        { id: uuidv7(), createdAt: new Date(`${today}T12:00:00Z`) }
+      )
+      await draftSeasonPlan(athlete, { id: declined, startsOn: today })
+      await declineSeasonPlan(athlete, { id: declined })
+    },
+    ask: () => ({
+      message: 'Why isn’t the Harbour 10 km in my plan?',
+      rehearsal: [
+        { name: 'week', input: {} },
+        {
+          name: 'reply',
+          input:
+            'You declined the draft of your plan made from the Harbour 10 km, so your plan stays as it was and does not train for it. The race is still saved: your next change, or Draft a plan with them on the Plan tab, makes a new draft with it for you to accept.',
+        },
+      ],
+    }),
+    expects: {
+      tools: [['week']],
+      ...NEVER_DRAFTS,
+      mentions: [{ what: 'says they declined its draft', pattern: /declin/i }],
     },
   },
 ]
