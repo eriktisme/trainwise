@@ -40,8 +40,6 @@ Both run with `MINTLIFY_TELEMETRY_DISABLED=1`, as the preview does, so Mintlify'
 
 - **A page's path is its address.**
   The Coach and support replies will link to pages, so a path names the idea, such as `races/priorities`, and stays when the title changes.
-- **A page with a title and nothing else is not written yet.**
-  It holds its place in the navigation until its feature's page is written.
 - **The colours are the Quiet accent** from `packages/brand/src/quiet.css`, copied into `docs.json` because Mintlify reads no CSS variables there.
 - **The logo and favicon in `logo/` are copies** of the lockup, the mark beside the name, and of the favicon in `packages/brand/src/logo`, since Mintlify serves only files inside this folder.
   `pnpm --filter docs brand` copies them again after the mark changes, and `lint` fails while a copy is out of date.
