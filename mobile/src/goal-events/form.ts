@@ -64,6 +64,26 @@ export const COURSE_TYPES = [
   { label: 'Mountainous', value: 'mountainous' },
 ] as const
 
+/** Each Priority as the Athlete chooses it, on the goal event form and in a what-if. */
+export const PRIORITIES = [
+  {
+    value: 'A',
+    title: 'A · the main goal',
+    detail: 'The season is built to peak here. You can have one or two.',
+  },
+  {
+    value: 'B',
+    title: 'B · a race that counts',
+    detail:
+      'A chance to test your pacing and fuelling. Training eases off for a few days before, then carries on.',
+  },
+  {
+    value: 'C',
+    title: 'C · for fun or practice',
+    detail: 'Trained through, used as a hard workout.',
+  },
+] as const
+
 /** The run distances most races are, at their exact length, so a marathon is never typed as 42.2. */
 export const RUN_DISTANCES = [
   { label: '5K', distance: '5' },
