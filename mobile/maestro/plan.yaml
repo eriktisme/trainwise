@@ -87,9 +87,10 @@ appId: dev.trainwise.app
     visibilityPercentage: 30
 - takeScreenshot: week-${THEME || 'default'}
 - tapOn: Back to .*
+# The Phase keeps its place, so on a short screen the Week tapped is on show and the Phase's top is scrolled away.
 - extendedWaitUntil:
     visible:
-      id: phase-detail
+      id: phase-week-now|phase-week
     timeout: 5000
 - tapOn: Back to Plan
 # Approving can leave the screen scrolled below the switch between Season and Week.
