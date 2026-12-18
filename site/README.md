@@ -14,6 +14,7 @@ A saved file shows in the browser without a restart.
 The waitlist form reaches the fake Clerk that the backend's fake Intervals.icu Worker serves, which `pnpm env:start backend` starts.
 `pnpm env:start site` alone still serves the page, but the form then says it couldn't reach TrainWise.
 Locally the site never reaches a real Clerk.
+To see the form's failed answer, `POST {"status": 503, "times": 1}` to the fake's `/_fake/clerk/waitlist/fail`, and the next join fails.
 
 ## Checking it
 
