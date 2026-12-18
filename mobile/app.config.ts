@@ -1,12 +1,31 @@
 import { execFileSync } from 'node:child_process'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type { ExpoConfig } from 'expo/config'
+import { withDangerousMod, type ConfigPlugin } from 'expo/config-plugins'
 
 // With its extension: Expo loads this file through Node, which resolves no other way.
 import { localApiUrl, type DevEnvInfo } from './src/api/local-url.ts'
 
 const BUNDLE_ID = 'dev.trainwise.app'
+
+/*
+ * Pod install pins the absolute path of the Node it ran with in ios/.xcode.env.local,
+ * which breaks the build once that Node is gone, as with fnm's per-shell paths or a version switch.
+ * Writing the file first, before pod install, makes Xcode find Node on PATH at each build.
+ */
+const withNodeFromPath: ConfigPlugin = (config) =>
+  withDangerousMod(config, [
+    'ios',
+    async (modConfig) => {
+      await writeFile(
+        join(modConfig.modRequest.platformProjectRoot, '.xcode.env.local'),
+        'export NODE_BINARY=$(command -v node)\n'
+      )
+      return modConfig
+    },
+  ])
 
 const PRODUCTION_API_URL = 'https://api.trainwise.dev'
 
@@ -56,7 +75,7 @@ const INTER = (
   path: `./node_modules/@expo-google-fonts/inter/${weight}${name}/Inter_${weight}${name}.ttf`,
 }))
 
-export default (): ExpoConfig => ({
+const config = (): ExpoConfig => ({
   name: 'TrainWise',
   slug: 'trainwise',
   scheme: 'trainwise',
@@ -151,3 +170,5 @@ export default (): ExpoConfig => ({
   extra: { apiUrl: apiUrl() },
   experiments: { reactCompiler: true, typedRoutes: true },
 })
+
+export default (): ExpoConfig => withNodeFromPath(config())
