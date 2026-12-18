@@ -55,6 +55,11 @@ The practical steps for eating and drinking before, during and after a **Goal Ev
 It is general endurance guidance, never weighing, calorie counting or dietary advice.
 _Avoid_: nutrition plan, meal plan, diet
 
+**Fuelling**:
+What to eat and drink before, during and after a run or ride longer than an hour, which each such **Workout** carries, set by its planned minutes from the same table as the **Fuelling Checklist**, food first, such as a gel or a banana every 20 minutes and how many to take.
+It is general endurance guidance, never weighing, calorie counting or dietary advice, and a shorter or strength **Workout** has none.
+_Avoid_: nutrition, feeding plan
+
 **Forecast**:
 What the **Athlete** could likely do at a **Goal Event**, today and on its day if the **Season Plan** goes as planned, always as a range with how sure TrainWise is, what it rests on and what would most help.
 It is never a single number or a promise, and it says how likely each **Target** is.

@@ -51,9 +51,11 @@ appId: dev.trainwise.app
 # The Week shows only what each Workout is; its exercises and the way to change it are on its own screen.
 - assertNotVisible:
     id: week-change
+# Centred, since a row under the tab bar still counts as visible and the tap would land on the tab.
 - scrollUntilVisible:
     element:
       id: week-workout
+    centerElement: true
 - tapOn:
     id: week-workout
 - extendedWaitUntil:

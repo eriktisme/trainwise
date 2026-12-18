@@ -1,7 +1,7 @@
 import type { FuellingStep, Pacing, PainReport } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
-import { fuellingChecklist } from './fuelling'
+import { fuellingChecklist } from '@/fuelling/fuelling'
 import { describePacing } from './pacing'
 import { answerFor, homeRaceWeek, raceConfirm, shownPacing } from './race-week'
 
@@ -251,9 +251,7 @@ describe('the Fuelling Checklist', () => {
       fuellingChecklist(steps, [], false).groups.find(
         ({ when }) => when === 'during'
       )?.items ?? []
-    expect(carbohydrate?.text).toContain(
-      'only up to what you have practised in training'
-    )
+    expect(carbohydrate?.text).toContain('only as far as you have practised')
     expect(drink?.text).toMatch(/^Drink to thirst/)
   })
 

@@ -465,6 +465,44 @@ describe('the Season Plan an Update carries', () => {
     )
   })
 
+  it('carries how to fuel each run or ride longer than an hour, and nothing for the rest', () => {
+    const { current } = seasonPlansForPhone(
+      {
+        current: { ...versionOf('two-event', CURRENT), approvedAt: new Date() },
+        draft: null,
+      },
+      ATHLETE
+    )
+    const workouts =
+      current?.phases.flatMap((phase) =>
+        phase.weeks.flatMap((week) => week.workouts)
+      ) ?? []
+    const fuelled = (each: (typeof workouts)[number]) =>
+      each.fuelling?.map(({ code }) => code) ?? []
+
+    const long = workouts.filter(
+      (each) =>
+        each.kind !== 'strength' &&
+        each.kind !== 'goal-event' &&
+        (each.minutes ?? 0) > 60
+    )
+
+    expect(long.length).toBeGreaterThan(0)
+    expect(new Set(long.map((each) => fuelled(each).join(' ')))).toEqual(
+      new Set(['meal-before carbohydrate-during drink-during recover-after'])
+    )
+    expect(
+      workouts
+        .filter(
+          (each) =>
+            each.kind === 'strength' ||
+            each.kind === 'goal-event' ||
+            (each.minutes ?? 0) <= 60
+        )
+        .flatMap(fuelled)
+    ).toEqual([])
+  })
+
   it("carries each strength Workout's exercises, and none for one stored before they were structured", () => {
     const version = versionOf('two-event', CURRENT)
     const strengthOf = (plan: SeasonPlanVersion['plan']) => {

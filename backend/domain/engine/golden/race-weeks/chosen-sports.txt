@@ -33,7 +33,7 @@ Race Week of 0193a5d0-0000-7000-8000-000000000002, B cycling on 2027-08-15, seen
     morning breakfast(hoursBefore=3)
     morning drink-before
     morning nothing-new
-    during carbohydrate-during(gramsLow=60 gramsHigh=90 everyMinutes=20 practisedOnly=1)
+    during carbohydrate-during(gramsLow=60 gramsHigh=90 everyMinutes=20 practisedOnly=1 perTake=1 takes=21 items=21)
     during drink-during(millilitresLow=400 millilitresHigh=800 toThirst=1)
     during electrolytes
     after recover-after

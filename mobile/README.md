@@ -359,6 +359,8 @@ A Version never changes, so each Update tells the API which Versions the phone h
 - **Nothing planned is said as that**, with why, never as "0 min planned", and a day outside the plan says so rather than reading as rest.
 - **Done wins over Missed** when both are true of a Workout.
 - **Why this workout** is put into words from the reasons the Training Engine recorded with the plan, never made up on the phone.
+- **Fuelling** on a run or ride longer than an hour comes with the Workout in its Version, so it opens offline; the phone only words its steps, the count of gels or bananas included, with `@repo/contracts`'s `fuellingWords`, the same words as the Race Week checklist and the Coach.
+  A Workout from an API older than fuelling has none, and the section is then absent, as it is for a shorter one.
 - **A Workout's Goal Event.** Each Workout's reason ends with the Goal Event it is for and what the current Phase has done to that Goal Event's range, so each Workout visibly leads somewhere.
   A range that slipped says so plainly.
 

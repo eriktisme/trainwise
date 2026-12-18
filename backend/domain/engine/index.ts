@@ -116,6 +116,9 @@ export {
   type FuellingCode,
   type FuellingStep,
   type FuellingWhen,
+  workoutFuelling,
+} from './fuelling'
+export {
   type HourCap,
   type Pacing,
   type PacingBasis,

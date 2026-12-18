@@ -16,6 +16,9 @@ import {
   formatRaceRange,
   formatRaceTime,
   formatUsualRange,
+  fuellingCount,
+  type FuellingStep,
+  fuellingWords,
   type MeasuredPart,
   MINUS,
 } from '@repo/contracts'
@@ -409,6 +412,29 @@ export const workoutShown = (workout: ShownWorkout, today: string) => {
     reasons: workout.reasons,
   }
 }
+
+/** A Workout's fuelling in the app's words, before, during and after, the count to take first, so the Coach says what the athlete reads. */
+export const fuellingShown = (steps: readonly FuellingStep[]) =>
+  steps.flatMap((fuelling) => {
+    const words = fuellingWords(fuelling)
+    const count = fuellingCount(fuelling)
+    return [
+      ...(count === undefined
+        ? []
+        : [{ when: fuelling.when, says: plain(count) }]),
+      ...(words === undefined
+        ? []
+        : [
+            {
+              when: fuelling.when,
+              says: plain(words.text),
+              ...(words.detail === undefined
+                ? {}
+                : { detail: plain(words.detail) }),
+            },
+          ]),
+    ]
+  })
 
 type Verdict = 'under' | 'on-target' | 'over'
 
