@@ -18,9 +18,11 @@ This skill adds what differs for an athlete.
 An endurance athlete who runs, rides, or both, often lifts, and is training for a race with a date.
 They have a job and a life that gets in the way of the plan.
 They have used other training apps, so they know taper, threshold, zones and fitness, but none of TrainWise's own words.
-They arrive from a search or from a link the Coach gave them, usually on a phone, often with one question, and they may not have signed up yet.
+They already have the app.
+They arrive from a link on one of its screens, from a link the Coach gave them or from a search, usually on a phone, with one question that screen raised, and they want to get back to training.
 
 Write for that one question.
+One page, "What TrainWise is", is for someone still deciding; there are no pricing or comparison pages.
 Never explain what a long run is, and never assume they know what a Proposal is.
 
 ## What a page is about
@@ -136,7 +138,7 @@ TrainWise is a training companion, not a medical tool, and a page never reads as
 One page answers one question, in this order.
 
 1. **What you get.**
-   One to three sentences, straight after the title and with no heading: what this does for your training, and when you would use it.
+   One to three sentences, straight after the title and with no heading: what this screen or choice does for your training, and when you would use it.
 2. **How to do it.**
    Numbered steps, each starting with what to tap, with the screen's exact words in bold.
    Leave this out on a page that only explains.
@@ -147,7 +149,8 @@ One page answers one question, in this order.
    The limits that matter to someone reading this page, said plainly and in place.
 5. **Related pages**, two or three links at most.
 
-Frontmatter carries a `title`, a one-sentence `description`, and `keywords`: the words a reader would search for that the page itself avoids or uses once, such as "CTL" or "B race".
+Frontmatter carries a `title`, a one-sentence `description`, `keywords`, the words a reader would search for that the page itself avoids or uses once, such as "CTL" or "B race", and `lastUpdatedDate`, the day the page was last checked against the app, as `2026-12-18`.
+Set that date every time you check a page against the screens and the code, even when nothing needed changing, since it is the date the reader sees.
 
 ## Titles, headings and length
 

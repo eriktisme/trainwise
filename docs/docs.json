@@ -7,6 +7,14 @@
     "light": "#8ab0ff",
     "dark": "#1d4ed8"
   },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "favicon": "/logo/favicon.svg",
+  "metadata": {
+    "timestamp": true
+  },
   "navigation": {
     "groups": [
       {
@@ -26,6 +34,7 @@
         "pages": [
           "races/add-a-race",
           "races/priorities",
+          "races/close-together",
           "races/forecast",
           "races/race-week",
           "races/after-a-race"
@@ -65,12 +74,7 @@
       },
       {
         "group": "How it works",
-        "pages": [
-          "how-it-works/training-load",
-          "how-it-works/forecasts",
-          "how-it-works/safety",
-          "how-it-works/offline"
-        ]
+        "pages": ["how-it-works/training-load", "how-it-works/safety"]
       },
       {
         "group": "Reference",
