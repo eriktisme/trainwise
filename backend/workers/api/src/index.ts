@@ -15,3 +15,5 @@ export default Sentry.withSentry(
   }),
   app
 )
+
+export { Waitlist } from './waitlist'

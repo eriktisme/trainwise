@@ -3,12 +3,7 @@ import type { Hono } from 'hono'
 /** The secret the local API sends to the fake Clerk; never a real Clerk key. */
 export const FAKE_CLERK_SECRET = 'sk_test_local_only'
 
-/*
- * A stand-in for the Clerk Backend API calls TrainWise makes: the API deleting
- * a User, and the trainwise.dev site adding an address to the waitlist. Served
- * by the same Worker as the fake Intervals.icu, so a test, a local erasure or
- * a local waitlist form never reaches a real Clerk instance.
- */
+// The API's Clerk Backend API calls, deleting a User and adding a waitlist address, so nothing local reaches a real Clerk.
 export const addFakeClerk = (app: Hono): void => {
   const deleted: string[] = []
   const failing: number[] = []

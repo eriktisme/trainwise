@@ -26,7 +26,9 @@
     "CLERK_SECRET_KEY": "",
     "CLERK_WEBHOOK_SIGNING_SECRET": "",
     "CLAUDE_URL": "",
-    "AI_GATEWAY_TOKEN": ""
+    "AI_GATEWAY_TOKEN": "",
+    "TURNSTILE_URL": "",
+    "TURNSTILE_SECRET_KEY": ""
   },
   "services": [
     {
