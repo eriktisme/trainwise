@@ -142,11 +142,11 @@ appId: dev.trainwise.app
     timeout: 10000
 - assertVisible: 'Hip flexor stretch.*'
 - takeScreenshot: mobility-workout-${THEME || 'default'}
+# Several swipes down at the largest text size.
 - scrollUntilVisible:
-    element:
-      id: workout-why
+    element: Why this workout
+    timeout: 60000
 - takeScreenshot: mobility-why-${THEME || 'default'}
 - scrollUntilVisible:
-    element:
-      id: workout-watch
-- assertVisible: 'Stays in the app'
+    element: 'Stays in the app'
+    timeout: 60000
