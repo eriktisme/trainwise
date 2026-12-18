@@ -1,5 +1,4 @@
 import favicon from '@repo/brand/logo/favicon.svg?url'
-import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
 import '@fontsource-variable/inter'
@@ -10,7 +9,8 @@ const TITLE = "TrainWise - See how ready you'll be on race day"
 const DESCRIPTION =
   'TrainWise forecasts each race as a range, says how sure it is and what would help, and plans the weeks between here and there. Join the beta for an invite.'
 
-export const metadata: Metadata = {
+// Untyped, since `next` is not a package here; the head spec checks what it renders.
+export const metadata = {
   metadataBase: new URL('https://trainwise.dev'),
   title: TITLE,
   description: DESCRIPTION,
