@@ -45,6 +45,7 @@ const toRow = (version: SeasonPlanVersion, approved: boolean): PlanRow => ({
   targets: version.targets ?? [],
   reasons: version.reasons ?? [],
   tradeOffs: version.tradeOffs ?? [],
+  changes: version.changes ?? [],
   // A format newer than this build's arrives with fields its schema dropped, so it counts as what this build keeps.
   format:
     version.format === undefined

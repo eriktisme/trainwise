@@ -12,6 +12,7 @@ import type {
   BestEffort,
   HeartRatePace,
   Insight,
+  InputChange,
   InterruptionType,
   Pacing,
   PainArea,
@@ -479,6 +480,11 @@ const seasonPlanColumns = () => ({
     .$type<PlannedTradeOff[]>()
     .notNull()
     .default(sql`'[]'`),
+  /** For a Draft: what the Athlete changed since the plan it was drafted on, which its card names. */
+  changes: text('changes', { mode: 'json' })
+    .$type<InputChange[]>()
+    .notNull()
+    .default(sql`'[]'`),
   /** Which shape of a Version TrainWise sent it in; null for one held from before formats or sent by an older API, which the next Update sends again. */
   format: integer('format'),
 })
@@ -493,6 +499,22 @@ export const seasonPlanVersions = sqliteTable(
 export const confirmedSeasonPlanVersions = sqliteTable(
   'confirmed_season_plan_versions',
   seasonPlanColumns()
+)
+
+// One row at most: the Draft the Athlete declined, and what their plan leaves out since.
+const notPlannedColumns = () => ({
+  draftId: text('draft_id').primaryKey(),
+  declinedAt: integer('declined_at', { mode: 'timestamp_ms' }).notNull(),
+  changes: text('changes', { mode: 'json' }).$type<InputChange[]>().notNull(),
+})
+
+/** What the plan leaves out after the Athlete declined a Draft, with their unsent decline on top; none while nothing is. */
+export const notPlanned = sqliteTable('not_planned', notPlannedColumns())
+
+/** What the plan leaves out as TrainWise last confirmed it, which `not_planned` is rebuilt from. */
+export const confirmedNotPlanned = sqliteTable(
+  'confirmed_not_planned',
+  notPlannedColumns()
 )
 
 /**

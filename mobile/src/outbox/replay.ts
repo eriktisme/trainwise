@@ -41,6 +41,7 @@ const REPLAYED: readonly {
     shown: schema.seasonPlanVersions,
     confirmed: schema.confirmedSeasonPlanVersions,
   },
+  { shown: schema.notPlanned, confirmed: schema.confirmedNotPlanned },
   { shown: schema.proposals, confirmed: schema.confirmedProposals },
   {
     shown: schema.thresholdProposals,
