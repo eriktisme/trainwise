@@ -3,13 +3,12 @@
 # Run it with `pnpm --filter mobile e2e maestro/race-recap.yaml`, which passes the local API_URL.
 appId: dev.trainwise.app
 ---
+# TrainWise asks what is next once for each race, and the race is the same all day, so each run signs up an Athlete of its own.
 # Leaves the Athlete with an approved Season Plan, on the Plan tab.
-- runFlow: plan.yaml
-# A Goal Event ahead, such as one an earlier run added here, means the plan carries on to it and nothing asks what is next.
 - runFlow:
-    file: subflows/remove-goal-event.yaml
+    file: plan.yaml
     env:
-      NAME: Maestro next race
+      EMAIL: ${'maestro-race-' + Date.now() + '+clerk_test@trainwise.dev'}
 - runFlow: subflows/open-changes.yaml
 - tapOn:
     id: race-test-goal-event
@@ -32,7 +31,6 @@ appId: dev.trainwise.app
           end: 50%, 80%
       - waitForAnimationToEnd
 # The recovery Proposal is drafted once the server has worked out Forecasts after the race, so it can come an Update later still.
-# Run again the same day, plan.yaml's new plan already eases the days after the race, so no Proposal comes and the review below is skipped.
 # The Proposal itself waits behind the bell, whose count says it has come.
 - repeat:
     times: 8
@@ -150,8 +148,3 @@ appId: dev.trainwise.app
     timeout: 15000
 - assertNotVisible: A change was not saved
 - tapOn: Back to Home
-# Leaves no Goal Event ahead for the next run.
-- runFlow:
-    file: subflows/remove-goal-event.yaml
-    env:
-      NAME: Maestro next race
