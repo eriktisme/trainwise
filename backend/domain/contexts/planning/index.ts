@@ -744,6 +744,29 @@ export const chooseWorkoutOptionAt = (
 // Fixed, so sending the same test Proposal again adds the same time off.
 const TEST_TIME_OFF_NAMESPACE = '9b1f4c62-7a3e-4d08-b5c9-1e6a2f8d4c37'
 
+/*
+ * Approves a Version holding the travel just added and the plan as it is, as
+ * if the Athlete had added it a while ago and accepted the Draft it made, so
+ * accepting the move leaves no change unreflected and drafts nothing. Like the
+ * other test plans it skips the engine, so only the local API runs it.
+ */
+const approveTestTimeOff = async (athlete: AthleteScope, id: string) => {
+  const plans = postgresAthletesSeasonPlans(athlete)
+  await plans.lock()
+  const current = await plans.current()
+  const now =
+    current === null ? null : await planInputOf(athlete)(current.input.startsOn)
+  if (current === null || now === null) return
+  const versionId = uuidv5(`${id}:travel`, TEST_TIME_OFF_NAMESPACE)
+  await plans.add({
+    ...current,
+    id: versionId,
+    basedOnId: current.id,
+    input: { ...current.input, interruptions: now.interruptions },
+  })
+  await plans.approve(versionId)
+}
+
 /**
  * Adds two days of travel from the day the first move the Training Engine
  * offers lands on, and drafts that move out of the time off, as the Coach
@@ -756,11 +779,23 @@ const draftTestTimeOffMove = async (
 ): Promise<{ readonly status: 'drafted' | 'not drafted' }> => {
   if ((await postgresAthletesProposals(athlete).find(id)) !== null)
     return { status: 'drafted' }
-  const move = (await workoutOptionsOf(athlete)).flatMap(({ key, options }) =>
-    options
-      .filter(({ kind, violations }) => kind === 'move' && !violations.length)
-      .map(({ workout }) => ({ key, date: workout.date }))
-  )[0]
+  const offered = (await workoutOptionsOf(athlete)).flatMap(
+    ({ key, options }) =>
+      options
+        .filter(
+          ({ kind, violations }) =>
+            (kind === 'move' || kind === 'swap') && !violations.length
+        )
+        .map(({ kind, workout, swapWith }) => ({
+          key,
+          kind,
+          date: workout.date,
+          swapWith,
+        }))
+  )
+  // On a weekday whose Week leaves no move clean, a swap lands a Workout on a day just the same.
+  const move =
+    offered.find(({ kind }) => kind === 'move') ?? offered.find(() => true)
   if (move === undefined) return { status: 'not drafted' }
   await addInterruption(athlete, {
     id: uuidv5(id, TEST_TIME_OFF_NAMESPACE),
@@ -770,12 +805,16 @@ const draftTestTimeOffMove = async (
     restriction: null,
     easeBack: false,
   })
+  await approveTestTimeOff(athlete, id)
   const answer = await chooseWorkoutOptionAt(athlete, {
     proposalId: id,
     workoutId: workoutIdOf(athlete.athleteId, move.key),
-    kind: 'move',
+    kind: move.kind,
     date: move.date,
-    swapWith: null,
+    swapWith:
+      move.swapWith === null
+        ? null
+        : workoutIdOf(athlete.athleteId, move.swapWith),
     outOfInterruption: true,
   })
   return { status: answer.status === 'accepted' ? 'drafted' : 'not drafted' }
