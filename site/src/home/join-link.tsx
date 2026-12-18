@@ -23,7 +23,7 @@ const toForm = (event: MouseEvent<HTMLAnchorElement>): void => {
 
 export const JoinLink = () => (
   <a
-    href="#email-hero"
+    href="/#email-hero"
     onClick={toForm}
     className="flex min-h-11 items-center font-semibold text-accent no-underline"
   >

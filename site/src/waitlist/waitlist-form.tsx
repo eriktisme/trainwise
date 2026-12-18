@@ -253,13 +253,13 @@ export const WaitlistForm = ({
           aria-disabled={isSubmitting}
           aria-invalid={invalid}
           aria-describedby={noteId}
-          className={`h-12 min-w-0 flex-[1_1_220px] rounded-lg border bg-background px-3.5 text-[16px] text-foreground placeholder:text-muted aria-disabled:opacity-75 ${invalid ? 'border-danger' : 'border-border'}`}
+          className={`h-12 min-w-0 flex-[1_1_220px] rounded-lg border bg-background px-3.5 text-[16px] text-foreground placeholder:text-muted aria-disabled:opacity-75 ${invalid ? 'border-danger' : 'border-muted'}`}
         />
         <button
           type="submit"
           aria-disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="flex h-12 cursor-pointer items-center gap-2 rounded-lg border-0 bg-accent px-5 text-base font-semibold text-accent-foreground aria-disabled:cursor-default aria-disabled:opacity-75"
+          className="flex h-12 cursor-pointer items-center justify-center gap-2 max-sm:w-full rounded-lg border-0 bg-accent px-5 text-base font-semibold text-accent-foreground aria-disabled:cursor-default aria-disabled:opacity-75"
         >
           {isSubmitting ? <Spinner /> : null}
           <span>
