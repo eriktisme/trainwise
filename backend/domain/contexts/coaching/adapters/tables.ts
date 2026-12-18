@@ -157,3 +157,34 @@ export const workoutReviews = coachingSchema
     (table) => [primaryKey({ columns: [table.athleteId, table.activityId] })]
   )
   .enableRLS()
+
+/**
+ * A Message Batch the Coach sent for one of the Athlete's turns and has not
+ * deleted at Anthropic yet, which keeps a batch's inputs and results for 29
+ * days; deleting the account deletes each one there first.
+ */
+export const batches = coachingSchema
+  .table(
+    'batches',
+    {
+      // Anthropic's ID for it, such as msgbatch_01….
+      id: text('id').primaryKey(),
+      athleteId: uuid('athlete_id').notNull(),
+      turnId: uuid('turn_id').notNull(),
+      // Which of the turn's calls to the model it holds, and which try at it, each counted from 1, so a step sent again finds it.
+      call: integer('call').notNull(),
+      attempt: integer('attempt').notNull(),
+      sentAt: timestamp('sent_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      uniqueIndex('batches_turn_call').on(
+        table.turnId,
+        table.call,
+        table.attempt
+      ),
+      index('batches_athlete').on(table.athleteId),
+    ]
+  )
+  .enableRLS()

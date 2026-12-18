@@ -10,8 +10,14 @@ const ALERT_SHARE = 0.8
 /** Where the Coach stops working on its own, so what is left of the Spend Cap stays for the Athlete's own questions. */
 export const NEAR_CAP = SPEND_CAP * ALERT_SHARE
 
-// Millionths of a dollar per token, from Anthropic's price list; a cache write lasts the default 5 minutes.
-const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } as const
+// Millionths of a dollar per token, from Anthropic's price list; a cache write lasts 5 minutes, or an hour at twice the input price.
+const PRICE = {
+  input: 4,
+  output: 20,
+  cacheRead: 0.2,
+  cacheWrite: 5,
+  cacheWriteHour: 8,
+} as const
 
 // Any other model is counted at the dearest Opus price, so the Spend Cap never counts it short.
 const DEAREST = {
@@ -19,7 +25,11 @@ const DEAREST = {
   output: 25,
   cacheRead: 0.5,
   cacheWrite: 6.25,
+  cacheWriteHour: 10,
 } as const
+
+// The Message Batches API bills every token at half, cache reads and writes included.
+const BATCH_SHARE = 0.5
 
 /** Roughly how many characters of streamed text make one token. */
 export const CHARS_PER_TOKEN = 4
@@ -34,6 +44,10 @@ export interface Usage {
   readonly output_tokens: number
   readonly cache_read_input_tokens?: number | null
   readonly cache_creation_input_tokens?: number | null
+  /** How the cache writes split by how long they last; without it, every one lasts 5 minutes. */
+  readonly cache_creation?: {
+    readonly ephemeral_1h_input_tokens: number
+  } | null
 }
 
 /** One call to the model as it answered, or as far as it got. */
@@ -41,6 +55,8 @@ export interface Called {
   /** The model that answered it. */
   readonly model: string
   readonly usage: Usage
+  /** Sent through the Message Batches API, which bills half. */
+  readonly batch?: boolean
 }
 
 /** Reported for a call another model answered, which the Coach never runs on. */
@@ -49,30 +65,42 @@ export class UnpricedModel extends Error {
 }
 
 /** What one call to the model cost, in millionths of a dollar, rounded up. */
-export const costOf = ({ model, usage }: Called): number => {
+export const costOf = ({ model, usage, batch = false }: Called): number => {
   const price = isCoachModel(model) ? PRICE : DEAREST
+  const hour = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0
   return Math.ceil(
-    usage.input_tokens * price.input +
+    (usage.input_tokens * price.input +
       usage.output_tokens * price.output +
       (usage.cache_read_input_tokens ?? 0) * price.cacheRead +
-      (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite
+      ((usage.cache_creation_input_tokens ?? 0) - hour) * price.cacheWrite +
+      hour * price.cacheWriteHour) *
+      (batch ? BATCH_SHARE : 1)
   )
 }
 
 /**
  * The most a call may cost, held against the Spend Cap while it runs: what it
  * sends, `sentChars` characters at 4 a token priced as a prompt cache write,
- * the dearest way to read them, and `maxTokens` written.
+ * the dearest way to read them, and `maxTokens` written; a call in a batch
+ * writes the hour-long cache, at batch prices.
  */
-export const mostOf = (maxTokens: number, sentChars: number): number =>
-  costOf({
+export const mostOf = (
+  maxTokens: number,
+  sentChars: number,
+  batch = false
+): number => {
+  const written = Math.ceil(sentChars / CHARS_PER_TOKEN)
+  return costOf({
     model: COACH_MODEL,
     usage: {
       input_tokens: 0,
       output_tokens: maxTokens,
-      cache_creation_input_tokens: Math.ceil(sentChars / CHARS_PER_TOKEN),
+      cache_creation_input_tokens: written,
+      cache_creation: { ephemeral_1h_input_tokens: batch ? written : 0 },
     },
+    batch,
   })
+}
 
 /** The first moment of the calendar month `now` is in, in UTC, from which spend counts. */
 export const monthStartOf = (now: Date): Date =>

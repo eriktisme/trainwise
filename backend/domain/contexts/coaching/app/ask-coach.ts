@@ -36,10 +36,10 @@ import type { CoachPorts, Emit, ToolCall, Turn, TurnUse } from './ports'
 export const EFFORT = { start: 'low', drafting: 'high' } as const
 
 /** The beta that lets a request drop a thinking block bound to a different request, rather than fail. */
-const THINKING_BINDING_BETA = 'thinking-binding-controls-2026-08-01'
+export const THINKING_BINDING_BETA = 'thinking-binding-controls-2026-08-01'
 
 // The tools that change something outside the turn, which a turn that ends early must still remember.
-const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
+export const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
   'propose_workout_option',
   'propose_exercise_change',
   'propose_scenario',
@@ -416,7 +416,7 @@ const ending = (outcome: CoachOutcome, askedAt: Date): CoachEvent =>
     : { type: 'done', outcome }
 
 // The question, and a note of anything the turn drafted before it stopped, so a later turn knows.
-const unfinished = (
+export const unfinished = (
   question: string,
   calls: readonly ToolCall[]
 ): BetaMessageParam => {
@@ -458,7 +458,7 @@ export class ToolFailed extends Error {
 }
 
 // Each call kept with its answer, and shown to the Athlete while it runs.
-const recorded = (
+export const recorded = (
   tool: BetaRunnableTool,
   calls: ToolCall[],
   running: Set<Promise<unknown>>,

@@ -70,6 +70,11 @@
       "name": "trainwise-history-import",
       "binding": "HISTORY_IMPORT",
       "class_name": "HistoryImport"
+    },
+    {
+      "name": "trainwise-prepare-proposal",
+      "binding": "PREPARE_PROPOSAL",
+      "class_name": "PrepareProposal"
     }
   ],
   "vars": {
@@ -92,6 +97,7 @@
     "POSTHOG_PROJECT_KEY": "",
     "SEASON_PLAN_DRAFT_DELAY_SECONDS": "2",
     "RETRY_DELAY_CAP_SECONDS": "2",
+    "BATCH_POLL_SECONDS": "1",
     "INTERVALS_PACE_FACTOR": "1"
   },
   "durable_objects": {

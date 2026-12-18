@@ -2,8 +2,8 @@ import { and, asc, eq, gte, isNotNull, isNull, lt, sql, sum } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
-import type { CoachTurns } from '../app/ports'
-import { turns } from './tables'
+import type { CoachBatches, CoachTurns } from '../app/ports'
+import { batches, turns } from './tables'
 
 /** Runs work in a short transaction of its own, for the one Athlete it is bound to. */
 export type AsAthlete = <T>(
@@ -112,6 +112,38 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
         })
         .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
     }),
+  progress: (id) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      const [row] = await tx
+        .select({
+          question: turns.question,
+          startedAt: turns.startedAt,
+          messages: turns.messages,
+          toolCalls: turns.toolCalls,
+        })
+        .from(turns)
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.outcome)
+          )
+        )
+      return row ?? null
+    }),
+  keep: (id, messages, toolCalls) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      await tx
+        .update(turns)
+        .set({ messages: [...messages], toolCalls: [...toolCalls] })
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.outcome)
+          )
+        )
+    }),
   finish: ({ id, startedAt }, answered) =>
     asAthlete(async ({ tx, athleteId }) => {
       // One turn of an Athlete settles at a time, so the numbers follow the order they commit in and an Update never passes one still committing.
@@ -137,4 +169,46 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           )
         )
     }),
+})
+
+export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => ({
+  sent: (turnId, call, attempt) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      const [row] = await tx
+        .select({ id: batches.id })
+        .from(batches)
+        .where(
+          and(
+            eq(batches.athleteId, athleteId),
+            eq(batches.turnId, turnId),
+            eq(batches.call, call),
+            eq(batches.attempt, attempt)
+          )
+        )
+      return row?.id
+    }),
+  keep: (batch) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      await tx.insert(batches).values({ ...batch, athleteId })
+    }),
+  forget: (id) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      await tx
+        .delete(batches)
+        .where(and(eq(batches.athleteId, athleteId), eq(batches.id, id)))
+    }),
+  of: (turnId) =>
+    asAthlete(async ({ tx, athleteId }) =>
+      (
+        await tx
+          .select({ id: batches.id })
+          .from(batches)
+          .where(
+            and(
+              eq(batches.athleteId, athleteId),
+              turnId === undefined ? undefined : eq(batches.turnId, turnId)
+            )
+          )
+      ).map(({ id }) => id)
+    ),
 })

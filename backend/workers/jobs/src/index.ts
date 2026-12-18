@@ -1,3 +1,4 @@
+import { CoachOutcome } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import {
   WorkerEntrypoint,
@@ -53,7 +54,13 @@ import {
   deliverUpdateForecasts,
 } from './forecasts'
 import { deliverMissedWorkout } from './missed-workouts'
-import { deliverPrepareProposal, deliverWriteWorkoutReview } from './coach'
+import {
+  type CallUse,
+  deliverPrepareProposal,
+  deliverWriteWorkoutReview,
+  type PrepareParams,
+  preparingSteps,
+} from './coach'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
 import {
@@ -120,6 +127,11 @@ const backgroundBudget = (env: JobsEnv): BackgroundBudget => {
     pauseUntil: (at) => budget.pauseUntil(at),
   }
 }
+
+const claudeSettings = (env: JobsEnv) => ({
+  url: env.CLAUDE_URL,
+  gatewayToken: env.AI_GATEWAY_TOKEN,
+})
 
 /** What the HistoryImport Workflow is started with: IDs and a time, never a token. */
 export interface ImportParams {
@@ -268,17 +280,9 @@ const deliveriesOf = (
   'update forecasts': (connection, message) =>
     deliverUpdateForecasts(connection, message),
   'prepare proposal': (connection, message) =>
-    deliverPrepareProposal(
-      connection,
-      { url: env.CLAUDE_URL, gatewayToken: env.AI_GATEWAY_TOKEN },
-      message
-    ),
+    deliverPrepareProposal(connection, env.PREPARE_PROPOSAL, message),
   'write workout review': (connection, message) =>
-    deliverWriteWorkoutReview(
-      connection,
-      { url: env.CLAUDE_URL, gatewayToken: env.AI_GATEWAY_TOKEN },
-      message
-    ),
+    deliverWriteWorkoutReview(connection, claudeSettings(env), message),
   'week closed': (connection, message) =>
     deliverWeekClosed(connection, posthogSettings(env), message),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
@@ -291,13 +295,16 @@ const deliveriesOf = (
       { athleteId: message.athleteId, userId },
       importSettings(env),
       intervalsBudget(env),
-      posthogSettings(env)
+      posthogSettings(env),
+      claudeSettings(env)
     )
     if (erasure.outcome === 'unavailable')
       throw new RetryLater(
         erasure.waitingOn === 'PostHog'
           ? 'PostHogUnavailable'
-          : 'IntervalsUnavailable',
+          : erasure.waitingOn === 'Anthropic'
+            ? 'ClaudeBatchesRunning'
+            : 'IntervalsUnavailable',
         erasure.retryAfterSeconds
       )
     return { delivered: 'handled', outcome: erasure.outcome }
@@ -642,7 +649,8 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
         { athleteId, userId },
         importSettings(this.env),
         intervalsBudget(this.env),
-        posthogSettings(this.env)
+        posthogSettings(this.env),
+        claudeSettings(this.env)
       )
     )
     log({ service: SERVICE, event: `erasure ${erasure.outcome}` })
@@ -790,4 +798,107 @@ class HistoryImportSteps extends WorkflowEntrypoint<JobsEnv, ImportParams> {
 export const HistoryImport = Sentry.instrumentWorkflowWithSentry(
   sentryOptions,
   HistoryImportSteps
+)
+
+// Tries at one call before the turn ends failed, for a batch that expired or broke on Anthropic's side, which costs nothing.
+const MOST_ATTEMPTS = 3
+
+// Doubling from the first wait, up to 30 times it: most batches end within the hour, and one may take up to a day.
+const waitOf = (firstMs: number, check: number) =>
+  Math.min(firstMs * 2 ** (check - 1), firstMs * 30)
+
+// Running a tool may draft a Proposal, so a step that broke part-way is never run again; the turn ends failed instead.
+const ANSWER_STEP = { retries: { limit: 0, delay: 0 } } as const
+
+/**
+ * Runs one turn the Coach prepares on its own through the Message Batches
+ * API, as coaching/README.md describes under When the Coach acts on its
+ * own: each call to the model is sent as a batch, waited on with sleeps,
+ * which cost no CPU, read, and its tools answered, until the Coach answers.
+ * Each step returns IDs and counts only, never what was said.
+ */
+class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
+  override async run(event: WorkflowEvent<PrepareParams>, step: WorkflowStep) {
+    const steps = preparingSteps(
+      (use) => withConnection(this.env, use),
+      claudeSettings(this.env),
+      event.payload
+    )
+    const firstMs = Number(this.env.BATCH_POLL_SECONDS) * 1000
+    let used: CallUse = {
+      calls: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      micros: 0,
+      effort: 'low',
+    }
+    let outcome = await step.do('start', () => steps.start(event.timestamp))
+    try {
+      for (let call = 1, attempt = 1; outcome === 'open';) {
+        const at = `call ${call}, try ${attempt}`
+        const sent = await step.do(`send ${at}`, () =>
+          steps.send({ call, attempt })
+        )
+        if ('outcome' in sent) {
+          outcome = sent.outcome
+          break
+        }
+        for (let check = 1; ; check += 1) {
+          await step.sleep(`wait on ${at}, ${check}`, waitOf(firstMs, check))
+          if (
+            await step.do(`check ${at}, ${check}`, () =>
+              steps.ended(sent.batchId)
+            )
+          )
+            break
+        }
+        const { next, use } = await step.do(`read ${at}`, () =>
+          steps.read({ call, batchId: sent.batchId })
+        )
+        if (use !== undefined)
+          used = {
+            calls: used.calls + use.calls,
+            inputTokens: used.inputTokens + use.inputTokens,
+            outputTokens: used.outputTokens + use.outputTokens,
+            cacheReadTokens: used.cacheReadTokens + use.cacheReadTokens,
+            cacheWriteTokens: used.cacheWriteTokens + use.cacheWriteTokens,
+            micros: used.micros + use.micros,
+            effort: use.effort === 'high' ? 'high' : used.effort,
+          }
+        if (next === 'again') {
+          if (attempt < MOST_ATTEMPTS) attempt += 1
+          else outcome = await step.do('give up', () => steps.abandon())
+          continue
+        }
+        if (next !== 'tools') {
+          outcome = next
+          break
+        }
+        const answered = await step.do(`answer call ${call}`, ANSWER_STEP, () =>
+          steps.answer()
+        )
+        if (answered !== 'next') outcome = answered
+        call += 1
+        attempt = 1
+      }
+    } catch (error) {
+      steps.failed(error)
+      outcome = await step.do('abandon', () => steps.abandon())
+    }
+    const settled = CoachOutcome.safeParse(outcome)
+    if (used.calls > 0 && settled.success)
+      steps.used({
+        ...used,
+        outcome: settled.data,
+        ms: Date.now() - event.timestamp.getTime(),
+      })
+    log({ service: SERVICE, event: `prepared proposal ${outcome}` })
+  }
+}
+
+export const PrepareProposal = Sentry.instrumentWorkflowWithSentry(
+  sentryOptions,
+  PrepareProposalSteps
 )

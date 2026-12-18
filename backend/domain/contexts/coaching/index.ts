@@ -44,6 +44,15 @@ import { errorIdentity, log } from '@/domain/platform/log'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
 import { askCoach as ask, type Asked, startsAnew } from './app/ask-coach'
+import {
+  abandonBatched,
+  answerBatched,
+  batchEnded,
+  collectBatched,
+  deleteBatches,
+  openBatched,
+  sendBatched,
+} from './app/batched-turn'
 import { noticeInsightsToday } from './app/insights'
 import type { CoachPorts, Emit } from './app/ports'
 import {
@@ -56,7 +65,11 @@ import {
   postgresInsights,
   suggestPrepared,
 } from './adapters/insights-postgres'
-import { type AsAthlete, postgresCoachTurns } from './adapters/postgres'
+import {
+  type AsAthlete,
+  postgresCoachBatches,
+  postgresCoachTurns,
+} from './adapters/postgres'
 import {
   forecastsForInsights,
   type InsightChange,
@@ -70,6 +83,7 @@ import {
   workoutReviewPrompt,
 } from './domain/workout-review'
 import {
+  batches,
   conversations,
   insights,
   turns,
@@ -84,6 +98,7 @@ export { conversationsOf } from './adapters/conversations-postgres'
 export { workoutReviewsOf } from './adapters/workout-reviews-postgres'
 export type { AsAthlete } from './adapters/postgres'
 export { ToolFailed } from './app/ask-coach'
+export type { CallUse, Collected } from './app/batched-turn'
 export type { CoachPorts, Emit } from './app/ports'
 export { SPEND_CAP, SpendNearCap } from './domain/spend'
 export { type Insight, type Suggestion, toneOf } from './domain/insight'
@@ -140,6 +155,7 @@ const coachPortsOf = (
 ): CoachPorts => ({
   ...services,
   turns: postgresCoachTurns(asAthlete),
+  batches: postgresCoachBatches(asAthlete),
   tools: (drafted) =>
     coachTools(asAthlete, drafted, now, messageId).filter(({ name }) =>
       uses(name)
@@ -230,9 +246,10 @@ export const coachingCommands = {
   },
 } satisfies CommandHandlers<AthleteScope>
 
-/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, what they pinned, archived or deleted, every Insight, and what they read or dismissed of their Workout Reviews. */
+/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, the record of the Message Batches deleteCoachBatches deleted, what they pinned, archived or deleted, every Insight, and what they read or dismissed of their Workout Reviews. */
 export const coachingEraser = eraserOf(
   turns,
+  batches,
   conversations,
   insights,
   workoutReviews
@@ -401,19 +418,30 @@ export const noticeInsights = async (
   }
 }
 
+// The prepared turn's ports, at the moment each step runs, since its steps may be hours apart.
+const preparingPorts = (
+  asAthlete: AsAthlete,
+  services: CoachServices,
+  insightId: string
+) => {
+  const { id } = preparedIdsOf(insightId)
+  return { id, ports: coachPortsOf(asAthlete, services, id, new Date()) }
+}
+
 /**
- * Has the Coach look into one Insight on its own and prepare a Proposal for
- * it, as coaching/README.md describes under When the Coach acts on its own:
- * once per Insight, only while it is open, not dismissed and preparing
- * Proposals is on, and only below the near-cap line of the Spend Cap. The
- * turn is kept as any other, in a Conversation of its own, and the Insight
- * points at the Proposal it drafted. Answers what happened, for the log.
+ * Starts the turn in which the Coach looks into one Insight on its own and
+ * prepares a Proposal for it, through the Message Batches API, as
+ * coaching/README.md describes under When the Coach acts on its own: once
+ * per Insight, only while it is open, not dismissed and preparing Proposals
+ * is on, and only below the near-cap line of the Spend Cap. The turn is
+ * kept as any other, in a Conversation of its own, from `startedAt`, so
+ * starting it again finds it. Answers `open`, or why it does not go on.
  */
-export const prepareProposal = async (
+export const startPreparing = async (
   asAthlete: AsAthlete,
   services: CoachServices,
   insightId: string,
-  now: Date = new Date()
+  startedAt: Date
 ): Promise<string> => {
   const found = await asAthlete(async (athlete) => {
     const [row] = await athlete.tx
@@ -433,21 +461,75 @@ export const prepareProposal = async (
     return insightOf(row)
   })
   if (typeof found === 'string') return found
-  let drafted: string | undefined
-  const outcome = await askCoach(
-    asAthlete,
-    services,
+  const { ports } = preparingPorts(asAthlete, services, insightId)
+  return openBatched(
+    ports,
     { ...preparedIdsOf(insightId), text: preparePrompt(found), insightId },
-    (event) => {
-      if (event.type === 'proposal') drafted ??= event.proposalId
-    },
-    now
+    startedAt
   )
-  if (drafted === undefined) return outcome
-  const proposalId = drafted
-  await asAthlete((athlete) => suggestPrepared(athlete, insightId, proposalId))
-  return `${outcome}, proposal drafted`
 }
+
+/** Sends the prepared turn's next call to the model as a batch, or answers how the turn ended instead. */
+export const sendPreparing = (
+  asAthlete: AsAthlete,
+  services: CoachServices,
+  insightId: string,
+  step: { readonly call: number; readonly attempt: number }
+) => {
+  const { id, ports } = preparingPorts(asAthlete, services, insightId)
+  return sendBatched(ports, id, step)
+}
+
+/** Whether the batch holding a call has ended. */
+export const batchEndedFor = (services: CoachServices, batchId: string) =>
+  batchEnded(services, batchId)
+
+/** Reads the call's result and keeps it, as collectBatched in app/batched-turn.ts describes. */
+export const readPreparing = (
+  asAthlete: AsAthlete,
+  services: CoachServices,
+  insightId: string,
+  step: { readonly call: number; readonly batchId: string }
+) => {
+  const { id, ports } = preparingPorts(asAthlete, services, insightId)
+  return collectBatched(ports, id, step)
+}
+
+/** Runs the tools the call asked for; the Insight points at the first Proposal one drafts, if it still points at none. */
+export const answerPreparing = async (
+  asAthlete: AsAthlete,
+  services: CoachServices,
+  insightId: string
+): Promise<string> => {
+  const { id, ports } = preparingPorts(asAthlete, services, insightId)
+  let drafted: string | undefined
+  const next = await answerBatched(ports, id, (event) => {
+    if (event.type === 'proposal') drafted ??= event.proposalId
+  })
+  const proposalId = drafted
+  if (proposalId !== undefined)
+    await asAthlete((athlete) =>
+      suggestPrepared(athlete, insightId, proposalId)
+    )
+  return next
+}
+
+/** Ends a prepared turn whose steps broke, `failed`. */
+export const abandonPreparing = (
+  asAthlete: AsAthlete,
+  services: CoachServices,
+  insightId: string
+) => {
+  const { id, ports } = preparingPorts(asAthlete, services, insightId)
+  return abandonBatched(ports, id)
+}
+
+/** Deletes at Anthropic every Message Batch the Coach sent for the Athlete; false while one still runs. */
+export const deleteCoachBatches = (
+  asAthlete: AsAthlete,
+  claude: CoachPorts['claude']
+): Promise<boolean> =>
+  deleteBatches({ claude, batches: postgresCoachBatches(asAthlete) })
 
 // Drafting tools a Workout Review may use while preparing Proposals is on; it never drafts a Pain Report, since pain the Athlete answered has reached the pain rule already.
 const PROPOSING: ReadonlySet<string> = new Set([

@@ -63,11 +63,47 @@ export interface CoachTurns {
   readonly hold: (id: string, micros: number) => Promise<void>
   /** Adds what the turn's call cost, and releases what was held for it, in one write, so the two never count together. */
   readonly spend: (id: string, micros: number) => Promise<void>
+  /** A turn still being answered, with what it has added so far; null once it settled, or when there is none. */
+  readonly progress: (id: string) => Promise<Progress | null>
+  /** Keeps what a turn answered over many requests, such as one in batches, has added so far, while it is unsettled. */
+  readonly keep: (
+    id: string,
+    messages: readonly BetaMessageParam[],
+    toolCalls: readonly ToolCall[]
+  ) => Promise<void>
   /** Settles the turn, unless another request has taken it over since `startedAt`, which then settles it instead. */
   readonly finish: (
     run: Pick<Turn, 'id' | 'startedAt'>,
     answered: Answered
   ) => Promise<void>
+}
+
+/** A turn still being answered, and what it has added to the Conversation so far. */
+export interface Progress {
+  readonly question: string
+  readonly startedAt: Date
+  readonly messages: readonly BetaMessageParam[]
+  readonly toolCalls: readonly ToolCall[]
+}
+
+/** The Message Batches the Coach sent for the Athlete's turns and has not deleted at Anthropic yet. */
+export interface CoachBatches {
+  /** The batch already sent for one try at one call of a turn, if any. */
+  readonly sent: (
+    turnId: string,
+    call: number,
+    attempt: number
+  ) => Promise<string | undefined>
+  readonly keep: (batch: {
+    readonly id: string
+    readonly turnId: string
+    readonly call: number
+    readonly attempt: number
+  }) => Promise<void>
+  /** Forgets one once Anthropic has deleted it. */
+  readonly forget: (id: string) => Promise<void>
+  /** Every one not deleted yet, of a turn or of the Athlete. */
+  readonly of: (turnId?: string) => Promise<string[]>
 }
 
 /** What one turn used, in counts and settings only, so it can be logged: never a message, a tool's input or what it returned. */
@@ -89,6 +125,7 @@ export interface TurnUse {
 
 export interface CoachPorts {
   readonly turns: CoachTurns
+  readonly batches: CoachBatches
   /** The Anthropic client, pointed at Cloudflare AI Gateway when deployed. */
   readonly claude: Anthropic
   /** The Coach's tools, bound to the Athlete; `drafted` hears of each Proposal and Pain Report one drafts. */
