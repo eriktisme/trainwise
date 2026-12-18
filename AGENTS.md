@@ -4,7 +4,7 @@ A router, not a manual. Find your task and follow the pointer.
 
 ## What this is
 
-TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, the public docs website for athletes in `docs/`, and shared configuration and the app-to-API contract in `packages/`.
+TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, the public docs website for athletes in `docs/`, the trainwise.dev home page with its waitlist in `site/`, and shared configuration and the app-to-API contract in `packages/`.
 Turborepo, pnpm, TypeScript, oxlint and oxfmt, Vitest, Maestro, Docker Compose, Alchemy.
 What it is for, who it serves first and what it must never do are in [`PRODUCT.md`](PRODUCT.md): read it before deciding what a feature does.
 The default branch is `master`.
@@ -21,6 +21,7 @@ The default branch is `master`.
 | Start the backend                             | `pnpm env:start backend`               |
 | Run the brand book                            | `pnpm env:start brand`                 |
 | Run the docs website                          | `pnpm env:start docs`                  |
+| Run the home page, with its fake Clerk        | `pnpm env:start backend site`          |
 | Where this checkout's services are            | `pnpm env:info --json`                 |
 | Stop what this checkout started               | `pnpm env:stop`                        |
 | Wipe the backend's local data                 | `pnpm env:reset backend`               |
@@ -43,6 +44,7 @@ Use these rather than composing your own shell.
 | A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
 | Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
 | A page of the docs website        | `docs/AGENTS.md` and `.claude/skills/writing-athlete-docs/SKILL.md`          |
+| The trainwise.dev home page       | `site/README.md` and `site/AGENTS.md`                                        |
 | Naming a domain idea              | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
 | Filing an issue                   | `.github/ISSUE_TEMPLATE/`, then `gh issue create --label` with its labels    |
 | The owner's goals, the build plan | `.private/` in the main checkout, below                                      |

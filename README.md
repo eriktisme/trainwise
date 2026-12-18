@@ -15,6 +15,7 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 - **A backend**, in `backend/`: an API and a jobs Worker on Cloudflare Workers, Postgres on Neon behind Hyperdrive, the Training Engine that builds each Season Plan, and the Alchemy stack that deploys them.
 - **The docs website**, in `docs/`: the public pages where an athlete learns what TrainWise does and how to use it, built with Mintlify and served at [docs.trainwise.dev](https://docs.trainwise.dev).
   A change to what the athlete sees updates its page in the same pull request.
+- **The home page**, in `site/`: trainwise.dev, where someone deciding whether to try TrainWise sees how it gets them ready for race day and joins the waitlist, built with vinext on Cloudflare Workers.
 - **Shared packages**, in `packages/`: the TypeScript and Vitest settings every workspace extends with the repository's own checks, and the contract, the shapes the app and the API send each other.
 
 ## What works today
@@ -103,6 +104,8 @@ Its tab in the app shows for everyone, and its scores against the Synthetic Athl
 When the athlete tells it something hurts, the Coach drafts a pain report in the Conversation, and nothing is reported or eased until the athlete taps Report it there, which works with no signal.
 The athlete can pin a Conversation to the top of the Coach tab with a swipe right, and archive or delete one with a swipe left, or a long press; an archived one comes back when they ask it something new, and a deleted one is erased from every device.
 
+Someone who has not signed up can read on trainwise.dev how TrainWise forecasts a race, plans race week and sizes recovery, and join the waitlist for an invite, which Clerk keeps.
+
 Not built yet: Notifications sent from the server rather than posted by the phone, Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 Each arrives with the first feature that needs it.
 TrainWise serves individual people: each person owns their own data, and there are no organizations.
@@ -166,6 +169,7 @@ A person deploys the backend by starting the Deploy workflow on GitHub; [`backen
 | `backend/tests/`             | The end-to-end scenarios, a fake Intervals.icu, Hevy and Claude, and the Coach's scores               |
 | `backend/alchemy.run.ts`     | The cloud set-up                                                                                      |
 | `docs/`                      | The public docs website for athletes, one page per file                                               |
+| `site/`                      | The trainwise.dev home page and its waitlist form                                                     |
 | `packages/config/`           | Shared TypeScript and Vitest settings, and the repository's checks                                    |
 | `packages/contracts/`        | The request and response shapes the app and the API share                                             |
 | `.github/workflows/`         | CI on every pull request, and the Deploy workflow a person starts                                     |
