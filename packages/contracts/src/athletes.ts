@@ -22,16 +22,15 @@ export const ErasureRefusal = z.object({
 })
 
 /**
- * The iPhone's Allow Apps to Request to Track setting for TrainWise, as iOS
- * reports it without asking: `undetermined` until the Athlete is asked, and
- * `denied` too when a parent or a profile restricts it. Android has no such
- * setting and reports `granted`.
+ * The iPhone's Allow Apps to Request to Track setting for TrainWise, which
+ * builds before `answerConsent` sent; the API keeps the Command for their
+ * outboxes and stores nothing from it, since the setting is not consent.
  */
 export const TrackingChoice = z.enum(['granted', 'denied', 'undetermined'])
 
 export type TrackingChoice = z.infer<typeof TrackingChoice>
 
-/** The payload of `setTrackingChoice`, which the phone sends whenever the setting it reads differs from what it last sent. */
+/** The payload of `setTrackingChoice`, which only older builds send. */
 export const SetTrackingChoice = z.object({ choice: TrackingChoice })
 
 export type SetTrackingChoice = z.infer<typeof SetTrackingChoice>

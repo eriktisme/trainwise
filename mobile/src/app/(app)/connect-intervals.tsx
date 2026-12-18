@@ -5,17 +5,11 @@ import type { NotConnected } from '@/providers/approval'
 import { useIntervals } from '@/providers/intervals'
 import { INTERVALS_ACCESS } from '@/providers/intervals-settings'
 import { Button } from '@/ui/button'
+import { SETUP_STEPS } from '@/setup/steps'
 import { NumberedSteps } from '@/ui/numbered-steps'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { StepProgress } from '@/ui/step-progress'
 import { Text } from '@/ui/text'
-
-const SETUP = [
-  'Connect Intervals.icu',
-  'Check your thresholds while your history comes in',
-  'Choose what you train',
-  'Say when you can train',
-]
 
 const WHY_NOT: Record<NotConnected, { title: string; message: string }> = {
   cancelled: {
@@ -34,7 +28,7 @@ const WHY_NOT: Record<NotConnected, { title: string; message: string }> = {
   },
 }
 
-/** The first step of setup, and where it comes back to when connecting did not work. */
+/** The second step of setup, and where it comes back to when connecting did not work. */
 export default function ConnectIntervalsScreen() {
   const { connect } = useIntervals()
   const [notConnected, connectNow, connecting] = useActionState<
@@ -48,7 +42,7 @@ export default function ConnectIntervalsScreen() {
       className="flex-1 bg-background pt-safe pb-safe"
     >
       <ScrollView contentContainerClassName="gap-4 px-4 pt-5 pb-4">
-        <StepProgress step={1} of={SETUP.length} />
+        <StepProgress step={2} of={SETUP_STEPS.length} />
         {whyNot === undefined ? null : (
           <ErrorState title={whyNot.title} message={whyNot.message} />
         )}
@@ -61,9 +55,9 @@ export default function ConnectIntervalsScreen() {
               really done.
             </Text>
             <NumberedSteps
-              title="Four steps, about four minutes"
-              steps={SETUP}
-              current={1}
+              title="Six steps, about five minutes"
+              steps={SETUP_STEPS}
+              current={2}
             />
           </>
         ) : (

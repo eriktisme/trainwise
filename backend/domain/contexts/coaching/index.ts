@@ -2,7 +2,11 @@ import Anthropic from '@anthropic-ai/sdk'
 import type { CoachEnding } from '@repo/contracts'
 import { and, eq } from 'drizzle-orm'
 
-import { coachSettingsOf, timeZoneOf } from '@/domain/contexts/athletes'
+import {
+  agreedToCoach,
+  coachSettingsOf,
+  timeZoneOf,
+} from '@/domain/contexts/athletes'
 import {
   goalEventsOf,
   type GoalEventForecast,
@@ -375,6 +379,7 @@ export const noticeInsights = async (
       const prepares = changes.flatMap((change) => preparesFor(change) ?? [])
       if (
         prepares.length > 0 &&
+        (await agreedToCoach(inner)) &&
         (await coachSettingsOf(inner)).prepareProposals
       )
         for (const { id } of prepares)
@@ -422,6 +427,7 @@ export const prepareProposal = async (
       )
     if (row === undefined || row.passedOn !== null) return 'no open insight'
     if (row.dismissedAt !== null) return 'insight dismissed'
+    if (!(await agreedToCoach(athlete))) return 'coach off'
     if (!(await coachSettingsOf(athlete)).prepareProposals)
       return 'preparing proposals off'
     return insightOf(row)
@@ -470,6 +476,7 @@ export const writeWorkoutReview = async (
 ): Promise<string> => {
   const ids = workoutReviewIdsOf(activityId)
   const found = await asAthlete(async (athlete) => {
+    if (!(await agreedToCoach(athlete))) return 'coach off'
     const settings = await coachSettingsOf(athlete)
     if (!settings.lookAtActivities) return 'looking at activities off'
     const standing = await whyActivityStandsOut(

@@ -8,8 +8,7 @@ export default function CoachSettingsScreen() {
   return (
     <Screen title="Coach" back="Home">
       <Text variant="caption">
-        How the Coach reaches you, and what it does without asking. Your other
-        phones follow these.
+        How the Coach reaches you, and what it does without asking.
       </Text>
       <AfterFirstUpdate what="the Coach settings you saved before">
         <CoachSettingsForm />

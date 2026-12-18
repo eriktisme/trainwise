@@ -257,6 +257,16 @@ export function TurnView({
       ) : (
         <Unasked />
       )}
+      {answering || turn.answer !== '' ? (
+        <Text
+          testID="coach-ai-label"
+          variant="label"
+          tone="muted"
+          accessibilityLabel="The Coach, an AI"
+        >
+          Coach · AI
+        </Text>
+      ) : null}
       {answering ? <Working tools={turn.tools} /> : null}
       {!answering && brief !== undefined ? (
         <View className="flex-row items-start gap-1.5">

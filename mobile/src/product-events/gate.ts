@@ -1,24 +1,20 @@
-import type { TrackingChoice } from '@repo/contracts'
-
 /** The kind of build, which every event carries, so the owner's own testing can be left out of a count. */
 export type Build = 'development' | 'release'
 
-/** The iPhone's Allow Apps to Request to Track setting for TrainWise, as iOS reports it without asking. */
-export type Tracking = TrackingChoice
-
 /**
- * Whether product events go to PostHog. A release build sends them unless
- * the Athlete has turned tracking off for TrainWise, or a parent or profile
- * has, which iOS reports as denied too; the app never asks. A development
- * build, which only the owner has and which reaches production, always does.
- * A Synthetic Athlete sends nothing either way.
+ * Whether product events go to PostHog: only once the Athlete tapped Allow,
+ * and TrainWise itself has that answer, so an Allow given offline sends
+ * nothing until it arrives, while a later Don't allow stops them at once.
+ * No answer means no, in every build. A Synthetic Athlete sends nothing.
  */
 export const sendsProductEvents = ({
-  build,
-  tracking,
+  allowed,
+  confirmed,
   real,
 }: {
-  readonly build: Build
-  readonly tracking: Tracking
+  /** The Athlete's latest answer on this phone, sent or not. */
+  readonly allowed: boolean
+  /** The answer TrainWise last confirmed. */
+  readonly confirmed: boolean
   readonly real: boolean
-}): boolean => real && (build === 'development' || tracking !== 'denied')
+}): boolean => real && allowed && confirmed

@@ -2,7 +2,8 @@ import * as Sentry from '@sentry/react-native'
 
 import { streamApi } from '@/api/client'
 import { type Database, onClose } from '@/db/database'
-import { newId } from '@/outbox/send'
+import { readWaiting } from '@/consents/consents'
+import { newId, sendNow } from '@/outbox/send'
 import { tell } from '@/product-events/posthog'
 import { updateNow } from '@/update/background'
 
@@ -27,6 +28,8 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
     open = false
   })
   try {
+    // TrainWise asks Anthropic nothing until it has the Athlete's turning the Coach on, so that goes first.
+    if (readWaiting(db, 'coach')) await sendNow(db)
     const turn = await answerTurn({
       db,
       asked,

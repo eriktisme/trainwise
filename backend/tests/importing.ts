@@ -1,6 +1,7 @@
 import type { TestEnvironment } from '@evandam93/dev-env'
 import {
   Athlete,
+  CONSENT_WORDING,
   IntervalsAuthorization,
   IntervalsConnection,
   UpdatePage,
@@ -9,6 +10,7 @@ import {
 import type { localClerk } from '@/tests/clerk'
 import { approveAt } from '@/tests/intervals'
 import { PATIENCE_MS } from '@/tests/jobs'
+import { command } from '@/tests/season-plans'
 
 type Clerk = Awaited<ReturnType<typeof localClerk>>
 
@@ -38,10 +40,24 @@ export const importing = (environment: TestEnvironment, clerk: Clerk) => {
       })
     ).json() as Promise<Record<string, unknown>>
 
-  /** Connects Intervals.icu from Connect to the API's answer, as a phone does, and answers when. */
+  /** Connects Intervals.icu from Connect to the API's answer, as a phone does, and answers when; it agrees to the use of health data first, as Setup asks. */
   const connectAs = async (
-    userId: string
+    userId: string,
+    { agreed = true }: { readonly agreed?: boolean } = {}
   ): Promise<{ athleteId: string; connectedAt: Date }> => {
+    if (agreed)
+      await as(userId, '/v1/commands', {
+        method: 'POST',
+        body: JSON.stringify({
+          commands: [
+            command('answerConsent', {
+              consent: 'health data',
+              agreed: true,
+              wording: CONSENT_WORDING['health data'],
+            }),
+          ],
+        }),
+      })
     const started = await as(userId, '/v1/providers/intervals/authorize', {
       method: 'POST',
     })

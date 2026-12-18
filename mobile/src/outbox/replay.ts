@@ -35,6 +35,7 @@ const REPLAYED: readonly {
   { shown: schema.availability, confirmed: schema.confirmedAvailability },
   { shown: schema.chosenSports, confirmed: schema.confirmedChosenSports },
   { shown: schema.coachSettings, confirmed: schema.confirmedCoachSettings },
+  { shown: schema.consents, confirmed: schema.confirmedConsents },
   { shown: schema.interruptions, confirmed: schema.confirmedInterruptions },
   {
     shown: schema.seasonPlanVersions,

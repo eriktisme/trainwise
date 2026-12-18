@@ -10,6 +10,7 @@ import { localSentry } from '@/tests/sentry'
 
 const NIGHTLY = '30 3 * * *'
 const USER = 'user_catching_up'
+const NOT_AGREED = 'user_catching_up_not_agreed'
 
 const clerk = await localClerk()
 const sentry = await localSentry()
@@ -17,6 +18,7 @@ let environment: TestEnvironment
 let ownerUrl: string
 let athletes: ReturnType<typeof importing>
 let athleteId: string
+let notAgreed: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
@@ -33,6 +35,14 @@ beforeAll(async () => {
   const connection = await athletes.connectAs(USER)
   athleteId = connection.athleteId
   await athletes.importEnded(connection)
+  // Connected hours ago too, so the nightly run would bring in the missed run if it read anything of theirs.
+  notAgreed = (await athletes.connectAs(NOT_AGREED, { agreed: false }))
+    .athleteId
+  await asOwner(
+    ownerUrl,
+    `update providers.connections set connected_at = connected_at - interval '5 hours' where athlete_id = $1`,
+    [notAgreed]
+  )
 })
 
 afterAll(async () => {
@@ -92,7 +102,7 @@ describe('the nightly catch-up', () => {
     await waitForRows(
       ownerUrl,
       `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
-       where m.type = 'sync activity'`,
+       where m.athlete_id = '${athleteId}' and m.type = 'sync activity'`,
       (rows) => rows.length === 1
     )
     const next = await athletes.updateAfter(USER, held.cursor)
@@ -100,5 +110,22 @@ describe('the nightly catch-up', () => {
     expect(next.activities.changed.map((activity) => activity.name)).toEqual([
       'Written by an older Worker',
     ])
+  })
+
+  it('brings in nothing, nightly or from a webhook, for an Athlete who has not agreed to the use of their health data', async () => {
+    await waitForRows(
+      ownerUrl,
+      `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+       where m.athlete_id = '${notAgreed}' and m.type in ('catch up activities', 'sync activity')`,
+      (rows) => rows.length === 2
+    )
+
+    expect(
+      await asOwner(
+        ownerUrl,
+        `select name from training.activities where athlete_id = $1`,
+        [notAgreed]
+      )
+    ).toEqual([])
   })
 })

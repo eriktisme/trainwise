@@ -16,6 +16,7 @@ import {
   recordActivities,
 } from '@/domain/contexts/training'
 import { connect, type Connection } from '@/domain/db/connection'
+import { agreeTo } from '@/tests/consents'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner, waitForRows } from '@/tests/jobs'
@@ -61,6 +62,7 @@ const cutShort = async (
 }> =>
   worker.asUser(userId, async (user) => {
     const athlete = await signIn(user)
+    await agreeTo(athlete, 'coach')
     const plan = uuidv7()
     await setAvailability(athlete, AVAILABILITY)
     await addGoalEvent(athlete, halfMarathon(), {

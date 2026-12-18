@@ -13,7 +13,7 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
   The flag is set when the Athlete is made and never changes, since no role may update the table, and a User whose Athlete is real is refused, so a person's own training is never flagged or mixed with made-up data.
 - **Its ID.** The API makes the Athlete's UUIDv7, since no request from the app makes an Athlete; records the app makes still get their IDs on the phone.
 - **Time zone.** `keepTimeZone` stores the IANA zone the phone sends with each Update, and `timeZoneOf` reads it, as [Time zone](#time-zone) describes.
-- **Tracking choice.** `setTrackingChoice` keeps the iPhone's tracking setting, and `trackedUserOf` is the check every server-side PostHog event goes through, as [Tracking choice](#tracking-choice) describes.
+- **Consents.** `answerConsent` keeps what the Athlete agreed to, `agreedToHealthData` and `agreedToCoach` are the checks every import and every call to Claude go through, and `trackedUserOf` the one every server-side PostHog event goes through, as [Consents](#consents) describes.
 - **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.threshold_history`, `athletes.availabilities`, `athletes.chosen_sports` and `athletes.interruptions`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Erasing.** `athletesEraser` deletes every row of these tables for an Athlete whose account is erased, the Athlete last, as [erasing an account](../../erasure/README.md) describes; `athleteOfUser` finds a User's Athlete without making one, for the retry of an erasure whose rows are already gone.
@@ -128,21 +128,36 @@ A Workout the Athlete did not do is marked missed early on their own next mornin
   The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it, with the Athlete's ID, for every real Athlete, so the hourly run can ask for matching where a day reached 04:00, as [`training`](../training/README.md#matching-activities-to-workouts) describes.
   It goes with the Profile when the account is erased.
 
-## Tracking choice
+## Consents
 
-An Athlete who turns tracking off for TrainWise on their iPhone expects nothing about them to reach PostHog, from the app or from the server, so the server keeps the choice the phone reads.
+Before TrainWise reads an Athlete's training and health data, sends anything to Anthropic for the Coach, or tells PostHog how they use the app, the Athlete says yes to it, and TrainWise can show when and to which words.
+The app asks, as [`mobile/README.md`](../../../../mobile/README.md#setup-and-connections) describes, and sends each answer as `answerConsent`, a Command like any other change.
 
-- **Where it comes from.** The app reads the iPhone's tracking setting for TrainWise at launch and each time it comes to the front, and saves `setTrackingChoice` whenever it differs from what it last sent, as [`mobile/README.md`](../../../../mobile/README.md#when-events-are-sent) describes.
-  Its `choice` is `granted`, `denied` or `undetermined`, as iOS reports it; iOS reports a setting a parent or a profile restricts as denied, and Android, which has no such setting, as granted.
-  Every choice is kept, so the Command is never refused for its meaning, and the same choice again writes nothing.
-- **One per Athlete.** Two phones with different settings each send theirs, so the stored choice follows whichever phone sent last.
+- **Three consents.** `health data`, TrainWise using their activities, sleep, resting heart rate, HRV, pain, illness, injuries, Check-in answers and how each workout felt; `coach`, the Coach sending what it needs to Anthropic; and `app use`, TrainWise learning how they use the app through PostHog.
+- **When and to which words.** Each answer is kept with when the Athlete gave it, the Command's time on the phone, never later than the server's, and the version of the words they saw, `CONSENT_WORDING` in [`@repo/contracts`](../../../../packages/contracts/README.md), so a later change of words can ask again.
+  Neither is shown to the Athlete.
+  The same answer to the same words again keeps when it was first given, so a Command sent twice changes nothing.
+- **Health data is withdrawn only by deleting the account**, which erases what it allowed, so taking it back is refused as `withdrawn by deleting the account`.
+  Without it, nothing is imported or read: connecting Intervals.icu starts no Import, an Import already running stops at its next page, every job that asks Intervals.icu or reads Hevy finds no Connection, so the nightly run and each webhook fetch nothing, and `recordWellness`, the Apple Health summaries, is refused for now, so the same summaries are taken once the Athlete agrees.
+  Sending Workouts to the watch and to Hevy goes on, since it reads nothing.
+  An Athlete who connected before agreeing gets the Activities they did lately from the nightly catch-up once they agree, not a whole Import.
+- **The Coach** may be turned on and off again any time.
+  Without it nothing calls Claude, as [the `coaching` context](../coaching/README.md#coach-consent) describes.
+- **No answer means no**, for all three.
+- **Stored** on `athletes.athlete_profiles`: `health_data_agreed_at` and `health_data_wording`, `coach_agreed`, `coach_answered_at` and `coach_wording`, and for app use `tracking_choice`, `granted` or `denied`, with `tracking_answered_at` and `tracking_wording`.
+  The API may update those columns, for its own Athlete, and the Update carries all three answers whole on every page, as `consents`.
+  They go with the Profile when the account is erased.
+
+### Tracking choice
+
+An Athlete who did not allow TrainWise to learn how they use the app expects nothing about them to reach PostHog, from the app or from the server.
+
 - **The check.** `trackedUserOf` is the one check before the server sends PostHog anything about an Athlete: it answers the Clerk user ID the app's events are tied to, or undefined when nothing may be sent.
-  As the phone's gate does, a choice that is not denied allows it; an Athlete whose phone never sent one, such as on an app older than the Command, counts as denied, and a Synthetic Athlete never allows it, through both its query and row-level security.
-  A development build's phone sends events whatever the setting, as the owner's own testing; the server knows only the choice, so it follows the choice.
+  Only the Athlete's own Allow allows it; no answer counts as no, and a Synthetic Athlete never allows it, through both its query and row-level security.
   The one event the server sends, `week_closed`, takes its user ID from this check, as [PostHog](../../../README.md#posthog) describes, and so does each that comes.
-- **Stored** in `athletes.athlete_profiles.tracking_choice`, null until the phone sent one.
-  The API may update that one column, for its own Athlete, and `trainwise_jobs` may read it for every real Athlete.
-  It goes with the Profile when the account is erased.
+- **Not the iPhone's setting.** Builds before `answerConsent` sent the iPhone's tracking setting as `setTrackingChoice`, which is not consent, so the migration that added the answers cleared every choice they stored, and the API still accepts the Command, for their outboxes, and keeps nothing from it.
+  `trackedUserOf` also asks for `tracking_answered_at`, so a choice an old Worker wrote while the new one was deploying never counts.
+- **Read across athletes.** `trainwise_jobs` may read `tracking_choice` and `tracking_answered_at` for every real Athlete.
 
 ## Thresholds and Zones
 

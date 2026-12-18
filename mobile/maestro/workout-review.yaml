@@ -6,6 +6,16 @@ appId: dev.trainwise.app
 ---
 # Signs in, sets when the Athlete can train, and approves a plan.
 - runFlow: plan.yaml
+# The Coach writes a review only once the Athlete turned it on.
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible:
+      id: topic-week
+    timeout: 15000
+- runFlow: subflows/coach-on.yaml
+- tapOn:
+    id: tab-home
 - runFlow: subflows/open-changes.yaml
 - tapOn:
     id: plan-test-workout-today

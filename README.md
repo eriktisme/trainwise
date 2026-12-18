@@ -25,6 +25,10 @@ Waiting for you holds every Proposal and question to answer, the newest Win, the
 A line under the bar speaks only when something is wrong or on its way, offline or changes still saving; when the app last updated shows only after a pull to refresh.
 
 - **Signing in** with Apple, Google or email, through Clerk, and deleting the User and everything kept about it.
+- **Consent before anything is read or sent.** Setup's first step says what TrainWise uses of the athlete's training and health data and why, and nothing is imported, read from Apple Health or synced until they tap I agree; Not now waits there, with a way to sign out or delete the account.
+  The Coach tab says the Coach is an AI running on Claude, by Anthropic, and what it sends, and nothing goes to Anthropic, for an answer, a Workout Review or a Proposal it prepares, until the athlete turns it on.
+  A Privacy screen in the account menu shows each answer, and turns the Coach and learning how the app is used on or off.
+  Athletes who set up before this are asked once at their next launch.
 - **A Season Plan** built by the Training Engine from the athlete's Goal Events, available days and time off, with today's Workout and the Week on the phone, today's done Workout shown against its plan with tomorrow's under it, which says why a Week leaves out its long session or its strength, and ends each Workout's reason with the Goal Event it is for and how the current Phase moved that Goal Event's range today; strength never takes the only time a Week has for riding or running.
   Accepting a new Draft changes the plan from its first day on, so every earlier Week keeps the Workouts planned for it then, with what was done, and its Phase counts on.
   Each Phase opens its weeks, and a new Draft opens a review of what it changes, the season, each Phase week by week and each week day by day, before the athlete accepts it.
@@ -47,8 +51,8 @@ A line under the bar speaks only when something is wrong or on its way, offline 
 - **Notifications** the phone posts itself after an Update: one for each Proposal and each Activity Question, a daily reminder of the day's Workout, and one on a morning a Check-in is asked.
 - **Coach Settings**, where the athlete chooses which Notifications they get, for Proposals, Activity Questions, Insights, Workout Reviews, Check-ins and the daily reminder, the reminder's time, quiet hours, and what the Coach may do on its own.
 - **Offline first**: the app reads and writes its own SQLite database and sends its changes when it has a connection, so nothing waits on the network.
-- **Product analytics and feature flags** through PostHog EU: the app counts a few things the athlete does, such as accepting a Proposal or asking the Coach, tied to their account and never with a health value, a Coach message or a Workout, and only while the iPhone's tracking setting allows it, which the server keeps with the athlete so it follows the same choice; deleting the account deletes them too.
-  Under the same choice the server tells PostHog whether each Week that ends was kept, and nothing more, so the Kept Weeks rate and retention can be measured without the app open.
+- **Product analytics and feature flags** through PostHog EU: the app counts a few things the athlete does, such as accepting a Proposal or asking the Coach, tied to their account and never with a health value, a Coach message or a Workout, and only once the athlete tapped Allow in Setup's last step or in Privacy, which the server keeps with the athlete so it follows the same answer; with no answer nothing is sent, and deleting the account deletes them too.
+  Under the same answer the server tells PostHog whether each Week that ends was kept, and nothing more, so the Kept Weeks rate and retention can be measured without the app open.
   A new feature can wait behind a flag, turned on for one athlete first.
 
 The server already judges each day's Readiness from Form, Wellness and Check-ins, each against the athlete's Usual Range, and decides on which days a Check-in could change it.

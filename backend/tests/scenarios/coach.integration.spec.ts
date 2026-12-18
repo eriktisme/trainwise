@@ -9,6 +9,7 @@ import {
   type AsAthlete,
   askCoach as coachAnswering,
   claudeClient,
+  writeWorkoutReview,
 } from '@/domain/contexts/coaching'
 import {
   addGoalEvent,
@@ -90,7 +91,7 @@ const updateOf = async (
 const ask = (
   userId: string,
   text: string,
-  ids?: { id?: string; conversationId?: string }
+  ids?: { id?: string; conversationId?: string; coachOff?: boolean }
 ) => askCoach(environment, clerk, userId, text, ids)
 
 // The first option each Workout offers, for Workouts with one.
@@ -111,6 +112,51 @@ const offeredOption = async (userId: string) => {
 }
 
 describe('the Coach', () => {
+  it('asks Anthropic nothing until the Athlete turns the Coach on, and nothing once they turn it off', async () => {
+    const userId = 'user_coach_consent'
+    const turn = (agreed: boolean) =>
+      sendCommands(environment, clerk, userId, [
+        command('answerConsent', { consent: 'coach', agreed, wording: 1 }),
+      ])
+    const sent: unknown[] = []
+    const claude = claudeClient(
+      {
+        url: 'http://gateway.test/anthropic',
+        gatewayToken: FAKE_GATEWAY_TOKEN,
+      },
+      async (url, init) => {
+        sent.push(url)
+        return fakeClaude.request(
+          (url as string).replace('http://gateway.test', ''),
+          init
+        )
+      }
+    )
+    const ignore = () => {}
+    const services = {
+      claude,
+      nearCap: ignore,
+      rejected: ignore,
+      used: ignore,
+      failed: ignore,
+    }
+
+    const before = await ask(userId, 'Hello', { coachOff: true })
+    await turn(true)
+    const on = await ask(userId, 'Hello', { coachOff: true })
+    await turn(false)
+    const off = await ask(userId, 'Hello', { coachOff: true })
+    const review = await writeWorkoutReview(
+      (work) => worker.asUser(userId, async (user) => work(await signIn(user))),
+      services,
+      { activityId: uuidv7(), again: false }
+    )
+
+    expect([before.status, on.status, off.status]).toEqual([403, 200, 403])
+    expect(review).toBe('coach off')
+    expect(sent).toEqual([])
+  })
+
   it('reads a Workout’s recorded reasons through a tool, and keeps the turn with the tool it called', async () => {
     await withSeasonPlan('user_coach_reads')
     const { workoutId } = await offeredOption('user_coach_reads')

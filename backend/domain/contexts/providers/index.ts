@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from 'uuid'
 import {
+  agreedToHealthData,
   asRealAthlete,
   currentAthlete,
   type Thresholds,
@@ -345,6 +346,11 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
         ).forgetAll()
       // A Synthetic Athlete's training is made up, so nothing is imported for one.
       if ((await currentAthlete(athlete)).synthetic) return
+      // Nothing is read before the Athlete agrees to it; the nightly catch-up brings what they did once they have.
+      if (!(await agreedToHealthData(athlete))) {
+        await recordMessage(athlete, { type: 'deliver workouts', payload: {} })
+        return
+      }
       await postgresAthletesImports(athlete, INTERVALS).start(
         connection.connectedAt
       )
@@ -455,7 +461,10 @@ export const importIntervalsHistory = async (
           asRealAthlete(connection, run.athleteId, (athlete) =>
             work({
               athleteId: athlete.athleteId,
-              holdConnection: () => holdConnection(athlete, INTERVALS),
+              holdConnection: async () =>
+                (await agreedToHealthData(athlete))
+                  ? holdConnection(athlete, INTERVALS)
+                  : undefined,
               markLost: (connectedAt, at) =>
                 postgresAthletesConnections(athlete).markLost(
                   INTERVALS,
@@ -535,6 +544,16 @@ export const failStalledImports = async (
       failed += 1
   return failed
 }
+// Without the Athlete's agreement to use their health data, nothing is read from a Provider, as if not connected.
+const findIfAgreed =
+  (connection: JobsConnection, athleteId: string) =>
+  (provider: Parameters<AthletesConnections['find']>[0]) =>
+    asRealAthlete(connection, athleteId, async (athlete) =>
+      (await agreedToHealthData(athlete))
+        ? postgresAthletesConnections(athlete).find(provider)
+        : undefined
+    )
+
 // Each port is its own short transaction as the Athlete, so none is held open while Intervals.icu answers.
 const askingPorts = async (
   connection: JobsConnection,
@@ -544,10 +563,7 @@ const askingPorts = async (
 ): Promise<AskIntervalsPorts> => ({
   athleteId,
   connections: {
-    find: (provider) =>
-      asRealAthlete(connection, athleteId, (athlete) =>
-        postgresAthletesConnections(athlete).find(provider)
-      ),
+    find: findIfAgreed(connection, athleteId),
     markLost: async (provider, connectedAt, at) => {
       await asRealAthlete(connection, athleteId, (athlete) =>
         postgresAthletesConnections(athlete).markLost(provider, connectedAt, at)
@@ -931,8 +947,17 @@ export const deliverIntervalsWorkouts = async (
 ) => {
   const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
     asRealAthlete(connection, athleteId, work)
+  const ports = await askingPorts(connection, athleteId, settings, budget)
   return deliverWorkouts({
-    ...(await askingPorts(connection, athleteId, settings, budget)),
+    ...ports,
+    // Sending the plan reads nothing of the Athlete's, so it goes on before they agree.
+    connections: {
+      ...ports.connections,
+      find: (provider) =>
+        asAthlete((athlete) =>
+          postgresAthletesConnections(athlete).find(provider)
+        ),
+    },
     calendar: httpIntervalsCalendar(settings.intervalsUrl),
     newLeaseId: () => uuidv7(),
     claim: async (leaseId) =>
@@ -1257,7 +1282,16 @@ export const syncHevyWorkoutsOf = async (
   settings: ImportSettings
 ) =>
   syncHevyWorkouts({
-    ...(await askingHevyPorts(connection, athleteId, settings)),
+    ...(await askingHevyPorts(connection, athleteId, settings).then(
+      (ports) => ({
+        ...ports,
+        // Reading Hevy waits for the Athlete's agreement; sending Workouts to it does not, so only this read is held.
+        connections: {
+          ...ports.connections,
+          find: findIfAgreed(connection, athleteId),
+        },
+      })
+    )),
     position: async () =>
       (await asRealAthlete(connection, athleteId, updatePositionOf)) ?? 0,
     timeZone: async () =>

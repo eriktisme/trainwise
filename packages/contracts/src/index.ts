@@ -20,6 +20,14 @@ export {
   TrackingChoice,
 } from './athletes'
 export {
+  AnswerConsent,
+  Consent,
+  CONSENT_WORDING,
+  ConsentAnswer,
+  ConsentRefusal,
+  Consents,
+} from './consents'
+export {
   DismissInsight,
   Insight,
   InsightSuggestion,

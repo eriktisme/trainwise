@@ -9,17 +9,9 @@ import { dayOf } from '@/plan/days'
 import { readSeasonPlans } from '@/plan/rows'
 import { readImportProgress } from '@/update/update'
 
-import { saveChange } from '@/outbox/send'
+import { readConfirmedAppUse, readConsents } from '@/consents/rows'
 
-import {
-  beginEvents,
-  endEvents,
-  posthog,
-  readTracking,
-  sendsEvents,
-  tell,
-} from './posthog'
-import { keepTrackingChoice } from './tracking-choice'
+import { beginEvents, endEvents, posthog, sendsEvents, tell } from './posthog'
 
 // The day the app last told of opening on a day with a Workout, so it tells once a day.
 const OPENED_ON = 'product events opened on'
@@ -65,44 +57,22 @@ const tellOfImport = async (db: Database): Promise<void> => {
 
 const report = (error: unknown) => Sentry.captureException(error)
 
-// With or without a PostHog key, since the server follows the choice too.
-const sendTrackingChoice = async (
-  db: Database,
-  userId: string,
-  open: () => boolean
-): Promise<void> => {
-  const choice = await readTracking()
-  if (!open()) return
-  keepTrackingChoice(
-    {
-      store: Storage,
-      save: () =>
-        saveChange(db, { name: 'setTrackingChoice', payload: { choice } }),
-    },
-    userId,
-    choice
-  )
-}
-
 /**
  * Sends the signed-in person's product events while their database is open,
- * opening the app on a day with a Workout, and their tracking choice to
- * TrainWise at launch and on each return to the front; closing it, on
- * signing out or deleting the account, stops them and forgets who they were.
+ * once they allowed it, and opening the app on a day with a Workout; closing
+ * it, on signing out or deleting the account, stops them and forgets who
+ * they were.
  */
 export const followProductEvents = (db: Database, userId: string): void => {
-  let open = true
-  const isOpen = () => open
-  beginEvents(userId)
+  beginEvents(userId, () => ({
+    allowed: readConsents(db).appUse === true,
+    confirmed: readConfirmedAppUse(db),
+  }))
   tellOfOpening(db).catch(report)
-  sendTrackingChoice(db, userId, isOpen).catch(report)
   const subscription = AppState.addEventListener('change', (state) => {
-    if (state !== 'active') return
-    tellOfOpening(db).catch(report)
-    sendTrackingChoice(db, userId, isOpen).catch(report)
+    if (state === 'active') tellOfOpening(db).catch(report)
   })
   onClose(db, () => {
-    open = false
     subscription.remove()
     endEvents()
     flags.forget()

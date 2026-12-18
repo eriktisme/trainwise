@@ -1,6 +1,6 @@
-import { timeZoneOf } from '@/domain/contexts/athletes'
+import { agreedToHealthData, timeZoneOf } from '@/domain/contexts/athletes'
 import { checkInDayOf } from '@/domain/contexts/planning'
-import type { CommandHandlers } from '@/domain/contexts/sync'
+import { type CommandHandlers, refusedForNow } from '@/domain/contexts/sync'
 import { trainingLoadsBetween } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
@@ -117,11 +117,17 @@ export const recordCheckIn = async <Pain extends { readonly id: string }>(
 export const wellnessCommands = {
   // Readiness takes it in on the Update the phone asks for next.
   recordWellness: async (athlete, payload) =>
-    receiving.recordWellness(
-      postgresPhoneWellness(athlete),
-      payload,
-      new Date()
-    ),
+    // Not remembered, so the same summaries are taken once the Athlete agrees.
+    (await agreedToHealthData(athlete))
+      ? receiving.recordWellness(
+          postgresPhoneWellness(athlete),
+          payload,
+          new Date()
+        )
+      : refusedForNow(
+          'no health data agreement',
+          'TrainWise uses Apple Health only once you agree to the use of your health data.'
+        ),
 } satisfies CommandHandlers<AthleteScope>
 
 /** Deletes every day of Wellness, Readiness and Check-ins of an Athlete whose account is erased. */

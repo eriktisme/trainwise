@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/react-native'
 import { and, eq, lt } from 'drizzle-orm'
 
 import { clearTable } from '@/db/clear'
+import { readConsents } from '@/consents/rows'
 import { type Database, onClose } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { appleHealth, appleHealthSent, outbox } from '@/db/schema'
@@ -95,7 +96,14 @@ export const readAppleHealth = async (
   db: Database,
   { opened }: { readonly opened: boolean }
 ): Promise<void> => {
-  if (!healthAvailable() || !isOn(db) || !(await healthReadable())) return
+  // Nothing is read before the Athlete agrees to TrainWise using their health data.
+  if (
+    !healthAvailable() ||
+    !isOn(db) ||
+    !readConsents(db).healthData ||
+    !(await healthReadable())
+  )
+    return
   const now = new Date()
   const wasChanged = changed.has(db)
   if (

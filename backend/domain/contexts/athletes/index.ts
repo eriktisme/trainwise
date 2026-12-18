@@ -35,9 +35,9 @@ import {
   postgresAthletesAvailability,
   postgresAthletesChosenSports,
   postgresAthletesCoachSettings,
+  postgresAthletesConsents,
   postgresAthletesInterruptions,
   postgresAthletesTimeZone,
-  postgresAthletesTrackingChoice,
   postgresUsersAthlete,
 } from './adapters/postgres'
 import {
@@ -98,6 +98,11 @@ export {
   storedCoachSettingsOf,
 } from './queries/coach-settings'
 export { withoutDay } from './domain/interruption'
+export {
+  agreedToCoach,
+  agreedToHealthData,
+  consentsOf,
+} from './queries/consents'
 export { interruptionsOf } from './queries/interruptions'
 export { asRealAthlete } from './queries/real-athlete'
 export { trackedUserOf } from './queries/tracking-choice'
@@ -198,7 +203,7 @@ export const athletesCommands = athletesCommandsWith<AthleteScope>({
   chosenSports: postgresAthletesChosenSports,
   coachSettings: postgresAthletesCoachSettings,
   interruptions: postgresAthletesInterruptions,
-  trackingChoice: postgresAthletesTrackingChoice,
+  consents: postgresAthletesConsents,
 })
 
 const profileRows = eraserOf(

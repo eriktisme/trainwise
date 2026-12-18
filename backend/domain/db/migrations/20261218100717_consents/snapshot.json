@@ -1,0 +1,251 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "42d13710-03f4-41de-84af-7a4d4da21b70",
+  "prevIds": [
+    "8110f56b-3c79-47be-9a8a-f236c1882887"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "tracking_answered_at"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.tracking_answered_at",
+        "n|col|athletes.athlete_profiles.tracking_answered_at",
+        "e|col|athletes.athlete_profiles.tracking_answered_at"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "tracking_wording"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.tracking_wording",
+        "n|col|athletes.athlete_profiles.tracking_wording",
+        "e|col|athletes.athlete_profiles.tracking_wording"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "health_data_agreed_at"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.health_data_agreed_at",
+        "n|col|athletes.athlete_profiles.health_data_agreed_at",
+        "e|col|athletes.athlete_profiles.health_data_agreed_at"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "health_data_wording"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.health_data_wording",
+        "n|col|athletes.athlete_profiles.health_data_wording",
+        "e|col|athletes.athlete_profiles.health_data_wording"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "coach_agreed"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.coach_agreed",
+        "n|col|athletes.athlete_profiles.coach_agreed",
+        "e|col|athletes.athlete_profiles.coach_agreed"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "coach_answered_at"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.coach_answered_at",
+        "n|col|athletes.athlete_profiles.coach_answered_at",
+        "e|col|athletes.athlete_profiles.coach_answered_at"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "athlete_profiles",
+        "coach_wording"
+      ],
+      "writes": [
+        "s|col|athletes.athlete_profiles.coach_wording",
+        "n|col|athletes.athlete_profiles.coach_wording",
+        "e|col|athletes.athlete_profiles.coach_wording"
+      ],
+      "reads": [
+        "n|tbl|athletes.athlete_profiles",
+        "n|sch|athletes"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "tracking_answered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "tracking_wording",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "health_data_agreed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "health_data_wording",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "coach_agreed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "coach_answered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "athlete_profiles",
+        "name": "coach_wording",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

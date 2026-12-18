@@ -1,38 +1,25 @@
-# A person signs in with an emailed code, connects Intervals.icu and checks their thresholds if they have not, and lands on Home.
-# A `+clerk_test` address is one of Clerk's test addresses: in a development instance, no email is sent and the code is always 424242.
-# The first run signs the address up, and every later run signs it in; both ask for the same code.
+# A person signs in with an emailed code, agrees to the use of their health data, connects Intervals.icu and checks their thresholds if they have not, says no to TrainWise learning how they use the app, and lands on Home.
+# consent.yaml walks the same steps with the other answers.
 appId: dev.trainwise.app
 ---
-- runFlow: subflows/open-app.yaml
+- runFlow: subflows/enter-code.yaml
+# An Athlete who has not agreed is asked first, before anything is read.
 - extendedWaitUntil:
     visible:
-      id: sign-in
+      id: setup-health|connect-intervals|setup-app-use|home-date
     timeout: 30000
-- tapOn: Enter your email
-# EMAIL lets a flow sign up an Athlete of its own, as delete-account does.
-- inputText: ${EMAIL || 'maestro+clerk_test@trainwise.dev'}
-# The return key only puts the keyboard away here, which covers Continue at the largest text size; Maestro's hideKeyboard cannot dismiss Clerk's keyboard.
-- pressKey: Enter
-- tapOn: Continue
-- extendedWaitUntil:
-    visible: Check your email
-    timeout: 15000
-- inputText: '424242'
-# Signing up also asks for a name, which the Clerk instance requires; signing in does not.
 - runFlow:
     when:
-      visible: Profile details
+      visible:
+        id: setup-health
     commands:
-      - tapOn: First name
-      - inputText: Maestro
-      - tapOn: Last name
-      - inputText: Test
-      - tapOn: Continue
-# An Athlete who has not connected Intervals.icu is sent to connect it first, here against the fake Intervals.icu.
-- extendedWaitUntil:
-    visible:
-      id: connect-intervals|home-date
-    timeout: 30000
+      - tapOn:
+          id: agree-health-data
+      - extendedWaitUntil:
+          visible:
+            id: connect-intervals|setup-app-use|home-date
+          timeout: 30000
+# An Athlete who has not connected Intervals.icu is sent to connect it next, here against the fake Intervals.icu.
 - runFlow:
     when:
       visible:
@@ -44,6 +31,18 @@ appId: dev.trainwise.app
       - tapOn: Approve
       # Connecting leads on to the rest of setup: the Thresholds, what to train and when.
       - runFlow: subflows/check-thresholds.yaml
+# Setup's last step, asked once: Don't allow, so the flows send nothing to PostHog.
+- extendedWaitUntil:
+    visible:
+      id: setup-app-use|home-date
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: setup-app-use
+    commands:
+      - tapOn:
+          id: app-use-no
 # Home reads from the phone's database.
 - extendedWaitUntil:
     visible:

@@ -1,4 +1,4 @@
-# Waits for the Thresholds to arrive on the second step of setup, says they look right, chooses what to train in the third, skips Hevy if offered, and finishes the fourth.
+# Waits for the Thresholds to arrive on the third step of setup, says they look right, chooses what to train in the fourth, skips Hevy if offered, and says when in the fifth.
 appId: dev.trainwise.app
 ---
 - extendedWaitUntil:
@@ -17,12 +17,12 @@ appId: dev.trainwise.app
       id: thresholds-look-right
 - tapOn:
     id: thresholds-look-right
-# The third step follows: Run, ticked from the history or by this tap, is enough to go on.
+# The fourth step follows: Run, ticked from the history or by this tap, is enough to go on.
 - extendedWaitUntil:
     visible:
       id: setup-sports
     timeout: 15000
-- assertVisible: Step 3 of 4
+- assertVisible: Step 4 of 6
 - scrollUntilVisible:
     element:
       id: sport-running
@@ -61,12 +61,12 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: skip-hevy
-# The fourth step follows: one day is enough to finish, and any saved before are kept.
+# The fifth step follows: one day is enough to finish, and any saved before are kept.
 - extendedWaitUntil:
     visible:
       id: setup-availability
     timeout: 15000
-- assertVisible: Step 4 of 4
+- assertVisible: Step 5 of 6
 - scrollUntilVisible:
     element:
       id: tuesday-evening

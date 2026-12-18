@@ -33,6 +33,8 @@ import {
   athleteOfUser,
   availabilityOf,
   chosenSportsOf,
+  agreedToCoach,
+  consentsOf,
   storedCoachSettingsOf,
   currentAthlete,
   interruptionsOf,
@@ -476,6 +478,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     availability,
     chosenSports,
     coachSettings,
+    consents,
     interruptions,
     seasonPlans,
     deliveries,
@@ -589,6 +592,7 @@ v1.get('/updates', updatesBudget, async (c) => {
       availability: await availabilityOf(scope),
       chosenSports: await chosenSportsOf(scope),
       coachSettings: await storedCoachSettingsOf(scope),
+      consents: await consentsOf(scope),
       interruptions: await interruptionsOf(scope),
       seasonPlans: plans,
       deliveries: await workoutDeliveriesOf(scope),
@@ -672,6 +676,7 @@ v1.get('/updates', updatesBudget, async (c) => {
               strengthFocus: chosenSports.strengthFocus,
             },
       coachSettings: coachSettings ?? null,
+      consents,
       // Field by field, so nothing but type, dates, restriction and easing back in leaves for the phone.
       interruptions: interruptions.map(
         ({ id, type, startsOn, endsOn, restriction, easeBack }) => ({
@@ -886,6 +891,9 @@ const reportCoachFault = (error: unknown, pattern: string) => {
 v1.post('/coach/messages', coachRequestsBudget, async (c) => {
   const message = AskCoach.safeParse(await c.req.json().catch(() => null))
   if (!message.success) return c.json({ error: 'invalid message' }, 400)
+  // Nothing reaches Anthropic until the Athlete turned the Coach on.
+  if (!(await asSignedInAthlete(c, agreedToCoach)))
+    return c.json({ error: 'coach off' }, 403)
   // Each message can call the model several times, so 10 a minute is a chat's pace; waiting on one already asked spends none of it.
   if (
     (await callsTheModel(

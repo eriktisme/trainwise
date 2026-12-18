@@ -12,6 +12,7 @@ import {
 } from '@/tests/fake-intervals/sport-settings'
 import { approveAt } from '@/tests/intervals'
 import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+import { command, sendCommands } from '@/tests/season-plans'
 
 const NIGHTLY = '30 3 * * *'
 const USER = 'user_with_thresholds'
@@ -50,6 +51,13 @@ beforeAll(async () => {
   jobsUrl = database.jobsUrl
   api = environment.services.api?.url ?? ''
   intervals = environment.services.intervals?.url ?? ''
+  await sendCommands(environment, clerk, USER, [
+    command('answerConsent', {
+      consent: 'health data',
+      agreed: true,
+      wording: 1,
+    }),
+  ])
   const started = await as('/v1/providers/intervals/authorize', {
     method: 'POST',
   })

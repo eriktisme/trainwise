@@ -11,6 +11,7 @@ import {
 } from '@/domain/contexts/planning'
 import { connect, type Connection } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
+import { agreeTo } from '@/tests/consents'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 import {
@@ -48,9 +49,13 @@ afterAll(async () => {
  * again and again. Marked missed directly, so no Proposal answers them,
  * once the matching approving asked for is done, which would unmark them.
  */
-const missingOneWeekday = async (userId: string): Promise<string> => {
+const missingOneWeekday = async (
+  userId: string,
+  { coachOn = true }: { readonly coachOn?: boolean } = {}
+): Promise<string> => {
   const athleteId = await worker.asUser(userId, async (user) => {
     const athlete = await signIn(user)
+    if (coachOn) await agreeTo(athlete, 'coach')
     const plan = uuidv7()
     await setAvailability(athlete, AVAILABILITY)
     await addGoalEvent(athlete, halfMarathon(), {
@@ -150,6 +155,19 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     ])
 
     const page = await update('user_prepares_nothing')
+
+    expect(page.insights?.map(({ kind }) => kind)).toEqual([
+      'missed-workouts-pattern',
+    ])
+    expect(await asOwner(ownerUrl, `${PREPARE}$1`, [athleteId])).toEqual([])
+  })
+
+  it('prepares nothing while the Athlete has not turned the Coach on', async () => {
+    const athleteId = await missingOneWeekday('user_coach_not_on', {
+      coachOn: false,
+    })
+
+    const page = await update('user_coach_not_on')
 
     expect(page.insights?.map(({ kind }) => kind)).toEqual([
       'missed-workouts-pattern',

@@ -11,7 +11,7 @@ import { StepProgress } from '@/ui/step-progress'
 import { Text } from '@/ui/text'
 
 /**
- * Part of the third step of setup, after choosing strength: connecting Hevy,
+ * Part of the fourth step of setup, after choosing strength: connecting Hevy,
  * where the strength sessions go. Hevy is optional, so it can be skipped and
  * connected later from Connections in the account menu.
  */
@@ -28,7 +28,7 @@ export default function SetupHevyScreen() {
   return (
     <View testID="setup-hevy" className="flex-1 bg-background pt-safe pb-safe">
       <ScrollView contentContainerClassName="gap-4 px-4 pt-5 pb-4">
-        <StepProgress step={3} of={4} />
+        <StepProgress step={4} of={6} />
         {whyNot === undefined ? null : (
           <ErrorState title={whyNot.title} message={whyNot.message} />
         )}
