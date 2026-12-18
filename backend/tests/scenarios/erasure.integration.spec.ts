@@ -371,11 +371,12 @@ describe('erasing an account', () => {
       `select id from athletes.athletes where user_id = 'user_sending'`
     )) as [{ id: string }]
     const turnId = uuidv7()
-    // Recorded before it was sent, and Anthropic made the batch, but its answer never came back.
+    // Recorded before it was sent ten minutes ago, and Anthropic made the batch, but its answer never came back.
+    const sentAt = new Date(Date.now() - 600_000)
     await asOwner(
       ownerUrl,
-      `insert into coaching.batches (athlete_id, turn_id, call, attempt) values ($1, $2, 1, 1)`,
-      [athleteId, turnId]
+      `insert into coaching.batches (athlete_id, turn_id, call, attempt, sent_at) values ($1, $2, 1, 1, $3)`,
+      [athleteId, turnId, sentAt]
     )
     const made = (await (
       await batchesApi('', {
@@ -394,6 +395,9 @@ describe('erasing an account', () => {
         }),
       })
     ).json()) as { id: string }
+    await athletes.fake(`/_fake/claude/batches/${made.id}/made`, {
+      at: new Date(sentAt.getTime() + 5000).toISOString(),
+    })
 
     const response = await athletes.as('user_sending', '/v1/me', {
       method: 'DELETE',

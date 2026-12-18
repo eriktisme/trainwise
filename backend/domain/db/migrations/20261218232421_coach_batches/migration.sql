@@ -11,6 +11,7 @@ CREATE TABLE "coaching"."batches" (
 ALTER TABLE "coaching"."batches" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "coaching"."lost_sends" (
 	"custom_id" text PRIMARY KEY,
+	"athlete_id" uuid NOT NULL,
 	"sent_at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint

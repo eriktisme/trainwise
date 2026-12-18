@@ -259,7 +259,7 @@ export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => {
       asAthlete(async ({ tx, athleteId }) => {
         await tx
           .insert(lostSends)
-          .values({ customId, sentAt: sent.sentAt })
+          .values({ customId, athleteId, sentAt: sent.sentAt })
           .onConflictDoNothing()
         await tx.delete(batches).where(sendOf(athleteId, sent))
       }),
@@ -278,17 +278,21 @@ export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => {
   }
 }
 
-/** The lost sends, for the hourly sweep, across Athletes. */
+/**
+ * The lost sends, for the hourly sweep, across Athletes, as the role that
+ * forgets erased Users: trainwise_jobs only reads, and never an Athlete no
+ * longer there. It sees only those whose send could no longer make a batch.
+ */
 export const postgresLostSends = (connection: JobsConnection): LostSends => ({
   all: () =>
-    connection.acrossAthletes((tx) =>
-      tx
+    connection.acrossAthletes(async (tx) => {
+      await tx.execute(sql`set local role trainwise_erasure`)
+      return tx
         .select({ customId: lostSends.customId, sentAt: lostSends.sentAt })
         .from(lostSends)
-    ),
+    }),
   drop: async (customIds) => {
     if (customIds.length === 0) return
-    // trainwise_jobs only reads, so forgetting takes the role that forgets erased Users.
     await connection.acrossAthletes(async (tx) => {
       await tx.execute(sql`set local role trainwise_erasure`)
       await tx

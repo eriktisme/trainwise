@@ -895,7 +895,7 @@ describe('the erasure', () => {
       {
         table: 'coaching.lost_sends',
         privilege: 'SELECT',
-        columns: 'custom_id',
+        columns: 'custom_id, sent_at',
       },
       {
         table: 'coaching.turns',

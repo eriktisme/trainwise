@@ -482,6 +482,14 @@ const NOT_FOUND = {
  */
 export const addFakeClaude = (app: Hono): void => {
   const failing: number[] = []
+  // For tests: a batch made earlier, at `at`, as one a send long ago made.
+  app.post('/_fake/claude/batches/:id/made', async (c) => {
+    const batch = batches.get(c.req.param('id'))
+    if (batch === undefined) return c.json(NOT_FOUND, 404)
+    const { at } = await c.req.json<{ at: string }>()
+    batches.set(c.req.param('id'), { ...batch, madeAt: at })
+    return c.json({})
+  })
   // For tests: the next `times` reads, cancels and deletes of a batch fail with `status`, such as 529, the SDK's own retries counted.
   app.post('/_fake/claude/batches/fail', async (c) => {
     const { status, times } = await c.req.json<{

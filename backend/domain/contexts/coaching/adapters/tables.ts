@@ -187,13 +187,15 @@ export const batches = coachingSchema
   .enableRLS()
 
 /**
- * A send whose answer was lost, by its custom ID alone, so it holds nothing
- * of the Athlete's and outlives erasing their account; the hourly sweep
- * deletes the batch it made at Anthropic, if it made one, then forgets it.
+ * A send whose answer was lost, by its custom ID, outliving erasing the
+ * account, after which its IDs name no one; the hourly sweep deletes the
+ * batch it made at Anthropic, if it made one, then forgets it.
  */
 export const lostSends = coachingSchema
   .table('lost_sends', {
     customId: text('custom_id').primaryKey(),
+    // Only so the Athlete's own transaction may record it, as every table it writes is scoped.
+    athleteId: uuid('athlete_id').notNull(),
     sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
   })
   .enableRLS()

@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "f06ce38f-c4ac-4b5b-9d40-9dd5e2cebbab",
+  "id": "33b8810c-3eca-4a0a-8f67-9629d182f282",
   "prevIds": [
     "d174c5b8-eccf-4e9b-b878-5c2acfe56f0b"
   ],
@@ -189,6 +189,22 @@
         "table": "lost_sends",
         "name": "custom_id",
         "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "lost_sends",
+        "name": "athlete_id",
+        "type": "uuid",
         "typeSchema": null,
         "notNull": true,
         "dimensions": 0,
