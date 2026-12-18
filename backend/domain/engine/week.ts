@@ -12,12 +12,14 @@ import {
   ENDURANCE_LOAD_PER_MINUTE,
   type Intensity,
   loadOf,
+  MOBILITY_FACTOR,
   STRENGTH_FACTOR,
 } from './intensity'
 import {
   type EnduranceWorkout,
   type GoalEventWorkout,
   type IntervalSet,
+  type MobilityWorkout,
   type Reason,
   reason,
   type Step,
@@ -49,6 +51,8 @@ export interface WeekRequest {
   readonly strength: TemplateName | null
   /** How many strength sessions the Week holds; two only when a Scenario asks for another, absent for one. */
   readonly strengthSessions?: number
+  /** Whether the Athlete chose mobility; absent is not. */
+  readonly mobility?: boolean
   readonly progress: number
   readonly target: number
   readonly ceiling: number
@@ -73,6 +77,7 @@ export interface WeekRequest {
 
 export interface FilledWeek {
   readonly workouts: readonly Workout[]
+  /** Mobility left out, so it never moves the training level or the load limit of the Weeks after. */
   readonly trainingLoad: number
   readonly minutes: number
   readonly reasons: readonly Reason[]
@@ -202,6 +207,8 @@ const workoutOf = (
       exercises: exercisesFor(shape.exercises, request.strengthHistory),
       reasons: [request.purpose, ...draft.reasons, ...dayReasons],
     }
+  if (shape.kind === 'mobility')
+    throw new Error('Mobility is placed once the Week is filled')
   const sport = draft.sport as EnduranceSport
   const reasons = [request.purpose, ...draft.reasons, ...dayReasons]
   if (shape.kind === 'steady') {
@@ -425,7 +432,93 @@ const costsNothing = (
  * nothing, and never takes the only time a Week has for riding or running.
  */
 export const fillWeek = (request: WeekRequest): FilledWeek =>
-  withOneSession(request, chosenFill(request))
+  withMobility(request, withOneSession(request, chosenFill(request)))
+
+const MOBILITY_SESSIONS = 2
+
+/**
+ * Mobility goes last into the minutes the Week left, on a rest day or after
+ * an easy session, two a Week apart where they fit, so it never takes time
+ * from riding, running or strength; a Week with no room has none and says so.
+ */
+const withMobility = (request: WeekRequest, week: FilledWeek): FilledWeek => {
+  if (request.mobility !== true) return week
+  const { days } = request
+  const on = (i: number) =>
+    week.workouts.filter((w) => w.date === dayOf(days[i]?.n ?? 0))
+  const minutesOn = (i: number) =>
+    on(i).reduce((sum, w) => (w.kind === 'goal-event' ? sum : sum + w.minutes), 0)
+  const candidates = days.flatMap((rule, i) => {
+    if (!rule.mobility) return []
+    const held = on(i)
+    if (held.length === 0) return [{ day: i, after: 'rest' }]
+    return held.every((w) => w.kind === 'easy') ? [{ day: i, after: 'easy' }] : []
+  })
+  let left = request.mostMinutes - week.minutes
+  const placed: MobilityWorkout[] = []
+  const taken: number[] = []
+  for (let session = 0; session < MOBILITY_SESSIONS; session++) {
+    const near = (day: number) => taken.some((each) => Math.abs(each - day) <= 1)
+    const ordered = candidates
+      .filter(({ day }) => !taken.includes(day))
+      .toSorted(
+        (a, b) =>
+          Number(near(a.day)) - Number(near(b.day)) ||
+          Number(a.after === 'easy') - Number(b.after === 'easy') ||
+          a.day - b.day
+      )
+    const pick = ordered.flatMap(({ day, after }) => {
+      const room = Math.min(
+        left,
+        (days[day]?.mostMinutes ?? Infinity) - minutesOn(day)
+      )
+      const template = (['mobility', 'mobility-short'] as const).find(
+        (name) => TEMPLATES[name].shape.minutes <= room
+      )
+      return template === undefined ? [] : [{ day, after, template }]
+    })[0]
+    if (pick === undefined) break
+    const { minutes, exercises } = TEMPLATES[pick.template].shape
+    const rule = days[pick.day]
+    placed.push({
+      kind: 'mobility',
+      date: dayOf(rule?.n ?? 0),
+      sport: 'mobility',
+      template: pick.template,
+      minutes,
+      trainingLoad: Math.round(loadOf(minutes, MOBILITY_FACTOR)),
+      exercises: exercisesFor(exercises, []),
+      reasons: [
+        request.purpose,
+        reason('mobility-session', { after: pick.after }),
+        reason('preferred-day', { weekday: WEEKDAYS[pick.day] ?? 'monday' }),
+        ...(rule?.reasons ?? []),
+      ],
+    })
+    left -= minutes
+    taken.push(pick.day)
+  }
+  if (placed.length === 0)
+    return days.every((rule) => !rule.preferred || rule.off)
+      ? week
+      : {
+          ...week,
+          reasons: [
+            ...week.reasons,
+            reason('mobility-no-room', {
+              limit: candidates.length === 0 ? 'days' : 'hours',
+            }),
+          ],
+        }
+  return {
+    ...week,
+    // A stable sort keeps each after the session it follows on its day.
+    workouts: [...week.workouts, ...placed].toSorted((a, b) =>
+      byText(a.date, b.date)
+    ),
+    minutes: placed.reduce((sum, w) => sum + w.minutes, week.minutes),
+  }
+}
 
 /**
  * A Week left with no Workout, though a day could take one, keeps one easy
@@ -716,7 +809,7 @@ const fillWithout = (
     drafts.push({
       day,
       kind: 'hard',
-      sport: TEMPLATES[template].sport,
+      sport: TEMPLATES[template].sport as EnduranceSport,
       template,
       minutes: 0,
       form: NO_FORM,

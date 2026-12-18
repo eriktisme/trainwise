@@ -20,6 +20,31 @@ import { fillWeek, hardDaysOf, type WeekRequest, withStrength } from './week'
 const weekdayOf = (date: string) => weekdayIndex(dayNumber(date))
 
 describe('filling a Week', () => {
+  it('holds two mobility sessions apart after easy sessions for an Athlete who chose it, and is otherwise the Week without', () => {
+    const planned = (sports: PlanInput['sports']) =>
+      weeksOf(
+        planSeason(
+          input({
+            sports,
+            recentActivities: history(300, ['running']),
+            availability: { ...input().availability, hoursPerWeek: 10 },
+          })
+        )
+      )[0]
+    const week = planned(['running', 'mobility'])
+    const mobility = week?.workouts.filter((w) => w.kind === 'mobility')
+
+    expect(
+      mobility?.map((w) => [w.date, w.minutes, w.reasons[1]?.params.after])
+    ).toEqual([
+      ['2027-01-06', 20, 'easy'],
+      ['2027-01-09', 20, 'easy'],
+    ])
+    expect(week?.workouts.filter((w) => w.kind !== 'mobility')).toEqual(
+      planned(['running'])?.workouts
+    )
+  })
+
   it('keeps strength off a Sunday before a Monday that may be hard, unless the Week has no other day for it', () => {
     const plan = planSeason(
       input({

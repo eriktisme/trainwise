@@ -123,6 +123,8 @@ export const TITLES: Readonly<Record<TemplateName, string>> = {
   'bodyweight-full-body': 'Bodyweight full body',
   'bodyweight-full-body-power': 'Bodyweight full-body power',
   'bodyweight-full-body-maintenance': 'Bodyweight full-body maintenance',
+  mobility: 'Mobility',
+  'mobility-short': 'Mobility, shorter',
 }
 
 const CUES: Readonly<Record<Step['kind'], string | null>> = {
@@ -210,7 +212,7 @@ const wantedOf = (
   return { key, date, event: full, content: canonical(full) }
 }
 
-/** The runs, rides and Goal Events of the window; strength stays in the app, since the watch cannot track sets. */
+/** The runs, rides and Goal Events of the window; strength and mobility stay in the app, since the watch cannot track sets or holds. */
 export const wantedEvents = (
   athleteId: string,
   plan: SeasonPlan,
@@ -219,7 +221,7 @@ export const wantedEvents = (
 ): Wanted[] => {
   const wanted: Wanted[] = []
   for (const { key, workout } of keyedWorkoutsOf(plan)) {
-    if (workout.kind === 'strength') continue
+    if (workout.kind === 'strength' || workout.kind === 'mobility') continue
     if (workout.date < window.from || workout.date > window.to) continue
     if (workout.kind === 'goal-event') {
       const goal = goalEvents.find(({ id }) => id === workout.goalEventId)

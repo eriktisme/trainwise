@@ -84,6 +84,10 @@ export const WORKOUT_REASONS = {
     params: [],
     says: 'Strength on an easy day before a long session, since no day before no key session was free',
   },
+  'mobility-session': {
+    params: ['after'],
+    says: 'Short mobility, which the Athlete chose, on a day with no other Workout, `after` rest, or after an easy session, `after` easy',
+  },
   'around-goal-event': {
     params: ['goalEvent', 'days'],
     says: 'The days before (negative) or after a Goal Event, which keep it easy, short or free of running',
@@ -360,6 +364,10 @@ export const WEEK_REASONS = {
     params: ['limit'],
     says: 'No Workout this Week, though a day could take one: even one easy session of the least minutes would pass the `limit`: `load` for the load limit, less what was already done that Week, `hours` for the Athlete’s hours on the days left in it, or `days` when none of the Athlete’s days takes one of their Sports, such as days kept free of running after a race',
   },
+  'mobility-no-room': {
+    params: ['limit'],
+    says: 'No mobility this Week, which the Athlete chose: `limit` days when no day without a Goal Event, a Restriction beyond easy-only or a hard, long or strength session could take it, or `limit` hours when the Week’s other Workouts left too few of the Athlete’s minutes',
+  },
 } as const satisfies Record<WeekReasonCode, ReasonMeaning>
 
 /*
@@ -393,6 +401,7 @@ const SAYS_WHAT_IT_HOLDS = {
   'trimmed-to-ceiling': true,
   'trimmed-to-availability': true,
   'no-session-fits': true,
+  'mobility-no-room': true,
 } as const satisfies Record<WeekReasonCode, boolean>
 
 /**

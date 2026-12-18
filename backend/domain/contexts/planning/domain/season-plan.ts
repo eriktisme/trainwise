@@ -252,7 +252,9 @@ export interface DayPlanned {
 const keyed = ({ key, workout }: KeyedWorkout): Workout =>
   workout.kind === 'goal-event' ? workout : { ...workout, key }
 
-const loadOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.trainingLoad)
+// A Week's own Training Load leaves Goal Events and mobility out.
+const loadOf = (w: Workout) =>
+  w.kind === 'goal-event' || w.kind === 'mobility' ? 0 : w.trainingLoad
 const minutesOf = (w: Workout) => (w.kind === 'goal-event' ? 0 : w.minutes)
 const sum = (workouts: readonly Workout[], of: (w: Workout) => number) =>
   workouts.reduce((total, w) => total + of(w), 0)

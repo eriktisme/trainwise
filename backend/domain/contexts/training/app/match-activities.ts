@@ -153,22 +153,15 @@ export const matchActivities = async (
         !done.has(workout.id) &&
         (workout.date === day.date || workout.movedFrom === day.date)
     )
-    // TrainWise never plans mobility, so it is extra without asking.
-    for (const activity of open)
-      if (activity.sport === 'mobility')
-        next.set(activity.id, { status: 'extra' })
-    const paired = pair(
-      open.filter((activity) => activity.sport !== 'mobility'),
-      free
-    )
+    const paired = pair(open, free)
     for (const activity of open) {
-      if (activity.sport === 'mobility') continue
       const workout = paired.get(activity.id)
       if (workout !== undefined) intended.set(activity.id, workout.effort)
       next.set(
         activity.id,
         workout === undefined
-          ? { status: 'unmatched' }
+          ? // Mobility no Workout asked for is extra without asking.
+            { status: activity.sport === 'mobility' ? 'extra' : 'unmatched' }
           : {
               status: 'matched',
               workoutId: workout.id,

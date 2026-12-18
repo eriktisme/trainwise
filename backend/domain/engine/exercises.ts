@@ -3,8 +3,8 @@ import type { Exercise, ExerciseSet, StrengthWorkout, Weight } from './plan'
 
 export interface CatalogueExercise {
   readonly name: string
-  /** Hevy's built-in exercise template, as `exercise_template_id`. */
-  readonly hevyTemplateId: string
+  /** Hevy's built-in exercise template, as `exercise_template_id`; null for a mobility Exercise, which is never sent to Hevy. */
+  readonly hevyTemplateId: string | null
   /** Whether it is done with a weight, which takes a gym; a plank and every bodyweight exercise are not. */
   readonly weighted: boolean
 }
@@ -95,11 +95,42 @@ export const EXERCISES = {
     hevyTemplateId: '0EFE8162',
     weighted: false,
   },
+  // For the mobility Templates, each held for time; mobility stays on the phone, so none needs a Hevy ID.
+  'hip-flexor-stretch': {
+    name: 'Hip flexor stretch',
+    hevyTemplateId: null,
+    weighted: false,
+  },
+  'hamstring-stretch': {
+    name: 'Hamstring stretch',
+    hevyTemplateId: null,
+    weighted: false,
+  },
+  'calf-stretch': {
+    name: 'Calf stretch',
+    hevyTemplateId: null,
+    weighted: false,
+  },
+  'quad-stretch': {
+    name: 'Quad stretch',
+    hevyTemplateId: null,
+    weighted: false,
+  },
+  'pigeon-stretch': {
+    name: 'Pigeon stretch',
+    hevyTemplateId: null,
+    weighted: false,
+  },
+  'childs-pose': {
+    name: 'Child’s pose',
+    hevyTemplateId: null,
+    weighted: false,
+  },
 } as const satisfies Record<string, CatalogueExercise>
 
 export type ExerciseKey = keyof typeof EXERCISES
 
-/** What a strength Workout Template asks of one exercise. */
+/** What a strength or mobility Workout Template asks of one exercise. */
 export interface ExercisePrescription {
   readonly exercise: ExerciseKey
   readonly sets: number
@@ -166,7 +197,7 @@ export const exercisesOf = (
     : null
 }
 
-/** Each exercise of a strength Workout, with its sets and the weight from the Athlete's history. */
+/** Each exercise of a strength or mobility Workout, with its sets and the weight from the Athlete's history. */
 export const exercisesFor = (
   prescriptions: readonly ExercisePrescription[],
   history: StrengthHistory

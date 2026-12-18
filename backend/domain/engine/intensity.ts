@@ -63,4 +63,7 @@ export const loadOf = (minutes: number, factor: number): number =>
 
 export const STRENGTH_FACTOR = 0.65
 
+// Holds without weight, lighter than a recovery spin; our choice, as no source gives one.
+export const MOBILITY_FACTOR = 0.4
+
 export const ENDURANCE_LOAD_PER_MINUTE = loadOf(1, BANDS.endurance.factor)

@@ -70,6 +70,7 @@ export type WeekReasonCode =
   | 'trimmed-to-ceiling'
   | 'trimmed-to-availability'
   | 'no-session-fits'
+  | 'mobility-no-room'
 
 /**
  * The reasons a Proposal carries beyond Readiness's own, each worded in
@@ -119,6 +120,7 @@ export type WorkoutReasonCode =
   | 'strength-on-hard-day'
   | 'strength-away-from-key-days'
   | 'strength-before-long-session'
+  | 'mobility-session'
   | 'around-goal-event'
   | 'easy-restart'
   // A Workout: why that intensity and length
@@ -225,8 +227,8 @@ export interface Exercise {
   /** Its TrainWise key, such as `back-squat`, which never changes. */
   readonly exercise: string
   readonly name: string
-  /** The Hevy exercise template it is, so it can be sent there. */
-  readonly hevyTemplateId: string
+  /** The Hevy exercise template it is, so it can be sent there; null for a mobility Exercise, which never is. */
+  readonly hevyTemplateId: string | null
   readonly sets: readonly ExerciseSet[]
   /** Each set done once on each side, such as a split squat on each leg. */
   readonly eachSide: boolean
@@ -250,6 +252,20 @@ export interface StrengthWorkout {
   readonly reasons: readonly Reason[]
 }
 
+/** A short session of holds without weight, which only an Athlete who chose mobility gets, shown on the phone and sent nowhere. */
+export interface MobilityWorkout {
+  readonly kind: 'mobility'
+  readonly date: Day
+  /** The place a Proposal kept it in on its day, as `2027-01-07/1`, so its ID holds; absent in a plan `planSeason` made. */
+  readonly key?: string
+  readonly sport: 'mobility'
+  readonly template: TemplateName
+  readonly minutes: number
+  readonly trainingLoad: number
+  readonly exercises: readonly Exercise[]
+  readonly reasons: readonly Reason[]
+}
+
 /** The Goal Event itself: it has no template or planned Training Load, since the Athlete races it. */
 export interface GoalEventWorkout {
   readonly kind: 'goal-event'
@@ -259,7 +275,11 @@ export interface GoalEventWorkout {
   readonly reasons: readonly Reason[]
 }
 
-export type Workout = EnduranceWorkout | StrengthWorkout | GoalEventWorkout
+export type Workout =
+  | EnduranceWorkout
+  | StrengthWorkout
+  | MobilityWorkout
+  | GoalEventWorkout
 
 export interface Week {
   /** Its Monday. */
@@ -269,8 +289,9 @@ export interface Week {
   readonly ceiling: number
   /** The Training Load the Week aimed for. */
   readonly target: number
-  /** The Training Load of its Workouts, Goal Events left out. */
+  /** The Training Load of its Workouts, Goal Events and mobility left out. */
   readonly trainingLoad: number
+  /** The minutes of its Workouts, mobility included. */
   readonly minutes: number
   readonly workouts: readonly Workout[]
   readonly reasons: readonly Reason[]

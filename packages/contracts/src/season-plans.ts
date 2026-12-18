@@ -123,7 +123,7 @@ export const PlannedWorkout = z.object({
   id: z.uuid().optional(),
   date: z.iso.date(),
   sport: Sport,
-  /** `easy`, `long`, `hard`, `strength` or `goal-event`. */
+  /** `easy`, `long`, `hard`, `strength`, `mobility` or `goal-event`. */
   kind: EngineWord,
   /** The Workout Template it comes from, such as `threshold-run`; null for a Goal Event. */
   template: EngineWord.nullable(),
@@ -132,7 +132,7 @@ export const PlannedWorkout = z.object({
   trainingLoad: z.number().nonnegative().nullable(),
   /** The Goal Event it is, for a Goal Event's own day. */
   goalEventId: z.uuid().nullable(),
-  /** The main set's repeats and the minutes of each, or null for a steady or strength Workout. */
+  /** The main set's repeats and the minutes of each, or null for a steady, strength or mobility Workout. */
   intervals: z
     .object({
       repeats: z.int().positive(),
@@ -141,13 +141,13 @@ export const PlannedWorkout = z.object({
     .nullable(),
   /** The Athlete's own Zone its main set sits in, counted from 1, or null when unknown. */
   zone: z.int().positive().nullable(),
-  /** A strength Workout's place in its Version's `exerciseLists`; absent for any other Workout, one drafted before exercises were structured, or from an older API. */
+  /** A strength or mobility Workout's place in its Version's `exerciseLists`; absent for any other Workout, one drafted before exercises were structured, or from an older API. */
   exerciseList: z.int().nonnegative().optional(),
   /**
    * A run's or ride's steps in order, each its place in its Version's `steps`.
    * A set's `work` step is done `intervals.repeats` times, with the
    * `recovery` after it once fewer, between them. Absent from an older API,
-   * and for strength and a Goal Event.
+   * and for strength, mobility and a Goal Event.
    */
   steps: z.array(z.int().nonnegative()).max(30).optional(),
   /**
@@ -174,6 +174,7 @@ export const WEEK_REASONS_FOR_PHONE = [
   'strength-turned-back',
   'strength-made-way',
   'no-session-fits',
+  'mobility-no-room',
 ] as const
 
 export type WeekReasonForPhone = (typeof WEEK_REASONS_FOR_PHONE)[number]
@@ -184,7 +185,7 @@ export const PlannedWeek = z.object({
   startsOn: z.iso.date(),
   /** Such as `loading`, `recovery` or `taper`. */
   kind: EngineWord,
-  /** The Training Load of its Workouts, Goal Events left out. */
+  /** The Training Load of its Workouts, Goal Events and mobility left out. */
   trainingLoad: z.number().nonnegative(),
   minutes: z.number().nonnegative(),
   workouts: z.array(PlannedWorkout),
@@ -247,7 +248,7 @@ export const SeasonPlanVersion = z.object({
   startsOn: z.iso.date(),
   phases: z.array(PlannedPhase),
   /**
-   * Each distinct list of exercises its strength Workouts ask for, once, since
+   * Each distinct list of exercises its strength and mobility Workouts ask for, once, since
    * dozens of Workouts share a few; absent from an older API.
    */
   exerciseLists: z.array(z.array(PlannedExercise).max(30)).max(200).optional(),

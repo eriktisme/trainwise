@@ -38,6 +38,11 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
   'running-with-gym': runningWithGym as PlanInput,
   // The two-event athlete with a full-body Strength Focus: strength keeps its days and minutes, with a push, a pull and a press.
   'full-body': { ...(twoEvent as PlanInput), strengthFocus: 'full body' },
+  // The time-crunched athlete choosing every Sport and mobility: short mobility on rest and easy days where their hours leave room, and none under the sore foot's Restriction.
+  mobility: {
+    ...(timeCrunched as PlanInput),
+    sports: ['running', 'cycling', 'strength', 'mobility'],
+  },
   // The chosen-sports athlete, with no gym, choosing full body: bodyweight full-body strength.
   'bodyweight-full-body': {
     ...(chosenSports as PlanInput),

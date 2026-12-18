@@ -307,6 +307,7 @@ const eased = (
     // After pain that stopped training, the easy days keep long sessions and strength out too, as after an injury.
     if (!own.restarting || workout.kind === 'goal-event') return workout
     if (workout.kind === 'strength') return own.medical ? null : workout
+    if (workout.kind === 'mobility') return workout
     if (workout.kind !== 'hard' && !(own.medical && workout.kind === 'long'))
       return workout
     const why = reason('easy-restart', { pain: own.pain, days: own.days })
@@ -329,6 +330,10 @@ const eased = (
       ? workout
       : { ...workout, reasons: [...workout.reasons, ...asks] }
   }
+  const short = covering.some((each) => each.restriction !== 'easy-only')
+  // An easy-only Restriction keeps mobility, as planning does.
+  if (workout.kind === 'mobility')
+    return covering.some(stopsTraining) || short ? null : workout
   // A Restriction keeps a day to one session.
   if (
     covering.some(stopsTraining) ||
@@ -336,7 +341,6 @@ const eased = (
     kept.has(n)
   )
     return null
-  const short = covering.some((each) => each.restriction !== 'easy-only')
   const sport: EnduranceSport = short ? 'cycling' : workout.sport
   const most = short ? RESTRICTED_MOST_MINUTES : EASY_MOST_MINUTES[sport]
   if (

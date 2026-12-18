@@ -43,10 +43,14 @@ export const doneOf = (week: Week): number =>
  * The Training Load the load limit counts in a Week: its Workouts' and what
  * the Athlete already did in it. Summed from the Workouts, since an engine
  * before 1.25.0 counted what was done in the Week's own Training Load too.
+ * Mobility is left out, as planning leaves it out of the Week's own.
  */
 export const countedLoad = (week: Week): number =>
   week.workouts.reduce(
-    (sum, w) => (w.kind === 'goal-event' ? sum : sum + w.trainingLoad),
+    (sum, w) =>
+      w.kind === 'goal-event' || w.kind === 'mobility'
+        ? sum
+        : sum + w.trainingLoad,
     doneOf(week)
   )
 
@@ -106,6 +110,8 @@ const availabilityViolations = (
       found.push({ code: 'rest-day', date })
     if (workout.kind === 'strength' && !gymAccess && needsGym(workout))
       found.push({ code: 'no-gym', date })
+    // Mobility follows another session or fills a rest day, and takes no session of the day's own.
+    if (workout.kind === 'mobility') continue
     const count = (perDay.get(date) ?? 0) + 1
     perDay.set(date, count)
     // A Restriction keeps even a double day to one session.
@@ -139,6 +145,8 @@ const interruptionViolation = (
     return racesThrough(covering) ? null : { code: 'interruption', date }
   if (covering.some(stopsTraining)) return { code: 'interruption', date }
   const short = covering.some((each) => each.restriction !== 'easy-only')
+  if (workout.kind === 'mobility')
+    return short ? { code: 'restriction', date } : null
   const allowed =
     workout.kind === 'easy' &&
     workout.minutes <=

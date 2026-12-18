@@ -127,6 +127,13 @@ const workoutForPhone = (
     goalEventId: null,
     ...reasonsForPhone(workout, reasonOf),
   }
+  if (workout.kind === 'mobility')
+    return {
+      ...shared,
+      intervals: null,
+      zone: null,
+      exerciseList: listOf(workout.exercises),
+    }
   if (workout.kind === 'strength') {
     const exercises = exercisesOf(workout)
     return {
@@ -195,7 +202,11 @@ const sharedParts = (workouts: readonly Workout[]) => {
     return targets.length - 1
   }
   for (const workout of workouts.toReversed())
-    if (workout.kind !== 'strength' && workout.kind !== 'goal-event')
+    if (
+      workout.kind !== 'strength' &&
+      workout.kind !== 'mobility' &&
+      workout.kind !== 'goal-event'
+    )
       for (const step of stepsOf(workout))
         targetsOf(bandsOf(workout.sport, step))
   const steps: PlannedStep[] = []
