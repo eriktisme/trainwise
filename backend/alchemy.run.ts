@@ -17,6 +17,9 @@ import {
   SIGNED_OUT_REQUEST,
   UNSERVED_PATH,
 } from './workers/api/src/edge'
+
+// The home page at the zone's apex, which the site's Worker serves.
+const SITE_HOST = 'trainwise.dev'
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
@@ -404,9 +407,25 @@ export default Alchemy.Stack(
     })
 
     /*
+     * The trainwise.dev home page and its waitlist form: the Next.js app in
+     * site/, built with vinext and served by its own Worker. Its form adds an
+     * address to Clerk's waitlist with the same secret key the API uses.
+     */
+    const site = yield* Cloudflare.Website.Vinext('site', {
+      rootDir: '../site',
+      env: {
+        CLERK_API_URL: 'https://api.clerk.com',
+        CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
+      },
+      domain: SITE_HOST,
+      // One public address, so the zone's security rules see every request.
+      workersDev: false,
+    })
+
+    /*
      * The zone exists outside this stack, but each Ruleset replaces its whole
      * phase zone-wide on every deploy: a custom or rate limiting rule for any
-     * other hostname in trainwise.dev, such as a future site, must be added here.
+     * other hostname in trainwise.dev, such as the site's, must be added here.
      */
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
 
@@ -438,13 +457,14 @@ export default Alchemy.Stack(
       ],
     })
 
-    // The Free plan's one rule: 10 requests per IP in 10 seconds covers a deploy's health checks and an OAuth return.
+    // The Free plan's one rule: 10 requests per IP in 10 seconds covers a deploy's health checks, an OAuth return and someone joining the waitlist twice.
     yield* Cloudflare.Ruleset.Ruleset('edge-rate-limit', {
       zone,
       phase: 'http_ratelimit',
       rules: [
         {
-          description: 'Limit the paths that need no sign-in by IP',
+          description:
+            'Limit the paths that need no sign-in, and the waitlist form, by IP',
           expression: SIGNED_OUT_REQUEST,
           action: 'block',
           ratelimit: {
@@ -457,7 +477,7 @@ export default Alchemy.Stack(
       ],
     })
 
-    // It can challenge the app's requests, and the Free plan cannot exempt them.
+    // It can challenge the app's requests and link previews of the site, and the Free plan cannot exempt them.
     yield* Cloudflare.BotManagement.BotManagement('bot-management', {
       zoneId: zone.zoneId,
       fightMode: false,
@@ -468,6 +488,6 @@ export default Alchemy.Stack(
       for (const [key, name] of Object.entries(FLAGS))
         yield* FeatureFlag(`feature-flag-${key}`, { key, name })
 
-    return { apiUrl: api.url }
+    return { apiUrl: api.url, siteUrl: site.url }
   })
 )

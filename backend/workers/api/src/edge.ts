@@ -20,6 +20,13 @@ export const WEBHOOK_PATHS = [
   '/webhooks/clerk',
 ]
 
+/*
+ * The trainwise.dev site's waitlist form, which a person sends once or twice.
+ * Not the API's: it is only limited by IP with the paths above, so a script
+ * cannot fill Clerk's waitlist, since the one rate limiting rule spans the zone.
+ */
+export const SITE_FORM_PATHS = ['/waitlist']
+
 // Everything under these needs a session, which the API checks.
 export const SIGNED_IN_PREFIXES = ['/v1/']
 
@@ -48,4 +55,4 @@ export const EMPTY_USER_AGENT = `http.host eq "${API_HOST}" and http.user_agent 
  * The Free plan's rate limiting rule may match only on the path, not the host:
  * https://developers.cloudflare.com/waf/rate-limiting-rules/#availability
  */
-export const SIGNED_OUT_REQUEST = signedOutPaths
+export const SIGNED_OUT_REQUEST = `${PATH} in {${[...SIGNED_OUT_PATHS, ...SITE_FORM_PATHS].map((path) => JSON.stringify(path)).join(' ')}}`
