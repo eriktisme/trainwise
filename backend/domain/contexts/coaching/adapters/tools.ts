@@ -12,7 +12,7 @@ import type { CoachDrafted } from '../app/ports'
 import { v5 as uuidv5 } from 'uuid'
 import { z } from 'zod'
 
-import { timeZoneOf } from '@/domain/contexts/athletes'
+import { interruptionsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import {
   chooseWorkoutOptionAt,
   currentSeasonPlanOf,
@@ -655,16 +655,21 @@ export const coachTools = (
   betaZodTool({
     name: 'workout_options',
     description:
-      'The ways the Training Engine has checked to change one Workout from today to the end of next Week: move it, swap it with another, shorten it or make it easier. Today’s Workout can only move to a later day, and only while nothing today is done. Each says what it would become and the rules it would break, none when it is offered.',
-    inputSchema: z.object({ workoutId: WorkoutId }),
-    run: async ({ workoutId }) =>
+      'The ways the Training Engine has checked to change one Workout from today to the end of next Week: move it, swap it with another, shorten it or make it easier. Today’s Workout can only move to a later day, and only while nothing today is done. Each says what it would become and the rules it would break, none when it is offered. With outOfInterruption, it also gives the Interruptions, the athlete’s time off, that cover that day, and checks every option as if that day were taken out of them.',
+    inputSchema: z.object({
+      workoutId: WorkoutId,
+      outOfInterruption: Day.optional().describe(
+        'Only once the athlete has said they can train on this day although it is inside their time off, never on your own.'
+      ),
+    }),
+    run: async ({ workoutId, outOfInterruption }) =>
       json(
         await asAthlete(async (athlete) => {
-          const options = (await workoutOptionsOf(athlete, now)).find(
-            ({ key }) => workoutIdOf(athlete.athleteId, key) === workoutId
-          )
+          const options = (
+            await workoutOptionsOf(athlete, now, outOfInterruption)
+          ).find(({ key }) => workoutIdOf(athlete.athleteId, key) === workoutId)
           const today = await todayAt(athlete, now)
-          return (options?.options ?? []).map((option) => ({
+          const shown = (options?.options ?? []).map((option) => ({
             kind: option.kind,
             date: shownDay(option.workout.date, today),
             swapWith:
@@ -681,18 +686,35 @@ export const coachTools = (
               date: shownDay(date, today),
             })),
           }))
+          if (outOfInterruption === undefined) return shown
+          const day = outOfInterruption
+          return {
+            interruptions: (await interruptionsOf(athlete))
+              .filter(
+                ({ startsOn, endsOn }) =>
+                  startsOn <= day && (endsOn === null || day <= endsOn)
+              )
+              .map(({ type, startsOn, endsOn, restriction }) => ({
+                type,
+                startsOn: shownDay(startsOn, today),
+                endsOn: endsOn === null ? null : shownDay(endsOn, today),
+                restriction,
+              })),
+            options: shown,
+          }
         })
       ),
   }),
   betaZodTool({
     name: 'propose_workout_option',
     description:
-      'Drafts a Proposal from one Workout Option that workout_options offered, so it waits for the athlete to accept it in the app. Name the option by its Workout, kind, day and, for a swap, the other Workout.',
+      'Drafts a Proposal from one Workout Option that workout_options offered, so it waits for the athlete to accept it in the app. Name the option by its Workout, kind, day and, for a swap, the other Workout. With outOfInterruption, accepting it also takes that day out of every Interruption covering it, shortening the time off or splitting it in two; only for an option workout_options offered with the same day as outOfInterruption.',
     inputSchema: z.object({
       workoutId: WorkoutId,
       kind: z.enum(['move', 'swap', 'shorten', 'ease']),
       date: Day,
       swapWith: WorkoutId.nullable(),
+      outOfInterruption: z.boolean().optional(),
     }),
     run: async (chosen) => {
       const proposalId = draftIdOf(turnId, 'propose_workout_option', chosen)

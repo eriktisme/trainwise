@@ -346,6 +346,8 @@ export const fastForward = async (
     todayDone: async () => matching.doneOn(today()),
     // A season never offers more Availability, so its hours never change.
     setHoursPerWeek: async () => {},
+    // Nor does it train in time off, so no Interruption changes.
+    takeDayOutOfInterruption: async () => {},
     preparesProposals: async () => true,
     missedWorkouts: async (from, until) => matching.missedBetween(from, until),
     noteMissed: async (workoutId, reasons) =>

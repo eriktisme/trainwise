@@ -504,6 +504,10 @@ export const PROPOSAL_REASONS = {
     ],
     says: 'The Athlete raced that Goal Event in `sport`, taking that many `minutes`, so their sessions of that Sport are easy, no longer than the shortest easy session until `shortUntil` and than the usual easy one until `until`, and after a run there is no running until `noRunningUntil`; it is sized to how long the race took, and a later Goal Event and its Taper stay as the Season Plan weighed them',
   },
+  'out-of-interruption': {
+    params: ['interruption', 'day'],
+    says: 'The Athlete said they can train on `day` though it is inside the Interruption `interruption`, so accepting takes that day out of it, shortening it or splitting it in two, and the Training Engine checked the change against the Interruption as it would be',
+  },
 } as const satisfies Record<ProposalReasonCode, ReasonMeaning>
 
 /** What each reason of Readiness means, on its own or on a Proposal it led to. */

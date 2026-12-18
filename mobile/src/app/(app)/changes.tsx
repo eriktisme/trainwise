@@ -62,6 +62,18 @@ export default function TryAChange() {
         }}
       />
       <Button
+        testID="propose-test-time-off"
+        label="Propose training on a day of time off"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'draftTestProposal',
+            payload: { id: newId(), timeOff: true },
+          })
+          return updateNow(db)
+        }}
+      />
+      <Button
         testID="plan-test-workout-today"
         label="Plan a run or ride today"
         variant="outline"

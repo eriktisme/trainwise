@@ -97,6 +97,8 @@ export type ProposalReasonCode =
   | 'more-availability'
   // Recovery after a race, sized to how long it took
   | 'race-recovery'
+  // A day taken out of an Interruption, which the Athlete said they can train on
+  | 'out-of-interruption'
 
 /** The reasons a Workout itself carries, each worded in `reasons.ts`. */
 export type WorkoutReasonCode =

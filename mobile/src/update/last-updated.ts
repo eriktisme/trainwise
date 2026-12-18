@@ -1,5 +1,6 @@
 import type * as schema from '@/db/schema'
 import { formatDate, formatDay, formatTime } from '@/format/format'
+import type { Stage } from '@/ui/wait-stage'
 
 type UpdateState = Pick<
   typeof schema.updateState.$inferSelect,
@@ -45,24 +46,34 @@ export interface StatusLine {
   readonly problem: boolean
 }
 
+/** Changes waiting to send, and how that wait shows, as `useWaitStage` says. */
+export interface Saving {
+  readonly count: number
+  readonly stage: Stage
+}
+
+const NOT_SAVING: Saving = { count: 0, stage: 'hidden' }
+
 /**
  * The line under the bar, only when something is wrong or on its way:
- * offline or an Update that failed, or changes still saving. When it last
- * updated is said only after a pull to refresh, so the line never shows a
- * time by itself.
+ * offline or an Update that failed, or changes still saving once that wait
+ * shows, so a change sent at once never pushes the screen down and back.
+ * When it last updated is said only after a pull to refresh, so the line
+ * never shows a time by itself.
  */
 export const statusLineOf = (
   state: UpdateState | undefined,
-  saving = 0
+  { count, stage }: Saving = NOT_SAVING
 ): StatusLine | undefined => {
   const problem = problemOf(state)
   if (problem !== undefined) return { line: problem, problem: true }
-  if (saving > 0)
-    return {
-      line: saving === 1 ? 'Saving 1 change…' : `Saving ${saving} changes…`,
-      problem: false,
-    }
-  return undefined
+  if (stage === 'hidden') return undefined
+  // A shown wait stays a moment after the last change has gone, still saying one is saving.
+  const saving = Math.max(count, 1)
+  return {
+    line: saving === 1 ? 'Saving 1 change…' : `Saving ${saving} changes…`,
+    problem: false,
+  }
 }
 
 /**

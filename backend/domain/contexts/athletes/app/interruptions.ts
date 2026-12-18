@@ -6,6 +6,7 @@ import {
   type InterruptionRefusal,
   sameInterruption,
   whyRefused,
+  withoutDay,
 } from '../domain/interruption'
 import { accepted, type Outcome, refused } from './outcome'
 import type { AthletesInterruptions } from './ports'
@@ -64,4 +65,21 @@ export const removeInterruption = async (
   if (current === undefined) return refused('not found')
   await interruptions.remove(id)
   return accepted
+}
+
+/**
+ * Takes a day out of an Interruption, as accepting a Proposal to train on it
+ * does, shortening or splitting it as `withoutDay` does. One since removed,
+ * or that no longer covers the day, has nothing to take out.
+ */
+export const takeDayOut = async (
+  interruptions: AthletesInterruptions,
+  { id, day, splitId }: { id: string; day: string; splitId: string }
+): Promise<void> => {
+  const current = await interruptions.find(id)
+  if (current === undefined) return
+  const [first, second] = withoutDay(current, day, splitId)
+  if (first === undefined) return interruptions.remove(id)
+  if (!sameInterruption(current, first)) await interruptions.replace(first)
+  if (second !== undefined) await interruptions.add(second)
 }

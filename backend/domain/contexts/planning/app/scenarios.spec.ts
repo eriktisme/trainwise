@@ -39,6 +39,7 @@ const inMemory = (input: PlanInput) => {
     today: async () => input.startsOn,
     todayDone: async () => false,
     setHoursPerWeek: async () => {},
+    takeDayOutOfInterruption: async () => {},
     sourcesFor: async () => ({
       thresholds: [],
       weightKilograms: null,

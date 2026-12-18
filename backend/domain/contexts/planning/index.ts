@@ -1,5 +1,7 @@
-import type { ChooseWorkoutOption, ProposeScenario } from '@repo/contracts'
+import { v5 as uuidv5 } from 'uuid'
+import type { ProposeScenario } from '@repo/contracts'
 import {
+  addInterruption,
   availabilityOf,
   coachSettingsOf,
   currentAthlete,
@@ -7,6 +9,7 @@ import {
   type MirroredThresholds,
   proposalsOffAtOf,
   setAvailability,
+  takeDayOutOfInterruption,
   thresholdsOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
@@ -78,6 +81,7 @@ import * as scenarioCases from './app/scenarios'
 import type { ScenarioPorts } from './app/scenarios'
 import * as exerciseChangeCases from './app/exercise-changes'
 import * as workoutOptionCases from './app/workout-options'
+import type { ChosenOption } from './app/workout-options'
 import type { RedraftSkipped } from './app/season-plans'
 import {
   forecastSourcesOf,
@@ -539,6 +543,8 @@ const proposalPortsFor = (athlete: AthleteScope, at?: Date): ProposalPorts => {
       if (set.outcome === 'refused')
         throw new Error(`Availability refused: ${set.reason}.`)
     },
+    takeDayOutOfInterruption: (change) =>
+      takeDayOutOfInterruption(athlete, change),
   }
 }
 
@@ -664,8 +670,11 @@ export const offerRaceRecovery = async (
  * The Workout Options of each Workout from today, while nothing today is
  * done, to the end of next Week, as an Update carries them, each with the rules it would break.
  */
-export const workoutOptionsOf = (athlete: AthleteScope, at?: Date) =>
-  workoutOptionCases.workoutOptions(proposalPortsFor(athlete, at))
+export const workoutOptionsOf = (
+  athlete: AthleteScope,
+  at?: Date,
+  outOf?: string
+) => workoutOptionCases.workoutOptions(proposalPortsFor(athlete, at), outOf)
 
 /**
  * What an Update's last page carries from the current Season Plan: the
@@ -714,7 +723,7 @@ export const proposeScenarioAt = async (
 /** Drafts a Proposal from an offered Workout Option, with today at `at`, as the Coach drafts within its turn, or now. */
 export const chooseWorkoutOptionAt = (
   athlete: AthleteScope,
-  payload: ChooseWorkoutOption,
+  payload: ChosenOption,
   at?: Date
 ) =>
   workoutOptionCases.chooseWorkoutOption(
@@ -729,6 +738,46 @@ export const chooseWorkoutOptionAt = (
         reason,
       })
   )
+
+// Fixed, so sending the same test Proposal again adds the same time off.
+const TEST_TIME_OFF_NAMESPACE = '9b1f4c62-7a3e-4d08-b5c9-1e6a2f8d4c37'
+
+/**
+ * Adds two days of travel from the day the first move the Training Engine
+ * offers lands on, and drafts that move out of the time off, as the Coach
+ * does once the Athlete says they can train then. Only the local API runs
+ * it, so the app's end-to-end flows can walk such a Proposal.
+ */
+const draftTestTimeOffMove = async (
+  athlete: AthleteScope,
+  id: string
+): Promise<{ readonly status: 'drafted' | 'not drafted' }> => {
+  if ((await postgresAthletesProposals(athlete).find(id)) !== null)
+    return { status: 'drafted' }
+  const move = (await workoutOptionsOf(athlete)).flatMap(({ key, options }) =>
+    options
+      .filter(({ kind, violations }) => kind === 'move' && !violations.length)
+      .map(({ workout }) => ({ key, date: workout.date }))
+  )[0]
+  if (move === undefined) return { status: 'not drafted' }
+  await addInterruption(athlete, {
+    id: uuidv5(id, TEST_TIME_OFF_NAMESPACE),
+    type: 'travel',
+    startsOn: move.date,
+    endsOn: daysBefore(move.date, -1),
+    restriction: null,
+    easeBack: false,
+  })
+  const answer = await chooseWorkoutOptionAt(athlete, {
+    proposalId: id,
+    workoutId: workoutIdOf(athlete.athleteId, move.key),
+    kind: 'move',
+    date: move.date,
+    swapWith: null,
+    outOfInterruption: true,
+  })
+  return { status: answer.status === 'accepted' ? 'drafted' : 'not drafted' }
+}
 
 /** Drafts a Proposal changing the Exercises of one strength Workout, for the Coach. */
 export const draftExerciseChangeAt = (
@@ -903,14 +952,16 @@ export const planningCommands = {
     proposalCases.approveProposal(proposalPortsFor(athlete), id),
   declineProposal: (athlete, { id }) =>
     proposalCases.declineProposal(proposalPortsFor(athlete), id),
-  draftTestProposal: async (athlete, { id, exercises }) => {
-    const drafted = exercises
-      ? await exerciseChangeCases.draftTestExerciseChange(
-          proposalPortsFor(athlete),
-          (key) => workoutIdOf(athlete.athleteId, key),
-          id
-        )
-      : await proposalCases.draftTestProposal(proposalPortsFor(athlete), id)
+  draftTestProposal: async (athlete, { id, exercises, timeOff }) => {
+    const drafted = timeOff
+      ? await draftTestTimeOffMove(athlete, id)
+      : exercises
+        ? await exerciseChangeCases.draftTestExerciseChange(
+            proposalPortsFor(athlete),
+            (key) => workoutIdOf(athlete.athleteId, key),
+            id
+          )
+        : await proposalCases.draftTestProposal(proposalPortsFor(athlete), id)
     return drafted.status === 'drafted'
       ? { status: 'accepted' }
       : {

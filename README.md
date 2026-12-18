@@ -67,6 +67,8 @@ On the phone, Explore a what-if beside the Season view's status opens the What i
 Exploring needs a connection, since the Training Engine plans it on the server.
 The Coach explores one when asked what a change would do, such as missing a week or doing both Goal Events, answers from the comparison, and offers to make it a Proposal; one that changes too much of the season for a Proposal it says it cannot propose.
 Asked to change the exercises in one strength session, the Coach drafts a Proposal from the exercise catalogue, with the sets and weights set by the Training Engine, and accepting it updates that session and its Hevy routine.
+When the athlete tells the Coach they can train on a day of their time off after all, such as a travel day they now have time on, it drafts one Proposal that moves the Workout there and takes that day out of the time off, shortening or splitting it, checked by the Training Engine against the time off as it would be; the card says so, and accepting it changes both.
+The Coach never moves a Workout into time off on its own.
 
 After each Update, the server also notices what the athlete should know before they ask, each kept as an Insight until it passes: Fatigue rising for longer than planned, a Threshold that has likely moved, a Forecast drifting away from its Target, Missed Workouts on the same weekday, and several low Readiness mornings in a row.
 The phone shows each with what waits for the athlete: on the Proposal it suggests, or as a row of its own in Waiting for you, each opening a sheet with its numbers, a way to ask the Coach, and Dismiss, which holds on every phone.
@@ -113,7 +115,7 @@ TrainWise serves individual people: each person owns their own data, and there a
 
 ## Running it
 
-You need Node 24, pnpm 12 and Docker.
+You need Node 26, which `.nvmrc` pins for nvm and fnm, pnpm 12 and Docker.
 For the app on a simulator, Xcode or Android Studio too.
 
 ```bash

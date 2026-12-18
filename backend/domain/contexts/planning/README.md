@@ -203,6 +203,12 @@ When a Workout does not fit the day, the Athlete can move it, swap it with anoth
   It is refused as `workout not found` for a Workout the current Season Plan does not hold, `proposal too late` for one on a day begun, today once something today is done, and `option not offered` for one the engine no longer offers or leaves out.
   Drafting that the engine offered should never reject it, so a rejection or a Proposal too large is refused as `option not offered` and logged with the Workout's ID alone.
   Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
+- **Into time off.** Once the Athlete tells the Coach they can train on a day of their time off after all, `workoutOptionsOf` with that day checks every option as if the day were out of each Interruption covering it, and `chooseWorkoutOption` with `outOfInterruption`, which only the Coach sends, drafts the option with an `out-of-interruption` reason per Interruption, its ID and the `day`, before the option's own.
+  The Proposal is checked under the inputs with that day taken out, `inputUnder` in `domain/proposal.ts`, so hard and long days, the load limit, Availability and the easy days after the shortened time off all still hold.
+  Approving it takes the day out through the [`athletes`](../athletes/README.md#availability-and-interruptions) context's `takeDayOutOfInterruption`, the later part of one it splits taking an ID from the Proposal's, `splitIdOf`, and, since the inputs moved, drafts the whole plan again on top of it, as more Availability does.
+  A day the Athlete took out themselves meanwhile leaves nothing to take out, and the move is checked as it stands.
+  It is never offered on the phone's own options, since only the Athlete's word to the Coach reopens a day they set aside.
+  The local API's `draftTestProposal` with `timeOff` adds two days of travel where the first offered move lands and drafts that move, so the app's flow can walk one.
 
 ## Changing a strength Workout's Exercises
 

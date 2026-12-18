@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -66,6 +66,8 @@ export function CoachStart() {
 
   const ask = (question: string) => {
     const { conversationId } = startConversation(db, question)
+    // The tab stays mounted under the Conversation, so its composer would still hold the keyboard on the way back.
+    Keyboard.dismiss()
     router.push(`/conversation/${conversationId}`)
   }
   const whyToday = () => {

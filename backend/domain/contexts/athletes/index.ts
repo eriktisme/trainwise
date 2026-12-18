@@ -18,6 +18,7 @@ import {
   changeInterruption as changeInterruptionWith,
   endInterruption as endInterruptionWith,
   removeInterruption as removeInterruptionWith,
+  takeDayOut as takeDayOutWith,
 } from './app/interruptions'
 import type { Outcome } from './app/outcome'
 import {
@@ -96,6 +97,7 @@ export {
   proposalsOffAtOf,
   storedCoachSettingsOf,
 } from './queries/coach-settings'
+export { withoutDay } from './domain/interruption'
 export { interruptionsOf } from './queries/interruptions'
 export { asRealAthlete } from './queries/real-athlete'
 export { trackedUserOf } from './queries/tracking-choice'
@@ -171,6 +173,17 @@ export const removeInterruption = (
   removal: { readonly id: string }
 ): Promise<Outcome<InterruptionRefusal>> =>
   removeInterruptionWith(postgresAthletesInterruptions(athlete), removal)
+
+/** Takes a day out of an Interruption, as accepting a Proposal to train on it does. */
+export const takeDayOutOfInterruption = (
+  athlete: AthleteScope,
+  change: {
+    readonly id: string
+    readonly day: string
+    readonly splitId: string
+  }
+): Promise<void> =>
+  takeDayOutWith(postgresAthletesInterruptions(athlete), change)
 
 /** Stores the IANA zone the phone sent, when it knows it; an unknown one keeps the last good zone. */
 export const keepTimeZone = (

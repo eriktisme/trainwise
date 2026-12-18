@@ -1,4 +1,4 @@
-# An Athlete with a Season Plan opens the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, finds the Conversation again under Earlier, and pins, archives, unarchives and deletes it.
+# An Athlete with a Season Plan opens the Coach tab, asks a topic, sees the steps the Coach takes and then its answer, finds the Conversation again under Earlier, pins, archives and unarchives it, asks a second one, and deletes the first.
 # The local API answers through the fake Claude, so no model is called.
 appId: dev.trainwise.app
 ---
@@ -36,14 +36,24 @@ appId: dev.trainwise.app
 # A follow-up joins the same Conversation.
 - tapOn:
     id: coach-composer
-- inputText: And next week?
+- inputText: And next week? My left calf felt tight in the last 2 km of Sunday's long run. Should I swap Thursday's intervals for an easy run, or move them to Saturday? It eased off after stretching and feels fine walking today. Does this change anything for the half marathon in March?
+# The box grows a line at a time to five, 103 points at the default text size, then scrolls, with Send on its own row below the words.
+- assertVisible:
+    id: coach-composer
+    height: 103
+    tolerance: 2
+- assertVisible:
+    id: coach-send
+    below:
+      id: coach-composer
+- takeScreenshot: coach-long-message-${THEME || 'default'}
 - tapOn:
     id: coach-send
 - extendedWaitUntil:
     notVisible:
       id: coach-working
     timeout: 30000
-- assertVisible: 'You: And next week\?'
+- assertVisible: 'You: And next week\?.*'
 - tapOn: Back to Coach
 - extendedWaitUntil:
     visible:
@@ -85,10 +95,25 @@ appId: dev.trainwise.app
 - tapOn: Unarchive
 - assertVisible: Nothing archived
 - tapOn: Back to Coach
-# Delete asks first, then erases it.
-- longPressOn:
+# A second Conversation, asked from the Coach tab's own composer, comes first.
+- tapOn:
+    id: coach-composer
+- inputText: Should I rest tomorrow?
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    notVisible:
+      id: coach-working
+    timeout: 30000
+- tapOn: Back to Coach
+- assertVisible:
     id: conversation-row
     index: 0
+    text: 'Should I rest tomorrow\?, .* · 1 message'
+# Delete asks first, then erases the one below, and the newer one stays where it was.
+- longPressOn:
+    id: conversation-row
+    index: 1
 - tapOn: Delete
 - assertVisible: Delete this conversation?
 # The menu's own Delete lingers out of sight, so the flow taps the one under the question.
@@ -98,6 +123,11 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: conversation-row
     text: 'How was my week\?, .* · 2 messages'
+- assertVisible:
+    id: conversation-row
+    index: 0
+    text: 'Should I rest tomorrow\?, .* · 1 message'
+- takeScreenshot: coach-deleted-${THEME || 'default'}
 # Something hurts opens the pain sheet, never a message.
 - tapOn:
     id: topic-pain

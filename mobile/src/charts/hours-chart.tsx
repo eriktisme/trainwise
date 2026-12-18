@@ -7,6 +7,7 @@ import { Stacking } from '@/ui/stacking'
 import type { Sport } from '@/ui/sport'
 
 import { type ChartColors, useChartColors } from './colors'
+import { ChartReadout } from './readout'
 import { niceAxis } from './scale'
 import { useScrub } from './scrub'
 
@@ -96,12 +97,10 @@ export function HoursChart({
       testID="hours-chart"
       className="gap-1"
     >
-      <View
-        testID="hours-readout"
-        className="self-end rounded-md bg-foreground px-2 py-1.5"
-      >
-        <Text className="font-sans text-xs text-background">{readout}</Text>
-      </View>
+      <ChartReadout
+        text={readout}
+        all={weeks.map((week) => weekReadout(week, today, sports))}
+      />
       {/* The whole height of the chart takes a touch, and a drag picks the nearest week, so a narrow bar is still easy to choose. */}
       <View
         {...touch}

@@ -7,6 +7,10 @@ import {
   type ScrollViewInstance,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+// The room under the composer, as `pb-3` and `pb-safe-or-3` below set it.
+const BELOW_COMPOSER = 12
 
 /**
  * The Coach's screens: content that scrolls, an optional bar pinned above it,
@@ -36,6 +40,7 @@ export function CoachScreen({
 }) {
   const scroll = useRef<ScrollViewInstance | null>(null)
   useScrollToTop(scroll)
+  const { bottom } = useSafeAreaInsets()
   return (
     <View testID={testID} className="flex-1 bg-background pt-safe">
       {bar}
@@ -46,6 +51,10 @@ export function CoachScreen({
       )}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // The keyboard covers the home indicator, so its room under the composer goes while the keyboard is up.
+        keyboardVerticalOffset={
+          aboveTabs ? 0 : -Math.max(bottom - BELOW_COMPOSER, 0)
+        }
         className="flex-1"
       >
         <ScrollView

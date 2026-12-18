@@ -118,6 +118,8 @@ It runs once the database is ready, each time the app comes to the front, when a
 - **During the Import** of an athlete's history, the app asks again every 5 seconds while it is in front, so Activities arrive as they are stored.
 - **The athlete is told only when it matters.** While all is well there is no spinner and no "Updated at" line: the mark in a tab's bar pulses while an Update runs.
   A line under the bar speaks only when the phone is offline, an Update failed, or changes are still saving, and when it last updated shows only after a pull to refresh.
+  A problem takes a line of its own and fades in, since it lasts.
+  Changes still saving show in a pill that fades in over the top of the content and out again, so nothing under it moves, and it keeps to the Waiting rule under How the app feels, so a change that sends at once never shows it.
 - **Words newer than the build.** The server may send a reason, a question or a kind this build has no words for.
   The app skips it rather than failing or showing a code, and a Restriction it does not know counts as the strictest.
 
@@ -267,7 +269,7 @@ The rules behind Chosen Sports, Availability and time off, which the code calls 
 ## What the athlete sees, and why
 
 The five tabs, Home, Plan, Activities, Coach and Progress, show for every athlete; a feature that is not ready for everyone waits behind a [feature flag](#feature-flags) instead.
-Every tab has the same bar: the TrainWise mark, a + that opens Tell TrainWise, a bell that opens Waiting for you with a count of what waits, and the avatar that opens the account menu.
+Every tab has the same bar: the TrainWise mark, which opens Home, or on Home scrolls back to the top, a + that opens Tell TrainWise, a bell that opens Waiting for you with a count of what waits, and the avatar that opens the account menu.
 The first time Home shows the +, a hint floats under the bar until the + is tapped or the hint closed; the phone keeps that it was seen in its own `seen_hints` table, which nothing sends.
 The tab bar is drawn by the app rather than the system, because native tabs allow only their icons, labels and tint to change, so they could not match the design.
 
@@ -303,6 +305,8 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   The next Goal Event's Forecast takes each month's last week and draws the aim, from the minimum Target to the stretch Target, as a green band.
   The easy pace is read at the heart rate the Pace and power tile uses, the top of running's Zone 2, from easy runs only: those matched to an easy or long Workout, or, with no Workout the phone knows, with an average heart rate within Zone 2; a ride has no easy power yet, since only runs' streams are fetched.
   A sign with under two months of values stays hidden, a change is green only when it got better, and a worse one is told plainly, never in red.
+  Pressing or dragging across a sign's chart reads out the nearest month's value above it, the newest until then, as the Fitness and fatigue charts do.
+  Every chart's readout keeps the height of its longest, so the chart below stays still as a readout wraps to more or fewer lines.
   The phone keeps the Threshold history whole from each Update's last page.
 - **Easy and hard** shows whether the athlete's easy training was really easy: a card with the last four weeks' easy share, such as "78% easy", and what it means against the plan, then a bar a week for six weeks, split into easy, steady and hard, with a mark at the plan's easy share.
   Both splits are worked out on the phone, in the phone's own Monday-to-Sunday weeks: what was done from each run's and ride's Time in Zones, and what was planned from each step of the current Season Plan's runs and rides, its minutes at its intensity, counted by `ZONE_KIND_OF_INTENSITY` from `@repo/contracts`, as the API counts the Zones.
@@ -453,10 +457,14 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
 - **The model is never asked twice.** Try again after a cut-off answer sends the same message ID.
   One message is answered at a time in a Conversation; the app asks again every 3 seconds for 2 minutes while another request answers it.
 - **A message whose app closed part-way** shows as dropped, with Try again, rather than Thinking forever.
+- **The message box grows as the athlete types**, a line at a time up to five, or two at the accessibility text sizes, then scrolls and keeps the line being typed in view.
+  At rest it is a pill with Send inside; once there is text, the words take the box's full width and Send sits on a row of its own below them.
+  The box is given its text on every keystroke, outside a transition: iOS grows a field only from the text it is given, and text that lags the keyboard drops letters.
 - **No signal** is said in the composer, and nothing is kept as if sent.
   "Why today's workout?" then opens the Workout, whose reasons are on the phone, and Something hurts opens the pain sheet, which works offline.
 - **This month's limit.** Once the Spend Cap is reached, the composer says the day the Coach answers again, and never what it costs.
 - **A Proposal the Coach drafts** is the same card as everywhere else, approved the same way.
+  One that moves a Workout onto a day of time off the athlete said they can train on leads with that day coming out of their time off; the time off list changes with the Update after it is approved, since only TrainWise splits or shortens it.
 - **Pin, archive and delete** are swipes, and a long press offers the same, since a swipe shows nothing until someone knows to try it.
   An archived Conversation comes back when the athlete asks it something, and a deleted one is erased from every phone.
 

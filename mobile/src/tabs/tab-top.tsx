@@ -5,7 +5,7 @@ import Animated, { useSharedValue } from 'react-native-reanimated'
 import { AccountAvatar } from '@/account/account-avatar'
 import { useDatabase } from '@/db/context'
 import { formatTime } from '@/format/format'
-import { LastUpdatedLine } from '@/update/last-updated-line'
+import { ProblemLine, SavingLine } from '@/update/last-updated-line'
 import { usePulledAt, useUpdating } from '@/update/running'
 import { Icon } from '@/ui/icon'
 import { Mark } from '@/ui/mark'
@@ -20,15 +20,34 @@ const MARK_SIZE = 28
 // Long enough to read "Updated at 12:02" once, then out of the way.
 const JUST_UPDATED_MS = 2500
 
-/** The mark at the start of every tab's bar, which pulses while an Update runs and lights up as the screen is pulled down. */
-export function TabMark() {
+/**
+ * The mark at the start of every tab's bar, which pulses while an Update runs
+ * and lights up as the screen is pulled down. A tap opens Home, or on Home,
+ * which passes `toTop`, scrolls back to the top.
+ */
+export function TabMark({ toTop }: { readonly toTop?: () => void }) {
+  const updating = useUpdating()
   return (
-    <Mark
+    <Pressable
       testID="tab-mark"
-      size={MARK_SIZE}
-      updating={useUpdating()}
-      offset={useBarOffset()}
-    />
+      accessibilityRole="button"
+      accessibilityLabel={updating ? 'TrainWise, updating' : 'TrainWise'}
+      accessibilityHint={
+        toTop === undefined ? 'Opens Home' : 'Scrolls to the top'
+      }
+      // Grows the 28-point mark's touch to 44 points without moving the bar.
+      hitSlop={8}
+      onPress={toTop ?? (() => router.navigate('/'))}
+      className="active:opacity-70"
+    >
+      {/* The button says what the mark is, so TalkBack does not stop on its image as well. */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Mark size={MARK_SIZE} updating={updating} offset={useBarOffset()} />
+      </View>
+    </Pressable>
   )
 }
 
@@ -130,7 +149,8 @@ export function TabBar({
 /**
  * What the bar says under its row: nothing while all is current, a line
  * when it is not, "Updating…" in words when Reduce Motion keeps the mark
- * still, and when a pull to refresh is done, the time, briefly.
+ * still, changes still saving in a pill over the content, and when a pull
+ * to refresh is done, the time, briefly.
  */
 export function TabStatus() {
   const updating = useUpdating()
@@ -143,8 +163,10 @@ export function TabStatus() {
           Updating…
         </Text>
       ) : (
-        <LastUpdatedLine className="pb-2" />
+        <ProblemLine className="pb-2" />
       )}
+      {/* Outside the swap, so a change long saving keeps its wait while "Updating…" stands in. */}
+      <SavingLine className="top-full pt-2" />
       {pulledAt === undefined ? null : (
         <JustUpdated key={pulledAt.getTime()} at={pulledAt} />
       )}

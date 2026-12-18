@@ -79,6 +79,43 @@ export const ended = (
   return { ...current, endsOn }
 }
 
+const DAY_MS = 86_400_000
+
+const dayAfter = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+
+/**
+ * The Interruption with one day taken out, as the Athlete may train on it
+ * after all: shortened at either end, split in two around a day in its
+ * middle, the later part taking `splitId`, or gone when it was that day
+ * alone. One that does not cover the day stays as it is.
+ */
+export const withoutDay = <
+  T extends Pick<Interruption, 'id' | 'startsOn' | 'endsOn'>,
+>(
+  interruption: T,
+  day: string,
+  splitId: string
+): T[] => {
+  const { startsOn, endsOn } = interruption
+  if (day < startsOn || (endsOn !== null && day > endsOn)) return [interruption]
+  const before =
+    startsOn < day ? [{ ...interruption, endsOn: dayAfter(day, -1) }] : []
+  const after =
+    endsOn === null || day < endsOn
+      ? [
+          {
+            ...interruption,
+            id: before.length === 0 ? interruption.id : splitId,
+            startsOn: dayAfter(day, 1),
+          },
+        ]
+      : []
+  return [...before, ...after]
+}
+
 export const sameInterruption = (a: Interruption, b: Interruption): boolean =>
   a.id === b.id &&
   a.type === b.type &&

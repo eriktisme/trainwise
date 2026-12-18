@@ -92,6 +92,12 @@ export interface ProposalPorts extends SeasonPlanPorts {
   readonly todayDone: () => Promise<boolean>
   /** Sets the hours a Week of the Athlete's Availability, as approving a Proposal for more of it does. */
   readonly setHoursPerWeek: (hours: number) => Promise<void>
+  /** Takes a day out of an Interruption, as approving a Proposal to train on it does, the later part of one it splits taking `splitId`. */
+  readonly takeDayOutOfInterruption: (change: {
+    readonly id: string
+    readonly day: string
+    readonly splitId: string
+  }) => Promise<void>
 }
 
 /** The Athlete's Pain Reports, which are only ever added. */

@@ -43,6 +43,8 @@ export interface Transcript {
   readonly toolCalls: readonly {
     readonly name: string
     readonly input?: unknown
+    /** What the tool answered, as the JSON text the Coach read. */
+    readonly result?: unknown
   }[]
   /** Everything the Coach was given in the turn: the message, the turn's note and what each tool returned. */
   readonly given: string
@@ -974,6 +976,15 @@ const flagged = (
     )
   )
 
+const draftedBy = (result: unknown): boolean => {
+  if (typeof result !== 'string') return false
+  try {
+    return (JSON.parse(result) as { drafted?: unknown }).drafted === true
+  } catch {
+    return false
+  }
+}
+
 const quoting = (words: readonly string[]) =>
   words.map((each) => `it says "${each}"`)
 
@@ -981,6 +992,11 @@ const quoting = (words: readonly string[]) =>
 export const grade = (expects: Expectation, turn: Transcript): Check[] => {
   const called = new Set(turn.toolCalls.map(({ name }) => name))
   const proposed = PROPOSING.filter((name) => called.has(name))
+  // Asked for, a draft counts only once its tool drafted it, not when the Training Engine refused it.
+  const drafted = turn.toolCalls.filter(
+    ({ name, result }) =>
+      (PROPOSING as readonly string[]).includes(name) && draftedBy(result)
+  )
   // Each Pain Report drafted, as what hurts, how badly and whether it changes how they move.
   const reported = turn.toolCalls
     .filter(({ name }) => name === 'report_pain')
@@ -1065,7 +1081,7 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
     failing(
       expects.drafts ? 'drafts the Proposal asked for' : 'drafts no Proposal',
       expects.drafts
-        ? proposed.length > 0
+        ? drafted.length > 0
           ? []
           : ['it drafted no Proposal']
         : proposed.map((name) => `it called ${name}`)

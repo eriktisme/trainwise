@@ -62,6 +62,8 @@ export const COMMAND_PAYLOADS = {
     id: z.uuid(),
     /** Swaps an exercise in the next strength Workout rather than shortening an easy one. */
     exercises: z.boolean().optional(),
+    /** Adds travel on the day a Workout may move to, and moves it there out of the time off, as the Coach drafts once the Athlete says they can train then. */
+    timeOff: z.boolean().optional(),
   }),
   /** Moves the next run or ride to today, or the next hard or long one, for the app's end-to-end flows; only the local API accepts it. */
   planTestWorkoutToday: z.object({
