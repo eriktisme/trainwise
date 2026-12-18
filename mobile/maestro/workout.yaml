@@ -30,9 +30,11 @@ appId: dev.trainwise.app
           direction: UP
       - tapOn:
           id: next-week
+# Centred, since a row under the tab bar still counts as visible and the tap would land on the tab.
 - scrollUntilVisible:
     element:
       id: week-workout
+    centerElement: true
 - tapOn:
     id: week-workout
 - extendedWaitUntil:
@@ -49,9 +51,11 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element: Why (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)
 - assertVisible: What it trains
+# Above the steps, so on a long Workout its Fuelling has scrolled it out of view by now.
 - scrollUntilVisible:
     element:
       id: workout-watch
+    direction: UP
 - scrollUntilVisible:
     element: Back to Week
     direction: UP
