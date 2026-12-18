@@ -1,13 +1,13 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRef, useState } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { useForm, type FieldErrors } from 'react-hook-form'
 
 import type { Place } from './place'
 import { WaitlistAnswer, WaitlistRequest, type JoinResult } from './schema'
 
-/** Where a form starts: ready, or the answer /waitlist sent a form without JavaScript back with. */
+/** Where a form starts: ready, or the answer a form without JavaScript got from /waitlist. */
 export type Start = 'ready' | JoinResult
 
 const NOT_AN_EMAIL = 'Enter a full email address, like name@example.com.'
@@ -28,10 +28,9 @@ const START_ERRORS: Readonly<
   },
 }
 
-const post = async (request: WaitlistRequest, place: Place) => {
+const post = async (request: WaitlistRequest) => {
   const body = new FormData()
   body.set('email', request.email)
-  body.set('form', place)
   const response = await fetch('/waitlist', {
     method: 'POST',
     body,
@@ -125,9 +124,12 @@ const focus = (element: HTMLElement | null): void => element?.focus()
 export const WaitlistForm = ({
   place,
   start = 'ready',
+  email: startEmail = '',
 }: {
   readonly place: Place
   readonly start?: Start
+  /** The address a form without JavaScript sent, kept on its answer. */
+  readonly email?: string
 }) => {
   const {
     register,
@@ -141,10 +143,10 @@ export const WaitlistForm = ({
     resolver: zodResolver(WaitlistRequest),
     mode: 'onSubmit',
     reValidateMode: 'onSubmit',
-    defaultValues: { email: '' },
+    defaultValues: { email: startEmail },
     errors: START_ERRORS[start],
   })
-  // A form sent back without JavaScript opens on the list until "Use another email".
+  // A form answered without JavaScript opens on the list until "Use another email".
   const [sentBack, setSentBack] = useState(start === 'joined')
   const takeCursor = useRef(false)
   const inputId = `email-${place}`
@@ -152,7 +154,7 @@ export const WaitlistForm = ({
 
   const join = handleSubmit(async (request) => {
     try {
-      const result = await post(request, place)
+      const result = await post(request)
       if (result === 'invalid')
         setError('email', { type: 'validate', message: NOT_AN_EMAIL })
       if (result === 'failed')
@@ -162,10 +164,11 @@ export const WaitlistForm = ({
     }
   })
 
-  const again = () => {
+  const again = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
     takeCursor.current = true
     setSentBack(false)
-    reset()
+    reset({ email: '' })
   }
 
   if (sentBack || isSubmitSuccessful) {
@@ -189,13 +192,14 @@ export const WaitlistForm = ({
             We&apos;ll email {email === '' ? 'you' : email} when your invite is
             ready. Nothing else.
           </p>
-          <button
-            type="button"
+          {/* A link, so without JavaScript it still leads back to an empty form. */}
+          <a
+            href={`/#${place === 'hero' ? 'top' : 'join'}`}
             onClick={again}
-            className="mt-1 min-h-8 cursor-pointer self-start border-0 bg-transparent p-0 text-md font-medium text-accent underline underline-offset-[3px]"
+            className="mt-1 flex min-h-8 items-center self-start text-md font-medium text-accent underline underline-offset-[3px]"
           >
             Use another email
-          </button>
+          </a>
         </div>
       </div>
     )
@@ -224,7 +228,6 @@ export const WaitlistForm = ({
       }
       className="m-0 flex max-w-[480px] flex-col gap-2.5"
     >
-      <input type="hidden" name="form" value={place} />
       <label htmlFor={inputId} className="sr-only">
         Email address
       </label>
@@ -239,6 +242,8 @@ export const WaitlistForm = ({
             }
           }}
           id={inputId}
+          // In the HTML too, so a browser without JavaScript shows the address it sent.
+          defaultValue={startEmail}
           type="email"
           autoComplete="email"
           inputMode="email"

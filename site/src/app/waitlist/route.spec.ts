@@ -36,7 +36,6 @@ beforeEach(() => {
 const join = (email: string, accept = 'application/json') => {
   const body = new FormData()
   body.set('email', email)
-  body.set('form', 'foot')
   return POST(
     new Request('https://trainwise.dev/waitlist', {
       method: 'POST',
@@ -74,12 +73,15 @@ describe('joining the waitlist', () => {
     expect(await response.json()).toEqual({ result: 'failed' })
   })
 
-  it('sends a browser without JavaScript back to the form it came from', async () => {
-    const response = await join('runner@example.com', 'text/html')
+  it("sends a browser without JavaScript to the answer's own page, with the address it sent", async () => {
+    const response = await join('runner@gmail', 'text/html')
 
     expect(response.status).toBe(303)
     expect(response.headers.get('Location')).toBe(
-      '/?waitlist=joined&form=foot#join'
+      '/waitlist/answer?result=invalid'
+    )
+    expect(response.headers.get('Set-Cookie')).toMatch(
+      /^waitlist-email=runner%40gmail; Path=\/waitlist\/answer; .*HttpOnly.*; Secure$/
     )
   })
 })

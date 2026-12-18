@@ -1,5 +1,5 @@
+import { ANSWER_EMAIL_COOKIE } from '../../waitlist/answer'
 import { joinWaitlist } from '../../waitlist/join'
-import { formPlace } from '../../waitlist/place'
 import type { JoinResult } from '../../waitlist/schema'
 
 const STATUS: Readonly<Record<JoinResult, number>> = {
@@ -10,13 +10,14 @@ const STATUS: Readonly<Record<JoinResult, number>> = {
 
 /*
  * The waitlist form posts here. With JavaScript it asks for JSON and shows
- * the answer in place; without, the browser follows the redirect back to the
- * form it came from, which shows the same answer.
+ * the answer in place; without, the browser follows the redirect to the
+ * answer's own page, so the home page stays the same for everyone and cacheable.
  */
 export const POST = async (request: Request): Promise<Response> => {
   const form = await request.formData().catch(() => new FormData())
+  const email = form.get('email')
   const result = await joinWaitlist(
-    { email: form.get('email') },
+    { email },
     {
       url: process.env.CLERK_API_URL ?? '',
       secretKey: process.env.CLERK_SECRET_KEY ?? '',
@@ -24,8 +25,12 @@ export const POST = async (request: Request): Promise<Response> => {
   )
   if (request.headers.get('Accept')?.includes('application/json'))
     return Response.json({ result }, { status: STATUS[result] })
-  const place = formPlace(form.get('form'))
-  // Relative, so it holds behind any host or proxy.
-  const back = `/?waitlist=${result}&form=${place}#${place === 'hero' ? 'top' : 'join'}`
-  return new Response(null, { status: 303, headers: { Location: back } })
+  const headers = new Headers({ Location: `/waitlist/answer?result=${result}` })
+  // The address rides in a short cookie for the answer page only, never in an address bar or a log.
+  if (typeof email === 'string' && email !== '')
+    headers.set(
+      'Set-Cookie',
+      `${ANSWER_EMAIL_COOKIE}=${encodeURIComponent(email.slice(0, 320))}; Path=/waitlist/answer; Max-Age=60; HttpOnly; SameSite=Lax${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`
+    )
+  return new Response(null, { status: 303, headers })
 }
