@@ -8,6 +8,9 @@ These are the rules that cost the most when missed.
 - A page says only what the app does today.
   Check each claim against "What works today" in the root `README.md` and against the code, and use the words the app's screens show, from `mobile/src`, since an athlete who reads a button's name here looks for that name on their phone.
 - A change to what the athlete sees updates its page in the same pull request, or the page describes a screen that is gone.
+- A change an athlete would notice on their phone adds an entry under Unreleased in `reference/whats-new.mdx`, written by hand in the athlete voice.
+  It is not a generated changelog, so editing it is the point.
+- A screenshot comes from a Maestro flow's `docs-` step, in both themes, into `images/`, never from a hand-made capture.
 - Never rename or move a page's file without a redirect in `docs.json`.
   Its path is its address, and the Coach and support replies link to it.
 - A new page joins the navigation in `docs.json`, and a file here that is not a page joins `.mintignore`.

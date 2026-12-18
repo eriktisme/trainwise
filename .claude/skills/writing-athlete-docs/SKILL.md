@@ -151,6 +151,7 @@ Frontmatter carries a `title`, a one-sentence `description`, and `keywords`: the
 ## Titles, headings and length
 
 - **A title names the thing or the task in the reader's words**, in sentence case: "Race priorities", "Add a race", "Reporting pain".
+  Titles and the navigation say "race", the word athletes search for, and each page introduces "goal event", the word on the screen, once.
   No "How to", no question, no product name, and nothing the reader has to already understand.
 - **A heading says what is under it**, in sentence case, so the page can be read from its headings alone: "What a B race does to your week", not "Details".
   Two levels at most.
@@ -161,7 +162,22 @@ Frontmatter carries a `title`, a one-sentence `description`, and `keywords`: the
 - **One sentence per line in the file**, as everywhere in this repository.
 - **A callout is for safety only.**
   One `<Warning>` or `<Note>` where missing it could hurt the athlete, and plain sentences everywhere else.
-- **A screenshot only where the page cannot be followed without one.**
+- **A screenshot only where the page cannot be followed without one**, and about 10 on the whole site at most.
+  Each is taken by a Maestro flow, as a `takeScreenshot` step whose name starts with `docs-`, in the light and the dark theme, and kept under `docs/images/`.
+  Never add one by hand: a picture no flow can retake shows an old screen after the next change.
+  Show both with two `<img>` tags, `className="block dark:hidden"` for light and `className="hidden dark:block"` for dark, each with an `alt` that says what the screen shows.
+
+## What's new
+
+`docs/reference/whats-new.mdx` tells an athlete what changed in the app, and is written by hand in this voice.
+
+- **A pull request that changes what an athlete sees adds an entry under Unreleased**, in the same change as the page for that screen.
+  The entry gets its date when that version of the app is released, since an athlete should read about a change only once it is on their phone.
+- **The test for an entry:** would an athlete notice it on their phone?
+  Refactors, fixes nobody saw, backend work and anything behind a flag stay out.
+- **An entry says what you get, then what changed, then links to the page**, in two or three sentences.
+  No version numbers, no "we are excited", and nothing about how it was built.
+- **Titles say what the athlete can now do**: "Your earlier weeks stay as you trained them", not "Past days preserved on Draft approval".
 
 ## Before you write
 
