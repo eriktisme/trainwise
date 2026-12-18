@@ -20,6 +20,9 @@ export const WEBHOOK_PATHS = [
   '/webhooks/clerk',
 ]
 
+// The site's waitlist form, listed here because the zone's one rate limiting rule spans every hostname.
+export const SITE_FORM_PATHS = ['/waitlist']
+
 // Everything under these needs a session, which the API checks.
 export const SIGNED_IN_PREFIXES = ['/v1/']
 
@@ -48,4 +51,4 @@ export const EMPTY_USER_AGENT = `http.host eq "${API_HOST}" and http.user_agent 
  * The Free plan's rate limiting rule may match only on the path, not the host:
  * https://developers.cloudflare.com/waf/rate-limiting-rules/#availability
  */
-export const SIGNED_OUT_REQUEST = signedOutPaths
+export const SIGNED_OUT_REQUEST = `${PATH} in {${[...SIGNED_OUT_PATHS, ...SITE_FORM_PATHS].map((path) => JSON.stringify(path)).join(' ')}}`

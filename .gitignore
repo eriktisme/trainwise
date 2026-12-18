@@ -40,3 +40,5 @@ expo-env.d.ts
 .private/
 # The brand book's static build, from `pnpm --filter @repo/brand brandbook:build`.
 storybook-static/
+# vinext's build of the site.
+.vinext/

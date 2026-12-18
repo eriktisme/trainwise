@@ -18,6 +18,7 @@ import {
   localHevyBindings,
   localIntervalsBindings,
   localPostHogBindings,
+  localTurnstileBindings,
 } from './tests/fake-intervals/local'
 import {
   LOCAL_SEED,
@@ -233,6 +234,12 @@ export default defineManifest({
         CLERK_WEBHOOK_SIGNING_SECRET: LOCAL_CLERK_WEBHOOK_SECRET,
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
+        ...(await localTurnstileBindings(() =>
+          addressOf('backend', 'intervals').then(
+            (address) => `http://${address}`,
+            () => ''
+          )
+        )),
         ...(await hevyBindings(settings, addressOf)),
         ...(await claudeBindings(settings, addressOf)),
         ...(settings.clerkJwtKey === undefined

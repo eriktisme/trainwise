@@ -3,14 +3,11 @@ import type { Hono } from 'hono'
 /** The secret the local API sends to the fake Clerk; never a real Clerk key. */
 export const FAKE_CLERK_SECRET = 'sk_test_local_only'
 
-/*
- * A stand-in for the one Clerk Backend API call the API makes, deleting a
- * User, served by the same Worker as the fake Intervals.icu, so a test or a
- * local erasure never deletes a User from a real Clerk instance.
- */
 export const addFakeClerk = (app: Hono): void => {
   const deleted: string[] = []
   const failing: number[] = []
+  const waitlistFailing: number[] = []
+  const waitlist: { id: string; email_address: string }[] = []
 
   app.delete('/v1/users/:id', (c) => {
     if (c.req.header('Authorization') !== `Bearer ${FAKE_CLERK_SECRET}`)
@@ -25,6 +22,27 @@ export const addFakeClerk = (app: Hono): void => {
     return c.json({ id, object: 'user', deleted: true })
   })
 
+  // Like Clerk, an address already on the list returns its existing entry.
+  app.post('/v1/waitlist_entries', async (c) => {
+    if (c.req.header('Authorization') !== `Bearer ${FAKE_CLERK_SECRET}`)
+      return c.json({ errors: [{ code: 'authentication_invalid' }] }, 401)
+    const failed = waitlistFailing.shift()
+    if (failed !== undefined)
+      return c.json({ errors: [{ code: 'failing' }] }, failed as 500)
+    const { email_address } = await c.req.json<{ email_address?: string }>()
+    if (email_address === undefined || !email_address.includes('@'))
+      return c.json({ errors: [{ code: 'form_param_format_invalid' }] }, 422)
+    const existing = waitlist.find(
+      (entry) => entry.email_address === email_address
+    )
+    if (existing !== undefined) return c.json(existing)
+    const entry = { id: `wle_fake_${waitlist.length + 1}`, email_address }
+    waitlist.push(entry)
+    return c.json(entry)
+  })
+
+  app.get('/_fake/clerk/waitlist', (c) => c.json({ waitlist }))
+
   // For tests: every User deleted, in order.
   app.get('/_fake/clerk/deleted', (c) => c.json({ deleted }))
 
@@ -36,5 +54,14 @@ export const addFakeClerk = (app: Hono): void => {
     }>()
     for (let i = 0; i < times; i += 1) failing.push(status)
     return c.json({ failing: failing.length })
+  })
+
+  app.post('/_fake/clerk/waitlist/fail', async (c) => {
+    const { status, times } = await c.req.json<{
+      status: number
+      times: number
+    }>()
+    for (let i = 0; i < times; i += 1) waitlistFailing.push(status)
+    return c.json({ failing: waitlistFailing.length })
   })
 }

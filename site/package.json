@@ -1,0 +1,40 @@
+{
+  "name": "site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "lint": "oxlint .",
+    "tests": "vitest run --config vitest.unit.ts",
+    "tests:integration": "vitest run --config vitest.integration.ts",
+    "tests:integration:affected": "dev-env affected site",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@hookform/resolvers": "7.0.22",
+    "@repo/brand": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.93.0",
+    "vinext": "1.4.9",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@evandam93/dev-env": "catalog:",
+    "@repo/config": "workspace:*",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "catalog:",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-rsc": "0.5.41",
+    "react-server-dom-webpack": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "catalog:",
+    "vite": "8.4.4",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

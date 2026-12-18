@@ -65,7 +65,7 @@ Where each deployed value comes from is in [`first_deploy.md`](first_deploy.md).
 
 | Service       | What it is for                                   | Switch           | Values                                                                              |
 | ------------- | ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------- |
-| Clerk         | Sign-in, and deleting an erased User             | `CLERK=real`     | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
+| Clerk         | Sign-in, deleting an erased User, the waitlist   | `CLERK=real`     | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
 | Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real` | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_WEBHOOK_SECRET`        |
 | Hevy          | Strength sessions                                | `HEVY=real`      | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                              |
 | PostHog       | One product event, and deleting an erased person | `POSTHOG=real`   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY`             |
@@ -79,6 +79,10 @@ It checks the signature against Clerk's public key, so no request waits on a cal
 
 The API calls Clerk only to delete the User of an Athlete who erases their account, and Clerk tells the API with a signed webhook when a User is deleted anywhere else.
 Both are in [erasing an account](domain/erasure/README.md).
+The API also adds an address to Clerk's waitlist for the trainwise.dev site, in [`site/`](../site/README.md), so the site's Worker holds no secret.
+The site calls the API's `Waitlist` entrypoint through a service binding, which adds no public route to `api.trainwise.dev`.
+The API first asks Cloudflare Turnstile whether a person sent the form, with the token the page got and the visitor's IP, and only then calls Clerk.
+Locally the fake Intervals.icu's Worker answers both: its fake Turnstile takes Cloudflare's always-passing testing secret and the dummy token a testing site key makes, `POST {"times": 1}` to `/_fake/turnstile/fail` fails the next check, and `POST {"status": 503, "times": 1}` to `/_fake/clerk/waitlist/fail` fails the next join.
 
 To look at TrainWise's Clerk instance, its Users and its logs, the repository's `.mcp.json` gives Claude Code a Clerk connection, `clerk`.
 The first time, run `/mcp`, choose it, choose Authenticate, and select only TrainWise's workspace.
@@ -350,6 +354,10 @@ Nothing deploys on its own, since a deploy costs money and changes what athletes
 [`first_deploy.md`](first_deploy.md) sets up a new account, step by step.
 
 The workflow migrates the database, updates the Workers, and waits for `https://api.trainwise.dev/health` to answer.
+It also builds the trainwise.dev home page in [`site/`](../site/README.md) with vinext and deploys it as its own Worker on `trainwise.dev`, through Alchemy's `Website.Vinext`, which also makes a KV namespace for vinext's cache.
+The deploy makes the waitlist form's Turnstile widget, a managed one shown only when Cloudflare needs the visitor to act; its site key is built into the page, and its secret goes only to the API.
+The site's Worker gets no secret, only the binding to the API's `Waitlist` entrypoint.
+Switching the production Clerk instance to waitlist mode, so the app accepts only invited people, is done by hand in Clerk's dashboard at launch.
 Two deploys never run at once, and only the `prod` stage is deployed; any other stage gets its own copy of every resource.
 
 - **Drift.** A deploy first puts back anything changed in Cloudflare or Neon by hand since the last one, to the last deploy's config, not the new one.
@@ -390,15 +398,18 @@ So Cloudflare's edge turns most of that away, and the Worker gives each signed-i
 
 ### At the edge
 
-The deploy owns the whole custom rules phase and rate limiting phase of the `trainwise.dev` zone, which stays on Cloudflare's Free plan.
+The deploy owns the whole custom rules, rate limiting and response header transform phases of the `trainwise.dev` zone, which stays on Cloudflare's Free plan.
 Every deploy replaces each phase, so a rule added in the dashboard is wiped, and a rule for any other hostname in the zone must be added in the deploy's config.
 
-- **An allowlist of paths.** Every path the API does not serve is blocked, such as `/.env`, so a new scanner needs no new rule.
+- **An allowlist of paths.** Every path the API does not serve on `api.trainwise.dev` is blocked, such as `/.env`, so a new scanner needs no new rule.
+  The rule names the API's hostname, so the site at `trainwise.dev` serves its own paths, and nothing there challenges or blocks a visitor or a crawler building a link preview.
   A new path outside `/v1/` is added to the list in the same change, and a unit test fails until it is.
 - **No user agent, no entry.** The app and a browser always send one.
-- **A rate limit by IP** on the paths that need no sign-in: 10 requests in 10 seconds, then blocked for 10 seconds.
-  The Free plan allows one such rule, matched on the path only, so it applies on every hostname in the zone.
+- **A rate limit by IP** on the paths that need no sign-in, and on `/waitlist`, the site's waitlist form: 10 requests in 10 seconds, then blocked for 10 seconds.
+  The Free plan allows one such rule, matched on the path only, so it applies on every hostname in the zone, and the site's form shares it so a script cannot fill Clerk's waitlist.
   The webhooks are left out, since Intervals.icu may send many events from one address, and the API refuses a webhook without its secret or signature before it reaches the database.
+- **The site's security headers** on every response from `trainwise.dev`, its static files included, which vinext's own `headers()` does not reach: the list in [`site/security-headers.json`](../site/security-headers.json).
+  The rule names the site's hostname, so the API's responses stay as they were.
 - **Bot Fight Mode is off**, because it can challenge the app's requests and the Free plan cannot exempt them.
 
 No rule challenges a request or filters by country: the app and Intervals.icu cannot solve a challenge, and athletes travel abroad for races.

@@ -2,6 +2,7 @@ import { FAKE_CLIENT } from './app'
 import { FAKE_GATEWAY_TOKEN } from './claude'
 import { FAKE_CLERK_SECRET } from './clerk'
 import { FAKE_HEVY_CLIENT } from './hevy'
+import { TURNSTILE_PASSING_SECRET } from './turnstile'
 import {
   FAKE_POSTHOG_KEY,
   FAKE_POSTHOG_PROJECT,
@@ -48,6 +49,13 @@ export const localClerkBindings = async (
     }
   return { CLERK_API_URL: await fakeUrl(), CLERK_SECRET_KEY: FAKE_CLERK_SECRET }
 }
+
+export const localTurnstileBindings = async (
+  fakeUrl: () => Promise<string>
+): Promise<Record<string, string>> => ({
+  TURNSTILE_URL: await fakeUrl(),
+  TURNSTILE_SECRET_KEY: TURNSTILE_PASSING_SECRET,
+})
 
 // Like Intervals.icu: backend/.env may hold the deploy's Hevy client, so only HEVY=real outside a test reaches the real Hevy.
 export const localHevyBindings = async (

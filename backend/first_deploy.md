@@ -79,11 +79,13 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
    | Account | Queues           | Edit   |
    | Account | Secrets Store    | Edit   |
    | Account | AI Gateway       | Edit   |
+   | Account | Turnstile        | Edit   |
    | Account | Account Settings | Read   |
    | Zone    | Workers Routes   | Edit   |
    | Zone    | DNS              | Edit   |
    | Zone    | Zone WAF         | Edit   |
    | Zone    | Bot Management   | Edit   |
+   | Zone    | Transform Rules  | Edit   |
    | Zone    | Zone             | Read   |
 
 5. Under Account Resources, choose Include and the TrainWise account.
@@ -99,7 +101,7 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep Cloudflare 'deploy token'
 ```
 
-Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
 Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
 The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.

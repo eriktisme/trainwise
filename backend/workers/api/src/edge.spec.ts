@@ -22,7 +22,7 @@ describe('the edge allowlist', () => {
       'http.host eq "api.trainwise.dev" and not (http.request.uri.path in {"/health" "/providers/intervals/return" "/providers/hevy/callback"} or http.request.uri.path in {"/providers/intervals/webhook" "/providers/hevy/webhook" "/webhooks/clerk"} or starts_with(http.request.uri.path, "/v1/"))'
     )
     expect(SIGNED_OUT_REQUEST).toBe(
-      'http.request.uri.path in {"/health" "/providers/intervals/return" "/providers/hevy/callback"}'
+      'http.request.uri.path in {"/health" "/providers/intervals/return" "/providers/hevy/callback" "/waitlist"}'
     )
   })
 })
