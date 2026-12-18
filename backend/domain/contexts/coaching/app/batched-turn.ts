@@ -52,12 +52,15 @@ import type {
  * as coaching/README.md describes under When the Coach acts on its own.
  */
 
-// Longer than a send could take with the SDK's own retries, so a send recorded more recently may still reach Anthropic.
-const SENDING_MS = 15 * 60_000
+// A send is one try of at most a minute, never retried by the SDK, which sends again with no idempotency key; the Workflow's step tries again instead, and lostBatch finds what a lost answer made.
+const CREATE = { maxRetries: 0, timeout: 60_000 } as const
+
+// Well past a send's worst case, CREATE's one minute, so a send recorded more recently may still reach Anthropic.
+const SENDING_MS = 5 * 60_000
 
 const UNDECIDED = Symbol('undecided')
 
-// Clocks differ, so a lost batch is looked for among those Anthropic made from a minute before its send was recorded.
+// Clocks differ, so a lost batch is looked for among those Anthropic made from a minute before its send was recorded until a minute after it could still have been made.
 const CLOCK_SKEW_MS = 60_000
 
 // Its calls are minutes to hours apart, past the 5-minute cache, so each writes the hour-long one.
@@ -137,7 +140,7 @@ export const sendBatched = async (
     const lost = await lostBatch(ports, before)
     if (lost === UNDECIDED) throw new BatchSendUnknown()
     if (lost !== null) {
-      await ports.batches.keep(send, lost)
+      await keepOrDiscard(ports, send, lost)
       return { batchId: lost }
     }
   }
@@ -156,10 +159,13 @@ export const sendBatched = async (
   await ports.batches.sending(send)
   let batchId: string
   try {
-    ;({ id: batchId } = await ports.claude.beta.messages.batches.create({
-      requests: [{ custom_id: customIdOf(send), params }],
-      betas: [THINKING_BINDING_BETA],
-    }))
+    ;({ id: batchId } = await ports.claude.beta.messages.batches.create(
+      {
+        requests: [{ custom_id: customIdOf(send), params }],
+        betas: [THINKING_BINDING_BETA],
+      },
+      CREATE
+    ))
   } catch (error) {
     // Only a send Anthropic refused is known to have made no batch; any other keeps its record and its hold.
     if (refused(error)) {
@@ -168,9 +174,52 @@ export const sendBatched = async (
     }
     throw error
   }
-  await ports.batches.keep(send, batchId)
+  await keepOrDiscard(ports, send, batchId)
   return { batchId }
 }
+
+/*
+ * Records the batch a send made; once its record is gone, as erasing the
+ * account removes it, nothing would ever delete the batch, so it is
+ * cancelled and deleted at once, and the step ends there.
+ */
+const keepOrDiscard = async (
+  ports: CoachPorts,
+  send: BatchSend,
+  batchId: string
+): Promise<void> => {
+  let kept: boolean
+  try {
+    kept = await ports.batches.keep(send, batchId)
+  } catch (error) {
+    if (!(error instanceof AthleteGone)) throw error
+    kept = false
+  }
+  if (kept) return
+  await discard(ports, batchId)
+  throw new AthleteGone()
+}
+
+// Cancelling ends a batch within moments, after which Anthropic deletes it.
+const discard = async (ports: CoachPorts, batchId: string) => {
+  const { batches } = ports.claude.beta.messages
+  try {
+    if ((await batches.retrieve(batchId)).processing_status === 'in_progress')
+      await batches.cancel(batchId)
+    for (let check = 0; check < DISCARD_CHECKS; check += 1) {
+      if ((await batches.retrieve(batchId)).processing_status === 'ended') {
+        await batches.delete(batchId)
+        return
+      }
+      await new Promise((done) => setTimeout(done, 1000))
+    }
+    ports.failed(new BatchesLeft())
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) ports.failed(error)
+  }
+}
+
+const DISCARD_CHECKS = 30
 
 /** Whether a batch has ended, so its result can be read. */
 export const batchEnded = async (
@@ -428,20 +477,31 @@ const deleteBatch = async (
 }
 
 /*
- * The batch a send made though its answer was lost, found among those
- * Anthropic made since by its custom ID, which only a batch that ended
- * shows; UNDECIDED while one of those still runs, null when none is it.
+ * The batch a send made though its answer was lost, found by its custom ID,
+ * which only a batch that ended shows, among the batches of one request
+ * Anthropic made while the send could have made one; UNDECIDED while one
+ * of those still runs, null when none is it. Batches made at other times,
+ * other Athletes' among them, are never waited on.
  */
 const lostBatch = async (
   { claude }: Pick<CoachPorts, 'claude'>,
   sent: SentBatch
 ): Promise<string | null | typeof UNDECIDED> => {
   const customId = customIdOf(sent)
-  const from = (sent.sentAt.getTime() - CLOCK_SKEW_MS) / 1000
+  const from = sent.sentAt.getTime() - CLOCK_SKEW_MS
+  const until = sent.sentAt.getTime() + CREATE.timeout + CLOCK_SKEW_MS
   let running = false
   // Newest first, so it stops at the first made before the send.
   for await (const batch of claude.beta.messages.batches.list({ limit: 100 })) {
-    if (Date.parse(batch.created_at) / 1000 < from) break
+    const made = Date.parse(batch.created_at)
+    if (made < from) break
+    const { processing, succeeded, errored, canceled, expired } =
+      batch.request_counts
+    if (
+      made > until ||
+      processing + succeeded + errored + canceled + expired !== 1
+    )
+      continue
     if (batch.processing_status !== 'ended') {
       running = true
       continue
@@ -462,13 +522,13 @@ const lostBatch = async (
 const customIdOf = ({ turnId, call, attempt }: BatchSend) =>
   `${turnId}-${call}-${attempt}`
 
-// Anthropic answered that it took nothing; a timeout, a lost connection or a fault on its side may follow a batch it made.
+// Anthropic answered that it took nothing, a 429 included; a timeout, a lost connection, a 408, a 409 or a fault on its side may follow a batch it made.
 const refused = (error: unknown) =>
   error instanceof APIError &&
   error.status !== undefined &&
   error.status >= 400 &&
   error.status < 500 &&
-  ![408, 409, 429].includes(error.status)
+  ![408, 409].includes(error.status)
 
 // Worth trying again later: Anthropic busy, faulty or out of reach.
 const unavailable = (error: unknown) =>
@@ -482,6 +542,14 @@ export class BatchSendUnknown extends Error {
   override name = 'BatchSendUnknown'
   constructor() {
     super('A batch sent may still be running, unrecorded.')
+  }
+}
+
+/** The Athlete was erased while a step acted for them; a step that finds this ends the turn's Workflow. */
+export class AthleteGone extends Error {
+  override name = 'AthleteGone'
+  constructor() {
+    super('The Athlete is no longer there.')
   }
 }
 

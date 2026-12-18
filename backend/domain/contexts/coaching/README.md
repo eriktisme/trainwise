@@ -241,8 +241,10 @@ When TrainWise notices something that calls for a change, the Coach works the ch
   A step that breaks is retried on its own, but answering the tools is never run twice, since it may draft a Proposal, so a turn broken there ends `failed`; each tool call is kept as it runs, so the turn still knows what it drafted.
   A step that breaks anywhere, the first included, ends the turn `failed`, and one that finds the Athlete erased ends the Workflow without reporting.
 - **Sent once.** Each send is recorded in `coaching.batches` before it is made, with the turn, the call and the try, and its batch's ID once Anthropic answers, and each request in a batch carries a custom ID made of the same three.
-  So a step run again after Anthropic's answer was lost looks for the batch it may have made, among those Anthropic made since, by that custom ID, rather than sending a second one; while one of those still runs it cannot tell, so the step is tried again later.
-  Its hold stays unless Anthropic refused the send, since a send whose answer was lost may still cost.
+  A send is one try of at most a minute: the SDK's own retries are off, since it would send again with no idempotency key and make a second batch.
+  So a step run again after Anthropic's answer was lost looks for the batch it may have made, by that custom ID, among the batches of one request Anthropic made from a minute before the send until a minute after it could still have been made, rather than sending a second one; while one of those still runs it cannot tell, so the step is tried again later, but batches made at other times, other Athletes' among them, are never waited on.
+  Its hold stays unless Anthropic refused the send, a 429 included, since a send whose answer was lost may still cost.
+  A batch made after its record went, as when the account was erased meanwhile, is cancelled and deleted at once.
   Reading a result keeps the reply and adds what it cost in one write, so a read step run again counts nothing twice.
   The SDK's own `results` follows the batch's `results_url`, which points at Anthropic itself, where TrainWise holds no key, so the results are read by path through the gateway instead.
 - **Deleted once the turn ends.** Anthropic keeps a batch's requests and results for 29 days unless it is deleted, and batches are not covered by zero data retention, so once the turn ends, however it ended, the Workflow deletes each of its batches at Anthropic, cancelling one still running first and checking again until it ended, as it waits on a batch.

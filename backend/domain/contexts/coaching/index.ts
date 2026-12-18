@@ -99,7 +99,12 @@ export { conversationsOf } from './adapters/conversations-postgres'
 export { workoutReviewsOf } from './adapters/workout-reviews-postgres'
 export type { AsAthlete } from './adapters/postgres'
 export { ToolFailed } from './app/ask-coach'
-export { BatchesLeft, type CallUse, type Collected } from './app/batched-turn'
+export {
+  AthleteGone,
+  BatchesLeft,
+  type CallUse,
+  type Collected,
+} from './app/batched-turn'
 export type { CoachPorts, Emit } from './app/ports'
 export { SPEND_CAP, SpendNearCap } from './domain/spend'
 export { type Insight, type Suggestion, toneOf } from './domain/insight'

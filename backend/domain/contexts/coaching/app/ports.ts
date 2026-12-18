@@ -109,7 +109,7 @@ export interface SentBatch extends BatchSend {
 /** The Message Batches the Coach sends for the Athlete's turns and has not deleted at Anthropic yet. */
 export interface CoachBatches {
   readonly sent: (send: BatchSend) => Promise<SentBatch | undefined>
-  /** Records a send before it is made; a send recorded already stays as it is. */
+  /** Records a send before it is made; one recorded already with no batch is sent again, from now. */
   readonly sending: (send: BatchSend) => Promise<void>
   /** Records the batch Anthropic made for a send; false once the send is no longer recorded. */
   readonly keep: (send: BatchSend, id: string) => Promise<boolean>

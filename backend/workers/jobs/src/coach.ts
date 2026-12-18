@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/cloudflare'
 import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
   abandonPreparing,
+  AthleteGone,
   answerPreparing,
   clearPreparing,
   type AsAthlete,
@@ -25,11 +26,6 @@ import { errorIdentity, log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
 const SERVICE = 'jobs'
-
-/** The Athlete went, such as erased, between two of the turn's transactions. */
-class AthleteGone extends Error {
-  override readonly name = 'AthleteGone'
-}
 
 const noWork = async () => {}
 

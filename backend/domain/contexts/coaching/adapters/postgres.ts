@@ -214,10 +214,15 @@ export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => {
       }),
     sending: (send) =>
       asAthlete(async ({ tx, athleteId }) => {
+        // Sent again only once no batch was found for the last try, so its window starts anew.
         await tx
           .insert(batches)
           .values({ ...send, athleteId })
-          .onConflictDoNothing()
+          .onConflictDoUpdate({
+            target: [batches.turnId, batches.call, batches.attempt],
+            set: { sentAt: sql`now()` },
+            setWhere: isNull(batches.id),
+          })
       }),
     keep: (send, id) =>
       asAthlete(
