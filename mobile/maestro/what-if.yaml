@@ -6,12 +6,10 @@ appId: dev.trainwise.app
 # Leaves the Athlete on the Plan tab's Season view with an approved Season Plan.
 - runFlow: plan.yaml
 - runFlow: subflows/no-proposal-waiting.yaml
-- tapOn:
-    id: tab-plan
-- scrollUntilVisible:
-    element: Season
-    direction: UP
-- tapOn: Season
+- runFlow:
+    file: subflows/plan-view.yaml
+    env:
+      VIEW: Season
 - scrollUntilVisible:
     element:
       id: explore-what-if

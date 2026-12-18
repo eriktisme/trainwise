@@ -93,17 +93,16 @@ appId: dev.trainwise.app
       id: phase-week-now|phase-week
     timeout: 5000
 - tapOn: Back to Plan
-# Approving can leave the screen scrolled below the switch between Season and Week.
-- scrollUntilVisible:
-    element: Week
-    direction: UP
-- tapOn: Week
-# At the largest text size the Week starts below the fold, under its own heading.
+- runFlow:
+    file: subflows/plan-view.yaml
+    env:
+      VIEW: Week
+# At the largest text size, or under Proposals left waiting by coach.yaml, the Week starts below the fold.
 - scrollUntilVisible:
     element:
       id: plan-week
     visibilityPercentage: 10
-    timeout: 5000
+    timeout: 30000
 # Taller than the screen at the largest text size, with its notes, so part of it is enough.
 - scrollUntilVisible:
     element:
@@ -129,11 +128,10 @@ appId: dev.trainwise.app
     id: this-week
 - assertNotVisible:
     id: this-week
-# A Proposal waiting above the Week can push the control off the top.
-- scrollUntilVisible:
-    element: Season
-    direction: UP
-- tapOn: Season
+- runFlow:
+    file: subflows/plan-view.yaml
+    env:
+      VIEW: Season
 - scrollUntilVisible:
     element:
       id: plan-season

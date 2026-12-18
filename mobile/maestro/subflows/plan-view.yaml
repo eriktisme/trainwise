@@ -1,0 +1,12 @@
+# Opens the Plan tab at its top, then its Season or Week view, named by VIEW.
+# A second tap on the tab takes Plan back to the top, as on iOS, so the switch comes into view from below and is never tapped under the top bar that lies over a scrolled screen.
+appId: dev.trainwise.app
+---
+- tapOn:
+    id: tab-plan
+- tapOn:
+    id: tab-plan
+# A notice or a Proposal waiting above the switch can push it below the fold at the largest text size.
+- scrollUntilVisible:
+    element: ${VIEW}
+- tapOn: ${VIEW}
