@@ -143,10 +143,12 @@ So any Activity of theirs, matched or not, takes one optional answer to "How har
 A GPS jump can give a run a 5 km in an impossible time, and a power meter a spike, and a false best then hides every real one for a year.
 Efforts past what any person has done never count, by fixed limits the [Training Engine](../../engine/README.md#noticing-what-the-athlete-should-know) and the app hold; one that gets through anyway, the Athlete hides.
 
-- **Per Activity.** `hideBests` with `hidden` true leaves all of an Activity's Best Efforts out of the bests, the Bests screen, its New best card and the new-best Win, and the next best effort takes over; false brings them back.
-  All of them, since a glitch rarely spoils one distance alone, and one switch is easier to find and undo than one per distance.
-- **Only how bests are shown.** It is `bests_hidden` on `training.activities`, which a Provider never writes, so storing the Activity again keeps it; the Activity, its Training Load, its Match and what the Coach reads stay as they were.
-- **Changing it.** The same answer twice changes nothing, and only a change sends the Activity to the phone again, as `bestsHidden`.
+- **One effort or all.** `hideBests` with `hidden` true leaves an Activity's Best Efforts out of the bests, the Bests screen, its New best card and the new-best Win, and the next best effort takes over; false brings them back.
+  With `measure`, a distance in metres or a duration in seconds, it hides or shows only that effort, such as a 5 km a GPS jump spoiled while the 10 km around it is real; without, all of them, for a glitch that spoiled the whole Activity.
+- **Only how bests are shown.** It is `bests_hidden` and `hidden_efforts`, the list of measures hidden one by one, on `training.activities`, which a Provider never writes, so storing the Activity again keeps them; the Activity, its Training Load, its Match and what the Coach reads stay as they were.
+  An effort counts when neither hides it, so showing the whole Activity again leaves an effort hidden on its own still hidden.
+- **Changing it.** Each Command hides or shows one effort, or the whole Activity, rather than sending the whole list, so two made on two phones, or offline, both hold, whatever order they arrive in.
+  The same answer twice changes nothing, and only a change sends the Activity to the phone again, as `bestsHidden` and `hiddenEfforts`.
   An Activity the Athlete does not have is refused as `activity not found`, whoever else holds it.
 
 ## Activity Questions
