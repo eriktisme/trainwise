@@ -51,8 +51,10 @@ appId: dev.trainwise.app
 # Undone from the same place, then hidden again.
 - tapOn:
     id: show-in-bests
-- assertVisible:
-    id: hide-from-bests-button
+# Its bests come back above it, so it moves down.
+- scrollUntilVisible:
+    element:
+      id: hide-from-bests-button
 - tapOn:
     id: hide-from-bests-button
 - assertVisible:
