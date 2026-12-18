@@ -68,7 +68,7 @@
       },
       {
         "group": "Reference",
-        "pages": ["reference/glossary", "reference/not-built-yet"]
+        "pages": ["reference/glossary"]
       }
     ]
   }

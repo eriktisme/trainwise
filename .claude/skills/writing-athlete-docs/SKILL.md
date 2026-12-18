@@ -23,6 +23,19 @@ They arrive from a search or from a link the Coach gave them, usually on a phone
 Write for that one question.
 Never explain what a long run is, and never assume they know what a Proposal is.
 
+## What a page is about
+
+The docs are about what is in the product, and nothing else.
+Every page, and every section of one, maps to something the athlete can see or do in the app today, or to a rule TrainWise applies to their plan.
+
+- **No roadmap.**
+  No "coming soon", no "not yet", and no list of what is not built.
+- **No training theory for its own sake.**
+  Explain an idea only as far as the reader needs it to understand a screen or a rule: what Fitness is, because the app charts it; not how to periodise a season.
+- **A limit is said where it matters**, on the page of the thing it limits, such as a forecast not covering a run longer than a marathon.
+- **The test for any sentence:** which screen or which rule is this about?
+  With no answer, it goes.
+
 ## Voice
 
 Plain, specific and honest about what TrainWise cannot do.
@@ -98,9 +111,9 @@ TrainWise is a training companion, not a medical tool, and a page never reads as
   It explains, suggests and asks.
   It never changes the plan itself: anything it suggests is a Proposal the athlete accepts or declines, checked first against the same rules as every other change.
   Say what the Coach sends to Anthropic where a page turns it on, and how to turn it off.
-- **General advice is labelled as advice.**
-  A page may give common coaching guidance, such as spacing between races, but it says "as a rule of thumb" and then says what TrainWise does when the athlete chooses otherwise.
-  Never present guidance as something the app enforces.
+- **Advice is tied to a rule, and labelled as advice.**
+  A page gives coaching guidance only where it helps the athlete use a rule TrainWise applies, such as spacing between races beside what the plan does with two close ones.
+  It says "as a rule of thumb", then says what TrainWise does when the athlete chooses otherwise, and never presents guidance as something the app enforces.
 
 ## Numbers
 
@@ -130,7 +143,7 @@ One page answers one question, in this order.
    The rules TrainWise follows and their reasons, with the numbers.
    A table when the reader compares things, such as A, B and C.
 4. **What it does not do.**
-   The limits, and what is not built yet, said plainly.
+   The limits that matter to someone reading this page, said plainly and in place.
 5. **Related pages**, two or three links at most.
 
 Frontmatter carries a `title`, a one-sentence `description`, and `keywords`: the words a reader would search for that the page itself avoids or uses once, such as "CTL" or "B race".
@@ -153,7 +166,7 @@ Frontmatter carries a `title`, a one-sentence `description`, and `keywords`: the
 ## Before you write
 
 - Read "What works today" in the root [`README.md`](../../../README.md).
-  If the app does not do it, the page does not say it, and what is behind a flag is not described as available.
+  If the app does not do it, the page does not say it, and what is behind a flag is left out.
 - Read the screen's code in `mobile/src` for its words, and the feature's README for its rules and numbers.
 - Find the page that already explains an idea and link to it, rather than explaining it twice.
 
