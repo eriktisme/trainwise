@@ -76,7 +76,11 @@ export default function Home() {
           title="Today"
           offset={offset}
           titleBottom={titleBottom}
-          back={<TabMark />}
+          back={
+            <TabMark
+              toTop={() => scrolled.current?.scrollTo({ y: 0, animated: true })}
+            />
+          }
           action={<TabActions from="Home" />}
           below={
             <>
