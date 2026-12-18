@@ -18,6 +18,7 @@ import {
 import { addDays, dateOf } from './days'
 import { PHASE_NAMES } from './season'
 import type { TradeOffFacts } from './trade-offs'
+import { exerciseNameOf } from './workout'
 
 /** What a Workout's reasons name, as the phone holds it: the same as a trade-off's. */
 export type WorkoutReasonFacts = TradeOffFacts
@@ -414,6 +415,11 @@ export const workoutReasonLines = (
       'effort',
       (p) =>
         `By feel, since TrainWise has no threshold for your ${sport(p)} yet.`,
+    ],
+    'exercise-sized-from': [
+      'effort',
+      (p) =>
+        `${text(p, 'title')} is from your Hevy list, so its sets, reps and rest are those of the ${exerciseNameOf(text(p, 'from')).toLowerCase()}, the closest exercise TrainWise has rules for.`,
     ],
   }
 

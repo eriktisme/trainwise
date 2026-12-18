@@ -104,6 +104,11 @@ const EXERCISE_NAMES: Readonly<Record<string, string>> = {
   'childs-pose': 'Child’s pose',
 }
 
+/** An exercise's name by its key, as a person writes it. */
+export const exerciseNameOf = (key: string): string =>
+  EXERCISE_NAMES[key] ??
+  key.charAt(0).toUpperCase() + key.slice(1).replaceAll('-', ' ')
+
 // No rest, as after the last of a circuit, says nothing.
 // A no-break space keeps each number with its unit when a narrow line wraps.
 const restText = (seconds: number): string | null => {
@@ -149,10 +154,7 @@ export const exerciseRows = (
 ): ExerciseRow[] =>
   exercises.map((each, index) => ({
     key: `${index}-${each.exercise}`,
-    name:
-      EXERCISE_NAMES[each.exercise] ??
-      each.exercise.charAt(0).toUpperCase() +
-        each.exercise.slice(1).replaceAll('-', ' '),
+    name: each.name ?? exerciseNameOf(each.exercise),
     sets: setsText(each),
     load:
       each.kilograms !== null

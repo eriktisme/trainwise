@@ -28,8 +28,15 @@ const EngineWord = z.string().min(1).max(64)
 
 /** One exercise of a strength Workout, in the order the Athlete does them. */
 export const PlannedExercise = z.object({
-  /** Its TrainWise key, such as `back-squat`, which never changes; the phone names it, as it names a Workout Template. */
+  /**
+   * Its TrainWise key, such as `back-squat`, which never changes; the phone
+   * names it, as it names a Workout Template. For one from the Athlete's
+   * Exercise List in Hevy, its title with hyphens for spaces, such as
+   * `Goblet-Squat`, which a phone older than `name` shows as the title.
+   */
   exercise: EngineWord,
+  /** The title in Hevy of one from the Athlete's Exercise List, which the phone shows as it is; absent for a catalogue one. */
+  name: z.string().min(1).max(200).optional(),
   /** How many sets, each alike. */
   sets: z.int().positive().max(20),
   /** The reps of each set, or null for a hold. */

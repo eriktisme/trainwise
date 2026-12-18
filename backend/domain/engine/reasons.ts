@@ -180,6 +180,10 @@ export const WORKOUT_REASONS = {
     params: ['goalEvent', 'until'],
     says: 'Made an easy, shorter session to recover from racing that Goal Event, whose recovery lasts until that day',
   },
+  'exercise-sized-from': {
+    params: ['exercise', 'title', 'from'],
+    says: 'The Exercise `exercise`, called `title` in the Athlete’s Hevy list, is one TrainWise has no rule for, so its sets, reps and rest are those of `from`, the catalogue Exercise closest to it by Hevy’s muscle group, then lifted with a weight or not, then equipment; its weight comes from its own history',
+  },
 } as const satisfies Record<WorkoutReasonCode, ReasonMeaning>
 
 /** What each trade-off of a Season Plan means: what the season gives up, and why. */

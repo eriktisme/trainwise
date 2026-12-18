@@ -5,8 +5,17 @@ export { type BuildBackChange, buildBackGradually } from './build-back'
 export { checkChange, type Violation, type ViolationCode } from './check'
 export { type EasierDay, easierDay } from './easier-day'
 export { type ChangeOfWorkout, keepsTodayNoHarder } from './today'
-export { EXERCISES, type ExerciseKey, exercisesOf } from './exercises'
 export {
+  catalogueKeyOf,
+  closestExercise,
+  EXERCISES,
+  type ExerciseKey,
+  exercisesOf,
+  type ListedExercise,
+  takesWeight,
+} from './exercises'
+export {
+  type ChosenExercise,
   type ExerciseChange,
   type ExerciseChangeRefusal,
   exerciseChangeReason,

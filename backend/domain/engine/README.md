@@ -415,9 +415,24 @@ For sending them to Hevy (#84), two things the engine's shape does not say the s
 ### Changing one Workout's Exercises
 
 `withExercises` changes the Exercises of one strength Workout at the Athlete's request, which the Coach drafts as a Proposal, as [Planning](../contexts/planning/README.md#changing-a-strength-workouts-exercises) describes.
-It takes only keys from the catalogue in `exercises.ts` that a strength template holds, never a mobility hold, and prescribes each new one itself: the sets, reps and rest a template of the Workout's own length gives it, or else the first template holding it, and a weight from the strength history as any other.
+It takes keys from the catalogue in `exercises.ts` that a strength template holds, never a mobility hold, or a `ListedExercise` from the Athlete's Exercise List in Hevy, and prescribes each new one itself: the sets, reps and rest a template of the Workout's own length gives it, or else the first template holding it, and a weight from the strength history as any other.
 An Exercise it keeps stays as planned, and the Workout keeps its day, minutes and Training Load, so nothing else in its Week moves.
-It refuses an unknown key, one the Workout does not hold, one twice, one with weights without a gym, none left, and more than six, the most any template holds; `exerciseChangeReason` gives the Proposal its `exercises-changed` reason.
+It refuses an unknown key, one from the list with no strength match, one the Workout does not hold, one twice, one with weights without a gym, none left, and more than six, the most any template holds; `exerciseChangeReason` gives the Proposal its `exercises-changed` reason.
+
+An exercise from the Exercise List with a catalogue Exercise's Hevy ID is that catalogue Exercise.
+Any other is planned under the key `hevy:` and its Hevy ID, with its Hevy title as its name, and `closestExercise` sizes it from the catalogue, from engine 1.30.0:
+
+1. Only catalogue Exercises counted the same way: in reps for Hevy's rep types, such as `weight_reps`, `reps_only` and the bodyweight ones, or held for time for `duration` and `weight_duration`.
+   One counted in distance, such as `distance_duration` or `short_distance_weight`, or whose muscle group is `cardio`, has no match, so a treadmill or a farmer's walk is never offered for a strength session.
+2. Of those, leaving out mobility's holds, which have no Hevy type, the one of the same Hevy muscle group, then of the same part of the body, then lifted with a weight or not alike, then of the same equipment, the catalogue's order breaking a tie.
+   The parts are legs (quadriceps, hamstrings, glutes, calves, abductors, adductors), push (chest, shoulders, triceps), pull (lats, upper back, traps, biceps, forearms) and core (abdominals, lower back); `full_body`, `neck` and `other` belong to none.
+   The grouping and the order of the comparisons are our choice: the muscle group says most about how hard a set is, and the weight and equipment say what the gym needs.
+
+It takes that one's sets, reps or seconds, and rest, but never each side, which Hevy's list does not say.
+An exercise Hevy types `weight_reps` or `weight_duration` takes a weight, so it needs a gym, and its weight comes from the strength history under its own `hevy:` key, else the reps-in-reserve cue.
+So Leg Press (Machine) is sized from the back squat, Goblet Squat from the split squat, Hip Thrust (Barbell) from the single-leg glute bridge, and Wall Sit from the plank.
+Each such Exercise records the catalogue one it was sized from as `sizedFrom`, and the Workout carries an `exercise-sized-from` reason for it, naming both, in place of any it held before, so the Coach and the phone say why it has those sets.
+The muscle group, equipment and type of each catalogue Exercise are as the first export above gives them.
 
 ### Targets from the Athlete's Zones
 

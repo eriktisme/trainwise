@@ -171,7 +171,7 @@ export interface ForecastInput {
 
 /** One set the Athlete lifted, from their strength history: the heaviest recent set of an exercise is enough. */
 export interface Lift {
-  /** The exercise's TrainWise key, such as `back-squat`; one the engine does not know is ignored. */
+  /** The planned Exercise's key, such as `back-squat` or `hevy:3D0C7C75`; a lift of no planned Exercise is ignored. */
   readonly exercise: string
   readonly kilograms: number
   readonly reps: number

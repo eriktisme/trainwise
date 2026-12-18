@@ -81,6 +81,10 @@ const TOOL_WORDS: Readonly<
     now: 'Drafting a pain report',
     done: 'Drafted a pain report',
   },
+  hevy_exercises: {
+    now: 'Searching your Hevy exercises',
+    done: 'Searched your Hevy exercises',
+  },
 }
 
 /** The tools this build can name, in order, with a run of the same one said once. */

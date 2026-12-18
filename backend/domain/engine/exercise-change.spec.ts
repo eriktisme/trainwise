@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { input, trainingOf } from './examples'
-import { exercisesOf } from './exercises'
+import { closestExercise, exercisesOf, type ListedExercise } from './exercises'
 import { withExercises } from './exercise-change'
 import type { PlanInput, StrengthWorkout } from './index'
 import { planSeason } from './plan-season'
@@ -25,6 +25,35 @@ const firstStrength = (planned: PlanInput): StrengthWorkout => {
 
 const keysOf = (workout: StrengthWorkout) =>
   (exercisesOf(workout) ?? []).map((each) => each.exercise)
+
+// Rows of Hevy's list, as GET /v1/exercise_templates gives them.
+const listed = (
+  hevyTemplateId: string,
+  title: string,
+  primaryMuscleGroup: string,
+  equipment: string,
+  type: string
+): ListedExercise => ({
+  hevyTemplateId,
+  title,
+  primaryMuscleGroup,
+  equipment,
+  type,
+})
+const LEG_PRESS = listed(
+  'C7973E0E',
+  'Leg Press (Machine)',
+  'quadriceps',
+  'machine',
+  'weight_reps'
+)
+const TREADMILL = listed(
+  '243710DE',
+  'Treadmill',
+  'cardio',
+  'machine',
+  'distance_duration'
+)
 
 describe('changing the Exercises of one strength Workout', () => {
   it('swaps, adds and removes from the catalogue, prescribing each new one itself and keeping the rest as planned', () => {
@@ -90,11 +119,103 @@ describe('changing the Exercises of one strength Workout', () => {
       { replace: [], add: ['dumbbell-row'], remove: [] },
       'needs-gym',
     ],
+    [
+      'weights from the Hevy list without a gym',
+      false,
+      { replace: [], add: [LEG_PRESS], remove: [] },
+      'needs-gym',
+    ],
+    [
+      'a cardio machine from the Hevy list',
+      true,
+      { replace: [], add: [TREADMILL], remove: [] },
+      'no-strength-match',
+    ],
   ])('refuses %s', (_, gym, change, code) => {
     const planned = withGym(gym)
 
     const changed = withExercises(planned, firstStrength(planned), change)
 
     expect(changed).toMatchObject({ refused: { code } })
+  })
+
+  it.each([
+    [LEG_PRESS, 'back-squat'],
+    [
+      listed(
+        '3D0C7C75',
+        'Goblet Squat',
+        'quadriceps',
+        'dumbbell',
+        'weight_reps'
+      ),
+      'split-squat',
+    ],
+    [
+      listed('C8706C80', 'Wall Sit', 'quadriceps', 'other', 'duration'),
+      'plank',
+    ],
+    [
+      listed(
+        'B5D3A742',
+        'Bulgarian Split Squat',
+        'quadriceps',
+        'dumbbell',
+        'weight_reps'
+      ),
+      'bulgarian-split-squat',
+    ],
+    [TREADMILL, null],
+  ])('sizes %o from the closest catalogue Exercise', (exercise, closest) => {
+    expect(closestExercise(exercise)).toBe(closest)
+  })
+
+  it('brings in an Exercise from the Hevy list, sized from the closest one, with its weight from its own history', () => {
+    const base = withGym(true)
+    const planned: PlanInput = {
+      ...base,
+      strengthHistory: [
+        { exercise: 'hevy:C7973E0E', kilograms: 150, reps: 5 },
+        { exercise: 'back-squat', kilograms: 40, reps: 5 },
+      ],
+    }
+    const workout = firstStrength(planned)
+
+    const changed = withExercises(planned, workout, {
+      replace: [{ from: 'back-squat', to: LEG_PRESS }],
+      add: [],
+      remove: [],
+    })
+
+    if ('refused' in changed) throw new Error(changed.refused.code)
+    // 150 kg for 5 is 175 kg once; 6 reps with 2 in reserve is 138 kg of that, so 137.5.
+    expect(exercisesOf(changed)?.[0]).toEqual({
+      exercise: 'hevy:C7973E0E',
+      name: 'Leg Press (Machine)',
+      hevyTemplateId: 'C7973E0E',
+      sets: [6, 6, 6].map((reps) => ({ reps, seconds: null })),
+      eachSide: false,
+      restSeconds: 180,
+      weight: { kind: 'kilograms', kilograms: 137.5 },
+      sizedFrom: 'back-squat',
+    })
+    expect(changed.reasons).toContainEqual({
+      code: 'exercise-sized-from',
+      params: {
+        exercise: 'hevy:C7973E0E',
+        title: 'Leg Press (Machine)',
+        from: 'back-squat',
+      },
+    })
+
+    const removed = withExercises(planned, changed, {
+      replace: [],
+      add: [],
+      remove: ['hevy:C7973E0E'],
+    })
+    if ('refused' in removed) throw new Error(removed.refused.code)
+    expect(removed.reasons.map(({ code }) => code)).not.toContain(
+      'exercise-sized-from'
+    )
   })
 })

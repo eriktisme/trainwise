@@ -59,6 +59,18 @@ describe("a strength Workout's exercises", () => {
     for (const name of names) expect(name).toMatch(/^(Push-up|Single-leg )/)
   })
 
+  it('names one from the Hevy list by its title, which its key spells out for a build without the name', () => {
+    const hevy = { ...exercise, exercise: 'Leg-Press-(Machine)' }
+
+    expect(
+      exerciseRows([
+        { ...hevy, name: 'Leg Press (Machine)' },
+        { ...hevy, exercise: 'T-Bar-Row', name: 'T-Bar Row' },
+        hevy,
+      ]).map(({ name }) => name)
+    ).toEqual(['Leg Press (Machine)', 'T-Bar Row', 'Leg Press (Machine)'])
+  })
+
   it('keys each apart, even when an exercise comes twice', () => {
     const rows = exerciseRows([exercise, exercise])
 

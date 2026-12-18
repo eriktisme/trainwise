@@ -57,15 +57,23 @@ const reasonsForPhone = (
 
 const zoneOf = (step: Step): number | null => step.targets.zone?.number ?? null
 
-// The phone names each exercise itself and needs no Hevy ID.
+// The phone names a catalogue exercise itself and needs no Hevy ID; one from the Exercise List comes with its title.
 const exerciseForPhone = ({
   exercise,
+  name,
   sets,
   eachSide,
   restSeconds,
   weight,
+  sizedFrom,
 }: Exercise): PlannedExercise => ({
-  exercise,
+  ...(sizedFrom === undefined
+    ? { exercise }
+    : {
+        // An older phone capitalises a key it does not know and reads its hyphens as spaces, so it shows the title.
+        exercise: name.trim().replaceAll(/\s+/g, '-').slice(0, 64) || exercise,
+        name: name.slice(0, 200),
+      }),
   // Every set of a Template's exercise is alike, so the first speaks for all.
   sets: sets.length,
   reps: sets[0]?.reps ?? null,

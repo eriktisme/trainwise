@@ -69,6 +69,216 @@ export const hevySignatureOf = async (body: string, secret: string) => {
   return `sha256=${hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body)))}`
 }
 
+/*
+ * Part of Hevy's built-in exercise list, as an export of GET
+ * /v1/exercise_templates published in github.com/johnson4601/AI_Fitness
+ * gives it: every exercise TrainWise's catalogue uses, a few it does not,
+ * and two cardio machines.
+ */
+const BUILT_IN: readonly (readonly [
+  string,
+  string,
+  string,
+  string,
+  string,
+  readonly string[],
+])[] = [
+  [
+    '3601968B',
+    'Bench Press (Dumbbell)',
+    'weight_reps',
+    'chest',
+    'dumbbell',
+    ['triceps', 'shoulders'],
+  ],
+  [
+    'B5D3A742',
+    'Bulgarian Split Squat',
+    'weight_reps',
+    'quadriceps',
+    'dumbbell',
+    ['glutes', 'hamstrings'],
+  ],
+  ['D8911FC4', 'Dead Bug', 'reps_only', 'abdominals', 'none', []],
+  [
+    'F1E57334',
+    'Dumbbell Row',
+    'weight_reps',
+    'lats',
+    'dumbbell',
+    ['upper_back', 'biceps', 'forearms'],
+  ],
+  [
+    '3D0C7C75',
+    'Goblet Squat',
+    'weight_reps',
+    'quadriceps',
+    'dumbbell',
+    ['hamstrings', 'glutes'],
+  ],
+  [
+    'D57C2EC7',
+    'Hip Thrust (Barbell)',
+    'weight_reps',
+    'glutes',
+    'barbell',
+    ['hamstrings', 'quadriceps', 'adductors'],
+  ],
+  [
+    '425805F4',
+    'Inverted Row',
+    'reps_only',
+    'upper_back',
+    'machine',
+    ['lats', 'biceps', 'forearms'],
+  ],
+  [
+    '70D4EBBF',
+    'Jump Squat',
+    'reps_only',
+    'quadriceps',
+    'none',
+    ['hamstrings', 'glutes', 'calves'],
+  ],
+  [
+    'F8A0FCCA',
+    'Kettlebell Swing',
+    'weight_reps',
+    'full_body',
+    'kettlebell',
+    [],
+  ],
+  [
+    '6A6C31A5',
+    'Lat Pulldown (Cable)',
+    'weight_reps',
+    'lats',
+    'machine',
+    ['upper_back', 'biceps', 'forearms'],
+  ],
+  [
+    'C7973E0E',
+    'Leg Press (Machine)',
+    'weight_reps',
+    'quadriceps',
+    'machine',
+    ['glutes', 'hamstrings'],
+  ],
+  [
+    '6AC96645',
+    'Overhead Press (Dumbbell)',
+    'weight_reps',
+    'shoulders',
+    'dumbbell',
+    ['triceps'],
+  ],
+  [
+    '0EFE8162',
+    'Pike Pushup',
+    'reps_only',
+    'shoulders',
+    'none',
+    ['triceps', 'chest'],
+  ],
+  ['C6C9B8A0', 'Plank', 'duration', 'abdominals', 'none', []],
+  [
+    '392887AA',
+    'Push Up',
+    'reps_only',
+    'chest',
+    'none',
+    ['triceps', 'shoulders'],
+  ],
+  [
+    '2B4B7310',
+    'Romanian Deadlift (Barbell)',
+    'weight_reps',
+    'hamstrings',
+    'barbell',
+    ['glutes', 'lower_back', 'upper_back', 'lats'],
+  ],
+  ['0222DB42', 'Rowing Machine', 'distance_duration', 'cardio', 'machine', []],
+  ['E3EDA509', 'Side Plank', 'duration', 'abdominals', 'none', []],
+  [
+    'CBC0D834',
+    'Single Leg Glute Bridge',
+    'reps_only',
+    'glutes',
+    'none',
+    ['hamstrings', 'quadriceps'],
+  ],
+  [
+    '487B3755',
+    'Single Leg Hip Thrust',
+    'reps_only',
+    'glutes',
+    'none',
+    ['hamstrings', 'quadriceps'],
+  ],
+  [
+    '238BA231',
+    'Single Leg Standing Calf Raise',
+    'reps_only',
+    'calves',
+    'none',
+    [],
+  ],
+  [
+    '20C1A3CB',
+    'Split Squat (Dumbbell)',
+    'weight_reps',
+    'quadriceps',
+    'dumbbell',
+    ['hamstrings', 'glutes'],
+  ],
+  [
+    'D04AC939',
+    'Squat (Barbell)',
+    'weight_reps',
+    'quadriceps',
+    'barbell',
+    ['hamstrings', 'glutes'],
+  ],
+  [
+    '6DA40660',
+    'Standing Calf Raise (Dumbbell)',
+    'weight_reps',
+    'calves',
+    'dumbbell',
+    [],
+  ],
+  ['243710DE', 'Treadmill', 'distance_duration', 'cardio', 'machine', []],
+  ['C8706C80', 'Wall Sit', 'duration', 'quadriceps', 'other', ['abdominals']],
+]
+
+/** The exercise every fake account made itself in Hevy, so a test can bring in a custom one. */
+export const FAKE_CUSTOM_EXERCISE = {
+  id: '0b6f3c8e-6c1a-4d4e-9a52-7f1d2c3b4a5e',
+  title: 'Landmine Squat',
+}
+
+const exerciseTemplates = [
+  ...BUILT_IN.map(([id, title, type, primary, equipment, secondary]) => ({
+    id,
+    title,
+    type,
+    primary_muscle_group: primary,
+    secondary_muscle_groups: secondary,
+    equipment,
+    is_custom: false,
+    thumbnail_url: null,
+  })),
+  {
+    ...FAKE_CUSTOM_EXERCISE,
+    type: 'weight_reps',
+    primary_muscle_group: 'quadriceps',
+    secondary_muscle_groups: ['glutes'],
+    equipment: 'barbell',
+    is_custom: true,
+    thumbnail_url: null,
+  },
+]
+
 // A free account's limit, from the spec's 403 on POST /v1/routines.
 const FREE_ROUTINES = 4
 
@@ -109,7 +319,8 @@ type Event =
  * same Worker as the fake Intervals.icu, so a test, the local environment and
  * the simulator connect Hevy with no account anywhere. Its consent page and
  * token endpoint sit under /hevy, with single-use codes and single-use
- * refresh tokens; it keeps routine folders, routines and workouts per account,
+ * refresh tokens; it lists the same exercise templates to every account, one
+ * of them custom, and keeps routine folders, routines and workouts per account,
  * ten to a page as Hevy pages them, and its `/_fake/hevy` paths let a test
  * finish a workout, send a signed webhook, take TrainWise's access away or
  * fail the next requests.
@@ -312,10 +523,11 @@ export const addFakeHevy = (app: Hono): void => {
     return c.json({ error: 'unsupported_grant_type' }, 400)
   })
 
-  const paged = <T>(c: Context, all: readonly T[], name: string) => {
+  // Ten to a page at most, as most of Hevy's lists allow; its exercise templates allow 100.
+  const paged = <T>(c: Context, all: readonly T[], name: string, most = 10) => {
     const page = Number(c.req.query('page') ?? '1')
-    const size = Number(c.req.query('pageSize') ?? '10')
-    if (!(size >= 1 && size <= 10))
+    const size = Number(c.req.query('pageSize') ?? String(most))
+    if (!(size >= 1 && size <= most))
       return c.json({ error: 'Invalid page size' }, 400)
     const pageCount = Math.ceil(all.length / size)
     if (page > Math.max(pageCount, 1))
@@ -350,6 +562,12 @@ export const addFakeHevy = (app: Hono): void => {
         is_pro: false,
       },
     })
+  })
+
+  app.get('/v1/exercise_templates', (c) => {
+    const refused = refusal(c)
+    if (refused !== undefined) return refused
+    return paged(c, exerciseTemplates, 'exercise_templates', 100)
   })
 
   app.get('/v1/routine_folders', (c) => {

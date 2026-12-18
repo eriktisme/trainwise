@@ -214,6 +214,14 @@ describe('erasing an account', () => {
         `insert into providers.hevy_routines (athlete_id, slot, routine_id, folder_id) values ($1, 0, 'routine', 1)`,
         [athleteId]
       )
+    // A copy of their Hevy exercise list; hevy-exercises.integration.spec.ts reads one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into providers.hevy_exercises (athlete_id, exercise_template_id, title, type, primary_muscle_group, secondary_muscle_groups, equipment, is_custom, fetched_at)
+         values ($1, 'D04AC939', 'Squat (Barbell)', 'weight_reps', 'quadriceps', '{}', 'barbell', false, now())`,
+        [athleteId]
+      )
     // How hard one Activity felt, as rateEffort keeps it; activity-measures.integration.spec.ts rates one for real.
     for (const athleteId of [erased, kept])
       await asOwner(

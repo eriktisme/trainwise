@@ -2,6 +2,7 @@ import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
   athletesConnectedToHevy,
   type ImportSettings,
+  syncExerciseListOf,
   syncHevyWorkoutsOf,
 } from '@/domain/contexts/providers'
 import type { JobsConnection } from '@/domain/db/connection'
@@ -33,6 +34,33 @@ export const deliverHevyRead = async (
       outcome: 'a later message reads',
     }
   const reading = await syncHevyWorkoutsOf(
+    connection,
+    message.athleteId,
+    settings
+  )
+  if (reading.outcome === 'unavailable')
+    throw new RetryLater('HevyUnavailable', reading.retryAfterSeconds)
+  return {
+    delivered: await handleOnce(connection, message, noWork),
+    outcome: reading.outcome,
+  }
+}
+
+// Reading the list again replaces the copy with the same list, so a second delivery that gets this far does no harm.
+export const deliverExerciseListRead = async (
+  connection: JobsConnection,
+  settings: ImportSettings,
+  message: QueuedMessage
+): Promise<{
+  readonly delivered: 'handled' | 'duplicate'
+  readonly outcome: string
+}> => {
+  if (await hasLaterAbout(connection, message))
+    return {
+      delivered: await handleOnce(connection, message, noWork),
+      outcome: 'a later message reads',
+    }
+  const reading = await syncExerciseListOf(
     connection,
     message.athleteId,
     settings
