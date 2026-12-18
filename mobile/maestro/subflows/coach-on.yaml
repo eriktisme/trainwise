@@ -6,6 +6,11 @@ appId: dev.trainwise.app
       visible:
         id: turn-coach-on
     commands:
+      # The card's button can sit under the composer at the end of the content, where a tap reaches the composer instead.
+      - scrollUntilVisible:
+          element:
+            id: turn-coach-on
+          centerElement: true
       - tapOn:
           id: turn-coach-on
 - extendedWaitUntil:
