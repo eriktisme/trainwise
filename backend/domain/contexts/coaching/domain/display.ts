@@ -415,16 +415,18 @@ export const workoutShown = (workout: ShownWorkout, today: string) => {
 
 /** A Workout's fuelling in the app's words, before, during and after, the count to take first, so the Coach says what the athlete reads. */
 export const fuellingShown = (steps: readonly FuellingStep[]) =>
-  steps.flatMap((step) => {
-    const words = fuellingWords(step)
-    const count = fuellingCount(step)
+  steps.flatMap((fuelling) => {
+    const words = fuellingWords(fuelling)
+    const count = fuellingCount(fuelling)
     return [
-      ...(count === undefined ? [] : [{ when: step.when, says: plain(count) }]),
+      ...(count === undefined
+        ? []
+        : [{ when: fuelling.when, says: plain(count) }]),
       ...(words === undefined
         ? []
         : [
             {
-              when: step.when,
+              when: fuelling.when,
               says: plain(words.text),
               ...(words.detail === undefined
                 ? {}
