@@ -21,9 +21,11 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element: Draft my plan
       - tapOn: Draft my plan
-- extendedWaitUntil:
-    visible:
+# At the largest text size the Draft arrives below the fold, under its status.
+- scrollUntilVisible:
+    element:
       id: plan-draft|plan-season
+    visibilityPercentage: 10
     timeout: 30000
 # A Draft waits for approval, saying what it gives up; approving shows it as the plan at once, then the Update that follows brings the day TrainWise approved it.
 - runFlow:
@@ -109,21 +111,25 @@ appId: dev.trainwise.app
       id: week-load
     visibilityPercentage: 30
 # The plan starts today, so the week it opens on holds today.
+# Past four days before it, each several swipes tall at the largest text size.
 - scrollUntilVisible:
     element:
       id: plan-today
-# Centred, so the tap misses the top bar that lies over it once scrolled, and its avatar.
+    timeout: 30000
+# From the top and centred, so the tap lands under neither the top bar nor the tab bar.
+- tapOn:
+    id: tab-plan
 - scrollUntilVisible:
     element:
       id: next-week
-    direction: UP
     centerElement: true
 - tapOn:
     id: next-week
-- extendedWaitUntil:
-    visible:
+# Under the Week's dates at the largest text size.
+- scrollUntilVisible:
+    element:
       id: this-week
-    timeout: 5000
+    timeout: 10000
 - tapOn:
     id: this-week
 - assertNotVisible:
@@ -143,6 +149,8 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: home-today|home-rest|home-before
+    # Taller than the screen at the largest text size, so part of it is enough.
+    visibilityPercentage: 30
     timeout: 10000
 # Centred, so a tap never lands on the tab bar over the bottom of Home.
 - scrollUntilVisible:
