@@ -4,7 +4,7 @@ A router, not a manual. Find your task and follow the pointer.
 
 ## What this is
 
-TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, and shared configuration and the app-to-API contract in `packages/`.
+TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, the public docs website for athletes in `docs/`, and shared configuration and the app-to-API contract in `packages/`.
 Turborepo, pnpm, TypeScript, oxlint and oxfmt, Vitest, Maestro, Docker Compose, Alchemy.
 What it is for, who it serves first and what it must never do are in [`PRODUCT.md`](PRODUCT.md): read it before deciding what a feature does.
 The default branch is `master`.
@@ -20,6 +20,7 @@ The default branch is `master`.
 | Every integration test, Docker required       | `pnpm tests:integration`               |
 | Start the backend                             | `pnpm env:start backend`               |
 | Run the brand book                            | `pnpm env:start brand`                 |
+| Run the docs website                          | `pnpm env:start docs`                  |
 | Where this checkout's services are            | `pnpm env:info --json`                 |
 | Stop what this checkout started               | `pnpm env:stop`                        |
 | Wipe the backend's local data                 | `pnpm env:reset backend`               |
@@ -41,6 +42,7 @@ Use these rather than composing your own shell.
 | Anything a person sees            | `.claude/skills/visual-craft/SKILL.md`                                       |
 | A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
 | Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
+| A page of the docs website        | `docs/AGENTS.md` and `.claude/skills/writing-athlete-docs/SKILL.md`          |
 | Naming a domain idea              | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
 | Filing an issue                   | `.github/ISSUE_TEMPLATE/`, then `gh issue create --label` with its labels    |
 | The owner's goals, the build plan | `.private/` in the main checkout, below                                      |
@@ -55,6 +57,7 @@ It starts no simulator, so the Maestro flows below are on you.
 1. Work in a worktree on a branch: `git worktree add .claude/worktrees/<name> -b <name> origin/master`, then `pnpm install`.
 2. While you work, run only the tests for what you are changing, through the package's own scripts, such as `pnpm --filter backend tests <path>` or `pnpm --filter backend tests:integration:affected`.
 3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
+   If a page in `docs/` describes it, that page changes in the same pull request.
 4. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
    If the change alters what TrainWise does for the athlete, or what is not built yet, the root `README.md` says so under "What works today" in the same pull request.
 5. Push. The pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint in the files your branch changed, and type-checks what they reach.

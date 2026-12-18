@@ -13,6 +13,8 @@ The coach explains every suggestion, and nothing changes the athlete's plan with
 - **The glossary**, [`GLOSSARY.md`](GLOSSARY.md): the one meaning of each word TrainWise uses for its own ideas, such as Workout, Activity and Season Plan.
 - **A mobile app**, in `mobile/`: Expo and React Native, with Expo Router for screens and Uniwind for Tailwind styling.
 - **A backend**, in `backend/`: an API and a jobs Worker on Cloudflare Workers, Postgres on Neon behind Hyperdrive, the Training Engine that builds each Season Plan, and the Alchemy stack that deploys them.
+- **The docs website**, in `docs/`: the public pages where an athlete learns what TrainWise does and how to use it, built with Mintlify and not published yet.
+  A change to what the athlete sees updates its page in the same pull request.
 - **Shared packages**, in `packages/`: the TypeScript and Vitest settings every workspace extends with the repository's own checks, and the contract, the shapes the app and the API send each other.
 
 ## What works today
@@ -162,9 +164,10 @@ A person deploys the backend by starting the Deploy workflow on GitHub; [`backen
 | `backend/workers/`           | The API and jobs Workers                                                                              |
 | `backend/tests/`             | The end-to-end scenarios, a fake Intervals.icu, Hevy and Claude, and the Coach's scores               |
 | `backend/alchemy.run.ts`     | The cloud set-up                                                                                      |
+| `docs/`                      | The public docs website for athletes, one page per file                                               |
 | `packages/config/`           | Shared TypeScript and Vitest settings, and the repository's checks                                    |
 | `packages/contracts/`        | The request and response shapes the app and the API share                                             |
 | `.github/workflows/`         | CI on every pull request, and the Deploy workflow a person starts                                     |
-| `.claude/skills/`            | How agents working here design screens, write docs and name things                                    |
+| `.claude/skills/`            | How agents working here design screens, write docs and docs pages, and name things                    |
 
 The owner also keeps private notes, such as their personal goals and the build plan, in a `.private/` folder kept out of git, so it is not in this repository.

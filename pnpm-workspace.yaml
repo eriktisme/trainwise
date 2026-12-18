@@ -1,16 +1,19 @@
 packages:
   - backend
   - mobile
+  - docs
   - packages/*
 
 allowBuilds:
   # Downloads the CLI that uploads the mobile app's source maps to Sentry.
+  '@parcel/watcher': false
   '@sentry/cli': true
   # The SQLite the mobile app's specs run its database code against, in Node.
   better-sqlite3: true
   browser-tabs-lock: false
   core-js: false
   esbuild: false
+  keytar: false
   sharp: false
   workerd: false
 
@@ -61,6 +64,9 @@ minimumReleaseAgeExclude:
   - '@types/react@19.3.4'
   - storybook@11.0.6
   - vite@8.4.4
+  - '@mintlify/cli@4.1.191'
+  - '@mintlify/package-builder@0.0.275'
+  - mint@4.3.191
 
 patchedDependencies:
   '@alchemy.run/neon@2.0.0-beta.88': patches/@alchemy.run__neon@2.0.0-beta.88.patch

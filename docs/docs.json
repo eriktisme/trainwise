@@ -1,0 +1,90 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "TrainWise",
+  "colors": {
+    "primary": "#1d4ed8",
+    "light": "#8ab0ff",
+    "dark": "#1d4ed8"
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "favicon": "/logo/favicon.svg",
+  "metadata": {
+    "timestamp": true
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting started",
+        "pages": [
+          "getting-started/what-trainwise-is",
+          "getting-started/sign-in",
+          "getting-started/first-plan",
+          "getting-started/privacy"
+        ]
+      },
+      {
+        "group": "Connections",
+        "pages": [
+          "connections/intervals-icu",
+          "connections/hevy",
+          "connections/apple-health"
+        ]
+      },
+      {
+        "group": "Races",
+        "pages": [
+          "races/add-a-race",
+          "races/priorities",
+          "races/close-together",
+          "races/forecast",
+          "races/race-week",
+          "races/after-a-race"
+        ]
+      },
+      {
+        "group": "Your plan",
+        "pages": [
+          "plan/season",
+          "plan/today-and-this-week",
+          "plan/time-off",
+          "plan/changes",
+          "plan/change-a-workout",
+          "plan/missed-workouts",
+          "plan/strength",
+          "plan/planned-versus-done",
+          "plan/weekly-review",
+          "plan/thresholds"
+        ]
+      },
+      {
+        "group": "Readiness and recovery",
+        "pages": [
+          "readiness/readiness",
+          "readiness/check-ins",
+          "readiness/pain"
+        ]
+      },
+      {
+        "group": "The Coach",
+        "pages": [
+          "coach/asking",
+          "coach/what-if",
+          "coach/insights",
+          "coach/settings"
+        ]
+      },
+      {
+        "group": "How it works",
+        "pages": ["how-it-works/training-load", "how-it-works/safety"]
+      },
+      {
+        "group": "Reference",
+        "pages": ["reference/glossary", "reference/whats-new"]
+      }
+    ]
+  }
+}
