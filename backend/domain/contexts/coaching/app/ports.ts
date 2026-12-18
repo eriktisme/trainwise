@@ -3,6 +3,8 @@ import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableT
 import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta'
 import type { CoachEvent, CoachOutcome } from '@repo/contracts'
 
+import type { KeptTurn } from '../domain/history'
+
 /** One tool the Coach called in a turn, with what it was given and what it answered. */
 export interface ToolCall {
   readonly name: string
@@ -39,8 +41,8 @@ export interface Answered {
  */
 export interface CoachTurns {
   readonly find: (id: string) => Promise<Turn | null>
-  /** Every message the Conversation's answered turns added, in the order they settled, byte for byte as they were kept. */
-  readonly history: (conversationId: string) => Promise<BetaMessageParam[]>
+  /** The Conversation's settled turns in the order they settled, each with its messages byte for byte as they were kept. */
+  readonly history: (conversationId: string) => Promise<KeptTurn[]>
   /** What the Athlete's turns have spent since `from`, in millionths of a dollar, each call still held counted at its most. */
   readonly spentSince: (from: Date) => Promise<number>
   /**

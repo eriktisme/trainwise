@@ -55,7 +55,7 @@ const STALE_MS = 10 * 60_000
 // Far longer than a chat answer takes, so only a call that stalled is cut off.
 export const CALL_TIMEOUT_MS = 3 * 60_000
 
-// Well under STALE_MS, so a turn always settles before another request may take it over.
+// Well under STALE_MS, so a turn always settles before another request may take it over; CACHE_GONE_MS counts on it.
 export const TURN_DEADLINE_MS = 6 * 60_000
 
 // Keeping the turn is a few short writes, so one that takes this long is stuck.
@@ -192,14 +192,15 @@ export const askCoach = async (
   const work = async () => {
     if (spent >= cap) outcome = 'over cap'
     else {
-      const history = await ports.turns.history(ask.conversationId)
+      const earlier = await ports.turns.history(ask.conversationId)
+      const history = earlier.flatMap((turn) => turn.messages)
       const asked: BetaMessageParam[] = [
         question,
         // After the Athlete's words, so the cached prefix holds every earlier turn.
         { role: 'system', content: turnNote(await ports.today(), spent) },
       ]
       // Fixed for the whole turn, so each call clears the same old tool answers and the cache holds.
-      const cleared = clearedToolUses(history)
+      const cleared = clearedToolUses(earlier, now)
       const tools = ports
         .tools(streaming)
         .map((tool) => recorded(tool, toolCalls, running, streaming, ports))

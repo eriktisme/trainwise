@@ -72,7 +72,7 @@ it('numbers turns that settle at the same time one after another, so an Update n
   )
 })
 
-it('sends back a Conversation in the order its turns settled, each message as it was written', async () => {
+it('sends back a Conversation in the order its turns settled, each message as it was written, with when each turn started', async () => {
   const [connection] = connections
   if (connection === undefined) throw new Error('No connection is open.')
   const turns = turnsOn(connection, 'user_coach_settles_late')
@@ -116,9 +116,12 @@ it('sends back a Conversation in the order its turns settled, each message as it
   )
   await turns.finish({ id: late, startedAt }, answered(reading))
 
-  expect(JSON.stringify(await turns.history(conversationId))).toBe(
+  const kept = await turns.history(conversationId)
+
+  expect(JSON.stringify(kept.flatMap((turn) => turn.messages))).toBe(
     JSON.stringify([{ role: 'user', content: 'Newer' }, ...reading])
   )
+  expect(kept.map((turn) => turn.startedAt)).toEqual([startedAt, startedAt])
 })
 
 // Each order alone, since one finish check could hide the other's absence.

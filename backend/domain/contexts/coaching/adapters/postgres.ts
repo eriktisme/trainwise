@@ -30,26 +30,24 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
     }),
   history: (conversationId) =>
     asAthlete(async ({ tx, athleteId }) =>
-      (
-        await tx
-          .select({ messages: turns.messages })
-          .from(turns)
-          .where(
-            and(
-              eq(turns.athleteId, athleteId),
-              eq(turns.conversationId, conversationId),
-              isNotNull(turns.outcome),
-              // A message asked after its Conversation was deleted starts afresh.
-              isNull(turns.erasedAt)
-            )
+      tx
+        .select({ startedAt: turns.startedAt, messages: turns.messages })
+        .from(turns)
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.conversationId, conversationId),
+            isNotNull(turns.outcome),
+            // A message asked after its Conversation was deleted starts afresh.
+            isNull(turns.erasedAt)
           )
-          // As they settled, so a turn answered late joins the end and never rewrites what earlier ones were sent; only a turn old code settled during the deploy that added the numbering has none, and it comes first.
-          .orderBy(
-            sql`${turns.settledSeq} asc nulls first`,
-            asc(turns.askedAt),
-            asc(turns.id)
-          )
-      ).flatMap((row) => row.messages)
+        )
+        // As they settled, so a turn answered late joins the end and never rewrites what earlier ones were sent; only a turn old code settled during the deploy that added the numbering has none, and it comes first.
+        .orderBy(
+          sql`${turns.settledSeq} asc nulls first`,
+          asc(turns.askedAt),
+          asc(turns.id)
+        )
     ),
   spentSince: (from) =>
     asAthlete(async ({ tx, athleteId }) => {
