@@ -93,13 +93,18 @@ appId: dev.trainwise.app
       id: coach-consent-card
     timeout: 15000
 - assertVisible: The Coach is an AI
+- takeScreenshot: coach-consent-card-${THEME || 'default'}
+# Below the card on a small phone.
+- scrollUntilVisible:
+    element:
+      id: topic-week
 - assertVisible:
     id: topic-week
     enabled: false
-- takeScreenshot: coach-consent-card-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: keep-coach-off
+    direction: UP
 - tapOn:
     id: keep-coach-off
 - extendedWaitUntil:
