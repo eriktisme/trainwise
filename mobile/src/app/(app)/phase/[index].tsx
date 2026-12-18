@@ -69,12 +69,14 @@ export default function PhaseScreen() {
             importantForAccessibility="no-hide-descendants"
             className="flex-row gap-3"
           >
-            {(
-              [
-                ['bg-run', 'Run'],
-                ['bg-ride', 'Ride'],
-              ] as const
-            ).map(([fill, name]) => (
+            {[
+              ['bg-run', 'Run'] as const,
+              ['bg-ride', 'Ride'] as const,
+              // The grey the bars stack strength and mobility in, named only when a Week has some.
+              ...(detail.weeks.some((week) => week.minutes.other > 0)
+                ? [['bg-muted', 'Other'] as const]
+                : []),
+            ].map(([fill, name]) => (
               <View key={name} className="flex-row items-center gap-1.5">
                 <View className={`size-2.5 rounded-sm ${fill}`} />
                 <NativeText className="font-sans text-xs text-muted">
