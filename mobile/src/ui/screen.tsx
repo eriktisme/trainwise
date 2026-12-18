@@ -1,10 +1,5 @@
-import {
-  type Href,
-  useNavigation,
-  useRoute,
-  useRouter,
-  useScrollToTop,
-} from 'expo-router'
+import { type Href, useRoute, useRouter, useScrollToTop } from 'expo-router'
+import { useNavigationState } from 'expo-router/react-navigation'
 import type { ReactNode } from 'react'
 import {
   Pressable,
@@ -66,11 +61,11 @@ export function Screen({
 }: ScreenProps) {
   const router = useRouter()
   const route = useRoute()
-  const navigation = useNavigation()
   // A tab's title is its tab's name, which the tab bar notes.
   if (leading === undefined) rememberTitle(route.key, title)
-  const { index, routes } = navigation.getState() ?? { index: 0, routes: [] }
-  const earlier = earlierScreens(routes, index)
+  const earlier = useNavigationState((state) =>
+    earlierScreens(state.routes, state.index)
+  )
   const { groups, onScroll, scrollRef } = useAboveKeyboard()
   const scrolled = useAnimatedRef<ScrollView>()
   // A tap on the tab already open takes its screen back to the top, as iOS apps do.
