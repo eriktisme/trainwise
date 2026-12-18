@@ -317,6 +317,114 @@ export const keepingDaysPlanned = (
   }
 }
 
+/** An earlier approved Version's plan and the days it decides, as `daysDecidedBy` reads them. */
+export interface PlanDeciding {
+  readonly plan: SeasonPlan
+  readonly from: string
+  readonly until: string
+}
+
+type Phase = SeasonPlan['phases'][number]
+type Week = Phase['weeks'][number]
+
+/**
+ * The Season Plan as the Athlete has it: the current Version's plan, with
+ * each day before its first as the Version current then planned it, so
+ * approving a Draft never takes the plan's past away. `earlier` are the
+ * Versions deciding those days; only those reaching the current one's first
+ * day without a gap count, since one before a gap is an earlier season. A
+ * Week split between two keeps the later one's Week with the earlier one's
+ * days put back, as approving keeps a day; a Phase split between two counts
+ * as one when both are of the same kind, so a Draft approved in the middle
+ * of Base carries on its weeks. Each Workout keeps its key, so its ID.
+ */
+export const withPastDays = (
+  plan: SeasonPlan,
+  earlier: readonly PlanDeciding[]
+): SeasonPlan => {
+  const chain: PlanDeciding[] = []
+  let next = plan.startsOn
+  for (const each of earlier.toSorted((a, b) => (a.from < b.from ? 1 : -1)))
+    if (each.until === daysBefore(next, 1)) {
+      chain.unshift(each)
+      next = each.from
+    }
+  if (chain.length === 0) return plan
+  const sources = [
+    ...chain,
+    { plan, from: plan.startsOn, until: '9999-12-31' },
+  ].map(({ plan: source, from, until }) => {
+    const keyedWorkouts = new Map(
+      keyedWorkoutsOf(source).map((each) => [each.workout, keyed(each)])
+    )
+    return { source, from, until, keyedWorkouts }
+  })
+  // Each Week by its Monday, with the Phase it belongs to: the latest Version deciding any of its days.
+  const weeks = new Map<string, { week: Week; at: string; kind: string }>()
+  sources.forEach(({ source, from, until, keyedWorkouts }, index) => {
+    source.phases.forEach((phase, phaseAt) => {
+      for (const week of phase.weeks) {
+        if (week.startsOn > until || daysBefore(week.startsOn, -6) < from)
+          continue
+        const decides = (w: Workout) => from <= w.date && w.date <= until
+        const own = week.workouts.filter(decides)
+        const lost = week.workouts.filter((w) => !decides(w))
+        const before = weeks.get(week.startsOn)?.week.workouts ?? []
+        const workouts = [...before, ...own].map(
+          (w) => keyedWorkouts.get(w) ?? w
+        )
+        weeks.set(week.startsOn, {
+          week: {
+            ...week,
+            reasons:
+              before.length === 0 && lost.length === 0
+                ? week.reasons
+                : weekReasonsAfterChange(week.reasons),
+            workouts,
+            trainingLoad:
+              week.trainingLoad - sum(lost, loadOf) + sum(before, loadOf),
+            minutes:
+              week.minutes - sum(lost, minutesOf) + sum(before, minutesOf),
+          },
+          at: `${index}/${phaseAt}`,
+          kind: phase.kind,
+        })
+      }
+    })
+  })
+  const phaseOf = new Map<string, Phase>(
+    sources.flatMap(({ source }, index) =>
+      source.phases.map((phase, at) => [`${index}/${at}`, phase] as const)
+    )
+  )
+  const phases: Phase[] = []
+  let last: string | null = null
+  for (const [monday, { week, at, kind }] of [...weeks].toSorted(([a], [b]) =>
+    a < b ? -1 : 1
+  )) {
+    const phase = phaseOf.get(at)
+    if (phase === undefined) continue
+    const sunday = daysBefore(monday, -6)
+    const open = phases.at(-1)
+    if (open !== undefined && (last === at || open.kind === kind)) {
+      phases[phases.length - 1] = {
+        ...open,
+        endsOn: phase.endsOn < sunday ? phase.endsOn : sunday,
+        weeks: [...open.weeks, week],
+        reasons: phase.reasons,
+      }
+    } else
+      phases.push({
+        ...phase,
+        startsOn: phase.startsOn > monday ? phase.startsOn : monday,
+        endsOn: phase.endsOn < sunday ? phase.endsOn : sunday,
+        weeks: [week],
+      })
+    last = at
+  }
+  return { ...plan, startsOn: chain[0]?.from ?? plan.startsOn, phases }
+}
+
 // Fixed, so approving the same Draft always names the same Version.
 const KEPT_NAMESPACE = '3d8a6f2e-91c4-4b7a-a5d0-6e2f9c1b8a47'
 

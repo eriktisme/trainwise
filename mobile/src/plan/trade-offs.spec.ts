@@ -30,6 +30,19 @@ describe('what a Draft gave up, in words', () => {
     ).toEqual(['Your plan trains cycling too, for Gran Fondo on 14 June.'])
   })
 
+  it('says when Base ends, so a Draft approved in the middle of Base agrees with its Week count', () => {
+    // Base began on 23 November under the plan before; the Draft plans 12 Weeks of it from today's.
+    expect(
+      tradeOffLines([{ code: 'no-goal-event', params: { weeks: 12 } }], {
+        ...facts,
+        today: '2026-12-18',
+        phases: [{ kind: 'base', endsOn: '2027-03-07' }],
+      })
+    ).toEqual([
+      'With no goal event, your plan builds your base until 7 March 2027.',
+    ])
+  })
+
   it('says a next plan adds bodyweight strength, for a plan drafted before it came', () => {
     expect(
       tradeOffLines([{ code: 'strength-needs-gym', params: {} }], facts)

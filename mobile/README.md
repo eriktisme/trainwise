@@ -340,11 +340,11 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
 
 ### The Season Plan
 
-The phone keeps the current Season Plan and the newest Draft, so the plan, each Phase, each Week and each Workout open with no signal.
+The phone keeps the current Season Plan, with every earlier day as the Version current then planned it, and the newest Draft, so the plan, each Phase, each Week and each Workout open with no signal, past Weeks included.
 A Version never changes, so each Update tells the API which Versions the phone holds, and the API leaves them out while they match.
 
 - **Approving a Draft works offline.** The phone applies the [planning context's rule](../backend/domain/contexts/planning/README.md) itself: only the newest Draft made from the current plan becomes current.
-  Like TrainWise, it keeps today and every begun day as the current plan has them, so in the usual case nothing on Home moves when the Update brings the Version TrainWise approved.
+  Like TrainWise, it keeps today and every begun day as the current plan has them, and every Week before the Draft's first whole, with its Phase counting on, so in the usual case nothing on Home or in an earlier Week moves when the Update brings the Version TrainWise approved.
 - **Something can still move in four cases.**
   An approval still unsent past midnight keeps the day before until the next Update.
   A phone that has crossed time zones since it last reached TrainWise may keep a different day.

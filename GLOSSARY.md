@@ -64,7 +64,7 @@ _Avoid_: prediction, projection, event readiness, race estimate
 
 **Season Plan**:
 All the training the **Athlete** is meant to do towards their **Goal Events**, made of **Phases**.
-It is what the **Athlete** accepts, and only a **Draft** or a **Proposal** they accept changes it.
+It is what the **Athlete** accepts, and only a **Draft** or a **Proposal** they accept changes it, from its first day on, so each past day keeps what the **Version** current then planned.
 _Avoid_: plan, training plan, programme, schedule
 
 **Version**:

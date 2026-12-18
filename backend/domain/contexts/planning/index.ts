@@ -112,6 +112,7 @@ import {
 } from './queries/forecasts'
 import { keptWeeksOf } from './queries/kept-weeks'
 import { racesOf } from './queries/races'
+import { seasonPlanWithPastOf } from './queries/season-plans'
 import {
   daysPlannedBetween,
   engineWorkoutsOn,
@@ -195,6 +196,7 @@ export type {
 } from './domain/scenario'
 export {
   currentSeasonPlanOf,
+  seasonPlanWithPastOf,
   type SeasonPlansNow,
   seasonPlansOf,
 } from './queries/season-plans'
@@ -406,7 +408,7 @@ export const forecastsOf = async (athlete: AthleteScope, at?: Date) =>
   storedForecastsOf(
     athlete,
     await todayOf(athlete, at),
-    (await postgresAthletesSeasonPlans(athlete).current())?.plan.phases ?? []
+    (await seasonPlanWithPastOf(athlete))?.plan.phases ?? []
   )
 
 /**
