@@ -11,6 +11,7 @@ export {
   type ExerciseChangeRefusal,
   exerciseChangeReason,
   MOST_EXERCISES,
+  STRENGTH_EXERCISES,
   withExercises,
 } from './exercise-change'
 export { BANDS, type Intensity, loadOf, STRENGTH_FACTOR } from './intensity'

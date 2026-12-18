@@ -415,7 +415,7 @@ For sending them to Hevy (#84), two things the engine's shape does not say the s
 ### Changing one Workout's Exercises
 
 `withExercises` changes the Exercises of one strength Workout at the Athlete's request, which the Coach drafts as a Proposal, as [Planning](../contexts/planning/README.md#changing-a-strength-workouts-exercises) describes.
-It takes only keys from the catalogue in `exercises.ts`, and prescribes each new one itself: the sets, reps and rest a template of the Workout's own length gives it, or else the first template holding it, and a weight from the strength history as any other.
+It takes only keys from the catalogue in `exercises.ts` that a strength template holds, never a mobility hold, and prescribes each new one itself: the sets, reps and rest a template of the Workout's own length gives it, or else the first template holding it, and a weight from the strength history as any other.
 An Exercise it keeps stays as planned, and the Workout keeps its day, minutes and Training Load, so nothing else in its Week moves.
 It refuses an unknown key, one the Workout does not hold, one twice, one with weights without a gym, none left, and more than six, the most any template holds; `exerciseChangeReason` gives the Proposal its `exercises-changed` reason.
 

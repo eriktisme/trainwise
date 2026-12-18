@@ -46,6 +46,7 @@ import {
   type ExerciseKey,
   type Forecast,
   MOST_EXERCISES,
+  STRENGTH_EXERCISES,
   type Workout,
 } from '@/domain/engine'
 import { clockIn, dayIn, todayFor } from '@/domain/platform/time-zone'
@@ -76,7 +77,7 @@ import type { AsAthlete } from './postgres'
 
 const DAY_MS = 86_400_000
 
-const EXERCISE_KEYS = Object.keys(EXERCISES) as [ExerciseKey, ...ExerciseKey[]]
+const EXERCISE_KEYS = STRENGTH_EXERCISES as [ExerciseKey, ...ExerciseKey[]]
 
 // The catalogue, so the Coach names only Exercises the Training Engine can prescribe.
 const CatalogExercise = z

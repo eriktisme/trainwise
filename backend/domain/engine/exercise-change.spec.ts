@@ -67,6 +67,12 @@ describe('changing the Exercises of one strength Workout', () => {
       'unknown-exercise',
     ],
     [
+      'a mobility hold, which no strength Workout takes',
+      true,
+      { replace: [], add: ['hamstring-stretch'], remove: [] },
+      'unknown-exercise',
+    ],
+    [
       'one the Workout does not hold',
       true,
       { replace: [], add: [], remove: ['push-up'] },
