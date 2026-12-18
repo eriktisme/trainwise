@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { changeLine, draftedFrom } from './not-planned'
+import { changeLine, draftedFrom, plannedTimeOff } from './not-planned'
 
 const TODAY = '2026-12-18'
 const marathon = {
@@ -39,5 +39,17 @@ describe('the words of a declined Draft', () => {
   it('lists a race by its name and day, and leaves out a kind this build has no words for', () => {
     expect(changeLine(marathon, TODAY)).toBe('Spring Marathon, 11 April 2027')
     expect(changeLine({ kind: 'course' }, TODAY)).toBeUndefined()
+  })
+
+  it('leaves the declined time off out of the plan in force, and keeps the rest', () => {
+    const kept = { startsOn: '2027-01-10', endsOn: '2027-01-12' }
+    const declined = { startsOn: '2027-03-03', endsOn: '2027-03-09' }
+    const notPlanned = {
+      draftId: 'd',
+      declinedAt: new Date(),
+      changes: [timeOff],
+    }
+
+    expect(plannedTimeOff([kept, declined], notPlanned)).toEqual([kept])
   })
 })

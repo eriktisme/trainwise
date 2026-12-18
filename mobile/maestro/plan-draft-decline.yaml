@@ -58,6 +58,7 @@ appId: dev.trainwise.app
           direction: DOWN
       - waitForAnimationToEnd:
           timeout: 3000
+- takeScreenshot: draft-caption-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: decline-draft
@@ -95,6 +96,7 @@ appId: dev.trainwise.app
       - waitForAnimationToEnd:
           timeout: 3000
 - assertVisible: .*which you declined before.*
+- takeScreenshot: draft-again-caption-${THEME || 'default'}
 - assertNotVisible:
     id: not-planned
 - scrollUntilVisible:

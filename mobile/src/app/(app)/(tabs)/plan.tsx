@@ -15,7 +15,11 @@ import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
 import { approveDraft, declineDraft } from '@/plan/approve'
 import { DraftCard } from '@/plan/draft-card'
-import { NOT_PLANNED_TABLES, readNotPlanned } from '@/plan/not-planned'
+import {
+  NOT_PLANNED_TABLES,
+  plannedTimeOff,
+  readNotPlanned,
+} from '@/plan/not-planned'
 import { NotPlannedNote } from '@/plan/not-planned-note'
 import { approving } from '@/plan/kept-days'
 import { Proposals } from '@/plan/proposal-card'
@@ -195,7 +199,11 @@ export default function Plan() {
             <SeasonView
               phases={shown.phases}
               goalEvents={facts}
-              timeOff={timeOff}
+              timeOff={
+                shown === current
+                  ? plannedTimeOff(timeOff, notPlanned)
+                  : timeOff
+              }
               today={today}
             />
           ) : (

@@ -152,13 +152,34 @@ export const draftedFrom = (
   const again = changes
     .filter((change) => change.declinedBefore === true)
     .flatMap((change) => deed(change, today)?.[1] ?? [])
-  const lead =
-    fresh === ''
+  if (fresh === '')
+    return again.length === 0
       ? `${drafted} from your latest changes.`
-      : `${drafted} after you ${fresh}.`
+      : `${drafted} with ${and(again)}, which you declined before.`
+  const lead = `${drafted} after you ${fresh}.`
   return again.length === 0
     ? lead
     : `${lead} It also holds ${and(again)}, which you declined before.`
 }
 
 export const NOT_PLANNED_TABLES = [schema.notPlanned]
+
+/** Time off as the plan in force keeps to it: what a declined Draft added or changed is not planned around. */
+export const plannedTimeOff = <
+  T extends { startsOn: string; endsOn: string | null },
+>(
+  timeOff: readonly T[],
+  notPlanned: NotPlannedRow | undefined
+): readonly T[] =>
+  notPlanned === undefined
+    ? timeOff
+    : timeOff.filter(
+        ({ startsOn, endsOn }) =>
+          !notPlanned.changes.some(
+            (change) =>
+              (change.kind === 'time-off-added' ||
+                change.kind === 'time-off-changed') &&
+              change.date === startsOn &&
+              (change.endsOn ?? null) === endsOn
+          )
+      )
