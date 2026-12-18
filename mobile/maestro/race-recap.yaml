@@ -13,13 +13,13 @@ appId: dev.trainwise.app
 - runFlow: subflows/open-changes.yaml
 - tapOn:
     id: race-test-goal-event
+# The button is busy until the Update it starts has finished; a tap on Back while that Update redraws the bar can miss.
+- extendedWaitUntil:
+    visible:
+      id: race-test-goal-event
+      enabled: true
+    timeout: 30000
 - tapOn: Back to Home
-# The tap can land while the button still sends, and go unheard.
-- runFlow:
-    when:
-      visible: Try a change
-    commands:
-      - tapOn: Back to Home
 # The race is matched on the server, so its recap comes with a later Update than the Command.
 - repeat:
     times: 15
@@ -92,14 +92,19 @@ appId: dev.trainwise.app
 # A month on, recovery is over and no Goal Event is ahead, so the recap asks what is next.
 - tapOn: Back to Home
 - runFlow: subflows/open-changes.yaml
+# The last button, below the fold.
+- scrollUntilVisible:
+    element:
+      id: look-a-month-ahead
 - tapOn:
     id: look-a-month-ahead
+# The button is busy until the Update it starts has finished; a tap on Back while that Update redraws the bar can miss.
+- extendedWaitUntil:
+    visible:
+      id: look-a-month-ahead
+      enabled: true
+    timeout: 30000
 - tapOn: Back to Home
-- runFlow:
-    when:
-      visible: Try a change
-    commands:
-      - tapOn: Back to Home
 - repeat:
     times: 15
     while:
