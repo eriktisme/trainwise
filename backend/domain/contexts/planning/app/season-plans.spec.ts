@@ -151,7 +151,11 @@ const inMemory = () => {
 
 const draft = (startsOn = '2027-01-04') => ({ id: uuidv7(), startsOn })
 
-const race = (id: string, date: string, distanceMeters = 10_000): GoalEvent => ({
+const race = (
+  id: string,
+  date: string,
+  distanceMeters = 10_000
+): GoalEvent => ({
   id,
   name: id,
   date,
