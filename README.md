@@ -112,7 +112,7 @@ TrainWise serves individual people: each person owns their own data, and there a
 
 ## Running it
 
-You need Node 24, pnpm 12 and Docker.
+You need Node 26, which `.nvmrc` pins for nvm and fnm, pnpm 12 and Docker.
 For the app on a simulator, Xcode or Android Studio too.
 
 ```bash
