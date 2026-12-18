@@ -351,6 +351,9 @@ A Version never changes, so each Update tells the API which Versions the phone h
   An Activity TrainWise has matched but the phone has not yet received counts on TrainWise only.
   And a Draft that starts before the plan it was made from leaves an earlier day to the Draft.
 - **A Draft says what it changes and what it gives up** before the athlete approves it; the first Draft has nothing to compare with.
+- **Declining a Draft works offline.** It leaves the Plan tab at once, and what it was drafted from, as TrainWise sent it with the Draft, shows as "Not in your plan" until an Update says otherwise.
+  The first Draft has no Decline, since there is no plan to keep; once a Proposal accepted since has reached TrainWise, Decline is the filled button, since the Draft can never be accepted.
+  "Draft a plan with them" sends `draftSeasonPlan`, the same as drafting a first plan, and the Draft it brings says which changes were declined before.
 - **Time trained counts only the days the plan covers**, so a plan that starts on a Wednesday never sets Monday's ride against its own hours.
   An Activity the athlete said was not training never counts.
 - **Nothing planned is said as that**, with why, never as "0 min planned", and a day outside the plan says so rather than reading as rest.
