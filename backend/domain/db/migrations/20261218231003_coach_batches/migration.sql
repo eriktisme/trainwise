@@ -9,4 +9,10 @@ CREATE TABLE "coaching"."batches" (
 );
 --> statement-breakpoint
 ALTER TABLE "coaching"."batches" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE TABLE "coaching"."lost_sends" (
+	"custom_id" text PRIMARY KEY,
+	"sent_at" timestamp with time zone NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "coaching"."lost_sends" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE INDEX "batches_athlete" ON "coaching"."batches" ("athlete_id");

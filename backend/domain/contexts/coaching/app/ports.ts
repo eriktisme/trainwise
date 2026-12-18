@@ -115,8 +115,22 @@ export interface CoachBatches {
   readonly keep: (send: BatchSend, id: string) => Promise<boolean>
   /** Forgets a send once its batch is deleted at Anthropic, or once it is known never to have reached it. */
   readonly forget: (send: BatchSend) => Promise<void>
+  /** Forgets a send whose answer was lost, keeping only its custom ID and when it was sent, for the hourly sweep. */
+  readonly lose: (sent: SentBatch, customId: string) => Promise<void>
   /** Every send not forgotten yet, of a turn or of the Athlete. */
   readonly of: (turnId?: string) => Promise<SentBatch[]>
+}
+
+/** A send whose answer was lost, as the hourly sweep finds it, across Athletes. */
+export interface LostSend {
+  readonly customId: string
+  readonly sentAt: Date
+}
+
+/** The sends whose answer was lost, none of them an Athlete's any more. */
+export interface LostSends {
+  readonly all: () => Promise<LostSend[]>
+  readonly drop: (customIds: readonly string[]) => Promise<void>
 }
 
 /** What one turn used, in counts and settings only, so it can be logged: never a message, a tool's input or what it returned. */

@@ -1,9 +1,25 @@
-import { and, asc, eq, gte, isNotNull, isNull, lt, sql, sum } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  sql,
+  sum,
+} from 'drizzle-orm'
 
-import type { AthleteScope } from '@/domain/db/connection'
+import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 
-import type { BatchSend, CoachBatches, CoachTurns } from '../app/ports'
-import { batches, turns } from './tables'
+import type {
+  BatchSend,
+  CoachBatches,
+  CoachTurns,
+  LostSends,
+} from '../app/ports'
+import { batches, lostSends, turns } from './tables'
 
 /** Runs work in a short transaction of its own, for the one Athlete it is bound to. */
 export type AsAthlete = <T>(
@@ -239,6 +255,14 @@ export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => {
       asAthlete(async ({ tx, athleteId }) => {
         await tx.delete(batches).where(sendOf(athleteId, send))
       }),
+    lose: (sent, customId) =>
+      asAthlete(async ({ tx, athleteId }) => {
+        await tx
+          .insert(lostSends)
+          .values({ customId, sentAt: sent.sentAt })
+          .onConflictDoNothing()
+        await tx.delete(batches).where(sendOf(athleteId, sent))
+      }),
     of: (turnId) =>
       asAthlete(({ tx, athleteId }) =>
         tx
@@ -253,3 +277,23 @@ export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => {
       ),
   }
 }
+
+/** The lost sends, for the hourly sweep, across Athletes. */
+export const postgresLostSends = (connection: JobsConnection): LostSends => ({
+  all: () =>
+    connection.acrossAthletes((tx) =>
+      tx
+        .select({ customId: lostSends.customId, sentAt: lostSends.sentAt })
+        .from(lostSends)
+    ),
+  drop: async (customIds) => {
+    if (customIds.length === 0) return
+    // trainwise_jobs only reads, so forgetting takes the role that forgets erased Users.
+    await connection.acrossAthletes(async (tx) => {
+      await tx.execute(sql`set local role trainwise_erasure`)
+      await tx
+        .delete(lostSends)
+        .where(inArray(lostSends.customId, [...customIds]))
+    })
+  },
+})

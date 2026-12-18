@@ -52,8 +52,8 @@ sequenceDiagram
 4. **The Coach's batches.** The jobs Worker deletes at Anthropic each Message Batch the Coach sent for a prepared Proposal that is still recorded in `coaching.batches`, since Anthropic keeps a batch's requests and results for 29 days, as [When the Coach acts on its own](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
    Each is deleted once its turn ends, so usually there is none.
    One still running is cancelled first, and Anthropic deletes it only once that ends, so the API answers 503 `unavailable` with a `Retry-After` of a minute, and the retry deletes it.
-   It answers the same while a send recorded in the last 5 minutes may still be on its way to Anthropic, though a send gives up after one, or while Anthropic is busy, failing or out of reach.
-   A send whose answer was lost is looked for among the batches Anthropic made since, as [Sent once](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
+   It answers the same while Anthropic is busy, failing or out of reach.
+   A send with no batch recorded yet, on its way or with its answer lost, is never waited on: it is kept as a lost send, by its custom ID alone, which erasing keeps, and the hourly sweep deletes any batch it made once that ended, as [Sent once](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
    One Anthropic no longer has counts as deleted.
 5. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
    Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
@@ -114,7 +114,8 @@ Only the jobs Worker's login holds it, with `INHERIT FALSE`, and takes it for th
 
 ## What is kept
 
-Nothing about the Athlete at Clerk, at PostHog, at Intervals.icu, which no longer lists TrainWise, in a Message Batch at Anthropic, or in Postgres beyond one day.
+Nothing about the Athlete at Clerk, at PostHog, at Intervals.icu, which no longer lists TrainWise, or in Postgres beyond one day.
+At Anthropic, nothing in a Message Batch, except one a send whose answer was lost made: that stays until the first hourly sweep after it ended, under a day for most and at most about 25 hours, and `coaching.lost_sends` keeps that send's custom ID and time, which name no one, until then.
 
 - **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, their sleep, resting heart rate and heart-rate variability, Connections and their sealed Intervals.icu token and Hevy key, Import progress, the Workouts sent to their watch and to Hevy, the IDs of their Hevy routines, where each stands and the lease of the run sending them, the ledger of Commands they sent, their outbox messages or the handled records of those.
   Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.

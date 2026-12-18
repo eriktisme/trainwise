@@ -16,7 +16,7 @@ import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { migratedDatabase } from '@/tests/database'
 import { handledOf, rowsOf } from '@/tests/erasure'
 import { importing } from '@/tests/importing'
-import { asOwner, waitForRows } from '@/tests/jobs'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 import { inDays } from '@/tests/season-plans'
 
 const clerk = await localClerk()
@@ -362,5 +362,45 @@ describe('erasing an account', () => {
     // Anthropic keeps a batch 29 days unless it is deleted.
     expect((await batchesApi(`/${batchOf[erased]}`)).status).toBe(404)
     expect((await batchesApi(`/${batchOf[kept]}`)).status).toBe(200)
+  })
+
+  it('waits on no send still on its way, and the hourly sweep deletes the batch it made', async () => {
+    await athletes.as('user_sending', '/v1/me')
+    const [{ id: athleteId }] = (await asOwner(
+      ownerUrl,
+      `select id from athletes.athletes where user_id = 'user_sending'`
+    )) as [{ id: string }]
+    const turnId = uuidv7()
+    // Recorded before it was sent, and Anthropic made the batch, but its answer never came back.
+    await asOwner(
+      ownerUrl,
+      `insert into coaching.batches (athlete_id, turn_id, call, attempt) values ($1, $2, 1, 1)`,
+      [athleteId, turnId]
+    )
+    const made = (await (
+      await batchesApi('', {
+        method: 'POST',
+        body: JSON.stringify({
+          requests: [
+            {
+              custom_id: `${turnId}-1-1`,
+              params: {
+                model: 'claude-opus-5-5',
+                max_tokens: 1,
+                messages: [{ role: 'user', content: 'Hello' }],
+              },
+            },
+          ],
+        }),
+      })
+    ).json()) as { id: string }
+
+    const response = await athletes.as('user_sending', '/v1/me', {
+      method: 'DELETE',
+    })
+    await runCron(environment, '0 * * * *')
+
+    expect(response.status).toBe(200)
+    expect((await batchesApi(`/${made.id}`)).status).toBe(404)
   })
 })

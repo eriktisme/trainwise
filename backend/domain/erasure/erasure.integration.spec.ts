@@ -33,6 +33,8 @@ afterAll(async () => {
 const KEPT: Readonly<Record<string, string>> = {
   'athletes.erased_users':
     'remembers for a day that a User was erased, by their Clerk ID alone, so a session still valid cannot make them a new Athlete',
+  'coaching.lost_sends':
+    'a send to Anthropic whose answer was lost, by its custom ID alone, which the hourly sweep needs to delete the batch it made',
   'drizzle.__drizzle_migrations': 'the record of applied migrations',
 }
 

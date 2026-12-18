@@ -1,67 +1,94 @@
 import { describe, expect, it } from 'vitest'
 
-import { deleteBatches } from './batched-turn'
-import type { CoachPorts } from './ports'
+import { sweepLostSends } from './batched-turn'
+import type { CoachPorts, LostSend } from './ports'
 
-const NOW = Date.parse('2026-12-18T12:00:00Z')
+const SENT = Date.parse('2026-12-18T12:00:00Z')
 
-// Anthropic's batches, newest first, as its list answers them.
-const anthropicWith = (
-  batches: readonly {
-    readonly id: string
-    readonly madeAt: number
-    readonly status: 'in_progress' | 'ended'
-  }[]
-) =>
-  ({
+interface Held {
+  readonly id: string
+  readonly madeAt: number
+  readonly status: 'in_progress' | 'ended'
+  readonly customId: string
+}
+
+// Anthropic's batches of one request each, listed newest first as its API lists them.
+const anthropicHolding = (held: Held[]) => {
+  const batches = new Map(held.map((batch) => [batch.id, batch]))
+  const claude = {
     beta: {
       messages: {
         batches: {
           list: async function* () {
-            for (const { id, madeAt, status } of batches)
+            for (const batch of [...batches.values()].toSorted(
+              (a, b) => b.madeAt - a.madeAt
+            ))
               yield {
-                id,
-                created_at: new Date(madeAt).toISOString(),
-                processing_status: status,
+                id: batch.id,
+                created_at: new Date(batch.madeAt).toISOString(),
+                processing_status: batch.status,
                 request_counts: {
-                  processing: status === 'ended' ? 0 : 1,
-                  succeeded: status === 'ended' ? 1 : 0,
+                  processing: batch.status === 'ended' ? 0 : 1,
+                  succeeded: batch.status === 'ended' ? 1 : 0,
                   errored: 0,
                   canceled: 0,
                   expired: 0,
                 },
               }
           },
+          delete: async (id: string) => batches.delete(id),
         },
       },
     },
-  }) as unknown as CoachPorts['claude']
+    get: (path: string) => ({
+      asResponse: async () =>
+        new Response(
+          JSON.stringify({
+            custom_id: batches.get(path.split('/')[4] ?? '')?.customId,
+            result: { type: 'succeeded' },
+          })
+        ),
+    }),
+  } as unknown as CoachPorts['claude']
+  return { claude, left: () => [...batches.keys()] }
+}
 
-describe('deleting the batches of a send whose answer was lost', () => {
-  it('waits on no batch made after the send could have made one, such as another Athlete’s still running', async () => {
-    const deleted = await deleteBatches({
-      claude: anthropicWith([
-        { id: 'msgbatch_other', madeAt: NOW - 60_000, status: 'in_progress' },
-        { id: 'msgbatch_older', madeAt: NOW - 7_200_000, status: 'ended' },
-      ]),
-      batches: {
-        sent: async () => undefined,
-        sending: async () => {},
-        keep: async () => true,
-        forget: async () => {},
-        of: async () => [
-          {
-            turnId: 'turn',
-            call: 1,
-            attempt: 1,
-            id: null,
-            sentAt: new Date(NOW - 3_600_000),
-          },
-        ],
+describe('sweeping the sends whose answer was lost', () => {
+  it('deletes the batch a lost send made, and no other, even one made the same minute or still running', async () => {
+    const anthropic = anthropicHolding([
+      {
+        id: 'ours',
+        madeAt: SENT + 5000,
+        status: 'ended',
+        customId: 'turn-1-1',
       },
-      now: () => new Date(NOW),
+      {
+        id: 'another stage’s',
+        madeAt: SENT + 10_000,
+        status: 'ended',
+        customId: 'other-1-1',
+      },
+      {
+        id: 'running',
+        madeAt: SENT + 20_000,
+        status: 'in_progress',
+        customId: 'next-1-1',
+      },
+    ])
+    let lost: LostSend[] = [{ customId: 'turn-1-1', sentAt: new Date(SENT) }]
+
+    await sweepLostSends({
+      claude: anthropic.claude,
+      lostSends: {
+        all: async () => lost,
+        drop: async (ids) => {
+          lost = lost.filter(({ customId }) => !ids.includes(customId))
+        },
+      },
+      now: () => new Date(SENT + 3_600_000),
     })
 
-    expect(deleted).toBe(true)
+    expect(anthropic.left()).toEqual(['another stage’s', 'running'])
+    expect(lost).toEqual([])
   })
 })

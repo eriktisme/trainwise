@@ -2,9 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "a50006dd-f09f-4c14-b839-ff1b5c31b203",
+  "id": "f06ce38f-c4ac-4b5b-9d40-9dd5e2cebbab",
   "prevIds": [
-    "fe2f8a32-1095-41c9-85e9-28b1c1434c39"
+    "d174c5b8-eccf-4e9b-b878-5c2acfe56f0b"
   ],
   "footprints": [
     {
@@ -22,6 +22,25 @@
         "n|type|coaching.batches",
         "n|rel|coaching.batches_pkey",
         "n|rel|coaching.batches_id_key"
+      ],
+      "reads": [
+        "n|sch|coaching"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "coaching",
+        "lost_sends"
+      ],
+      "writes": [
+        "s|tbl|coaching.lost_sends",
+        "n|tbl|coaching.lost_sends",
+        "e|tbl|coaching.lost_sends",
+        "n|rel|coaching.lost_sends",
+        "n|type|coaching.lost_sends",
+        "n|rel|coaching.lost_sends_pkey"
       ],
       "reads": [
         "n|sch|coaching"
@@ -54,6 +73,15 @@
       "row": {
         "schema": "coaching",
         "name": "batches",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "name": "lost_sends",
         "isRlsEnabled": true,
         "entityType": "tables"
       }
@@ -158,6 +186,38 @@
       "op": "create",
       "row": {
         "schema": "coaching",
+        "table": "lost_sends",
+        "name": "custom_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "lost_sends",
+        "name": "sent_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
         "table": "batches",
         "name": "batches_athlete",
         "nameExplicit": true,
@@ -187,6 +247,19 @@
           "turn_id",
           "call",
           "attempt"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "lost_sends",
+        "name": "lost_sends_pkey",
+        "columns": [
+          "custom_id"
         ],
         "nameExplicit": false,
         "entityType": "pks"

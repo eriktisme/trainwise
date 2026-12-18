@@ -155,6 +155,7 @@ const coach = ({
       sending: async () => {},
       keep: async () => true,
       forget: async () => {},
+      lose: async () => {},
       of: async () => [],
     },
     claude,

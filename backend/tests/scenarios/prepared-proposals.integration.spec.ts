@@ -207,4 +207,26 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
       { outcome: 'over cap', cost_micros: 0, suggests_id: null },
     ])
   })
+
+  it('drafts nothing once a reply takes the month’s spend past the near-cap line', async () => {
+    const athleteId = await missingOneWeekday('user_crosses_near_cap')
+    // Two calls at 3,000 each stay under the line; the third, the one that drafts, crosses it.
+    await asOwner(
+      ownerUrl,
+      `insert into coaching.turns (id, athlete_id, conversation_id, question, outcome, cost_micros)
+       values ($1, $2, $3, 'Why?', 'answered', 7993000)`,
+      [uuidv7(), athleteId, uuidv7()]
+    )
+
+    await update('user_crosses_near_cap')
+    await waitForRows(
+      ownerUrl,
+      `select 1 from coaching.turns where athlete_id = '${athleteId}' and outcome is not null and insight_id is not null`,
+      (rows) => rows.length === 1
+    )
+
+    expect(await preparedTurns(athleteId)).toEqual([
+      { outcome: 'over cap', cost_micros: 3 * 3000, suggests_id: null },
+    ])
+  })
 })

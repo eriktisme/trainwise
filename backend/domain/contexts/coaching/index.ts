@@ -27,7 +27,7 @@ import {
 } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import { judgementsBetween } from '@/domain/contexts/wellness'
-import type { AthleteScope } from '@/domain/db/connection'
+import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   BESTS_DAYS,
@@ -53,6 +53,7 @@ import {
   draftedProposalOf,
   openBatched,
   sendBatched,
+  sweepLostSends,
 } from './app/batched-turn'
 import { noticeInsightsToday } from './app/insights'
 import type { CoachPorts, Emit } from './app/ports'
@@ -70,6 +71,7 @@ import {
   type AsAthlete,
   postgresCoachBatches,
   postgresCoachTurns,
+  postgresLostSends,
 } from './adapters/postgres'
 import {
   forecastsForInsights,
@@ -567,9 +569,16 @@ export const deleteCoachBatches = (
   asAthlete: AsAthlete,
   claude: CoachPorts['claude']
 ): Promise<boolean> =>
-  deleteBatches({
-    claude,
-    batches: postgresCoachBatches(asAthlete),
+  deleteBatches({ claude, batches: postgresCoachBatches(asAthlete) })
+
+/** Deletes at Anthropic what sends whose answer was lost made, as sweepLostSends in app/batched-turn.ts describes; run hourly. */
+export const sweepLostBatches = (
+  connection: JobsConnection,
+  claude: ClaudeSettings
+): Promise<number> =>
+  sweepLostSends({
+    claude: claudeClient(claude),
+    lostSends: postgresLostSends(connection),
     now: () => new Date(),
   })
 

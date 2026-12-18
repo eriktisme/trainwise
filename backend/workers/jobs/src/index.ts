@@ -7,6 +7,7 @@ import {
   type WorkflowStep,
 } from 'cloudflare:workers'
 
+import { sweepLostBatches } from '@/domain/contexts/coaching'
 import {
   type Clearing,
   clearIntervalsCalendar,
@@ -548,6 +549,22 @@ const handler = {
         failStalledImports(connection, new Date(controller.scheduledTime))
       )
       log({ service: SERVICE, event: 'stalled imports failed', count: failed })
+      // Its own failure is only reported: a batch it missed is still there an hour later.
+      await withConnection(env, (connection) =>
+        sweepLostBatches(connection, claudeSettings(env))
+      ).then(
+        (count) => log({ service: SERVICE, event: 'lost sends swept', count }),
+        (error: unknown) => {
+          log({
+            service: SERVICE,
+            event: 'sweeping lost sends failed',
+            reason: errorIdentity(error),
+          })
+          Sentry.captureException(error, {
+            contexts: { [ROUTE_CONTEXT]: { pattern: 'lost sends' } },
+          })
+        }
+      )
       const at = new Date(controller.scheduledTime)
       await askDailyAlone(env, 'matching', (connection, matchingFailed) =>
         askForDailyMatching(connection, at, matchingFailed)

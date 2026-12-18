@@ -279,6 +279,7 @@ A relay starts in two ways.
   It asks only after the commit, so a relay never sends a message whose change could still roll back, and the request does not wait for it.
 - **Every hour**, a Cron Trigger relays whatever those asks missed.
   The same run marks failed any Import that has not moved for 2 hours, and asks for the day's matching for each Athlete whose day reached 04:00 in their own time zone, so yesterday's Workout is marked missed early in their morning, after most late watch syncs.
+  It also deletes at Anthropic any batch a send of the Coach's made though its answer was lost, as [Sent once](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
 
 Slow work has queues of its own, because a queue hands its messages to one consumer a batch at a time: measuring Activities would otherwise make a message an Athlete waits on, such as a new run, wait behind it, and the Coach preparing a Proposal may take minutes.
 A message that redrafts the Season Plan is sent with a delay, so a burst of changes settles before it drafts.

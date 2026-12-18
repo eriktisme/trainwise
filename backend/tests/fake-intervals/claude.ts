@@ -441,10 +441,14 @@ const unauthorized = (header: string | undefined) =>
  */
 const batches = new Map<
   string,
-  { readonly results: string; readonly count: number }
+  { readonly results: string; readonly count: number; madeAt: string }
 >()
 
-const batchOf = (id: string, origin: string, count: number) => ({
+const batchOf = (
+  id: string,
+  origin: string,
+  { count, madeAt }: { readonly count: number; readonly madeAt: string }
+) => ({
   id,
   type: 'message_batch',
   processing_status: 'ended',
@@ -455,8 +459,8 @@ const batchOf = (id: string, origin: string, count: number) => ({
     canceled: 0,
     expired: 0,
   },
-  created_at: new Date().toISOString(),
-  ended_at: new Date().toISOString(),
+  created_at: madeAt,
+  ended_at: madeAt,
   expires_at: new Date(Date.now() + DAY_MS).toISOString(),
   archived_at: null,
   cancel_initiated_at: null,
@@ -530,16 +534,36 @@ export const addFakeClaude = (app: Hono): void => {
         })
       })
       .join('\n')
-    batches.set(id, { results, count: requests.length })
-    return c.json(batchOf(id, new URL(c.req.url).origin, requests.length))
+    const batch = {
+      results,
+      count: requests.length,
+      madeAt: new Date().toISOString(),
+    }
+    batches.set(id, batch)
+    return c.json(batchOf(id, new URL(c.req.url).origin, batch))
+  })
+  // Newest first, all on one page.
+  app.get('/anthropic/v1/messages/batches', (c) => {
+    if (unauthorized(c.req.header('cf-aig-authorization')))
+      return c.json(
+        { type: 'error', error: { type: 'authentication_error' } },
+        401
+      )
+    const data = [...batches]
+      .toReversed()
+      .map(([id, batch]) => batchOf(id, new URL(c.req.url).origin, batch))
+    return c.json({
+      data,
+      has_more: false,
+      first_id: data.at(0)?.id ?? null,
+      last_id: data.at(-1)?.id ?? null,
+    })
   })
   app.get('/anthropic/v1/messages/batches/:id', (c) => {
     const batch = batches.get(c.req.param('id'))
     return batch === undefined
       ? c.json(NOT_FOUND, 404)
-      : c.json(
-          batchOf(c.req.param('id'), new URL(c.req.url).origin, batch.count)
-        )
+      : c.json(batchOf(c.req.param('id'), new URL(c.req.url).origin, batch))
   })
   app.get('/anthropic/v1/messages/batches/:id/results', (c) => {
     const batch = batches.get(c.req.param('id'))
@@ -551,9 +575,7 @@ export const addFakeClaude = (app: Hono): void => {
     const batch = batches.get(c.req.param('id'))
     return batch === undefined
       ? c.json(NOT_FOUND, 404)
-      : c.json(
-          batchOf(c.req.param('id'), new URL(c.req.url).origin, batch.count)
-        )
+      : c.json(batchOf(c.req.param('id'), new URL(c.req.url).origin, batch))
   })
   app.delete('/anthropic/v1/messages/batches/:id', (c) => {
     const id = c.req.param('id')

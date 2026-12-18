@@ -242,8 +242,11 @@ When TrainWise notices something that calls for a change, the Coach works the ch
   A step that breaks anywhere, the first included, ends the turn `failed`, and one that finds the Athlete erased ends the Workflow without reporting.
 - **Sent once.** Each send is recorded in `coaching.batches` before it is made, with the turn, the call and the try, and its batch's ID once Anthropic answers, and each request in a batch carries a custom ID made of the same three.
   A send is one try of at most a minute: the SDK's own retries are off, since it would send again with no idempotency key and make a second batch.
-  So a step run again after Anthropic's answer was lost looks for the batch it may have made, by that custom ID, among the batches of one request Anthropic made from a minute before the send until a minute after it could still have been made, rather than sending a second one; while one of those still runs it cannot tell, so the step is tried again later, but batches made at other times, other Athletes' among them, are never waited on.
   Its hold stays unless Anthropic refused the send, a 429 included, since a send whose answer was lost may still cost.
+  A step run again after Anthropic's answer was lost never sends again, since the batch it may have made cannot be found until it ends: the turn ends `failed`, its hold kept as spent, and the send is kept in `coaching.lost_sends` by its custom ID and time alone, so it names no Athlete and outlives erasing the account.
+  Every hour the jobs Worker's sweep, `sweepLostSends`, lists the batches Anthropic made while a lost send could have made one, from a minute before it until a minute after its one-minute timeout, reads those of one request that ended, deletes the one whose custom ID is the lost send's, and forgets the lost send once that batch is deleted or once none that could be it still runs.
+  So a batch a lost send made stays at Anthropic until the first sweep after it ended, under a day for most; nothing waits on it, neither the turn nor erasing the account.
+  It matches by custom ID, never by being unrecorded, since other stages send through the same Anthropic key.
   A batch made after its record went, as when the account was erased meanwhile, is cancelled and deleted at once.
   Reading a result keeps the reply and adds what it cost in one write, so a read step run again counts nothing twice.
   The SDK's own `results` follows the batch's `results_url`, which points at Anthropic itself, where TrainWise holds no key, so the results are read by path through the gateway instead.
@@ -254,6 +257,7 @@ When TrainWise notices something that calls for a change, the Coach works the ch
   A turn that failed, or ended over the cap, is not tried again.
 - **The Spend Cap.** A turn TrainWise asked for stops at 80% of it, `NEAR_CAP` in `domain/spend.ts`, checked before each call as the cap is, so what is left of the month stays for the Athlete's own questions; past it, the turn ends `over cap` without calling the model.
   Each call is counted at batch prices, and its hold stays in `held_micros` for as long as its batch waits, as [the Spend Cap](#the-spend-cap) describes.
+  A reply that crosses the line and asks for tools ends the turn `over cap` before they run, as `askCoach` stops before its next call, so it drafts nothing past the line.
 - **What the Athlete sees meanwhile.** The Insight, in Waiting for you, as soon as the Update raised it; the turn, only once it settled.
 - **The Insight points at it.** As soon as the turn drafted a Proposal, the Insight suggests it, if it still suggests nothing, so the phone shows the Insight on that Proposal's card, though the Coach's explanation may come a call later.
   A turn that breaks after drafting still points the Insight at it as it ends.
