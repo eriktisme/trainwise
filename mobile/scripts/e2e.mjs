@@ -38,24 +38,27 @@ const servesThisCheckout = async (port) => {
       signal: AbortSignal.timeout(2000),
     })
     const manifest = await response.json()
-    return manifest.extra?.expoClient?._internal?.projectRoot === mobile
+    return manifest.extra?.expoClient?.['_internal']?.projectRoot === mobile
   } catch {
     return false
   }
 }
 
 const args = process.argv.slice(2)
-const bundler = args.some((arg) => arg.startsWith('BUNDLER_PORT='))
-  ? []
-  : await (async () => {
-      for (const port of listening())
-        if (await servesThisCheckout(port))
-          return ['-e', `BUNDLER_PORT=${port}`]
-      process.stderr.write(
-        "Start this checkout's bundler first: pnpm --filter mobile ios, or pnpm --filter mobile start\n"
-      )
-      process.exit(1)
-    })()
+const ownPort = async () => {
+  for (const port of listening())
+    if (await servesThisCheckout(port)) return port
+  return undefined
+}
+const portGiven = args.some((arg) => arg.startsWith('BUNDLER_PORT='))
+const port = portGiven ? undefined : await ownPort()
+if (!portGiven && port === undefined) {
+  process.stderr.write(
+    "Start this checkout's bundler first: pnpm --filter mobile ios, or pnpm --filter mobile start\n"
+  )
+  process.exit(1)
+}
+const bundler = port === undefined ? [] : ['-e', `BUNDLER_PORT=${port}`]
 
 const { status } = spawnSync(
   'maestro',
