@@ -24,7 +24,8 @@
   --color-sheet-raised: currentColor;
   --color-fitness: currentColor;
   --color-fatigue: currentColor;
-  --color-zone-2: currentColor;
+  --color-run: currentColor;
+  --color-sheet-border: currentColor;
 }
 
 /* Inter, served with the page rather than from a font host; only its latin subset, the one the page's words use. */
