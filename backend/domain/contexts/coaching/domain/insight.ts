@@ -168,10 +168,10 @@ const weekdayOf = (day: string): Weekday | undefined =>
  * The change waiting that answers what was noticed: the Threshold Proposal
  * of a moved Threshold, the Missed Workouts' Proposal answering one on the
  * weekday of a pattern, the easier day offered after low mornings, or the
- * recovery offered after a race, or the more Availability offered after
- * Weeks well over plan. A
- * Fatigue or Forecast Insight has none until the Coach (#233) or a Scenario
- * (#227) prepares one.
+ * recovery offered after a race, the more Availability offered after
+ * Weeks well over plan, or the Threshold Test offered for a stale
+ * Threshold. A Fatigue or Forecast Insight has none until the Coach (#233)
+ * or a Scenario (#227) prepares one.
  */
 export const suggestionFor = (
   noticed: Noticed,
@@ -213,6 +213,15 @@ export const suggestionFor = (
           )
         )
       )
+    case 'threshold-test':
+      return proposal(
+        waiting.proposals.find(({ reasons }) =>
+          reasons.some(
+            ({ code, params }) =>
+              code === 'threshold-test' && params.sport === noticed.subject
+          )
+        )
+      )
     case 'more-availability':
       return proposal(
         waiting.proposals.find(({ reasons }) =>
@@ -240,6 +249,27 @@ export const moreAvailabilityOffered = (
               from: Number(params.from),
               to: Number(params.to),
               share: Number(params.share),
+            },
+          ]
+        : []
+    )
+  )
+
+/** The Threshold Tests waiting, as the engine reads them from each Proposal's reason. */
+export const thresholdTestsOffered = (
+  waiting: Waiting['proposals']
+): InsightInput['thresholdTests'] =>
+  waiting.flatMap(({ reasons }) =>
+    reasons.flatMap(({ code, params }) =>
+      code === 'threshold-test' &&
+      (params.sport === 'running' || params.sport === 'cycling') &&
+      (params.measure === 'pace' || params.measure === 'power')
+        ? [
+            {
+              sport: params.sport,
+              measure: params.measure,
+              days: params.days === undefined ? null : Number(params.days),
+              on: String(params.on),
             },
           ]
         : []

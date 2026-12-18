@@ -1,6 +1,7 @@
 import { v5 as uuidv5 } from 'uuid'
 
 import type { MirroredThresholds } from '@/domain/contexts/athletes'
+import type { Comparison, StepComparison } from '@/domain/contexts/training'
 
 import {
   AGREEING_DAYS,
@@ -11,7 +12,6 @@ import {
   type SeasonPlan,
   type Step,
   THRESHOLD_WINDOW_DAYS,
-  type ThresholdMeasure,
   type ThresholdsInput,
 } from '@/domain/engine'
 import { dayIn } from '@/domain/platform/time-zone'
@@ -52,18 +52,22 @@ export const thresholdProposalIdOf = (
     THRESHOLD_PROPOSAL_NAMESPACE
   )
 
-/** Whether an earlier answer covers it: TrainWise asks again only once as many days after that answer's evidence show the move as it took to propose it. */
+/** Whether an earlier answer covers it: TrainWise asks again only once as many days after that answer's evidence show the move as it took to propose it, or a Threshold Test after it does. */
 export const isAnswered = (
   likely: LikelyThreshold,
   answers: readonly ThresholdAnswer[]
 ): boolean =>
-  answers.some(
-    (answer) =>
+  answers.some((answer) => {
+    const later = likely.evidence.filter(
+      ({ on }) => on > answer.evidenceThrough
+    )
+    return (
       answer.sport === likely.sport &&
       answer.measure === likely.measure &&
-      likely.evidence.filter(({ on }) => on > answer.evidenceThrough).length <
-        AGREEING_DAYS
-  )
+      later.length < AGREEING_DAYS &&
+      !later.some(({ test }) => test === true)
+    )
+  })
 
 const stepsOf = ({ warmUp, main, coolDown }: EnduranceWorkout): Step[] => [
   ...(warmUp === null ? [] : [warmUp]),
@@ -77,26 +81,70 @@ const stepsOf = ({ warmUp, main, coolDown }: EnduranceWorkout): Step[] => [
 export const workoutsSetBy = (
   plan: SeasonPlan,
   sport: LikelyThreshold['sport'],
-  measure: ThresholdMeasure,
+  measure: LikelyThreshold['measure'],
   today: Day
-): string[] =>
-  keyedWorkoutsOf(plan).flatMap(({ key, workout }) =>
+): string[] => {
+  const target = measure === 'heart rate' ? 'heartRate' : measure
+  return keyedWorkoutsOf(plan).flatMap(({ key, workout }) =>
     workout.kind !== 'goal-event' &&
     workout.kind !== 'strength' &&
     workout.sport === sport &&
     workout.date > today &&
-    stepsOf(workout).some((step) => step.targets[measure] !== null)
+    stepsOf(workout).some((step) => step.targets[target] !== null)
       ? [key]
       : []
   )
+}
 
-/** An Activity as it is recorded, with what measuring found in it. */
+/** An Activity as it is recorded, with what measuring found in it and the Workout it carried out. */
 export interface RecordedMeasures {
   readonly id: string
   readonly sport: string
   readonly startedAt: Date
   readonly best20MinutePower?: number | null
   readonly paceByHeartRate?: MeasuredActivity['paceByHeartRate'] | undefined
+  readonly workoutId?: string | null
+  readonly comparison?: Comparison | null
+}
+
+// A run's test is three 10-minute parts and a ride's one of 20, so the last 20 minutes of work are what count.
+const MEASURED_SECONDS = 20 * 60
+
+/** The average speed and heart rate over the last 20 minutes of a completed Threshold Test's work; null for one cut short. */
+export const thresholdTestOf = (
+  comparison: Comparison | null | undefined
+): NonNullable<MeasuredActivity['thresholdTest']> | null => {
+  if (comparison?.completion !== 'completed') return null
+  const parts: StepComparison[] = []
+  let planned = 0
+  for (const step of (comparison.steps ?? []).toReversed()) {
+    if (planned >= MEASURED_SECONDS) break
+    if (step.kind !== 'work') continue
+    parts.push(step)
+    planned += step.time?.planned ?? 0
+  }
+  const seconds = parts.reduce((sum, { time }) => sum + (time?.done ?? 0), 0)
+  const all = <T>(read: (step: StepComparison) => T | null | undefined) => {
+    const values = parts.map(read)
+    return parts.length > 0 && values.every((each) => each != null)
+      ? (values as T[])
+      : null
+  }
+  const meters = all(({ distanceMeters }) => distanceMeters)
+  const beats = all(({ averageHeartRate, time }) =>
+    averageHeartRate == null || time === null
+      ? null
+      : averageHeartRate * time.done
+  )
+  const total = (values: number[] | null) =>
+    values === null || seconds === 0
+      ? null
+      : values.reduce((sum, each) => sum + each, 0) / seconds
+  const heartRate = total(beats)
+  return {
+    metersPerSecond: total(meters),
+    heartRate: heartRate === null ? null : Math.round(heartRate),
+  }
 }
 
 /** The day an Activity counts on: where the Athlete is, or with no time zone, its UTC date. */
@@ -113,7 +161,9 @@ export const thresholdsInputFrom = (
   today: Day,
   thresholds: MirroredThresholds,
   activities: readonly RecordedMeasures[],
-  timeZone: string | null
+  timeZone: string | null,
+  /** The IDs of the Threshold Tests the Athlete was planned in these weeks. */
+  tests: ReadonlySet<string> = new Set()
 ): ThresholdsInput => ({
   today,
   thresholds: engineThresholdsOf(thresholds, timeZone),
@@ -129,6 +179,9 @@ export const thresholdsInputFrom = (
             sport,
             best20MinutePower: measures.best20MinutePower ?? null,
             paceByHeartRate: measures.paceByHeartRate ?? null,
+            ...(measures.workoutId != null && tests.has(measures.workoutId)
+              ? { thresholdTest: thresholdTestOf(measures.comparison) }
+              : {}),
           },
         ]
       : []

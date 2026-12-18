@@ -93,6 +93,7 @@ import {
   goalEventsOf,
   lastPageOf,
   offerEasierDay,
+  offerThresholdTests,
   proposalsOf,
   raceWeekNear,
   recentPainReportsOf,
@@ -564,8 +565,13 @@ v1.get('/updates', updatesBudget, async (c) => {
               : 'night-arrived',
         })
       : null
-    // Before the Proposals are read, so an easier day offered or withdrawn now goes in this Update.
+    // Before the Proposals are read, so an easier day or a Threshold Test offered or withdrawn now goes in this Update.
     if (ready !== null) await offerEasierDay(scope, ready.stored.readiness)
+    if (last)
+      await offerThresholdTests(
+        scope,
+        ready?.stored.readiness.judgement ?? null
+      )
     const waiting = await proposalsOf(scope)
     // Only the last page, as for Race Weeks, so an Import's quick Updates stay small.
     const forecastsNow = last ? await forecastsOf(scope) : null

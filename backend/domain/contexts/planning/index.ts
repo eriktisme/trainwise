@@ -28,6 +28,7 @@ import type {
   CheckInInput,
   ExerciseChange,
   Readiness,
+  Judgement,
   Reason,
   ResultRange,
   ScenarioChange,
@@ -76,6 +77,8 @@ import type {
 import * as seasonPlans from './app/season-plans'
 import { type InputChange, inputChanges } from './domain/input-changes'
 import * as thresholdProposalCases from './app/threshold-proposals'
+import * as thresholdTestCases from './app/threshold-test'
+import type { ThresholdTestsOffered } from './app/threshold-test'
 import * as raceRecoveryCases from './app/race-recovery'
 import type { RecoveryOffered } from './app/race-recovery'
 import * as raceWeekCases from './app/race-weeks'
@@ -123,6 +126,7 @@ import {
 import {
   easierDayIdOf,
   moreAvailabilityIdOf,
+  thresholdTestIdOf,
   type WorkoutChange,
 } from './domain/proposal'
 import { thresholdProposalIdOf } from './domain/threshold-proposal'
@@ -646,6 +650,44 @@ export const offerEasierDay = async (
   }
 }
 
+// In a savepoint that only logs a failure, so it never fails the Update that called it.
+export const offerThresholdTests = async (
+  athlete: AthleteScope,
+  readiness: Judgement | null,
+  at?: Date
+): Promise<ThresholdTestsOffered | null> => {
+  try {
+    return await athlete.tx.transaction((tx) =>
+      thresholdTestCases.offerThresholdTests(
+        thresholdTestPortsFor({ ...athlete, tx }, at),
+        readiness
+      )
+    )
+  } catch (error) {
+    log({
+      service: 'api',
+      event: 'threshold test not offered',
+      reason: errorIdentity(error),
+    })
+    return null
+  }
+}
+
+const thresholdTestPortsFor = (athlete: AthleteScope, at?: Date) => {
+  const ports = proposalPortsFor(athlete, at)
+  const inputOf = thresholdsInputOf(athlete)
+  return {
+    ...ports,
+    preparesProposals: () => preparesProposals(athlete),
+    proposals: postgresAthletesProposals(athlete),
+    thresholdsInput: async (today: string) =>
+      inputOf(today, await thresholdsOf(athlete)),
+    thresholdAnswers: () => postgresAthletesThresholdAnswers(athlete).all(),
+    idOf: (sport: string, versionId: string, day: string) =>
+      thresholdTestIdOf(athlete.athleteId, sport, versionId, day),
+  }
+}
+
 /**
  * Offers again, against the Version a Draft's approval made current, pain
  * Proposals the one it replaced left stale, since that Version keeps today.
@@ -873,9 +915,10 @@ const preparesProposals = async (athlete: AthleteScope) =>
   (await coachSettingsOf(athlete)).prepareProposals
 
 const thresholdProposalPortsFor = (
-  athlete: AthleteScope
+  athlete: AthleteScope,
+  at?: Date
 ): ThresholdProposalPorts => {
-  const ports = proposalPortsFor(athlete)
+  const ports = proposalPortsFor(athlete, at)
   const inputOf = thresholdsInputOf(athlete)
   return {
     answers: postgresAthletesThresholdAnswers(athlete),
@@ -884,8 +927,8 @@ const thresholdProposalPortsFor = (
     today: ports.today,
     idOf: (likely) => thresholdProposalIdOf(athlete.athleteId, likely),
     proposalsOffSince: async () => {
-      const at = await proposalsOffAtOf(athlete)
-      return at === null ? null : todayFor(at, await timeZoneOf(athlete))
+      const offAt = await proposalsOffAtOf(athlete)
+      return offAt === null ? null : todayFor(offAt, await timeZoneOf(athlete))
     },
   }
 }
@@ -893,17 +936,18 @@ const thresholdProposalPortsFor = (
 /**
  * Each Threshold that recent Activities show has likely moved, not answered
  * since its newest evidence, as an Update carries them, from the Thresholds
- * and current Season Plan the Update already read.
+ * and current Season Plan the Update already read; `at` fixes today for tests.
  */
 export const thresholdProposalsOf = (
   athlete: AthleteScope,
   read: {
     readonly thresholds: MirroredThresholds | undefined
     readonly currentPlan: SeasonPlan | null
-  }
+  },
+  at?: Date
 ) =>
   thresholdProposalCases.thresholdProposals({
-    ...thresholdProposalPortsFor(athlete),
+    ...thresholdProposalPortsFor(athlete, at),
     inputFor: (today) => thresholdsInputOf(athlete)(today, read.thresholds),
     currentPlan: async () => read.currentPlan,
   })
@@ -1028,16 +1072,24 @@ export const planningCommands = {
     proposalCases.approveProposal(proposalPortsFor(athlete), id),
   declineProposal: (athlete, { id }) =>
     proposalCases.declineProposal(proposalPortsFor(athlete), id),
-  draftTestProposal: async (athlete, { id, exercises, timeOff }) => {
-    const drafted = timeOff
-      ? await draftTestTimeOffMove(athlete, id)
-      : exercises
-        ? await exerciseChangeCases.draftTestExerciseChange(
-            proposalPortsFor(athlete),
-            (key) => workoutIdOf(athlete.athleteId, key),
-            id
-          )
-        : await proposalCases.draftTestProposal(proposalPortsFor(athlete), id)
+  draftTestProposal: async (
+    athlete,
+    { id, exercises, timeOff, thresholdTest }
+  ) => {
+    const drafted = thresholdTest
+      ? await thresholdTestCases.draftTestThresholdTest(
+          thresholdTestPortsFor(athlete),
+          id
+        )
+      : timeOff
+        ? await draftTestTimeOffMove(athlete, id)
+        : exercises
+          ? await exerciseChangeCases.draftTestExerciseChange(
+              proposalPortsFor(athlete),
+              (key) => workoutIdOf(athlete.athleteId, key),
+              id
+            )
+          : await proposalCases.draftTestProposal(proposalPortsFor(athlete), id)
     return drafted.status === 'drafted'
       ? { status: 'accepted' }
       : {

@@ -411,6 +411,11 @@ export const workoutReasonLines = (
       (p) =>
         `Kept easy while you recover from ${event(p)}, through ${longDay(text(p, 'until'))}.`,
     ],
+    'threshold-test': [
+      'trains',
+      (p) =>
+        `It measures your ${text(p, 'measure') === 'power' ? 'threshold power' : 'threshold pace'}, ${p.days === undefined ? 'which TrainWise has no date for' : `set ${days(count(p, 'days'))} ago`}, so your workouts are set from where you are now.`,
+    ],
     'no-threshold': [
       'effort',
       (p) =>

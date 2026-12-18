@@ -175,6 +175,11 @@ A reusable kind of **Workout**, such as threshold intervals, whose count, durati
 Every **Workout** comes from a **Workout Template**.
 _Avoid_: preset, session type
 
+**Threshold Test**:
+A **Workout** that measures a **Threshold** under a set protocol, after a warm-up: a ride's 20 minutes as hard as the **Athlete** can hold, or a run's 30-minute time trial, whose last 20 minutes count.
+TrainWise offers one in place of a hard session, as a **Proposal**, only when a **Threshold** has gone stale and recent **Activities** have not shown where it is; a matched one, completed and run hard, near the threshold heart rate, is enough on its own for a new value, which the **Athlete** still accepts.
+_Avoid_: fitness test, since **Fitness** is something else; FTP test, ramp test
+
 **Workout**:
 A session the **Athlete** is meant to do on a given day, with its structure and intensity, as part of a **Week**.
 _Avoid_: planned workout, session, training

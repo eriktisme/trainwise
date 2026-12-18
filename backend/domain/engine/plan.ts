@@ -100,6 +100,8 @@ export type ProposalReasonCode =
   | 'race-recovery'
   // A day taken out of an Interruption, which the Athlete said they can train on
   | 'out-of-interruption'
+  // A Threshold Test in place of a hard session, for a Threshold gone stale
+  | 'threshold-test'
 
 /** The reasons a Workout itself carries, each worded in `reasons.ts`. */
 export type WorkoutReasonCode =
@@ -153,6 +155,8 @@ export type WorkoutReasonCode =
   | 'recovering'
   // A strength Workout: an Exercise from the Exercise List and the catalogue one it was sized from
   | 'exercise-sized-from'
+  // A Workout: a Threshold Test in place of a hard session
+  | 'threshold-test'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 

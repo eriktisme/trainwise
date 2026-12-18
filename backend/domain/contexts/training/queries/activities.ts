@@ -11,6 +11,7 @@ import type {
   TimeInZones,
   PowerCurvePoint,
 } from '../domain/activity'
+import type { Comparison } from '../domain/comparison'
 import type { Match, MatchStatus } from '../domain/match'
 import type {
   ActivityQuestion,
@@ -147,13 +148,19 @@ export const activityBestsBetween = (
     )
     .orderBy(asc(activities.startedAt), asc(activities.id))
 
-/** The Athlete's runs and rides that started from `from` up to, not including, `until`, with what measuring found, oldest first. */
+/** The Athlete's runs and rides that started from `from` up to, not including, `until`, with what measuring found and the Workout each carried out, oldest first. */
 export const measuredActivitiesBetween = (
   { tx, athleteId }: AthleteScope,
   from: Date,
   until: Date
 ): Promise<
-  (Pick<Activity, 'id' | 'sport' | 'startedAt'> & ActivityMeasures)[]
+  (Pick<Activity, 'id' | 'sport' | 'startedAt'> &
+    ActivityMeasures & {
+      /** The Workout it was matched to and carried out, or null. */
+      readonly workoutId: string | null
+      /** How it compared with that Workout, step by step, or null. */
+      readonly comparison: Comparison | null
+    })[]
 > =>
   tx
     .select({
@@ -162,8 +169,19 @@ export const measuredActivitiesBetween = (
       startedAt: activities.startedAt,
       best20MinutePower: activities.best20MinutePower,
       paceByHeartRate: activities.paceByHeartRate,
+      workoutId: activityMatches.workoutId,
+      comparison: activityMatches.comparison,
     })
     .from(activities)
+    .leftJoin(
+      activityMatches,
+      and(
+        eq(activityMatches.activityId, activities.id),
+        eq(activityMatches.athleteId, athleteId),
+        // A replaced Workout was not carried out, whatever its comparison says.
+        eq(activityMatches.status, 'matched')
+      )
+    )
     .where(
       and(
         eq(activities.athleteId, athleteId),

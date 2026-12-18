@@ -35,3 +35,14 @@ novice-drifting
 
 two-event-drifting
   no Threshold moved
+
+one-good-day-tested
+cycling power: 290 to 342, high
+  shown on 2027-01-02 by 342, a Threshold Test
+  zone Active Recovery up to 160 becomes 188
+  zone Endurance up to 218 becomes 257
+  zone Tempo up to 261 becomes 308
+  zone Threshold up to 305 becomes 359
+  zone VO2 Max up to 348 becomes 410
+  zone Anaerobic up to 435 becomes 513
+  zone Neuromuscular up to no ceiling becomes no ceiling

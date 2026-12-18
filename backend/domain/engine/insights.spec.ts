@@ -27,6 +27,7 @@ const input = (over: Partial<InsightInput> = {}): InsightInput => ({
   phases: [],
   done: [],
   moreAvailability: [],
+  thresholdTests: [],
   bests: [],
   ...over,
 })

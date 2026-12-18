@@ -316,6 +316,62 @@ const rowOf = (
   }
 }
 
+/** Whether the Workout is a Threshold Test, whose effort is one the Athlete holds as hard as they can. */
+export const isThresholdTest = (workout: PlannedWorkout): boolean =>
+  workout.template === 'threshold-test-run' ||
+  workout.template === 'threshold-test-ride'
+
+// A test's effort as one row: the run's three parts are one time trial, which no target paces.
+const testRows = (
+  workout: PlannedWorkout,
+  steps: readonly WorkoutStep[]
+): StepRow[] => {
+  const effort = steps
+    .filter(({ kind }) => kind === 'work')
+    .reduce((sum, step) => sum + step.minutes * step.repeats, 0)
+  const time = formatDuration(effort * 60)
+  const name = workout.sport === 'running' ? 'Time trial' : 'Test effort'
+  const target = 'As hard as you can hold, evenly'
+  const work = {
+    key: 'work',
+    time,
+    name,
+    target,
+    zone: null,
+    spoken: `${time}, ${name}, ${target}`,
+  }
+  return steps.flatMap((step, index) =>
+    step.kind === 'work'
+      ? steps.findIndex(({ kind }) => kind === 'work') === index
+        ? [work]
+        : []
+      : step.kind === 'recovery'
+        ? []
+        : [rowOf(workout.sport, step, index)]
+  )
+}
+
+/** How to pace a Threshold Test, a line each, or undefined for any other Workout. */
+export const testPacing = (
+  workout: PlannedWorkout
+): readonly string[] | undefined => {
+  if (workout.template === 'threshold-test-ride')
+    return [
+      'Ride the 20 minutes on a road with no stops, or indoors.',
+      'Start a little below what you think you can hold and build from halfway; a fast start costs more than it gains.',
+      'Your threshold power is 95% of your average power over the 20 minutes.',
+      'Wear a heart rate monitor: the test counts only when your heart rate shows it was hard.',
+    ]
+  if (workout.template === 'threshold-test-run')
+    return [
+      'Run the 30 minutes on a flat route or a track, as a race against the clock.',
+      'Hold back in the first 10 minutes, then run the last 20 at the fastest pace you can hold to the end.',
+      'Your threshold pace and heart rate are your averages over the last 20 minutes.',
+      'Wear a heart rate monitor: the test counts only when your heart rate shows it was hard.',
+    ]
+  return undefined
+}
+
 /**
  * A run's or ride's steps as the screen lists them. A Workout from an older
  * API has no steps, so it shows its main set alone, which it does know.
@@ -325,7 +381,9 @@ export const stepRows = (
   steps: readonly WorkoutStep[] | undefined
 ): StepRow[] => {
   if (steps !== undefined)
-    return steps.map((step, index) => rowOf(workout.sport, step, index))
+    return isThresholdTest(workout)
+      ? testRows(workout, steps)
+      : steps.map((step, index) => rowOf(workout.sport, step, index))
   if (workout.minutes === null) return []
   const zone = workout.zone
   const { intervals } = workout
@@ -453,6 +511,10 @@ const PURPOSES: Readonly<Record<string, string>> = {
     'Threshold efforts raise the power you can hold for about an hour.',
   'vo2max-ride':
     'Short, hard efforts raise the most oxygen your body can use, which lifts the power you can hold for longer.',
+  'threshold-test-run':
+    'A 30-minute time trial shows where your threshold pace is now, so every workout after it is set from where you are.',
+  'threshold-test-ride':
+    'Twenty minutes as hard as you can hold shows where your threshold power is now, so every workout after it is set from where you are.',
   'strength-endurance':
     'Heavy strength work makes running and cycling more economical, so the same pace costs you less.',
   'strength-maintenance':

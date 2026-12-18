@@ -22,9 +22,10 @@ export const thresholdProposalsForPhone = (
       current: proposal.current,
       proposed: proposal.likely,
       confidence: proposal.confidence,
-      evidence: proposal.evidence.map(({ activityId, estimate }) => ({
+      evidence: proposal.evidence.map(({ activityId, estimate, test }) => ({
         activityId,
         estimate,
+        ...(test === true ? { test } : {}),
       })),
       zones: proposal.zones,
       workoutIds: proposal.workoutKeys

@@ -66,6 +66,8 @@ export type ThresholdChange = z.infer<typeof ThresholdChange>
 export const ThresholdEvidence = z.object({
   activityId: z.uuid(),
   estimate: z.number().positive(),
+  /** True when the Activity carried out a Threshold Test, which is enough on its own. */
+  test: z.boolean().optional(),
 })
 
 export type ThresholdEvidence = z.infer<typeof ThresholdEvidence>
@@ -87,7 +89,7 @@ export type ZoneChange = z.infer<typeof ZoneChange>
 export const ThresholdProposal = z.object({
   id: z.uuid(),
   sport: ThresholdSport,
-  /** Which Threshold: `power`, in watts, or `pace`, in metres per second; any short word, so a new one never stops an older phone's Update. */
+  /** Which Threshold: `power`, in watts, `pace`, in metres per second, or `heart rate`, in beats per minute, which only a run's Threshold Test proposes; any short word, so a new one never stops an older phone's Update. */
   measure: z.string().min(1).max(32),
   current: z.number().positive(),
   proposed: z.number().positive(),

@@ -389,6 +389,18 @@ const WhatIf = z.object({
   ),
 })
 
+/** The ID of the Threshold Test waiting for each Sport, which a Forecast's refresh-threshold improvement points at. */
+const thresholdTestsWaiting = (
+  waiting: Awaited<ReturnType<typeof proposalsOf>>
+): ReadonlyMap<string, string> =>
+  new Map(
+    waiting.flatMap(({ proposal }) =>
+      proposal.reasons.flatMap(({ code, params }) =>
+        code === 'threshold-test' ? [[String(params.sport), proposal.id]] : []
+      )
+    )
+  )
+
 /** The waiting Proposals as the Coach reads them: each Workout changed before by ID and its day in the plan now, so it can say where a change moves it from, and after in full. */
 export const proposalsShown = (
   athleteId: string,
@@ -694,6 +706,7 @@ export const coachTools = (
           )
           if (forecasts.length === 0) return { found: 'no forecast yet' }
           const today = await todayAt(athlete, now)
+          const tests = thresholdTestsWaiting(await proposalsOf(athlete))
           // As the app shows a Race Week under pain: no stretch Target, so nothing nudges towards a faster time.
           const underPain = new Set(
             (await lastPageOf(athlete, { raceWeeks: true })).raceWeeks
@@ -746,7 +759,13 @@ export const coachTools = (
                   : {}),
                 factors: forecast.factors,
                 gaps: forecast.gaps,
-                improvements: forecast.improvements,
+                improvements: forecast.improvements.map((each) => {
+                  const proposal =
+                    each.code === 'refresh-threshold'
+                      ? tests.get(String(each.params.sport))
+                      : undefined
+                  return proposal === undefined ? each : { ...each, proposal }
+                }),
                 history: historyShown(history, today, HISTORY_WEEKS),
               }
             }

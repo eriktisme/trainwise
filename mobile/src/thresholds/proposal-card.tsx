@@ -88,7 +88,11 @@ export const useThresholdReminders = (): ThresholdReminderView[] => {
     (sport, measure) => {
       const held = thresholds?.sports.find((each) => each.sport === sport)
       if (held === undefined) return undefined
-      return measure === 'power' ? held.thresholdPower : held.thresholdPace
+      return measure === 'power'
+        ? held.thresholdPower
+        : measure === 'pace'
+          ? held.thresholdPace
+          : held.thresholdHeartRate
     },
     today
   )

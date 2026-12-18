@@ -589,7 +589,7 @@ export const confirmedProposals = sqliteTable(
 const thresholdProposalColumns = () => ({
   id: text('id').primaryKey(),
   sport: text('sport').$type<ThresholdSport>().notNull(),
-  /** `power`, in watts, or `pace`, in metres per second; a newer word the app cannot show is kept and left out. */
+  /** `power`, in watts, `pace`, in metres per second, or `heart rate`, in beats per minute; a newer word the app cannot show is kept and left out. */
   measure: text('measure').notNull(),
   current: real('current').notNull(),
   proposed: real('proposed').notNull(),
