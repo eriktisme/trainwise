@@ -495,6 +495,7 @@ export const signChart = (sign: Sign) => {
     points: sign.points.map(({ month, value }) => ({
       at: (monthIndex(month) - start) / span,
       value,
+      readout: `${monthName(month)}: ${sign.format(value)}`,
     })),
     from: monthName(first?.month ?? '').slice(0, 3),
     to: monthName(last?.month ?? '').slice(0, 3),

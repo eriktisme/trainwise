@@ -37,6 +37,7 @@ export function SignSection({
       </View>
       {showing === 'chart' ? (
         <SignChart
+          testID={`sign-${sign.key}-chart`}
           points={chart.points}
           better={sign.better}
           aim={sign.aim}
