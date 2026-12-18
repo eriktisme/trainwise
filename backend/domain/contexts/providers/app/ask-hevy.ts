@@ -1,4 +1,5 @@
 import { type Connection, HEVY } from '../domain/connection'
+import type { HevyExerciseTemplate } from '../domain/exercise-list'
 import type { HevyRoutine, HevyWorkoutEvent } from '../domain/hevy'
 import type { AthletesConnections, Secrets } from './ports'
 
@@ -61,6 +62,11 @@ export interface HevyApi {
     since: string,
     page: number
   ) => Promise<HevyAnswer<Page<'events', HevyWorkoutEvent>>>
+  /** The account's exercise templates, built-in and custom, a hundred to a page. */
+  readonly exerciseTemplates: (
+    accessToken: string,
+    page: number
+  ) => Promise<HevyAnswer<Page<'templates', HevyExerciseTemplate>>>
 }
 
 /** What Hevy's token endpoint grants: an hour's access token, and the one refresh token that renews it. */

@@ -64,7 +64,11 @@ import {
   deliverSyncActivity,
 } from './activities'
 import { askForDeliveries, deliverWorkoutsMessage } from './workouts'
-import { askForHevyReads, deliverHevyRead } from './hevy'
+import {
+  askForHevyReads,
+  deliverExerciseListRead,
+  deliverHevyRead,
+} from './hevy'
 import { deliverWeekClosed } from './week-closed'
 import { askForWellnessCatchUps, deliverSyncWellness } from './wellness'
 
@@ -239,6 +243,8 @@ const deliveriesOf = (
     deliverMatchActivities(connection, message),
   'sync hevy workouts': (connection, message) =>
     deliverHevyRead(connection, importSettings(env), message),
+  'sync hevy exercises': (connection, message) =>
+    deliverExerciseListRead(connection, importSettings(env), message),
   'measure activities': (connection, message) =>
     deliverMeasureActivities(
       connection,

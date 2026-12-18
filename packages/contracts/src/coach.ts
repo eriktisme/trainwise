@@ -34,6 +34,7 @@ export const CoachTool = z.enum([
   'explore_scenario',
   'propose_scenario',
   'report_pain',
+  'hevy_exercises',
 ])
 
 export type CoachTool = z.infer<typeof CoachTool>

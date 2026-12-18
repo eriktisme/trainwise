@@ -34,6 +34,7 @@ export const MESSAGE_TYPES = [
   'deliver workouts',
   'match activities',
   'sync hevy workouts',
+  'sync hevy exercises',
   'measure activities',
   'sync wellness',
   'workout missed',

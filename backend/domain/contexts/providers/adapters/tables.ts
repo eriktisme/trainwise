@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   date,
   index,
   integer,
@@ -144,5 +145,27 @@ export const hevyRoutines = providersSchema
         .defaultNow(),
     },
     (table) => [primaryKey({ columns: [table.athleteId, table.slot] })]
+  )
+  .enableRLS()
+
+// The Athlete's Exercise List, a copy of Hevy's `GET /v1/exercise_templates` for their account, replaced whole on each read.
+export const hevyExercises = providersSchema
+  .table(
+    'hevy_exercises',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      // Hevy's `id`: eight hex digits for a built-in exercise, a UUID for one of the Athlete's own.
+      exerciseTemplateId: text('exercise_template_id').notNull(),
+      title: text('title').notNull(),
+      type: text('type').notNull(),
+      primaryMuscleGroup: text('primary_muscle_group').notNull(),
+      secondaryMuscleGroups: text('secondary_muscle_groups').array().notNull(),
+      equipment: text('equipment').notNull(),
+      isCustom: boolean('is_custom').notNull(),
+      fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull(),
+    },
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.exerciseTemplateId] }),
+    ]
   )
   .enableRLS()

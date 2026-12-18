@@ -33,9 +33,18 @@ import {
   connections as connectionsTable,
   deliveries as deliveriesTable,
   deliveryLeases as deliveryLeasesTable,
+  hevyExercises as hevyExercisesTable,
   hevyRoutines as hevyRoutinesTable,
   imports as importsTable,
 } from './adapters/tables'
+import { postgresExerciseList } from './adapters/exercise-list-postgres'
+import {
+  EXERCISE_LIST_FRESH_MS,
+  type ExerciseSearch,
+  type HevyExerciseTemplate,
+  searchExerciseList,
+} from './domain/exercise-list'
+import { syncExerciseList } from './app/sync-exercise-list'
 import { type HevySettings, httpHevy, httpHevyAuth } from './adapters/hevy'
 import { postgresHevyRoutines } from './adapters/hevy-routines-postgres'
 import {
@@ -126,6 +135,11 @@ export type { Connecting } from './app/connect'
 export type { ClearingHevy, ConnectingHevy } from './app/connect-hevy'
 export type { DeliveringToHevy } from './app/deliver-hevy'
 export type { SyncingHevy } from './app/sync-hevy'
+export type { SyncingExerciseList } from './app/sync-exercise-list'
+export type {
+  ExerciseSearch,
+  HevyExerciseTemplate,
+} from './domain/exercise-list'
 export type { Disconnecting, Revocation } from './app/disconnect'
 export type { CheckingAccess, SyncingThresholds } from './app/sync-thresholds'
 export type {
@@ -1035,12 +1049,13 @@ export const deliverIntervalsWorkouts = async (
 export const workoutDeliveriesOf = (athlete: AthleteScope) =>
   workoutDeliveriesTo(athlete)
 
-/** Deletes the Connections, sealed tokens and Hevy keys included, Imports, Deliveries, leases and Hevy routine IDs of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
+/** Deletes the Connections, sealed tokens and Hevy keys included, Imports, Deliveries, leases, Hevy routine IDs and the Exercise List of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
 export const providersEraser = eraserOf(
   importsTable,
   deliveriesTable,
   deliveryLeasesTable,
   hevyRoutinesTable,
+  hevyExercisesTable,
   connectionsTable
 )
 
@@ -1065,10 +1080,15 @@ const saveHevy = async (
   ) {
     await postgresAthletesDeliveries(athlete, HEVY).forgetAll()
     await postgresHevyRoutines(athlete).forgetAll()
+    await postgresExerciseList(athlete).forget()
   }
   if ((await currentAthlete(athlete)).synthetic) return
   await recordMessage(athlete, {
     type: 'sync hevy workouts',
+    payload: NO_PAYLOAD,
+  })
+  await recordMessage(athlete, {
+    type: 'sync hevy exercises',
     payload: NO_PAYLOAD,
   })
   await recordMessage(athlete, {
@@ -1201,6 +1221,7 @@ export const disconnectHevy = async (
       await claimActivitiesOfUnknownAccount(athlete, sourceOf(connection))
     await postgresAthletesDeliveries(athlete, HEVY).forgetAll()
     await postgresHevyRoutines(athlete).forgetAll()
+    await postgresExerciseList(athlete).forget()
     await postgresDeliveryLease(athlete, HEVY).forget()
     return connection
   })
@@ -1386,3 +1407,94 @@ export const deliverHevyWorkoutsOf = async (
     },
   })
 }
+
+/** Copies a real Athlete's Exercise List from Hevy, acting only through asRealAthlete. */
+export const syncExerciseListOf = async (
+  connection: JobsConnection,
+  athleteId: string,
+  settings: ImportSettings
+) =>
+  syncExerciseList({
+    ...(await askingHevyPorts(connection, athleteId, settings)),
+    write: async (connectedAt, templates) => {
+      await asRealAthlete(connection, athleteId, async (athlete) => {
+        // Held, so a disconnect waits, and a Connection replaced since the read keeps nothing of the old account.
+        const held = await holdConnection(athlete, HEVY)
+        if (held?.connectedAt.getTime() !== connectedAt.getTime()) return
+        await postgresExerciseList(athlete).replace(templates, new Date())
+      })
+    },
+  })
+
+// At most one read of the list a quarter hour, however often a search finds it stale or finds nothing.
+const EXERCISE_LIST_ASK_EVERY_MS = 15 * 60 * 1000
+
+/** What a search of the Exercise List found, or that the Athlete has none, such as one without Hevy. */
+export type ExercisesFound =
+  | { readonly listed: false; readonly asked: boolean }
+  | {
+      readonly listed: true
+      readonly exercises: readonly HevyExerciseTemplate[]
+      /** A fresh copy was asked of Hevy, since this one is old or found nothing. */
+      readonly asked: boolean
+    }
+
+/**
+ * Searches the Athlete's copy of their Exercise List, never waiting on Hevy:
+ * a copy older than a week, or a search that finds nothing, asks for a fresh
+ * one, at most once a quarter hour and only with a working Connection, which
+ * a later search reads.
+ */
+export const searchExerciseListOf = async (
+  athlete: AthleteScope,
+  search: ExerciseSearch,
+  most: number,
+  now: Date
+): Promise<ExercisesFound> => {
+  const list = postgresExerciseList(athlete)
+  const fetchedAt = await list.fetchedAt()
+  const exercises =
+    fetchedAt === null
+      ? []
+      : searchExerciseList(await list.list(), search, most)
+  const stale =
+    fetchedAt === null ||
+    now.getTime() - fetchedAt.getTime() > EXERCISE_LIST_FRESH_MS ||
+    exercises.length === 0
+  const asked = stale && (await askForExerciseList(athlete, now))
+  return fetchedAt === null
+    ? { listed: false, asked }
+    : { listed: true, exercises, asked }
+}
+
+const askForExerciseList = async (
+  athlete: AthleteScope,
+  now: Date
+): Promise<boolean> => {
+  const connection = await connectionOf(athlete, HEVY)
+  if (connection === undefined || connection.lostAt !== null) return false
+  if ((await currentAthlete(athlete)).synthetic) return false
+  const window = Math.floor(now.getTime() / EXERCISE_LIST_ASK_EVERY_MS)
+  await recordMessage(athlete, {
+    type: 'sync hevy exercises',
+    payload: NO_PAYLOAD,
+    id: messageIdFor(`sync-hevy-exercises:${athlete.athleteId}:${window}`),
+  })
+  return true
+}
+
+/** The exercises of the Athlete's Exercise List with these Hevy IDs, those it holds. */
+export const listedExercisesOf = async (
+  athlete: AthleteScope,
+  ids: readonly string[]
+): Promise<HevyExerciseTemplate[]> =>
+  (await postgresExerciseList(athlete).list()).filter((each) =>
+    ids.includes(each.id)
+  )
+
+/** Stores an Exercise List as if read from Hevy, for the Coach's eval, whose Synthetic Athletes have no Hevy account. */
+export const keepExerciseListFor = (
+  athlete: AthleteScope,
+  templates: readonly HevyExerciseTemplate[],
+  at: Date
+): Promise<void> => postgresExerciseList(athlete).replace(templates, at)

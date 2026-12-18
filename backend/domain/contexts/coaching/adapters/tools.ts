@@ -14,6 +14,11 @@ import { z } from 'zod'
 
 import { interruptionsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import {
+  type HevyExerciseTemplate,
+  listedExercisesOf,
+  searchExerciseListOf,
+} from '@/domain/contexts/providers'
+import {
   chooseWorkoutOptionAt,
   currentSeasonPlanOf,
   notPlannedOf,
@@ -42,11 +47,15 @@ import {
 } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
 import {
+  catalogueKeyOf,
+  closestExercise,
   EXERCISES,
   type ExerciseKey,
   type Forecast,
+  type ListedExercise,
   MOST_EXERCISES,
   STRENGTH_EXERCISES,
+  takesWeight,
   type Workout,
   workoutFuelling,
 } from '@/domain/engine'
@@ -90,6 +99,90 @@ const CatalogExercise = z
         `${key} (${EXERCISES[key].name}${EXERCISES[key].weighted ? ', needs a gym' : ''})`
     ).join('; ')}.`
   )
+
+// One from the athlete's Hevy list, by the ID the hevy_exercises tool gives.
+const HevyExercise = z
+  .object({
+    hevyExerciseId: z
+      .string()
+      .min(1)
+      .max(64)
+      .describe('Its ID, as the hevy_exercises tool gives it.'),
+  })
+  .describe('An exercise from the athlete’s Hevy list.')
+
+const ChosenExercise = z.union([CatalogExercise, HevyExercise])
+
+const HeldExercise = z
+  .string()
+  .min(1)
+  .max(64)
+  .describe('An Exercise the Workout holds, by the key the workout tool shows.')
+
+// Hevy's muscle groups and equipment categories, from its API spec.
+const MUSCLE_GROUPS = [
+  'abdominals',
+  'shoulders',
+  'biceps',
+  'triceps',
+  'forearms',
+  'quadriceps',
+  'hamstrings',
+  'calves',
+  'glutes',
+  'abductors',
+  'adductors',
+  'lats',
+  'upper_back',
+  'traps',
+  'lower_back',
+  'chest',
+  'cardio',
+  'neck',
+  'full_body',
+  'other',
+] as const
+const EQUIPMENT = [
+  'none',
+  'barbell',
+  'dumbbell',
+  'kettlebell',
+  'machine',
+  'plate',
+  'resistance_band',
+  'suspension',
+  'other',
+] as const
+
+// Enough to choose from, and few enough that one search never floods the context.
+const MOST_FOUND = 10
+
+const listedOf = (template: HevyExerciseTemplate): ListedExercise => ({
+  hevyTemplateId: template.id,
+  title: template.title,
+  type: template.type,
+  primaryMuscleGroup: template.primaryMuscleGroup,
+  equipment: template.equipment,
+})
+
+// What the Coach needs to choose: whether TrainWise has it in its catalogue, else which one it would be sized from, if any.
+const foundShown = (template: HevyExerciseTemplate) => {
+  const listed = listedOf(template)
+  const catalogue = catalogueKeyOf(template.id)
+  const sizedFrom = catalogue === null ? closestExercise(listed) : null
+  return {
+    hevyExerciseId: template.id,
+    title: template.title,
+    muscleGroup: template.primaryMuscleGroup,
+    equipment: template.equipment,
+    custom: template.isCustom,
+    ...(catalogue !== null
+      ? { catalogue }
+      : sizedFrom === null
+        ? { forStrength: false }
+        : { sizedFrom, needsGym: takesWeight(listed) }),
+  }
+}
 
 // Enough to say how a Forecast moved through a block of training, and no more of the context.
 const HISTORY_WEEKS = 12
@@ -335,15 +428,6 @@ const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
   return found === undefined ? null : { current, keyed, found }
 }
 
-/**
- * The Coach's tools, each bound to the one Athlete `asAthlete` acts for, so
- * none takes an Athlete and no text can point one at someone else. Each runs
- * in a short transaction of its own, and counts today from `now`, the turn's
- * one moment, so a turn never holds two todays. They read the current Season Plan, the
- * Activities and Proposals, and change nothing themselves: they draft a
- * Proposal through the same checks as the app's Commands, or a Pain Report,
- * each waiting for the Athlete, named from `turnId` and what it drafts.
- */
 // Left out with nothing left out, so the week tool reads as before for an Athlete who never declined a Draft.
 const notPlannedShown = async (athlete: AthleteScope, today: string) => {
   const left = await notPlannedOf(athlete)
@@ -360,6 +444,15 @@ const notPlannedShown = async (athlete: AthleteScope, today: string) => {
   }
 }
 
+/**
+ * The Coach's tools, each bound to the one Athlete `asAthlete` acts for, so
+ * none takes an Athlete and no text can point one at someone else. Each runs
+ * in a short transaction of its own, and counts today from `now`, the turn's
+ * one moment, so a turn never holds two todays. They read the current Season Plan, the
+ * Activities and Proposals, and change nothing themselves: they draft a
+ * Proposal through the same checks as the app's Commands, or a Pain Report,
+ * each waiting for the Athlete, named from `turnId` and what it drafts.
+ */
 export const coachTools = (
   asAthlete: AsAthlete,
   drafted: (event: CoachDrafted) => void,
@@ -759,24 +852,86 @@ export const coachTools = (
     },
   }),
   betaZodTool({
+    name: 'hevy_exercises',
+    description: `Searches the athlete’s exercise list in Hevy, its built-in exercises and the ones they made themselves, by name, forgiving of word order and spelling, narrowed by Hevy’s muscle group or equipment when given; at most ${MOST_FOUND}, best first. Each found one says whether it is in TrainWise’s catalogue, under that key; else which catalogue Exercise the Training Engine would size its sets, reps and rest from, and whether it needs a gym; or that it is no strength exercise, such as a cardio machine, which a strength Workout cannot hold. listed false means TrainWise has no copy of their list, such as for an athlete without Hevy, who has only the catalogue. asked true means a fresh copy was asked of Hevy, since this one is old or found nothing; it is there within a minute or so.`,
+    inputSchema: z.object({
+      query: z.string().trim().max(100).describe('Words of its name.'),
+      muscleGroup: z.enum(MUSCLE_GROUPS).optional(),
+      equipment: z.enum(EQUIPMENT).optional(),
+    }),
+    run: async (search) =>
+      json(
+        await asAthlete(async (athlete) => {
+          const found = await searchExerciseListOf(
+            athlete,
+            search,
+            MOST_FOUND,
+            now
+          )
+          return found.listed
+            ? {
+                listed: true,
+                exercises: found.exercises.map(foundShown),
+                asked: found.asked,
+              }
+            : { listed: false, asked: found.asked }
+        })
+      ),
+  }),
+  betaZodTool({
     name: 'propose_exercise_change',
-    description: `Drafts a Proposal changing the Exercises of one strength Workout, so it waits for the athlete to accept it in the app: swap one for another, add or take some out, only from the catalogue. The Training Engine sets the sets, reps, rest and weight of each new one, and the Workout keeps its day, minutes and Training Load; Exercises it keeps stay as planned. Name the ones to swap or take out by the keys the workout tool shows. It refuses an Exercise that needs a gym the athlete lacks, one listed twice, none left or more than ${MOST_EXERCISES}, and answers which. Accepting it changes that one Workout, and its routine in Hevy where they use it.`,
+    description: `Drafts a Proposal changing the Exercises of one strength Workout, so it waits for the athlete to accept it in the app: swap one for another, add or take some out, each new one from the catalogue or, by its ID, from the athlete’s Hevy list as the hevy_exercises tool finds it. The Training Engine sets the sets, reps, rest and weight of each new one, sizing one from Hevy it has no rule for from its closest catalogue Exercise, and the Workout keeps its day, minutes and Training Load; Exercises it keeps stay as planned. Name the ones to swap or take out by the keys the workout tool shows. It refuses an Exercise that needs a gym the athlete lacks, one from Hevy that is no strength exercise, one listed twice, none left or more than ${MOST_EXERCISES}, and answers which. Accepting it changes that one Workout, and its routine in Hevy where they use it.`,
     inputSchema: z.object({
       workoutId: WorkoutId,
       replace: z
-        .array(z.object({ from: CatalogExercise, to: CatalogExercise }))
+        .array(z.object({ from: HeldExercise, to: ChosenExercise }))
         .max(MOST_EXERCISES),
-      add: z.array(CatalogExercise).max(MOST_EXERCISES),
-      remove: z.array(CatalogExercise).max(MOST_EXERCISES),
+      add: z.array(ChosenExercise).max(MOST_EXERCISES),
+      remove: z.array(HeldExercise).max(MOST_EXERCISES),
     }),
-    run: async ({ workoutId, ...change }) => {
+    run: async ({ workoutId, ...asked }) => {
       const proposalId = draftIdOf(turnId, 'propose_exercise_change', {
         workoutId,
-        ...change,
+        ...asked,
       })
-      const answer = await asAthlete((athlete) =>
-        draftExerciseChangeAt(athlete, { proposalId, workoutId, change }, now)
-      )
+      const answer = await asAthlete(async (athlete) => {
+        const chosen = [...asked.replace.map(({ to }) => to), ...asked.add]
+        const listed = await listedExercisesOf(
+          athlete,
+          chosen.flatMap((each) =>
+            typeof each === 'string' ? [] : [each.hevyExerciseId]
+          )
+        )
+        const resolve = (each: z.infer<typeof ChosenExercise>) => {
+          if (typeof each === 'string') return each
+          const found = listed.find(({ id }) => id === each.hevyExerciseId)
+          return found === undefined ? undefined : listedOf(found)
+        }
+        const missing = chosen.find((each) => resolve(each) === undefined)
+        if (missing !== undefined && typeof missing !== 'string')
+          return {
+            status: 'not in the athlete’s Hevy list',
+            hevyExerciseId: missing.hevyExerciseId,
+          } as const
+        return draftExerciseChangeAt(
+          athlete,
+          {
+            proposalId,
+            workoutId,
+            change: {
+              replace: asked.replace.map(({ from, to }) => ({
+                from,
+                to: resolve(to)!,
+              })),
+              add: asked.add.map((each) => resolve(each)!),
+              remove: asked.remove,
+            },
+          },
+          now
+        )
+      })
+      if (answer.status === 'not in the athlete’s Hevy list')
+        return json({ drafted: false, reason: answer })
       if (answer.status === 'refused')
         return json({ drafted: false, reason: answer.refusal })
       if (answer.status !== 'drafted')

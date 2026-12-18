@@ -131,6 +131,21 @@ const Events = Paged.extend({
   ),
 })
 
+// Its list uses types, muscle groups and equipment its spec does not name, so each is any word.
+const Templates = Paged.extend({
+  exercise_templates: z.array(
+    z.object({
+      id: z.string().min(1),
+      title: z.string(),
+      type: z.string(),
+      primary_muscle_group: z.string(),
+      secondary_muscle_groups: z.array(z.string()).nullish(),
+      equipment: z.string().nullish(),
+      is_custom: z.boolean().nullish(),
+    })
+  ),
+})
+
 // Hevy's public API, as https://developers.hevy.com/openapi.json describes it, with the Athlete's access token.
 export const httpHevy = (
   url: string,
@@ -188,6 +203,34 @@ export const httpHevy = (
   }
   const pageOf = (page: number) => `page=${page}&pageSize=10`
   return {
+    exerciseTemplates: async (accessToken, page) => {
+      // 100 is the most the spec allows, so the whole list takes a few requests.
+      const answer = await send(
+        accessToken,
+        'hevy.exercise-templates',
+        `/v1/exercise_templates?page=${page}&pageSize=100`,
+        Templates
+      )
+      if (answer.outcome === 'missing')
+        return { outcome: 'answered', value: { pageCount: 0, templates: [] } }
+      return answer.outcome === 'answered'
+        ? {
+            outcome: 'answered',
+            value: {
+              pageCount: answer.value.page_count,
+              templates: answer.value.exercise_templates.map((each) => ({
+                id: each.id,
+                title: each.title,
+                type: each.type,
+                primaryMuscleGroup: each.primary_muscle_group,
+                secondaryMuscleGroups: each.secondary_muscle_groups ?? [],
+                equipment: each.equipment ?? 'none',
+                isCustom: each.is_custom ?? false,
+              })),
+            },
+          }
+        : answer
+    },
     folders: async (accessToken, page) => {
       const answer = await send(
         accessToken,
