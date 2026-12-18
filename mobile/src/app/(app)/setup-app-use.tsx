@@ -4,7 +4,7 @@ import { answerConsent } from '@/consents/consents'
 import { ConsentStep } from '@/consents/consent-step'
 import { useDatabase } from '@/db/context'
 import { sendsEvents } from '@/product-events/posthog'
-import { inSetup, stepOf } from '@/setup/steps'
+import { inSetup, noteSetupEnded, stepOf } from '@/setup/steps'
 import { BulletList } from '@/ui/bullet-list'
 import { Button } from '@/ui/button'
 import { ButtonPair } from '@/ui/button-pair'
@@ -36,6 +36,7 @@ export default function SetupAppUseScreen() {
   const setUpBefore = userId == null || !inSetup(userId)
   const answer = (agreed: boolean) => {
     answerConsent(db, 'app use', agreed)
+    if (userId != null) noteSetupEnded(userId)
     void sendsEvents()
   }
 

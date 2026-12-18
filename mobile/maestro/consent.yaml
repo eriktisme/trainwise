@@ -125,8 +125,14 @@ appId: dev.trainwise.app
     visible:
       id: privacy
     timeout: 10000
-- assertVisible: Agreed
-- assertVisible: Which screens you open and a few things you do. Never health data.
+- assertVisible:
+    id: health-data-agreed
+- assertVisible:
+    id: coach-consent
+    checked: true
+- assertVisible:
+    id: app-use-consent
+    checked: true
 - takeScreenshot: privacy-${THEME || 'default'}
 - tapOn:
     id: coach-consent
@@ -136,10 +142,15 @@ appId: dev.trainwise.app
 - tapOn:
     id: coach-consent
 - tapOn: Turn off
+- assertVisible:
+    id: coach-consent
+    checked: false
 # Learning how the Athlete uses the app stops the moment the switch is off.
 - tapOn:
     id: app-use-consent
-- assertNotVisible: Which screens you open and a few things you do. Never health data.
+- assertVisible:
+    id: app-use-consent
+    checked: false
 - tapOn: Back to Home
 - tapOn:
     id: tab-coach

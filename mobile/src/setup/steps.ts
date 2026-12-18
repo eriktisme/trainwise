@@ -20,6 +20,11 @@ const keyOf = (userId: string) => `setup began ${userId}`
 export const noteSetupBegan = (userId: string): void =>
   Storage.setItemSync(keyOf(userId), 'yes')
 
+/** Notes that Setup is over, so a step asked again later, after its words change, shows no step bar. */
+export const noteSetupEnded = (userId: string): void => {
+  Storage.removeItemSync(keyOf(userId))
+}
+
 /** Whether this person is going through Setup on this phone, so its last step shows the step bar. */
 export const inSetup = (userId: string): boolean =>
   Storage.getItemSync(keyOf(userId)) !== null
