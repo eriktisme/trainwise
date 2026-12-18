@@ -8,8 +8,8 @@ import {
   RaceResult,
   SeasonChart,
 } from '../home/figures'
-import { JoinLink } from '../home/join-link'
 import { Lockup } from '../home/lockup'
+import { SiteHeader } from '../home/site-header'
 import { COLUMN, HEADING, LEAD, SECTION } from '../home/styles'
 import { WaitlistForm } from '../waitlist/waitlist-form'
 
@@ -34,27 +34,7 @@ const Section = ({
 
 const Home = () => (
   <>
-    <header
-      id="top"
-      className={`${COLUMN} flex flex-wrap items-center justify-between gap-4 py-5`}
-    >
-      <a
-        href="/"
-        aria-label="TrainWise home"
-        className="flex min-h-11 items-center"
-      >
-        <Lockup height={28} />
-      </a>
-      <nav className="flex flex-wrap items-center gap-6 text-base">
-        <a
-          href="#race-week"
-          className="flex min-h-11 items-center text-muted no-underline hover:text-accent"
-        >
-          Race week
-        </a>
-        <JoinLink />
-      </nav>
-    </header>
+    <SiteHeader />
 
     <main>
       <section
@@ -62,7 +42,7 @@ const Home = () => (
       >
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-[18px]">
           <h1 className="m-0 text-[48px] leading-[1.12] font-bold tracking-[-0.025em] max-sm:text-[36px]">
-            See how ready you&apos;ll be on race day.
+            See your likely race time, months before race day.
           </h1>
           <p className="m-0 text-[18px] leading-[1.6] text-muted">
             TrainWise forecasts each race as a range, says how sure it is and
