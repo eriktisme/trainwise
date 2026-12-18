@@ -151,6 +151,17 @@ const inMemory = () => {
 
 const draft = (startsOn = '2027-01-04') => ({ id: uuidv7(), startsOn })
 
+const race = (id: string, date: string, distanceMeters = 10_000): GoalEvent => ({
+  id,
+  name: id,
+  date,
+  sport: 'running',
+  distanceMeters,
+  priority: 'A',
+  minimumTarget: { kind: 'finish' },
+  stretchTarget: null,
+})
+
 describe('drafting a Season Plan', () => {
   it('keeps a Draft made from the same ID once, however often it is asked for', async () => {
     const { ports, versions } = inMemory()
@@ -177,17 +188,10 @@ describe('drafting a Season Plan', () => {
 
   it('leaves out a Goal Event more than two years ahead, such as one an older API kept', async () => {
     const { ports, versions, setGoalEvents } = inMemory()
-    const race = (id: string, date: string): GoalEvent => ({
-      id,
-      name: id,
-      date,
-      sport: 'running',
-      distanceMeters: 42_195,
-      priority: 'A',
-      minimumTarget: { kind: 'finish' },
-      stretchTarget: null,
-    })
-    setGoalEvents([race('near', '2028-10-10'), race('far', '2031-10-10')])
+    setGoalEvents([
+      race('near', '2028-10-10', 42_195),
+      race('far', '2031-10-10', 42_195),
+    ])
 
     await draftSeasonPlan(ports, draft())
 
@@ -531,16 +535,6 @@ describe('approving a Season Plan', () => {
   it('keeps the recovery Week rhythm of the Weeks trained when a Draft bringing a race earlier is approved weeks late', async () => {
     const memory = inMemory()
     const { ports, versions, approved } = memory
-    const race = (id: string, date: string): GoalEvent => ({
-      id,
-      name: id,
-      date,
-      sport: 'running',
-      distanceMeters: 10_000,
-      priority: 'A',
-      minimumTarget: { kind: 'finish' },
-      stretchTarget: null,
-    })
     const inForce: { from: string; id: string }[] = []
     // Approves the newest Draft on a day, and the one its approval drafted on top, as an Athlete approving all would.
     const approveOn = async (day: string) => {
@@ -604,16 +598,6 @@ describe('approving a Season Plan', () => {
   it('drafts nothing more for a Draft approved late in its Peak, where the loading Weeks before never change the plan', async () => {
     const memory = inMemory()
     const { ports, versions, approved, setGoalEvents, setToday } = memory
-    const race = (id: string, date: string): GoalEvent => ({
-      id,
-      name: id,
-      date,
-      sport: 'running',
-      distanceMeters: 10_000,
-      priority: 'A',
-      minimumTarget: { kind: 'finish' },
-      stretchTarget: null,
-    })
     const season = race('season', '2027-06-20')
     setGoalEvents([season])
     const first = draft()
@@ -646,23 +630,20 @@ describe('declining a Draft', () => {
     return { ...memory, first, drafted, answer }
   }
 
-  it('keeps the plan, and refuses to approve the Draft afterwards', async () => {
+  it('keeps the plan, refuses to approve the Draft afterwards, and never declines the plan in force or a first plan', async () => {
     const { ports, approved, first, drafted, answer } = await declined()
-
-    const again = await declineSeasonPlan(ports, drafted.id)
-    const approving = await approveSeasonPlan(ports, drafted.id)
-
-    expect([answer, again]).toEqual([ACCEPTED, ACCEPTED])
-    expect(approving).toMatchObject({ reason: 'season plan declined' })
-    expect(approved).toEqual([first.id])
-  })
-
-  it('refuses the plan in force, and a first plan with nothing to keep', async () => {
-    const { ports, first } = await declined()
     const fresh = inMemory()
     const only = draft()
     await draftSeasonPlan(fresh.ports, only)
 
+    expect([answer, await declineSeasonPlan(ports, drafted.id)]).toEqual([
+      ACCEPTED,
+      ACCEPTED,
+    ])
+    expect(await approveSeasonPlan(ports, drafted.id)).toMatchObject({
+      reason: 'season plan declined',
+    })
+    expect(approved).toEqual([first.id])
     expect(await declineSeasonPlan(ports, first.id)).toMatchObject({
       reason: 'season plan approved',
     })
@@ -686,18 +667,7 @@ describe('declining a Draft', () => {
     setHours(6)
     const undone = await redraftSeasonPlan(ports, redraft())
     setHours(8)
-    setGoalEvents([
-      {
-        id: 'spring',
-        name: 'Spring Marathon',
-        date: '2027-04-11',
-        sport: 'running',
-        distanceMeters: 42_195,
-        priority: 'A',
-        minimumTarget: { kind: 'finish' },
-        stretchTarget: null,
-      },
-    ])
+    setGoalEvents([race('spring', '2027-04-11')])
     const next = await redraftSeasonPlan(ports, redraft())
 
     expect([synced, undone, next]).toEqual(['unchanged', 'unchanged', ACCEPTED])

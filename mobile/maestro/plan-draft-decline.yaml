@@ -1,4 +1,4 @@
-# An Athlete with an approved plan adds time off, which makes a new Draft, and declines it: the plan stays as it is and says the time off is not in it, until they draft a plan with it after all and accept that.
+# An Athlete with an approved plan adds time off, which makes a new Draft, and declines it: the plan stays as it is and says the time off is not in it, until they draft a plan with it after all, and decline that one too from its review.
 # The local API drafts a couple of seconds after a change, so the Draft arrives with the Update after that.
 appId: dev.trainwise.app
 ---
@@ -101,16 +101,25 @@ appId: dev.trainwise.app
     id: not-planned
 - scrollUntilVisible:
     element:
-      id: approve-draft
+      id: see-draft-changes
     centerElement: true
 - takeScreenshot: draft-again-${THEME || 'default'}
+# Declining from the review goes back to the Plan tab, which keeps the plan and the note.
 - tapOn:
-    id: approve-draft
+    id: see-draft-changes
 - extendedWaitUntil:
     visible:
-      id: plan-status
-      text: 'Accepted.*'
-    timeout: 30000
+      id: decline-draft-review
+    timeout: 5000
+- takeScreenshot: draft-review-footer-${THEME || 'default'}
+- tapOn:
+    id: decline-draft-review
+- extendedWaitUntil:
+    visible:
+      id: not-planned
+    timeout: 15000
+- assertNotVisible:
+    id: plan-draft
 # Leaves no time off behind for the flows after it.
 - tapOn:
     id: tab-home
