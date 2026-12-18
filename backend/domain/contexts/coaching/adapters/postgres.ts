@@ -2,7 +2,7 @@ import { and, asc, eq, gte, isNotNull, isNull, lt, sql, sum } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
-import type { CoachBatches, CoachTurns } from '../app/ports'
+import type { BatchSend, CoachBatches, CoachTurns } from '../app/ports'
 import { batches, turns } from './tables'
 
 /** Runs work in a short transaction of its own, for the one Athlete it is bound to. */
@@ -144,6 +144,23 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           )
         )
     }),
+  reply: (id, messages, micros) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      await tx
+        .update(turns)
+        .set({
+          messages: [...messages],
+          costMicros: sql`${turns.costMicros} + ${micros}`,
+          heldMicros: 0,
+        })
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.outcome)
+          )
+        )
+    }),
   finish: ({ id, startedAt }, answered) =>
     asAthlete(async ({ tx, athleteId }) => {
       // One turn of an Athlete settles at a time, so the numbers follow the order they commit in and an Update never passes one still committing.
@@ -171,37 +188,56 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
     }),
 })
 
-export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => ({
-  sent: (turnId, call, attempt) =>
-    asAthlete(async ({ tx, athleteId }) => {
-      const [row] = await tx
-        .select({ id: batches.id })
-        .from(batches)
-        .where(
-          and(
-            eq(batches.athleteId, athleteId),
-            eq(batches.turnId, turnId),
-            eq(batches.call, call),
-            eq(batches.attempt, attempt)
-          )
-        )
-      return row?.id
-    }),
-  keep: (batch) =>
-    asAthlete(async ({ tx, athleteId }) => {
-      await tx.insert(batches).values({ ...batch, athleteId })
-    }),
-  forget: (id) =>
-    asAthlete(async ({ tx, athleteId }) => {
-      await tx
-        .delete(batches)
-        .where(and(eq(batches.athleteId, athleteId), eq(batches.id, id)))
-    }),
-  of: (turnId) =>
-    asAthlete(async ({ tx, athleteId }) =>
-      (
+export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => {
+  const sendOf = (athleteId: string, { turnId, call, attempt }: BatchSend) =>
+    and(
+      eq(batches.athleteId, athleteId),
+      eq(batches.turnId, turnId),
+      eq(batches.call, call),
+      eq(batches.attempt, attempt)
+    )
+  const columns = {
+    turnId: batches.turnId,
+    call: batches.call,
+    attempt: batches.attempt,
+    id: batches.id,
+    sentAt: batches.sentAt,
+  }
+  return {
+    sent: (send) =>
+      asAthlete(async ({ tx, athleteId }) => {
+        const [row] = await tx
+          .select(columns)
+          .from(batches)
+          .where(sendOf(athleteId, send))
+        return row
+      }),
+    sending: (send) =>
+      asAthlete(async ({ tx, athleteId }) => {
         await tx
-          .select({ id: batches.id })
+          .insert(batches)
+          .values({ ...send, athleteId })
+          .onConflictDoNothing()
+      }),
+    keep: (send, id) =>
+      asAthlete(
+        async ({ tx, athleteId }) =>
+          (
+            await tx
+              .update(batches)
+              .set({ id })
+              .where(sendOf(athleteId, send))
+              .returning({ id: batches.id })
+          ).length === 1
+      ),
+    forget: (send) =>
+      asAthlete(async ({ tx, athleteId }) => {
+        await tx.delete(batches).where(sendOf(athleteId, send))
+      }),
+    of: (turnId) =>
+      asAthlete(({ tx, athleteId }) =>
+        tx
+          .select(columns)
           .from(batches)
           .where(
             and(
@@ -209,6 +245,6 @@ export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => ({
               turnId === undefined ? undefined : eq(batches.turnId, turnId)
             )
           )
-      ).map(({ id }) => id)
-    ),
-})
+      ),
+  }
+}

@@ -12,6 +12,7 @@ import {
   claudeClient,
   coachingEraser,
   deleteCoachBatches,
+  sendsBatches,
 } from '@/domain/contexts/coaching'
 import { planningEraser } from '@/domain/contexts/planning'
 import {
@@ -123,12 +124,14 @@ export const eraseAthlete = (
         athleteId,
         async (athlete) => {
           await athlete.tx.execute(sql`set local role trainwise_erasure`)
+          // A Workflow may have recorded a send since deleteBatches; holding the User's lock alone, none can record one now, or after the Athlete is gone.
+          if (await sendsBatches(athlete)) return 'batches left' as const
           for (const eraser of ERASERS) await eraser.erase(athlete)
           await rememberErased(athlete)
-          return true
+          return 'erased' as const
         },
         userId
-      )) === true,
+      )) ?? 'not found',
   })
 
 /** Forgets the Users erased more than a day ago, whose sessions ran out long before. */

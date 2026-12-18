@@ -1,10 +1,16 @@
--- coaching/README.md, "When the Coach acts on its own": the jobs Worker, acting for the Athlete, records each Message Batch it sends and deletes the record once Anthropic has deleted the batch; a row is never changed.
+-- coaching/README.md, "When the Coach acts on its own": the jobs Worker, acting for the Athlete, records each Message Batch before it sends it, adds Anthropic's ID once it has one, and deletes the record once Anthropic has deleted the batch.
 GRANT SELECT, INSERT, DELETE ON coaching.batches TO trainwise_api;
+--> statement-breakpoint
+GRANT UPDATE (id) ON coaching.batches TO trainwise_api;
 --> statement-breakpoint
 CREATE POLICY batches_select ON coaching.batches FOR SELECT TO trainwise_api
   USING (athlete_id = (SELECT athletes.current_athlete_id()));
 --> statement-breakpoint
 CREATE POLICY batches_insert ON coaching.batches FOR INSERT TO trainwise_api
+  WITH CHECK (athlete_id = (SELECT athletes.current_athlete_id()));
+--> statement-breakpoint
+CREATE POLICY batches_update ON coaching.batches FOR UPDATE TO trainwise_api
+  USING (athlete_id = (SELECT athletes.current_athlete_id()))
   WITH CHECK (athlete_id = (SELECT athletes.current_athlete_id()));
 --> statement-breakpoint
 CREATE POLICY batches_delete ON coaching.batches FOR DELETE TO trainwise_api

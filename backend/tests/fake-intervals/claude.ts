@@ -1,4 +1,5 @@
 import type { Hono } from 'hono'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 import { PREPARE_OPENING } from '@/domain/contexts/coaching/domain/prepare'
 import {
@@ -476,11 +477,31 @@ const NOT_FOUND = {
  * one that `fail`s ending errored, as an overloaded model's does.
  */
 export const addFakeClaude = (app: Hono): void => {
-  app.use('/anthropic/v1/messages/batches/*', async (c, next) =>
-    unauthorized(c.req.header('cf-aig-authorization'))
-      ? c.json({ type: 'error', error: { type: 'authentication_error' } }, 401)
-      : next()
-  )
+  const failing: number[] = []
+  // For tests: the next `times` reads, cancels and deletes of a batch fail with `status`, such as 529, the SDK's own retries counted.
+  app.post('/_fake/claude/batches/fail', async (c) => {
+    const { status, times } = await c.req.json<{
+      status: number
+      times: number
+    }>()
+    for (let i = 0; i < times; i += 1) failing.push(status)
+    return c.json({})
+  })
+  app.use('/anthropic/v1/messages/batches/*', async (c, next) => {
+    if (unauthorized(c.req.header('cf-aig-authorization')))
+      return c.json(
+        { type: 'error', error: { type: 'authentication_error' } },
+        401
+      )
+    const status = failing.shift()
+    return status === undefined
+      ? next()
+      : c.json(
+          { type: 'error', error: { type: 'overloaded_error' } },
+          status as ContentfulStatusCode,
+          { 'retry-after-ms': '0' }
+        )
+  })
   app.post('/anthropic/v1/messages/batches', async (c) => {
     if (unauthorized(c.req.header('cf-aig-authorization')))
       return c.json(

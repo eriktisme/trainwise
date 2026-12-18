@@ -55,6 +55,8 @@ import {
 } from './forecasts'
 import { deliverMissedWorkout } from './missed-workouts'
 import {
+  ATHLETE_GONE,
+  BatchesLeft,
   type CallUse,
   deliverPrepareProposal,
   deliverWriteWorkoutReview,
@@ -807,6 +809,9 @@ const MOST_ATTEMPTS = 3
 const waitOf = (firstMs: number, check: number) =>
   Math.min(firstMs * 2 ** (check - 1), firstMs * 30)
 
+// Checks for a turn's batches to be deleted once it ended, a cancelled one ending within moments; past them, deleting the account deletes what is left.
+const MOST_CLEARS = 8
+
 // Running a tool may draft a Proposal, so a step that broke part-way is never run again; the turn ends failed instead.
 const ANSWER_STEP = { retries: { limit: 0, delay: 0 } } as const
 
@@ -814,8 +819,9 @@ const ANSWER_STEP = { retries: { limit: 0, delay: 0 } } as const
  * Runs one turn the Coach prepares on its own through the Message Batches
  * API, as coaching/README.md describes under When the Coach acts on its
  * own: each call to the model is sent as a batch, waited on with sleeps,
- * which cost no CPU, read, and its tools answered, until the Coach answers.
- * Each step returns IDs and counts only, never what was said.
+ * which cost no CPU, read, and its tools answered, until the Coach answers,
+ * then its batches deleted at Anthropic. Each step returns IDs and counts
+ * only, never what was said.
  */
 class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
   override async run(event: WorkflowEvent<PrepareParams>, step: WorkflowStep) {
@@ -834,15 +840,16 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
       micros: 0,
       effort: 'low',
     }
-    let outcome = await step.do('start', () => steps.start(event.timestamp))
+    let outcome = 'failed'
     try {
+      outcome = await step.do('start', () => steps.start(event.timestamp))
       for (let call = 1, attempt = 1; outcome === 'open';) {
         const at = `call ${call}, try ${attempt}`
         const sent = await step.do(`send ${at}`, () =>
           steps.send({ call, attempt })
         )
-        if ('outcome' in sent) {
-          outcome = sent.outcome
+        if (sent === ATHLETE_GONE || 'outcome' in sent) {
+          outcome = sent === ATHLETE_GONE ? sent : sent.outcome
           break
         }
         for (let check = 1; ; check += 1) {
@@ -854,9 +861,14 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
           )
             break
         }
-        const { next, use } = await step.do(`read ${at}`, () =>
-          steps.read({ call, batchId: sent.batchId })
+        const read = await step.do(`read ${at}`, () =>
+          steps.read({ call, attempt, batchId: sent.batchId })
         )
+        if (read === ATHLETE_GONE) {
+          outcome = read
+          break
+        }
+        const { next, use } = read
         if (use !== undefined)
           used = {
             calls: used.calls + use.calls,
@@ -887,6 +899,19 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
       steps.failed(error)
       outcome = await step.do('abandon', () => steps.abandon())
     }
+    if (outcome !== ATHLETE_GONE)
+      try {
+        for (let check = 1; ; check += 1) {
+          if (await step.do(`clear ${check}`, () => steps.clear())) break
+          if (check === MOST_CLEARS) {
+            steps.failed(new BatchesLeft())
+            break
+          }
+          await step.sleep(`wait to clear, ${check}`, waitOf(firstMs, check))
+        }
+      } catch (error) {
+        steps.failed(error)
+      }
     const settled = CoachOutcome.safeParse(outcome)
     if (used.calls > 0 && settled.success)
       steps.used({

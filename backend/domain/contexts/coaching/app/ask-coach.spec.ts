@@ -76,6 +76,7 @@ const coach = ({
     find: async (id) => kept.get(id) ?? null,
     progress: async () => null,
     keep: async () => {},
+    reply: async () => {},
     history: async (conversationId) =>
       hangs === 'history'
         ? hang()
@@ -151,7 +152,8 @@ const coach = ({
     turns,
     batches: {
       sent: async () => undefined,
-      keep: async () => {},
+      sending: async () => {},
+      keep: async () => true,
       forget: async () => {},
       of: async () => [],
     },

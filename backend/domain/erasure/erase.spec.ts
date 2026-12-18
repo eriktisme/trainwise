@@ -25,7 +25,7 @@ const recording = (
     },
     deleteRows: async () => {
       steps.push('delete rows')
-      return true
+      return 'erased' as const
     },
   }
   return { ports, steps }

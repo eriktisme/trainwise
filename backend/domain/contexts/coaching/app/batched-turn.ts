@@ -1,4 +1,4 @@
-import { NotFoundError } from '@anthropic-ai/sdk'
+import { APIConnectionError, APIError, NotFoundError } from '@anthropic-ai/sdk'
 import {
   type BetaRunnableTool,
   runRunnableTool,
@@ -35,9 +35,11 @@ import {
   unfinished,
 } from './ask-coach'
 import type {
+  BatchSend,
   CoachDrafted,
   CoachPorts,
   Progress,
+  SentBatch,
   ToolCall,
   TurnUse,
 } from './ports'
@@ -49,6 +51,14 @@ import type {
  * kept in its row between them. The steps are run in order by a Workflow,
  * as coaching/README.md describes under When the Coach acts on its own.
  */
+
+// Longer than a send could take with the SDK's own retries, so a send recorded more recently may still reach Anthropic.
+const SENDING_MS = 15 * 60_000
+
+const UNDECIDED = Symbol('undecided')
+
+// Clocks differ, so a lost batch is looked for among those Anthropic made from a minute before its send was recorded.
+const CLOCK_SKEW_MS = 60_000
 
 // Its calls are minutes to hours apart, past the 5-minute cache, so each writes the hour-long one.
 const HOUR_CACHE = { type: 'ephemeral', ttl: '1h' } as const
@@ -105,9 +115,10 @@ export const openBatched = async (
 
 /**
  * Sends call `call` of the turn, its `attempt` at it, as a batch of one, and
- * holds the most it may cost against the Spend Cap until it is read; a
- * step sent again finds the batch it sent. Ends the turn `over cap` instead
- * once the month's spend reached the near-cap line.
+ * holds the most it may cost against the Spend Cap until it is read. The
+ * send is recorded first, so a step sent again finds the batch it sent, even
+ * one whose answer was lost. Ends the turn `over cap` instead once the
+ * month's spend reached the near-cap line.
  */
 export const sendBatched = async (
   ports: CoachPorts,
@@ -116,10 +127,20 @@ export const sendBatched = async (
 ): Promise<
   { readonly batchId: string } | { readonly outcome: CoachOutcome }
 > => {
-  const sent = await ports.batches.sent(id, call, attempt)
-  if (sent !== undefined) return { batchId: sent }
+  const send: BatchSend = { turnId: id, call, attempt }
+  const before = await ports.batches.sent(send)
+  if (typeof before?.id === 'string') return { batchId: before.id }
   const progress = await ports.turns.progress(id)
   if (progress === null) return { outcome: await settledAs(ports, id) }
+  if (before !== undefined) {
+    // An earlier try lost Anthropic's answer, so the batch it may have made is looked for before another is sent.
+    const lost = await lostBatch(ports, before)
+    if (lost === UNDECIDED) throw new BatchSendUnknown()
+    if (lost !== null) {
+      await ports.batches.keep(send, lost)
+      return { batchId: lost }
+    }
+  }
   const spent = await ports.turns.spentSince(monthStartOf(ports.now()))
   if (spent >= NEAR_CAP)
     return { outcome: await settle(ports, id, progress, 'over cap') }
@@ -132,18 +153,22 @@ export const sendBatched = async (
     id,
     mostOf(MAX_TOKENS, JSON.stringify(params).length, true)
   )
+  await ports.batches.sending(send)
   let batchId: string
   try {
     ;({ id: batchId } = await ports.claude.beta.messages.batches.create({
-      requests: [{ custom_id: id, params }],
+      requests: [{ custom_id: customIdOf(send), params }],
       betas: [THINKING_BINDING_BETA],
     }))
   } catch (error) {
-    // A batch never sent costs nothing.
-    await ports.turns.spend(id, 0)
+    // Only a send Anthropic refused is known to have made no batch; any other keeps its record and its hold.
+    if (refused(error)) {
+      await ports.batches.forget(send)
+      await ports.turns.spend(id, 0)
+    }
     throw error
   }
-  await ports.batches.keep({ id: batchId, turnId: id, call, attempt })
+  await ports.batches.keep(send, batchId)
   return { batchId }
 }
 
@@ -156,8 +181,9 @@ export const batchEnded = async (
   'ended'
 
 /**
- * Reads the result of call `call`, counts what it cost at batch prices and
- * keeps the Coach's reply, then deletes the batch at Anthropic. A call that
+ * Reads the result of call `call`, its `attempt` at it, and keeps the
+ * Coach's reply with what it cost at batch prices, in one write, so a step
+ * run again neither counts nor keeps it twice. A call that
  * expired or broke on Anthropic's side cost nothing and is sent `again`; a
  * reply with tool calls asks for its `tools` to be answered; any other
  * settles the turn as askCoach would.
@@ -165,14 +191,25 @@ export const batchEnded = async (
 export const collectBatched = async (
   ports: CoachPorts,
   id: string,
-  { call, batchId }: { readonly call: number; readonly batchId: string }
+  {
+    call,
+    attempt,
+    batchId,
+  }: {
+    readonly call: number
+    readonly attempt: number
+    readonly batchId: string
+  }
 ): Promise<{ readonly next: Collected; readonly use?: CallUse }> => {
   const progress = await ports.turns.progress(id)
   if (progress === null) return { next: await settledAs(ports, id) }
-  const result = await resultOf(ports, batchId, id)
+  const result = await resultOf(
+    ports,
+    batchId,
+    customIdOf({ turnId: id, call, attempt })
+  )
   if (result.type !== 'succeeded') {
     await ports.turns.spend(id, 0)
-    await forget(ports, batchId)
     const again =
       result.type === 'expired' ||
       (result.type === 'errored' &&
@@ -182,7 +219,7 @@ export const collectBatched = async (
     }
   }
   const { message } = result
-  // Kept already by a step that broke off after it, so it is neither counted nor kept twice.
+  // Kept already by a step that broke off after it.
   const read = progress.messages.at(-1)?.role === 'assistant'
   if (!read) {
     if (!isCoachModel(message.model))
@@ -192,16 +229,14 @@ export const collectBatched = async (
       usage: message.usage,
       batch: true,
     })
-    await ports.turns.spend(id, cost)
-    const spent = await ports.turns.spentSince(monthStartOf(ports.now()))
-    if (crossesAlert(spent - cost, spent)) ports.nearCap()
-    await ports.turns.keep(
+    await ports.turns.reply(
       id,
       [...progress.messages, { role: 'assistant', content: message.content }],
-      progress.toolCalls
+      cost
     )
+    const spent = await ports.turns.spentSince(monthStartOf(ports.now()))
+    if (crossesAlert(spent - cost, spent)) ports.nearCap()
   }
-  await forget(ports, batchId)
   const use: CallUse = {
     calls: 1,
     inputTokens: message.usage.input_tokens,
@@ -249,9 +284,10 @@ export const collectBatched = async (
 
 /**
  * Runs the tools the Coach's last reply called, each recorded as askCoach
- * records it, and keeps their answers for the next call; `drafted` hears of
- * each Proposal one drafts. A step run again after the answers were kept
- * runs nothing.
+ * records it and kept as it ran, so a turn that breaks off later still
+ * knows what it drafted, and keeps their answers for the next call;
+ * `drafted` hears of each Proposal one drafts. A step run again after the
+ * answers were kept runs nothing.
  */
 export const answerBatched = async (
   ports: CoachPorts,
@@ -290,6 +326,7 @@ export const answerBatched = async (
       toolUse,
       toolUseBlock: toolUse,
     })
+    await ports.turns.keep(id, progress.messages, calls)
     answers.push({
       type: 'tool_result',
       tool_use_id: block.id,
@@ -305,59 +342,156 @@ export const answerBatched = async (
   return 'next'
 }
 
-/** Ends a turn whose steps broke, deleting what batches it left at Anthropic; what a call held stays spent. */
+/** Ends a turn whose steps broke, or that may not go on, `failed`; what a call held stays spent, and deleteBatches deletes its batches. */
 export const abandonBatched = async (
   ports: CoachPorts,
   id: string
 ): Promise<CoachOutcome> => {
-  for (const batchId of await ports.batches.of(id))
-    await deleteBatch(ports, batchId).catch(ports.failed)
   const progress = await ports.turns.progress(id)
   return progress === null
     ? settledAs(ports, id)
     : settle(ports, id, progress, 'failed')
 }
 
+/** The first Proposal the turn's tool calls drafted, if any, as a drafting tool answers with it. */
+export const draftedProposalOf = (
+  calls: readonly ToolCall[]
+): string | undefined => {
+  for (const { name, result } of calls) {
+    if (!DRAFTING.has(name) || typeof result !== 'string') continue
+    try {
+      const answer: unknown = JSON.parse(result)
+      if (
+        typeof answer === 'object' &&
+        answer !== null &&
+        'drafted' in answer &&
+        answer.drafted === true &&
+        'proposalId' in answer &&
+        typeof answer.proposalId === 'string'
+      )
+        return answer.proposalId
+    } catch {
+      // A refusal in words drafted nothing.
+    }
+  }
+  return undefined
+}
+
 /**
- * Deletes every batch the Coach sent for the Athlete at Anthropic, as
- * deleting their account does; false while one still runs, which it cancels
- * so a later try can delete it.
+ * Deletes every batch the Coach sent for a turn, or for the Athlete, at
+ * Anthropic, as a turn's end and deleting their account do. False while one
+ * still runs, which it cancels so a later try can delete it, while a send
+ * may still be on its way, or while Anthropic is unavailable.
  */
 export const deleteBatches = async (
-  ports: Pick<CoachPorts, 'claude' | 'batches'>
+  ports: Pick<CoachPorts, 'claude' | 'batches' | 'now'>,
+  turnId?: string
 ): Promise<boolean> => {
   let all = true
-  for (const id of await ports.batches.of())
-    if (!(await deleteBatch(ports, id))) all = false
+  try {
+    for (const sent of await ports.batches.of(turnId))
+      if (!(await deleteBatch(ports, sent))) all = false
+  } catch (error) {
+    if (!unavailable(error)) throw error
+    return false
+  }
   return all
 }
 
 const deleteBatch = async (
-  { claude, batches }: Pick<CoachPorts, 'claude' | 'batches'>,
-  id: string
+  ports: Pick<CoachPorts, 'claude' | 'batches' | 'now'>,
+  sent: SentBatch
 ): Promise<boolean> => {
-  try {
-    const batch = await claude.beta.messages.batches.retrieve(id)
-    // Anthropic deletes only a batch that ended, so one still running is cancelled first.
-    if (batch.processing_status !== 'ended') {
-      if (batch.processing_status === 'in_progress')
-        await claude.beta.messages.batches.cancel(id)
-      return false
+  const { claude, batches } = ports
+  const id =
+    sent.id ??
+    // A send still on its way may yet make a batch.
+    (ports.now().getTime() - sent.sentAt.getTime() < SENDING_MS
+      ? UNDECIDED
+      : await lostBatch(ports, sent))
+  if (id === UNDECIDED) return false
+  if (id !== null)
+    try {
+      const batch = await claude.beta.messages.batches.retrieve(id)
+      // Anthropic deletes only a batch that ended, so one still running is cancelled first.
+      if (batch.processing_status !== 'ended') {
+        if (batch.processing_status === 'in_progress')
+          await claude.beta.messages.batches.cancel(id)
+        return false
+      }
+      await claude.beta.messages.batches.delete(id)
+    } catch (error) {
+      if (!(error instanceof NotFoundError)) throw error
     }
-    await claude.beta.messages.batches.delete(id)
-  } catch (error) {
-    if (!(error instanceof NotFoundError)) throw error
-  }
-  await batches.forget(id)
+  await batches.forget(sent)
   return true
 }
 
-// A batch that could not be deleted stays recorded, so deleting the account tries again.
-const forget = (ports: CoachPorts, batchId: string) =>
-  deleteBatch(ports, batchId).then(
-    () => undefined,
-    (error: unknown) => ports.failed(error)
-  )
+/*
+ * The batch a send made though its answer was lost, found among those
+ * Anthropic made since by its custom ID, which only a batch that ended
+ * shows; UNDECIDED while one of those still runs, null when none is it.
+ */
+const lostBatch = async (
+  { claude }: Pick<CoachPorts, 'claude'>,
+  sent: SentBatch
+): Promise<string | null | typeof UNDECIDED> => {
+  const customId = customIdOf(sent)
+  const from = (sent.sentAt.getTime() - CLOCK_SKEW_MS) / 1000
+  let running = false
+  // Newest first, so it stops at the first made before the send.
+  for await (const batch of claude.beta.messages.batches.list({ limit: 100 })) {
+    if (Date.parse(batch.created_at) / 1000 < from) break
+    if (batch.processing_status !== 'ended') {
+      running = true
+      continue
+    }
+    const results = await resultsOf({ claude }, batch.id).catch(
+      (error: unknown) => {
+        // Deleted meanwhile, which only its own send's record does.
+        if (error instanceof NotFoundError) return []
+        throw error
+      }
+    )
+    if (results.some(({ custom_id }) => custom_id === customId)) return batch.id
+  }
+  return running ? UNDECIDED : null
+}
+
+// Unique to the send, so a batch is found by it, and its result matched to it, whatever other batches hold.
+const customIdOf = ({ turnId, call, attempt }: BatchSend) =>
+  `${turnId}-${call}-${attempt}`
+
+// Anthropic answered that it took nothing; a timeout, a lost connection or a fault on its side may follow a batch it made.
+const refused = (error: unknown) =>
+  error instanceof APIError &&
+  error.status !== undefined &&
+  error.status >= 400 &&
+  error.status < 500 &&
+  ![408, 409, 429].includes(error.status)
+
+// Worth trying again later: Anthropic busy, faulty or out of reach.
+const unavailable = (error: unknown) =>
+  error instanceof APIConnectionError ||
+  (error instanceof APIError &&
+    error.status !== undefined &&
+    (error.status === 429 || error.status >= 500))
+
+/** A send's answer was lost while a batch it may have made still runs, so the step tries again later. */
+export class BatchSendUnknown extends Error {
+  override name = 'BatchSendUnknown'
+  constructor() {
+    super('A batch sent may still be running, unrecorded.')
+  }
+}
+
+/** A turn's batches were still not deleted at Anthropic long after it ended; deleting the account deletes them. */
+export class BatchesLeft extends Error {
+  override name = 'BatchesLeft'
+  constructor() {
+    super('A turn left batches at Anthropic.')
+  }
+}
 
 const settledAs = async (
   ports: CoachPorts,
@@ -427,21 +561,29 @@ const requestOf = (
  * batch's `results_url`, which points at Anthropic itself, where TrainWise
  * holds no key.
  */
-const resultOf = async (
+const resultsOf = async (
   { claude }: Pick<CoachPorts, 'claude'>,
-  batchId: string,
-  customId: string
-): Promise<BetaMessageBatchIndividualResponse['result']> => {
+  batchId: string
+): Promise<BetaMessageBatchIndividualResponse[]> => {
   const response = await claude
     .get(`/v1/messages/batches/${batchId}/results`, {
       headers: { Accept: 'application/binary' },
     })
     .asResponse()
-  const results = (await response.text())
+  return (await response.text())
     .split('\n')
     .filter((line) => line.trim() !== '')
     .map((line) => JSON.parse(line) as BetaMessageBatchIndividualResponse)
-  const result = results.find(({ custom_id }) => custom_id === customId)
+}
+
+const resultOf = async (
+  ports: Pick<CoachPorts, 'claude'>,
+  batchId: string,
+  customId: string
+): Promise<BetaMessageBatchIndividualResponse['result']> => {
+  const result = (await resultsOf(ports, batchId)).find(
+    ({ custom_id }) => custom_id === customId
+  )
   if (result === undefined)
     throw new Error('A batch has no result for its turn.')
   return result.result

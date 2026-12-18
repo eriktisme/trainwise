@@ -50,11 +50,14 @@ sequenceDiagram
    Any other answer, such as a 401 for a revoked key, is TrainWise's own fault: it throws `PostHogRefused` with its status and no ID, which the API reports to Sentry and answers 500, and the queue retries for a User deleted at Clerk.
    Without a key, as locally, the call is skipped.
 4. **The Coach's batches.** The jobs Worker deletes at Anthropic each Message Batch the Coach sent for a prepared Proposal that is still recorded in `coaching.batches`, since Anthropic keeps a batch's requests and results for 29 days, as [When the Coach acts on its own](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
-   Each is deleted as soon as it is read, so usually there is none.
+   Each is deleted once its turn ends, so usually there is none.
    One still running is cancelled first, and Anthropic deletes it only once that ends, so the API answers 503 `unavailable` with a `Retry-After` of a minute, and the retry deletes it.
+   It answers the same while a send recorded in the last 15 minutes may still be on its way to Anthropic, or while Anthropic is busy, failing or out of reach.
+   A send whose answer was lost is looked for among the batches Anthropic made since, as [Sent once](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
    One Anthropic no longer has counts as deleted.
 5. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
    Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
+   A batch a Workflow recorded since step 4 makes it delete nothing and answer 503 `unavailable`, so the retry deletes that batch first; holding the User's lock alone, the transaction sees every send recorded, and once the Athlete is gone none can be.
    The same transaction adds the User to `athletes.erased_users`, so a request still carrying their session makes them no new Athlete, as [what is guaranteed](#what-is-guaranteed) explains.
 6. **The User.** The API checks the User has no Athlete left, since deleting them at Clerk cannot be undone, then deletes the User at Clerk through its Backend API, with `CLERK_SECRET_KEY`, which signs them out everywhere and stops them signing in again.
    A User Clerk no longer has counts as deleted.

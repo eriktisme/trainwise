@@ -71,6 +71,12 @@ export interface CoachTurns {
     messages: readonly BetaMessageParam[],
     toolCalls: readonly ToolCall[]
   ) => Promise<void>
+  /** Keeps a batched call's reply and adds what it cost, releasing its hold, in one write, so a step run again never counts it twice. */
+  readonly reply: (
+    id: string,
+    messages: readonly BetaMessageParam[],
+    micros: number
+  ) => Promise<void>
   /** Settles the turn, unless another request has taken it over since `startedAt`, which then settles it instead. */
   readonly finish: (
     run: Pick<Turn, 'id' | 'startedAt'>,
@@ -86,24 +92,31 @@ export interface Progress {
   readonly toolCalls: readonly ToolCall[]
 }
 
-/** The Message Batches the Coach sent for the Athlete's turns and has not deleted at Anthropic yet. */
+/** One try at one call of a turn, sent as a Message Batch of its own. */
+export interface BatchSend {
+  readonly turnId: string
+  /** Counted from 1, as is `attempt`. */
+  readonly call: number
+  readonly attempt: number
+}
+
+/** A send as recorded: before it is sent, and so with no ID until Anthropic answers with one. */
+export interface SentBatch extends BatchSend {
+  readonly id: string | null
+  readonly sentAt: Date
+}
+
+/** The Message Batches the Coach sends for the Athlete's turns and has not deleted at Anthropic yet. */
 export interface CoachBatches {
-  /** The batch already sent for one try at one call of a turn, if any. */
-  readonly sent: (
-    turnId: string,
-    call: number,
-    attempt: number
-  ) => Promise<string | undefined>
-  readonly keep: (batch: {
-    readonly id: string
-    readonly turnId: string
-    readonly call: number
-    readonly attempt: number
-  }) => Promise<void>
-  /** Forgets one once Anthropic has deleted it. */
-  readonly forget: (id: string) => Promise<void>
-  /** Every one not deleted yet, of a turn or of the Athlete. */
-  readonly of: (turnId?: string) => Promise<string[]>
+  readonly sent: (send: BatchSend) => Promise<SentBatch | undefined>
+  /** Records a send before it is made; a send recorded already stays as it is. */
+  readonly sending: (send: BatchSend) => Promise<void>
+  /** Records the batch Anthropic made for a send; false once the send is no longer recorded. */
+  readonly keep: (send: BatchSend, id: string) => Promise<boolean>
+  /** Forgets a send once its batch is deleted at Anthropic, or once it is known never to have reached it. */
+  readonly forget: (send: BatchSend) => Promise<void>
+  /** Every send not forgotten yet, of a turn or of the Athlete. */
+  readonly of: (turnId?: string) => Promise<SentBatch[]>
 }
 
 /** What one turn used, in counts and settings only, so it can be logged: never a message, a tool's input or what it returned. */

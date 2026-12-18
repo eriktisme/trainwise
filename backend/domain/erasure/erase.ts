@@ -19,10 +19,14 @@ export interface ErasurePorts {
   readonly revoke: () => Promise<Revoking>
   /** Deletes the PostHog person the app's product events were tied to, with their events. */
   readonly forgetPerson: () => Promise<PostHogDeletion>
-  /** Deletes the Message Batches the Coach sent at Anthropic; false while one it cancelled still runs. */
+  /** Deletes the Message Batches the Coach sent at Anthropic; false while one it cancelled still runs, one is still being sent, or Anthropic is unavailable. */
   readonly deleteBatches: () => Promise<boolean>
-  /** Runs every context's eraser in one transaction; false when there is no Athlete it may erase. */
-  readonly deleteRows: () => Promise<boolean>
+  /**
+   * Runs every context's eraser in one transaction, unless a batch the Coach
+   * sent since deleteBatches is still recorded; `not found` when there is no
+   * Athlete it may erase.
+   */
+  readonly deleteRows: () => Promise<'erased' | 'not found' | 'batches left'>
 }
 
 /*
@@ -40,13 +44,12 @@ export const erase = async (ports: ErasurePorts): Promise<Erasure> => {
   if (forgetting.outcome === 'unavailable')
     return { ...forgetting, waitingOn: 'PostHog' }
   // A batch still running is cancelled, which takes a moment to end before it can be deleted.
-  if (!(await ports.deleteBatches()))
-    return {
-      outcome: 'unavailable',
-      waitingOn: 'Anthropic',
-      retryAfterSeconds: BATCH_CANCEL_SECONDS,
-    }
-  return (await ports.deleteRows())
-    ? { outcome: 'erased' }
-    : { outcome: 'not found' }
+  const waitOnAnthropic: Erasure = {
+    outcome: 'unavailable',
+    waitingOn: 'Anthropic',
+    retryAfterSeconds: BATCH_CANCEL_SECONDS,
+  }
+  if (!(await ports.deleteBatches())) return waitOnAnthropic
+  const deleted = await ports.deleteRows()
+  return deleted === 'batches left' ? waitOnAnthropic : { outcome: deleted }
 }
