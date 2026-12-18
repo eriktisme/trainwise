@@ -6,13 +6,19 @@ import { useForm, type FieldErrors } from 'react-hook-form'
 
 import type { Place } from './place'
 import { WaitlistAnswer, WaitlistRequest, type JoinResult } from './schema'
+import { TURNSTILE_FIELD, turnstileIn } from './turnstile'
 
 /** Where a form starts: ready, or the answer a form without JavaScript got from /waitlist. */
-export type Start = 'ready' | JoinResult
+export type Start = 'ready' | JoinResult | 'needs-javascript'
 
 const NOT_AN_EMAIL = 'Enter a full email address, like name@example.com.'
 const UNREACHABLE =
   "Couldn't reach TrainWise. Check your connection and try again."
+const UNVERIFIED = "Couldn't confirm you're a person. Try again."
+const NEEDS_JAVASCRIPT =
+  'Joining needs JavaScript. Turn it on in your browser, then try again.'
+
+type RootError = NonNullable<FieldErrors<WaitlistRequest>['root']>
 
 // Constant, so react-hook-form applies a start's errors once rather than on every render.
 const START_ERRORS: Readonly<
@@ -21,16 +27,19 @@ const START_ERRORS: Readonly<
   ready: undefined,
   joined: undefined,
   invalid: { email: { type: 'validate', message: NOT_AN_EMAIL } },
-  failed: {
-    root: { type: 'unreachable', message: UNREACHABLE } as NonNullable<
-      FieldErrors<WaitlistRequest>['root']
-    >,
+  failed: { root: { type: 'unreachable', message: UNREACHABLE } as RootError },
+  unverified: {
+    root: { type: 'unverified', message: UNVERIFIED } as RootError,
+  },
+  'needs-javascript': {
+    root: { type: 'needs-javascript', message: NEEDS_JAVASCRIPT } as RootError,
   },
 }
 
-const post = async (request: WaitlistRequest) => {
+const post = async (request: WaitlistRequest, token: string) => {
   const body = new FormData()
   body.set('email', request.email)
+  body.set(TURNSTILE_FIELD, token)
   const response = await fetch('/waitlist', {
     method: 'POST',
     body,
@@ -151,16 +160,29 @@ export const WaitlistForm = ({
   const takeCursor = useRef(false)
   const inputId = `email-${place}`
   const noteId = `note-${place}`
+  const checkId = `check-${place}`
+  const [turnstile] = useState(() =>
+    turnstileIn(() => document.getElementById(checkId))
+  )
 
   const join = handleSubmit(async (request) => {
+    const token = await turnstile.token()
+    if (token === undefined) {
+      setError('root', { type: 'unverified', message: UNVERIFIED })
+      return
+    }
     try {
-      const result = await post(request)
+      const result = await post(request, token)
       if (result === 'invalid')
         setError('email', { type: 'validate', message: NOT_AN_EMAIL })
+      if (result === 'unverified')
+        setError('root', { type: 'unverified', message: UNVERIFIED })
       if (result === 'failed')
         setError('root', { type: 'unreachable', message: UNREACHABLE })
     } catch {
       setError('root', { type: 'unreachable', message: UNREACHABLE })
+    } finally {
+      turnstile.reset()
     }
   })
 
@@ -210,7 +232,7 @@ export const WaitlistForm = ({
   const note = invalid
     ? NOT_AN_EMAIL
     : failed
-      ? UNREACHABLE
+      ? (errors.root?.message ?? UNREACHABLE)
       : isSubmitting
         ? 'Adding you to the list…'
         : 'We only use your email to send your invite.'
@@ -226,7 +248,7 @@ export const WaitlistForm = ({
       onSubmit={(event) =>
         isSubmitting ? event.preventDefault() : void join(event)
       }
-      className="m-0 flex max-w-[480px] flex-col gap-2.5"
+      className="m-0 flex max-w-[480px] flex-col"
     >
       <label htmlFor={inputId} className="sr-only">
         Email address
@@ -242,6 +264,7 @@ export const WaitlistForm = ({
             }
           }}
           id={inputId}
+          onFocus={turnstile.prepare}
           // In the HTML too, so a browser without JavaScript shows the address it sent.
           defaultValue={startEmail}
           type="email"
@@ -257,6 +280,8 @@ export const WaitlistForm = ({
         />
         <button
           type="submit"
+          onFocus={turnstile.prepare}
+          onPointerEnter={turnstile.prepare}
           aria-disabled={isSubmitting}
           aria-busy={isSubmitting}
           className="flex h-12 cursor-pointer items-center justify-center gap-2 max-sm:w-full rounded-lg border-0 bg-accent px-5 text-base font-semibold text-accent-foreground aria-disabled:cursor-default aria-disabled:opacity-75"
@@ -267,11 +292,13 @@ export const WaitlistForm = ({
           </span>
         </button>
       </div>
+      {/* Holds Turnstile, which takes no room unless Cloudflare needs the visitor to act. */}
+      <div id={checkId} className="data-shown:mt-2.5" />
       <div
         id={noteId}
         role="status"
         aria-live="polite"
-        className={`flex min-h-5 items-start gap-2 text-sm leading-[1.5] ${invalid || failed ? 'text-danger' : 'text-muted'}`}
+        className={`mt-2.5 flex min-h-5 items-start gap-2 text-sm leading-[1.5] ${invalid || failed ? 'text-danger' : 'text-muted'}`}
       >
         {invalid || failed ? <AlertIcon /> : null}
         <span>{note}</span>

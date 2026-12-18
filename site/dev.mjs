@@ -1,13 +1,16 @@
-// Runs vinext's dev server, `vite dev`, on the one port dev-env gave it, pointed at the fake Clerk that the backend's fake Intervals.icu Worker serves.
+// Runs vinext's dev server, `vite dev`, on the one port dev-env gave it, with the waitlist bound to the backend's local API.
 import { execFileSync, spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 const [port, mode] = process.argv.slice(2)
 
-// The fake Clerk's key, from backend/tests/fake-intervals/clerk.ts; never a real Clerk key.
-const FAKE_CLERK_SECRET = 'sk_test_local_only'
+// Cloudflare's always-passing testing key; TURNSTILE_SITE_KEY=2x00000000000000000000AB tries the always-failing one.
+const TURNSTILE_SITE_KEY =
+  process.env.TURNSTILE_SITE_KEY ?? '1x00000000000000000000AA'
 
-const fakeClerkUrl = () => {
+// dev-env keeps each environment's Wrangler dev registry here, where the local API Worker registers.
+const backendRegistry = () => {
   try {
     const info = JSON.parse(
       execFileSync(
@@ -20,18 +23,19 @@ const fakeClerkUrl = () => {
       (environment) =>
         environment.target === 'backend' && environment.mode === 'dev'
     )
-    const intervals = backend?.services.intervals
-    return intervals?.running ? `http://${intervals.address}` : undefined
+    const registry = join(info.checkout, '.dev-env/backend/data/registry')
+    return backend?.services.api?.running && existsSync(registry)
+      ? registry
+      : undefined
   } catch {
     return undefined
   }
 }
 
-// A test reaches no Clerk; the page and its head need none.
-const clerkUrl = mode === 'test' ? undefined : fakeClerkUrl()
-if (clerkUrl === undefined && mode !== 'test')
+const registry = mode === 'test' ? undefined : backendRegistry()
+if (registry === undefined && mode !== 'test')
   process.stderr.write(
-    "The backend's fake Clerk is not running, so the waitlist form will say it couldn't reach TrainWise. Start both with: pnpm env:start backend site\n"
+    "The backend's API is not running, so the waitlist form will say it couldn't reach TrainWise. Start both with: pnpm env:start backend site\n"
   )
 
 const vite = spawn(
@@ -52,8 +56,14 @@ const vite = spawn(
     stdio: 'inherit',
     env: {
       ...process.env,
-      CLERK_API_URL: clerkUrl ?? '',
-      CLERK_SECRET_KEY: clerkUrl === undefined ? '' : FAKE_CLERK_SECRET,
+      VITE_TURNSTILE_SITE_KEY: TURNSTILE_SITE_KEY,
+      WRANGLER_SEND_METRICS: 'false',
+      ...(registry === undefined
+        ? {}
+        : {
+            WRANGLER_REGISTRY_PATH: registry,
+            CLOUDFLARE_DEV_REGISTRY_PATH: registry,
+          }),
       ...(mode === 'test' ? { VITE_CACHE_DIR: 'node_modules/.vite-test' } : {}),
     },
   }

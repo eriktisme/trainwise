@@ -34,6 +34,7 @@
     "tailwindcss": "4.3.5",
     "typescript": "catalog:",
     "vite": "8.4.4",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
   }
 }

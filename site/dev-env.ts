@@ -13,7 +13,14 @@ export default defineManifest({
         String(port),
         settings.mode ?? 'dev',
       ],
-      sources: ['src', 'dev.mjs', 'next.config.ts', 'postcss.config.mjs'],
+      sources: [
+        'src',
+        'dev.mjs',
+        'vite.config.ts',
+        'local-bindings.ts',
+        'security-headers.json',
+        'postcss.config.mjs',
+      ],
       readinessPath: '/',
       // The first request compiles the page.
       timeoutMs: 120_000,

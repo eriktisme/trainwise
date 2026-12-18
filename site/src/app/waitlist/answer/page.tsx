@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { Lockup } from '../../../home/lockup'
 import { COLUMN, HEADING, LEAD, SECTION } from '../../../home/styles'
 import { ANSWER_EMAIL_COOKIE, answerOf } from '../../../waitlist/answer'
+import { WaitlistRequest } from '../../../waitlist/schema'
 import { WaitlistForm } from '../../../waitlist/waitlist-form'
 
 // A browser without JavaScript lands here from /waitlist, with its own answer and address, so it is never cached.
@@ -19,7 +20,11 @@ const Answer = async ({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>
 }) => {
   const [{ result }, jar] = await Promise.all([searchParams, cookies()])
-  const email = jar.get(ANSWER_EMAIL_COOKIE)?.value ?? ''
+  // Shown only if it is an address, since anyone can set the cookie.
+  const sent = WaitlistRequest.safeParse({
+    email: jar.get(ANSWER_EMAIL_COOKIE)?.value,
+  })
+  const email = sent.success ? sent.data.email : ''
   return (
     <>
       <header id="top" className={`${COLUMN} flex items-center py-5`}>

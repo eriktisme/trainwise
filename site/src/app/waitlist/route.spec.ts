@@ -1,97 +1,119 @@
-import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { JoinResult } from '../../waitlist/schema'
 
-import { POST } from './route'
+// The API Worker's Waitlist entrypoint, which the site reaches through its service binding.
+const binding = vi.hoisted(() => ({
+  answer: 'joined' as JoinResult | Error,
+  calls: [] as string[][],
+}))
 
-// A stand-in for Clerk's Backend API on a real port, answering with `status`.
-let clerk: Server
-let status = 200
-let received: string[] = []
+vi.mock('cloudflare:workers', () => ({
+  env: {
+    WAITLIST: {
+      join: async (...args: string[]) => {
+        binding.calls.push(args)
+        if (binding.answer instanceof Error) throw binding.answer
+        return binding.answer
+      },
+    },
+  },
+}))
 
-beforeAll(async () => {
-  clerk = createServer((request, response) => {
-    let body = ''
-    request.on('data', (chunk: Buffer) => (body += chunk.toString()))
-    request.on('end', () => {
-      received.push(body)
-      response.writeHead(status, { 'Content-Type': 'application/json' })
-      response.end(JSON.stringify({ id: 'wle_1', object: 'waitlist_entry' }))
-    })
-  })
-  await new Promise<void>((resolve) => clerk.listen(0, '127.0.0.1', resolve))
-  const { port } = clerk.address() as AddressInfo
-  process.env.CLERK_API_URL = `http://127.0.0.1:${port}`
-  process.env.CLERK_SECRET_KEY = 'sk_test_spec'
-})
-
-afterAll(() => clerk.close())
+const { POST } = await import('./route')
 
 beforeEach(() => {
-  status = 200
-  received = []
+  binding.answer = 'joined'
+  binding.calls = []
 })
 
-const join = (email: string, accept = 'application/json') => {
+const TOKEN = 'XXXX.DUMMY.TOKEN.XXXX'
+
+const join = (
+  email: string,
+  {
+    accept = 'application/json',
+    token = TOKEN,
+    headers = {},
+  }: {
+    accept?: string
+    token?: string
+    headers?: Record<string, string>
+  } = {}
+) => {
   const body = new FormData()
   body.set('email', email)
+  if (token !== '') body.set('cf-turnstile-response', token)
   return POST(
     new Request('https://trainwise.dev/waitlist', {
       method: 'POST',
       body,
-      headers: { Accept: accept },
+      headers: {
+        Accept: accept,
+        'CF-Connecting-IP': '203.0.113.7',
+        ...headers,
+      },
     })
   )
 }
 
 describe('joining the waitlist', () => {
-  it('adds a good address to Clerk and says so', async () => {
-    const response = await join('  runner@example.com ')
+  it("hands the API a good address, lowercased, with the Turnstile token and the visitor's IP", async () => {
+    const response = await join('  Runner@Example.com ')
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ result: 'joined' })
-    expect(received.map((body) => JSON.parse(body))).toEqual([
-      { email_address: 'runner@example.com', notify: false },
+    expect(binding.calls).toEqual([
+      ['runner@example.com', TOKEN, '203.0.113.7'],
     ])
   })
 
-  it('sends Clerk one address however it was capitalised, so one person joins once', async () => {
-    await join('Runner@Example.com')
-    await join('runner@example.COM')
-
-    expect(received.map((body) => JSON.parse(body).email_address)).toEqual([
-      'runner@example.com',
-      'runner@example.com',
-    ])
+  it('refuses an address that is not a full email or is too long, without asking the API', async () => {
+    for (const email of ['runner@gmail', `${'a'.repeat(300)}@example.com`]) {
+      const response = await join(email)
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({ result: 'invalid' })
+    }
+    expect(binding.calls).toEqual([])
   })
 
-  it('refuses an address that is not a full email, without asking Clerk', async () => {
-    const response = await join('runner@gmail')
+  it('says so when Turnstile finds no person, and says it could not reach TrainWise when the API fails', async () => {
+    binding.answer = 'unverified'
+    expect(await (await join('runner@example.com')).json()).toEqual({
+      result: 'unverified',
+    })
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ result: 'invalid' })
-    expect(received).toEqual([])
-  })
-
-  it('says it could not reach TrainWise when Clerk fails', async () => {
-    status = 503
-
+    binding.answer = new Error('The API is down.')
     const response = await join('runner@example.com')
-
     expect(response.status).toBe(502)
     expect(await response.json()).toEqual({ result: 'failed' })
   })
 
-  it("sends a browser without JavaScript to the answer's own page, with the address it sent", async () => {
-    const response = await join('runner@gmail', 'text/html')
+  it('refuses a post from another site, or one too large to be an address, without asking the API', async () => {
+    const crossSite = await join('runner@example.com', {
+      headers: { Origin: 'https://evil.example' },
+    })
+    expect(crossSite.status).toBe(403)
+
+    const huge = await join(`${'a'.repeat(5_000_000)}@example.com`)
+    expect(huge.status).toBe(413)
+
+    expect(binding.calls).toEqual([])
+  })
+
+  it('tells a browser without JavaScript, on the answer page, that joining needs it, keeping the address', async () => {
+    const response = await join('runner@example.com', {
+      accept: 'text/html',
+      token: '',
+    })
 
     expect(response.status).toBe(303)
     expect(response.headers.get('Location')).toBe(
-      '/waitlist/answer?result=invalid'
+      '/waitlist/answer?result=needs-javascript'
     )
     expect(response.headers.get('Set-Cookie')).toMatch(
-      /^waitlist-email=runner%40gmail; Path=\/waitlist\/answer; .*HttpOnly.*; Secure$/
+      /^waitlist-email=runner%40example.com; Path=\/waitlist\/answer; .*HttpOnly.*; Secure$/
     )
+    expect(binding.calls).toEqual([])
   })
 })

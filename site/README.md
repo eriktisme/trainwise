@@ -11,15 +11,15 @@ From the repository root: `pnpm env:start backend site`, then `pnpm env:info --j
 It runs through dev-env, so each checkout gets its own port; `pnpm env:stop` stops it.
 A saved file shows in the browser without a restart.
 
-The waitlist form reaches the fake Clerk that the backend's fake Intervals.icu Worker serves, which `pnpm env:start backend` starts.
+The waitlist form reaches the local API, which `pnpm env:start backend` starts, and through it the fake Clerk and fake Turnstile check.
 `pnpm env:start site` alone still serves the page, but the form then says it couldn't reach TrainWise.
-Locally the site never reaches a real Clerk.
-To see the form's failed answer, `POST {"status": 503, "times": 1}` to the fake's `/_fake/clerk/waitlist/fail`, and the next join fails.
+Locally the site never reaches a real Clerk, and the page's Turnstile widget uses Cloudflare's always-passing testing key.
+To see the form's other answers, `POST {"status": 503, "times": 1}` to the fake Intervals.icu's `/_fake/clerk/waitlist/fail` and the next join fails, `POST {"times": 1}` to its `/_fake/turnstile/fail` and the next check fails, or start the site with `TURNSTILE_SITE_KEY=2x00000000000000000000AB` for the always-failing widget.
 
 ## Checking it
 
 ```bash
-pnpm --filter site tests               # the waitlist route's answers: a good address, a bad one, Clerk failing, a browser without JavaScript
+pnpm --filter site tests               # the waitlist route's answers: a good address, a bad one, the API failing, a refused post, a browser without JavaScript
 pnpm --filter site tests:integration   # the page's title, description, canonical address and Open Graph tags, from its running dev server
 pnpm --filter site build               # vinext's production build, into dist/, without the prerender Website.Vinext adds
 ```
@@ -35,7 +35,7 @@ Nothing deploys it from here.
 | ---------------------- | --------------------------------------------------------------------- |
 | `src/app/page.tsx`     | The page, section by section                                          |
 | `src/home/figures.tsx` | The figures, drawn in HTML and SVG from the app's colours             |
-| `src/waitlist/`        | The waitlist form, its Zod schema and the call to Clerk               |
+| `src/waitlist/`        | The waitlist form, its Zod schema, Turnstile and the API's binding    |
 | `src/app/waitlist/`    | The route the form posts to, and the answer page without JavaScript   |
 | `worker/index.ts`      | The Worker entry Alchemy deploys, which hands every request to vinext |
 
@@ -53,20 +53,30 @@ Nothing deploys it from here.
 - **Alchemy deploys it, not vinext's own tools.**
   `Website.Vinext` builds with Alchemy's own Cloudflare Vite plugin, so `vite.config.ts` registers only `vinext()`, and there is no `cloudflare.config.ts`, `@vinext/cloudflare` or Wrangler config.
   It also makes a KV namespace and turns on Workers Cache for vinext's data cache, which this page does not use.
-- **Locally it runs in Node; deployed, in the Worker.**
-  The route reads `CLERK_API_URL` and `CLERK_SECRET_KEY` from `process.env`, which a Worker with `nodejs_compat` fills from its variables, and `dev.mjs` sets locally.
-  The secret key is read only on the server, so it never reaches the browser.
+- **It holds no secret.**
+  The route hands the address to the API Worker's `Waitlist` entrypoint, through the service binding `WAITLIST` from `cloudflare:workers`, and the API checks Turnstile and calls Clerk with keys only it has.
+  Deployed, Alchemy's Cloudflare plugin provides `cloudflare:workers`.
+  In Node, under `vite dev` or `vinext start`, `vite.config.ts` points it at `local-bindings.ts`, which reaches the local API's entrypoint through the backend's Wrangler dev registry, the folder `dev.mjs` passes in `WRANGLER_REGISTRY_PATH`.
 - **The home page is the same for everyone, so the edge keeps it.**
   vinext renders it at build (`prerender` in `vite.config.ts`), Website.Vinext seeds it into its cache, and it is sent with `s-maxage=300, stale-while-revalidate=3300`, from `revalidate` in `page.tsx` and `expireTime`: fresh for five minutes, and never more than an hour old after a deploy.
   Its stylesheet is inlined into the HTML, so nothing blocks its first paint.
-- **The form works without JavaScript.**
+- **Turnstile checks a person sent the form.**
+  Cloudflare's script loads only when someone reaches for a form, so the page loads without it, and its managed widget stays out of sight unless Cloudflare needs the visitor to act.
+  A failed check shows "Couldn't confirm you're a person", and the next try gets a new token.
+- **The form shows without JavaScript, but joining needs it.**
+  Turnstile needs JavaScript, so a post without its token gets an answer that says to turn JavaScript on, with the address kept.
   It is a plain form posting to `/waitlist`; the route answers a browser with a redirect to `/waitlist/answer?result=<answer>`, a page rendered per request, never cached and not indexed, which shows the same answer with the address kept.
   The address goes there in a cookie that only that page receives, for a minute, so it never sits in an address bar or a log.
   With JavaScript, react-hook-form checks the address with the same Zod schema the route uses, in `zod/mini`'s smaller form, posts it asking for JSON, and shows the answer in place.
 - **Joining twice looks the same as joining once.**
-  The route calls Clerk's Backend API, `POST /v1/waitlist_entries`, with `notify: false`, since the form promises only the invite.
+  The API calls Clerk's Backend API, `POST /v1/waitlist_entries`, with `notify: false`, since the form promises only the invite.
   Clerk returns the existing entry for an address it already has, so the form never reveals who is on the list.
-  Clerk's answer is parsed with Zod, and anything unexpected shows as "Couldn't reach TrainWise".
+- **The route refuses what no form sends.**
+  A post from another site's page, by its `Origin`, or larger than 4 KB is refused before it is read, and an address longer than 254 characters is not one.
+  The answer page shows the address from its cookie only if it is one, since anyone can set the cookie.
+- **Every response carries security headers.**
+  The list is in `security-headers.json`: a Content Security Policy that allows only the site itself and Turnstile, HSTS, and no framing, sniffing or sensors.
+  vinext's `headers()` sets them on pages and routes, and a zone rule in `backend/alchemy.run.ts` on the static files too.
 - **The colours are the app's.**
   `globals.css` imports `packages/brand/src/quiet.css`, maps its `light` and `dark` themes to the visitor's own setting, and names the tokens the page uses so Tailwind knows them.
   The lockups and favicon are imported from `packages/brand/src/logo` at build time, not copied.
