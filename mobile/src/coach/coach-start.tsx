@@ -84,7 +84,8 @@ export function CoachStart() {
       })
   }
 
-  if (coach === null) return <CoachConsentStep />
+  if (coach === null)
+    return <CoachConsentStep returning={earlier.length + archived.length > 0} />
 
   return (
     <CoachScreen

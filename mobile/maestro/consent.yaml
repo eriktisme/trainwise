@@ -96,6 +96,11 @@ appId: dev.trainwise.app
 - assertNotVisible:
     id: coach-composer
 - takeScreenshot: coach-consent-${THEME || 'default'}
+# What it sends opens in place.
+- tapOn:
+    id: coach-sends
+- assertVisible: Pain you tell it about
+- takeScreenshot: coach-consent-sends-${THEME || 'default'}
 - tapOn:
     id: keep-coach-off
 - extendedWaitUntil:

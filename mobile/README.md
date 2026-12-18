@@ -473,7 +473,8 @@ A Week lighter than planned is said without blame, with "Nothing carries over, s
 The Coach tab is where the athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, with a new Conversation per question.
 
 - **It says it is an AI**: an AI label beside the tab's title, always, and each of its answers labelled Coach · AI, which VoiceOver reads as the Coach, an AI.
-- **Nothing goes to Anthropic until the athlete turns it on.** Until they answer, the Coach tab is only that question, as Setup asks its own: it runs on Claude, by Anthropic, what it sends, and that it can be wrong, with Turn the Coach on and Keep the Coach off of equal weight, pinned below.
+- **Nothing goes to Anthropic until the athlete turns it on.** Until they answer, the Coach tab is only that question, as Setup asks its own: two lines say what it does, that it runs on Claude, by Anthropic, and that it can be wrong, and what goes to Anthropic, what Anthropic keeps and what it can change each open in place, so it fits a small phone; Turn the Coach on and Keep the Coach off are of equal weight, pinned below.
+  An athlete who talked to the Coach before it asked is told it now asks first.
   Pain is still reported from a Workout, the Check-in or an activity.
   Kept off, the tab is back with one line and Turn the Coach on above it, its topics that ask the Coach disabled, and Privacy turns it on or off too.
   Turning it on reaches TrainWise before the next message, which waits for it.
