@@ -240,6 +240,8 @@ When TrainWise notices something that calls for a change, the Coach works the ch
   A batch that expired after 24 hours, or broke on Anthropic's side, cost nothing and is sent again, up to 3 times, before the turn ends `failed`; one the API refused ends it `failed` at once, as a refused live call does.
   A step that breaks is retried on its own, but answering the tools is never run twice, since it may draft a Proposal, so a turn broken there ends `failed`; each tool call is kept as it runs, so the turn still knows what it drafted.
   A step that breaks anywhere, the first included, ends the turn `failed`, and one that finds the Athlete erased ends the Workflow without reporting.
+  Ending the turn and deleting its batches each retry 10 times from a minute, doubling, about 17 hours in all, and deleting runs whether or not ending it did, since nothing starts the Workflow again: it is named after the Insight.
+  A turn still unsettled past that, which Sentry reports, keeps one call's hold counted in its own month, and its batches stay recorded, so deleting the account still deletes them.
 - **Sent once.** Each send is recorded in `coaching.batches` before it is made, with the turn, the call and the try, and its batch's ID once Anthropic answers, and each request in a batch carries a custom ID made of the same three.
   A send is one try of at most a minute: the SDK's own retries are off, since it would send again with no idempotency key and make a second batch.
   Its hold stays unless Anthropic refused the send, a 429 included, since a send whose answer was lost may still cost.

@@ -829,6 +829,11 @@ const waitOf = (firstMs: number, check: number) =>
 // Checks for a turn's batches to be deleted once it ended, a cancelled one ending within moments; past them, deleting the account deletes what is left.
 const MOST_CLEARS = 8
 
+// Ending a turn and deleting its batches ride out about 17 hours of the database or Anthropic being down, since nothing after the Workflow does either.
+const CLEANUP_STEP = {
+  retries: { limit: 10, delay: '1 minute', backoff: 'exponential' },
+} as const
+
 // Running a tool may draft a Proposal, so a step that broke part-way is never run again; the turn ends failed instead.
 const ANSWER_STEP = { retries: { limit: 0, delay: 0 } } as const
 
@@ -898,7 +903,10 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
           }
         if (next === 'again') {
           if (attempt < MOST_ATTEMPTS) attempt += 1
-          else outcome = await step.do('give up', () => steps.abandon())
+          else
+            outcome = await step.do('give up', CLEANUP_STEP, () =>
+              steps.abandon()
+            )
           continue
         }
         if (next !== 'tools') {
@@ -914,12 +922,21 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
       }
     } catch (error) {
       steps.failed(error)
-      outcome = await step.do('abandon', () => steps.abandon())
+      outcome = 'failed'
+      // Deleting the turn's batches below runs whatever this does.
+      try {
+        outcome = await step.do('abandon', CLEANUP_STEP, () => steps.abandon())
+      } catch (abandoning) {
+        steps.failed(abandoning)
+      }
     }
     if (outcome !== ATHLETE_GONE)
       try {
         for (let check = 1; ; check += 1) {
-          if (await step.do(`clear ${check}`, () => steps.clear())) break
+          if (
+            await step.do(`clear ${check}`, CLEANUP_STEP, () => steps.clear())
+          )
+            break
           if (check === MOST_CLEARS) {
             steps.failed(new BatchesLeft())
             break

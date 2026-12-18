@@ -168,30 +168,31 @@ export const sendBatched = async (
     }
     throw error
   }
-  await keepOrDiscard(ports, send, batchId)
+  // A record that went though the Athlete is still there leaves the turn no batch to read.
+  if (!(await keepOrDiscard(ports, send, batchId)))
+    return { outcome: await settle(ports, id, progress, 'failed') }
   return { batchId }
 }
 
 /*
- * Records the batch a send made; once its record is gone, as erasing the
- * account removes it, nothing would ever delete the batch, so it is
- * cancelled and deleted at once, and the step ends there.
+ * Records the batch a send made, answering whether it could; once its
+ * record is gone, as erasing the account removes it, nothing would ever
+ * delete the batch, so it is cancelled and deleted at once.
  */
 const keepOrDiscard = async (
   ports: CoachPorts,
   send: BatchSend,
   batchId: string
-): Promise<void> => {
-  let kept: boolean
+): Promise<boolean> => {
   try {
-    kept = await ports.batches.keep(send, batchId)
+    if (await ports.batches.keep(send, batchId)) return true
   } catch (error) {
     if (!(error instanceof AthleteGone)) throw error
-    kept = false
+    await discard(ports, batchId)
+    throw error
   }
-  if (kept) return
   await discard(ports, batchId)
-  throw new AthleteGone()
+  return false
 }
 
 // Cancelling ends a batch within moments, after which Anthropic deletes it.

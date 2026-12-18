@@ -149,14 +149,12 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     expect(await preparedTurns(athleteId)).toEqual([
       expect.objectContaining({ cost_micros: 4 * 3000 }),
     ])
-    // Each batch is deleted at Anthropic once read, so none is left to record.
-    expect(
-      await asOwner(
-        ownerUrl,
-        'select id from coaching.batches where athlete_id = $1',
-        [athleteId]
-      )
-    ).toEqual([])
+    // The Workflow deletes the turn's batches at Anthropic once it settled, so in time none is left to record.
+    await waitForRows(
+      ownerUrl,
+      `select id from coaching.batches where athlete_id = '${athleteId}'`,
+      (rows) => rows.length === 0
+    )
   })
 
   it('prepares nothing once the athlete turned preparing Proposals off', async () => {
