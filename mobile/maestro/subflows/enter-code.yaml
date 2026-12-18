@@ -12,8 +12,16 @@ appId: dev.trainwise.app
 # EMAIL lets a flow sign up an Athlete of its own, as delete-account does.
 - inputText: ${EMAIL || 'maestro+clerk_test@trainwise.dev'}
 # The return key only puts the keyboard away here, which covers Continue at the largest text size; Maestro's hideKeyboard cannot dismiss Clerk's keyboard.
+# Clerk's field can judge the address before the last letters reach it, so it waits for the typing to settle.
+- waitForAnimationToEnd
 - pressKey: Enter
 - tapOn: Continue
+# If it judged a partial address anyway, the whole one is there by now.
+- runFlow:
+    when:
+      visible: Email address must be a valid email address.
+    commands:
+      - tapOn: Continue
 - extendedWaitUntil:
     visible: Check your email
     timeout: 15000
