@@ -160,7 +160,7 @@ The longest golden season, two-event, comes to 99,001 bytes, 14,750 gzipped, of 
 That is still too much to send again every few seconds while an Import runs.
 So the phone sends back the IDs of the Versions it holds, as `heldSeasonPlans` writes them, in `?seasonPlans=`, and the API leaves `seasonPlans` out of a page while they still match.
 A Version never changes once drafted, so matching IDs mean the phone has it all; a phone that sends nothing gets them on every page.
-Each Version also carries its `format`, the shape it was sent in, and `SEASON_PLAN_FORMAT` here is raised whenever a Version gains a field, so each build of the API and of the app knows the format it was built with.
+Each Version also carries its `format`, the shape it was sent in, and `SEASON_PLAN_FORMAT` here is raised whenever a Version gains a field or the API sends more of it, as format 2 sends the current one with the days before its first, so each build of the API and of the app knows the format it was built with.
 The phone stores a Version's format as the lower of the one it came in and its own, since its schema drops any field newer than its build, and 0 for a Version without one.
 Each Update then names two numbers: `?seasonPlanFormat=`, the lowest format the phone holds, and `?seasonPlanFormatKnown=`, its own.
 The API leaves the Versions out only when the IDs match and the format held equals the lower of its own and the phone's, and sends them again when it differs, newer after a rollback too.
