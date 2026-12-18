@@ -18,10 +18,9 @@ const REPLACES_WITHIN_DAYS = 7
 
 /**
  * The days approving a Draft keeps as the current Season Plan has them, by
- * TrainWise's rule: every day it covers from the Draft's first up to today,
- * and a later day within a week holding a Workout an Activity carried out.
- * The phone holds only the current Version, so a day an older one decided
- * before it began is left to the Draft.
+ * TrainWise's rule: every day it covers up to today, and every day before the
+ * Draft's first, which the Draft never plans, so the plan keeps its past, and
+ * a later day within a week holding a Workout an Activity carried out.
  */
 export const daysKept = (
   current: PlanRow,
@@ -39,9 +38,11 @@ export const daysKept = (
       day,
       workouts.filter(({ date }) => date === day)
     )
-  const first =
-    draftStartsOn > current.startsOn ? draftStartsOn : current.startsOn
-  for (let day = first; day <= today && day <= endsOn; day = addDays(day, 1))
+  for (
+    let day = current.startsOn;
+    (day <= today || day < draftStartsOn) && day <= endsOn;
+    day = addDays(day, 1)
+  )
     keep(day)
   const last = addDays(today, REPLACES_WITHIN_DAYS)
   for (const { date, id } of workouts)
@@ -91,15 +92,26 @@ export const keepingDays = (
   kept: ReadonlyMap<string, readonly PlannedWorkout[]>
 ): PlanRow => {
   const weeks = draft.phases.flatMap((phase) => phase.weeks)
+  const firstMonday = weeks[0]?.startsOn ?? draft.startsOn
+  // The current plan's Weeks before the Draft's first, which the Draft never plans, so they stay whole.
+  const past = current.phases
+    .map((phase) => ({
+      ...phase,
+      endsOn:
+        phase.endsOn < firstMonday ? phase.endsOn : addDays(firstMonday, -1),
+      weeks: phase.weeks.filter((week) => week.startsOn < firstMonday),
+    }))
+    .filter((phase) => phase.weeks.length > 0)
   const days = new Map(
-    [...kept].filter(
-      ([date]) =>
-        date >= draft.startsOn &&
-        weeks.some((week) => inWeek(week.startsOn, date))
+    [...kept].filter(([date]) =>
+      weeks.some((week) => inWeek(week.startsOn, date))
     )
   )
-  if (days.size === 0) return draft
-  const fromCurrent = new Set([...days.values()].flat())
+  if (days.size === 0 && past.length === 0) return draft
+  const fromCurrent = new Set([
+    ...[...days.values()].flat(),
+    ...past.flatMap((phase) => phase.weeks.flatMap((week) => week.workouts)),
+  ])
   const sourceOf = (workout: PlannedWorkout) =>
     fromCurrent.has(workout) ? current : draft
   const lists = placer<PlannedExercise[]>()
@@ -183,25 +195,39 @@ export const keepingDays = (
       )
       .map(([date]) => date)
   )
-  const laidOut = draft.phases.map((phase) => ({
-    phase,
-    rebuilt: phase.weeks.map((week) => {
-      const lost = week.workouts.filter((w) => days.has(w.date))
-      const back = [...days]
-        .filter(([date]) => inWeek(week.startsOn, date))
-        .flatMap(([, workouts]) => workouts)
-      const changed = [...changedDays].some((date) =>
-        inWeek(week.startsOn, date)
-      )
-      // Stable, so each day keeps its Workouts' order.
-      const workouts = [
-        ...week.workouts.filter((w) => !days.has(w.date)),
-        ...back,
-      ]
-      workouts.sort(byDate)
-      return { week, lost, back, workouts, changed }
-    }),
-  }))
+  const laidOut = [
+    ...past.map((phase) => ({
+      phase,
+      from: current,
+      rebuilt: phase.weeks.map((week) => ({
+        week,
+        lost: [],
+        back: [],
+        workouts: [...week.workouts],
+        changed: false,
+      })),
+    })),
+    ...draft.phases.map((phase) => ({
+      phase,
+      from: draft,
+      rebuilt: phase.weeks.map((week) => {
+        const lost = week.workouts.filter((w) => days.has(w.date))
+        const back = [...days]
+          .filter(([date]) => inWeek(week.startsOn, date))
+          .flatMap(([, workouts]) => workouts)
+        const changed = [...changedDays].some((date) =>
+          inWeek(week.startsOn, date)
+        )
+        // Stable, so each day keeps its Workouts' order.
+        const workouts = [
+          ...week.workouts.filter((w) => !days.has(w.date)),
+          ...back,
+        ]
+        workouts.sort(byDate)
+        return { week, lost, back, workouts, changed }
+      }),
+    })),
+  ]
   // As TrainWise sends a Version, the first bands for each Sport and intensity are its last Workouts', read from the end, as Hermes has no toReversed.
   const all = laidOut.flatMap(({ rebuilt }) =>
     rebuilt.flatMap(({ workouts }) => workouts)
@@ -212,7 +238,7 @@ export const keepingDays = (
       for (const { bands } of ownSteps(workout))
         if (bands !== undefined) targetsOf(bands)
   }
-  const phases = laidOut.map(({ phase, rebuilt }) => ({
+  const placedPhases = laidOut.map(({ phase, from, rebuilt }) => ({
     ...phase,
     weeks: rebuilt.map(
       ({
@@ -237,15 +263,28 @@ export const keepingDays = (
           ? {}
           : {
               reasons: weekReasons.flatMap((at) => {
-                const reason = draft.reasons?.[at]
+                const reason = from.reasons?.[at]
                 return reason === undefined ? [] : [reasons.placeOf(reason)]
               }),
             }),
       })
     ),
   }))
+  // A Phase the Draft carries on, such as Base approved in its middle, stays one, so its Weeks count on.
+  const phases = placedPhases.reduce<typeof placedPhases>((all, phase) => {
+    const last = all.at(-1)
+    if (last === undefined || last.kind !== phase.kind) return [...all, phase]
+    return [
+      ...all.slice(0, -1),
+      { ...last, endsOn: phase.endsOn, weeks: [...last.weeks, ...phase.weeks] },
+    ]
+  }, [])
   return {
     ...draft,
+    startsOn:
+      past.length > 0 && current.startsOn < draft.startsOn
+        ? current.startsOn
+        : draft.startsOn,
     phases,
     exerciseLists: lists.all,
     steps: steps.all,
