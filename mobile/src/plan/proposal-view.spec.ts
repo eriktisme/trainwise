@@ -46,6 +46,7 @@ const current: PlanRow = {
   targets: [],
   reasons: [],
   tradeOffs: [],
+  changes: [],
   format: null,
 }
 

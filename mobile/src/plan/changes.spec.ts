@@ -117,6 +117,7 @@ describe('what a Draft changes', () => {
       targets: [],
       reasons: [],
       tradeOffs: [],
+      changes: [],
       format: null,
     })
     const shorterToday = current.phases.map((each) => ({

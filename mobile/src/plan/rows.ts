@@ -194,7 +194,7 @@ const approvals = (
     .all()
     .map(({ payload }) => (payload as { readonly id: string }).id)
 
-const DRAFT_MOVED_ON =
+export const DRAFT_MOVED_ON =
   'You accepted a change to your plan since this draft was made, so it can no longer be accepted.'
 // Only TrainWise can tell: it refuses this Draft once it makes the change, and accepts it if it refuses the change.
 export const DRAFT_WAITS =

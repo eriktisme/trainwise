@@ -94,26 +94,28 @@ export const changeLine = (
   }[kind]
 }
 
-// "Spring Marathon", "your time off from 3 to 9 March", as a phrase in a sentence.
-const phrase = (change: InputChange, today: string): string | undefined => {
+// What the Athlete did, as a verb and its object: "added", "Spring Marathon".
+const deed = (
+  change: InputChange,
+  today: string
+): readonly [string, string] | undefined => {
   const { kind, name, date, endsOn = null } = change
-  if (kind === 'goal-event-added' && name !== undefined) return name
-  if (kind === 'goal-event-changed' && name !== undefined)
-    return `the change to ${name}`
-  if (kind === 'goal-event-removed' && name !== undefined)
-    return `removing ${name}`
-  if (kind === 'time-off-added' && date !== undefined)
-    return `time off ${days(date, endsOn, today)}`
-  if (kind === 'time-off-changed' && date !== undefined)
-    return `your changed time off ${days(date, endsOn, today)}`
-  if (kind === 'time-off-removed' && date !== undefined)
-    return `removing your time off ${days(date, endsOn, today)}`
-  return {
-    availability: 'your new availability',
-    sports: 'your sports',
-    thresholds: 'your new Thresholds',
-    pain: 'the pain you reported',
-  }[kind]
+  const [what, how] = kind.split(/-(?=added$|changed$|removed$)/)
+  if (what === 'goal-event' && how !== undefined && name !== undefined)
+    return [how, name]
+  if (what === 'time-off' && how !== undefined && date !== undefined)
+    return [
+      how,
+      `${how === 'added' ? '' : 'your '}time off ${days(date, endsOn, today)}`,
+    ]
+  return (
+    {
+      availability: ['changed', 'when you can train'],
+      sports: ['changed', 'what you train'],
+      thresholds: ['changed', 'your Thresholds'],
+      pain: ['reported', 'pain'],
+    } as const
+  )[kind as 'pain']
 }
 
 const and = (parts: readonly string[]): string =>
@@ -121,8 +123,16 @@ const and = (parts: readonly string[]): string =>
     ? (parts[0] ?? '')
     : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
 
-const added = (change: InputChange) =>
-  change.kind === 'goal-event-added' || change.kind === 'time-off-added'
+// "added Spring Marathon and time off from 3 to 9 March, and changed when you can train".
+const deeds = (changes: readonly InputChange[], today: string): string => {
+  const byVerb = new Map<string, string[]>()
+  for (const change of changes) {
+    const done = deed(change, today)
+    if (done === undefined) continue
+    byVerb.set(done[0], [...(byVerb.get(done[0]) ?? []), done[1]])
+  }
+  return and([...byVerb].map(([verb, objects]) => `${verb} ${and(objects)}`))
+}
 
 /**
  * Why a Draft waits, for its card: "Drafted 18 December after you added
@@ -135,17 +145,20 @@ export const draftedFrom = (
   today: string
 ): string => {
   const drafted = `Drafted ${formatDayOfYear(draftedAt, dateOf(today))}`
-  const words = (list: readonly InputChange[]) =>
-    list.flatMap((change) => phrase(change, today) ?? [])
-  const fresh = changes.filter((change) => change.declinedBefore !== true)
-  const again = words(
-    changes.filter((change) => change.declinedBefore === true)
+  const fresh = deeds(
+    changes.filter((change) => change.declinedBefore !== true),
+    today
   )
+  const again = changes
+    .filter((change) => change.declinedBefore === true)
+    .flatMap((change) => deed(change, today)?.[1] ?? [])
   const lead =
-    fresh.length === 0
+    fresh === ''
       ? `${drafted} from your latest changes.`
-      : `${drafted} after you ${fresh.every(added) ? 'added' : 'changed'} ${and(words(fresh))}.`
+      : `${drafted} after you ${fresh}.`
   return again.length === 0
     ? lead
     : `${lead} It also holds ${and(again)}, which you declined before.`
 }
+
+export const NOT_PLANNED_TABLES = [schema.notPlanned]

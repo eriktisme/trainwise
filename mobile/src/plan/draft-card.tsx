@@ -7,18 +7,20 @@ import { Text } from '@/ui/text'
 
 import { whatChanged } from './changes'
 import { dateOf } from './days'
-import type { PlanRow } from './rows'
+import { draftedFrom } from './not-planned'
+import { DRAFT_WAITS, type PlanRow } from './rows'
 
 /**
  * The Draft waiting for approval: what it changes from the current Season
- * Plan, what it gives up and why, the way to its review, and Approve, which
- * is the one next step.
+ * Plan, what it gives up and why, the way to its review, Accept, which is
+ * the one next step, and Decline, which keeps the plan as it is.
  */
 export function DraftCard({
   cannotAccept,
   current,
   draft,
   onApprove,
+  onDecline,
   today,
   tradeOffs,
 }: {
@@ -27,6 +29,7 @@ export function DraftCard({
   readonly current: PlanRow | undefined
   readonly draft: PlanRow
   readonly onApprove: () => unknown
+  readonly onDecline: () => unknown
   readonly today: string
   /** What the Draft gave up and why, in words. */
   readonly tradeOffs: readonly string[]
@@ -48,7 +51,7 @@ export function DraftCard({
         <Text variant="caption" tone="foreground">
           {current === undefined
             ? `Drafted ${drafted}. Look through it, then accept it to start.`
-            : `Drafted ${drafted} from your latest changes. Your plan stays as it is until you accept this.`}
+            : `${draftedFrom(draft.draftedAt, draft.changes, today)} Your plan stays as it is until you accept this.`}
         </Text>
       </View>
       {changes.length === 0 ? null : (
@@ -81,6 +84,14 @@ export function DraftCard({
           ))}
         </View>
       )}
+      {current === undefined ? null : (
+        <Button
+          testID="see-draft-changes"
+          variant="plain"
+          label="See what changes"
+          onPress={() => router.push('/draft')}
+        />
+      )}
       {cannotAccept === undefined ? (
         <Button
           testID="approve-draft"
@@ -94,12 +105,18 @@ export function DraftCard({
           {cannotAccept}
         </Text>
       )}
+      {/* A first plan has nothing to keep instead. */}
       {current === undefined ? null : (
         <Button
-          testID="see-draft-changes"
-          variant="outline"
-          label="See what changes"
-          onPress={() => router.push('/draft')}
+          testID="decline-draft"
+          // Once it can never be accepted, Decline is the one next step.
+          variant={
+            cannotAccept === undefined || cannotAccept === DRAFT_WAITS
+              ? 'outline'
+              : 'filled'
+          }
+          label="Decline"
+          onPress={onDecline}
         />
       )}
     </View>

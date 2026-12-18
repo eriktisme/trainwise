@@ -13,8 +13,10 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
-import { approveDraft } from '@/plan/approve'
+import { approveDraft, declineDraft } from '@/plan/approve'
 import { DraftCard } from '@/plan/draft-card'
+import { NOT_PLANNED_TABLES, readNotPlanned } from '@/plan/not-planned'
+import { NotPlannedNote } from '@/plan/not-planned-note'
 import { approving } from '@/plan/kept-days'
 import { Proposals } from '@/plan/proposal-card'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
@@ -81,6 +83,7 @@ export default function Plan() {
   const sent = useLiveQuery(readSentApprovals, OUTBOX_TABLES)
   const cannotAccept = useLiveQuery(draftCannotAccept, ACCEPTED_PROPOSAL_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
+  const notPlanned = useLiveQuery(readNotPlanned, NOT_PLANNED_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
@@ -123,6 +126,15 @@ export default function Plan() {
       }}
     >
       <ChangesNotice />
+      {/* Only beside a plan in force, which is what leaves them out. */}
+      {notPlanned === undefined || current === undefined ? null : (
+        <NotPlannedNote
+          drafting={drafting}
+          notPlanned={notPlanned}
+          onDraft={draftPlan}
+          today={today}
+        />
+      )}
       <NextGoalEvent />
       {shown === undefined ? (
         <NoPlan
@@ -167,6 +179,7 @@ export default function Plan() {
               current={current}
               draft={draft}
               onApprove={() => approve(draft.id)}
+              onDecline={() => declineDraft(db, draft.id)}
               today={today}
               tradeOffs={tradeOffLines(draft.tradeOffs, {
                 goalEvents: events,
