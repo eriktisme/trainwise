@@ -80,6 +80,8 @@ export type CoachTurnOutcome =
   | 'rate limited'
   /** The API no longer accepts the person's session. */
   | 'signed out'
+  /** TrainWise holds no agreement to the Coach, so nothing went to Anthropic. */
+  | 'coach off'
 
 const activityColumns = () => ({
   id: text('id').primaryKey(),

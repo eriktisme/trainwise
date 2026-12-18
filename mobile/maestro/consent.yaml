@@ -85,26 +85,17 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: close-tell-hint
-# The Coach tab says the Coach is an AI and what it sends, and asks nothing of it until it is turned on.
+# Until it is answered, the Coach tab is only the question: what the Coach is and what it sends, and nothing of the Coach.
 - tapOn:
     id: tab-coach
 - extendedWaitUntil:
     visible:
-      id: coach-consent-card
+      id: coach-consent
     timeout: 15000
 - assertVisible: The Coach is an AI
-- takeScreenshot: coach-consent-card-${THEME || 'default'}
-# Below the card on a small phone.
-- scrollUntilVisible:
-    element:
-      id: topic-week
-- assertVisible:
-    id: topic-week
-    enabled: false
-- scrollUntilVisible:
-    element:
-      id: keep-coach-off
-    direction: UP
+- assertNotVisible:
+    id: coach-composer
+- takeScreenshot: coach-consent-${THEME || 'default'}
 - tapOn:
     id: keep-coach-off
 - extendedWaitUntil:

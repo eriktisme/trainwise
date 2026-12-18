@@ -119,4 +119,21 @@ describe('answering a message on the phone', () => {
       { outcome: 'still answering' },
     ])
   })
+
+  it.each([
+    { status: 403, reason: 'rejected', outcome: 'coach off' },
+    { status: 500, reason: 'failed', outcome: 'failed' },
+    { status: undefined, reason: 'offline', outcome: 'dropped' },
+  ] as const)(
+    'says why TrainWise answered $status rather than that the connection dropped',
+    async ({ status, reason, outcome }) => {
+      const db = openDatabase()
+
+      await answer(db, async () => ({ ok: false, reason, status }))
+
+      expect(readConversation(db, asked.conversationId)).toMatchObject([
+        { outcome },
+      ])
+    }
+  )
 })

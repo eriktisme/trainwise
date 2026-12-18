@@ -16,7 +16,7 @@ import { useConsents } from '@/consents/consents'
 
 import { AiLabel } from './ai-label'
 import { startConversation } from './ask'
-import { CoachConsentCard } from './coach-consent-card'
+import { CoachConsentStep, CoachKeptOff } from './coach-consent'
 import { CoachScreen } from './coach-screen'
 import { Composer } from './composer'
 import { ConversationRow } from './conversation-row'
@@ -84,6 +84,8 @@ export function CoachStart() {
       })
   }
 
+  if (coach === null) return <CoachConsentStep />
+
   return (
     <CoachScreen
       testID="coach"
@@ -95,7 +97,7 @@ export function CoachStart() {
         <Text variant="title">Coach</Text>
         <AiLabel />
       </View>
-      {coach === true ? null : <CoachConsentCard keptOff={coach === false} />}
+      {coach === false ? <CoachKeptOff /> : null}
       <View className="gap-2">
         <Text variant="heading">Ask about</Text>
         <View className="flex-row flex-wrap gap-2">

@@ -24,13 +24,19 @@ export type Stream = (
   onText: (text: string) => void
 ) => Promise<{ readonly ok: true } | Extract<ApiResult<never>, { ok: false }>>
 
-// Why the phone has no answer, from how the request ended.
+// Why the phone has no answer, from how the request ended: only a request that got no answer from TrainWise dropped.
 const missingOf = (
   sent: Awaited<ReturnType<Stream>>
-): 'dropped' | 'rate limited' | 'signed out' =>
-  !sent.ok && (sent.reason === 'rate limited' || sent.reason === 'signed out')
-    ? sent.reason
-    : 'dropped'
+): Extract<
+  TurnRow['outcome'],
+  'dropped' | 'rate limited' | 'signed out' | 'coach off' | 'failed'
+> => {
+  if (sent.ok || sent.reason === 'offline') return 'dropped'
+  if (sent.reason === 'rate limited' || sent.reason === 'signed out')
+    return sent.reason
+  // The one 403 the Coach answers: TrainWise holds no agreement to it, such as from a build that never asked.
+  return sent.status === 403 ? 'coach off' : 'failed'
+}
 
 /**
  * Sends one message to the Coach and writes its answer into the phone's

@@ -473,8 +473,9 @@ A Week lighter than planned is said without blame, with "Nothing carries over, s
 The Coach tab is where the athlete talks to the Coach, as the [coaching context](../backend/domain/contexts/coaching/README.md) describes, with a new Conversation per question.
 
 - **It says it is an AI**: an AI label beside the tab's title, always, and each of its answers labelled Coach · AI, which VoiceOver reads as the Coach, an AI.
-- **Nothing goes to Anthropic until the athlete turns it on.** Until then a card above Ask about says it runs on Claude, by Anthropic, what it sends, and that it can be wrong, with Keep the Coach off and Turn the Coach on of equal weight; the topics that ask it are disabled, Something hurts still opens the pain sheet, and Why today's workout? opens the Workout's recorded reasons, as with no signal.
-  Kept off, the card becomes one line and Turn the Coach on, and Privacy turns it on or off too.
+- **Nothing goes to Anthropic until the athlete turns it on.** Until they answer, the Coach tab is only that question, as Setup asks its own: it runs on Claude, by Anthropic, what it sends, and that it can be wrong, with Turn the Coach on and Keep the Coach off of equal weight, pinned below.
+  Pain is still reported from a Workout, the Check-in or an activity.
+  Kept off, the tab is back with one line and Turn the Coach on above it, its topics that ask the Coach disabled, and Privacy turns it on or off too.
   Turning it on reaches TrainWise before the next message, which waits for it.
   TrainWise refuses every message, Workout Review and Proposal the Coach would prepare until then, as [Coach consent](../backend/domain/contexts/coaching/README.md#coach-consent) describes.
 
@@ -483,6 +484,9 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
 - **The model is never asked twice.** Try again after a cut-off answer sends the same message ID.
   One message is answered at a time in a Conversation; the app asks again every 3 seconds for 2 minutes while another request answers it.
 - **A message whose app closed part-way** shows as dropped, with Try again, rather than Thinking forever.
+- **A message TrainWise refused says why**, never that the connection dropped.
+  With no agreement to the Coach, such as from a build that never asked, it says the Coach is off, with Turn the Coach on, and runs an Update, so the tab asks again.
+  A fault on TrainWise's side says Something went wrong.
 - **The message box grows as the athlete types**, a line at a time up to five, or two at the accessibility text sizes, then scrolls and keeps the line being typed in view.
   At rest it is a pill with Send inside; once there is text, the words take the box's full width and Send sits on a row of its own below them.
   The box is given its text on every keystroke, outside a transition: iOS grows a field only from the text it is given, and text that lags the keyboard drops letters.

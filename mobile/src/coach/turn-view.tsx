@@ -212,6 +212,30 @@ function Ending({
         </View>
       </View>
     )
+  // Turning it on happens on the Coach tab, which says what it sends to Anthropic first.
+  if (turn.outcome === 'coach off')
+    return (
+      <View testID="coach-off-turn" className="gap-2 rounded-xl bg-surface p-3">
+        <View className="flex-row items-start gap-2">
+          <Icon
+            name="caution"
+            size={18}
+            line={20}
+            colorClassName="accent-foreground"
+          />
+          <Text className="flex-1 text-md font-medium">
+            The Coach is off, so nothing was sent to Anthropic.
+          </Text>
+        </View>
+        <View className="self-start">
+          <Button
+            variant="outline"
+            label="Turn the Coach on"
+            onPress={() => router.navigate('/coach')}
+          />
+        </View>
+      </View>
+    )
   const unanswered = UNANSWERED[turn.outcome ?? 'answered']
   if (unanswered !== undefined)
     return (
