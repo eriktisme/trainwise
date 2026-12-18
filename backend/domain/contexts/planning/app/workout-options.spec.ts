@@ -32,6 +32,7 @@ const inMemory = (planned: PlanInput = input(), today = TODAY) => {
     today: async () => today,
     todayDone: async () => at.done,
     setHoursPerWeek: async () => {},
+    takeDayOutOfInterruption: async () => {},
     seasonPlans: {
       lock: async () => {},
       find: async (id) => versions.find((each) => each.id === id) ?? null,
@@ -241,5 +242,64 @@ describe('choosing a Workout Option', () => {
     expect(trimmed?.after?.reasons.map(({ code }) => code)).toContain(
       'builds-back'
     )
+  })
+
+  it('moves a Workout into time off only once the Athlete says they can train that day, taking it out of the time off on approval', async () => {
+    // Friday is free to train on, but travel covers Friday and Saturday.
+    const days = input().availability.preferredDays
+    const travelling = input({
+      availability: {
+        ...input().availability,
+        preferredDays: [...days, { day: 'friday', times: ['morning'] }],
+      },
+      interruptions: [
+        {
+          id: 'travel',
+          type: 'travel',
+          startsOn: '2027-01-08',
+          endsOn: '2027-01-09',
+          restriction: null,
+        },
+      ],
+    })
+    const taken: unknown[] = []
+    const memory = inMemory()
+    const ports: ProposalPorts = {
+      ...memory.ports,
+      inputFor: async () => travelling,
+      takeDayOutOfInterruption: async (change) => {
+        taken.push(change)
+      },
+    }
+    const wednesday = (await workoutOptions(ports, '2027-01-08')).find(
+      ({ key }) => key.startsWith('2027-01-06')
+    )
+    const move = wednesday?.options.find(
+      ({ kind, workout }) => kind === 'move' && workout.date === '2027-01-08'
+    )
+    if (wednesday === undefined || move === undefined)
+      throw new Error('Wednesday has no move to Friday.')
+    const choice = choiceOf(wednesday.key, move)
+
+    const refused = await chooseWorkoutOption(ports, idOf, choice)
+    const drafted = await chooseWorkoutOption(ports, idOf, {
+      ...choice,
+      outOfInterruption: true,
+    })
+    const approved = await approveProposal(ports, choice.proposalId)
+
+    expect(move.violations).toEqual([])
+    expect('reason' in refused && refused.reason).toBe('option not offered')
+    expect([drafted, approved]).toEqual([
+      { status: 'accepted' },
+      { status: 'accepted' },
+    ])
+    expect(memory.proposals[0]?.reasons[0]).toEqual({
+      code: 'out-of-interruption',
+      params: { interruption: 'travel', day: '2027-01-08' },
+    })
+    expect(taken).toEqual([
+      expect.objectContaining({ id: 'travel', day: '2027-01-08' }),
+    ])
   })
 })

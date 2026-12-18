@@ -1,4 +1,5 @@
 # An Athlete with a Season Plan finds a Proposal behind the bell, in Waiting for you, reads every change on its screen and declines it, then approves the next one from the card.
+# Then one moving a Workout onto a day of travel they said they can train on, which leads with that day coming out of their time off, and approving it leaves the travel a day shorter.
 # TrainWise drafts Proposals on the server, so the development build's /changes screen asks the local API for one with the draftTestProposal Command.
 appId: dev.trainwise.app
 ---
@@ -52,3 +53,34 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: home-week
+# The Coach drafts it once the Athlete says they can train on a day of time off; the /changes screen adds the travel and drafts the move as the Coach would.
+- runFlow:
+    file: subflows/propose-a-change.yaml
+    env:
+      PROPOSE: Propose training on a day of time off
+- assertVisible: 'You said you can train on .*, so that day comes out of your time off\.'
+- takeScreenshot: proposal-time-off-${THEME || 'default'}
+- tapOn:
+    id: approve-proposal
+- extendedWaitUntil:
+    notVisible:
+      id: proposal-approved
+    timeout: 30000
+- assertNotVisible: A change was not saved
+# The two days of travel now hold one, the day after; removed, so the next run starts clean.
+- tapOn: 'Back to .*'
+- tapOn:
+    id: account
+- tapOn:
+    id: open-time-off
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000
+- assertNotVisible: 'Travel.*–.*'
+- takeScreenshot: proposal-time-off-shortened-${THEME || 'default'}
+- repeat:
+    while:
+      visible: Travel.*
+    commands:
+      - tapOn: Travel.*
+      - runFlow: subflows/remove-time-off.yaml

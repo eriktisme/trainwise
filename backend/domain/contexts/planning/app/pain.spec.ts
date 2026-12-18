@@ -47,6 +47,7 @@ const inMemory = (approved = true, season = twoEvent) => {
     today: async () => '2027-01-05',
     todayDone: async () => false,
     setHoursPerWeek: async () => {},
+    takeDayOutOfInterruption: async () => {},
     seasonPlans: {
       lock: async () => {},
       find: async () => current,

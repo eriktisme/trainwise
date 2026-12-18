@@ -34,6 +34,7 @@ const inMemory = ({
     today: async () => RACED,
     todayDone: async () => true,
     setHoursPerWeek: async () => {},
+    takeDayOutOfInterruption: async () => {},
     preparesProposals: async () => prepares,
     races: async () => [
       {

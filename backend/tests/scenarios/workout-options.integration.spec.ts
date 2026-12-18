@@ -3,10 +3,15 @@ import { UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { setAvailability, signIn } from '@/domain/contexts/athletes'
+import {
+  addInterruption,
+  setAvailability,
+  signIn,
+} from '@/domain/contexts/athletes'
 import {
   addGoalEvent,
   approveSeasonPlan,
+  chooseWorkoutOptionAt,
   draftSeasonPlan,
 } from '@/domain/contexts/planning'
 import { connect, type Connection } from '@/domain/db/connection'
@@ -15,10 +20,21 @@ import { migratedDatabase } from '@/tests/database'
 import {
   AVAILABILITY,
   command,
+  daysFrom,
   halfMarathon,
   sendCommands,
   today,
 } from '@/tests/season-plans'
+
+const WEEKDAYS = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+] as const
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -94,6 +110,68 @@ describe('a Workout Option', () => {
         changed: new Set(changes.map(({ before }) => before)),
       }))
     ).toEqual([{ id: proposalId, changed: new Set(changed) }])
+  })
+
+  it('moves into time off the Athlete says they can train in, and accepted, takes that day out of it', async () => {
+    const userId = 'user_trains_in_time_off'
+    await withSeasonPlan(userId)
+    // Every day free to train on, so a Workout has an empty day to move to.
+    await worker.asUser(userId, async (user) =>
+      setAvailability(await signIn(user), {
+        ...AVAILABILITY,
+        preferredDays: WEEKDAYS.map((day) => ({ day, times: ['morning'] })),
+      })
+    )
+    const { workoutOptions = [] } = await updateOf(userId)
+    const [move] = workoutOptions.flatMap(({ workoutId, options }) =>
+      options
+        .filter(({ kind, breaks }) => kind === 'move' && breaks.length === 0)
+        .map((option) => ({ workoutId, ...option }))
+    )
+    if (move === undefined) throw new Error('No move is offered.')
+    // Travel from the day the move lands on, as the Coach drafts it once the Athlete says they can train then.
+    const travel = uuidv7()
+    const proposalId = uuidv7()
+    const drafted = await worker.asUser(userId, async (user) => {
+      const athlete = await signIn(user)
+      await addInterruption(athlete, {
+        id: travel,
+        type: 'travel',
+        startsOn: move.date,
+        endsOn: daysFrom(move.date, 1),
+        restriction: null,
+        easeBack: false,
+      })
+      return chooseWorkoutOptionAt(athlete, {
+        proposalId,
+        workoutId: move.workoutId,
+        kind: 'move',
+        date: move.date,
+        swapWith: null,
+        outOfInterruption: true,
+      })
+    })
+
+    const [approved] = await sendCommands(environment, clerk, userId, [
+      command('approveProposal', { id: proposalId }),
+    ])
+
+    expect(drafted).toEqual({ status: 'accepted' })
+    expect(approved?.status).toBe('accepted')
+    const { interruptions = [] } = await updateOf(userId)
+    expect(
+      interruptions.map(({ id, startsOn, endsOn }) => ({
+        id,
+        startsOn,
+        endsOn,
+      }))
+    ).toEqual([
+      {
+        id: travel,
+        startsOn: daysFrom(move.date, 1),
+        endsOn: daysFrom(move.date, 1),
+      },
+    ])
   })
 
   it('is refused for a Workout the Athlete’s plan does not hold', async () => {

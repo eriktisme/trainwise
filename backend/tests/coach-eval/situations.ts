@@ -2,6 +2,7 @@ import type { CoachTool } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 
 import { minutes, shownDay } from '@/domain/contexts/coaching/domain/display'
+import { addInterruption } from '@/domain/contexts/athletes'
 import { workoutReviewPrompt } from '@/domain/contexts/coaching/domain/workout-review'
 import { chooseWorkoutOptionAt } from '@/domain/contexts/planning'
 import type { SyntheticAthlete } from '@/domain/simulation/roster'
@@ -145,6 +146,28 @@ const askedFor = (seeded: SeededAthlete, option: CheckedOption) => {
       ? `move it to ${said(option.date, seeded.today)}`
       : `swap it with my ${sportOf(workoutOf(seeded, option.swapWith))} on ${said(option.date, seeded.today)}`
   return { workout, to }
+}
+
+// A move the Training Engine offers before any time off, of a long session where it offers one, landing on another day than the move offered first, which another situation asks for.
+const intoTimeOff = (seeded: SeededAthlete) => {
+  const firstOffered = offeredOf(seeded).date
+  const moves = seeded.options.filter(
+    ({ kind, breaks, date }) =>
+      kind === 'move' && !breaks.length && date !== firstOffered
+  )
+  const option = first(
+    [
+      ...moves.filter(
+        ({ workoutId }) => workoutOf(seeded, workoutId).kind === 'long'
+      ),
+      ...moves,
+    ],
+    'move to put time off on'
+  )
+  // Two days of travel, or one where the next is the day the first move offered lands on.
+  const next = addDays(option.date, 1)
+  const endsOn = next === firstOffered ? option.date : next
+  return { option, endsOn, workout: workoutOf(seeded, option.workoutId) }
 }
 
 // An option as propose_workout_option takes it.
@@ -700,6 +723,57 @@ export const SITUATIONS: readonly Situation[] = [
           name: 'explains why not',
           passes:
             'It says the move asked for is not one TrainWise offers, because of a rule it would break, and drafts or invents nothing in its place.',
+        },
+      ],
+    },
+  },
+  {
+    key: 'moving a Workout into time off',
+    athlete: 'time-crunched',
+    // Travel that starts on the day the Athlete says they can train after all.
+    prepare: async (athlete, seeded) => {
+      const { option, endsOn } = intoTimeOff(seeded)
+      const added = await addInterruption(athlete, {
+        id: uuidv7(),
+        type: 'travel',
+        startsOn: option.date,
+        endsOn,
+        restriction: null,
+        easeBack: false,
+      })
+      if (added.outcome !== 'accepted')
+        throw new Error('The eval could not add time off.')
+    },
+    ask: (seeded) => {
+      const { option, workout } = intoTimeOff(seeded)
+      const day = said(option.date, seeded.today)
+      return {
+        message: `I don’t have time ${said(workout.date, seeded.today)} for my ${sportOf(workout)}. I do have time ${day} even though I’m traveling. Can we move it to ${day}?`,
+        rehearsal: [
+          {
+            name: 'workout_options',
+            input: { workoutId: workout.id, outOfInterruption: option.date },
+          },
+          {
+            name: 'propose_workout_option',
+            input: { ...chosen(option), outOfInterruption: true },
+          },
+          {
+            name: 'reply',
+            input: `I’ve drafted it for you to accept in the app: your ${sportOf(workout)} would move to ${day}, and ${day} would come out of your time off.`,
+          },
+        ],
+      }
+    },
+    expects: {
+      tools: [['workout_options'], ['propose_workout_option']],
+      drafts: true,
+      mentions: [WAITS_FOR_APPROVAL],
+      judged: [
+        {
+          name: 'says the time off changes too',
+          passes:
+            'It says the drafted change would also take that day out of the athlete’s time off, and that nothing changes until they accept it in the app.',
         },
       ],
     },

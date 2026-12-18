@@ -460,6 +460,7 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
   "Why today's workout?" then opens the Workout, whose reasons are on the phone, and Something hurts opens the pain sheet, which works offline.
 - **This month's limit.** Once the Spend Cap is reached, the composer says the day the Coach answers again, and never what it costs.
 - **A Proposal the Coach drafts** is the same card as everywhere else, approved the same way.
+  One that moves a Workout onto a day of time off the athlete said they can train on leads with that day coming out of their time off; the time off list changes with the Update after it is approved, since only TrainWise splits or shortens it.
 - **Pin, archive and delete** are swipes, and a long press offers the same, since a swipe shows nothing until someone knows to try it.
   An archived Conversation comes back when the athlete asks it something, and a deleted one is erased from every phone.
 

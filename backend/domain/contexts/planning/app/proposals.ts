@@ -12,6 +12,7 @@ import {
 import {
   applyChanges,
   type Changed,
+  daysOutOf,
   hoursRaised,
   inputUnder,
   redraftIdOf,
@@ -19,6 +20,7 @@ import {
   keyedChangesOf,
   MOST_WAITING,
   type Proposal,
+  splitIdOf,
   type Today,
   type UnfitChange,
   versionIdOf,
@@ -123,7 +125,7 @@ export const draftProposal = async (
   const unfit = applyChanges(current.plan, changes, today)
   if (typeof unfit === 'string') return { status: 'not drafted', reason: unfit }
   const now = await inputAt(ports, current.input.startsOn)
-  const input = now === null ? null : inputUnder(now, reasons)
+  const input = now === null ? null : inputUnder(now, { id, reasons })
   if (input === null)
     return { status: 'not drafted', reason: 'no availability' }
   const made = withBuildBack(input, current.plan, changes, today)
@@ -344,7 +346,7 @@ export const approveProposal = async (
   if (typeof changed === 'string')
     throw new Error(`A stored Proposal no longer fits its Version: ${changed}.`)
   const inputs = await inputAt(ports, current.input.startsOn)
-  const input = inputs === null ? null : inputUnder(inputs, proposal.reasons)
+  const input = inputs === null ? null : inputUnder(inputs, proposal)
   if (
     input === null ||
     checkChange(input, current.plan, changed.plan).length > 0
@@ -364,6 +366,12 @@ export const approveProposal = async (
   await proposals.answer(id, 'approved', versionId)
   const raised = hoursRaised(proposal.reasons)
   if (raised !== null) await ports.setHoursPerWeek(raised.to)
+  for (const { interruption, day } of daysOutOf(proposal.reasons))
+    await ports.takeDayOutOfInterruption({
+      id: interruption,
+      day,
+      splitId: splitIdOf(id, interruption),
+    })
   // Approving makes a waiting Draft stale, and the change it held may have no redraft still to come.
   const draftWaited =
     newest !== null &&
@@ -424,7 +432,7 @@ export const waitingProposals = async (
   return waiting
     .flatMap((proposal) => {
       const changed = applyChanges(current.plan, proposal.changes, today)
-      const input = inputUnder(now, proposal.reasons)
+      const input = inputUnder(now, proposal)
       return typeof changed === 'string' ||
         input === null ||
         checkChange(input, current.plan, changed.plan).length > 0
