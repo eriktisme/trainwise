@@ -72,21 +72,22 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 3. Name it `trainwise-deploy`.
 4. Add these permissions, one row each:
 
-   | Type    | Permission       | Access |
-   | ------- | ---------------- | ------ |
-   | Account | Workers Scripts  | Edit   |
-   | Account | Hyperdrive       | Edit   |
-   | Account | Queues           | Edit   |
-   | Account | Secrets Store    | Edit   |
-   | Account | AI Gateway       | Edit   |
-   | Account | Turnstile        | Edit   |
-   | Account | Account Settings | Read   |
-   | Zone    | Workers Routes   | Edit   |
-   | Zone    | DNS              | Edit   |
-   | Zone    | Zone WAF         | Edit   |
-   | Zone    | Bot Management   | Edit   |
-   | Zone    | Transform Rules  | Edit   |
-   | Zone    | Zone             | Read   |
+   | Type    | Permission         | Access |
+   | ------- | ------------------ | ------ |
+   | Account | Workers Scripts    | Edit   |
+   | Account | Hyperdrive         | Edit   |
+   | Account | Queues             | Edit   |
+   | Account | Secrets Store      | Edit   |
+   | Account | AI Gateway         | Edit   |
+   | Account | Turnstile          | Edit   |
+   | Account | Workers KV Storage | Edit   |
+   | Account | Account Settings   | Read   |
+   | Zone    | Workers Routes     | Edit   |
+   | Zone    | DNS                | Edit   |
+   | Zone    | Zone WAF           | Edit   |
+   | Zone    | Bot Management     | Edit   |
+   | Zone    | Transform Rules    | Edit   |
+   | Zone    | Zone               | Read   |
 
 5. Under Account Resources, choose Include and the TrainWise account.
 6. Under Zone Resources, choose Include, Specific zone, and `trainwise.dev`.
@@ -101,7 +102,7 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep Cloudflare 'deploy token'
 ```
 
-Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
 Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
 The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.
@@ -380,6 +381,7 @@ The first run takes longer than later ones, because it creates everything: the N
 If it fails:
 
 - **A Cloudflare permission error**, such as "Authentication error" or "not authorized" on one resource: edit the `trainwise-deploy` token, add the permission the error names, and run the workflow again.
+  When the error names none, as Cloudflare's "Unauthorized: Authentication error" while Alchemy computes the plan does not, find the resource added since the last deploy that worked and check that every Cloudflare resource it makes, the ones Alchemy makes for it included, has its row above.
   Alchemy keeps a record of what it already made, so the new run should only make what is still missing.
 - **`OwnedBySomeoneElse` on `database` (Neon.Project)**: a run failed after Neon made the project but before Alchemy recorded it, and Alchemy will not take over a project it only knows by name.
   In the Neon console, check it is the only TrainWise project and holds no data you need, delete it, and run again; the new run makes it afresh.
