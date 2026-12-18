@@ -84,42 +84,49 @@ export const splitIdOf = (proposalId: string, interruptionId: string): string =>
   uuidv5(`${proposalId}:${interruptionId}`, SPLIT_NAMESPACE)
 
 /**
+ * The input with each day a Proposal takes out of an Interruption taken out,
+ * as approving it does; a day already out leaves nothing to take out.
+ */
+export const withDaysOut = (
+  input: PlanInput,
+  { id, reasons }: Pick<Proposal, 'id' | 'reasons'>
+): PlanInput => {
+  const out = daysOutOf(reasons)
+  if (out.length === 0) return input
+  return {
+    ...input,
+    interruptions: out.reduce(
+      (all, { interruption, day }) =>
+        all.flatMap((each) =>
+          each.id === interruption
+            ? withoutDay(each, day, splitIdOf(id, interruption))
+            : [each]
+        ),
+      input.interruptions
+    ),
+  }
+}
+
+/**
  * The inputs a Proposal's changes are checked under: the Athlete's as they
  * are now, with the hours it raises their Availability to and each day it
  * takes out of an Interruption, since approving it makes both; null once
- * the Athlete's own hours moved from those it raises. A day the Athlete took
- * out themselves since leaves nothing to take out.
+ * the Athlete's own hours moved from those it raises.
  */
 export const inputUnder = (
   input: PlanInput,
-  { id, reasons }: Pick<Proposal, 'id' | 'reasons'>
+  proposal: Pick<Proposal, 'id' | 'reasons'>
 ): PlanInput | null => {
-  const raised = hoursRaised(reasons)
+  const raised = hoursRaised(proposal.reasons)
   if (raised !== null && input.availability.hoursPerWeek !== raised.from)
     return null
-  const out = daysOutOf(reasons)
-  if (raised === null && out.length === 0) return input
-  return {
-    ...input,
-    ...(raised === null
-      ? {}
-      : {
-          availability: { ...input.availability, hoursPerWeek: raised.to },
-        }),
-    ...(out.length === 0
-      ? {}
-      : {
-          interruptions: out.reduce(
-            (all, { interruption, day }) =>
-              all.flatMap((each) =>
-                each.id === interruption
-                  ? withoutDay(each, day, splitIdOf(id, interruption))
-                  : [each]
-              ),
-            input.interruptions
-          ),
-        }),
-  }
+  const out = withDaysOut(input, proposal)
+  return raised === null
+    ? out
+    : {
+        ...out,
+        availability: { ...out.availability, hoursPerWeek: raised.to },
+      }
 }
 
 /** A Proposal is withdrawn when what it answers changed before the Athlete did, such as a Workout no longer missed. */
