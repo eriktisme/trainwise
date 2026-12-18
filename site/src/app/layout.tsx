@@ -1,7 +1,7 @@
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import favicon from '@repo/brand/logo/favicon.svg?url'
 import type { ReactNode } from 'react'
-
-import '@fontsource-variable/inter'
+import { preload } from 'react-dom'
 
 import './globals.css'
 
@@ -26,12 +26,16 @@ export const metadata = {
   },
 }
 
-const RootLayout = ({ children }: { readonly children: ReactNode }) => (
-  <html lang="en">
-    <body className="m-0 bg-background font-sans text-foreground antialiased">
-      {children}
-    </body>
-  </html>
-)
+const RootLayout = ({ children }: { readonly children: ReactNode }) => {
+  // Fetched with the page rather than after the stylesheet, the same file globals.css names.
+  preload(inter, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
+  return (
+    <html lang="en">
+      <body className="m-0 bg-background font-sans text-foreground antialiased">
+        {children}
+      </body>
+    </html>
+  )
+}
 
 export default RootLayout
