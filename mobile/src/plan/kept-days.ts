@@ -271,11 +271,12 @@ export const keepingDays = (
     ),
   }))
   // A Phase the Draft carries on, such as Base approved in its middle, stays one, so its Weeks count on.
-  const phases = placedPhases.reduce<typeof placedPhases>((all, phase) => {
-    const last = all.at(-1)
-    if (last === undefined || last.kind !== phase.kind) return [...all, phase]
+  const phases = placedPhases.reduce<typeof placedPhases>((joined, phase) => {
+    const last = joined.at(-1)
+    if (last === undefined || last.kind !== phase.kind)
+      return [...joined, phase]
     return [
-      ...all.slice(0, -1),
+      ...joined.slice(0, -1),
       { ...last, endsOn: phase.endsOn, weeks: [...last.weeks, ...phase.weeks] },
     ]
   }, [])

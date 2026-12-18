@@ -309,8 +309,8 @@ const rideDoneEarly: Activity = {
 const shownWeek = (db: PhoneDatabase) => {
   const shown = readSeasonPlans(db).current
   if (shown === undefined) return undefined
-  const [phase] = shown.phases
-  const [days] = phase?.weeks ?? []
+  const [first] = shown.phases
+  const [days] = first?.weeks ?? []
   return {
     trainingLoad: days?.trainingLoad,
     minutes: days?.minutes,
