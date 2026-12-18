@@ -1,3 +1,127 @@
 ---
 title: 'Your data and privacy'
+description: 'What TrainWise uses, what it sends and where, how to change your answers, and how to delete your account.'
+keywords:
+  [
+    'privacy',
+    'health data',
+    'consent',
+    'delete account',
+    'Anthropic',
+    'analytics',
+  ]
+lastUpdatedDate: 2026-12-18
 ---
+
+TrainWise asks before it uses your data, and asks separately for each thing it does with it.
+The **Privacy** screen in the account menu shows your answers and lets you change them.
+
+## Your training and health data
+
+Setup's first step asks you to agree before anything is read.
+
+TrainWise uses:
+
+- your activities, with heart rate and power
+- your sleep, resting heart rate and HRV
+- pain, illness and injuries you report, your Check-in answers, and how each workout felt
+
+What happens with it:
+
+- It plans your training, judges your Readiness and shows your progress, and nothing else.
+- It is kept on your phone and in TrainWise's database in the EU.
+
+TrainWise cannot plan without this data.
+If you tap **Not now**, setup waits, and you can **Sign out** or delete your account from **Leave TrainWise**.
+
+To withdraw your agreement later, delete your account.
+There is no switch for it on the Privacy screen.
+
+## The Coach
+
+The Coach is an AI.
+It runs on Claude, a model made by Anthropic, a US company, and it can be wrong.
+It is off until you turn it on, on the Coach tab.
+
+When the Coach works, this is sent to Anthropic:
+
+- what you write to it, and the conversation so far
+- what it looks up to answer: your plan and workouts, your activities and how they felt, your Fitness, Fatigue, Form and Readiness with the sleep, resting heart rate, HRV and Check-in answers behind it, and your forecasts
+- pain you tell it about
+
+The same goes there when the Coach writes a Workout Review, or prepares a Proposal for something TrainWise noticed.
+
+To turn it off, open **Privacy** and switch off **The Coach**.
+Nothing more goes to Anthropic.
+Your conversations stay in TrainWise, and your plan still adapts, though the changes the Coach would suggest do not come.
+
+## How you use the app
+
+Setup's last step asks whether TrainWise may learn how you use the app.
+Your plan and the Coach work the same either way.
+
+If you allow it, TrainWise learns:
+
+- which screens you open
+- that you signed in, connected Intervals.icu, or that an import finished
+- that you accepted a plan, or accepted or declined a Proposal
+- that you sent the Coach a message, never what you wrote
+- that you opened the app on a workout day, and whether you kept a week
+
+Never included:
+
+- sleep, heart rate, HRV, pain or any other health value
+- your workouts, or what you and the Coach write
+- your name, your email or where you are
+
+This goes to PostHog, an analytics service in the EU, with your account ID, the app's version and your phone's system, language and time zone.
+Whatever you answer, PostHog gets your account ID for experiments, which let some athletes try a new feature first.
+
+To change your answer, open **Privacy** and switch **Let TrainWise learn how you use the app**.
+
+## Your connections
+
+- **Intervals.icu.**
+  TrainWise reads your activities, thresholds and zones, and writes only your planned runs, rides and goal events to your calendar.
+  See [Connect Intervals.icu](/getting-started/intervals-icu).
+- **Hevy.**
+  TrainWise keeps your next two strength sessions there and reads back the workouts you finish.
+  See [Connect Hevy](/getting-started/hevy).
+- **Apple Health.**
+  TrainWise only reads, and sends one summary a day.
+  See [Apple Health](/getting-started/apple-health).
+
+You can disconnect each under **Connections**.
+
+## Delete your account
+
+Deleting your account erases everything TrainWise keeps about you, for good:
+
+- your profile, thresholds and zones
+- your goal events, availability and time off
+- your activities, though your training stays in Intervals.icu
+- your Intervals.icu connection, with TrainWise's access withdrawn there
+- your sign-in, so you cannot sign in to this account again
+
+What TrainWise learned about how you use the app is deleted from PostHog too.
+
+1. Open the account menu and tap **Delete my account**.
+2. Read what goes, then tap **Delete my account**.
+3. Tap **Delete** to confirm.
+
+Deleting needs a connection.
+With no signal, nothing is deleted, and you can try again once you are online.
+
+If the app says **Not finished yet**, TrainWise could not reach Intervals.icu or its sign-in service.
+Tap **Try again** after the wait it names, and it carries on where it stopped.
+
+If you connected Hevy, TrainWise empties its two routines there.
+Hevy still lists TrainWise among your connected apps until you remove it in Hevy.
+
+This cannot be undone.
+
+## Related pages
+
+- [Sign in](/getting-started/sign-in)
+- [Asking the Coach about your plan](/coach/asking)
+- [Coach Settings and notifications](/coach/settings)
