@@ -324,6 +324,7 @@ describe('noticing what the Athlete should know', () => {
       : null,
     powerCurve: null,
     bestsHidden: false,
+    hiddenEfforts: [] as number[],
   })
 
   it('notices a new best for a week, by the Activity, only against a year of its Sport all measured, never on a tie or for the first effort in a year', () => {
@@ -396,7 +397,7 @@ describe('noticing what the Athlete should know', () => {
     ).toEqual(['new-best sprint'])
   })
 
-  it('counts nothing from an Activity the Athlete hid, so the next best takes over', () => {
+  it('counts nothing the Athlete hid, one effort or all of an Activity, so the next best takes over', () => {
     const before = [run('october', -60, 2800)]
     const hidden = { ...run('hidden', -30, 2700), bestsHidden: true }
     expect(
@@ -407,5 +408,12 @@ describe('noticing what the Athlete should know', () => {
     expect(kinds({ bests: [...before, hidden, run('s', -2, 2770)] })).toEqual([
       'new-best s',
     ])
+    // Its 10 km hidden, the 5 km it beat by 10 s is the best it names.
+    const tenK = { ...run('s', -2, 2780), hiddenEfforts: [10_000] }
+    expect(
+      noticeInsights(input({ bests: [...before, tenK] })).map(
+        (each) => each.reason.params
+      )
+    ).toMatchObject([{ measure: 5000, bests: 1 }])
   })
 })

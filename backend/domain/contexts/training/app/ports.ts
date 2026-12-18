@@ -52,9 +52,17 @@ export interface AthletesEfforts {
   readonly rate: (activityId: string, effort: number | null) => Promise<void>
 }
 
+/** Which of an Activity's Best Efforts the Athlete hid: all of them, and the distances or durations of those hidden one by one. */
+export interface BestsHiding {
+  readonly bestsHidden: boolean
+  readonly hiddenEfforts: readonly number[]
+}
+
 export interface HiddenBests {
-  /** Hides an Activity's Best Efforts from the bests, or brings them back, sending the Activity to the phone again when that changed it; false when the Athlete has no such Activity. */
-  readonly hide: (activityId: string, hidden: boolean) => Promise<boolean>
+  /** What the Athlete hid of the Activity, or undefined when they have no such Activity. */
+  readonly of: (activityId: string) => Promise<BestsHiding | undefined>
+  /** Keeps what they hid, sending the Activity to the phone again. */
+  readonly keep: (activityId: string, hiding: BestsHiding) => Promise<void>
 }
 
 /** An Activity as matching reads it, with what it was matched to, or null when no row says, and how hard the Athlete said it felt. */

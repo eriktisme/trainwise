@@ -112,14 +112,16 @@ describe('a new best', () => {
     })
     expect(await afterUpdate('user_new_best')).toEqual([win])
 
-    // Hidden as a false best, it passes at the next Update; shown again, the same Win comes back.
-    const hide = (hidden: boolean) =>
+    // Hidden as a false best, all of it or its 10 km alone, it passes at the next Update; shown again, the same Win comes back.
+    const hide = (given: { hidden: boolean; measure?: number }) =>
       worker.asUser('user_new_best', async (user) =>
-        hideBests(await signIn(user), { activityId: saturday, hidden })
+        hideBests(await signIn(user), { activityId: saturday, ...given })
       )
-    await hide(true)
-    expect(await afterUpdate('user_new_best')).toEqual([])
-    await hide(false)
-    expect(await afterUpdate('user_new_best')).toEqual([win])
+    for (const measure of [{}, { measure: 10_000 }]) {
+      await hide({ hidden: true, ...measure })
+      expect(await afterUpdate('user_new_best')).toEqual([])
+      await hide({ hidden: false, ...measure })
+      expect(await afterUpdate('user_new_best')).toEqual([win])
+    }
   })
 })

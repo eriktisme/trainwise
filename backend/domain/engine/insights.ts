@@ -151,8 +151,10 @@ export interface ActivityBestsDone {
   readonly powerCurve:
     | readonly { readonly seconds: number; readonly watts: number }[]
     | null
-  /** The Athlete hid its Best Efforts from their bests, such as for a GPS glitch. */
+  /** The Athlete hid all its Best Efforts from their bests, such as for a GPS glitch. */
   readonly bestsHidden: boolean
+  /** The distances or durations of the Best Efforts the Athlete hid one by one. */
+  readonly hiddenEfforts: readonly number[]
 }
 
 /** More Availability that fits two Weeks done well over plan: the hours a Week `from` and `to`, the smaller `share` of plan done, and `weekOf`, the later Week's Monday. */
@@ -773,7 +775,13 @@ const effortsOf = (activity: ActivityBestsDone, at: number): Effort[] =>
         at,
       })
     ),
-  ].filter(plausible)
+  ].filter(
+    (effort) =>
+      plausible(effort) &&
+      !activity.hiddenEfforts.some(
+        (measure) => Math.abs(measure - effort.measure) < 1
+      )
+  )
 
 const beats = (a: Effort, b: Effort): boolean =>
   a.sport === 'running' ? a.value < b.value : a.value > b.value
@@ -789,8 +797,9 @@ const sameMeasure = (a: Effort, b: Effort): boolean =>
  * New by. A tie beats nothing, and neither does the first effort in a year.
  * The year is the Sport's own Activities, and while one of them is not
  * measured yet its effort is unknown, so nothing is noticed until it is.
- * An effort past PLAUSIBLE_BEST, or on an Activity the Athlete hid, counts
- * for nothing, as if never measured over that distance or duration.
+ * An effort past PLAUSIBLE_BEST, or one the Athlete hid, alone or with all
+ * of its Activity's, counts for nothing, as if never measured over that
+ * distance or duration.
  */
 const newBest = ({ today, bests }: InsightInput): Noticed[] => {
   // Parsed and split once, since every recent Activity reads the whole year; one the Athlete hid counts nowhere.

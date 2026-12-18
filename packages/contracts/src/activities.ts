@@ -119,6 +119,8 @@ export const Activity = z.object({
   effort: Effort.nullable().optional(),
   /** The Athlete hid its Best Efforts from their bests, such as for a GPS glitch; absent from an older API, meaning not hidden. */
   bestsHidden: z.boolean().optional(),
+  /** The distances in metres of a run's, or durations in seconds of a ride's, Best Efforts the Athlete hid one by one; absent from an older API, meaning none. */
+  hiddenEfforts: z.array(z.number().positive()).max(20).optional(),
   /**
    * What it was matched to, or its Athlete's answer; null on a day no
    * approved Season Plan covers, or before matching ran, and absent from an older API.
@@ -142,10 +144,11 @@ export const RateEffort = z.object({
 
 export type RateEffort = z.infer<typeof RateEffort>
 
-/** The payload of `hideBests`: whether an Activity's Best Efforts are left out of the Athlete's bests, or brought back. */
+/** The payload of `hideBests`: whether an Activity's Best Efforts are left out of the Athlete's bests, or brought back; all of them, or with `measure` only the one over that distance in metres or duration in seconds. */
 export const HideBests = z.object({
   activityId: z.uuid(),
   hidden: z.boolean(),
+  measure: z.number().positive().max(100_000).optional(),
 })
 
 export type HideBests = z.infer<typeof HideBests>
