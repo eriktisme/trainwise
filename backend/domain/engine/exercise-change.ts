@@ -253,7 +253,7 @@ export const withExercises = (
       ('listed' in each
         ? listedExerciseFor(each, workout.minutes, input)
         : exercisesFor(
-            [prescriptionOf(each.key as ExerciseKey, workout.minutes)],
+            [prescriptionOf(each.key, workout.minutes)],
             input.strengthHistory ?? []
           )[0]!)
   )
