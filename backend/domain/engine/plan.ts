@@ -151,6 +151,8 @@ export type WorkoutReasonCode =
   | 'swapped-for-readiness'
   // A Workout: made easy, shortened or taken out to recover from a race
   | 'recovering'
+  // A strength Workout: an Exercise from the Exercise List and the catalogue one it was sized from
+  | 'exercise-sized-from'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 
@@ -224,8 +226,9 @@ export type Weight =
 
 /** One exercise of a strength Workout, in the order the Athlete does them. */
 export interface Exercise {
-  /** Its TrainWise key, such as `back-squat`, which never changes. */
+  /** Its TrainWise key, such as `back-squat`, which never changes, or `hevy:` and its Hevy ID for one from the Athlete's Exercise List. */
   readonly exercise: string
+  /** The catalogue's name, or the title in Hevy of one from the Exercise List. */
   readonly name: string
   /** The Hevy exercise template it is, so it can be sent there; null for a mobility Exercise, which never is. */
   readonly hevyTemplateId: string | null
@@ -236,6 +239,8 @@ export interface Exercise {
   readonly restSeconds: number
   /** Null for an exercise without weight, such as a plank. */
   readonly weight: Weight | null
+  /** For one from the Exercise List, the catalogue Exercise its sets, reps and rest came from. */
+  readonly sizedFrom?: string
 }
 
 export interface StrengthWorkout {

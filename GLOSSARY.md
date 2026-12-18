@@ -183,6 +183,11 @@ _Avoid_: planned workout, session, training
 One movement of a strength or mobility **Workout**, such as a back squat, a plank or a hamstring stretch, with its sets, the reps or time of each, the rest between them and the weight to lift, if it takes one.
 _Avoid_: movement, lift, drill
 
+**Exercise List**:
+The exercises the **Athlete** has in Hevy, its built-in ones and those they made themselves, which a strength **Workout** may use beside TrainWise's own catalogue.
+One TrainWise has no rule for takes its sets, reps and rest from the closest catalogue **Exercise**.
+_Avoid_: exercise library, exercise templates, exercise database
+
 **Activity**:
 A session the **Athlete** actually did, recorded by a device and imported from a **Provider**.
 It may match a **Workout**, or have none.
