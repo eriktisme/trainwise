@@ -14,12 +14,6 @@ export const KEPT_TOOL_CHARS = 60_000
 /** The beta that lets the API clear old tool answers before the model reads them. */
 export const CLEARING_BETA = 'context-management-2025-06-27'
 
-// A turn starts at a message from the Athlete, never at one only answering tool calls.
-const startsTurn = (message: BetaMessageParam) =>
-  message.role === 'user' &&
-  (typeof message.content === 'string' ||
-    message.content.some((block) => block.type !== 'tool_result'))
-
 const toolUsesIn = (messages: readonly BetaMessageParam[]) =>
   messages.reduce(
     (sum, message) =>
@@ -46,27 +40,46 @@ const toolAnswerCharsIn = (messages: readonly BetaMessageParam[]) =>
   )
 
 /**
- * How many of the Conversation's oldest tool uses to clear for the turn
- * about to start. The tool answers kept grow until they pass
- * `KEPT_TOOL_CHARS`; then every one before this turn is cleared at once.
- * Each turn's count depends only on the turns before it, so a turn clears
- * what the last one did until the next jump, and the prompt cache holds in
- * between.
+ * How long after a turn starts the prompt cache it wrote has surely expired:
+ * its last call is sent within the turn's 6-minute deadline, and the cache
+ * lasts 5 minutes after the last call that used it.
  */
-export const clearedToolUses = (history: readonly BetaMessageParam[]) => {
-  const turns: BetaMessageParam[][] = []
-  for (const message of history)
-    if (startsTurn(message) || turns.length === 0) turns.push([message])
-    else turns.at(-1)?.push(message)
+export const CACHE_GONE_MS = 11 * 60_000
+
+/** A turn of the Conversation as it was kept: when it started, and the messages it added. */
+export interface KeptTurn {
+  readonly startedAt: Date
+  readonly messages: readonly BetaMessageParam[]
+}
+
+/**
+ * How many of the Conversation's oldest tool uses to clear for the turn
+ * starting at `startedAt`. Every one before a turn is cleared at once when
+ * the turn starts after the prompt cache has expired, since all of it is
+ * written to the cache again anyway, or when the tool answers kept since the
+ * last clearing pass `KEPT_TOOL_CHARS`. Each turn's count depends only on
+ * the turns before it and when it started, so a turn soon after clears what
+ * the last one did, and the prompt cache holds in between.
+ */
+export const clearedToolUses = (
+  turns: readonly KeptTurn[],
+  startedAt: Date
+) => {
   let cleared = 0
   let seen = 0
   let kept = 0
+  let previous: Date | undefined
+  const jumps = (at: Date) =>
+    kept > KEPT_TOOL_CHARS ||
+    (previous !== undefined &&
+      at.getTime() - previous.getTime() > CACHE_GONE_MS)
   for (const turn of turns) {
-    if (kept > KEPT_TOOL_CHARS) [cleared, kept] = [seen, 0]
-    kept += toolAnswerCharsIn(turn)
-    seen += toolUsesIn(turn)
+    if (jumps(turn.startedAt)) [cleared, kept] = [seen, 0]
+    kept += toolAnswerCharsIn(turn.messages)
+    seen += toolUsesIn(turn.messages)
+    previous = turn.startedAt
   }
-  return kept > KEPT_TOOL_CHARS ? seen : cleared
+  return jumps(startedAt) ? seen : cleared
 }
 
 /**

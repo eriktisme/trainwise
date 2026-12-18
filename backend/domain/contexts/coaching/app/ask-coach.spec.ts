@@ -57,6 +57,7 @@ const coach = ({
   const drafted = new Promise<void>((resolve) => (draft = resolve))
   // What messages answered alongside this one spend meanwhile.
   let elsewhere = 0
+  let now = NOW
   const kept = new Map<
     string,
     Turn &
@@ -81,7 +82,10 @@ const coach = ({
               (turn) =>
                 turn.conversationId === conversationId && turn.outcome !== null
             )
-            .flatMap((turn) => turn.messages ?? []),
+            .map((turn) => ({
+              startedAt: turn.startedAt,
+              messages: turn.messages ?? [],
+            })),
     spentSince: async () =>
       spent +
       elsewhere +
@@ -192,7 +196,7 @@ const coach = ({
       }),
     ],
     today: async () => '2026-12-09',
-    now: () => NOW,
+    now: () => now,
     nearCap,
     rejected,
     used,
@@ -233,6 +237,9 @@ const coach = ({
     inFlight,
     draft,
     drafting: () => drafting,
+    later: (minutes: number) => {
+      now = new Date(now.getTime() + minutes * 60_000)
+    },
   }
 }
 
@@ -574,6 +581,28 @@ describe('asking the Coach', () => {
         },
       }))
     )
+    expect(
+      requests.slice(0, before).map((request) => request.context_management)
+    ).toEqual(Array(before).fill(undefined))
+  })
+
+  it('asked after the prompt cache expired, has the API clear every earlier tool answer, as it does on a message soon after', async () => {
+    const { ask, requests, later } = coach()
+    await ask(call('week'))
+    await ask(call('week'))
+    later(12)
+    const before = requests.length
+
+    await ask(call('week'))
+    later(1)
+    await ask(call('week'))
+
+    // Each first call keeps one answer, the newest from before; each second call keeps the turn's own.
+    expect(
+      requests
+        .slice(before)
+        .map((request) => request.context_management?.edits[0]?.keep.value)
+    ).toEqual([1, 1, 1, 2])
     expect(
       requests.slice(0, before).map((request) => request.context_management)
     ).toEqual(Array(before).fill(undefined))
