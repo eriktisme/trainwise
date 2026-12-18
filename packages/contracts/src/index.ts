@@ -4,6 +4,7 @@ export {
   Effort,
   EffortRefusal,
   HeartRatePace,
+  HideBests,
   PowerCurvePoint,
   RateEffort,
   Sport,

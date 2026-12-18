@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { RateEffort } from './activities'
+import { HideBests, RateEffort } from './activities'
 import { SetTrackingChoice } from './athletes'
 import { RecordCheckIn } from './check-ins'
 
@@ -53,6 +53,7 @@ export const COMMAND_PAYLOADS = {
   approveSeasonPlan: ApproveSeasonPlan,
   explainActivity: ExplainActivity,
   rateEffort: RateEffort,
+  hideBests: HideBests,
   answerActivityQuestion: AnswerActivityQuestion,
   approveProposal: ApproveProposal,
   declineProposal: DeclineProposal,

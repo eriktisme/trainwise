@@ -1,0 +1,1 @@
+ALTER TABLE "training"."activities" ADD COLUMN "bests_hidden" boolean DEFAULT false NOT NULL;

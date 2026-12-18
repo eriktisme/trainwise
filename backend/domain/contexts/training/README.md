@@ -40,6 +40,7 @@ A run or ride keeps its time in each of the Athlete's Zones, each counted easy, 
   It also answers one measured before time in zones were kept, marked `onlyZones`, so only those are asked for.
   An Activity the Provider changed waits to be measured again, and the phone is sent one again only when what it shows changed.
   A Synthetic Athlete's come measured already, from the simulation.
+- **Hidden bests.** The Athlete may hide an Activity's Best Efforts from their bests, such as for a GPS glitch, through the `hideBests` Command, as [Hidden bests](#hidden-bests) describes.
 - **Perceived effort.** How hard the Athlete says an Activity felt, from 1, very easy, to 10, the hardest they could, through the `rateEffort` Command, or null to take it back, as [Perceived effort](#perceived-effort) describes.
 - **Matching.** Each Activity on a day an approved Season Plan covers is matched to the Workout it carried out, and compared with it, as [Matching Activities to Workouts](#matching-activities-to-workouts) describes.
 - **Asking.** An Activity that departed from its Workout in a way only the Athlete can explain gets one question, as [Activity Questions](#activity-questions) describes.
@@ -49,7 +50,7 @@ A run or ride keeps its time in each of the Athlete's Zones, each counted easy, 
 - **Across athletes.** A query across athletes sees every real Athlete's Activities and no Synthetic Athlete's, as [Looking across athletes](../../../README.md#looking-across-athletes) explains.
 - **Erasing.** `trainingEraser` deletes every Activity of an Athlete whose account is erased, the IDs of those removed and their place in the Update, as [erasing an account](../../erasure/README.md) describes.
 - **Erasing matches.** `trainingEraser` also deletes what each Activity matched, how hard each felt, the questions asked about them with their answers, and the Athlete's Missed Workouts; a Workout Review is the [Coach](../coaching/README.md#workout-reviews)'s, erased with its turns.
-- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `measuredActivitiesBetween`, the runs and rides of a stretch of days with their measures, which [Threshold Proposals](../planning/README.md#threshold-proposals) read, `activityChangesAfter`, `activitiesToMeasure`, `recordActivityMeasures`, `rateEffort`, `matchActivities`, `explainActivity`, `answerActivityQuestion`, `whyActivityStandsOut`, which [Workout Reviews](#workout-reviews) read, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, `workoutsDoneBetween`, the Workouts an Activity carried out or stood in for, which a [Forecast](../planning/README.md#forecasts) counts to say how closely the plan was followed, `trainingLoadDoneBetween`, the Training Load done each day but for an Activity the Athlete said was not training, which judges a [Kept Week](../planning/README.md#kept-weeks), the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
+- **Entry points.** `index.ts` exports `recordActivities`, `recordActivitiesFrom`, `removeActivitiesFrom`, `activitiesOf`, `measuredActivitiesBetween`, the runs and rides of a stretch of days with their measures, which [Threshold Proposals](../planning/README.md#threshold-proposals) read, `activityChangesAfter`, `activitiesToMeasure`, `recordActivityMeasures`, `rateEffort`, `hideBests`, `matchActivities`, `explainActivity`, `answerActivityQuestion`, `whyActivityStandsOut`, which [Workout Reviews](#workout-reviews) read, `missedWorkoutsOf`, `workoutDoneOn`, which [sending to the watch](../providers/README.md#sending-workouts-to-the-watch) reads before it changes today, `workoutsDoneBetween`, the Workouts an Activity carried out or stood in for, which a [Forecast](../planning/README.md#forecasts) counts to say how closely the plan was followed, `trainingLoadDoneBetween`, the Training Load done each day but for an Activity the Athlete said was not training, which judges a [Kept Week](../planning/README.md#kept-weeks), the `Activity`, `Match`, `Comparison` and `PlannedWorkout` types and `trainingEraser`.
 
 ## Time in zones
 
@@ -136,6 +137,19 @@ So any Activity of theirs, matched or not, takes one optional answer to "How har
   An Activity the Athlete does not have is refused as `activity not found`, whoever else holds it.
 - **Reused.** An [Activity Question](#activity-questions), which asks only when the answer would change something, takes its optional effort through the same Command and table, so there is one effort per Activity however it was asked.
 - **Tables.** One row per Activity rated, keyed by the Athlete and the Activity, with its own policies on `athletes.current_athlete_id()` for the API, which may read, add, change and delete it, and erased with the account.
+
+## Hidden bests
+
+A GPS jump can give a run a 5 km in an impossible time, and a power meter a spike, and a false best then hides every real one for a year.
+Efforts past what any person has done never count, by fixed limits the [Training Engine](../../engine/README.md#noticing-what-the-athlete-should-know) and the app hold; one that gets through anyway, the Athlete hides.
+
+- **One effort or all.** `hideBests` with `hidden` true leaves an Activity's Best Efforts out of the bests, the Bests screen, its New best card and the new-best Win, and the next best effort takes over; false brings them back.
+  With `measure`, a distance in metres or a duration in seconds, it hides or shows only that effort, such as a 5 km a GPS jump spoiled while the 10 km around it is real; without, all of them, for a glitch that spoiled the whole Activity.
+- **Only how bests are shown.** It is `bests_hidden` and `hidden_efforts`, the list of measures hidden one by one, on `training.activities`, which a Provider never writes, so storing the Activity again keeps them; the Activity, its Training Load, its Match and what the Coach reads stay as they were.
+  An effort counts when neither hides it, so showing the whole Activity again leaves an effort hidden on its own still hidden.
+- **Changing it.** Each Command hides or shows one effort, or the whole Activity, rather than sending the whole list, so two made on two phones, or offline, both hold, whatever order they arrive in.
+  The same answer twice changes nothing, and only a change sends the Activity to the phone again, as `bestsHidden` and `hiddenEfforts`.
+  An Activity the Athlete does not have is refused as `activity not found`, whoever else holds it.
 
 ## Activity Questions
 

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8110f56b-3c79-47be-9a8a-f236c1882887",
+  "prevIds": [
+    "1051a7ee-ab76-4bef-a80d-7e949268ba1a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "hidden_efforts"
+      ],
+      "writes": [
+        "s|col|training.activities.hidden_efforts",
+        "n|col|training.activities.hidden_efforts",
+        "e|col|training.activities.hidden_efforts"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "hidden_efforts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

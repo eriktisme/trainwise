@@ -23,6 +23,7 @@ import {
   applyUnpin,
 } from '@/coach/conversations'
 import { applyDismissInsight } from '@/insights/rows'
+import { applyHideBests } from '@/progress/bests-rows'
 import { applyRecordCheckIn } from '@/readiness/check-in'
 import { dayOf } from '@/plan/days'
 import { applyApprove } from '@/plan/rows'
@@ -166,6 +167,7 @@ export const COMMAND_APPLIES = {
   approveSeasonPlan: applyApprove,
   explainActivity: applyExplain,
   rateEffort: applyRateEffort,
+  hideBests: applyHideBests,
   // "It hurt" carries a Pain Report, kept as `reportPain` keeps one.
   answerActivityQuestion: (tx, answered) => {
     if (answered.answer === 'it-hurt') reportPain(tx, answered.pain)

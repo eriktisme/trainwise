@@ -781,6 +781,8 @@ export const fastForward = async (
               day: on,
               bestEfforts: bestEfforts ?? null,
               powerCurve: powerCurve ?? null,
+              bestsHidden: false,
+              hiddenEfforts: [],
             })
           ),
       }),

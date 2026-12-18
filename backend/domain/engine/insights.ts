@@ -151,6 +151,10 @@ export interface ActivityBestsDone {
   readonly powerCurve:
     | readonly { readonly seconds: number; readonly watts: number }[]
     | null
+  /** The Athlete hid all its Best Efforts from their bests, such as for a GPS glitch. */
+  readonly bestsHidden: boolean
+  /** The distances or durations of the Best Efforts the Athlete hid one by one. */
+  readonly hiddenEfforts: readonly number[]
 }
 
 /** More Availability that fits two Weeks done well over plan: the hours a Week `from` and `to`, the smaller `share` of plan done, and `weekOf`, the later Week's Monday. */
@@ -707,27 +711,77 @@ interface Effort {
   readonly at: number
 }
 
+/*
+ * Efforts no person has managed, so a GPS jump or a power spike never counts
+ * as a best; `PLAUSIBLE` in the app's `src/progress/bests.ts` holds the same
+ * numbers. A run's are the fewest seconds, 4 to 7% past the men's world
+ * records: 43.03 s, 2:11.96, 12:35.36, 26:11.00, 56:42 and 2:00:35. A ride's
+ * are the most watts, about 20 to 40% past what world-class sprinters, pursuit
+ * riders and Hour record riders hold, since published power is scarcer and
+ * a heavier rider holds more. Never set from the Athlete's own Threshold or
+ * history, so a real breakthrough always counts; the Athlete hides any other
+ * false best.
+ */
+const PLAUSIBLE_BEST = {
+  running: [
+    { measure: 400, value: 40 },
+    { measure: 1000, value: 125 },
+    { measure: 5000, value: 720 },
+    { measure: 10_000, value: 1500 },
+    { measure: 21_097.5, value: 3240 },
+    { measure: 42_195, value: 6900 },
+  ],
+  cycling: [
+    { measure: 5, value: 3000 },
+    { measure: 60, value: 1600 },
+    { measure: 300, value: 800 },
+    { measure: 1200, value: 650 },
+    { measure: 3600, value: 600 },
+  ],
+} as const
+
+const plausible = ({
+  sport,
+  measure,
+  value,
+}: Pick<Effort, 'sport' | 'measure' | 'value'>) => {
+  const limit = PLAUSIBLE_BEST[sport].find(
+    (each) => Math.abs(each.measure - measure) < 1
+  )?.value
+  return (
+    limit === undefined ||
+    (sport === 'running' ? value >= limit : value <= limit)
+  )
+}
+
 // Only its own Sport's list, since one whose Sport changed at the Provider keeps the other's until measured again.
-const effortsOf = (activity: ActivityBestsDone, at: number): Effort[] => [
-  ...(activity.sport === 'running' ? (activity.bestEfforts ?? []) : []).map(
-    ({ meters, seconds }) => ({
-      sport: 'running' as const,
-      measure: meters,
-      value: seconds,
-      activity,
-      at,
-    })
-  ),
-  ...(activity.sport === 'cycling' ? (activity.powerCurve ?? []) : []).map(
-    ({ seconds, watts }) => ({
-      sport: 'cycling' as const,
-      measure: seconds,
-      value: watts,
-      activity,
-      at,
-    })
-  ),
-]
+const effortsOf = (activity: ActivityBestsDone, at: number): Effort[] =>
+  [
+    ...(activity.sport === 'running' ? (activity.bestEfforts ?? []) : []).map(
+      ({ meters, seconds }) => ({
+        sport: 'running' as const,
+        measure: meters,
+        value: seconds,
+        activity,
+        at,
+      })
+    ),
+    ...(activity.sport === 'cycling' ? (activity.powerCurve ?? []) : []).map(
+      ({ seconds, watts }) => ({
+        sport: 'cycling' as const,
+        measure: seconds,
+        value: watts,
+        activity,
+        at,
+      })
+    ),
+  ].filter(
+    (effort) =>
+      plausible(effort) &&
+      !activity.hiddenEfforts.some(
+        (measure) => Math.abs(measure - effort.measure) < 1
+      )
+  )
 
 const beats = (a: Effort, b: Effort): boolean =>
   a.sport === 'running' ? a.value < b.value : a.value > b.value
@@ -743,13 +797,18 @@ const sameMeasure = (a: Effort, b: Effort): boolean =>
  * New by. A tie beats nothing, and neither does the first effort in a year.
  * The year is the Sport's own Activities, and while one of them is not
  * measured yet its effort is unknown, so nothing is noticed until it is.
+ * An effort past PLAUSIBLE_BEST, or one the Athlete hid, alone or with all
+ * of its Activity's, counts for nothing, as if never measured over that
+ * distance or duration.
  */
 const newBest = ({ today, bests }: InsightInput): Noticed[] => {
-  // Parsed and split once, since every recent Activity reads the whole year.
-  const timed = bests.map((activity) => {
-    const at = Date.parse(activity.startedAt)
-    return { activity, at, efforts: effortsOf(activity, at) }
-  })
+  // Parsed and split once, since every recent Activity reads the whole year; one the Athlete hid counts nowhere.
+  const timed = bests
+    .filter(({ bestsHidden }) => !bestsHidden)
+    .map((activity) => {
+      const at = Date.parse(activity.startedAt)
+      return { activity, at, efforts: effortsOf(activity, at) }
+    })
   return timed.flatMap(({ activity, at, efforts }) => {
     if (efforts.length === 0 || !withinWin(today, activity.day)) return []
     // Each effort is of the Activity's own Sport, so one year serves them all.

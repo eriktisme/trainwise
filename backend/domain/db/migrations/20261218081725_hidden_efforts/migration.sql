@@ -1,0 +1,1 @@
+ALTER TABLE "training"."activities" ADD COLUMN "hidden_efforts" jsonb DEFAULT '[]' NOT NULL;

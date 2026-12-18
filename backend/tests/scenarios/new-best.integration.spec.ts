@@ -6,6 +6,7 @@ import { keepTimeZone, signIn } from '@/domain/contexts/athletes'
 import { insightsOf, noticeInsights } from '@/domain/contexts/coaching'
 import {
   activitiesToMeasure,
+  hideBests,
   type MeasuredActivity,
   recordActivities,
   recordActivitiesFrom,
@@ -110,5 +111,17 @@ describe('a new best', () => {
       },
     })
     expect(await afterUpdate('user_new_best')).toEqual([win])
+
+    // Hidden as a false best, all of it or its 10 km alone, it passes at the next Update; shown again, the same Win comes back.
+    const hide = (given: { hidden: boolean; measure?: number }) =>
+      worker.asUser('user_new_best', async (user) =>
+        hideBests(await signIn(user), { activityId: saturday, ...given })
+      )
+    for (const measure of [{}, { measure: 10_000 }]) {
+      await hide({ hidden: true, ...measure })
+      expect(await afterUpdate('user_new_best')).toEqual([])
+      await hide({ hidden: false, ...measure })
+      expect(await afterUpdate('user_new_best')).toEqual([win])
+    }
   })
 })

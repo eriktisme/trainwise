@@ -1,0 +1,106 @@
+# Hiding a false best: on the Activity a run's 5 km best came from, its 5 km row's Hide takes that effort alone out of Bests and Show brings it back, then Hide all from Bests takes all its efforts out and Show in Bests, in the same place, brings them back.
+# Bests wait behind the progress-bests flag, which is off without PostHog, so the flow opens them by their link, as bests.yaml does.
+# It shows the run again at the end, from the Activities tab, so the flow can run again and again.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://bests
+- extendedWaitUntil:
+    visible: Run
+    timeout: 60000
+- tapOn: Run
+- scrollUntilVisible:
+    element:
+      id: best-run-5000
+- tapOn:
+    id: best-run-5000
+- extendedWaitUntil:
+    visible:
+      id: activity-facts
+    timeout: 15000
+# Its name in the title, such as Run 37, before the title scrolls away, to find it again in the Activities tab once it is out of Bests.
+- copyTextFrom:
+    text: Run \d+
+# One effort first, undone in the same row.
+- scrollUntilVisible:
+    element:
+      id: hide-best-run-5000
+    # At the largest text size it sits several screens down.
+    timeout: 60000
+- tapOn:
+    id: hide-best-run-5000
+- assertVisible:
+    id: show-best-run-5000
+- takeScreenshot: hide-effort-hidden-${THEME || 'default'}
+- tapOn:
+    id: show-best-run-5000
+- assertVisible:
+    id: hide-best-run-5000
+- scrollUntilVisible:
+    element:
+      id: hide-from-bests-button
+    timeout: 60000
+- takeScreenshot: hide-best-shown-${THEME || 'default'}
+- tapOn:
+    id: hide-from-bests-button
+- assertVisible: Hidden from your Bests.*
+- takeScreenshot: hide-best-hidden-${THEME || 'default'}
+# Undone from the same place, then hidden again.
+- tapOn:
+    id: show-in-bests
+# Its bests come back above it, so it moves down.
+- scrollUntilVisible:
+    element:
+      id: hide-from-bests-button
+- tapOn:
+    id: hide-from-bests-button
+- assertVisible:
+    id: show-in-bests
+- tapOn: Back to Bests
+- takeScreenshot: hide-best-bests-${THEME || 'default'}
+# The 5 km best now comes from another run, which is not hidden.
+- tapOn:
+    id: best-run-5000
+- extendedWaitUntil:
+    visible:
+      id: activity-facts
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: hide-from-bests-button
+    timeout: 60000
+- tapOn: Back to Bests
+- assertVisible:
+    id: best-rows
+# Shown again from the same place on the hidden run, reached through the Activities tab.
+- tapOn: Back to Progress
+- tapOn: Activities
+# It can sit a few hundred runs down, and a fast swipe can fling past it, so the flow goes to the oldest run, the list's last row, which nothing flings past, and walks back up.
+- scrollUntilVisible:
+    element:
+      id: activity-row
+      text: Run 1,.*
+    speed: 100
+    waitToSettleTimeoutMs: 300
+    timeout: 400000
+- scrollUntilVisible:
+    element:
+      id: activity-row
+      text: ${maestro.copiedText},.*
+    direction: UP
+    timeout: 400000
+- tapOn:
+    id: activity-row
+    text: ${maestro.copiedText},.*
+- scrollUntilVisible:
+    element:
+      id: show-in-bests
+    timeout: 60000
+- tapOn:
+    id: show-in-bests
+# Opened outside Bests, the control goes once the run counts again, while the progress-bests flag is off.
+- assertNotVisible:
+    id: show-in-bests

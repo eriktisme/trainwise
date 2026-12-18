@@ -185,6 +185,8 @@ const sampleRun = (
   startedAt,
   bestEfforts: efforts.map(([meters, seconds]) => ({ meters, seconds })),
   powerCurve: null,
+  bestsHidden: false,
+  hiddenEfforts: [],
 })
 
 // An October 10 km beaten inside a half marathon last week; no marathon yet.
@@ -1017,6 +1019,7 @@ const sampleInsight = (
       goalEventName: () => 'Rotterdam Marathon',
       today: new Date(2026, 11, 9),
       bestsShown: true,
+      bestsActivities: [],
     }
   )
   return view === undefined ? [] : [view]

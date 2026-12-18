@@ -12,11 +12,15 @@ import {
 } from '@/format/format'
 import { PHASE_NAMES } from '@/plan/season'
 import {
+  type BestsActivity,
   type BestsSport,
+  effortOf,
   effortValue,
+  isHidden,
   gainLine,
   MEASURES as BEST_MEASURES,
   measureName,
+  newBestsOf,
 } from '@/progress/bests'
 import type { IconName } from '@/ui/icon'
 
@@ -67,6 +71,8 @@ export interface InsightContext {
   readonly today: Date
   /** Whether Progress shows Bests, behind their flag, so a new best links to them only then. */
   readonly bestsShown: boolean
+  /** The runs and rides on the phone, so a Win about a best the athlete hid changes at once, before TrainWise's next Update. */
+  readonly bestsActivities: readonly BestsActivity[]
 }
 
 type Params = InsightRow['reason']['params']
@@ -421,8 +427,12 @@ const BESTS_SPORTS: Readonly<Record<string, BestsSport>> = {
 const bestSet = (
   params: Params,
   today: Date,
-  bestsShown: boolean
+  bestsShown: boolean,
+  activities: readonly BestsActivity[]
 ): Words | undefined => {
+  const activityId = wordOf(params, 'activity') ?? ''
+  const own = activities.find(({ id }) => id === activityId)
+  if (own?.bestsHidden) return undefined
   const sport = BESTS_SPORTS[wordOf(params, 'sport') ?? '']
   const sent = numberOf(params, 'measure')
   // The API echoes a distance as it measured it, such as 21097.50000001, so it is named within a metre.
@@ -434,7 +444,6 @@ const bestSet = (
   const was = numberOf(params, 'was')
   const wasOn = wordOf(params, 'wasOn')
   const on = wordOf(params, 'on')
-  const bests = numberOf(params, 'bests') ?? 1
   if (
     sport === undefined ||
     measure === undefined ||
@@ -444,24 +453,33 @@ const bestSet = (
     on === undefined
   )
     return undefined
-  const name = measureName(sport, measure)
+  // Once the athlete hid the effort it names or the best it beat, the phone's own rule words it at once, or drops it, before TrainWise's next Update.
+  const changed =
+    (own !== undefined && isHidden(own, measure)) ||
+    activities.some(
+      (activity) =>
+        isHidden(activity, measure) &&
+        effortOf(activity, sport, measure) === was
+    )
+  const fresh = changed
+    ? newBestsOf(activities, activityId, today).filter(
+        (best) => best.sport === sport
+      )
+    : []
+  const named = fresh.at(-1) ?? {
+    sport,
+    measure,
+    effort: { activityId, at: dateOf(on), value },
+    previous: { activityId: '', at: dateOf(wasOn), value: was },
+  }
+  if (changed && fresh.length === 0) return undefined
+  const bests = changed ? fresh.length : (numberOf(params, 'bests') ?? 1)
+  const name = measureName(sport, named.measure)
   const day = formatRecentDay(dateOf(on), today)
   const when =
     day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : `on ${day}`
-  const now = effortValue(sport, value)
-  const gain = gainLine(
-    {
-      sport,
-      measure,
-      effort: {
-        activityId: wordOf(params, 'activity') ?? '',
-        at: dateOf(on),
-        value,
-      },
-      previous: { activityId: '', at: dateOf(wasOn), value: was },
-    },
-    today
-  )
+  const now = effortValue(sport, named.effort.value)
+  const gain = gainLine(named, today)
   // "10 km", but "a half marathon".
   const distance = /^\d/.test(name) ? name : `a ${name}`
   const did =
@@ -473,7 +491,7 @@ const bestSet = (
     body: `Your ${sport} ${when} ${did}, ${gain}.${bests > 1 ? ` That ${sport} set ${bests} new bests in all.` : ''}`,
     stats: [
       { value: now, label: `${name} now` },
-      { value: effortValue(sport, was), label: 'before' },
+      { value: effortValue(sport, named.previous.value), label: 'before' },
     ],
     why: `Noticed from its Best Efforts, against every one of yours over the same ${sport === 'run' ? 'distance' : 'duration'} in the 12 months before it. It stays here for a week.`,
     short: `${now} · ${day}`,
@@ -483,7 +501,7 @@ const bestSet = (
 
 const wordsOf = (
   { reason }: InsightRow,
-  { today, goalEventName, bestsShown }: InsightContext
+  { today, goalEventName, bestsShown, bestsActivities }: InsightContext
 ): Words | undefined => {
   switch (reason.code) {
     case 'low-mornings-in-a-row':
@@ -507,7 +525,7 @@ const wordsOf = (
     case 'phase-ended':
       return phaseEnded(reason.params, today)
     case 'best-set':
-      return bestSet(reason.params, today, bestsShown)
+      return bestSet(reason.params, today, bestsShown, bestsActivities)
     default:
       return undefined
   }
@@ -592,7 +610,13 @@ export const ridingOn = (
 
 /** Every Insight on the phone this build has words for, oldest first. */
 export const insightViews = (
-  { rows, proposals, thresholdProposals, goalEvents }: InsightInputs,
+  {
+    rows,
+    proposals,
+    thresholdProposals,
+    goalEvents,
+    bestsActivities,
+  }: InsightInputs,
   today: Date,
   bestsShown: boolean
 ): InsightView[] =>
@@ -604,5 +628,6 @@ export const insightViews = (
         goalEventName: (id) => goalEvents.get(id),
         today,
         bestsShown,
+        bestsActivities,
       }) ?? []
   )

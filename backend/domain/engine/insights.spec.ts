@@ -323,6 +323,8 @@ describe('noticing what the Athlete should know', () => {
         ]
       : null,
     powerCurve: null,
+    bestsHidden: false,
+    hiddenEfforts: [] as number[],
   })
 
   it('notices a new best for a week, by the Activity, only against a year of its Sport all measured, never on a tie or for the first effort in a year', () => {
@@ -370,5 +372,48 @@ describe('noticing what the Athlete should know', () => {
         ],
       })
     ).toEqual(['new-best s'])
+  })
+
+  it('counts no effort past what any person has done, so the real best still holds', () => {
+    const before = [run('october', -60, 2800)]
+    // A 10 km in 24:10 beats the world record, while its 5 km of 11:05 does too.
+    expect(kinds({ bests: [...before, run('glitch', -2, 1450)] })).toEqual([])
+    expect(
+      kinds({
+        bests: [run('glitch', -30, 1450), ...before, run('s', -2, 2770)],
+      })
+    ).toEqual(['new-best s'])
+    const ride = (id: string, offset: number, watts: number) => ({
+      ...run(id, offset, 0, false),
+      sport: 'cycling',
+      powerCurve: [{ seconds: 5, watts }],
+    })
+    expect(
+      kinds({ bests: [ride('august', -60, 1200), ride('spike', -2, 3100)] })
+    ).toEqual([])
+    // A sprinter's real breakthrough still counts.
+    expect(
+      kinds({ bests: [ride('august', -60, 1200), ride('sprint', -2, 1900)] })
+    ).toEqual(['new-best sprint'])
+  })
+
+  it('counts nothing the Athlete hid, one effort or all of an Activity, so the next best takes over', () => {
+    const before = [run('october', -60, 2800)]
+    const hidden = { ...run('hidden', -30, 2700), bestsHidden: true }
+    expect(
+      kinds({
+        bests: [...before, { ...run('s', -2, 2770), bestsHidden: true }],
+      })
+    ).toEqual([])
+    expect(kinds({ bests: [...before, hidden, run('s', -2, 2770)] })).toEqual([
+      'new-best s',
+    ])
+    // Its 10 km hidden, the 5 km it beat by 10 s is the best it names.
+    const tenK = { ...run('s', -2, 2780), hiddenEfforts: [10_000] }
+    expect(
+      noticeInsights(input({ bests: [...before, tenK] })).map(
+        (each) => each.reason.params
+      )
+    ).toMatchObject([{ measure: 5000, bests: 1 }])
   })
 })
