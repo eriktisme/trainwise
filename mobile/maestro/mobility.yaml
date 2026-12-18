@@ -1,0 +1,93 @@
+# An Athlete ticks mobility under What you train, approves the Draft that follows, and opens a mobility session from the Week to read its holds.
+# It signs up a test address of its own on each run, since mobility changes every plan drafted after it; delete the old `maestro-mobility-` Users in Clerk's dashboard now and then.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete with an approved Season Plan, on Home.
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${'maestro-mobility-' + Date.now() + '+clerk_test@trainwise.dev'}
+- tapOn:
+    id: account
+- tapOn:
+    id: open-sports
+- scrollUntilVisible:
+    element:
+      id: sport-mobility
+    timeout: 15000
+- assertVisible:
+    id: sport-mobility
+    text: 'checkbox, unchecked'
+- tapOn:
+    id: sport-mobility
+- assertVisible:
+    id: sport-mobility
+    text: 'checkbox, checked'
+- takeScreenshot: mobility-chosen-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: save-sports
+- tapOn:
+    id: save-sports
+- extendedWaitUntil:
+    visible:
+      id: home-date
+    timeout: 15000
+# Choosing mobility drafts the plan again, which waits for approval.
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element:
+      id: approve-draft
+    timeout: 60000
+- tapOn:
+    id: approve-draft
+- scrollUntilVisible:
+    element:
+      id: plan-status
+      text: 'Accepted \d+ .*'
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: subflows/plan-view.yaml
+    env:
+      VIEW: Week
+# Mobility goes only where a Week has room, so the flow steps on to the first Week that holds a session.
+- repeat:
+    while:
+      notVisible: 'Mobility.*'
+    times: 12
+    commands:
+      - scrollUntilVisible:
+          element: 'Mobility.*'
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: 'Mobility.*'
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: next-week
+                direction: UP
+            - tapOn:
+                id: next-week
+- scrollUntilVisible:
+    element: 'Mobility.*'
+    centerElement: true
+- takeScreenshot: mobility-week-${THEME || 'default'}
+- tapOn: 'Mobility.*'
+- extendedWaitUntil:
+    visible:
+      id: workout-exercises
+    timeout: 10000
+- assertVisible: 'Hip flexor stretch'
+- takeScreenshot: mobility-workout-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: workout-why
+- takeScreenshot: mobility-why-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: workout-watch
+- assertVisible: 'Stays in the app'
