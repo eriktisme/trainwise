@@ -17,6 +17,7 @@ import {
   type GoalEventInput,
   COURSE_TYPES,
   inputOf,
+  PRIORITIES,
   RUN_DISTANCES,
   slowTargetWarning,
   timeReading,
@@ -42,25 +43,6 @@ import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 
 const TABLES = [goalEvents]
-
-const PRIORITIES = [
-  {
-    value: 'A',
-    title: 'A · the main goal',
-    detail: 'The season is built to peak here. You can have one or two.',
-  },
-  {
-    value: 'B',
-    title: 'B · a race that counts',
-    detail:
-      'A chance to test your pacing and fuelling. Training eases off for a few days before, then carries on.',
-  },
-  {
-    value: 'C',
-    title: 'C · for fun or practice',
-    detail: 'Trained through, used as a hard workout.',
-  },
-] as const
 
 // sportLabel's words, as literal types the segmented control can hand back.
 const SPORTS = ['Run', 'Ride'] as const

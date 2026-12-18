@@ -7,6 +7,7 @@ import { useAvailability } from '@/availability/availability-form'
 import { useLiveQuery } from '@/db/live-query'
 import { goalEvents as goalEventsTable } from '@/db/schema'
 import { formatDayOfYear, formatHours } from '@/format/format'
+import { PRIORITIES } from '@/goal-events/form'
 import { readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
@@ -36,28 +37,6 @@ const GOAL_EVENT_TABLES = [goalEventsTable]
 
 const SPORTS = ['Run', 'Ride'] as const
 const SPORT_OF = { Run: 'running', Ride: 'cycling' } as const
-
-const PRIORITIES: readonly {
-  readonly value: Priority
-  readonly title: string
-  readonly detail: string
-}[] = [
-  {
-    value: 'A',
-    title: 'A · the main goal',
-    detail: 'The season is built to peak here.',
-  },
-  {
-    value: 'B',
-    title: 'B · important',
-    detail: 'A short taper, but training carries on around it.',
-  },
-  {
-    value: 'C',
-    title: 'C · for fun or practice',
-    detail: 'Trained through, used as a hard workout.',
-  },
-]
 
 // "Base, week 3 of 6.", where the week sits in the season, as the Plan tab says it.
 const placeOf = (
