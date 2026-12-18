@@ -13,7 +13,10 @@ import { openInsight, useStandingInsights, useWins } from '@/insights/insights'
 import type { InsightView } from '@/insights/view'
 import { WinBanner } from '@/insights/win-banner'
 import { dayOf } from '@/plan/days'
+import { DraftToAnswer } from '@/plan/draft-card'
 import { Proposals, useProposalViews } from '@/plan/proposal-card'
+import { readWaitingDraft, WAITING_DRAFT_TABLES } from '@/plan/rows'
+import { usePlans } from '@/plan/use-plans'
 import {
   ThresholdProposals,
   useThresholdProposalViews,
@@ -101,6 +104,7 @@ export const useWaitingCount = (): number => {
   )
   const reminders = useThresholdReminders()
   const reviews = useWaitingReviews()
+  const draft = useLiveQuery(readWaitingDraft, WAITING_DRAFT_TABLES)
   const question = newestWaiting(
     useLiveQuery(readActivities, TABLES),
     dayOf(today)
@@ -109,6 +113,7 @@ export const useWaitingCount = (): number => {
     rows.length +
     wins.length +
     (review?.onHome === true ? 1 : 0) +
+    (draft === undefined ? 0 : 1) +
     proposals.length +
     thresholds.length +
     reminders.length +
@@ -133,9 +138,10 @@ export function WaitingForYou() {
       {count === 0 ? (
         <EmptyState
           title="Nothing waits for you"
-          message="When TrainWise proposes a change, asks about an Activity or notices something, it shows up here."
+          message="When TrainWise proposes a change, drafts your plan again, asks about an Activity or notices something, it shows up here."
         />
       ) : null}
+      <WaitingDraft />
       <Proposals from="Waiting for you" />
       <ThresholdProposals from="Waiting for you" />
       <HomeQuestion activities={all} today={today} />
@@ -145,6 +151,14 @@ export function WaitingForYou() {
       <WaitingList items={rows} />
     </>
   )
+}
+
+/** A new Draft of the Season Plan, answered in place as on the Plan tab, while it can be accepted. */
+function WaitingDraft() {
+  const waiting = useLiveQuery(readWaitingDraft, WAITING_DRAFT_TABLES)
+  const { current, draft } = usePlans()
+  if (waiting === undefined || draft === undefined) return null
+  return <DraftToAnswer current={current} draft={draft} />
 }
 
 /** The list itself, for the items given. */

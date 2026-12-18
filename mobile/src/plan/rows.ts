@@ -233,6 +233,24 @@ export const draftCannotAccept = (db: PhoneDatabase): string | undefined => {
   return accepted === 'sent' ? DRAFT_MOVED_ON : DRAFT_WAITS
 }
 
+export const WAITING_DRAFT_TABLES = [
+  schema.seasonPlanVersions,
+  ...ACCEPTED_PROPOSAL_TABLES,
+]
+
+/**
+ * The Draft waiting for the Athlete's answer beside the plan in force, which
+ * Waiting for you lists, or undefined when there is none or it can no longer
+ * be accepted. A first plan waits on Home and the Plan tab instead, where it
+ * is read through.
+ */
+export const readWaitingDraft = (db: PhoneDatabase): PlanRow | undefined => {
+  const { current, draft } = readSeasonPlans(db)
+  if (current === undefined || draft === undefined) return undefined
+  if (draft.basedOnId !== current.id) return undefined
+  return draftCannotAccept(db) === undefined ? draft : undefined
+}
+
 /**
  * The Versions whose approval TrainWise has accepted, while the Update that
  * brings when it was approved has yet to arrive.
