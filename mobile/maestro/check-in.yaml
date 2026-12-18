@@ -13,6 +13,12 @@ appId: dev.trainwise.app
 - runFlow: subflows/open-changes.yaml
 - tapOn:
     id: plan-test-hard-workout-today
+# The button is busy until the Update it starts has finished; a tap on Back while that Update redraws the bar can miss.
+- extendedWaitUntil:
+    visible:
+      id: plan-test-hard-workout-today
+      enabled: true
+    timeout: 30000
 - tapOn: Back to Home
 # A long, hard run yesterday leaves today's Form below its usual range but not far, so soreness and motivation are asked too.
 - runScript:
