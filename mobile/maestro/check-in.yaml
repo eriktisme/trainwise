@@ -172,9 +172,11 @@ appId: dev.trainwise.app
     centerElement: true
 - tapOn:
     id: check-in-done
+# Centred, so the picture shows the whole card rather than its last line under the bar.
 - scrollUntilVisible:
     element: 'Check-in. Saved: energy as usual, sore and it hurts.*'
     direction: UP
+    centerElement: true
 - takeScreenshot: check-in-hurts-${THEME || 'default'}
 # Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.
 - scrollUntilVisible:
