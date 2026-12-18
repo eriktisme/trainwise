@@ -66,8 +66,23 @@ appId: dev.trainwise.app
     # At the largest text size the card alone is several screens long.
     timeout: 120000
 - takeScreenshot: draft-card-${THEME || 'default'}
+# Declined from Waiting for you, where it waits too, it leaves there at once.
+- scrollUntilVisible:
+    element:
+      id: waiting-bell
+    direction: UP
+    timeout: 120000
+- runFlow: subflows/open-waiting.yaml
+- scrollUntilVisible:
+    element:
+      id: decline-draft
+    centerElement: true
+    timeout: 120000
 - tapOn:
     id: decline-draft
+- assertNotVisible:
+    id: plan-draft
+- tapOn: 'Back to .*'
 # Declining leaves the plan as it is at once, and lists the time off it leaves out.
 - assertNotVisible:
     id: plan-draft

@@ -217,6 +217,13 @@ appId: dev.trainwise.app
     visible:
       id: plan-week
     timeout: 10000
+# A plan drafted late in a week, as on a weekend, can leave that week empty, so the next one holds the Workouts.
+- runFlow:
+    when:
+      visible: No training planned this week.
+    commands:
+      - tapOn:
+          id: next-week
 - scrollUntilVisible:
     element:
       id: week-workout
