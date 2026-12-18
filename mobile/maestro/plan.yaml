@@ -182,6 +182,32 @@ appId: dev.trainwise.app
           element:
             id: home-week
           centerElement: true
+# Each Workout of a coming day opens its own screen, so the second of a double day, such as availability.yaml's Saturday, opens itself rather than the first.
+- runFlow:
+    when:
+      visible:
+        id: home-next-also
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: home-next-also
+          centerElement: true
+      # Its label is the day, then the Workout's title, then how long.
+      - copyTextFrom:
+          id: home-next-also
+      - evalScript: "${output.second = maestro.copiedText.split(', ')[1]}"
+      - tapOn:
+          id: home-next-also
+      - extendedWaitUntil:
+          visible:
+            id: workout-summary
+          timeout: 10000
+      - assertVisible: ${output.second}
+      - tapOn: Back to Home
+      - scrollUntilVisible:
+          element:
+            id: home-week
+          centerElement: true
 # The week's line opens this Week's Workouts over Home, and leads back.
 - tapOn:
     id: home-week
