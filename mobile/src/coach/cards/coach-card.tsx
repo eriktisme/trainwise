@@ -557,9 +557,7 @@ export function CoachCardView({
             testID="coach-card-not-as-written"
             accessibilityRole="button"
             accessibilityLabel={`Not as written: ${off.words}`}
-            onPress={() =>
-              onOpen(`/activity/${off.activityId}?from=Coach`)
-            }
+            onPress={() => onOpen(`/activity/${off.activityId}?from=Coach`)}
             className="min-h-11 flex-row items-center gap-2 border-t border-border px-4 active:opacity-70"
           >
             <Diamond />

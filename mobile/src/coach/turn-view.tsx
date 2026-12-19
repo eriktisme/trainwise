@@ -22,7 +22,12 @@ import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
 
 import { CoachCardView } from './cards/coach-card'
-import { CARD_NOW_TABLES, nowOf, readCardNow, workoutTitleOf } from './cards/now'
+import {
+  CARD_NOW_TABLES,
+  nowOf,
+  readCardNow,
+  workoutTitleOf,
+} from './cards/now'
 import { changedSince } from './cards/view'
 
 import { PainDrafts } from './pain-draft-card'
@@ -330,7 +335,9 @@ export function TurnView({
         </View>
       ) : null}
       {/* With a card, the verdict sits above it and the question or next step below. */}
-      <Answer paragraphs={turn.card === null ? paragraphs : paragraphs.slice(0, 1)} />
+      <Answer
+        paragraphs={turn.card === null ? paragraphs : paragraphs.slice(0, 1)}
+      />
       {turn.card === null ? null : <TurnCard card={turn.card} />}
       {turn.card === null ? null : <Answer paragraphs={paragraphs.slice(1)} />}
       <PainDrafts turn={turn} superseded={superseded} />

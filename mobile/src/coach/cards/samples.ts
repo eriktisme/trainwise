@@ -16,7 +16,15 @@ const workout = (
   template: string,
   minutes: number,
   status: string
-) => ({ id: `0193f0a0-0000-7000-8000-00000000000${id}`, date, sport, kind, template, minutes, status })
+) => ({
+  id: `0193f0a0-0000-7000-8000-00000000000${id}`,
+  date,
+  sport,
+  kind,
+  template,
+  minutes,
+  status,
+})
 
 /** A Week part-way through: an extra run, a tempo cut short, a missed strength session, a ride done, and today's long run to come. */
 export const SAMPLE_WEEK_CARD: WeekCard = {
@@ -28,10 +36,26 @@ export const SAMPLE_WEEK_CARD: WeekCard = {
   done: { seconds: 179 * 60, trainingLoad: 166 },
   workouts: [
     workout('1', '2026-12-15', 'running', 'hard', 'tempo-run', 45, 'done'),
-    workout('2', '2026-12-16', 'strength', 'strength', 'strength-endurance', 40, 'missed'),
+    workout(
+      '2',
+      '2026-12-16',
+      'strength',
+      'strength',
+      'strength-endurance',
+      40,
+      'missed'
+    ),
     workout('3', '2026-12-17', 'cycling', 'easy', 'endurance-ride', 90, 'done'),
     workout('4', '2026-12-19', 'running', 'long', 'long-run', 100, 'planned'),
-    workout('5', '2026-12-20', 'cycling', 'easy', 'endurance-ride', 60, 'planned'),
+    workout(
+      '5',
+      '2026-12-20',
+      'cycling',
+      'easy',
+      'endurance-ride',
+      60,
+      'planned'
+    ),
   ],
   activities: [
     {
@@ -68,7 +92,10 @@ export const SAMPLE_WEEK_CARD: WeekCard = {
 export const SAMPLE_WEEK_AHEAD: WeekCard = {
   ...SAMPLE_WEEK_CARD,
   done: { seconds: 0, trainingLoad: 0 },
-  workouts: SAMPLE_WEEK_CARD.workouts.map((each) => ({ ...each, status: 'planned' })),
+  workouts: SAMPLE_WEEK_CARD.workouts.map((each) => ({
+    ...each,
+    status: 'planned',
+  })),
   activities: [],
 }
 
@@ -120,10 +147,34 @@ export const SAMPLE_READINESS_CARD: ReadinessCard = {
   judgement: 'go-easier',
   reasons: [{ code: 'off', params: { part: 'hrv' } }],
   parts: [
-    { part: 'hrv', value: 41, usualRange: { low: 45, high: 62 }, position: 'below', quality: 'today' },
-    { part: 'sleep', value: 7 * 3600 + 12 * 60, usualRange: { low: 400 * 60, high: 485 * 60 }, position: 'within', quality: 'today' },
-    { part: 'resting-heart-rate', value: 51, usualRange: { low: 47, high: 53 }, position: 'within', quality: 'today' },
-    { part: 'energy', value: null, usualRange: null, position: null, quality: 'today' },
+    {
+      part: 'hrv',
+      value: 41,
+      usualRange: { low: 45, high: 62 },
+      position: 'below',
+      quality: 'today',
+    },
+    {
+      part: 'sleep',
+      value: 7 * 3600 + 12 * 60,
+      usualRange: { low: 400 * 60, high: 485 * 60 },
+      position: 'within',
+      quality: 'today',
+    },
+    {
+      part: 'resting-heart-rate',
+      value: 51,
+      usualRange: { low: 47, high: 53 },
+      position: 'within',
+      quality: 'today',
+    },
+    {
+      part: 'energy',
+      value: null,
+      usualRange: null,
+      position: null,
+      quality: 'today',
+    },
   ],
 }
 
@@ -137,11 +188,27 @@ export const SAMPLE_FORECAST_CARD: ForecastCard = {
   priority: 'A',
   workedOutOn: SAMPLE_TODAY,
   confidence: 'medium',
-  today: { fastestSeconds: 12_780, likelySeconds: 13_320, slowestSeconds: 13_860 },
-  onTheDay: { fastestSeconds: 12_240, likelySeconds: 12_660, slowestSeconds: 13_080 },
+  today: {
+    fastestSeconds: 12_780,
+    likelySeconds: 13_320,
+    slowestSeconds: 13_860,
+  },
+  onTheDay: {
+    fastestSeconds: 12_240,
+    likelySeconds: 12_660,
+    slowestSeconds: 13_080,
+  },
   targets: [
-    { which: 'minimum', target: { kind: 'time', seconds: 12_600 }, outlook: 'possible' },
-    { which: 'stretch', target: { kind: 'time', seconds: 12_000 }, outlook: 'unlikely' },
+    {
+      which: 'minimum',
+      target: { kind: 'time', seconds: 12_600 },
+      outlook: 'possible',
+    },
+    {
+      which: 'stretch',
+      target: { kind: 'time', seconds: 12_000 },
+      outlook: 'unlikely',
+    },
   ],
   gaps: [],
 }

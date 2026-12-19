@@ -56,25 +56,40 @@ describe('changed since the answer', () => {
   const week = {
     kind: 'week' as const,
     activityIds: SAMPLE_WEEK_CARD.activities.map(({ id }) => id),
-    workouts: SAMPLE_WEEK_CARD.workouts.map(({ id, minutes }) => ({ id, minutes })),
+    workouts: SAMPLE_WEEK_CARD.workouts.map(({ id, minutes }) => ({
+      id,
+      minutes,
+    })),
   }
 
   it('says nothing while the phone holds what the card drew', () => {
     expect(changedSince(SAMPLE_WEEK_CARD, week)).toBeUndefined()
     expect(
-      changedSince(SAMPLE_READINESS_CARD, { kind: 'readiness', judgement: 'go-easier' })
+      changedSince(SAMPLE_READINESS_CARD, {
+        kind: 'readiness',
+        judgement: 'go-easier',
+      })
     ).toBeUndefined()
   })
 
   it('says so once an Activity arrives or the plan moves', () => {
     expect(
-      changedSince(SAMPLE_WEEK_CARD, { ...week, activityIds: [...week.activityIds, 'new'] })
+      changedSince(SAMPLE_WEEK_CARD, {
+        ...week,
+        activityIds: [...week.activityIds, 'new'],
+      })
     ).toMatch(/^An activity arrived after it/)
     expect(
-      changedSince(SAMPLE_WEEK_CARD, { ...week, workouts: week.workouts.slice(1) })
+      changedSince(SAMPLE_WEEK_CARD, {
+        ...week,
+        workouts: week.workouts.slice(1),
+      })
     ).toMatch(/^Your plan for this week changed/)
     expect(
-      changedSince(SAMPLE_READINESS_CARD, { kind: 'readiness', judgement: 'ready' })
+      changedSince(SAMPLE_READINESS_CARD, {
+        kind: 'readiness',
+        judgement: 'ready',
+      })
     ).toMatch(/^Readiness was worked out again/)
   })
 })
