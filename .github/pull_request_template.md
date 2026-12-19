@@ -1,29 +1,32 @@
 <!--
 Title: type(scope): summary, as the commit on master will read.
+Under 250 words in all: the owner reads it to decide whether to merge, not to learn the code.
+Bullets of one line each, never a paragraph per point. Say what changed, never how each file does it; the code, its comments and the READMEs hold the how.
 Leave out a section that does not apply; never leave one empty.
-Write in plain paragraphs: GitHub shows every line break.
 -->
 
 ## Why
 
-<!-- One or two sentences: what a person can now do, or what no longer goes wrong, and why it matters. -->
+<!-- One or two sentences: what a person can now do, or what no longer goes wrong. Then "Closes #n". -->
 
 ## What changes
 
-<!-- One short paragraph per area, under its own heading when there are several. -->
+<!-- At most five bullets, one line each, in the words a person sees or the GLOSSARY's. -->
 
-### <Area>
+-
+
+## Before you merge
+
+<!-- Only when the owner must act: a secret to set, a deploy, a decision this pull request made that the issue did not settle. -->
+
+-
 
 ## Proof
 
 <!--
-Seen failing first: for each new or rewritten test, the one-line change to the code under test that made it fail.
-Simulator walk: for a change a person sees, the screens walked in the running app, and the Maestro flows run, in light and dark.
+One line each. Seen failing first: the single most telling one-line break; the rest stay in the commit messages.
+Simulator: the flows run, light and dark. Say plainly what was not checked.
 -->
 
 - Seen failing first: `<test>` fails when `<one-line change>`.
-- Simulator walk: `<screens>` on `<device>`, light and dark; Maestro: `<flows>` pass.
-
-## Screens
-
-<!-- Only when a reader sees a change: the simulator, light and dark. -->
+- Simulator: `<flows>` pass, light and dark.
