@@ -68,7 +68,6 @@ import {
   type Measure,
 } from '@/domain/contexts/wellness/domain/wellness'
 import {
-  BANDS,
   BESTS_DAYS,
   conditionOn,
   DONE_DAYS,
@@ -80,7 +79,6 @@ import {
   type Readiness,
   type Reason,
   type SeasonPlan,
-  type Workout,
 } from '@/domain/engine'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
@@ -91,6 +89,7 @@ import {
   raced,
   recorded,
   simulateSeason,
+  stepsOf,
   wellnessRandom,
 } from '../season'
 import { syntheticThresholds } from '../thresholds'
@@ -206,28 +205,6 @@ const keyed = (plan: SeasonPlan): KeyedWorkout[] => {
   const made = keyedWorkoutsOf(plan)
   keyedOf.set(plan, made)
   return made
-}
-
-// The steps of a planned run or ride, as a watch tells them apart.
-const stepsOf = (workout: Workout) => {
-  if (
-    workout.kind === 'goal-event' ||
-    workout.kind === 'strength' ||
-    workout.kind === 'mobility'
-  )
-    return undefined
-  const { warmUp, main, coolDown } = workout
-  const set =
-    'repeats' in main
-      ? Array.from({ length: main.repeats }, () =>
-          main.recovery === null ? [main.work] : [main.work, main.recovery]
-        ).flat()
-      : [main]
-  return [warmUp, ...set, coolDown].flatMap((step) =>
-    step === null
-      ? []
-      : [{ minutes: step.minutes, intensity: BANDS[step.intensity].factor }]
-  )
 }
 
 const loadOf = (workout: { readonly kind: string }) =>

@@ -17,8 +17,13 @@ import {
   goalEventsOf,
   seedSeasonPlan,
   updateForecasts,
+  workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
-import { activitiesOf, recordActivities } from '@/domain/contexts/training'
+import {
+  activitiesOf,
+  matchActivities,
+  recordActivities,
+} from '@/domain/contexts/training'
 import {
   type ProviderWellnessDay,
   recordWellnessFrom,
@@ -33,9 +38,14 @@ import {
 import { dayIn } from '@/domain/platform/time-zone'
 
 import { seededRandom } from './random'
-import { ROSTER, type SyntheticAthlete } from './roster'
+import { ROSTER, syntheticAthlete, type SyntheticAthlete } from './roster'
 import { wallClockOf } from './fast-forward/clock'
-import { type Season, simulateSeason, wellnessRandom } from './season'
+import {
+  carriedOut,
+  type Season,
+  simulateSeason,
+  wellnessRandom,
+} from './season'
 import { simulateWellness } from './wellness'
 import { syntheticThresholds } from './thresholds'
 
@@ -228,7 +238,7 @@ export const draftSyntheticSeason = async (
     // Weeks back, so the plan has Weeks behind it to judge, as an Athlete a month into their season does.
     const seeded = await seedSeasonPlan(athlete, {
       id,
-      startsOn: mondayWeeksBefore(today, PLAN_WEEKS_BEHIND),
+      startsOn: firstPlanDay(today),
     })
     if (seeded.status !== 'accepted')
       throw new Error(`The ${synthetic.key} Season Plan was not drafted.`)
@@ -243,13 +253,93 @@ export const draftSyntheticSeason = async (
 /** How many whole Weeks a Synthetic Athlete's first Season Plan has behind it, one more than judging a Strong Point and a Limiter waits for. */
 const PLAN_WEEKS_BEHIND = 4
 
-// The Monday `weeks` Weeks before the one `day` is in.
-const mondayWeeksBefore = (day: string, weeks: number): string => {
-  const at = new Date(`${day}T00:00:00Z`)
+// The Monday PLAN_WEEKS_BEHIND Weeks before the one `today` is in.
+const firstPlanDay = (today: string): string => {
+  const at = new Date(`${today}T00:00:00Z`)
   const sinceMonday = (at.getUTCDay() + 6) % 7
-  return new Date(at.getTime() - (sinceMonday + weeks * 7) * DAY_MS)
+  return new Date(at.getTime() - (sinceMonday + PLAN_WEEKS_BEHIND * 7) * DAY_MS)
     .toISOString()
     .slice(0, 10)
+}
+
+/*
+ * Carries out the Weeks of a fresh Synthetic Athlete's first plan behind
+ * `today` as reliably as the roster says, and matches what they did to it, as
+ * the jobs Worker does for a real Athlete but never for a Synthetic one.
+ */
+const followFirstPlan = async (
+  athlete: AthleteScope,
+  synthetic: SyntheticAthlete,
+  userId: string,
+  { seed, today }: { readonly seed: string; readonly today: string }
+): Promise<void> => {
+  const from = firstPlanDay(today)
+  const current = await currentSeasonPlanOf(athlete)
+  const done = carriedOut(
+    synthetic,
+    (current?.plan.phases ?? [])
+      .flatMap(({ weeks }) => weeks)
+      .flatMap(({ workouts }) => workouts),
+    { seed: `${seed}:${userId}`, today, weeks: SEASON_WEEKS }
+  ).map((activity) => ({
+    ...activity,
+    startedOn: dayIn(activity.startedAt, synthetic.timeZone),
+  }))
+  const recorded = await recordActivities(athlete, done)
+  if (recorded !== done.length)
+    throw new Error(
+      `Only ${recorded} of the ${synthetic.key} plan's ${done.length} Activities were new; their IDs are already taken.`
+    )
+  await matchActivities(
+    athlete,
+    (first, last) => workoutsPlannedBetween(athlete, first, last),
+    synthetic.timeZone,
+    { from, until: today }
+  )
+}
+
+// The roster entry whose fresh season judges its Goal Event with both a Strong Point and a Limiter.
+const TEST_SEASON: Key = 'novice'
+
+/**
+ * Gives a signed-in Athlete with no approved plan yet the novice Synthetic
+ * Athlete's season as a first seeding does, its history, Goal Events and a
+ * plan started Weeks back and mostly followed, so the app's end-to-end flows
+ * see a judged Strong Point and Limiter from the Training Engine's own
+ * output. False, and nothing changed, for an Athlete with a plan already.
+ */
+export const seedTestSeason = async (
+  athlete: AthleteScope,
+  today: string,
+  timeZone: string | null
+): Promise<boolean> => {
+  if ((await currentSeasonPlanOf(athlete)) !== null) return false
+  const roster = syntheticAthlete(TEST_SEASON)
+  // Where the Athlete is, so matching and their Weeks read each Activity on the day they would.
+  const synthetic = { ...roster, timeZone: timeZone ?? roster.timeZone }
+  const { athleteId } = athlete
+  const { activities } = seasonFor(synthetic, athleteId, {
+    seed: LOCAL_SEED,
+    endsOn: new Date(`${today}T00:00:00Z`),
+  })
+  await recordActivities(
+    athlete,
+    activities.filter(
+      ({ startedOn }) =>
+        startedOn !== undefined &&
+        startedOn !== null &&
+        startedOn < firstPlanDay(today)
+    )
+  )
+  await draftSyntheticSeason(athlete, synthetic, athleteId, today)
+  await followFirstPlan(athlete, synthetic, athleteId, {
+    seed: LOCAL_SEED,
+    today,
+  })
+  await updateForecasts(athlete, { weeksBefore: SEASON_WEEKS - 1 })
+  await closeWeeks(athlete)
+  await updateForecasts(athlete)
+  return true
 }
 
 export type Seeded = 'added' | 'already synthetic' | 'real athlete'
@@ -270,10 +360,23 @@ export const seedSyntheticAthletes = async (
   const outcomes = {} as Record<Key, Seeded>
   for (const athlete of ROSTER) {
     const userId = users[athlete.key]
+    // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead; their own day, as their phone counts it.
+    const today = dayIn(
+      new Date(Math.max(options.endsOn.getTime(), Date.now())),
+      athlete.timeZone
+    )
     const seeded = await connections.worker.asUser(userId, async (user) => {
       const added = await addSyntheticAthlete(user)
       if (added.outcome === 'added') {
-        const { activities, wellness } = seasonFor(athlete, userId, options)
+        const season = seasonFor(athlete, userId, options)
+        // The Weeks the first plan covers are done from it once it is drafted, as an Athlete following it would.
+        const activities = season.activities.filter(
+          ({ startedOn }) =>
+            startedOn !== undefined &&
+            startedOn !== null &&
+            startedOn < firstPlanDay(today)
+        )
+        const { wellness } = season
         const recorded = await recordActivities(added.bound, activities)
         if (recorded !== activities.length)
           throw new Error(
@@ -289,7 +392,11 @@ export const seedSyntheticAthletes = async (
         await keepTimeZone(added.bound, athlete.timeZone)
       return added.outcome === 'real athlete'
         ? { outcome: added.outcome }
-        : { outcome: added.outcome, athleteId: added.bound.athleteId }
+        : {
+            outcome: added.outcome,
+            athleteId: added.bound.athleteId,
+            fresh: added.outcome === 'added',
+          }
     })
     // Every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
     if (seeded.athleteId !== undefined) {
@@ -302,14 +409,14 @@ export const seedSyntheticAthletes = async (
           options.endsOn
         )
       )
-      // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead; their own day, as their phone counts it.
-      const today = dayIn(
-        new Date(Math.max(options.endsOn.getTime(), Date.now())),
-        athlete.timeZone
-      )
       await connections.worker.asUser(userId, async (user) => {
         const scope = user.forAthlete(athleteId)
         await draftSyntheticSeason(scope, athlete, userId, today)
+        if (seeded.fresh)
+          await followFirstPlan(scope, athlete, userId, {
+            seed: options.seed,
+            today,
+          })
         // The jobs Worker never works one out for a Synthetic Athlete, so seeding gives them a season's history.
         await updateForecasts(scope, { weeksBefore: SEASON_WEEKS - 1 })
         // Nor closes their Weeks, which matching does for a real Athlete.
