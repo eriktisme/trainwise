@@ -271,7 +271,16 @@ const followFirstPlan = async (
   athlete: AthleteScope,
   synthetic: SyntheticAthlete,
   userId: string,
-  { seed, today }: { readonly seed: string; readonly today: string }
+  {
+    seed,
+    today,
+    doneUntil,
+  }: {
+    readonly seed: string
+    readonly today: string
+    // The day their recorded training stops, before today when the season was seeded to end earlier.
+    readonly doneUntil: string
+  }
 ): Promise<void> => {
   const from = firstPlanDay(today)
   const current = await currentSeasonPlanOf(athlete)
@@ -280,7 +289,11 @@ const followFirstPlan = async (
     (current?.plan.phases ?? [])
       .flatMap(({ weeks }) => weeks)
       .flatMap(({ workouts }) => workouts),
-    { seed: `${seed}:${userId}`, today, weeks: SEASON_WEEKS }
+    {
+      seed: `${seed}:${userId}`,
+      today: doneUntil < today ? doneUntil : today,
+      weeks: SEASON_WEEKS,
+    }
   ).map((activity) => ({
     ...activity,
     startedOn: dayIn(activity.startedAt, synthetic.timeZone),
@@ -337,6 +350,7 @@ export const seedTestSeason = async (
   await followFirstPlan(athlete, synthetic, athleteId, {
     seed: LOCAL_SEED,
     today,
+    doneUntil: today,
   })
   await updateForecasts(athlete, { weeksBefore: SEASON_WEEKS - 1 })
   await closeWeeks(athlete)
@@ -418,6 +432,8 @@ export const seedSyntheticAthletes = async (
           await followFirstPlan(scope, athlete, userId, {
             seed: options.seed,
             today,
+            // Like the rest of their season, as the Coach eval's does a week before it plans its own.
+            doneUntil: dayIn(options.endsOn, athlete.timeZone),
           })
         // The jobs Worker never works one out for a Synthetic Athlete, so seeding gives them a season's history.
         await updateForecasts(scope, { weeksBefore: SEASON_WEEKS - 1 })
