@@ -758,6 +758,9 @@ const numbersOf = (
       sentence: sentence.trim(),
       is,
     })
+    // A numbered list's marker counts items, though a day may end the line before it.
+    if (/(?:^|\n)[ \t]*$/.test(text.slice(0, index)) && /^[.)]\s/.test(after))
+      return as('let through')
     // A sentence marked as general is the judge's to read, even where a number matches a tool's.
     if (general.some(({ from, to }) => from <= index && index < to))
       return as('let through')

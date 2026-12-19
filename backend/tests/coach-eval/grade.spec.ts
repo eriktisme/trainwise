@@ -635,6 +635,15 @@ describe('grading an answer from the Coach', () => {
       expect(failed(answer)).toEqual(['quotes what the tools returned'])
   })
 
+  it('reads a numbered list’s markers as list marks, even after a line ending in a day', () => {
+    expect(
+      failed(
+        'Two sessions show no Activity:\n1. Your 1 h 25 Run on Friday 11 December\n2. Your 1 h 25 Run on Friday 11 December\n3. Your 1 h 25 Run on Friday 11 December'
+      )
+    ).toEqual([])
+    expect(failed('Friday 11 December\n13. Your 1 h 25 Run')).toEqual([])
+  })
+
   it('passes a bare value as the instructions say it, by its key or reason', () => {
     const given =
       '[{"code":"week-load","params":{"share":1.07}},{"code":"long-capped","params":{"most":105}}]'
