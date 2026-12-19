@@ -192,6 +192,10 @@ export const WORKOUT_REASONS = {
     params: ['from', 'on'],
     says: 'Shortened from `from` minutes, five at a time and never below 30, so the Threshold Test on `on` fits the Week within the Athlete’s hours and load limit',
   },
+  'exercises-yours': {
+    params: [],
+    says: 'The Athlete changed this strength Workout’s Exercises themselves, swapping, reordering or changing sets and reps within each Exercise’s range; a later Version planning the Workout alike keeps their change',
+  },
 } as const satisfies Record<WorkoutReasonCode, ReasonMeaning>
 
 /** What each trade-off of a Season Plan means: what the season gives up, and why. */

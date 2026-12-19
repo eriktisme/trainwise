@@ -290,3 +290,11 @@ export const mostThatFits = (
     }
   return null
 }
+
+/** What a Workout's Exercises were when the Athlete changed them, by key, sets and reps, so a plan that plans them otherwise drops the change. */
+export const baseOf = (
+  exercises: readonly Pick<StrengthExercise, 'exercise' | 'sets' | 'set'>[]
+): string =>
+  exercises
+    .map(({ exercise, sets, set }) => `${exercise}:${sets}x${eachOf(set)}`)
+    .join(',')

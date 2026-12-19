@@ -54,6 +54,10 @@ export const countedLoad = (week: Week): number =>
     doneOf(week)
   )
 
+/** The most Training Load a Week's Workouts may hold under the load limit it was planned with, after what was already done in it. */
+export const loadLimitOf = (week: Week): number =>
+  Math.max(week.ceiling - doneOf(week), 0)
+
 const loadViolations = (input: PlanInput, weeks: readonly Week[]) => {
   const loads = [...historyLoads(input)]
   const found: Violation[] = []

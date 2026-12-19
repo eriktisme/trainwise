@@ -6,7 +6,11 @@ import {
   type Thresholds,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
-import { currentSeasonPlanOf, offerEasierDay } from '@/domain/contexts/planning'
+import {
+  currentSeasonPlanAsChangedOf,
+  currentSeasonPlanOf,
+  offerEasierDay,
+} from '@/domain/contexts/planning'
 import {
   activitiesToMeasure,
   numberWaitingActivities,
@@ -1356,7 +1360,8 @@ export const deliverHevyWorkoutsOf = async (
       },
     read: async () =>
       (await asAthlete(async (athlete) => {
-        const current = await currentSeasonPlanOf(athlete)
+        // With the Athlete's own changes, so a changed strength Workout reaches Hevy as they changed it.
+        const current = await currentSeasonPlanAsChangedOf(athlete)
         return {
           approved:
             current === null
@@ -1487,6 +1492,18 @@ const askForExerciseList = async (
     id: messageIdFor(`sync-hevy-exercises:${athlete.athleteId}:${window}`),
   })
   return true
+}
+
+/** The Athlete's whole copy of their Exercise List and when it was read, or null when TrainWise holds none, as an Update carries it. */
+export const exerciseListOf = async (
+  athlete: AthleteScope
+): Promise<{
+  readonly readAt: Date
+  readonly exercises: HevyExerciseTemplate[]
+} | null> => {
+  const list = postgresExerciseList(athlete)
+  const readAt = await list.fetchedAt()
+  return readAt === null ? null : { readAt, exercises: await list.list() }
 }
 
 /** The exercises of the Athlete's Exercise List with these Hevy IDs, those it holds. */

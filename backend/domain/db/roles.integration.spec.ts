@@ -258,12 +258,32 @@ describe('the API', () => {
 
   // Removing deletes a Goal Event, so its details never stay; a Season Plan Version, a Proposal, their answers and a Pain Report never change.
   // A Forecast is replaced within its week and deleted with its Goal Event, but never moved to another Athlete, Goal Event or week.
-  it('can remove a Goal Event, but never change its ID or Athlete, only add Season Plan Versions, Proposals, their answers, Pain Reports and Kept Weeks, and never move a Forecast', async () => {
+  it('can remove a Goal Event, but never change its ID or Athlete, only add Season Plan Versions, Proposals, their answers, Pain Reports and Kept Weeks, never move a Forecast or an Exercise change', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'planning'::regnamespace`)
     )
 
     expect(privileges).toEqual([
+      {
+        table: 'planning.exercise_changes',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.exercise_changes',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.exercise_changes',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.exercise_changes',
+        privilege: 'UPDATE',
+        columns: 'base, changed, changed_at, date, edits, training_load',
+      },
       {
         table: 'planning.forecasts',
         privilege: 'DELETE',
@@ -936,6 +956,16 @@ describe('the erasure', () => {
         table: 'outbox.messages',
         privilege: 'SELECT',
         columns: 'athlete_id, id',
+      },
+      {
+        table: 'planning.exercise_changes',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.exercise_changes',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
       },
       {
         table: 'planning.forecasts',

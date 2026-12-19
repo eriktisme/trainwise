@@ -159,6 +159,8 @@ export type WorkoutReasonCode =
   | 'threshold-test'
   // A Workout: shortened to make room for a Threshold Test in its Week
   | 'room-for-test'
+  // A strength Workout: the Athlete changed its Exercises themselves, which a later Version planning it alike keeps
+  | 'exercises-yours'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 

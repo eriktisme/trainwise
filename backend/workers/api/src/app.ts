@@ -14,8 +14,10 @@ import {
   ConnectIntervals,
   ErasedAccount,
   ErasureRefusal,
+  EXERCISE_LIST_PARAMETER,
   ExploreScenario,
   heldSeasonPlans,
+  MOST_LISTED_EXERCISES,
   HevyRefusal,
   type ImportProgress,
   type IntervalsConnection,
@@ -83,6 +85,7 @@ import {
   IntervalsWebhookBody,
   IntervalsWebhookSecret,
   workoutDeliveriesOf,
+  exerciseListOf,
   type ProvidersSettings,
   startConnectingIntervals,
   type HevyWorkoutSaved,
@@ -91,6 +94,7 @@ import {
   webhookEventsOf,
 } from '@/domain/contexts/providers'
 import {
+  exerciseChangesOf,
   exploreScenario,
   forecastsOf,
   goalEventsOf,
@@ -133,6 +137,7 @@ import { checkSession, type Session } from '@/domain/platform/session'
 import wrangler from '../wrangler.json' with { type: 'json' }
 import { commandHandlersFor } from './commands'
 import {
+  exerciseChangesForPhone,
   holdsFormat,
   proposalsForPhone,
   notPlannedForPhone,
@@ -546,6 +551,8 @@ v1.get('/updates', updatesBudget, async (c) => {
     coachTurns,
     conversations,
     workoutReviews,
+    exerciseChanges,
+    exerciseList,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -682,6 +689,9 @@ v1.get('/updates', updatesBudget, async (c) => {
       // As for Conversations, since the turns carry the Workout Reviews themselves.
       workoutReviews:
         last && wantsCoachTurns ? await workoutReviewsOf(scope) : null,
+      exerciseChanges: await exerciseChangesOf(scope),
+      // Large, so only on the last page, and only when the phone's copy is older.
+      exerciseList: last ? await exerciseListOf(scope) : undefined,
     }
   })
   // Never the zone itself, which says roughly where the Athlete is.
@@ -825,6 +835,24 @@ v1.get('/updates', updatesBudget, async (c) => {
               readiness.checkIn.questions.length === 0
                 ? null
                 : readiness.checkIn,
+          }),
+      exerciseChanges: exerciseChangesForPhone(exerciseChanges),
+      ...(exerciseList === undefined ||
+      (exerciseList !== null &&
+        c.req.query(EXERCISE_LIST_PARAMETER) ===
+          exerciseList.readAt.toISOString())
+        ? {}
+        : {
+            exerciseList:
+              exerciseList === null
+                ? null
+                : {
+                    readAt: exerciseList.readAt.toISOString(),
+                    exercises: exerciseList.exercises.slice(
+                      0,
+                      MOST_LISTED_EXERCISES
+                    ),
+                  },
           }),
       ...(coachTurns === null ? {} : { coachTurns: coachTurns.turns }),
       ...(conversations === null

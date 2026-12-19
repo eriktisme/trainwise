@@ -1,7 +1,10 @@
 import {
+  type CatalogueExercise,
+  type EditedExercise,
   EXERCISES,
   type ExercisePrescription,
   REPS_IN_RESERVE,
+  type StrengthExercise,
 } from '@repo/strength'
 
 import type { StrengthHistory } from './inputs'
@@ -94,5 +97,58 @@ export const exercisesFor = (
       weight: weighted
         ? weightFor(prescription.exercise, prescription.set, history)
         : null,
+    }
+  })
+
+/** A planned Exercise as the phone and the server change it, every set alike, as every template's are. */
+export const strengthExerciseOf = (exercise: Exercise): StrengthExercise => ({
+  exercise: exercise.exercise,
+  name: exercise.name,
+  sets: exercise.sets.length,
+  set: exercise.sets[0] ?? { reps: null, seconds: 0 },
+  eachSide: exercise.eachSide,
+  restSeconds: exercise.restSeconds,
+  weighted: exercise.weight !== null,
+  ...(exercise.sizedFrom === undefined
+    ? {}
+    : { sizedFrom: exercise.sizedFrom }),
+})
+
+/**
+ * The Exercises the Athlete's own change makes: one they left as planned
+ * stays exactly so, any other gets its weight from the strength history for
+ * its sets and reps, as a planned one does.
+ */
+export const exercisesEdited = (
+  planned: readonly Exercise[],
+  edited: readonly EditedExercise[],
+  history: StrengthHistory
+): Exercise[] =>
+  edited.map(({ exercise, edit }) => {
+    const kept = planned.find((each) => each.exercise === edit.from)
+    if (
+      kept !== undefined &&
+      edit.to === null &&
+      edit.sets === null &&
+      edit.each === null
+    )
+      return kept
+    const own: CatalogueExercise | undefined = (
+      EXERCISES as Record<string, CatalogueExercise>
+    )[exercise.exercise]
+    const { exercise: key, name, sets, set, eachSide, restSeconds } = exercise
+    return {
+      exercise: key,
+      name,
+      hevyTemplateId: key.startsWith('hevy:')
+        ? key.slice('hevy:'.length)
+        : (own?.hevyTemplateId ?? null),
+      sets: Array.from({ length: sets }, () => set),
+      eachSide,
+      restSeconds,
+      weight: exercise.weighted ? weightFor(key, set, history) : null,
+      ...(exercise.sizedFrom === undefined
+        ? {}
+        : { sizedFrom: exercise.sizedFrom }),
     }
   })

@@ -3,6 +3,7 @@ import type { CommandName } from '@repo/contracts'
 import { v5 as uuidv5 } from 'uuid'
 
 import {
+  changeWorkoutExercisesAt,
   planningCommands,
   planTestRace,
   reportPain,
@@ -16,6 +17,10 @@ import {
   recordActivities,
 } from '@/domain/contexts/training'
 import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
+import {
+  hevyConnectionOf,
+  listedExercisesOf,
+} from '@/domain/contexts/providers'
 import { coachingCommands } from '@/domain/contexts/coaching'
 import { recordCheckIn, wellnessCommands } from '@/domain/contexts/wellness'
 import {
@@ -64,6 +69,21 @@ const HANDLERS = {
       workoutsPlannedBetween(athlete, from, until)
     ),
   hideBests,
+  // Planning reads the Exercise List and the Hevy Connection only through what providers gives it here.
+  changeWorkoutExercises: (athlete, payload, { createdAt }) =>
+    changeWorkoutExercisesAt(athlete, payload, createdAt, {
+      listed: async (ids) =>
+        (await listedExercisesOf(athlete, ids)).map(
+          ({ id, title, type, primaryMuscleGroup, equipment }) => ({
+            hevyTemplateId: id,
+            title,
+            type,
+            primaryMuscleGroup,
+            equipment,
+          })
+        ),
+      hevyConnected: async () => (await hevyConnectionOf(athlete)) != null,
+    }),
   // "It hurt" is reported as pain is, so it leads to the same Proposal and drafts the Season Plan again.
   answerActivityQuestion: async (athlete, payload, command) =>
     answerActivityQuestion(athlete, payload, command, {

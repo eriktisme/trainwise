@@ -9,6 +9,7 @@ import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
 import { CoachSettings } from './coach-settings'
 import { Consents } from './consents'
+import { ExerciseChange, ExerciseList } from './exercise-changes'
 import { ConversationState, MOST_CONVERSATIONS } from './conversations'
 import { ImportProgress } from './imports'
 import {
@@ -237,6 +238,19 @@ export const UpdatePage = z.object({
     .array(WorkoutReviewState)
     .max(MOST_WORKOUT_REVIEWS)
     .optional(),
+  /**
+   * The Athlete's Exercise List, whole, on an Update's last page, only when
+   * it differs from the one the phone named in `?exerciseList=`; null when
+   * TrainWise holds none, such as without Hevy, and absent otherwise and
+   * from an older API, which leave what the phone has.
+   */
+  exerciseList: ExerciseList.nullable().optional(),
+  /**
+   * The Athlete's own changes to strength Workouts from today to the end of
+   * next Week, whole on every page, so one undone simply stops arriving;
+   * absent from an older API.
+   */
+  exerciseChanges: z.array(ExerciseChange).max(30).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */
