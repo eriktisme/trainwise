@@ -1,7 +1,8 @@
 # Delete my account names what goes, asks in iOS's dialog as deleting a Conversation does, erases everything, signs out and says so on the sign-in screen.
-# Locally the API deletes the User from the fake Clerk only, so the development Clerk keeps them, and for a day the API refuses their sessions, as it does any erased User's.
-# So it signs up a test address of its own on each run, and the flows after it sign the usual address in as before.
+# For a day the API refuses an erased User's sessions, so it signs up a test address of its own on each run, and the flows after it sign the usual address in as before.
 appId: dev.trainwise.app
+onFlowComplete:
+  - runFlow: subflows/delete-account.yaml
 ---
 - runFlow:
     file: sign-in.yaml

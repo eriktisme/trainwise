@@ -1,6 +1,8 @@
 # An Athlete with a Season Plan says their knee hurts, from the + in Home's bar, reads what to do at once, then the change that eases their coming days.
-# It signs up a test address of its own on each run, since the pain it reports stops the coming days' running, which the flows after it need; delete the old `maestro-pain-` Users in Clerk's dashboard now and then.
+# It signs up a test address of its own on each run, since the pain it reports stops the coming days' running, which the flows after it need.
 appId: dev.trainwise.app
+onFlowComplete:
+  - runFlow: subflows/delete-account.yaml
 ---
 # Leaves the Athlete with an approved Season Plan, on Home.
 - runFlow:

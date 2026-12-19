@@ -1,6 +1,8 @@
 # A new Athlete ticks mobility under What you train, approves the Draft that follows, and opens a mobility session from the Week to read its holds.
-# It signs up a test address of its own on each run, since mobility changes every plan drafted after it; delete the old `maestro-mobility-` Users in Clerk's dashboard now and then.
+# It signs up a test address of its own on each run, since mobility changes every plan drafted after it.
 appId: dev.trainwise.app
+onFlowComplete:
+  - runFlow: subflows/delete-account.yaml
 ---
 # A new Athlete goes through setup, which asks what to train and when, and lands on Home.
 - runFlow:

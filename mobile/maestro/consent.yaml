@@ -1,7 +1,9 @@
 # A new Athlete is asked before anything about them is read or sent: their health data in Setup's first step, with Not now and the Leave TrainWise sheet, whether TrainWise may learn how they use the app in its last, and the Coach on the Coach tab.
 # Privacy then shows each answer, and changes them.
-# It signs up a test address of its own on each run, since each answer is asked only once; delete the old `maestro-consent-` Users in Clerk's dashboard now and then.
+# It signs up a test address of its own on each run, since each answer is asked only once.
 appId: dev.trainwise.app
+onFlowComplete:
+  - runFlow: subflows/delete-account.yaml
 ---
 - evalScript: ${output.email = 'maestro-consent-' + Date.now() + '+clerk_test@trainwise.dev'}
 - runFlow:

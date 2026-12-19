@@ -2,6 +2,8 @@
 # The development build's /changes screen races a Goal Event today with the local API's raceTestGoalEvent Command, and looks a month ahead so the question comes in the same run.
 # Run it with `pnpm --filter mobile e2e maestro/race-recap.yaml`, which passes the local API_URL.
 appId: dev.trainwise.app
+onFlowComplete:
+  - runFlow: subflows/delete-account.yaml
 ---
 # TrainWise asks what is next once for each race, and the race is the same all day, so each run signs up an Athlete of its own.
 # Leaves the Athlete with an approved Season Plan, on the Plan tab.
