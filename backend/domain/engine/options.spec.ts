@@ -176,8 +176,8 @@ describe('the Workout Options by hand', () => {
   if (own === undefined || next === undefined) throw new Error('No Weeks.')
   const sunday = dayOf(dayNumber(own.startsOn) - 1)
   const until = dayOf(dayNumber(next.startsOn) + 6)
-  const byHand = (workout: Workout, inputs = athlete, plan = season) =>
-    optionsFor(inputs, plan, workout, sunday, until)
+  const byHand = (workout: Workout, inputs = athlete, seasonPlan = season) =>
+    optionsFor(inputs, seasonPlan, workout, sunday, until)
   const RULES: readonly ViolationCode[] = [
     'load-limit',
     'hours',
