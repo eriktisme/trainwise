@@ -64,7 +64,7 @@ It starts no simulator, so the Maestro flows below are on you.
    If the change alters what TrainWise does for the athlete, or what is not built yet, the root `README.md` says so under "What works today" in the same pull request.
 5. Push. The pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint in the files your branch changed, and type-checks what they reach.
 6. Open a pull request, ready for review rather than a draft, so CI runs, with a description that follows `.github/pull_request_template.md`.
-   Write it to a file and pass it with `gh pr create --body-file`, in plain paragraphs, since GitHub shows every line break.
+   Keep it under 250 words, in one-line bullets, so the owner can read it at a glance; write it to a file and pass it with `gh pr create --body-file`.
    Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): show today's workout`, because a squash merge makes the title the commit on `master`.
 7. Wait for every CI check to be green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
    When checks fail, let the whole run finish, fix every failure, and run those tests locally before you push again.
@@ -106,7 +106,7 @@ It starts no simulator, so the Maestro flows below are on you.
   Past that, delete or merge tests that repeat another test or mirror the code, or say in the pull request why the new lines earn their place.
 - A test is done only once you have seen it fail.
   Break the behaviour it names, run only that test, watch it fail for that reason, then put the code back.
-  Name that one-line change in the pull request.
+  Name the most telling one-line change in the pull request, and the rest in the commit messages.
 - Use the newest version of a dependency; in the app, the newest one the current Expo SDK supports.
 - Format with `pnpm format`, which runs oxfmt, not prettier, because CI checks oxfmt's output.
 
