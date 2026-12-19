@@ -148,8 +148,8 @@ export function ForecastSummary({
           </Text>
           <Text tone="muted">
             {described.outOfReach
-              ? 'TrainWise shows no range rather than a guess. Why is below.'
-              : 'TrainWise shows no range rather than a guess. What would help most is below.'}
+              ? `TrainWise shows no range rather than a guess. ${inCard ? 'The forecast says why.' : 'Why is below.'}`
+              : `TrainWise shows no range rather than a guess. ${inCard ? 'The forecast says what would help most.' : 'What would help most is below.'}`}
           </Text>
         </View>
       </View>

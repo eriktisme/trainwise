@@ -7,7 +7,7 @@ import type {
 } from '@repo/contracts'
 import { type Href, router } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { Text as NativeText, Pressable, View } from 'react-native'
 
 import { ComparisonHeadline } from '@/activities/planned-vs-done'
 import { formatCount, formatDuration } from '@/format/format'
@@ -370,7 +370,9 @@ function ReadinessCardBody({
               line={28}
               colorClassName="accent-foreground"
             />
-            <Text className="flex-1 text-2xl font-bold">{view.word}</Text>
+            <NativeText className="flex-1 font-sans text-2xl font-bold text-foreground">
+              {view.word}
+            </NativeText>
           </View>
           <Text className="font-semibold">{view.means}</Text>
         </View>

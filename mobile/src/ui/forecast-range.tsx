@@ -127,19 +127,6 @@ function Ranges({
             const y = top + index * ROW
             const fill = row.strong ? color : colors.muted
             return [
-              words ? null : (
-                <SvgText
-                  key={`label-${row.label}`}
-                  x={EDGE}
-                  y={y + 13}
-                  fontSize={RULER_TEXT}
-                  fontWeight="500"
-                  fontFamily="Inter"
-                  fill={colors.muted}
-                >
-                  {row.label}
-                </SvgText>
-              ),
               <Rect
                 key={`range-${row.label}`}
                 x={x(row.fastestSeconds)}
@@ -220,6 +207,30 @@ function Ranges({
               </SvgText>,
             ]
           })}
+          {/* Each row's name last, on a patch of the background about its width, so a Target's dashed line never runs through its letters. */}
+          {words
+            ? null
+            : rows.map((row, index) => [
+                <Rect
+                  key={`label-back-${row.label}`}
+                  x={EDGE - 2}
+                  y={top + index * ROW + 1}
+                  width={row.label.length * RULER_TEXT * 0.6 + 4}
+                  height={RULER_TEXT + 4}
+                  fill={colors.background}
+                />,
+                <SvgText
+                  key={`label-${row.label}`}
+                  x={EDGE}
+                  y={top + index * ROW + 13}
+                  fontSize={RULER_TEXT}
+                  fontWeight="500"
+                  fontFamily="Inter"
+                  fill={colors.muted}
+                >
+                  {row.label}
+                </SvgText>,
+              ])}
         </Svg>
       </View>
       <View
