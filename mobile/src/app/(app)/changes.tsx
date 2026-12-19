@@ -30,6 +30,8 @@ export default function TryAChange() {
         Each button saves a change on this phone at once, and sends it when
         there is signal.
       </Text>
+      {/* Above the buttons, as on Home and Plan, since they run past the fold. */}
+      <ChangesNotice />
       <View className="gap-3">
         <Button label="Save a change" onPress={() => save('accept')} />
         <Button
@@ -176,7 +178,6 @@ export default function TryAChange() {
           return updateNow(db)
         }}
       />
-      <ChangesNotice />
     </Screen>
   )
 }
