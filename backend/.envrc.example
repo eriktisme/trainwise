@@ -39,3 +39,8 @@ export POSTHOG_PROJECT_KEY="$(op read 'op://TrainWise/PostHog/project key')"
 
 # Sentry (step 8): required to deploy, which stops without it.
 export SENTRY_DSN="$(op read 'op://TrainWise/Sentry/api dsn')"
+
+# Grafana Cloud (step 8d): the stack's OTLP endpoint and instance ID, and the token the Workers' logs and traces are sent with; required to deploy.
+export GRAFANA_OTLP_ENDPOINT="$(op read 'op://TrainWise/Grafana/otlp endpoint')"
+export GRAFANA_INSTANCE_ID="$(op read 'op://TrainWise/Grafana/instance id')"
+export GRAFANA_OTLP_TOKEN="$(op read 'op://TrainWise/Grafana/otlp token')"

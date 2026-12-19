@@ -38,6 +38,17 @@ jobs:
         run: |
           echo "::error::The production environment has no SENTRY_DSN variable; backend/first_deploy.md, step 8, says how to set it."
           exit 1
+      # Likewise: without Grafana the alerts that read the Workers' logs see nothing.
+      - name: Require Grafana
+        env:
+          GRAFANA_OTLP_ENDPOINT: ${{ vars.GRAFANA_OTLP_ENDPOINT }}
+          GRAFANA_INSTANCE_ID: ${{ vars.GRAFANA_INSTANCE_ID }}
+          GRAFANA_OTLP_TOKEN: ${{ secrets.GRAFANA_OTLP_TOKEN }}
+        run: |
+          if [ -z "$GRAFANA_OTLP_ENDPOINT" ] || [ -z "$GRAFANA_INSTANCE_ID" ] || [ -z "$GRAFANA_OTLP_TOKEN" ]; then
+            echo "::error::The production environment lacks GRAFANA_OTLP_ENDPOINT, GRAFANA_INSTANCE_ID or GRAFANA_OTLP_TOKEN; backend/first_deploy.md, step 8d, says how to set them."
+            exit 1
+          fi
       - name: Deploy
         working-directory: backend
         # Nobody is at a terminal, so --yes applies the plan and repairs any drift --detect-drift finds.
@@ -63,5 +74,8 @@ jobs:
           POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
           POSTHOG_PROJECT_KEY: ${{ vars.POSTHOG_PROJECT_KEY }}
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          GRAFANA_OTLP_ENDPOINT: ${{ vars.GRAFANA_OTLP_ENDPOINT }}
+          GRAFANA_INSTANCE_ID: ${{ vars.GRAFANA_INSTANCE_ID }}
+          GRAFANA_OTLP_TOKEN: ${{ secrets.GRAFANA_OTLP_TOKEN }}
       - name: Check the API answers
         run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors https://api.trainwise.dev/health
