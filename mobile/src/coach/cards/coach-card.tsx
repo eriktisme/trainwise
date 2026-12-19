@@ -437,7 +437,7 @@ function ForecastCardBody({
   })
   return (
     <>
-      <ForecastSummary described={described} sport={card.sport} />
+      <ForecastSummary described={described} sport={card.sport} inCard />
       {described.targets.length === 0 ? null : (
         <View>
           {described.targets.map((target) => (
@@ -539,7 +539,7 @@ export function CoachCardView({
           accessibilityRole="button"
           accessibilityLabel={head.label}
           accessibilityHint={changed}
-          onPress={() => onOpen(cardRoute(card) as Href)}
+          onPress={() => onOpen(cardRoute(card))}
           className="gap-3 p-4 active:opacity-70"
         >
           <Head title={head.title} sub={head.sub} />

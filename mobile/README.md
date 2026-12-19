@@ -509,6 +509,11 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
 - **This month's limit.** Once the Spend Cap is reached, the composer says the day the Coach answers again, and never what it costs.
 - **A Proposal the Coach drafts** is the same card as everywhere else, approved the same way.
   One that moves a Workout onto a day of time off the athlete said they can train on leads with that day coming out of their time off; the time off list changes with the Update after it is approved, since only TrainWise splits or shortens it.
+- **A card of the athlete's data** answers a question about a Week, an Activity against its Workout, Readiness or a Forecast: a short verdict, the card, then at most a question or next step.
+  The server builds it from the same tool answer the Coach read, as the [coaching context](../backend/domain/contexts/coaching/README.md#cards) describes, and the phone keeps it with the turn, so an old answer keeps the card it had and opens offline.
+  The whole card is one button to the screen as it is now; a Week's Workout not done as written gets its own line, to its Activity, since seven tappable rows would double the card's height.
+  The phone compares the card with its own data and says "Changed since this answer" inside it when an Activity arrived, the plan moved, or Readiness or the Forecast was worked out again.
+  A Workout Review draws the same Workout card, from the phone's own Activity, in place of its number tiles.
 - **Pin, archive and delete** are swipes, and a long press offers the same, since a swipe shows nothing until someone knows to try it.
   An archived Conversation comes back when the athlete asks it something, and a deleted one is erased from every phone.
 
