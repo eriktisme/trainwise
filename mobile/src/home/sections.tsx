@@ -4,6 +4,7 @@ import { Text as NativeText, Pressable, View } from 'react-native'
 
 import { formatDuration, formatWeekday, keepTogether } from '@/format/format'
 import { addDays, dateOf } from '@/plan/days'
+import { Movable } from '@/plan/move-board'
 import { TYPE_NAMES } from '@/time-off/rules'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
@@ -145,7 +146,7 @@ function NextWorkout({
           pathname: '/workout/[id]',
           params: { id: opens, from: 'Home' },
         })
-  return (
+  const row = (
     <Pressable
       testID={first ? 'home-next-workout' : 'home-next-also'}
       accessibilityRole="button"
@@ -161,6 +162,14 @@ function NextWorkout({
       </DayLine>
       <Icon name="forward" size={18} colorClassName="accent-muted" />
     </Pressable>
+  )
+  // A Goal Event never moves.
+  return opens === undefined ? (
+    row
+  ) : (
+    <Movable workoutId={opens} from="Home">
+      {row}
+    </Movable>
   )
 }
 

@@ -59,7 +59,8 @@ const reasonsForPhone = (
     ? { reasons: workout.reasons.map(reasonOf) }
     : {}
 
-const zoneOf = (step: Step): number | null => step.targets.zone?.number ?? null
+export const zoneOf = (step: Step): number | null =>
+  step.targets.zone?.number ?? null
 
 // The phone names a catalogue exercise itself and needs no Hevy ID; one from the Exercise List comes with its title.
 export const exerciseForPhone = ({

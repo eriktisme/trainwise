@@ -6,7 +6,7 @@
  * its three larger sizes are 1.118 to 1.353, and the five accessibility sizes,
  * turned on under Larger Text, are 1.786 to 3.571.
  */
-const ACCESSIBILITY_SIZES = 1.75
+export const ACCESSIBILITY_SIZES = 1.75
 
 /*
  * The narrowest a stat tile can be at the default text size and still hold a

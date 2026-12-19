@@ -505,7 +505,13 @@ When a Workout does not fit the day, the Athlete can change it, and TrainWise of
 A moved Workout drops the reasons for its old day and a shortened one those for its length, since they no longer hold; an eased one also drops those for its hard work.
 Nothing lands on `today` or a day before it, since today's Workout may already be done, so today's Workout may only move to a later day of its Week, which the planning context offers only while no Activity has stood in for a Workout of today; a Goal Event has none.
 Each option carries its Week's Training Load and minutes once made, and the rules it would break, so the app can show why one is left out.
-Choosing one drafts a Proposal of exactly its changes, as [`planning`](../contexts/planning/README.md#workout-options) describes.
+The Coach's options stay inside the Workout's Week, and choosing one drafts a Proposal of exactly its changes, as [`planning`](../contexts/planning/README.md#workout-options) describes.
+
+With `until`, the last day in reach, the options are those the Athlete applies by hand on the phone: every day after today up to `until`, the end of next Week, in either Week, so a Workout may move into the next Week or back from it.
+A move onto a day that already has a Workout is then a **share** (`share`, with `moved`), both kept on that day, so the app can ask whether to swap them or keep both; a plain move lands only on a day with nothing planned.
+The rules are the same on both sides of a Week's edge, since `checkChange` checks the whole plan: a hard session moved to the Monday after a Sunday long run breaks `hard-days-together`, and one moved into a full next Week breaks `hours` there.
+`withChanges` puts each changed Workout in the Week its new day falls in, and moves both Weeks' totals.
+The engine checks a Week's hours, never the time on one day, so no day is refused for being too short.
 
 Options are not part of a Version, so they need no new engine version: a Proposal stores its changes whole.
 Their golden file, below, is still how a changed option is approved.

@@ -6,9 +6,17 @@ import { SCENARIOS } from '@/domain/engine/golden/scenarios'
 
 import type { Proposal, ProposalAnswer } from '../domain/proposal'
 import type { SeasonPlanVersion } from '../domain/season-plan'
+import { keyedWorkoutsOf } from '../domain/workouts'
 import type { ProposalPorts } from './ports'
 import { approveProposal } from './proposals'
-import { chooseWorkoutOption, workoutOptions } from './workout-options'
+import {
+  applyWorkoutOption,
+  chooseWorkoutOption,
+  loadedPlan,
+  optionsOfPlan,
+  undoWorkoutChange,
+  workoutOptions,
+} from './workout-options'
 
 import { NO_DECLINES } from '@/tests/declines'
 
@@ -62,7 +70,7 @@ const inMemory = (planned: PlanInput = input(), today = TODAY) => {
       },
     },
   }
-  return { ports, proposals, at }
+  return { ports, proposals, at, versions }
 }
 
 // Keys stand in for IDs, so a test names a Workout by its day and place.
@@ -321,5 +329,130 @@ describe('choosing a Workout Option', () => {
     expect(taken).toEqual([
       expect.objectContaining({ id: 'travel', day: '2027-01-08' }),
     ])
+  })
+})
+
+describe('changing a Workout by hand', () => {
+  const byHand = async (ports: ProposalPorts) => {
+    const loaded = await loadedPlan(ports)
+    return loaded === null ? [] : optionsOfPlan(loaded, true)
+  }
+  const days = (plan: SeasonPlanVersion['plan']) =>
+    keyedWorkoutsOf(plan).map(({ workout }) =>
+      workout.kind === 'goal-event'
+        ? workout.date
+        : `${workout.date} ${workout.template}`
+    )
+
+  it('applies a swap at once with no Proposal to accept, keeps it as the Athlete’s own, and Undo puts both back', async () => {
+    const { ports, proposals, versions } = inMemory()
+    const offered = await byHand(ports)
+    const [key, swap] =
+      offered.flatMap(({ key: each, options }) =>
+        options
+          .filter(
+            ({ kind, violations }) => kind === 'swap' && !violations.length
+          )
+          .map((option) => [each, option] as const)
+      )[0] ?? []
+    if (key === undefined || swap === undefined)
+      throw new Error('No swap is offered by hand.')
+    const before = days(versions[0]?.plan ?? planSeason(input()))
+
+    const applied = await applyWorkoutOption(ports, idOf, {
+      changeId: 'change',
+      workoutId: key,
+      kind: 'swap',
+      date: swap.workout.date,
+      swapWith: swap.swapWith,
+    })
+    const swapped = days(
+      (await ports.seasonPlans.current())?.plan ?? planSeason(input())
+    )
+    const undone = await undoWorkoutChange(ports, {
+      id: 'undo',
+      changeId: 'change',
+    })
+
+    expect([applied, undone]).toEqual([
+      { status: 'accepted' },
+      { status: 'accepted' },
+    ])
+    expect(swapped).not.toEqual(before)
+    expect(proposals.map(({ answer }) => answer)).toEqual([
+      'approved',
+      'approved',
+    ])
+    expect(proposals[0]?.reasons).toEqual([
+      expect.objectContaining({
+        code: 'swapped',
+        params: expect.objectContaining({ by: 'athlete' }),
+      }),
+    ])
+    expect(
+      days((await ports.seasonPlans.current())?.plan ?? planSeason(input()))
+    ).toEqual(before)
+  })
+
+  it('puts back a move the plan as it is now refuses, naming the rule, and undoes nothing a newer plan replaced', async () => {
+    // Friday becomes a training day, so a Workout has an empty day to move to.
+    const preferred = input().availability.preferredDays
+    const withFriday = (on: boolean) =>
+      input({
+        availability: {
+          ...input().availability,
+          preferredDays: on
+            ? [...preferred, { day: 'friday', times: ['morning'] }]
+            : preferred,
+        },
+      })
+    const memory = inMemory()
+    const ports = { ...memory.ports, inputFor: async () => withFriday(true) }
+    const [key, move] =
+      (await byHand(ports)).flatMap(({ key: each, options }) =>
+        options
+          .filter(
+            ({ kind, violations }) => kind === 'move' && !violations.length
+          )
+          .map((option) => [each, option] as const)
+      )[0] ?? []
+    if (key === undefined || move === undefined)
+      throw new Error('No move is offered by hand.')
+    const change = {
+      changeId: 'change',
+      workoutId: key,
+      kind: 'move' as const,
+      date: move.workout.date,
+      swapWith: null,
+    }
+
+    // Since the phone checked it, the Athlete stopped training on Fridays.
+    const answer = await applyWorkoutOption(
+      { ...ports, inputFor: async () => withFriday(false) },
+      idOf,
+      change
+    )
+    const made = await applyWorkoutOption(ports, idOf, {
+      ...change,
+      changeId: 'made',
+    })
+    // A Draft accepted since plans the season again, without the move.
+    await ports.seasonPlans.add({
+      ...(memory.versions[0] as SeasonPlanVersion),
+      id: 'redrafted',
+    })
+    await ports.seasonPlans.approve('redrafted')
+    const stale = await undoWorkoutChange(ports, {
+      id: 'undo',
+      changeId: 'made',
+    })
+
+    expect(answer).toEqual({
+      status: 'refused',
+      reason: 'change not made',
+      message: expect.stringContaining('Friday is one of your rest days.'),
+    })
+    expect(made).toEqual({ status: 'accepted' })
+    expect('reason' in stale && stale.reason).toBe('change not undone')
   })
 })

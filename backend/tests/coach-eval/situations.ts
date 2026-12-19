@@ -43,7 +43,7 @@ export interface PlannedWorkout {
 /** A Workout Option the Training Engine checked, with the rules it would break; an offered one breaks none. */
 export interface CheckedOption {
   readonly workoutId: string
-  readonly kind: 'move' | 'swap' | 'shorten' | 'ease'
+  readonly kind: 'move' | 'swap' | 'share' | 'shorten' | 'ease'
   readonly date: string
   readonly swapWith: string | null
   readonly breaks: readonly string[]

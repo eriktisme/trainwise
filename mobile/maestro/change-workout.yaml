@@ -1,92 +1,53 @@
-# An Athlete changes a Workout: they open it, from Home or from the Week, and the ways to change it from its own screen, read what each does to the Week and why others are not offered, and choosing one opens the Proposal it drafts.
-# The options arrive with an Update, checked on the server, so a Workout offers Change only once they have.
+# An Athlete moves, shortens and eases a Workout by hand from its sheet of days: each applies at once with no Proposal to accept, and Undo puts it back.
+# The days and the ways come with an Update, checked on the server, so the sheet works without signal.
 appId: dev.trainwise.app
 ---
 # Approves a Season Plan that starts today, and ends on Home.
 - runFlow: plan.yaml
-# Today's Workout can still change while nothing today is done.
-- runFlow:
-    when:
-      visible:
-        id: home-today-open
-    commands:
-      - tapOn:
-          id: home-today-open
-      - extendedWaitUntil:
-          visible:
-            id: workout-summary
-          timeout: 10000
-      - scrollUntilVisible:
-          element:
-            id: change-workout
-      - tapOn:
-          id: change-workout
-      - extendedWaitUntil:
-          visible:
-            id: options-intro
-          timeout: 5000
-      - takeScreenshot: change-workout-today-${THEME || 'default'}
-      - tapOn: Back to .*
-      - tapOn: Back to Home
-- runFlow:
-    file: subflows/plan-view.yaml
-    env:
-      VIEW: Week
-- extendedWaitUntil:
-    visible:
-      id: plan-week
-    timeout: 5000
-# Next Week, the last that offers changes: this Week can hold only days gone, after midnight under a plan approved the day before, or a day with no free one after it, on a Saturday.
-- scrollUntilVisible:
-    element:
-      id: next-week
-    direction: UP
-- tapOn:
-    id: next-week
-# The Week's rows can start below the screen, under a card waiting for an answer.
-- scrollUntilVisible:
-    element:
-      id: week-workout
-    timeout: 5000
-# The Week shows only what each Workout is; its exercises and the way to change it are on its own screen.
+- runFlow: subflows/next-week.yaml
+- runFlow: subflows/open-move-sheet.yaml
+- takeScreenshot: move-sheet-${THEME || 'default'}
+# A refused day says why, in VoiceOver's words too.
+- assertVisible: '.*, refused\. .*'
+- runFlow: subflows/move-to-allowed-day.yaml
+- takeScreenshot: move-undo-${THEME || 'default'}
 - assertNotVisible:
-    id: week-change
-# Centred, since a row under the tab bar still counts as visible and the tap would land on the tab.
+    id: proposal-change
+- tapOn:
+    id: toast-undo
+- assertNotVisible:
+    id: toast
+# Moved to another day, it leaves its own screen for the Week, which shows where it went; shortened, it stays.
+- assertVisible:
+    id: plan-week
+# A hard session is already at its shortest, so the long run is shortened.
+- runFlow:
+    file: subflows/open-move-sheet.yaml
+    env:
+      INDEX: 1
 - scrollUntilVisible:
     element:
-      id: week-workout
-    centerElement: true
+      id: move-shorten
 - tapOn:
-    id: week-workout
+    id: move-shorten
 - extendedWaitUntil:
-    visible:
-      id: workout-summary
+    visible: 'Shortened: .*'
     timeout: 5000
+- tapOn:
+    id: toast-undo
+# The tempo run made easier at once, then left, so it reaches TrainWise once the note goes.
+- tapOn: Back to .*
+- runFlow: subflows/open-move-sheet.yaml
 - scrollUntilVisible:
     element:
-      id: change-workout
+      id: move-ease
 - tapOn:
-    id: change-workout
+    id: move-ease
 - extendedWaitUntil:
-    visible:
-      id: options-intro
+    visible: 'Made easier: .*'
     timeout: 5000
-- takeScreenshot: change-workout-${THEME || 'default'}
-# Choosing one asks TrainWise to draft it, and the Proposal arrives with the Update that sends the choice.
-- tapOn:
-    id: option-(move|swap|shorten|ease)
-    index: 0
 - extendedWaitUntil:
-    visible:
-      id: proposal-change
-    timeout: 30000
-- assertVisible: What changes
-- takeScreenshot: change-workout-proposal-${THEME || 'default'}
-# Declining goes back to the Workout it was opened from.
-- tapOn:
-    id: decline-proposal-screen
-- extendedWaitUntil:
-    visible:
-      id: workout-summary
-    timeout: 10000
+    notVisible:
+      id: toast
+    timeout: 20000
 - assertNotVisible: A change was not saved
