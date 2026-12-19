@@ -56,6 +56,7 @@ import {
   MOST_EXERCISES,
   STRENGTH_EXERCISES,
   takesWeight,
+  type Violation,
   type Workout,
   workoutFuelling,
 } from '@/domain/engine'
@@ -190,6 +191,10 @@ const HISTORY_WEEKS = 12
 // Today as the plan counts it, furthest east for an Athlete with no zone, so every tool and the turn's note agree on it.
 const todayAt = async (athlete: AthleteScope, now: Date) =>
   todayFor(now, (await timeZoneOf(athlete)) ?? null)
+
+// Each rule broken, on its day as the app shows it, so the Coach quotes the day rather than writing one.
+export const breaksShown = (violations: readonly Violation[], today: string) =>
+  violations.map(({ code, date }) => ({ code, date: shownDay(date, today) }))
 
 // Where the Provider gave no day, an Activity's day in the Athlete's zone, or in UTC without one.
 const activityZoneOf = async (athlete: AthleteScope) =>
@@ -820,10 +825,7 @@ export const coachTools = (
               trainingLoad: plannedLoad(option.week.trainingLoad),
               minutes: minutes(option.week.minutes),
             },
-            breaks: option.violations.map(({ code, date }) => ({
-              code,
-              date: shownDay(date, today),
-            })),
+            breaks: breaksShown(option.violations, today),
           }))
           if (outOfInterruption === undefined) return shown
           const day = outOfInterruption
@@ -976,17 +978,17 @@ export const coachTools = (
       json(
         await asAthlete(async (athlete) => {
           const explored = await exploreScenario(athlete, change, now)
+          const today = await todayAt(athlete, now)
           if (explored.status === 'refused')
             return {
               explored: false,
               reason: explored.reason,
-              breaks: explored.violations,
+              breaks: breaksShown(explored.violations, today),
             }
           const events = new Map(
             (await goalEventsOf(athlete)).map((event) => [event.id, event])
           )
           const { proposal } = explored
-          const today = await todayAt(athlete, now)
           return {
             explored: true,
             changedWeeks: explored.weeks
@@ -1027,7 +1029,7 @@ export const coachTools = (
                 : {
                     possible: false,
                     reason: proposal.reason,
-                    breaks: proposal.violations,
+                    breaks: breaksShown(proposal.violations, today),
                   },
           }
         })
