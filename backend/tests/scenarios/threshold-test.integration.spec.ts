@@ -3,7 +3,12 @@ import { UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { signIn, thresholdsOf } from '@/domain/contexts/athletes'
+import {
+  availabilityOf,
+  setAvailability,
+  signIn,
+  thresholdsOf,
+} from '@/domain/contexts/athletes'
 import {
   currentSeasonPlanOf,
   thresholdProposalsOf,
@@ -151,6 +156,13 @@ describe('a Threshold Test', () => {
   })
 
   it("reads a run test's last 20 minutes as the threshold pace and heart rate", async () => {
+    // The test runs longer than the tempo run it replaces, and a novice's Weeks fill their 3.5 hours, whatever day this runs.
+    await worker.asUser(RUNNER, async (user) => {
+      const athlete = await signIn(user)
+      const availability = await availabilityOf(athlete)
+      if (availability === undefined) throw new Error('No Availability.')
+      await setAvailability(athlete, { ...availability, hoursPerWeek: 6 })
+    })
     // Drafted and approved between Updates, since an Update withdraws a test of a Threshold that is not stale.
     const id = uuidv7()
     await sendCommands(environment, clerk, RUNNER, [
