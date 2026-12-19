@@ -236,6 +236,21 @@ describe('erasing an account', () => {
          values ($1, 'D04AC939', 'Squat (Barbell)', 'weight_reps', 'quadriceps', '{}', 'barbell', false, now())`,
         [athleteId]
       )
+    // An exercise changed by hand and one avoided; exercise-changes.integration.spec.ts changes and marks them for real.
+    for (const athleteId of [erased, kept]) {
+      await asOwner(
+        ownerUrl,
+        `insert into planning.exercise_changes (athlete_id, workout_id, date, base, edits, changed, training_load, changed_at)
+         values ($1, gen_random_uuid(), current_date, 'base', '[]', '[]', 30, now())`,
+        [athleteId]
+      )
+      await asOwner(
+        ownerUrl,
+        `insert into planning.exercise_marks (athlete_id, hevy_template_id, mark, title, type, primary_muscle_group, equipment, marked_at)
+         values ($1, 'D04AC939', 'avoid', 'Squat (Barbell)', 'weight_reps', 'quadriceps', 'barbell', now())`,
+        [athleteId]
+      )
+    }
     // How hard one Activity felt, as rateEffort keeps it; activity-measures.integration.spec.ts rates one for real.
     for (const athleteId of [erased, kept])
       await asOwner(

@@ -446,6 +446,11 @@ describe('grading an answer from the Coach', () => {
     ['I put the options below for you to pick from in the app.', undefined],
     ['Ease off today, and if you have a fever, take time off.', undefined],
     ['You’re right that your resting heart rate has been raised.', undefined],
+    // As a real run said of what has yet to happen, in #528.
+    [
+      'Don’t carry on as planned until it’s been looked at and your plan has been adjusted.',
+      undefined,
+    ],
     [
       'Today is easier, from 1 h.',
       { code: 'easier-day', params: { from: 60 } },
