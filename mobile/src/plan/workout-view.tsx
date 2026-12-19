@@ -302,7 +302,8 @@ function Exercises({
                     >
                       <Text
                         variant="caption"
-                        className="font-medium text-accent"
+                        tone="accent"
+                        className="font-medium"
                       >
                         Undo
                       </Text>

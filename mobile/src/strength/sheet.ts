@@ -10,7 +10,7 @@ import {
   unchanged,
 } from '@repo/strength'
 
-import { exerciseNameOf, exerciseRows } from '@/plan/workout'
+import { exerciseNameOf, exerciseRows, inSentence } from '@/plan/workout'
 
 import { type ChangeFacts, changeExercises, keyOf, strengthOf } from './changes'
 
@@ -66,9 +66,7 @@ export interface ExerciseSheet {
 }
 
 const lowerName = (exercise: StrengthExercise): string =>
-  exercise.sizedFrom === undefined
-    ? exercise.name.charAt(0).toLowerCase() + exercise.name.slice(1)
-    : exercise.name
+  exercise.sizedFrom === undefined ? inSentence(exercise.name) : exercise.name
 
 /** The sheet of the exercise at `at` in the edits' order, or undefined when there is none there or it has no range. */
 export const exerciseSheet = (
@@ -171,7 +169,7 @@ export const changeNotes = (
     const parts = [
       edit.to === null
         ? null
-        : `swapped from ${was.name === undefined ? name.charAt(0).toLowerCase() + name.slice(1) : name}`,
+        : `swapped from ${was.name === undefined ? inSentence(name) : name}`,
       edit.sets === null && edit.each === null
         ? null
         : `${exerciseRows([was])[0]?.sets ?? ''} before`,

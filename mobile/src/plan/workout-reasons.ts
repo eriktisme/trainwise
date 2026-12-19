@@ -18,7 +18,7 @@ import {
 import { addDays, dateOf } from './days'
 import { PHASE_NAMES } from './season'
 import type { TradeOffFacts } from './trade-offs'
-import { exerciseNameOf } from './workout'
+import { exerciseNameOf, inSentence } from './workout'
 
 /** What a Workout's reasons name, as the phone holds it: the same as a trade-off's. */
 export type WorkoutReasonFacts = TradeOffFacts
@@ -429,19 +429,19 @@ export const workoutReasonLines = (
     'exercise-sized-from': [
       'effort',
       (p) =>
-        `${text(p, 'title')} is from your Hevy list, so its sets, reps and rest are those of the ${exerciseNameOf(text(p, 'from')).toLowerCase()}, the closest exercise TrainWise has rules for.`,
+        `${text(p, 'title')} is from your Hevy list, so its sets, reps and rest are those of the ${inSentence(exerciseNameOf(text(p, 'from')))}, the closest exercise TrainWise has rules for.`,
     ],
     'exercise-liked': [
       'effort',
       (p) =>
-        `You like ${text(p, 'title')}, so it is here in place of the ${exerciseNameOf(text(p, 'from')).toLowerCase()}, sized like it.`,
+        `You like ${text(p, 'title')}, so it is here in place of the ${inSentence(exerciseNameOf(text(p, 'from')))}, sized like it.`,
     ],
     'exercise-avoided': [
       'effort',
       (p) =>
         text(p, 'instead') === ''
-          ? `You avoid the ${exerciseNameOf(text(p, 'exercise')).toLowerCase()}, and every exercise close to it is avoided or already here, so this session goes without.`
-          : `You avoid the ${exerciseNameOf(text(p, 'exercise')).toLowerCase()}, so the ${exerciseNameOf(text(p, 'instead')).toLowerCase()} is here instead.`,
+          ? `You avoid the ${inSentence(exerciseNameOf(text(p, 'exercise')))}, and every exercise close to it is avoided or already here, so this session goes without.`
+          : `You avoid the ${inSentence(exerciseNameOf(text(p, 'exercise')))}, so the ${inSentence(exerciseNameOf(text(p, 'instead')))} is here instead.`,
     ],
   }
 
