@@ -36,8 +36,14 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
       stream: async (body, onText) => {
         const sent = await streamApi('/v1/coach/messages', body, onText)
         // A refusal this build should never get, such as the Coach off while the phone shows it on; the API reports its own 5xx.
+        // An error with a name and a status, since a crash report keeps only those.
         if (!sent.ok && sent.reason === 'rejected')
-          Sentry.captureMessage(`Coach message refused: ${sent.status}`)
+          Sentry.captureException(
+            Object.assign(new Error('Coach message refused'), {
+              name: 'CoachMessageRefused',
+              status: sent.status,
+            })
+          )
         return sent
       },
       wait,

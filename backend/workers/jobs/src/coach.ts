@@ -22,7 +22,8 @@ import {
 } from '@/domain/contexts/coaching'
 import type { JobsConnection } from '@/domain/db/connection'
 import { handleOnce, type QueuedMessage } from '@/domain/outbox'
-import { errorIdentity, log } from '@/domain/platform/log'
+import { errorIdentity } from '@repo/contracts'
+import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
 const SERVICE = 'jobs'

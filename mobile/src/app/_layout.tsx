@@ -13,6 +13,7 @@ import { Uniwind } from 'uniwind'
 
 import { settleErasure } from '@/account/erasure'
 import { erasureMarker } from '@/account/erasure-marker'
+import { scrubBreadcrumb, scrubEvent } from '@/crash-reports/scrub'
 import { noteSignedIn } from '@/product-events/posthog'
 import { useScreenViews } from '@/product-events/use-screen-views'
 
@@ -20,6 +21,11 @@ import { useScreenViews } from '@/product-events/use-screen-views'
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   enabled: !__DEV__ && process.env.EXPO_PUBLIC_SENTRY_DSN !== undefined,
+  sendDefaultPii: false,
+  beforeSend: scrubEvent,
+  beforeBreadcrumb: scrubBreadcrumb,
+  // The iPhone's own record of each request keeps its URL, and a native crash carries it past beforeSend.
+  enableNetworkBreadcrumbs: false,
 })
 
 const publishableKey: string = (() => {

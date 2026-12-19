@@ -1,5 +1,5 @@
 import Anthropic, { APIError } from '@anthropic-ai/sdk'
-import type { CoachEnding } from '@repo/contracts'
+import { type CoachEnding, errorIdentity } from '@repo/contracts'
 import { and, eq } from 'drizzle-orm'
 
 import {
@@ -41,7 +41,7 @@ import {
   WIN_DAYS,
 } from '@/domain/engine'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
-import { errorIdentity, log } from '@/domain/platform/log'
+import { log } from '@/domain/platform/log'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
 import { askCoach as ask, type Asked, startsAnew } from './app/ask-coach'

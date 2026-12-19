@@ -260,6 +260,7 @@ A database error's message holds the SQL and its parameters, such as a Clerk use
 So a log line and an error report name an error by its class and code, never by its message, and never carry a person's data.
 Before a report leaves for Sentry it is cut down to a list of allowed fields: each error's class and code, its stack frames without local variables, the request's method and route pattern, and each breadcrumb's category, level and time.
 When a Provider's answer has a shape the code cannot read, the error names the answer and the fields that broke, such as `UnknownShape intervals.activity at icu_average_watts`, never a value from it.
+The app's crash reports are cut down the same way, with the same `errorIdentity` from `@repo/contracts`, as [the app's README](../mobile/README.md#crash-reports) describes.
 
 To read TrainWise's Sentry issues, the repository's `.mcp.json` gives Claude Code a Sentry connection, `sentry`.
 The first time, run `/mcp`, choose it, choose Authenticate, and allow only TrainWise's organization.

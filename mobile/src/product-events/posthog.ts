@@ -86,6 +86,14 @@ interface Session {
 
 let session: Session | undefined
 let signedInNow: string | undefined
+let inCrashReports: string | undefined
+
+// Crash reports go whatever the answer, but carry the user ID only on the one product events wait for.
+const nameInCrashReports = (userId: string | undefined): void => {
+  if (userId === inCrashReports) return
+  inCrashReports = userId
+  Sentry.setUser(userId === undefined ? null : { id: userId })
+}
 
 const sessionFor = (
   client: PostHog,
@@ -105,6 +113,8 @@ const sessionFor = (
     userId,
     sending: async () => {
       const sends = sendsProductEvents({ ...appUse(), real: await real() })
+      if (session?.userId === userId)
+        nameInCrashReports(sends ? userId : undefined)
       if (sends === client.optedOut) {
         if (sends) {
           await client.optIn()
@@ -171,6 +181,7 @@ export const beginEvents = (userId: string, appUse: () => AppUse): void => {
 /** Stops sending and forgets who was signed in, as signing out and deleting the account do. */
 export const endEvents = (): void => {
   session = undefined
+  nameInCrashReports(undefined)
   Storage.removeItemSync(KNOWN)
   if (posthog === undefined) return
   // What was already told goes now, before the account's erasure asks PostHog to delete the person.

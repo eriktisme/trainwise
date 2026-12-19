@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 import type { ClerkSettings } from './clerk'
-import { errorIdentity, log } from './log'
+import { errorIdentity } from '@repo/contracts'
+import { log } from './log'
 
 export interface TurnstileSettings {
   readonly url: string

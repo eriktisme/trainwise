@@ -1,6 +1,6 @@
 import type { ErrorEvent } from '@sentry/cloudflare'
 
-import { errorIdentity } from './log'
+import { errorIdentity } from '@repo/contracts'
 
 export const ROUTE_CONTEXT = 'route'
 

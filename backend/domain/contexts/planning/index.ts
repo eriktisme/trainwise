@@ -1,5 +1,5 @@
 import { v5 as uuidv5 } from 'uuid'
-import type { ProposeScenario } from '@repo/contracts'
+import { errorIdentity, type ProposeScenario } from '@repo/contracts'
 import {
   addInterruption,
   availabilityOf,
@@ -35,7 +35,7 @@ import type {
   SeasonPlan,
 } from '@/domain/engine'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
-import { errorIdentity, log } from '@/domain/platform/log'
+import { log } from '@/domain/platform/log'
 import {
   forecasts,
   goalEvents,
