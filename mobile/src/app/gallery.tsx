@@ -1564,7 +1564,10 @@ export default function Gallery() {
               message="Swapped: tempo run Saturday, long run Tuesday."
               onUndo={nothing}
             />
-            <ToastNote message="Moved: tempo run to Tuesday." onUndo={undefined} />
+            <ToastNote
+              message="Moved: tempo run to Tuesday."
+              onUndo={undefined}
+            />
           </Section>
 
           <Section title="Chips">

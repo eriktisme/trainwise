@@ -1,4 +1,4 @@
-# From the Week, opens the first Workout's sheet of days through its Move or change button, which works the same from Home.
+# From the Week, opens a Workout's sheet of days, the first or the one at INDEX, through its Move or change button, which works the same from Home.
 appId: dev.trainwise.app
 ---
 # Centred, since a row under the tab bar still counts as visible and the tap would land on the tab.
@@ -8,6 +8,7 @@ appId: dev.trainwise.app
     centerElement: true
 - tapOn:
     id: week-workout
+    index: ${INDEX || 0}
 - extendedWaitUntil:
     visible:
       id: workout-summary

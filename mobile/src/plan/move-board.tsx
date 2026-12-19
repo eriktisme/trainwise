@@ -352,7 +352,11 @@ export function MoveBoard() {
             className="flex-1"
           >
             {row.nextWeek ? <View className="mx-2 h-px bg-border" /> : null}
-            <BoardRow row={row} over={row.day === now.over} title={view.title} />
+            <BoardRow
+              row={row}
+              over={row.day === now.over}
+              title={view.title}
+            />
           </View>
         ))}
       </View>

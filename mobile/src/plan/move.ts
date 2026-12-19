@@ -147,8 +147,7 @@ const ruleLine = (
   facts: { readonly holds: readonly Held[]; readonly nextWeek: boolean }
 ): string => {
   // A day rule says most about the day itself, so it comes before the Week's.
-  const first =
-    breaks.find(({ code }) => !WEEK_RULES.has(code)) ?? breaks[0]
+  const first = breaks.find(({ code }) => !WEEK_RULES.has(code)) ?? breaks[0]
   const words = first === undefined ? undefined : RULE_LINES[first.code]
   return words === undefined
     ? 'It would break a rule that keeps your week sound'

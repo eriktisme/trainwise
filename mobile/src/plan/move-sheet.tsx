@@ -180,7 +180,14 @@ function DayChoice({
  * each refused day says why. Shortening it and making it easier sit under
  * the days. Read from the phone, so it works without signal.
  */
-export function MoveSheet({ workoutId }: { readonly workoutId: string }) {
+export function MoveSheet({
+  workoutId,
+  fromWorkout,
+}: {
+  readonly workoutId: string
+  /** Opened from the Workout's own screen, which a change of its day leaves for the list it came from. */
+  readonly fromWorkout: boolean
+}) {
   const db = useDatabase()
   const today = useToday()
   const state = useLiveQuery(readMoveState, MOVE_TABLES)
@@ -203,8 +210,9 @@ export function MoveSheet({ workoutId }: { readonly workoutId: string }) {
   const view = moveView(facts)
   const { workout } = facts
   const apply = (action: DayAction, swap: boolean) => {
-    router.back()
     const { kind, date, swapWith } = action.choice
+    // TrainWise names a Workout by its day, so one on another day comes back from the next Update as a new one; the list shows where it went.
+    router.dismiss(fromWorkout && kind !== 'shorten' && kind !== 'ease' ? 2 : 1)
     if (kind === 'shorten' || kind === 'ease') {
       applyHandChoice(db, action.choice, workout, undefined)
       return

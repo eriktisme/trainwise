@@ -17,12 +17,14 @@ appId: dev.trainwise.app
     id: toast-undo
 - assertNotVisible:
     id: toast
-# Shortened at once, and undone.
-- tapOn:
-    id: move-or-change
-- extendedWaitUntil:
-    visible: Move or change
-    timeout: 5000
+# Moved to another day, it leaves its own screen for the Week, which shows where it went; shortened, it stays.
+- assertVisible:
+    id: plan-week
+# A hard session is already at its shortest, so the long run is shortened.
+- runFlow:
+    file: subflows/open-move-sheet.yaml
+    env:
+      INDEX: 1
 - scrollUntilVisible:
     element:
       id: move-shorten
@@ -33,12 +35,9 @@ appId: dev.trainwise.app
     timeout: 5000
 - tapOn:
     id: toast-undo
-# Made easier at once, then left, so it reaches TrainWise once the note goes.
-- tapOn:
-    id: move-or-change
-- extendedWaitUntil:
-    visible: Move or change
-    timeout: 5000
+# The tempo run made easier at once, then left, so it reaches TrainWise once the note goes.
+- tapOn: Back to .*
+- runFlow: subflows/open-move-sheet.yaml
 - scrollUntilVisible:
     element:
       id: move-ease

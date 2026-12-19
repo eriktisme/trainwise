@@ -282,7 +282,7 @@ export default function WorkoutScreen() {
             onPress={() =>
               router.push({
                 pathname: '/move-workout/[id]',
-                params: { id: workout.id ?? '' },
+                params: { id: workout.id ?? '', from: 'Workout' },
               })
             }
           />
