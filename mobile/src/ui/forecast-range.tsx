@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import Svg, {
   Circle,
   Line,
@@ -9,6 +9,8 @@ import Svg, {
 
 import { useChartColors } from '@/charts/colors'
 import type { Axis } from '@/forecast/describe'
+import { rowWidth } from '@/ui/layout'
+import { anchorAt, namedTicks, RULER_TEXT } from '@/ui/ruler-labels'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
@@ -30,12 +32,11 @@ export interface RangeMark {
   readonly seconds: number
 }
 
-// The drawing's own units; it stretches to the screen's width and keeps this shape.
-const WIDTH = 288
+// The drawing's units are points, as wide as the ruler is drawn, so its words never shrink below `RULER_TEXT`.
 const EDGE = 4
-const ROW = 38
-const MARK_LINE = 16
-const AXIS = 20
+const ROW = 40
+const MARK_LINE = 18
+const AXIS = 22
 const ARROW = 6
 
 /**
@@ -46,7 +47,7 @@ const ARROW = 6
  * reads `label`, which says every range and Target in words.
  */
 export function ForecastRange(props: ForecastRangeProps) {
-  // At the accessibility text sizes the 10-point text cannot grow, so the ranges and Targets follow in words.
+  // At the accessibility text sizes the 13-point text cannot grow, so the ranges and Targets follow in words.
   return <Stacking>{(words) => <Ranges {...props} words={words} />}</Stacking>
 }
 
@@ -56,6 +57,8 @@ interface ForecastRangeProps {
   readonly axis: Axis
   readonly sport: 'running' | 'cycling'
   readonly label: string
+  /** Whether it sits in a Card, whose padding narrows it. */
+  readonly inCard?: boolean
   readonly testID?: string
 }
 
@@ -65,11 +68,14 @@ function Ranges({
   axis,
   sport,
   label,
+  inCard = false,
   testID,
   words,
 }: ForecastRangeProps & { readonly words: boolean }) {
   const colors = useChartColors()
+  const WIDTH = rowWidth(useWindowDimensions().width, inCard)
   const { lo, hi, ticks } = axis
+  const named = namedTicks(ticks, WIDTH - 2 * EDGE)
   const top = EDGE + MARK_LINE * marks.length
   const height = top + ROW * rows.length + (words ? 4 : AXIS)
   const x = (seconds: number) =>
@@ -80,9 +86,6 @@ function Ranges({
     marks.length -
     1 -
     marks.filter((other) => other.seconds > mark.seconds).length
-  const anchorAt = (at: number) =>
-    at < 40 ? 'start' : at > WIDTH - 40 ? 'end' : 'middle'
-
   return (
     <View className="gap-1">
       <View
@@ -107,21 +110,15 @@ function Ranges({
           ))}
           {words
             ? null
-            : ticks.map((tick, index) => (
+            : named.map((tick) => (
                 <SvgText
                   key={`tick-${tick.seconds}`}
                   x={x(tick.seconds)}
-                  y={height - 4}
-                  fontSize={10}
+                  y={height - 5}
+                  fontSize={RULER_TEXT}
                   fontFamily="Inter"
                   fill={colors.muted}
-                  textAnchor={
-                    index === 0
-                      ? 'start'
-                      : index === ticks.length - 1
-                        ? 'end'
-                        : 'middle'
-                  }
+                  textAnchor={anchorAt(x(tick.seconds), tick.label, WIDTH)}
                 >
                   {tick.label}
                 </SvgText>
@@ -134,8 +131,8 @@ function Ranges({
                 <SvgText
                   key={`label-${row.label}`}
                   x={EDGE}
-                  y={y + 12}
-                  fontSize={10}
+                  y={y + 13}
+                  fontSize={RULER_TEXT}
                   fontWeight="500"
                   fontFamily="Inter"
                   fill={colors.muted}
@@ -170,7 +167,7 @@ function Ranges({
             ]
           })}
           {marks.map((mark) => {
-            const y = EDGE + MARK_LINE * lineOf(mark) + 10
+            const y = EDGE + MARK_LINE * lineOf(mark) + 13
             const side =
               mark.seconds < lo ? 'faster' : mark.seconds > hi ? 'slower' : 'in'
             if (side !== 'in') {
@@ -187,7 +184,7 @@ function Ranges({
                   key={`mark-label-${mark.label}`}
                   x={side === 'faster' ? back + 3 : back - 3}
                   y={y}
-                  fontSize={10}
+                  fontSize={RULER_TEXT}
                   fontWeight="600"
                   fontFamily="Inter"
                   fill={colors.foreground}
@@ -213,11 +210,11 @@ function Ranges({
                 key={`mark-label-${mark.label}`}
                 x={at}
                 y={y}
-                fontSize={10}
+                fontSize={RULER_TEXT}
                 fontWeight="600"
                 fontFamily="Inter"
                 fill={colors.foreground}
-                textAnchor={anchorAt(at)}
+                textAnchor={anchorAt(at, mark.label, WIDTH)}
               >
                 {mark.label}
               </SvgText>,
