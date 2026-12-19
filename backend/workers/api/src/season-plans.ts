@@ -1,4 +1,5 @@
 import type {
+  ExerciseChange,
   InputChange as PhoneInputChange,
   NotPlanned as PhoneNotPlanned,
   PlannedExercise,
@@ -20,6 +21,7 @@ import {
 import { log } from '@/domain/platform/log'
 
 import {
+  type AthletesExerciseChange,
   type InputChange,
   keyedWorkoutsOf,
   type NotPlanned,
@@ -32,8 +34,10 @@ import {
   type EnduranceWorkout,
   type Exercise,
   exercisesOf,
+  loadLimitOf,
   type Reason,
   type Step,
+  type Week,
   type Workout,
   workoutFuelling,
 } from '@/domain/engine'
@@ -58,9 +62,10 @@ const reasonsForPhone = (
 const zoneOf = (step: Step): number | null => step.targets.zone?.number ?? null
 
 // The phone names a catalogue exercise itself and needs no Hevy ID; one from the Exercise List comes with its title.
-const exerciseForPhone = ({
+export const exerciseForPhone = ({
   exercise,
   name,
+  hevyTemplateId,
   sets,
   eachSide,
   restSeconds,
@@ -73,6 +78,8 @@ const exerciseForPhone = ({
         // An older phone capitalises a key it does not know and reads its hyphens as spaces, so it shows the title.
         exercise: name.trim().replaceAll(/\s+/g, '-').slice(0, 64) || exercise,
         name: name.slice(0, 200),
+        ...(hevyTemplateId === null ? {} : { hevyTemplateId }),
+        sizedFrom,
       }),
   // Every set of a Template's exercise is alike, so the first speaks for all.
   sets: sets.length,
@@ -291,6 +298,12 @@ const weekReasonsForPhone = (
   return shown.length === 0 ? {} : { reasons: shown.map(reasonOf) }
 }
 
+// A Version from an engine that kept no ceiling sends none, and the phone leaves the load rule to TrainWise.
+const loadLimitForPhone = (week: Week): { loadLimit?: number } => {
+  const limit = loadLimitOf(week)
+  return Number.isFinite(limit) ? { loadLimit: limit } : {}
+}
+
 const versionForPhone = (
   version: SeasonPlanVersion,
   approvedAt: Date | null,
@@ -310,6 +323,7 @@ const versionForPhone = (
       kind: week.kind,
       trainingLoad: week.trainingLoad,
       minutes: week.minutes,
+      ...loadLimitForPhone(week),
       workouts: week.workouts.map((workout) =>
         shared.workout(workout, ids[next++] ?? '')
       ),
@@ -347,6 +361,21 @@ export const holdsFormat = (query: Record<string, string>): boolean => {
   )
   return held === `${Math.min(SEASON_PLAN_FORMAT, known)}`
 }
+
+/** The Athlete's own changes to strength Workouts, each changed Exercise as a Version's are. */
+export const exerciseChangesForPhone = (
+  changes: readonly AthletesExerciseChange[]
+): ExerciseChange[] =>
+  changes.map(
+    ({ workoutId, base, edits, changed, trainingLoad, changedAt }) => ({
+      workoutId,
+      base,
+      exercises: [...edits],
+      changed: changed.map(exerciseForPhone),
+      trainingLoad,
+      changedAt: changedAt.toISOString(),
+    })
+  )
 
 /** The current Season Plan and the Draft waiting, as an Update carries them to the phone. */
 export const seasonPlansForPhone = (

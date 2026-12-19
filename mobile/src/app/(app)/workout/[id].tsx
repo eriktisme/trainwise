@@ -1,3 +1,4 @@
+import type { ExerciseEdit } from '@repo/contracts'
 import { router, useLocalSearchParams } from 'expo-router'
 
 import type { Database } from '@/db/database'
@@ -6,6 +7,7 @@ import { useLiveQuery } from '@/db/live-query'
 import {
   activities,
   goalEvents,
+  seenHints,
   updateState,
   workoutDeliveries,
 } from '@/db/schema'
@@ -33,8 +35,27 @@ import {
   readWorkoutOptions,
   WORKOUT_OPTION_TABLES,
 } from '@/plan/workout-options'
-import { WorkoutView } from '@/plan/workout-view'
+import { type ExerciseChanging, WorkoutView } from '@/plan/workout-view'
+import { dismissRefused } from '@/outbox/outbox'
+import { saveChange } from '@/outbox/send'
+import { endOfNextWeek } from '@/plan/days'
+import { useHevy } from '@/providers/hevy'
 import { useIntervals } from '@/providers/intervals'
+import { editsOf } from '@/strength/changes'
+import {
+  EXERCISE_MARK_TABLES,
+  markOf,
+  type MarkState,
+  readMarkState,
+} from '@/strength/marks'
+import { baseOfExercises } from '@/strength/overlay'
+import {
+  type ChangeState,
+  EXERCISE_CHANGE_TABLES,
+  factsOf,
+  readChangeState,
+} from '@/strength/rows'
+import { changeNotes, undoAt } from '@/strength/sheet'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -53,6 +74,91 @@ const readDone = (db: Database) =>
   db.select({ workoutId: activities.workoutId }).from(activities).all()
 const readDeliveries = (db: Database) =>
   db.select().from(workoutDeliveries).all()
+
+// The change actions of a strength Workout, with what changed on each exercise and an undo for it.
+const readLikeAsked = (db: Database) =>
+  new Set(
+    db
+      .select({ hint: seenHints.hint })
+      .from(seenHints)
+      .all()
+      .map(({ hint }) => hint)
+  )
+
+const LIKE_ASKED_TABLES = [seenHints]
+
+// The last exercise swapped in that the Athlete has not marked, nor said is just for this Workout, to ask whether they like it.
+const likeSwapOf = (
+  db: Database,
+  state: ChangeState,
+  marks: MarkState,
+  asked: ReadonlySet<string>,
+  workoutId: string,
+  edits: readonly ExerciseEdit[]
+): ExerciseChanging['likeSwap'] => {
+  const hint = (id: string) => `like-swap:${workoutId}:${id}`
+  const swappedIn = edits
+    .flatMap(({ to }) => (to === null ? [] : [to]))
+    .filter((id) => markOf(marks, id) === undefined && !asked.has(hint(id)))
+    .at(-1)
+  const listed = state.list?.exercises.find(({ id }) => id === swappedIn)
+  if (listed === undefined) return undefined
+  return {
+    title: listed.title,
+    onLike: () =>
+      saveChange(db, {
+        name: 'markExercise',
+        payload: { hevyTemplateId: listed.id, mark: 'like' },
+      }),
+    onJustToday: () => {
+      db.insert(seenHints)
+        .values({ hint: hint(listed.id) })
+        .onConflictDoNothing()
+        .run()
+    },
+  }
+}
+
+const exerciseChangingOf = (
+  db: Database,
+  state: ChangeState,
+  workoutId: string,
+  marks: MarkState,
+  asked: ReadonlySet<string>
+): ExerciseChanging | undefined => {
+  const facts = factsOf(state, workoutId)
+  if (facts === undefined) return undefined
+  const change = state.changes.find((each) => each.workoutId === workoutId)
+  const edits = editsOf(
+    facts.planned,
+    change !== undefined && change.base === baseOfExercises(facts.planned)
+      ? change
+      : undefined
+  )
+  const refused = state.refused.find((each) => each.workoutId === workoutId)
+  const likeSwap = likeSwapOf(db, state, marks, asked, workoutId, edits)
+  return {
+    ...(likeSwap === undefined ? {} : { likeSwap }),
+    notes: changeNotes(facts.planned, edits),
+    onOpen: (at) => router.push(`/exercise/${workoutId}/${at}`),
+    onUndo: (at) =>
+      saveChange(db, {
+        name: 'changeWorkoutExercises',
+        payload: { workoutId, exercises: undoAt(facts.planned, edits, at) },
+      }),
+    onReorder: () => router.push(`/reorder/${workoutId}`),
+    ...(refused === undefined
+      ? {}
+      : {
+          undone: {
+            message:
+              refused.message ??
+              'TrainWise could not accept your change, so it was undone.',
+            onDismiss: () => dismissRefused(db, refused.id),
+          },
+        }),
+  }
+}
 
 /** One Workout of the Season Plan, opened from its day on the Week, read from the phone so it opens offline. */
 export default function WorkoutScreen() {
@@ -79,6 +185,10 @@ export default function WorkoutScreen() {
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const { state: intervals } = useIntervals()
+  const { state: hevy } = useHevy()
+  const changeState = useLiveQuery(readChangeState, EXERCISE_CHANGE_TABLES)
+  const marks = useLiveQuery(readMarkState, EXERCISE_MARK_TABLES)
+  const likeAsked = useLiveQuery(readLikeAsked, LIKE_ASKED_TABLES)
 
   // The same Workout can sit in the current plan and the Draft, so the Version it was opened from goes first.
   const versions = [current, draft].filter((each) => each !== undefined)
@@ -132,6 +242,24 @@ export default function WorkoutScreen() {
       done: doneIds,
       week: week.workouts,
     })
+  // Only with Hevy, which offline the Exercise List it brought stands in for.
+  const hevyOn =
+    hevy.status === 'connected' ||
+    ((hevy.status === 'unknown' || hevy.status === 'checking') &&
+      changeState.list !== undefined)
+  const changing =
+    from === current &&
+    hevyOn &&
+    workout.id !== undefined &&
+    workout.date <= endOfNextWeek(today) &&
+    canChange(workout, {
+      withOptions: new Set([workout.id]),
+      today,
+      done: doneIds,
+      week: week.workouts,
+    })
+      ? exerciseChangingOf(db, changeState, workout.id, marks, likeAsked)
+      : undefined
   // Done wins, as on the Week: an Activity arriving late takes it back from missed.
   const missedReasons =
     workout.id !== undefined && from === current && !doneIds.has(workout.id)
@@ -173,6 +301,7 @@ export default function WorkoutScreen() {
               )
             : undefined
         }
+        changing={changing}
         missed={
           missedReasons === undefined
             ? undefined

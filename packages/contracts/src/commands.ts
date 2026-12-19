@@ -8,6 +8,7 @@ import { AnswerConsent } from './consents'
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
 import { SetAvailability } from './availability'
 import { ChooseSports } from './chosen-sports'
+import { ChangeWorkoutExercises, MarkExercise } from './exercise-changes'
 import { ConversationCommand } from './conversations'
 import { SetCoachSettings } from './coach-settings'
 import {
@@ -88,6 +89,8 @@ export const COMMAND_PAYLOADS = {
   /** Gives an Athlete without a plan a Synthetic Athlete's season, with Weeks of a plan behind it followed and judged, for the app's end-to-end flows; only the local API accepts it. */
   seedTestSeason: z.object({}),
   chooseWorkoutOption: ChooseWorkoutOption,
+  changeWorkoutExercises: ChangeWorkoutExercises,
+  markExercise: MarkExercise,
   proposeScenario: ProposeScenario,
   reportPain: ReportPain,
   recordCheckIn: RecordCheckIn,

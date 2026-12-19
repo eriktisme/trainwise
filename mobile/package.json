@@ -26,6 +26,7 @@
     "@react-native-community/datetimepicker": "9.2.1",
     "@repo/brand": "workspace:*",
     "@repo/contracts": "workspace:*",
+    "@repo/strength": "workspace:*",
     "@sentry/react-native": "8.38.0",
     "drizzle-orm": "catalog:",
     "expo": "58.1.3",

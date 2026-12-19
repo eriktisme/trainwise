@@ -271,7 +271,7 @@ interface Explained {
   readonly gaps: readonly ForecastReason[]
   /** What would most help, the most useful first. */
   readonly improvements: readonly ForecastReason[]
-  /** Its Strong Point and Limiter, from engine 1.32.0; absent from one worked out before. */
+  /** Its Strong Point and Limiter, from engine 1.33.0; absent from one worked out before. */
   readonly judgement?: LimiterJudgement
 }
 

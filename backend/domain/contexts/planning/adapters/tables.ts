@@ -16,7 +16,12 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
+import type { ExerciseEdit } from '@repo/strength'
+
+import type { ExerciseMarkKind } from '../domain/exercise-marks'
+
 import type {
+  Exercise,
   Forecast,
   PlanInput,
   Reason,
@@ -34,7 +39,7 @@ import {
 import { PAIN_AREAS, PAIN_SEVERITIES } from '../domain/pain'
 import type { WorkoutChange } from '../domain/proposal'
 
-// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access, pain_reports_access, threshold_proposal_answers_access, forecasts_access and kept_weeks_access migrations, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the planning_access, season_plan_versions_access, proposals_access, pain_reports_access, threshold_proposal_answers_access, forecasts_access, kept_weeks_access and exercise_changes_access migrations, which drizzle-kit cannot write.
 export const planningSchema = pgSchema('planning')
 
 export const goalEventSport = planningSchema.enum(
@@ -370,6 +375,52 @@ export const keptWeeks = planningSchema
         'kept_weeks_monday',
         sql`date_trunc('week', ${table.weekOf}::timestamp)::date = ${table.weekOf}`
       ),
+    ]
+  )
+  .enableRLS()
+
+/*
+ * The Athlete's own change to one strength Workout's Exercises, applied at
+ * once with no Proposal, by the Workout's ID, so it holds in a later Version
+ * that plans the same Workout on the same day and place.
+ */
+export const exerciseChanges = planningSchema
+  .table(
+    'exercise_changes',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      workoutId: uuid('workout_id').notNull(),
+      // The Workout's day, so an Update sends only the changes of the days it shows.
+      date: date('date', { mode: 'string' }).notNull(),
+      // The Exercises as planned when changed, so a Version that plans them otherwise drops the change.
+      base: text('base').notNull(),
+      edits: jsonb('edits').$type<readonly ExerciseEdit[]>().notNull(),
+      changed: jsonb('changed').$type<readonly Exercise[]>().notNull(),
+      trainingLoad: doublePrecision('training_load').notNull(),
+      changedAt: timestamp('changed_at', { withTimezone: true }).notNull(),
+    },
+    (table) => [primaryKey({ columns: [table.athleteId, table.workoutId] })]
+  )
+  .enableRLS()
+
+export const exerciseMarks = planningSchema
+  .table(
+    'exercise_marks',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      hevyTemplateId: text('hevy_template_id').notNull(),
+      mark: text('mark').$type<ExerciseMarkKind>().notNull(),
+      // As the Exercise List had it when marked, so a plan can size it without the List, which another context owns.
+      title: text('title').notNull(),
+      type: text('type').notNull(),
+      primaryMuscleGroup: text('primary_muscle_group').notNull(),
+      equipment: text('equipment').notNull(),
+      markedAt: timestamp('marked_at', { withTimezone: true }).notNull(),
+      // False while Hevy is disconnected, so the marks are kept but plan nothing.
+      inUse: boolean('in_use').notNull().default(true),
+    },
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.hevyTemplateId] }),
     ]
   )
   .enableRLS()

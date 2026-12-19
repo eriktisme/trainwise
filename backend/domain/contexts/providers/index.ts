@@ -6,7 +6,12 @@ import {
   type Thresholds,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
-import { currentSeasonPlanOf, offerEasierDay } from '@/domain/contexts/planning'
+import {
+  currentSeasonPlanAsChangedOf,
+  currentSeasonPlanOf,
+  offerEasierDay,
+  setExerciseMarksInUse,
+} from '@/domain/contexts/planning'
 import {
   activitiesToMeasure,
   numberWaitingActivities,
@@ -1088,6 +1093,8 @@ const saveHevy = async (
     await postgresHevyRoutines(athlete).forgetAll()
     await postgresExerciseList(athlete).forget()
   }
+  // Marks kept while Hevy was disconnected plan again from the next Draft.
+  await setExerciseMarksInUse(athlete, true)
   if ((await currentAthlete(athlete)).synthetic) return
   await recordMessage(athlete, {
     type: 'sync hevy workouts',
@@ -1148,6 +1155,12 @@ export const finishConnectingHevy = async (
 /** The Athlete's Connection to Hevy, without its tokens. */
 export const hevyConnectionOf = (athlete: AthleteScope) =>
   connectionOf(athlete, HEVY)
+
+/** Whether the Athlete's Hevy Connection works, so their Exercise List and own exercise changes are in use; a lost one is not. */
+export const hevyInUse = async (athlete: AthleteScope): Promise<boolean> => {
+  const connection = await connectionOf(athlete, HEVY)
+  return connection !== undefined && connection.lostAt === null
+}
 
 // Renewing a token is three short transactions as the Athlete, so none is held open while Hevy answers.
 const hevyTokensFor = (
@@ -1229,6 +1242,8 @@ export const disconnectHevy = async (
     await postgresHevyRoutines(athlete).forgetAll()
     await postgresExerciseList(athlete).forget()
     await postgresDeliveryLease(athlete, HEVY).forget()
+    // Kept, but planning nothing until Hevy is connected again.
+    await setExerciseMarksInUse(athlete, false)
     return connection
   })
   return taken === undefined
@@ -1356,7 +1371,8 @@ export const deliverHevyWorkoutsOf = async (
       },
     read: async () =>
       (await asAthlete(async (athlete) => {
-        const current = await currentSeasonPlanOf(athlete)
+        // With the Athlete's own changes, so a changed strength Workout reaches Hevy as they changed it.
+        const current = await currentSeasonPlanAsChangedOf(athlete)
         return {
           approved:
             current === null
@@ -1487,6 +1503,19 @@ const askForExerciseList = async (
     id: messageIdFor(`sync-hevy-exercises:${athlete.athleteId}:${window}`),
   })
   return true
+}
+
+/** The Athlete's whole copy of their Exercise List and when it was read, as an Update carries it; null while Hevy is not connected, as the List is then unused, or before it is read. */
+export const exerciseListOf = async (
+  athlete: AthleteScope
+): Promise<{
+  readonly readAt: Date
+  readonly exercises: HevyExerciseTemplate[]
+} | null> => {
+  if (!(await hevyInUse(athlete))) return null
+  const list = postgresExerciseList(athlete)
+  const readAt = await list.fetchedAt()
+  return readAt === null ? null : { readAt, exercises: await list.list() }
 }
 
 /** The exercises of the Athlete's Exercise List with these Hevy IDs, those it holds. */

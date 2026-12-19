@@ -13,12 +13,18 @@ import * as schema from '@/db/schema'
 import type { Apply } from '@/outbox/replay'
 import type { PhoneDatabase } from '@/update/update'
 
+import { withExerciseChanges } from '@/strength/overlay'
+
 import { dayOf } from './days'
 import { approving } from './kept-days'
 
 export type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
 
-export const SEASON_PLAN_TABLES = [schema.seasonPlanVersions]
+// With the Athlete's own exercise changes, which the current Season Plan shows made.
+export const SEASON_PLAN_TABLES = [
+  schema.seasonPlanVersions,
+  schema.exerciseChanges,
+]
 
 export const MISSED_TABLES = [schema.missedWorkouts]
 
@@ -176,8 +182,15 @@ export interface SeasonPlansOnPhone {
 
 export const readSeasonPlans = (db: PhoneDatabase): SeasonPlansOnPhone => {
   const rows = db.select().from(schema.seasonPlanVersions).all()
+  const current = rows.find((row) => row.approved)
   return {
-    current: rows.find((row) => row.approved),
+    current:
+      current === undefined
+        ? undefined
+        : withExerciseChanges(
+            current,
+            db.select().from(schema.exerciseChanges).all()
+          ),
     draft: rows.find((row) => !row.approved),
   }
 }

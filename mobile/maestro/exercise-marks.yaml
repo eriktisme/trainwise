@@ -1,0 +1,78 @@
+# An Athlete with Hevy avoids an exercise from its sheet in next week's strength session, finds it under Your exercises in What you train, and takes the mark off again.
+# Each mark drafts the plan again on TrainWise once the marks settle, so the Draft that follows says why it was made.
+appId: dev.trainwise.app
+---
+- runFlow: subflows/strength-with-hevy.yaml
+- tapOn:
+    id: exercise-0
+- extendedWaitUntil:
+    visible:
+      id: exercise-sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: exercise-mark-avoid
+- tapOn:
+    id: exercise-mark-avoid
+- assertVisible:
+    id: exercise-mark-avoid
+    selected: true
+- takeScreenshot: exercise-sheet-marks-${THEME || 'default'}
+# Dragged down from its grabber, since a drag on its content only scrolls it.
+- repeat:
+    while:
+      visible:
+        id: exercise-sheet
+    times: 3
+    commands:
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 95%
+          duration: 600
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    notVisible:
+      id: exercise-sheet
+    timeout: 5000
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://your-exercises
+- extendedWaitUntil:
+    visible:
+      id: your-exercises-avoid-0
+    timeout: 15000
+- takeScreenshot: your-exercises-${THEME || 'default'}
+# The search marks what is avoided, and a result opens its own Like and Avoid.
+- tapOn:
+    id: exercise-search-field
+- inputText: squat
+# Return puts the keyboard away; hideKeyboard misses on this field.
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: exercise-result-0
+- tapOn:
+    id: exercise-result-0
+- extendedWaitUntil:
+    visible:
+      id: exercise-mark
+    timeout: 5000
+- takeScreenshot: exercise-mark-sheet-${THEME || 'default'}
+- tapOn:
+    id: exercise-mark-done
+- scrollUntilVisible:
+    element:
+      id: your-exercises-avoid-0
+    direction: UP
+# Takes off every avoid, an earlier run's included, so the next run starts the same.
+- repeat:
+    while:
+      visible:
+        id: your-exercises-avoid-0
+    times: 5
+    commands:
+      - tapOn:
+          id: your-exercises-avoid-0
+      - waitForAnimationToEnd
+- assertVisible: None yet.

@@ -107,6 +107,7 @@ import { Stat, StatGrid } from '@/ui/stat'
 import * as haptics from '@/ui/haptics'
 import { InsightDetail } from '@/insights/insight-sheet'
 import { WinCard, WinRow } from '@/insights/win-banner'
+import { LikeSwapCard, MarkBadge } from '@/strength/mark-toggles'
 import type { WorkoutReviewView } from '@/workout-reviews/view'
 import {
   WorkoutReviewCard,
@@ -1586,6 +1587,22 @@ export default function Gallery() {
               <Chip label="How was my week?" onPress={nothing} />
               <Chip label="Change a workout" onPress={nothing} disabled />
             </View>
+          </Section>
+
+          <Section title="Liked and avoided exercises">
+            <View className="flex-row flex-wrap gap-2">
+              <Chip label="Like" onPress={nothing} selected />
+              <Chip label="Avoid" onPress={nothing} selected={false} />
+            </View>
+            <View className="flex-row gap-4">
+              <MarkBadge mark="like" />
+              <MarkBadge mark="avoid" />
+            </View>
+            <LikeSwapCard
+              title="Goblet Squat"
+              onLike={nothing}
+              onJustToday={nothing}
+            />
           </Section>
 
           <Section title="Card">

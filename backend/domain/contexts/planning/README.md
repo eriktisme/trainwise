@@ -246,6 +246,28 @@ An Athlete may want different exercises in one strength session, such as a row f
 - **One Workout, in place.** The Proposal's one change keeps the Workout's key, so its ID holds, and once approved its Hevy routine is sent again to the same slot, which updates it in place.
 - **Why.** It carries the reason `exercises-changed`, naming the keys added and removed, which the phone words.
 
+## Changing a strength Workout by hand
+
+An Athlete with Hevy can change a strength Workout's Exercises from the phone, offline, from today to the end of next week: sets and reps, a swap from their Exercise List, and the order.
+The Command `changeWorkoutExercises` carries every Exercise of the Workout as an edit of the one planned, and `changeWorkoutExercises` in `app/exercise-edits.ts` checks it with the rules of [`@repo/strength`](../../../../packages/strength/README.md), which the phone applies first, so a change it would refuse never shows.
+
+- **Not a Proposal.** The Athlete made it, so it waits for nobody, and no Version changes: `planning.exercise_changes` keeps one change per Workout, with the planned Exercises it was made from as `base`.
+  It lies over the Workout at read time, in the Update, Hevy's routine and the Coach's tools, only while the current plan still plans those Exercises; a Draft that plans them otherwise drops it.
+- **Refused, not trimmed.** A change outside the window, beyond a range, over the Week's load limit, needing a gym the Athlete lacks or naming an exercise no longer in their list is refused whole, and the phone says why.
+- **As planned again.** A change that leaves every Exercise as planned deletes the row.
+- **To Hevy.** An accepted change asks for the Workout's routine to be sent again, so Hevy shows it.
+- **Only with Hevy.** Providers' `hevyInUse` says whether the Connection works; the Exercise List and the change both need it.
+
+## Liking and avoiding exercises
+
+An Athlete with Hevy can like or avoid exercises of their Exercise List, so their strength sessions hold what they enjoy and never what they hate.
+The Command `markExercise` likes, avoids or clears one, by its Hevy ID; `app/exercise-marks.ts` refuses one no longer in the list, one no strength session holds, one without Hevy, and a like past [`MOST_LIKES`](../../engine/README.md#liked-and-avoided-exercises) for the Strength Focus.
+
+- **A snapshot.** `planning.exercise_marks` keeps each mark with the title, type, muscle group and equipment the list had then, so planning sizes it without reading providers' list.
+- **Kept, not deleted, while Hevy is disconnected.** Providers sets `in_use` false when Hevy disconnects and true when it connects again; only marks in use reach the plan input or the Coach.
+- **One Draft for many marks.** Each accepted mark announces `season plan inputs changed`, which the jobs Worker drafts from once the marks settle, and the Draft names the change `exercises`.
+- **The Coach knows them.** The Coach's `hevy_exercises` tool says which found exercises the Athlete likes or avoids, and lists them all.
+
 ## Scenarios
 
 The Athlete can ask "what if?" about their season and see what would change, without anything changing in their real plan, as section 15.2 of the [product brief](../../../../PRODUCT.md) asks.

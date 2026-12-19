@@ -2,6 +2,7 @@ import { atShortest, buildBackGradually } from './build-back'
 import { changeChecker, type Violation } from './check'
 import { type Day, dayNumber, dayOf } from './days'
 import { exercisesFor } from './exercises'
+import { withPreferences } from './preferences'
 import type { EnduranceSport, PlanInput } from './inputs'
 import { BANDS, loadOf, STRENGTH_FACTOR } from './intensity'
 import {
@@ -245,13 +246,28 @@ export const eased = (input: PlanInput, workout: Workout): Workout | null => {
       ? 'bodyweight-full-body-maintenance'
       : 'bodyweight-maintenance'
   const { shape } = TEMPLATES[shorter]
+  const preferred = withPreferences(
+    exercisesFor(shape.exercises, input.strengthHistory ?? []),
+    shape.minutes,
+    {
+      preferences: input.exercisePreferences,
+      gymAccess: input.availability.gymAccess,
+      history: input.strengthHistory ?? [],
+    }
+  )
   return {
     ...workout,
     template: shorter,
     minutes: shape.minutes,
     trainingLoad: Math.round(loadOf(shape.minutes, STRENGTH_FACTOR)),
-    exercises: exercisesFor(shape.exercises, input.strengthHistory ?? []),
-    reasons: [...workout.reasons, reason('eased', { from: workout.template })],
+    exercises: preferred.exercises,
+    reasons: [
+      ...workout.reasons.filter(
+        ({ code }) => code !== 'exercise-liked' && code !== 'exercise-avoided'
+      ),
+      reason('eased', { from: workout.template }),
+      ...preferred.reasons,
+    ],
   }
 }
 

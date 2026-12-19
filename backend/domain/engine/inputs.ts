@@ -1,6 +1,7 @@
 import type { DayOfForm } from './condition'
 import type { Day, Weekday } from './days'
 import type { SeasonPlan, Workout } from './plan'
+import type { ExercisePreferences } from './preferences'
 
 /*
  * The engine's own inputs. Contexts map their records onto these, so the
@@ -183,7 +184,7 @@ export interface ForecastInput {
   readonly planFollowed: { readonly due: number; readonly done: number } | null
   /** The Athlete's own weight in kilograms, as the Provider holds it; null or absent when it does not say. */
   readonly weightKilograms?: number | null
-  /** The Weeks of the approved Season Plan judged before today, oldest first; absent from an input stored before engine 1.32.0, which judges nothing. */
+  /** The Weeks of the approved Season Plan judged before today, oldest first; absent from an input stored before engine 1.33.0, which judges nothing. */
   readonly judgedWeeks?: readonly JudgedWeek[]
 }
 
@@ -238,6 +239,8 @@ export interface PlanInput {
    * who gets strength whenever they can get to a gym.
    */
   readonly sports?: readonly PlannedSport[]
+  /** The exercises of their Hevy list the Athlete likes and avoids, only while Hevy is connected; absent with none, as in an input stored before engine 1.31.0. */
+  readonly exercisePreferences?: ExercisePreferences
   /** What the Athlete's strength sessions train; absent, as in an input stored before engine 1.22.0, is lower body. */
   readonly strengthFocus?: StrengthFocus
   /** The Athlete's recent Pain Reports; absent from an input stored before engine 1.6.0. */

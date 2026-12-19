@@ -55,6 +55,11 @@ const PATHS = {
   'arrow-down': 'M12 5v14M19 12l-7 7-7-7',
   dash: 'M6 12h12',
   share: 'M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5',
+  // Liking and avoiding an exercise: a heart, and a struck circle.
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z',
+  avoid: 'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8',
+  // Where a row is held to drag it.
+  grip: 'M5 9h14M5 15h14',
 } as const
 
 export type IconName = keyof typeof PATHS

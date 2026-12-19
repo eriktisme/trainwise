@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "d5155136-33a4-44b7-9f1d-00f1e352be5d",
+  "id": "d88a1914-cacc-4f19-a4ed-30c8acd5c2cc",
   "prevIds": [
-    "8955d002-0e3f-4393-b28f-61684f365ec6"
+    "769fbf89-75ae-4a65-9012-1d64bdc0d1c3"
   ],
   "ddl": [
     {
@@ -71,6 +71,14 @@
       "entityType": "tables"
     },
     {
+      "name": "confirmed_exercise_changes",
+      "entityType": "tables"
+    },
+    {
+      "name": "confirmed_exercise_marks",
+      "entityType": "tables"
+    },
+    {
       "name": "confirmed_goal_events",
       "entityType": "tables"
     },
@@ -112,6 +120,18 @@
     },
     {
       "name": "conversations",
+      "entityType": "tables"
+    },
+    {
+      "name": "exercise_changes",
+      "entityType": "tables"
+    },
+    {
+      "name": "exercise_list",
+      "entityType": "tables"
+    },
+    {
+      "name": "exercise_marks",
       "entityType": "tables"
     },
     {
@@ -1561,6 +1581,126 @@
       "entityType": "columns"
     },
     {
+      "table": "confirmed_exercise_changes",
+      "name": "workout_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_changes",
+      "name": "base",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_changes",
+      "name": "edits",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_changes",
+      "name": "changed",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_changes",
+      "name": "training_load",
+      "type": "real",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_changes",
+      "name": "changed_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_marks",
+      "name": "hevy_template_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_marks",
+      "name": "mark",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_marks",
+      "name": "title",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_marks",
+      "name": "primary_muscle_group",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_marks",
+      "name": "equipment",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "confirmed_exercise_marks",
+      "name": "marked_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "confirmed_goal_events",
       "name": "id",
       "type": "text",
@@ -2351,6 +2491,156 @@
       "entityType": "columns"
     },
     {
+      "table": "exercise_changes",
+      "name": "workout_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_changes",
+      "name": "base",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_changes",
+      "name": "edits",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_changes",
+      "name": "changed",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_changes",
+      "name": "training_load",
+      "type": "real",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_changes",
+      "name": "changed_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_list",
+      "name": "id",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_list",
+      "name": "read_at",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_list",
+      "name": "exercises",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_marks",
+      "name": "hevy_template_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_marks",
+      "name": "mark",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_marks",
+      "name": "title",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_marks",
+      "name": "primary_muscle_group",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_marks",
+      "name": "equipment",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "exercise_marks",
+      "name": "marked_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "forecasts",
       "name": "goal_event_id",
       "type": "text",
@@ -2453,16 +2743,6 @@
     {
       "table": "forecasts",
       "name": "phase",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "forecasts",
-      "name": "judgement",
       "type": "text",
       "notNull": false,
       "autoincrement": false,
@@ -4322,6 +4602,24 @@
       "entityType": "pks"
     },
     {
+      "table": "confirmed_exercise_changes",
+      "name": "confirmed_exercise_changes_pk",
+      "columns": [
+        "workout_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "confirmed_exercise_marks",
+      "name": "confirmed_exercise_marks_pk",
+      "columns": [
+        "hevy_template_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "confirmed_goal_events",
       "name": "confirmed_goal_events_pk",
       "columns": [
@@ -4416,6 +4714,33 @@
       "name": "conversations_pk",
       "columns": [
         "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "exercise_changes",
+      "name": "exercise_changes_pk",
+      "columns": [
+        "workout_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "exercise_list",
+      "name": "exercise_list_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "exercise_marks",
+      "name": "exercise_marks_pk",
+      "columns": [
+        "hevy_template_id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -4732,6 +5057,12 @@
     {
       "table": "consents",
       "name": "consents_one_row",
+      "value": "\"id\" = 1",
+      "entityType": "checks"
+    },
+    {
+      "table": "exercise_list",
+      "name": "exercise_list_one_row",
       "value": "\"id\" = 1",
       "entityType": "checks"
     },
