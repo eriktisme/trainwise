@@ -10,6 +10,7 @@ import type { Section, SectionRow } from './sections'
 
 export const SECTION_TITLES: Record<Section, string> = {
   forecasts: 'Forecasts',
+  'what-to-work-on': 'What to work on',
   bests: 'Bests',
   'getting-fitter': 'Getting fitter',
   'easy-and-hard': 'Easy and hard',
@@ -20,6 +21,7 @@ export const SECTION_TITLES: Record<Section, string> = {
 export interface IndexRow extends SectionRow {
   readonly pathname:
     | '/forecasts'
+    | '/what-to-work-on'
     | '/bests'
     | '/getting-fitter'
     | '/easy-and-hard'

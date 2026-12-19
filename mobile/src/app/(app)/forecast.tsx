@@ -4,6 +4,7 @@ import { View } from 'react-native'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
+import { limiterFirst } from '@/progress/what-to-work-on'
 import { RACED_TABLES, readRacedIds } from '@/race-recap/rows'
 import { goalEvents, updateState } from '@/db/schema'
 import { formatDate, formatLongDay } from '@/format/format'
@@ -208,7 +209,7 @@ export default function ForecastScreen() {
         <ForecastReasons
           testID="forecast-gaps"
           title="Holding it back"
-          items={described.reasons.gaps}
+          items={limiterFirst(described.reasons.gaps, forecast.judgement)}
         />
         <ForecastReasons
           testID="forecast-rests"

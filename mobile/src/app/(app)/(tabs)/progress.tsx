@@ -40,6 +40,7 @@ import {
   shownSections,
 } from '@/progress/sections'
 import { useGettingFitter } from '@/progress/use-getting-fitter'
+import { whatToWorkOnLine } from '@/progress/what-to-work-on'
 import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
 import { useToday as useCalendarDay } from '@/time-off/today'
 import { Screen } from '@/ui/screen'
@@ -72,6 +73,7 @@ export default function Progress() {
   )
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const flagged = {
+    'progress-what-to-work-on': useFlag('progress-what-to-work-on'),
     'progress-bests': useFlag('progress-bests'),
     'progress-getting-fitter': useFlag('progress-getting-fitter'),
     'progress-easy-and-hard': useFlag('progress-easy-and-hard'),
@@ -80,6 +82,7 @@ export default function Progress() {
   const gettingFitter = useGettingFitter()
 
   const forecastsShown = forecastsLine(events, forecasts, day)
+  const workOnShown = whatToWorkOnLine(events, forecasts, day)
   const bestsShown = bestsLine([
     ...bestsOf(measured, 'run', now),
     ...bestsOf(measured, 'ride', now),
@@ -98,6 +101,13 @@ export default function Progress() {
             section: 'forecasts',
             line: forecastsShown,
             pathname: '/forecasts',
+          },
+      workOnShown === undefined
+        ? undefined
+        : {
+            section: 'what-to-work-on',
+            line: workOnShown,
+            pathname: '/what-to-work-on',
           },
       bestsShown === undefined
         ? undefined

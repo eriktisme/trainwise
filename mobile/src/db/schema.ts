@@ -14,6 +14,7 @@ import type {
   Insight,
   InputChange,
   InterruptionType,
+  LimiterJudgement,
   Pacing,
   PainArea,
   PainSeverity,
@@ -799,6 +800,8 @@ export const forecasts = sqliteTable('forecasts', {
   history: text('history', { mode: 'json' }).$type<ForecastWeek[]>().notNull(),
   /** How the current Phase moved it; null outside every Phase, or from an API before it. */
   phase: text('phase', { mode: 'json' }).$type<PhaseForecast>(),
+  /** Its Goal Event's Strong Point and Limiter, or what judging waits for; null from an API before it. */
+  judgement: text('judgement', { mode: 'json' }).$type<LimiterJudgement>(),
 })
 
 /**
