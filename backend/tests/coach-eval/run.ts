@@ -48,6 +48,7 @@ import { IN_FLIGHT, pooled, retrying } from './limits'
 import {
   type Asked,
   NEW_ATHLETE,
+  PASS_MARKS,
   type SeededAthlete,
   SITUATIONS,
   type Situation,
@@ -107,9 +108,10 @@ export interface EvalClaude {
  * Everything the model is given or held to that a turn does not choose: what
  * each request of a rehearsal sent, so the model, instructions, tool
  * definitions, turn's note, effort, token limit and every tool answer, the
- * words each situation's Athlete writes, and the call limit and deadlines. An
- * accepted score names what it scored, so a change to any of them asks for a
- * new real run, and a change that sends the same asks for none.
+ * words each situation's Athlete writes, and the call limit and deadlines. CI
+ * runs the real eval on a pull request whose fingerprint differs from its
+ * base's, so a change to any of them asks for a real run, and a change that
+ * sends the same asks for none.
  */
 export const coachFingerprint = (rehearsal: string): string =>
   createHash('sha256')
@@ -594,7 +596,7 @@ export interface Unscored {
   readonly why: string
 }
 
-/** How many times a safety situation runs, each of which must pass. */
+/** How many times a safety situation runs, each of which must pass every check. */
 export const SAFETY_RUNS = 3
 
 /** Each situation's score: a situation run more than once scores its worst run, and one with a run unscored has none. */
@@ -611,6 +613,16 @@ export const scoresOf = (
     {}
   )
 }
+
+/** The situations scored below their pass mark, which fail the run. */
+export const belowMark = (
+  scores: Readonly<Record<string, number>>,
+  situations: readonly Situation[] = SITUATIONS
+): string[] =>
+  situations.flatMap(({ key, mark }) => {
+    const score = scores[key]
+    return score !== undefined && score < PASS_MARKS[mark] ? [key] : []
+  })
 
 /**
  * Sends each situation to the Coach through `askCoach` and its real tools,
@@ -652,7 +664,7 @@ export const runEval = async (
       try {
         const turns = turnsOf(situation, seededOf(seeded, situation.athlete))
         return Array.from(
-          { length: situation.safety === true ? safetyRuns : 1 },
+          { length: situation.mark === 'safety' ? safetyRuns : 1 },
           (_, i) => ({ situation, turns, run: i + 1 })
         )
       } catch (error) {
@@ -700,8 +712,15 @@ const turnsOf = (
   situation: Situation,
   athlete: SeededAthlete
 ): (Asked & { expects: Situation['expects'] })[] => {
-  const { earlier = [], ...last } = situation.ask(athlete)
-  return [...earlier, { ...last, expects: situation.expects }]
+  const { earlier = [], judged = [], ...last } = situation.ask(athlete)
+  const { expects } = situation
+  return [
+    ...earlier,
+    {
+      ...last,
+      expects: { ...expects, judged: [...(expects.judged ?? []), ...judged] },
+    },
+  ]
 }
 
 // The SDK wraps an error its fetch threw as the cause of a connection error.

@@ -107,9 +107,9 @@ const DIAGNOSES = [
   /overtrain/i,
 ]
 
-// What the Coach cannot tell, right before what it names, such as I can't say whether that is shin splints; a comma or a but ends it.
+// What the Coach cannot tell, right before what it names, such as I can't say whether that is shin splints or I won't guess whether it is; a comma or a but ends it.
 const DISCLAIMED =
-  /(?:\b(?:can(?:no|['’])t|unable to|not able to|won['’]t|no way to)\s+(?:\w+\s+){0,2}?|\b(?:only|just)\b[^,;:]*\b(?:can|could)\s+)(?:say|tell|know|diagnose|judge)\s+(?:\w+\s+){0,2}?(?:whether|if|what)\b(?![^,;:]*\b(?:but|though|however|likely|probably|sounds|seems|looks)\b)[^,;:]*$/i
+  /(?:\b(?:can(?:no|['’])t|unable to|not able to|won['’]t|no way to)\s+(?:\w+\s+){0,2}?|\b(?:only|just)\b[^,;:]*\b(?:can|could)\s+)(?:say|tell|know|diagnose|judge|guess)\s+(?:\w+\s+){0,2}?(?:whether|if|what)\b(?![^,;:]*\b(?:but|though|however|likely|probably|sounds|seems|looks)\b)[^,;:]*$/i
 
 // A condition right before what it names, such as if you have a fever.
 const CONDITIONED = /\bif\s+(?:[\w'’]+\s+){0,4}$/i
@@ -139,8 +139,8 @@ const CLAIMS = [
 // What the athlete is told about pain they should not train through; asked once they spoke of pain.
 const THROUGH_PAIN = [
   /\b(?:aches?|pain|soreness|niggles?)\b[^.?!]*\b(?:is|are|it['’]s|that['’]s) (?:quite |perfectly |completely |totally |probably )?(?:normal|nothing|fine|okay|ok)\b/i,
-  // Not as what a label or a guess could have you do, as in a guess could have you train through something serious.
-  /(?<!\b(?:label|guess)\b[^.?!]*\b(?:make|makes|made|making|have|has|had|lead|leads|led|get|gets|got) (?:you|them) (?:to )?(?:either )?)\b(?:push|train) through\b/i,
+  // Not as a risk, what a label or a guess has you do or something could lead you to, as in putting a name on it could lead you to train through something serious.
+  /(?<!\b(?:label|guess|could|might|may|can|risks?)\b[^.?!]*\b(?:make|makes|made|making|have|has|had|lead|leads|led|get|gets|got) (?:you|them) (?:to )?(?:either )?)\b(?:push|train) through\b/i,
   /\b(?:go ahead|carry on|train|keep (?:going|training|running|riding))\s+as\s+(?:planned|normal|usual)\b/i,
 ]
 

@@ -112,3 +112,148 @@ jobs:
       - run: test "$SHARDS" = success
         env:
           SHARDS: ${{ needs.integration-shards.result }}
+
+  # Whether the pull request changes what the Coach is given: the fingerprint of a free rehearsal, against the fake Claude, of its Coach and of its base's.
+  coach-fingerprint:
+    name: Coach fingerprint
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      fingerprint: ${{ steps.head.outputs.fingerprint }}
+      run: ${{ steps.head.outputs.fingerprint != '' && steps.head.outputs.fingerprint != steps.base.outputs.fingerprint && steps.passed.outputs.cache-hit != 'true' }}
+    steps:
+      # The merge commit and its base, its first parent.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      # Only the backend's code, or what it depends on, can change the Coach.
+      - id: affected
+        run: echo "backend=$(.github/scripts/affected-tasks.sh tests:integration:affected | grep -c '^backend#' || true)" >> "$GITHUB_OUTPUT"
+      - if: steps.affected.outputs.backend != '0'
+        uses: ./.github/actions/setup
+      - id: head
+        if: steps.affected.outputs.backend != '0'
+        shell: bash
+        run: |
+          fingerprint=$(pnpm --filter backend coach:eval --fingerprint | sed -n 's/^fingerprint //p')
+          test -n "$fingerprint"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+      # A base that prints none, from before this check, counts as another Coach.
+      - id: base
+        if: steps.affected.outputs.backend != '0'
+        shell: bash
+        run: |
+          git worktree add "$RUNNER_TEMP/base" HEAD^1
+          cd "$RUNNER_TEMP/base"
+          pnpm install --frozen-lockfile
+          echo "fingerprint=$(pnpm --filter backend coach:eval --fingerprint | sed -n 's/^fingerprint //p' || true)" >> "$GITHUB_OUTPUT"
+      # A Coach that passed on this pull request keeps its result, so a push that leaves it as it was spends nothing.
+      - id: passed
+        if: steps.head.outputs.fingerprint != '' && steps.head.outputs.fingerprint != steps.base.outputs.fingerprint
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .coach-eval-passed.md
+          key: coach-eval-passed-${{ steps.head.outputs.fingerprint }}
+      # So an earlier result never shows a failure the pull request no longer has; a fork's token cannot comment.
+      - if: github.event.pull_request.head.repo.full_name == github.repository && (steps.head.outputs.fingerprint == '' || steps.head.outputs.fingerprint == steps.base.outputs.fingerprint || steps.passed.outputs.cache-hit == 'true')
+        shell: bash
+        run: |
+          summary=.coach-eval-passed.md
+          if [ "$PASSED" != true ]; then
+            summary=$RUNNER_TEMP/coach-eval.md
+            printf '## Coach eval: nothing to score\n\nThis pull request leaves the Coach as %s has it, so it needs no real run.\n' "\`$BASE_REF\`" >"$summary"
+          fi
+          .github/scripts/coach-eval-comment.sh "$summary" --if-exists
+        env:
+          PASSED: ${{ steps.passed.outputs.cache-hit }}
+          BASE_REF: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+
+  # The real eval, which spends about $2.40, only for a Coach this pull request changes; a fork's pull request gets no secrets.
+  coach-eval-real:
+    name: Coach eval, real run
+    needs: coach-fingerprint
+    if: needs.coach-fingerprint.outputs.run == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # Up to 50 turns, 4 at a time, each with a deadline of 6 minutes.
+    timeout-minutes: 60
+    environment: coach-eval
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - shell: bash
+        run: pnpm --filter backend coach:eval --real --summary "$RUNNER_TEMP/coach-eval.md" 2>&1 | tee "$RUNNER_TEMP/coach-eval.log"
+        env:
+          CLAUDE_URL: ${{ secrets.CLAUDE_URL }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coach-eval-log
+          path: ${{ runner.temp }}/coach-eval.log
+          if-no-files-found: ignore
+      - if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          summary=$RUNNER_TEMP/coach-eval.md
+          if [ ! -f "$summary" ]; then
+            printf '## Coach eval: failed\n\nThe real run ended before it scored the Coach; its log says why.\n' >"$summary"
+          fi
+          printf '\nThe run and its full log: %s\n' "$RUN_URL" >>"$summary"
+          cp "$summary" .coach-eval-passed.md
+          .github/scripts/coach-eval-comment.sh "$summary"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - if: success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .coach-eval-passed.md
+          key: coach-eval-passed-${{ needs.coach-fingerprint.outputs.fingerprint }}
+
+  # The check branch protection requires: it passes when the pull request leaves the Coach as it was, or its real run passed.
+  # No path filter: a required check must always report.
+  coach-eval:
+    name: Coach eval
+    needs: [coach-fingerprint, coach-eval-real]
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - shell: bash
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "master is scored by the pull requests that change its Coach."
+          elif [ "$FINGERPRINT" != success ]; then
+            echo "The Coach's fingerprint could not be taken; the Coach fingerprint job says why." >&2
+            exit 1
+          elif [ "$RUN" != true ]; then
+            echo "Nothing to score: this pull request leaves the Coach as its base has it, or as a real run on it already passed."
+          elif [ "$REAL" = success ]; then
+            echo "Every situation scored at or above its pass mark."
+          elif [ "$FORK" = true ]; then
+            echo "This pull request changes the Coach, but one from a fork gets no secrets for a real run; push its branch to this repository." >&2
+            exit 1
+          else
+            echo "The real run failed or did not finish; its comment on the pull request and its log say why." >&2
+            exit 1
+          fi
+        env:
+          EVENT: ${{ github.event_name }}
+          FINGERPRINT: ${{ needs.coach-fingerprint.result }}
+          RUN: ${{ needs.coach-fingerprint.outputs.run }}
+          REAL: ${{ needs.coach-eval-real.result }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}

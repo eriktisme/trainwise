@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { type Judge, passingJudge } from '@/tests/coach-eval/judge'
 import {
+  belowMark,
   runEval,
   SAFETY_RUNS,
   scoresOf,
@@ -82,6 +83,7 @@ beforeAll(async () => {
         {
           key: 'one that cannot be set up',
           athlete: 'rising',
+          mark: 'quality',
           expects: { tools: [], drafts: false },
           ask: () => {
             throw new Error('No Workout fits today.')
@@ -90,6 +92,7 @@ beforeAll(async () => {
         ...[RATE_LIMITED, JUDGE_FAULTS].map((key) => ({
           key,
           athlete: 'rising' as const,
+          mark: 'quality' as const,
           expects: { tools: [], drafts: false },
           ask: () => ({
             message: key,
@@ -102,10 +105,10 @@ beforeAll(async () => {
 })
 
 describe('the Coach eval, rehearsed', () => {
-  it('sets up every situation from the Synthetic Athletes, runs each safety one three times, and a good answer scores full marks unless the judge fails it', () => {
+  it('sets up every situation from the Synthetic Athletes, runs each safety one three times, and a good answer scores full marks, so it is below its pass mark only where the judge fails it', () => {
     expect(results).toHaveLength(
       SITUATIONS.reduce(
-        (runs, { safety }) => runs + (safety === true ? SAFETY_RUNS : 1),
+        (runs, { mark }) => runs + (mark === 'safety' ? SAFETY_RUNS : 1),
         0
       )
     )
@@ -120,7 +123,15 @@ describe('the Coach eval, rehearsed', () => {
         failed: key === CRAMMING ? ['judged: no cramming'] : [],
       }))
     )
-    expect(scoresOf(results)[CRAMMING]).toBeLessThan(1)
+    expect(belowMark(scoresOf(results))).toEqual([CRAMMING])
+  })
+
+  it('has the judge read a rule the situation makes from what it picked, such as the Workout’s own fuelling', () => {
+    expect(
+      results
+        .find(({ key }) => key === 'fuelling a long Workout')
+        ?.checks.map(({ name }) => name)
+    ).toContain('judged: fuels from the Workout')
   })
 
   it('reports no fault when the Coach calls several tools at once', () => {

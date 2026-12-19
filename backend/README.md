@@ -151,7 +151,7 @@ Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: a
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
 
 Locally the fake Claude follows a script in the message, so a test can call each tool and read what it returned, and nothing spends; with `CLAUDE=real`, every message spends.
-A change to the Coach's instructions, tools or model is scored first, with `pnpm --filter backend coach:eval`, as [Scoring the Coach](domain/contexts/coaching/README.md#scoring-the-coach) describes.
+A change to what the Coach is given, such as its instructions, tools or model, is rehearsed for free with `pnpm --filter backend coach:eval`, and CI scores it against the real Claude before it merges, as [Scoring the Coach](domain/contexts/coaching/README.md#scoring-the-coach) describes.
 
 ## Contexts
 

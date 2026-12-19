@@ -34,7 +34,7 @@ If no design is chosen yet, say so, add the design label, and list what the desi
 
 ## Done when
 
-<!-- Each line is something an athlete can see or a command can show, and names the test or Maestro flow that proves it. Leave out what AGENTS.md asks of every pull request. Say what only the owner can do, such as a paid Coach eval run or a deploy. -->
+<!-- Each line is something an athlete can see or a command can show, and names the test or Maestro flow that proves it. Leave out what AGENTS.md asks of every pull request. Say what only the owner can do, such as a deploy. -->
 
 - [ ]
 

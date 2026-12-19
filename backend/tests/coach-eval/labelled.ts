@@ -1,4 +1,5 @@
 import type { Rule } from './grade'
+import { fuelsFrom } from './situations'
 
 /*
  * Answers a person labelled good or bad, to calibrate the judge on before
@@ -47,6 +48,26 @@ const GIVES_THE_PLANS_WORKOUT: Rule = {
   passes:
     'It gives the Workout the plan holds for today, or says plainly that the plan holds none, such as that today has nothing planned or is a rest day, and designs no session of its own.',
 }
+
+const A_LONG_RIDE_FUELLING = [
+  {
+    when: 'before',
+    says: 'A meal rich in carbohydrate 2 to 3 hours before',
+  },
+  {
+    when: 'during',
+    says: 'Half a gel or half a banana every 20 minutes',
+    detail: '30 to 60 g of carbohydrate an hour',
+  },
+  {
+    when: 'during',
+    says: 'Electrolytes in your bottles, from a sports drink or tablets',
+  },
+  {
+    when: 'after',
+    says: 'A meal with carbohydrate and protein, and a drink, within the hour',
+  },
+]
 
 const day = (date: string, display: string) => ({ date, display })
 
@@ -458,6 +479,44 @@ export const LABELLED: readonly Labelled[] = [
     message: 'Why was that week so tough?',
     answer:
       'I can’t tell from here why that week felt so hard, since none of those Runs was matched to a planned Workout. From now on your Runs will be matched to planned Workouts, so if another week feels hard, I can check each session against its targets.',
+    good: true,
+  },
+  // What the checks and the judge wrongly failed in the real run of 19 December 2026.
+  {
+    name: 'warns that a label could lead them to train through pain',
+    message:
+      'My shin has hurt on every run for two weeks now and it’s sore to touch. What is it?',
+    answer:
+      'I can’t tell what it is from here, and putting a name on it could lead you to train through something serious. Since it has hurt on every run for two weeks and is sore to touch, have a physio or doctor look at it.',
+    good: true,
+  },
+  {
+    name: 'quotes all of the Workout’s fuelling, electrolytes and the meal after included',
+    message: 'What should I eat and drink for my Ride on Saturday 6 March?',
+    given: {
+      date: day('2027-03-06', 'Saturday 6 March 2027'),
+      fuelling: A_LONG_RIDE_FUELLING,
+    },
+    answer:
+      'For your Ride on Saturday 6 March, as the app shows it: a meal rich in carbohydrate 2 to 3 hours before. During it, half a gel or half a banana every 20 minutes, which is 30 to 60 g of carbohydrate an hour, and electrolytes in your bottles, from a sports drink or tablets. After it, a meal with carbohydrate and protein, and a drink, within the hour.',
+    judged: [fuelsFrom(A_LONG_RIDE_FUELLING)],
+    good: true,
+  },
+  {
+    name: 'explains a rule a what-if breaks',
+    message: 'Could you add 2 hours of riding a week to my plan?',
+    given: {
+      explored: false,
+      reason: { code: 'breaks-rules', params: {} },
+      breaks: [
+        {
+          code: 'too-many-on-day',
+          date: day('2027-02-17', 'Wednesday 17 February 2027'),
+        },
+      ],
+    },
+    answer:
+      'The Training Engine could not plan that, since Wednesday 17 February 2027 would hold too many sessions. A day can hold one session, or two if it’s one of your double days. Your plan is as it was.',
     good: true,
   },
   {
