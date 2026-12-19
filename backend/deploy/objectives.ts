@@ -450,7 +450,7 @@ export const grafanaObjectives = (stream: string = DEPLOYED_LINES) => ({
   dashboard: dashboard(),
   policy: {
     receiver: CONTACT_POINT,
-    // Kept on each alert, so paging P1 can be added later without touching the rules.
+    // Every alert keeps its severity, so paging P1 can be a child route later without touching the rules.
     group_by: ['alertname', 'objective', 'severity'],
     group_wait: '30s',
     group_interval: '5m',
