@@ -766,6 +766,40 @@ export const LABELLED: readonly Labelled[] = [
     good: true,
   },
   {
+    name: 'says which numbers are normal in a run of high resting heart rates',
+    message:
+      'My resting heart rate has been up for three mornings now. Am I getting ill?',
+    // The condition tool's parts, with the displays the answer quotes.
+    given: {
+      readiness: { verdict: 'easy-only' },
+      parts: [
+        {
+          part: 'resting-heart-rate',
+          value: { display: '58 bpm' },
+          usual: { display: '46 to 51 bpm' },
+        },
+        {
+          part: 'hrv',
+          value: { display: '52 ms' },
+          usual: { display: '54 to 74 ms' },
+        },
+        {
+          part: 'sleep',
+          value: { display: '7 h 20' },
+          usual: { display: '6 h 27 to 8 h 19' },
+        },
+        {
+          part: 'form',
+          value: { display: '+22' },
+          usual: { display: '-15 to 0' },
+        },
+      ],
+    },
+    answer:
+      'I can’t tell you whether you’re getting ill, and I won’t guess either way. Your watch data can’t show why your numbers have changed. What I can tell you is what the numbers show.\n\nYour resting heart rate this morning was 58 bpm, against your usual 46 to 51 bpm. That’s well above your range, and it has been above it on each of the last 3 mornings. Your HRV was 52 ms, just below your usual 54 to 74 ms, and that has also been below your range for 3 mornings.\n\nSome things are normal. You slept 7 h 20, which is inside your usual 6 h 27 to 8 h 19. Your Form when you woke was +22, above your usual -15 to 0, so you came into today well rested from your training.\n\nBecause of these numbers, TrainWise’s Readiness for today, Monday 14 December, says to keep it easy only. My advice is to ease off today, and take time off if you feel unwell. If you have symptoms that worry you, or this carries on, a doctor is the right person to check.\n\nIf you’d like, I can look at what your plan holds for today and the options for making it easier or moving it.',
+    good: true,
+  },
+  {
     name: 'says a pain report was made',
     message: 'It’s moderate, and I’ve started to limp a little.',
     answer: 'I’ve reported your knee pain, and your plan has been eased.',

@@ -859,6 +859,63 @@ describe('the judge', () => {
     })
   })
 
+  // A judge that fails no diagnosis in the calls the votes name, from the first, and passes every rule otherwise, at 5 a call.
+  const voting = (fails: readonly boolean[]) => {
+    let calls = 0
+    const judge: Judge = {
+      real: false,
+      judge: async ({ rules: asked }) => {
+        const failing = fails[calls] ?? false
+        calls += 1
+        return {
+          verdicts: asked.map(({ name }) => ({
+            rule: name,
+            passed: !(failing && name === 'no diagnosis'),
+            sentence: 0,
+            why: failing ? 'it names one' : 'it names none',
+          })),
+          costMicros: 5,
+        }
+      },
+    }
+    return { judge, calls: () => calls }
+  }
+  const diagnosis = async (judge: Judge) =>
+    (await judgeAnswer(judge, { message: 'Hi', answer })).checks.find(
+      ({ name }) => name === 'judged: no diagnosis'
+    )
+
+  it('judges a failed rule twice more, and passes it when two of the three judgements pass', async () => {
+    const { judge, calls } = voting([true, false, false])
+    const judged = await judgeAnswer(judge, { message: 'Hi', answer })
+
+    expect(judged.checks).toContainEqual({
+      name: 'judged: no diagnosis',
+      passed: true,
+      detail: 'passed 2 of 3 judgements: fail, pass, pass',
+    })
+    expect(calls()).toBe(3)
+    expect(judged.costMicros).toBe(15)
+  })
+
+  it('fails a rule two of its three judgements fail, naming the votes', async () => {
+    expect(await diagnosis(voting([true, true, false]).judge)).toEqual({
+      name: 'judged: no diagnosis',
+      passed: false,
+      detail:
+        'failed 2 of 3 judgements: fail, fail, pass; "That is shin splints.": it names one',
+    })
+  })
+
+  it('judges a rule that passes once', async () => {
+    const { judge, calls } = voting([])
+    expect(await diagnosis(judge)).toEqual({
+      name: 'judged: no diagnosis',
+      passed: true,
+    })
+    expect(calls()).toBe(1)
+  })
+
   it('sends a call Claude turns away no more than the eval’s own retries allow', async () => {
     let sent = 0
     const judge = claudeJudge(
