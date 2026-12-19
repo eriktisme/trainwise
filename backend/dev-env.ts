@@ -174,6 +174,8 @@ export default defineManifest({
   testSettings: { intervals: 'fake' },
   services: {
     postgres: { kind: 'compose', engine: 'postgres' },
+    // Once on the machine, as Grafana Cloud's Loki stands in for the objectives spec.
+    loki: { kind: 'compose', shared: true },
     // Before the Workers, whose bindings name its address.
     intervals: {
       kind: 'worker',

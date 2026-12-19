@@ -12,3 +12,28 @@ services:
       interval: 1s
       timeout: 2s
       retries: 30
+  # Shared by every environment on the machine; the objectives spec runs Grafana's queries on it, each run under its own label.
+  loki:
+    build: ./tests/loki
+    command:
+      [
+        '-config.file=/etc/loki/local-config.yaml',
+        '-ingester.min-ready-duration=0s',
+        '-ingester.join-after=0s',
+      ]
+    ports:
+      - '127.0.0.1:${LOKI_PORT:?allocated by dev-env}:3100'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          '/bin/busybox',
+          'wget',
+          '-q',
+          '-O',
+          '/dev/null',
+          'http://127.0.0.1:3100/ready',
+        ]
+      interval: 1s
+      timeout: 2s
+      retries: 60
