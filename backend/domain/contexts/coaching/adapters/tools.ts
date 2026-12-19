@@ -507,7 +507,7 @@ export const coachTools = (
   betaZodTool({
     name: 'week',
     description:
-      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase and which week of it this is, what the Week aims for, each Workout with its ID, whether it is done, missed, still planned from today on, or, on a day before today, `no-activity`, with no Activity that carried it out and not yet marked missed, and the reasons the Training Engine recorded for it, the Activities recorded in the Week, each with the Workout it carried out, if any, and whether in full, and their totals, and the athlete’s Goal Events, which reasons name by ID. When the athlete declined a Draft of their plan, notPlanned lists the changes they made that the plan therefore leaves out, such as a Goal Event added.',
+      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase and which week of it this is, what the Week aims for, each Workout with its ID, whether it is done, missed, still planned from today on, or, on a day before today, `no-activity`, with no Activity that carried it out and not yet marked missed, and the reasons the Training Engine recorded for it, the Activities recorded in the Week on the days the plan covers, leaving out any the athlete said was not training, each with the Workout it carried out, if any, and whether in full, and their totals, and the athlete’s Goal Events, which reasons name by ID. When the athlete declined a Draft of their plan, notPlanned lists the changes they made that the plan therefore leaves out, such as a Goal Event added.',
     inputSchema: z.object({ day: Day.optional() }),
     run: async ({ day }) =>
       json(
@@ -540,11 +540,13 @@ export const coachTools = (
                     today
                   )
                 const zone = await activityZoneOf(athlete)
-                const recorded = await activitiesOn(
-                  athlete,
-                  zone,
-                  week.startsOn,
-                  until
+                // The Week's training, as the phone counts it: on the days the plan covers, never one the athlete said was not training.
+                const recorded = (
+                  await activitiesOn(athlete, zone, week.startsOn, until)
+                ).filter(
+                  ({ startedAt, startedOn, match }) =>
+                    (startedOn ?? dayIn(startedAt, zone)) >=
+                      current.plan.startsOn && match?.status !== 'not-training'
                 )
                 return {
                   today: shownDay(today, today),

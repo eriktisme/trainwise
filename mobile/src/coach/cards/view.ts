@@ -5,6 +5,7 @@ import type {
   WeekCard,
   WorkoutCard,
 } from '@repo/contracts'
+import type { Href } from 'expo-router'
 
 import { EFFORTS } from '@/activities/effort'
 import {
@@ -382,7 +383,7 @@ export const measuredParts = (card: ReadinessCard) =>
     }))
 
 /** The screen a card opens, as it is now. */
-export const cardRoute = (card: CoachCard): string => {
+export const cardRoute = (card: CoachCard): Href => {
   if (card.kind === 'week') return `/week/${card.startsOn}?from=Coach`
   if (card.kind === 'workout') return `/activity/${card.activityId}?from=Coach`
   if (card.kind === 'readiness') return '/readiness?from=Coach'

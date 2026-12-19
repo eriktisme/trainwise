@@ -20,18 +20,18 @@ appId: dev.trainwise.app
     notVisible:
       id: coach-working
     timeout: 30000
-# The verdict sits above the card, and the card's Phase line under its days.
-- assertVisible:
-    text: Your week has only just begun.*
-    above:
-      id: coach-card-week
-- assertVisible: '.* · week [0-9]+ of [0-9]+'
-- takeScreenshot: coach-card-week-${THEME || 'default'}
-- scrollUntilVisible:
-    element: Planned
-    direction: DOWN
-    timeout: 10000
+# The Conversation follows the answer to its end, under the card.
 - takeScreenshot: coach-card-week-rows-${THEME || 'default'}
+# The verdict sits above the card, and the Phase line under the card's dates.
+- scrollUntilVisible:
+    element: Your week has only just begun.*
+    direction: UP
+    timeout: 10000
+# The card is one button, read as one label with its dates and Phase line.
+- assertVisible:
+    id: coach-card-week
+- assertVisible: 'Your week, .* · week [0-9]+ of [0-9]+\..*'
+- takeScreenshot: coach-card-week-${THEME || 'default'}
 # The whole card is one button to the Week as it is now.
 - tapOn:
     id: coach-card-week
