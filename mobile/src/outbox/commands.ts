@@ -185,6 +185,8 @@ export const COMMAND_APPLIES = {
   // Only TrainWise judges a Week, so the Weekly Review arrives with an Update.
   judgeTestWeek: () => undefined,
   raceTestGoalEvent: () => undefined,
+  // Only TrainWise plans and judges, so the season arrives with an Update.
+  seedTestSeason: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.

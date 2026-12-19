@@ -14,8 +14,8 @@ import { Text } from '@/ui/text'
  * screen makes real changes. Development builds only, like the gallery:
  * `src/providers/connected-stack.tsx` guards it with `__DEV__`, and only the
  * local API accepts the noop, draftTestProposal, planTestWorkoutToday,
- * judgeTestWeek and raceTestGoalEvent Commands, and the header that looks
- * days ahead.
+ * judgeTestWeek, raceTestGoalEvent and seedTestSeason Commands, and the
+ * header that looks days ahead.
  */
 export default function TryAChange() {
   const db = useDatabase()
@@ -148,6 +148,15 @@ export default function TryAChange() {
             name: 'raceTestGoalEvent',
             payload: { id: newId(), slower: true },
           })
+          return updateNow(db)
+        }}
+      />
+      <Button
+        testID="seed-test-season"
+        label="Give me a season with a month of my plan behind me"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, { name: 'seedTestSeason', payload: {} })
           return updateNow(db)
         }}
       />

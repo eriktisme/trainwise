@@ -13,6 +13,7 @@ describe('the Commands for the tests', () => {
     'planTestWorkoutToday',
     'judgeTestWeek',
     'raceTestGoalEvent',
+    'seedTestSeason',
   ])('has %s only in the local environment', (name) => {
     expect(commandHandlersFor('local', ALWAYS)).toHaveProperty(name)
     for (const environment of ['production', 'preview', '', undefined])

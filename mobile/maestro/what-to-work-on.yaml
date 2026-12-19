@@ -1,39 +1,26 @@
 # What to work on lists each Goal Event ahead, soonest first: what goes well, what holds it back most and what would help, or, before there is enough to judge, what it waits for and how far along it is.
 # Its row on the Progress index waits behind the progress-what-to-work-on flag, which is off without PostHog, so the flow opens the screen by its link.
-# Judging waits for three Weeks of the plan, so the flows' own Athlete, whose plan started this week, sees what it waits for.
+# Judging waits for three Weeks of the plan, so the development build's /changes screen gives a new Athlete of each run a Synthetic Athlete's season with a month of its plan behind it, with the local API's seedTestSeason Command, and the Training Engine judges it.
 appId: dev.trainwise.app
 ---
-- runFlow: sign-in.yaml
 - runFlow:
-    file: subflows/remove-goal-event.yaml
+    file: sign-in.yaml
     env:
-      NAME: Maestro 10 km
-- runFlow: subflows/add-goal-event.yaml
-- tapOn:
-    id: goal-event-name
-- inputText: Maestro 10 km
-- runFlow:
-    file: subflows/goal-event-day.yaml
-    env:
-      DAY: '15'
+      EMAIL: ${'maestro-judged-' + Date.now() + '+clerk_test@trainwise.dev'}
+- runFlow: subflows/open-changes.yaml
 - scrollUntilVisible:
     element:
-      id: goal-event-distance
+      id: seed-test-season
+    timeout: 90000
 - tapOn:
-    id: goal-event-distance-10K
-- scrollUntilVisible:
-    element: C · for fun or practice.*
-    centerElement: true
-- tapOn: C · for fun or practice.*
-- scrollUntilVisible:
-    element:
-      id: save-goal-event
-- tapOn:
-    id: save-goal-event
+    id: seed-test-season
+# The button is busy until the Update it starts has finished.
 - extendedWaitUntil:
     visible:
-      id: tab-coach
-    timeout: 15000
+      id: seed-test-season
+      enabled: true
+    timeout: 60000
+- tapOn: Back to Home
 - tapOn:
     id: tab-coach
 - runFlow: subflows/coach-on.yaml
@@ -49,42 +36,38 @@ appId: dev.trainwise.app
       id: 'work-on-.*'
       index: 0
     timeout: 60000
-# Each Goal Event reads as judged, or as what judging waits for and how far along it is.
+# The season's half marathon is judged from the Weeks behind it: what goes well, what holds it back most, and a way to ask the Coach about it.
 - assertVisible:
-    id: 'going-well|holds-back|not-judged'
-    index: 0
-- runFlow:
-    when:
-      visible:
-        id: not-judged
-    commands:
-      - assertVisible:
-          id: not-judged
-          text: 'Not judged yet\. Judged once .*'
+    id: going-well
+    text: 'Going well: .*'
+- scrollUntilVisible:
+    element:
+      id: holds-back
+      text: 'Holds you back most: .*'
+    timeout: 90000
 - takeScreenshot: what-to-work-on-${THEME || 'default'}
-# A judged Limiter is asked about in a Conversation of its own.
-- runFlow:
-    when:
-      visible:
-        id: 'ask-about-.*'
-    commands:
-      - tapOn:
-          id: 'ask-about-.*'
-          index: 0
-      - extendedWaitUntil:
-          visible:
-            id: conversation
-          timeout: 15000
-      - assertVisible: 'Why is my .* what holds me back most for .*'
-      - takeScreenshot: what-to-work-on-ask-${THEME || 'default'}
-      - tapOn: 'Back to .*'
+- scrollUntilVisible:
+    element:
+      id: 'ask-about-.*'
+    timeout: 90000
+- assertVisible:
+    id: 'ask-about-.*'
+    text: Ask the Coach about this
+    index: 0
+- tapOn:
+    id: 'ask-about-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: conversation
+    timeout: 15000
+- assertVisible: 'Why is my .* what holds me back most for .*'
+- takeScreenshot: what-to-work-on-ask-${THEME || 'default'}
+- tapOn: 'Back to .*'
 - scrollUntilVisible:
     element: Back to Progress
     direction: UP
+    timeout: 90000
 - tapOn: Back to Progress
 - assertVisible:
     id: progress-sections
-- runFlow:
-    file: subflows/remove-goal-event.yaml
-    env:
-      NAME: Maestro 10 km
