@@ -15,6 +15,7 @@ import {
   draftSeasonPlan,
   type GoalEvent,
   goalEventsOf,
+  seedSeasonPlan,
   updateForecasts,
 } from '@/domain/contexts/planning'
 import { activitiesOf, recordActivities } from '@/domain/contexts/training'
@@ -220,12 +221,35 @@ export const draftSyntheticSeason = async (
         `The ${synthetic.key} Goal Event ${event.name} was refused: ${answer.reason}.`
       )
   }
-  if (due.length === 0 && (await currentSeasonPlanOf(athlete)) !== null) return
+  const current = await currentSeasonPlanOf(athlete)
+  if (due.length === 0 && current !== null) return
   const id = uuidv7()
+  if (current === null) {
+    // Weeks back, so the plan has Weeks behind it to judge, as an Athlete a month into their season does.
+    const seeded = await seedSeasonPlan(athlete, {
+      id,
+      startsOn: mondayWeeksBefore(today, PLAN_WEEKS_BEHIND),
+    })
+    if (seeded.status !== 'accepted')
+      throw new Error(`The ${synthetic.key} Season Plan was not drafted.`)
+    return
+  }
   const drafted = await draftSeasonPlan(athlete, { id, startsOn: today })
   const approved = await approveSeasonPlan(athlete, { id })
   if (drafted.status !== 'accepted' || approved.status !== 'accepted')
     throw new Error(`The ${synthetic.key} Season Plan was not drafted.`)
+}
+
+/** How many whole Weeks a Synthetic Athlete's first Season Plan has behind it, one more than judging a Strong Point and a Limiter waits for. */
+const PLAN_WEEKS_BEHIND = 4
+
+// The Monday `weeks` Weeks before the one `day` is in.
+const mondayWeeksBefore = (day: string, weeks: number): string => {
+  const at = new Date(`${day}T00:00:00Z`)
+  const sinceMonday = (at.getUTCDay() + 6) % 7
+  return new Date(at.getTime() - (sinceMonday + weeks * 7) * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
 }
 
 export type Seeded = 'added' | 'already synthetic' | 'real athlete'

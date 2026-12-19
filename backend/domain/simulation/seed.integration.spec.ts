@@ -320,13 +320,13 @@ describe('seeding the Synthetic Athletes', () => {
       expect(plan).toMatchObject({ versions: 2, approved: 2, tapers: true })
   })
 
-  it("plans from the Synthetic Athlete's own today, where it is already a day ahead of UTC", async () => {
+  it("plans from the Synthetic Athlete's own today, where it is already a day ahead of UTC, with Weeks of the plan behind it", async () => {
     const users = syntheticUsers(
       'two-event=user_own_today_1,novice=user_own_today_2,time-crunched=user_own_today_3,rising=user_own_today'
     )
-    // Tuesday 08:00 in Sydney, still Monday in UTC.
+    // Monday 08:00 in Sydney, still Sunday in UTC, so the two days fall in different Weeks.
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-07-06T22:00:00Z'))
+    vi.setSystemTime(new Date('2026-07-05T22:00:00Z'))
     try {
       await seedSyntheticAthletes({ worker: connection, jobs }, users, {
         seed: SEED,
@@ -344,7 +344,23 @@ describe('seeding the Synthetic Athletes', () => {
        join planning.goal_events g on g.athlete_id = a.id and g.name = 'Club 10 km'
        where a.user_id = 'user_own_today'`
     )
-    expect(planned).toEqual([{ starts_on: '2026-07-07', race: '2026-07-12' }])
+    // Its first plan starts four Weeks before the Week of its own today, so Weeks of it are behind it to judge.
+    expect(planned).toEqual([{ starts_on: '2026-06-08', race: '2026-07-11' }])
+  })
+
+  it('judges each Goal Event of a fresh season, so the app shows its Strong Point and Limiter from the start', async () => {
+    const users = syntheticUsers(undefined)
+    await seed(users)
+
+    const judged = await asOwner(
+      ownerUrl,
+      `select distinct on (f.goal_event_id) f.forecast -> 'judgement' ->> 'kind' as kind
+       from planning.forecasts f join athletes.athletes a on a.id = f.athlete_id
+       where a.user_id = any($1) order by f.goal_event_id, f.day desc, f.week_of desc`,
+      [Object.values(users)]
+    )
+    expect(judged.length).toBeGreaterThan(0)
+    expect(judged.every(({ kind }) => kind === 'judged')).toBe(true)
   })
 
   it('gives a test account named after the defaults were seeded a full season of its own', async () => {

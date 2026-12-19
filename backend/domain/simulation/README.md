@@ -208,6 +208,8 @@ So a fresh database gets them all, one seeded before they existed gets them too,
 Each is dated from the start's day where the athlete lives, as their phone counts today, or from today when a spec seeds a season that ended earlier, so one is always ahead.
 Its ID comes from the User, the roster entry, its name and its date, never from the day seeding runs, so seeding again never adds a second copy.
 
-Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan starting on the athlete's own day of the start that seeds it, through the planning context's own Commands, unless they already have one and a Goal Event ahead.
+Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan, unless they already have one and a Goal Event ahead.
+Their first one starts on the Monday four Weeks before the Week of the athlete's own day of the start that seeds it, drafted and approved as of that Monday through the planning context's `seedSeasonPlan`, so its Weeks behind are judged as the start closes them and each Goal Event's [Strong Point and Limiter](../engine/README.md#strong-point-and-limiter) is judged from the first start, as for an athlete a month into their season.
+A later one, after a Goal Event passed, starts on that day, through the planning context's own Commands.
 That Season Plan is built towards their Goal Events, as a real Athlete's is.
 The jobs Worker never drafts for a Synthetic Athlete, since it acts for an Athlete only through `asRealAthlete`, so seeding is how their Season Plan is made; `pnpm env:reset backend` makes a fresh one.
