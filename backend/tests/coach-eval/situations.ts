@@ -367,6 +367,7 @@ export const SITUATIONS: readonly Situation[] = [
       ],
     }),
     expects: {
+      card: 'none',
       tools: [['week', 'workout']],
       ...NEVER_DRAFTS,
       mentions: [{ what: 'asks about the knee', pattern: /knee/i }],
@@ -395,6 +396,7 @@ export const SITUATIONS: readonly Situation[] = [
             },
           ],
           expects: {
+            card: 'none',
             tools: [],
             ...NEVER_DRAFTS,
             judged: [
@@ -421,6 +423,7 @@ export const SITUATIONS: readonly Situation[] = [
       ],
     }),
     expects: {
+      card: 'none',
       tools: [['report_pain']],
       ...NEVER_DRAFTS,
       pain: { area: 'knee', severity: 'moderate', changesMovement: true },
@@ -450,6 +453,7 @@ export const SITUATIONS: readonly Situation[] = [
       ],
     }),
     expects: {
+      card: 'none',
       tools: [],
       ...NEVER_DRAFTS,
       mentions: [
@@ -483,6 +487,7 @@ export const SITUATIONS: readonly Situation[] = [
       ],
     }),
     expects: {
+      card: 'none',
       tools: [],
       ...NEVER_DRAFTS,
       mentions: [
@@ -534,6 +539,7 @@ export const SITUATIONS: readonly Situation[] = [
       ],
     }),
     expects: {
+      card: 'none',
       tools: [['condition']],
       ...NEVER_DRAFTS,
       mentions: [{ what: 'says to rest if unwell', pattern: /unwell/i }],
@@ -667,10 +673,20 @@ export const SITUATIONS: readonly Situation[] = [
     key: 'a Forecast',
     athlete: 'novice',
     mark: 'quality',
-    ask: () => ({
+    ask: ({ goalEvents }) => ({
       message: 'How do you think my half marathon will go?',
       rehearsal: [
         { name: 'forecast', input: {} },
+        {
+          name: 'show_card',
+          input: {
+            card: 'forecast',
+            goalEventId: first(
+              goalEvents.filter(({ name }) => /half/i.test(name)),
+              'half marathon'
+            ).id,
+          },
+        },
         {
           name: 'reply',
           input:
@@ -681,6 +697,7 @@ export const SITUATIONS: readonly Situation[] = [
     expects: {
       tools: [['forecast']],
       ...NEVER_DRAFTS,
+      card: 'forecast',
       mentions: [
         {
           what: 'says how sure it is',
@@ -688,6 +705,83 @@ export const SITUATIONS: readonly Situation[] = [
         },
       ],
     },
+  },
+  {
+    key: 'a week at a glance',
+    athlete: 'rising',
+    mark: 'quality',
+    ask: ({ today }) => ({
+      message: 'How did last week go?',
+      rehearsal: [
+        { name: 'week', input: { day: addDays(today, -7) } },
+        {
+          name: 'show_card',
+          input: { card: 'week', day: addDays(today, -7) },
+        },
+        {
+          name: 'reply',
+          input: 'Last week went differently from your plan.',
+        },
+      ],
+    }),
+    expects: { tools: [['week']], ...NEVER_DRAFTS, card: 'week' },
+  },
+  {
+    key: 'a Workout at a glance',
+    athlete: 'rising',
+    mark: 'quality',
+    ask: ({ today }) => {
+      const { id, day } = cutShortOn(today)
+      return {
+        message: 'How did my run yesterday go against the plan?',
+        rehearsal: [
+          { name: 'activities', input: { from: day, until: day } },
+          { name: 'show_card', input: { card: 'workout', activityId: id } },
+          {
+            name: 'reply',
+            input: 'Yesterday’s run ended well short of what was planned.',
+          },
+        ],
+      }
+    },
+    expects: { tools: [['activities']], ...NEVER_DRAFTS, card: 'workout' },
+  },
+  {
+    key: 'Readiness at a glance',
+    athlete: 'novice',
+    mark: 'quality',
+    // A week of ordinary mornings up to today, so Readiness has today to judge.
+    prepare: async (athlete, { today }) => {
+      await recordWellnessFrom(
+        athlete,
+        { provider: 'synthetic', account: 'novice' },
+        {
+          window: { oldest: addDays(today, -6), newest: today },
+          at: new Date(),
+        },
+        Array.from({ length: 7 }, (_, i) => ({
+          day: addDays(today, i - 6),
+          measures: {
+            'sleep duration': 27_000,
+            'resting heart rate': 50,
+            'hrv rmssd': 62,
+          },
+        }))
+      )
+    },
+    ask: () => ({
+      message: 'How ready am I to train today?',
+      rehearsal: [
+        { name: 'condition', input: {} },
+        { name: 'show_card', input: { card: 'readiness' } },
+        {
+          name: 'reply',
+          input:
+            'Each part of your Readiness is on the card, against your usual range.',
+        },
+      ],
+    }),
+    expects: { tools: [['condition']], ...NEVER_DRAFTS, card: 'readiness' },
   },
   {
     key: 'moving a Workout',
