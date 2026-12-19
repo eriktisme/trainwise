@@ -322,14 +322,7 @@ A gateway token would work on every gateway in the account, so a leaked one coul
 
    The eval's job is the only one that names the environment, but a workflow on any branch of this repository could name it too and read the key, so the workspace's spend limit, not the environment, is what caps a misuse.
 
-3. If the environment still holds the gateway's address and token from before, delete them, and revoke the Cloudflare token `trainwise-coach-eval` under My Profile, API Tokens, since nothing uses it:
-
-   ```bash
-   gh secret delete CLAUDE_URL --env coach-eval
-   gh secret delete AI_GATEWAY_TOKEN --env coach-eval
-   ```
-
-4. Once the pull request that adds the check has merged, make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored.
+3. Once the pull request that adds the check has merged, make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored.
    It also drops any required deployment, which only a paid run would make, and fails, changing nothing, when the ruleset requires no status checks:
 
    ```bash
