@@ -549,6 +549,9 @@ A Threshold set long ago and not shown since by the Athlete's training may be fa
 - **Where.** It replaces the first hard session of that Sport, `threshold-test-run` or `threshold-test-ride` in its place, from tomorrow to 14 days ahead, in a Base or Build Week that holds no Goal Event, so never in Peak, Taper or a race's Week.
   Today stays as it is, as every Proposal keeps it no harder.
   The change must pass `checkChange` and leave no rule broken on its day.
+- **Making room.** The test is longer and harder than the session it replaces, so in a Week planned up to the Athlete's hours or load limit it would break them.
+  Then the Week's later easy sessions are shortened five minutes at a time, the test's own Sport first, then the longest and earliest, never below 30 minutes, until the change passes; each carries `room-for-test`, with the minutes it had `from` and the test's day `on`, and the Proposal holds them with the test, so the Athlete sees the whole change.
+  Only the hours or load limit of the test's own Week are made room for; any other broken rule, or easy sessions that cannot shrink enough, means no test that day.
 - **When not.** Never while a Restriction covers any day from today to the test, never on a morning Readiness says `go-easier` or `easy-only`, and at most once a Sport in 42 days, whether it was approved, declined or let pass.
   Readiness is judged only on the morning it is offered, as for every Proposal, never again on the test's own day, when the easier day of [Readiness](#readiness) offers its own change.
 - **Why.** The test Workout carries `threshold-test`, with `sport`, `measure` and `days` since the Threshold was set, absent when unknown, and the Proposal the same with `on`, the day it replaces.

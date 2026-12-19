@@ -1,7 +1,9 @@
-import { checkChange, checkPlan } from './check'
+import { buildBackGradually } from './build-back'
+import { checkChange, checkPlan, type Violation } from './check'
 import { type Day, dayNumber } from './days'
 import type { EnduranceSport, PlanInput, ThresholdsInput } from './inputs'
 import { BANDS, loadOf } from './intensity'
+import { type OptionChange, withChanges } from './options'
 import { DAY_CODES, withPain } from './pain'
 import {
   type EnduranceWorkout,
@@ -14,6 +16,7 @@ import {
   type Workout,
 } from './plan'
 import type { Judgement } from './readiness'
+import { EASY_LEAST_MINUTES } from './rules'
 import { type IntervalShape, TEMPLATES } from './templates'
 import { targetsFor } from './targets'
 import {
@@ -71,6 +74,8 @@ export interface ThresholdTestOffer {
   readonly sport: EnduranceSport
   readonly before: Workout
   readonly after: EnduranceWorkout
+  /** The Week's easy sessions shortened to make room for it, each as it was and as it becomes. */
+  readonly room: readonly OptionChange[]
   readonly reasons: readonly Reason[]
 }
 
@@ -170,36 +175,42 @@ export const thresholdTestOf = (
   }
 }
 
-const withWorkout = (
-  plan: SeasonPlan,
-  before: Workout,
-  after: Workout
-): SeasonPlan => ({
-  ...plan,
-  phases: plan.phases.map((phase) => ({
-    ...phase,
-    weeks: phase.weeks.map((week) =>
-      week.workouts.includes(before)
-        ? {
-            ...week,
-            trainingLoad:
-              week.trainingLoad -
-              (before.kind === 'goal-event' ? 0 : before.trainingLoad) +
-              (after.kind === 'goal-event' ? 0 : after.trainingLoad),
-            minutes:
-              week.minutes -
-              (before.kind === 'goal-event' ? 0 : before.minutes) +
-              (after.kind === 'goal-event' ? 0 : after.minutes),
-            workouts: week.workouts.map((each) =>
-              each === before ? after : each
-            ),
-          }
-        : week
-    ),
-  })),
-})
+/** A test takes this many minutes at a time off an easy session to make room for it. */
+export const ROOM_STEP_MINUTES = 5
 
-/** The test in place of the first hard session of the Sport within TEST_WITHIN_DAYS that breaks no rule; null when none does. */
+// Five minutes off an easy session, never below the shortest easy one, so the test fits the Week's hours and load limit.
+const trimmedForTest = (
+  workout: Workout,
+  from: number,
+  on: Day
+): EnduranceWorkout | null => {
+  if (workout.kind !== 'easy' || 'repeats' in workout.main) return null
+  const minutes = workout.minutes - ROOM_STEP_MINUTES
+  if (minutes < EASY_LEAST_MINUTES) return null
+  return {
+    ...workout,
+    minutes,
+    trainingLoad: Math.round(
+      loadOf(minutes, BANDS[workout.main.intensity].factor)
+    ),
+    main: { ...workout.main, minutes },
+    reasons: [
+      ...workout.reasons.filter(
+        ({ code }) => code !== 'week-load' && code !== 'room-for-test'
+      ),
+      reason('room-for-test', { from, on }),
+    ],
+  }
+}
+
+// Only a Week's hours or load limit, which shorter easy sessions can bring back under.
+const roomCanFix = (violations: readonly Violation[], weekStartsOn: Day) =>
+  violations.every(
+    ({ code, date }) =>
+      (code === 'hours' || code === 'load-limit') && date === weekStartsOn
+  )
+
+/** The test in place of the first hard session of the Sport within TEST_WITHIN_DAYS that breaks no rule, its Week's later easy sessions shortened to make room when its hours or load limit need it; null when none fits. */
 export const placeThresholdTest = (
   input: PlanInput,
   plan: SeasonPlan,
@@ -237,20 +248,59 @@ export const placeThresholdTest = (
         dayNumber(workout.date) <= first + TEST_WITHIN_DAYS
     )
     .toSorted((a, b) => dayNumber(a.date) - dayNumber(b.date))
+  const weeks = plan.phases.flatMap((phase) => phase.weeks)
   for (const before of candidates) {
     if (!freeThrough(before.date)) return null
     const after = thresholdTestOf(input, before, stale.sport, why)
-    const changed = withWorkout(plan, before, after)
-    if (
-      checkChange(input, plan, changed).length === 0 &&
-      !checkPlan(input, changed).some(({ date }) => date === after.date)
-    )
-      return {
-        sport: stale.sport,
-        before,
-        after,
-        reasons: [reason('threshold-test', { ...why.params, on: before.date })],
-      }
+    const week = weeks.find(({ workouts }) => workouts.includes(before))
+    if (week === undefined) continue
+    const room = new Map<Workout, EnduranceWorkout>()
+    for (;;) {
+      const changes: OptionChange[] = [
+        { from: before, to: after },
+        ...[...room].map(([from, to]) => ({ from, to })),
+      ]
+      const changed = withChanges(plan, changes)
+      // Checked as `draftProposal` will draft it, with the later Weeks trimmed to build back.
+      const trims = buildBackGradually(input, plan, changed)
+      const drafted =
+        trims.length === 0 ? changed : withChanges(plan, [...changes, ...trims])
+      const broken = checkChange(input, plan, drafted)
+      if (
+        broken.length === 0 &&
+        !checkPlan(input, drafted).some(({ date }) => date === after.date)
+      )
+        return {
+          sport: stale.sport,
+          before,
+          after,
+          room: changes.slice(1),
+          reasons: [
+            reason('threshold-test', { ...why.params, on: before.date }),
+          ],
+        }
+      if (!roomCanFix(broken, week.startsOn)) break
+      // The Sport's own easy sessions first, then the longest, then the earliest.
+      const next = week.workouts
+        .filter((w) => w !== before && dayNumber(w.date) > first)
+        .flatMap((w) => {
+          const at = room.get(w) ?? w
+          const to = trimmedForTest(
+            at,
+            w.kind === 'goal-event' ? 0 : w.minutes,
+            before.date
+          )
+          return to === null ? [] : [{ w, at: to, sport: to.sport }]
+        })
+        .toSorted(
+          (a, b) =>
+            Number(a.sport !== stale.sport) - Number(b.sport !== stale.sport) ||
+            b.at.minutes - a.at.minutes ||
+            dayNumber(a.w.date) - dayNumber(b.w.date)
+        )[0]
+      if (next === undefined) break
+      room.set(next.w, next.at)
+    }
   }
   return null
 }

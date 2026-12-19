@@ -63,6 +63,31 @@ describe('offering a Threshold Test', () => {
     ])
   })
 
+  it('makes room in a Week planned to the Athlete’s hours by shortening its easy sessions five minutes at a time, its own Sport’s first, then the longest and earliest', () => {
+    // The Week of the test holds 354 minutes, and the test is 6 minutes longer than the tempo run it replaces.
+    const full = input({
+      availability: { ...input().availability, hoursPerWeek: 354 / 60 },
+    })
+    const [offer] = thresholdTests(full, plan, ask())
+
+    expect(offer?.after.date).toBe('2027-01-12')
+    expect(
+      offer?.room.map(({ from, to }) => [
+        from.date,
+        'minutes' in from ? from.minutes : null,
+        'minutes' in to ? to.minutes : null,
+        to.reasons.at(-1),
+      ])
+    ).toEqual(
+      ['2027-01-13', '2027-01-16'].map((date) => [
+        date,
+        55,
+        50,
+        { code: 'room-for-test', params: { from: 55, on: '2027-01-12' } },
+      ])
+    )
+  })
+
   it('offers none when recent runs or a hard test within 3% show where the Threshold is, or a Threshold Proposal came from them', () => {
     const run = (on: string): MeasuredActivity => ({
       id: `run-${on}`,

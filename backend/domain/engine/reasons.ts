@@ -188,6 +188,10 @@ export const WORKOUT_REASONS = {
     params: ['sport', 'measure', 'days'],
     says: 'A Threshold Test in place of the hard session planned that day, since the Threshold, `measure` in `sport`, was set `days` days ago, or on a day the Provider does not say when absent, and recent Activities have not shown where it is; a ride’s 20 minutes as hard as the Athlete can hold, or a run’s 30-minute time trial, whose last 20 minutes count, each paced by feel with no targets',
   },
+  'room-for-test': {
+    params: ['from', 'on'],
+    says: 'Shortened from `from` minutes, five at a time and never below 30, so the Threshold Test on `on` fits the Week within the Athlete’s hours and load limit',
+  },
 } as const satisfies Record<WorkoutReasonCode, ReasonMeaning>
 
 /** What each trade-off of a Season Plan means: what the season gives up, and why. */

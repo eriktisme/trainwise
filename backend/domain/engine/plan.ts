@@ -157,6 +157,8 @@ export type WorkoutReasonCode =
   | 'exercise-sized-from'
   // A Workout: a Threshold Test in place of a hard session
   | 'threshold-test'
+  // A Workout: shortened to make room for a Threshold Test in its Week
+  | 'room-for-test'
 
 export type PhaseKind = 'base' | 'build' | 'peak' | 'taper' | 'recovery'
 

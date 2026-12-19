@@ -3,12 +3,7 @@ import { UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import {
-  availabilityOf,
-  setAvailability,
-  signIn,
-  thresholdsOf,
-} from '@/domain/contexts/athletes'
+import { signIn, thresholdsOf } from '@/domain/contexts/athletes'
 import {
   currentSeasonPlanOf,
   thresholdProposalsOf,
@@ -156,33 +151,31 @@ describe('a Threshold Test', () => {
   })
 
   it("reads a run test's last 20 minutes as the threshold pace and heart rate", async () => {
-    // The test runs longer than the tempo run it replaces, and a novice's Weeks fill their 3.5 hours, whatever day this runs.
-    await worker.asUser(RUNNER, async (user) => {
-      const athlete = await signIn(user)
-      const availability = await availabilityOf(athlete)
-      if (availability === undefined) throw new Error('No Availability.')
-      await setAvailability(athlete, { ...availability, hoursPerWeek: 6 })
-    })
     // Drafted and approved between Updates, since an Update withdraws a test of a Threshold that is not stale.
     const id = uuidv7()
     await sendCommands(environment, clerk, RUNNER, [
       command('draftTestProposal', { id, thresholdTest: true }),
       command('approveProposal', { id }),
     ])
-    const date = await worker.asUser(
-      RUNNER,
-      async (user) =>
-        (await currentSeasonPlanOf(await signIn(user)))?.plan.phases
-          .flatMap(({ weeks }) => weeks)
-          .flatMap(({ workouts }) => workouts)
-          .find(
+    const week = await worker.asUser(RUNNER, async (user) =>
+      (await currentSeasonPlanOf(await signIn(user)))?.plan.phases
+        .flatMap(({ weeks }) => weeks)
+        .find(({ workouts }) =>
+          workouts.some(
             (workout) =>
               workout.kind === 'hard' &&
               workout.template === 'threshold-test-run'
-          )?.date
+          )
+        )
     )
-    if (date === undefined)
+    const date = week?.workouts.find(
+      (workout) =>
+        workout.kind === 'hard' && workout.template === 'threshold-test-run'
+    )?.date
+    if (week === undefined || date === undefined)
       throw new Error('No run Threshold Test was planned.')
+    // Its Week, planned up to the novice's 3.5 hours, made room for the longer test.
+    expect(week.minutes).toBeLessThanOrEqual(3.5 * 60)
 
     // The first 10 minutes, slower, do not count.
     const proposed = await doTest(

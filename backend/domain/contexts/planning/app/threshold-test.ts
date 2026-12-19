@@ -55,7 +55,9 @@ const asChanges = (
   const keyOf = new Map(
     keyedWorkoutsOf(plan).map(({ key, workout }) => [workout, key])
   )
-  return [{ before: keyOf.get(offer.before) ?? null, after: offer.after }]
+  return [{ from: offer.before, to: offer.after }, ...offer.room].map(
+    ({ from, to }) => ({ before: keyOf.get(from) ?? null, after: to })
+  )
 }
 
 const NONE: ThresholdTestsOffered = { withdrawn: 0, offered: [] }
