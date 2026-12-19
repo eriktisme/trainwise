@@ -30,6 +30,27 @@ describe('the Week card', () => {
     ])
   })
 
+  it('reads the days before a mid-week plan as one row', () => {
+    const begun = weekCardView(
+      {
+        ...SAMPLE_WEEK_CARD,
+        covers: { from: '2026-12-19', until: '2026-12-20' },
+        workouts: SAMPLE_WEEK_CARD.workouts.filter(
+          ({ date }) => date >= '2026-12-19'
+        ),
+        activities: [],
+      },
+      SAMPLE_TODAY
+    )
+    expect(
+      begun.days.map(({ weekday, outside }) => [weekday, outside])
+    ).toEqual([
+      ['Mon to Fri', 'Before your plan starts'],
+      ['Sat', undefined],
+      ['Sun', undefined],
+    ])
+  })
+
   it('draws every bar on one time scale, the longest row filling it', () => {
     expect(row('Sat')?.[0]?.planned).toBe(1)
     expect(row('Thu')?.[0]).toMatchObject({ planned: 0.9, done: 0.8 })

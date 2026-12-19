@@ -256,7 +256,7 @@ export function ForecastReasons({
             className="border-b border-border"
           >
             {bar?.kind === 'share' ? (
-              <View className="h-2.5 overflow-hidden rounded border border-muted">
+              <View className="h-2.5 overflow-hidden rounded-full border border-muted">
                 <View
                   className={`h-full ${SPORT_FILLS[sport]}`}
                   style={{ width: `${bar.share * 100}%` }}
