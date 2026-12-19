@@ -36,7 +36,7 @@ appId: dev.trainwise.app
       id: 'work-on-.*'
       index: 0
     timeout: 60000
-# The season's half marathon is judged from the Weeks behind it: what goes well, what holds it back most, and a way to ask the Coach about it.
+# The season's Goal Events are judged from the Weeks behind it: what goes well, and for its sportive what holds it back most, with a way to ask the Coach about it.
 - assertVisible:
     id: going-well
     text: 'Going well: .*'

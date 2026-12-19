@@ -298,12 +298,12 @@ const followFirstPlan = async (
   )
 }
 
-// The roster entry whose fresh season judges its Goal Event with both a Strong Point and a Limiter.
-const TEST_SEASON: Key = 'novice'
+// The roster entry whose fresh season judges its sportive with both a Strong Point and a Limiter, its long ride well short of what the distance needs.
+const TEST_SEASON: Key = 'two-event'
 
 /**
- * Gives a signed-in Athlete with no approved plan yet the novice Synthetic
- * Athlete's season as a first seeding does, its history, Goal Events and a
+ * Gives a signed-in Athlete with no approved plan yet the two-event Synthetic
+ * Athlete's season as a first seeding does, its Availability, history, Goal Events and a
  * plan started Weeks back and mostly followed, so the app's end-to-end flows
  * see a judged Strong Point and Limiter from the Training Engine's own
  * output. False, and nothing changed, for an Athlete with a plan already.
@@ -331,6 +331,8 @@ export const seedTestSeason = async (
         startedOn < firstPlanDay(today)
     )
   )
+  // Theirs, not the Athlete's own, so the plan and its judgement are the roster's.
+  await setAvailability(athlete, synthetic.availability)
   await draftSyntheticSeason(athlete, synthetic, athleteId, today)
   await followFirstPlan(athlete, synthetic, athleteId, {
     seed: LOCAL_SEED,
