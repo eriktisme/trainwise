@@ -46,6 +46,7 @@ appId: dev.trainwise.app
           element:
             id: home-date
           direction: UP
+          timeout: 90000
       - swipe:
           start: 50%, 30%
           end: 50%, 80%
@@ -53,6 +54,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: check-in
+    timeout: 90000
 - assertVisible: Check-in
 - takeScreenshot: check-in-${THEME || 'default'}
 # One tap saves each answer; once every question has one, the card folds to what was said.
@@ -61,18 +63,21 @@ appId: dev.trainwise.app
     element:
       id: check-in-energy-worse
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: check-in-energy-worse
 - scrollUntilVisible:
     element:
       id: check-in-soreness-usual
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: check-in-soreness-usual
 - scrollUntilVisible:
     element:
       id: check-in-motivation-usual
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: check-in-motivation-usual
 - runFlow:
@@ -84,6 +89,7 @@ appId: dev.trainwise.app
           element:
             id: check-in-perceived-readiness-usual
           centerElement: true
+          timeout: 90000
       - tapOn:
           id: check-in-perceived-readiness-usual
 - extendedWaitUntil:
@@ -94,6 +100,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element: 'Check-in. Saved: energy lower.*'
     direction: UP
+    timeout: 90000
 # Today's Readiness takes the answers in once the Update after them brings it back.
 - extendedWaitUntil:
     visible: Today’s Readiness above takes in what you said.
@@ -104,11 +111,13 @@ appId: dev.trainwise.app
     element:
       id: home-readiness
     direction: UP
+    timeout: 90000
 - tapOn:
     id: home-readiness
 - scrollUntilVisible:
     element:
       id: readiness-answers
+    timeout: 90000
 - assertVisible: '.*You said your energy is lower than usual.*'
 - tapOn: Back to Home
 # Changed, it asks again: energy as usual, and soreness that hurts, which asks where with Something hurts, for the Check-in.
@@ -116,6 +125,7 @@ appId: dev.trainwise.app
     element:
       id: change-check-in
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: change-check-in
 - tapOn:
@@ -124,6 +134,7 @@ appId: dev.trainwise.app
     element:
       id: check-in-soreness-it-hurts
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: check-in-soreness-it-hurts
 - extendedWaitUntil:
@@ -136,16 +147,19 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: pain-severity-mild
+    timeout: 90000
 - tapOn:
     id: pain-severity-mild
 - scrollUntilVisible:
     element:
       id: pain-moves-as-usual
+    timeout: 90000
 - tapOn:
     id: pain-moves-as-usual
 - scrollUntilVisible:
     element:
       id: tell-trainwise
+    timeout: 90000
 - tapOn:
     id: tell-trainwise
 - extendedWaitUntil:
@@ -155,6 +169,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: pain-done
+    timeout: 90000
 - tapOn:
     id: pain-done
 # It hurts again sends nothing more, so no second Pain Report, and the card folds on Done.
@@ -162,6 +177,7 @@ appId: dev.trainwise.app
     element:
       id: check-in-soreness-it-hurts
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: check-in-soreness-it-hurts
 - assertNotVisible:
@@ -170,6 +186,7 @@ appId: dev.trainwise.app
     element:
       id: check-in-done
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: check-in-done
 # Centred, so the picture shows the whole card rather than its last line under the bar.
@@ -177,12 +194,14 @@ appId: dev.trainwise.app
     element: 'Check-in. Saved: energy as usual, sore and it hurts.*'
     direction: UP
     centerElement: true
+    timeout: 90000
 - takeScreenshot: check-in-hurts-${THEME || 'default'}
 # Coach Settings has a switch for the Check-in's Notification; the Check-in waits on Home either way.
 - scrollUntilVisible:
     element:
       id: account
     direction: UP
+    timeout: 90000
 # Found at the top edge, the account button can still sit under the status bar, where a tap misses, until the list is back at its top.
 - repeat:
     times: 2

@@ -6,12 +6,12 @@ appId: dev.trainwise.app
 - runFlow: availability.yaml
 - tapOn:
     id: tab-plan
-# At the largest text size the Season view starts below the fold, under the status and Explore a what-if.
+# At the largest text size the Season view starts below the fold, under the status and Explore a what-if, and under any Proposal an earlier run left waiting, each many screens tall.
 - scrollUntilVisible:
     element:
       id: plan-empty|plan-draft|plan-season|plan-drafting
     visibilityPercentage: 10
-    timeout: 30000
+    timeout: 120000
 - runFlow:
     when:
       visible:
@@ -20,13 +20,14 @@ appId: dev.trainwise.app
       # Below the fold at the largest text size.
       - scrollUntilVisible:
           element: Draft my plan
+          timeout: 90000
       - tapOn: Draft my plan
-# At the largest text size the Draft arrives below the fold, under its status.
+# At the largest text size the Draft arrives below the fold, under its status; drafting on the server can take most of a minute.
 - scrollUntilVisible:
     element:
       id: plan-draft|plan-season
     visibilityPercentage: 10
-    timeout: 30000
+    timeout: 90000
 # A Draft waits for approval, saying what it gives up; approving shows it as the plan at once, then the Update that follows brings the day TrainWise approved it.
 - runFlow:
     when:
@@ -34,9 +35,12 @@ appId: dev.trainwise.app
         id: plan-draft
     commands:
       - takeScreenshot: plan-draft-${THEME || 'default'}
+      # Centred, so the tap lands clear of the tab bar.
       - scrollUntilVisible:
           element:
             id: approve-draft
+          centerElement: true
+          timeout: 90000
       - tapOn:
           id: approve-draft
       # Approve sits below the status at the largest text size, so the status is scrolled back to as it arrives.
@@ -51,16 +55,19 @@ appId: dev.trainwise.app
     element:
       id: plan-season
     visibilityPercentage: 10
+    timeout: 90000
 # Taller than the screen at the largest text size, so part of it is enough.
 - scrollUntilVisible:
     element:
       id: season-phase
     visibilityPercentage: 30
+    timeout: 90000
 # A phase opens its weeks, and a week opens in the Week view; centred first, so the tap misses the tab bar.
 - scrollUntilVisible:
     element:
       id: season-phase
     centerElement: true
+    timeout: 90000
 - takeScreenshot: plan-season-${THEME || 'default'}
 - tapOn:
     id: season-phase
@@ -71,11 +78,13 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: week-bars
+    timeout: 90000
 - takeScreenshot: phase-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: phase-week-now|phase-week
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: phase-week-now|phase-week
 # The Week opens over the Phase, with a bar that stays as it scrolls and leads back to the Phase, then to Plan.
@@ -87,6 +96,7 @@ appId: dev.trainwise.app
     element:
       id: week-load
     visibilityPercentage: 30
+    timeout: 90000
 - takeScreenshot: week-${THEME || 'default'}
 - tapOn: Back to .*
 # The Phase keeps its place, so on a short screen the Week tapped is on show and the Phase's top is scrolled away.
@@ -104,12 +114,13 @@ appId: dev.trainwise.app
     element:
       id: plan-week
     visibilityPercentage: 10
-    timeout: 30000
+    timeout: 120000
 # Taller than the screen at the largest text size, with its notes, so part of it is enough.
 - scrollUntilVisible:
     element:
       id: week-load
     visibilityPercentage: 30
+    timeout: 90000
 # The plan starts today, so the week it opens on holds today.
 # Past four days before it, each several swipes tall at the largest text size; a day with two Workouts is taller than the screen, so part of it is enough.
 - scrollUntilVisible:
@@ -145,6 +156,7 @@ appId: dev.trainwise.app
     element:
       id: plan-season
     visibilityPercentage: 10
+    timeout: 90000
 # Home shows today from the plan just approved, the coming days and the week.
 - tapOn:
     id: tab-home
@@ -159,6 +171,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: home-week
+    timeout: 90000
 - scroll
 - assertVisible:
     id: home-next
@@ -174,6 +187,7 @@ appId: dev.trainwise.app
           element:
             id: home-today-why
           direction: UP
+          timeout: 90000
       # On the reason itself: found at the top edge, a tall card's middle, such as the first of a double day's, can sit above the screen.
       - tapOn:
           id: home-today-why
@@ -185,6 +199,7 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: home-week
+          timeout: 90000
       - scroll
 # Each Workout of a coming day opens its own screen, so the second of a double day, such as availability.yaml's Saturday, opens itself rather than the first.
 - runFlow:
@@ -198,6 +213,7 @@ appId: dev.trainwise.app
             id: home-next-also
           direction: UP
           centerElement: true
+          timeout: 90000
       # Its label is the day, then the Workout's title, then how long.
       - copyTextFrom:
           id: home-next-also
@@ -213,6 +229,7 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: home-week
+          timeout: 90000
       - scroll
 # The week's line opens this Week's Workouts over Home, and leads back.
 - tapOn:

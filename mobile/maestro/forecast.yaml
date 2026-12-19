@@ -1,4 +1,5 @@
 # An Athlete opens a Goal Event's Forecast from Goal Events: the range on the day and how sure, today and the day on one axis, the Targets in words, what would help, what holds it back, and how it moved, also as a table; then from Progress's Forecasts.
+# At the largest text size a Forecast is many screens long, so each scroll may take a while.
 # It signs up an Athlete of its own with a Synthetic Athlete's season, so its Goal Events have Forecasts with history.
 appId: dev.trainwise.app
 ---
@@ -25,6 +26,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: forecast-ruler
+    timeout: 90000
 - takeScreenshot: forecast-top-${THEME || 'default'}
 - runFlow:
     when:
@@ -35,6 +37,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: forecast-rests
+    timeout: 90000
 - takeScreenshot: forecast-reasons-${THEME || 'default'}
 # Its history, once it has two weeks, swaps for a table and back.
 - runFlow:
@@ -45,6 +48,7 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: forecast-history-toggle
+          timeout: 90000
       - takeScreenshot: forecast-history-${THEME || 'default'}
       - tapOn:
           id: forecast-history-toggle
@@ -55,10 +59,12 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: forecast-history-toggle
+          timeout: 90000
       - tapOn:
           id: forecast-history-toggle
 - scrollUntilVisible:
     element: A forecast is never a promise.*
+    timeout: 90000
 - assertVisible:
     id: change-goal-event
 - tapOn: Back to Goal events

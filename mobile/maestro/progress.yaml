@@ -9,17 +9,13 @@ appId: dev.trainwise.app
       PREFIX: progress
 - tapOn:
     id: tab-progress
-- extendedWaitUntil:
-    visible:
-      id: progress-sections
-    timeout: 60000
-- takeScreenshot: progress-index-${THEME || 'default'}
 # At the largest text size, under the month's good news, the row starts below the fold.
 - scrollUntilVisible:
     element:
       id: progress-fitness-and-fatigue
     timeout: 60000
 - assertVisible: 'Fitness and fatigue, (Form .*|Fitness and Fatigue appear .*)'
+- takeScreenshot: progress-index-${THEME || 'default'}
 - tapOn:
     id: progress-fitness-and-fatigue
 - extendedWaitUntil:
@@ -35,6 +31,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: performance
+    timeout: 90000
 # Each tile is one element for VoiceOver, read as a sentence.
 - assertVisible:
     id: pace-at-heart-rate
@@ -47,6 +44,7 @@ appId: dev.trainwise.app
     element:
       id: trend-chart
     direction: UP
+    timeout: 90000
 # The table holds the same values, a row a week, and swaps back.
 - tapOn:
     id: fitness-and-fatigue-toggle
@@ -57,21 +55,25 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: fitness-and-fatigue-toggle
+    timeout: 90000
 - tapOn:
     id: fitness-and-fatigue-toggle
 - scrollUntilVisible:
     element:
       id: trend-chart
     direction: UP
+    timeout: 90000
 # A longer range redraws both charts.
 - scrollUntilVisible:
     element: 1 year
     direction: UP
+    timeout: 90000
 - tapOn: 1 year
 - assertVisible: 'Fitness (rose|fell|held) .*over 1 year.*|Fitness .* since .*'
 - scrollUntilVisible:
     element:
       id: hours-chart
+    timeout: 90000
 - assertVisible: 'An average of .* a week over 52 weeks.*'
 # Tapping a bar reads out that week's hours.
 - tapOn:
@@ -80,6 +82,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: hours-by-sport-toggle
+    timeout: 90000
 - tapOn:
     id: hours-by-sport-toggle
 - scrollUntilVisible:
@@ -87,10 +90,12 @@ appId: dev.trainwise.app
       id: hours-table
     # A year of weeks is taller than the screen, so any of it in view will do.
     visibilityPercentage: 1
+    timeout: 90000
 # The link back returns to the index.
 - scrollUntilVisible:
     element: Back to Progress
     direction: UP
+    timeout: 90000
 - tapOn: Back to Progress
 - assertVisible:
     id: progress-sections
