@@ -633,6 +633,24 @@ A new Progress section waits behind its own flag, `progress-bests`, `progress-ge
 Once it has been on for everyone, remove it from `FLAGS` with every check that reads it.
 The deploy leaves it in PostHog, since builds already on phones still read it and would hide the feature without it; delete it there by hand once no installed build reads it.
 
+## Crash reports
+
+When the app fails, Sentry gets a crash report, so a bug can be fixed even when nobody reports it.
+Without `EXPO_PUBLIC_SENTRY_DSN`, and in every development build, nothing is sent.
+
+A report is always sent, whatever the athlete answered about learning how they use the app.
+That answer is about counting what they do, while a crash report is how a bug that hit them gets fixed, and it holds nothing that says who they are unless they allowed it.
+
+- **Cut to an allowlist** before it leaves the phone, by `scrubEvent` in `src/crash-reports/scrub.ts`, as the servers' reports are by [`backend/domain/platform/sentry.ts`](../backend/domain/platform/sentry.ts).
+  It keeps each error's type, named by `errorIdentity` from [`@repo/contracts`](../packages/contracts/README.md), its class and code and never its message; its stack frames without their lines of code or local variables; the screen, by its route pattern, such as `/conversation/[id]`; the app's version; and the phone's model and system.
+- **Breadcrumbs keep only their category, level and time.**
+  The console's are dropped whole, since a log line can say anything, and a request's breadcrumb loses its URL, which can hold an ID; the iPhone's own network breadcrumbs are off, so a native crash cannot carry one either.
+- **The Clerk user ID only once the athlete allowed it**, on the same answer product events wait for, as [When events are sent](#when-events-are-sent) describes, and gone again when they turn it off, sign out or delete their account.
+  `sendDefaultPii` stays off, so a report asks Sentry to work out no IP address.
+- **A crash in native code** is written by the iPhone's Sentry SDK on the next launch, past `scrubEvent`, so it keeps the native error's own reason and the phone's full device details; its breadcrumbs and user ID follow the rules above.
+
+Report a caught error with `Sentry.captureException`, and give it a name and a code rather than words, since only those survive: `captureMessage`'s text never reaches Sentry.
+
 ## Building a screen
 
 A screen is made from the building blocks in `src/ui`, and each one meets the same bar, so a screen built from them does too.

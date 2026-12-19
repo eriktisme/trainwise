@@ -86,15 +86,22 @@ Two services keep these records:
 - **Sentry** gets error reports from TrainWise's servers, and from the app when it crashes.
 - **Grafana Cloud**, in the EU, keeps the servers' logs and traces.
 
-What they get:
+From TrainWise's servers, they get:
 
 - your account ID, and the IDs of things such as a workout, a proposal or an activity
 - the type of an error and where in TrainWise it happened
 - which part of TrainWise a request reached, such as syncing, whether it worked and how long it took
 - for each request your phone sends, the phone's system and the app's version, as your phone names them, and the city and country it came from, which Cloudflare works out from your connection
-- for an app crash, your phone's model and system and the app's version
 
-From TrainWise's servers, never included:
+When the app crashes, Sentry gets a report whatever you answered under [How you use the app](#how-you-use-the-app), because the report is how the problem gets fixed.
+It holds only:
+
+- the type of the error and where in the app it happened
+- which screen was open, by its kind, such as a conversation, never which one
+- your phone's model and system and the app's version
+- your account ID, only if you allowed TrainWise to learn how you use the app
+
+From TrainWise's servers or the app, never included:
 
 - sleep, heart rate, HRV, pain or any other health value
 - your workouts, or what you and the Coach write
