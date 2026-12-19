@@ -81,6 +81,7 @@ export {
   noticeInsights,
   OVER_PLAN_WEEKS,
   type RaceDone,
+  type ThresholdTestWaiting,
   RACES_DAYS,
   READINESS_DAYS,
   RECAP_DAYS,
@@ -150,10 +151,23 @@ export {
   likelyThresholds,
   MEASURE_OF,
   type ThresholdEvidence,
+  TEST_HEART_RATE_SHARE,
   type ThresholdMeasure,
+  thresholdsConfirmed,
   THRESHOLD_WINDOW_DAYS,
   type ZoneChange,
 } from './thresholds'
+export {
+  isThresholdTest,
+  placeThresholdTest,
+  type StaleThreshold,
+  staleThresholds,
+  TEST_EVERY_DAYS,
+  TEST_TEMPLATES,
+  type ThresholdTestAsk,
+  type ThresholdTestOffer,
+  thresholdTests,
+} from './threshold-test'
 export { TEMPLATES, type TemplateName, type WorkoutTemplate } from './templates'
 export { ENGINE_VERSION } from './version'
 export {

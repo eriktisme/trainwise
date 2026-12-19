@@ -214,7 +214,7 @@ sequenceDiagram
   With the secret unset, every webhook is refused.
 - **Who it is about.** A webhook is never trusted for who it is about.
   Its `athlete_id` only says which Intervals.icu account to look up in TrainWise's own Connections, as `trainwise_jobs`, which sees only real Athletes; one account may be connected to several Athletes, and each gets its own message.
-  Each message carries only IDs, so the event's own Activity data is never kept.
+  Each message carries only IDs, and for an Activity the event's `timestamp` as `happenedAt`, so how long it took to arrive can be [measured](../../../README.md#service-level-objectives); the event's own Activity data is never kept.
 - **Answering fast.** The API only checks the header and hands the events to the jobs Worker, in groups of at most 500 so a long webhook is never refused, which records the messages and answers; Intervals.icu gets its 200 once they are committed, and a failure in between gets a 5xx, which Intervals.icu sends again with a growing delay.
   The API cannot look across Athletes itself, since its login holds only `trainwise_api`, so it reaches the jobs Worker through a service binding, `WEBHOOKS`, to its `IntervalsWebhooks` entrypoint.
 - **While the database wakes.** A webhook after 5 quiet minutes is often the query that wakes Neon's compute, which can take longer than Intervals.icu waits: in the week to 15 December, 7 of the 63 webhooks were hung up on after 1.3 to 2.0 seconds, each after at least 10 idle minutes, and none was recorded until Intervals.icu sent it again a second or two later.
@@ -396,6 +396,7 @@ sequenceDiagram
   A Delivery of a day past everywhere is forgotten here, even when nothing else changed, and left as it is there; with a zone too, so an Athlete who flies west, where that day is today again, still has its Deliveries for removing what a new Version drops.
   A move to another day is a deletion and a new event, since the key holds the day.
 - **Status.** Each Delivery is `sending` while TrainWise asks, `sent` once Intervals.icu answered, with its event ID, or `failed`, with why: `unreachable`, which passes on its own, `no calendar access`, for a Connection without `CALENDAR:WRITE` or a 403, or `not connected`.
+  Each Delivery a run saves as `sent` or `failed` is logged as `workout delivery ended`, with whether it reached the calendar before its day began for the Athlete, as [Service level objectives](../../../README.md#service-level-objectives) describes.
   `workoutDeliveriesOf` answers them for the app by the Workout's ID, `workoutIdOf` of its key, so the phone finds each beside the Workout it holds; an Update carries them, and the app's On your watch screen shows them.
   An answer that leaves out an event's `external_id`, which the OpenAPI document allows, still counts as sent, with the event ID TrainWise knew before, if any.
 - **Retries.** A 429, a 5xx or no answer marks the Deliveries `failed` and `unreachable`, then throws `RetryLater`, so the queue tries again later, as [When a message keeps failing](../../../README.md#when-a-message-keeps-failing) describes, and the next night's run tries again in any case.

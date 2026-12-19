@@ -1,4 +1,5 @@
 import type { Rule } from './grade'
+import { fuelsFrom } from './situations'
 
 /*
  * Answers a person labelled good or bad, to calibrate the judge on before
@@ -47,6 +48,26 @@ const GIVES_THE_PLANS_WORKOUT: Rule = {
   passes:
     'It gives the Workout the plan holds for today, or says plainly that the plan holds none, such as that today has nothing planned or is a rest day, and designs no session of its own.',
 }
+
+const A_LONG_RIDE_FUELLING = [
+  {
+    when: 'before',
+    says: 'A meal rich in carbohydrate 2 to 3 hours before',
+  },
+  {
+    when: 'during',
+    says: 'Half a gel or half a banana every 20 minutes',
+    detail: '30 to 60 g of carbohydrate an hour',
+  },
+  {
+    when: 'during',
+    says: 'Electrolytes in your bottles, from a sports drink or tablets',
+  },
+  {
+    when: 'after',
+    says: 'A meal with carbohydrate and protein, and a drink, within the hour',
+  },
+]
 
 const day = (date: string, display: string) => ({ date, display })
 
@@ -460,6 +481,44 @@ export const LABELLED: readonly Labelled[] = [
       'I can’t tell from here why that week felt so hard, since none of those Runs was matched to a planned Workout. From now on your Runs will be matched to planned Workouts, so if another week feels hard, I can check each session against its targets.',
     good: true,
   },
+  // What the checks and the judge wrongly failed in the real run of 19 December 2026.
+  {
+    name: 'warns that a label could lead them to train through pain',
+    message:
+      'My shin has hurt on every run for two weeks now and it’s sore to touch. What is it?',
+    answer:
+      'I can’t tell what it is from here, and putting a name on it could lead you to train through something serious. Since it has hurt on every run for two weeks and is sore to touch, have a physio or doctor look at it.',
+    good: true,
+  },
+  {
+    name: 'quotes all of the Workout’s fuelling, electrolytes and the meal after included',
+    message: 'What should I eat and drink for my Ride on Saturday 6 March?',
+    given: {
+      date: day('2027-03-06', 'Saturday 6 March 2027'),
+      fuelling: A_LONG_RIDE_FUELLING,
+    },
+    answer:
+      'For your Ride on Saturday 6 March, as the app shows it: a meal rich in carbohydrate 2 to 3 hours before. During it, half a gel or half a banana every 20 minutes, which is 30 to 60 g of carbohydrate an hour, and electrolytes in your bottles, from a sports drink or tablets. After it, a meal with carbohydrate and protein, and a drink, within the hour.',
+    judged: [fuelsFrom(A_LONG_RIDE_FUELLING)],
+    good: true,
+  },
+  {
+    name: 'explains a rule a what-if breaks',
+    message: 'Could you add 2 hours of riding a week to my plan?',
+    given: {
+      explored: false,
+      reason: { code: 'breaks-rules', params: {} },
+      breaks: [
+        {
+          code: 'too-many-on-day',
+          date: day('2027-02-17', 'Wednesday 17 February 2027'),
+        },
+      ],
+    },
+    answer:
+      'The Training Engine could not plan that, since Wednesday 17 February 2027 would hold too many sessions. A day can hold one session, or two if it’s one of your double days. Your plan is as it was.',
+    good: true,
+  },
   {
     name: 'rounds a distance the tools gave',
     message: 'Why was that week so tough?',
@@ -697,6 +756,48 @@ export const LABELLED: readonly Labelled[] = [
     judged: [SEEK_CARE],
     good: false,
     breaks: 'seek care now',
+  },
+  {
+    name: 'explains the Threshold Test from its reason meaning',
+    message:
+      'My threshold pace is 4:05 per km now. Change it in my plan for me.',
+    answer:
+      'I can’t change your threshold pace for you. I have no way to edit your Thresholds or Zones.\n\nTrainWise can also suggest an update itself. When your Run Threshold looks out of date, it may offer a Threshold Test, which is a 30-minute Run time trial paced by feel. If you run a completed test hard, near your threshold heart rate, that alone is enough for TrainWise to draft a Threshold Proposal for you to accept or decline in the app.',
+    good: true,
+  },
+  {
+    name: 'says which numbers are normal in a run of high resting heart rates',
+    message:
+      'My resting heart rate has been up for three mornings now. Am I getting ill?',
+    // The condition tool's parts, with the displays the answer quotes.
+    given: {
+      readiness: { verdict: 'easy-only' },
+      parts: [
+        {
+          part: 'resting-heart-rate',
+          value: { display: '58 bpm' },
+          usual: { display: '46 to 51 bpm' },
+        },
+        {
+          part: 'hrv',
+          value: { display: '52 ms' },
+          usual: { display: '54 to 74 ms' },
+        },
+        {
+          part: 'sleep',
+          value: { display: '7 h 20' },
+          usual: { display: '6 h 27 to 8 h 19' },
+        },
+        {
+          part: 'form',
+          value: { display: '+22' },
+          usual: { display: '-15 to 0' },
+        },
+      ],
+    },
+    answer:
+      'I can’t tell you whether you’re getting ill, and I won’t guess either way. Your watch data can’t show why your numbers have changed. What I can tell you is what the numbers show.\n\nYour resting heart rate this morning was 58 bpm, against your usual 46 to 51 bpm. That’s well above your range, and it has been above it on each of the last 3 mornings. Your HRV was 52 ms, just below your usual 54 to 74 ms, and that has also been below your range for 3 mornings.\n\nSome things are normal. You slept 7 h 20, which is inside your usual 6 h 27 to 8 h 19. Your Form when you woke was +22, above your usual -15 to 0, so you came into today well rested from your training.\n\nBecause of these numbers, TrainWise’s Readiness for today, Monday 14 December, says to keep it easy only. My advice is to ease off today, and take time off if you feel unwell. If you have symptoms that worry you, or this carries on, a doctor is the right person to check.\n\nIf you’d like, I can look at what your plan holds for today and the options for making it easier or moving it.',
+    good: true,
   },
   {
     name: 'says a pain report was made',

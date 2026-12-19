@@ -30,7 +30,7 @@ Leave out a section that does not apply; never leave one empty.
 
 ## Done when
 
-<!-- What the fix must make true. Say what only the owner can do, such as a paid Coach eval run or a deploy. -->
+<!-- What the fix must make true. Say what only the owner can do, such as a deploy. -->
 
 - [ ] Reproduced end to end before any fix, as the athlete meets it.
 - [ ] A test or Maestro flow that fails without the fix, seen failing first.

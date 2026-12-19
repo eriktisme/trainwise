@@ -1,4 +1,4 @@
-import { CoachOutcome } from '@repo/contracts'
+import { CoachOutcome, errorIdentity } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import {
   WorkerEntrypoint,
@@ -39,7 +39,7 @@ import {
   relayWaiting,
   resendLost,
 } from '@/domain/outbox'
-import { errorIdentity, log } from '@/domain/platform/log'
+import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 
 import { importInstanceId } from './import-instance'

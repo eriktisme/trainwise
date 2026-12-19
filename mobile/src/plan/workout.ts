@@ -15,6 +15,8 @@ const TEMPLATE_NAMES: Readonly<Record<string, string>> = {
   'sweet-spot-ride': 'Sweet spot intervals',
   'threshold-ride': 'Threshold intervals',
   'vo2max-ride': 'VO2max intervals',
+  'threshold-test-run': 'Threshold test',
+  'threshold-test-ride': 'Threshold test',
   'strength-endurance': 'Strength',
   'strength-maintenance': 'Strength, shorter',
   'bodyweight-strength': 'Bodyweight strength',
@@ -58,7 +60,7 @@ export const workoutTitle = (
     : `${kind} ${sport}`
 }
 
-/** The line under it: "55 min · 4 × 8 min · Z4", or "Goal event · Priority A". */
+/** The line under it: "55 min · 4 × 8 min · Z4", "55 min · 30 min test", or "Goal event · Priority A". */
 export const workoutDetail = (
   workout: PlannedWorkout,
   priority: string | undefined
@@ -67,8 +69,18 @@ export const workoutDetail = (
     return priority === undefined
       ? 'Goal event'
       : `Goal event · Priority ${priority}`
+  const total =
+    workout.minutes === null ? null : formatDuration(workout.minutes * 60)
+  // A test is one effort as hard as the Athlete can hold, in no Zone.
+  if (workout.template?.startsWith('threshold-test-') && workout.intervals)
+    return [
+      total,
+      `${formatDuration(workout.intervals.repeats * workout.intervals.minutes * 60)} test`,
+    ]
+      .filter((part) => part !== null)
+      .join(' · ')
   const parts = [
-    workout.minutes === null ? null : formatDuration(workout.minutes * 60),
+    total,
     workout.intervals === null
       ? null
       : `${workout.intervals.repeats} × ${formatDuration(workout.intervals.minutes * 60)}`,

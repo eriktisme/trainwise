@@ -103,3 +103,14 @@ export const readWaitingProposals = (db: PhoneDatabase): ProposalRow[] =>
     .where(isNull(schema.proposals.answer))
     .orderBy(asc(schema.proposals.draftedAt))
     .all()
+
+/** The waiting Threshold Test of a Sport, which a Forecast's refresh-threshold improvement opens; undefined when none waits. */
+export const waitingTestOf = (
+  proposals: readonly ProposalRow[],
+  sport: string
+): ProposalRow | undefined =>
+  proposals.find(({ reasons }) =>
+    reasons.some(
+      ({ code, params }) => code === 'threshold-test' && params.sport === sport
+    )
+  )

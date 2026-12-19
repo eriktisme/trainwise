@@ -40,6 +40,7 @@ export type InsightKind =
   | 'missed-workouts-pattern'
   | 'low-readiness-mornings'
   | 'more-availability'
+  | 'threshold-test'
   | 'race-recap'
   | 'next-goal-event'
   | WinKind
@@ -51,6 +52,7 @@ export type InsightCode =
   | 'weekday-missed'
   | 'low-mornings-in-a-row'
   | 'weeks-over-plan'
+  | 'threshold-test-offered'
   | 'race-recapped'
   | 'recovered-nothing-ahead'
   | 'threshold-raised'
@@ -119,7 +121,7 @@ export interface InsightInput {
   readonly approved: readonly {
     readonly proposalId: string
     readonly sport: EnduranceSport
-    readonly measure: ThresholdMeasure
+    readonly measure: LikelyThreshold['measure']
     readonly from: number
     readonly to: number
     readonly on: Day
@@ -134,6 +136,8 @@ export interface InsightInput {
   }[]
   /** Each offer of more Availability waiting, as its Proposal's `more-availability` reason holds it. */
   readonly moreAvailability: readonly MoreAvailability[]
+  /** Each Threshold Test waiting, as its Proposal's `threshold-test` reason holds it, with the day of the test. */
+  readonly thresholdTests: readonly ThresholdTestWaiting[]
   /** Each Activity that started in the last BESTS_DAYS, with its Best Efforts and power curve. */
   readonly bests: readonly ActivityBestsDone[]
 }
@@ -164,6 +168,14 @@ export interface MoreAvailability {
   readonly from: number
   readonly to: number
   readonly share: number
+}
+
+/** A Threshold Test offered and waiting: its Sport and measure, how many days ago the Threshold was set, null when unknown, and the day of the test. */
+export interface ThresholdTestWaiting {
+  readonly sport: EnduranceSport
+  readonly measure: ThresholdMeasure
+  readonly days: number | null
+  readonly on: Day
 }
 
 /** A Goal Event an Activity carried out, with its Targets and its Forecast on the day, kept as it stood before the race. */
@@ -317,6 +329,17 @@ const moreAvailability = (input: InsightInput): Noticed[] =>
         },
       }))
 
+// Only while its Proposal waits, so answering it ends it.
+const thresholdTest = (input: InsightInput): Noticed[] =>
+  input.thresholdTests.map(({ sport, measure, days, on }) => ({
+    kind: 'threshold-test',
+    subject: sport,
+    reason: {
+      code: 'threshold-test-offered',
+      params: { sport, measure, on, ...(days === null ? {} : { days }) },
+    },
+  }))
+
 const thresholdMoved = ({ thresholds }: InsightInput): Noticed[] =>
   thresholds.map((likely) => ({
     kind: 'threshold-moved',
@@ -330,6 +353,9 @@ const thresholdMoved = ({ thresholds }: InsightInput): Noticed[] =>
         likely: rounded(likely.measure, likely.likely),
         confidence: likely.confidence,
         days: likely.evidence.length,
+        ...(likely.evidence.some(({ test }) => test === true)
+          ? { by: 'test' }
+          : {}),
       },
     },
   }))
@@ -518,7 +544,11 @@ const withinWin = (today: Day, day: Day): boolean =>
 
 const thresholdUp = ({ today, approved }: InsightInput): Noticed[] =>
   approved
-    .filter(({ from, to, on }) => to > from && withinWin(today, on))
+    // A higher threshold heart rate is no sign of more fitness.
+    .filter(
+      ({ measure, from, to, on }) =>
+        measure !== 'heart rate' && to > from && withinWin(today, on)
+    )
     .map(({ proposalId, sport, measure, from, to, on }) => ({
       kind: 'threshold-up',
       subject: proposalId,
@@ -881,6 +911,7 @@ export const noticeInsights = (input: InsightInput): Noticed[] => [
   ...missedPattern(input),
   ...lowMornings(input),
   ...moreAvailability(input),
+  ...thresholdTest(input),
   ...raceRecaps(input),
   ...nextGoalEvent(input),
   ...thresholdUp(input),

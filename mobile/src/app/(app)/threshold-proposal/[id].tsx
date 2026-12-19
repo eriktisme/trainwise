@@ -156,34 +156,39 @@ export default function ThresholdProposalScreen() {
           The mark is your threshold now, {proposal.was}.
         </Text>
       </View>
-      <View className="gap-1">
-        <Text variant="heading" className="pb-2">
-          What changes
-        </Text>
-        <View accessibilityRole="list" accessibilityLabel={proposal.zonesTitle}>
-          <View className="flex-row gap-2.5 pb-1">
-            <Text variant="label" className="flex-1">
-              {proposal.zonesTitle}
-            </Text>
-            <Text variant="caption" className="w-20 text-right">
-              Now
-            </Text>
-            <Text variant="caption" className="w-20 text-right">
-              After
-            </Text>
+      {proposal.zones.length === 0 ? null : (
+        <View className="gap-1">
+          <Text variant="heading" className="pb-2">
+            What changes
+          </Text>
+          <View
+            accessibilityRole="list"
+            accessibilityLabel={proposal.zonesTitle}
+          >
+            <View className="flex-row gap-2.5 pb-1">
+              <Text variant="label" className="flex-1">
+                {proposal.zonesTitle}
+              </Text>
+              <Text variant="caption" className="w-20 text-right">
+                Now
+              </Text>
+              <Text variant="caption" className="w-20 text-right">
+                After
+              </Text>
+            </View>
+            {proposal.zones.map((zone, index) => (
+              <ZoneChangeRow
+                key={zone.key}
+                zone={zone}
+                last={index === proposal.zones.length - 1}
+              />
+            ))}
           </View>
-          {proposal.zones.map((zone, index) => (
-            <ZoneChangeRow
-              key={zone.key}
-              zone={zone}
-              last={index === proposal.zones.length - 1}
-            />
-          ))}
+          <Text variant="caption" className="pt-1">
+            {proposal.zonesCaption}
+          </Text>
         </View>
-        <Text variant="caption" className="pt-1">
-          {proposal.zonesCaption}
-        </Text>
-      </View>
+      )}
       <View className="gap-2">
         <Text variant="heading">Your plan</Text>
         {proposal.plan === undefined ? null : <Text>{proposal.plan}</Text>}

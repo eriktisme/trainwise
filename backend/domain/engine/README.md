@@ -295,26 +295,28 @@ A Week whose Missed Workouts are all skipped gets no Proposal; planning gives ea
 Every Workout comes from a Workout Template in `templates.ts`, a proven structure whose repeats, durations and targets the engine sets.
 A hard session grows through its Phase, from the fewest repeats in the first Week to the most in the last; recovery and taper Weeks use the fewest.
 
-| Template                 | Structure                                                                                                                                                       | Basis                                                                                                        |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `easy-run`               | Steady endurance running                                                                                                                                        | The easy volume of a polarised week (Seiler and Kjerland, 2006)                                              |
-| `long-run`               | Steady endurance running, grown towards the Goal Event                                                                                                          | Daniels, _Running Formula_; Pfitzinger and Douglas, _Advanced Marathoning_                                   |
-| `tempo-run`              | 15 min warm-up, 20 to 35 min tempo, 10 min cool-down                                                                                                            | Pyramidal base work (Kenneally and others, 2018)                                                             |
-| `threshold-run`          | 3 to 5 x 6 to 8 min at threshold, 2 min jog                                                                                                                     | Daniels' cruise intervals, at most 10% of the week's running                                                 |
-| `vo2max-run`             | 4 to 6 x 3 min at VO2max, 3 min jog                                                                                                                             | Daniels' interval pace, at most 8% of the week's running                                                     |
-| `race-pace-run`          | 2 to 3 x 10 to 15 min at tempo, for a half marathon or longer                                                                                                   | Specific endurance in the last weeks (Pfitzinger and Douglas)                                                |
-| `endurance-ride`         | Steady endurance riding                                                                                                                                         | The easy volume of a polarised week                                                                          |
-| `long-ride`              | Steady endurance riding, grown towards the Goal Event                                                                                                           | Endurance for long events (Coggan and Allen, _Training and Racing with a Power Meter_)                       |
-| `sweet-spot-ride`        | 2 to 3 x 12 to 20 min at 88 to 94% of threshold power, 5 min easy                                                                                               | Base work for time-limited riders (Coggan and Allen)                                                         |
-| `threshold-ride`         | 2 to 3 x 8 to 15 min at threshold, 5 min easy                                                                                                                   | The brief's own example, 3 x 15 min; Coggan and Allen                                                        |
-| `vo2max-ride`            | 4 to 5 x 4 min at VO2max, 4 min easy                                                                                                                            | Short intervals for shorter events (Stöggl and Sperlich, 2014)                                               |
-| `strength-endurance`     | 45 min: squat, Romanian deadlift, split squat, calf raise, plank, 3 sets of 6 to 12                                                                             | Heavy strength for running and cycling economy (Rønnestad and Mujika, 2014)                                  |
-| `strength-maintenance`   | 30 min: squat and Romanian deadlift 2 x 5, calf raise 2 x 12, plank 2 x 40 s                                                                                    | Keeping strength through Peak and Taper (Rønnestad and Mujika, 2014)                                         |
-| `bodyweight-strength`    | 45 min, without a gym: Bulgarian split squat, single-leg glute bridge, push-up, single-leg calf raise, plank, side plank, 2 to 3 sets of 10 to 15 or 30 to 40 s | Single-leg work, so body weight alone loads each leg enough; see [Bodyweight strength](#bodyweight-strength) |
-| `bodyweight-power`       | 45 min, without a gym: Bulgarian split squat, jump squat, single-leg hip thrust, push-up, single-leg calf raise, side plank, 2 to 3 sets of 8 to 20 or 40 s     | Harder variations and jumps for Build (Spurrs and others, 2003; Saunders and others, 2006)                   |
-| `bodyweight-maintenance` | 30 min, without a gym: Bulgarian split squat 2 x 10, single-leg glute bridge 2 x 12, single-leg calf raise 2 x 15, plank 2 x 40 s                               | Keeping strength through Peak and Taper, as `strength-maintenance` does                                      |
-| `mobility`               | 20 min: hip flexor, hamstring, pigeon, quad and calf stretches 2 x 40 s on each side, child's pose 2 x 60 s                                                     | Our choice of static holds for the hips and legs running and cycling tighten; see [Mobility](#mobility)      |
-| `mobility-short`         | 15 min: the same without the quad stretch                                                                                                                       | The same, where only 15 minutes are left                                                                     |
+| Template                 | Structure                                                                                                                                                       | Basis                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `easy-run`               | Steady endurance running                                                                                                                                        | The easy volume of a polarised week (Seiler and Kjerland, 2006)                                                        |
+| `long-run`               | Steady endurance running, grown towards the Goal Event                                                                                                          | Daniels, _Running Formula_; Pfitzinger and Douglas, _Advanced Marathoning_                                             |
+| `tempo-run`              | 15 min warm-up, 20 to 35 min tempo, 10 min cool-down                                                                                                            | Pyramidal base work (Kenneally and others, 2018)                                                                       |
+| `threshold-run`          | 3 to 5 x 6 to 8 min at threshold, 2 min jog                                                                                                                     | Daniels' cruise intervals, at most 10% of the week's running                                                           |
+| `vo2max-run`             | 4 to 6 x 3 min at VO2max, 3 min jog                                                                                                                             | Daniels' interval pace, at most 8% of the week's running                                                               |
+| `race-pace-run`          | 2 to 3 x 10 to 15 min at tempo, for a half marathon or longer                                                                                                   | Specific endurance in the last weeks (Pfitzinger and Douglas)                                                          |
+| `endurance-ride`         | Steady endurance riding                                                                                                                                         | The easy volume of a polarised week                                                                                    |
+| `long-ride`              | Steady endurance riding, grown towards the Goal Event                                                                                                           | Endurance for long events (Coggan and Allen, _Training and Racing with a Power Meter_)                                 |
+| `sweet-spot-ride`        | 2 to 3 x 12 to 20 min at 88 to 94% of threshold power, 5 min easy                                                                                               | Base work for time-limited riders (Coggan and Allen)                                                                   |
+| `threshold-ride`         | 2 to 3 x 8 to 15 min at threshold, 5 min easy                                                                                                                   | The brief's own example, 3 x 15 min; Coggan and Allen                                                                  |
+| `vo2max-ride`            | 4 to 5 x 4 min at VO2max, 4 min easy                                                                                                                            | Short intervals for shorter events (Stöggl and Sperlich, 2014)                                                         |
+| `threshold-test-run`     | 15 min warm-up, a 30 min time trial in three 10 min parts, 10 min cool-down; the last 20 min set the threshold pace                                             | A [Threshold Test](#offering-a-threshold-test), Friel's 30-minute time trial, whose last 20 minutes give the threshold |
+| `threshold-test-ride`    | 15 min warm-up, 20 min as hard as the Athlete can hold, 10 min cool-down; 95% of its average power is the threshold                                             | A [Threshold Test](#offering-a-threshold-test), Coggan and Allen's 20-minute test                                      |
+| `strength-endurance`     | 45 min: squat, Romanian deadlift, split squat, calf raise, plank, 3 sets of 6 to 12                                                                             | Heavy strength for running and cycling economy (Rønnestad and Mujika, 2014)                                            |
+| `strength-maintenance`   | 30 min: squat and Romanian deadlift 2 x 5, calf raise 2 x 12, plank 2 x 40 s                                                                                    | Keeping strength through Peak and Taper (Rønnestad and Mujika, 2014)                                                   |
+| `bodyweight-strength`    | 45 min, without a gym: Bulgarian split squat, single-leg glute bridge, push-up, single-leg calf raise, plank, side plank, 2 to 3 sets of 10 to 15 or 30 to 40 s | Single-leg work, so body weight alone loads each leg enough; see [Bodyweight strength](#bodyweight-strength)           |
+| `bodyweight-power`       | 45 min, without a gym: Bulgarian split squat, jump squat, single-leg hip thrust, push-up, single-leg calf raise, side plank, 2 to 3 sets of 8 to 20 or 40 s     | Harder variations and jumps for Build (Spurrs and others, 2003; Saunders and others, 2006)                             |
+| `bodyweight-maintenance` | 30 min, without a gym: Bulgarian split squat 2 x 10, single-leg glute bridge 2 x 12, single-leg calf raise 2 x 15, plank 2 x 40 s                               | Keeping strength through Peak and Taper, as `strength-maintenance` does                                                |
+| `mobility`               | 20 min: hip flexor, hamstring, pigeon, quad and calf stretches 2 x 40 s on each side, child's pose 2 x 60 s                                                     | Our choice of static holds for the hips and legs running and cycling tighten; see [Mobility](#mobility)                |
+| `mobility-short`         | 15 min: the same without the quad stretch                                                                                                                       | The same, where only 15 minutes are left                                                                               |
 
 Every hard session starts with 15 minutes easy and ends with 10.
 Training Load is hours times the share of the Threshold squared times 100, the scale Intervals.icu uses, so a planned Week compares with recorded ones.
@@ -529,8 +531,33 @@ Its input is the Athlete's today, each Sport's Thresholds with the day they were
 - **How sure.** 3 or 4 agreeing days make TrainWise moderately sure, `moderate`, and 5 or more highly sure, `high`.
 - **What it moves.** Each likely Threshold carries the Activities that show it, newest first, and each of its Zones' ceilings in the Athlete's own numbers before and after.
 
+- **A Threshold Test.** An Activity that carried out a [Threshold Test](#offering-a-threshold-test) to the end carries `thresholdTest`: the average speed and heart rate over its measured 20 minutes, a run's last 20 and a ride's effort, which planning reads from the test's step comparison.
+  The newest one decides on its own, either way, with `high` confidence, as long as it was run hard: its heart rate averaged at least 95% of the threshold heart rate, `TEST_HEART_RATE_SHARE`.
+  A 20-minute effort or the end of a 30-minute time trial sits at or above the threshold heart rate, so 95% leaves room for a heart rate a little low on the day, and a test held well below it, or with no heart rate or threshold heart rate to judge it by, counts only as an ordinary Activity.
+  A ride's threshold power is its best 20 minutes times 0.95, so a test can lower it too; a run's gives the threshold pace from its speed and the threshold heart rate from its heart rate, each proposed on its own when it moved at least 3%.
+  A test within 3% of the Threshold proposes nothing and counts as setting it on its day: `thresholdsConfirmed` gives that day, which keeps the Threshold from going stale and which a Forecast counts as its age; from engine 1.31.0.
+
 It plans nothing, but a Threshold Proposal's answer stores the engine version so the decision can be replayed, so its golden file, below, is part of the fingerprint and a changed decision bumps the version, as for a plan.
-Running power, heart-rate Thresholds and a first Threshold for a Sport without one are left out until a slice needs them.
+Running power, a heart-rate Threshold from anything but a run's Threshold Test, and a first Threshold for a Sport without one are left out until a slice needs them.
+
+## Offering a Threshold Test
+
+A Threshold set long ago and not shown since by the Athlete's training may be far from where they are, and the ordinary evidence above needs efforts at threshold they may not be doing.
+`thresholdTests(input, plan, ask)` offers a Threshold Test in its place, as [`planning`](../contexts/planning/README.md#threshold-tests) offers it as a Proposal.
+
+- **Which Threshold.** `staleThresholds` finds each Sport with a threshold pace or power set more than 42 days ago, `TEST_EVERY_DAYS`, or on an unknown day, that `likelyThresholds` does not already propose, no hard Threshold Test confirmed in those 42 days, and no Threshold Proposal was answered for with evidence in them.
+- **Where.** It replaces the first hard session of that Sport, `threshold-test-run` or `threshold-test-ride` in its place, from tomorrow to 14 days ahead, in a Base or Build Week that holds no Goal Event, so never in Peak, Taper or a race's Week.
+  Today stays as it is, as every Proposal keeps it no harder.
+  The change must pass `checkChange` and leave no rule broken on its day.
+- **Making room.** The test is longer and harder than the session it replaces, so in a Week planned up to the Athlete's hours or load limit it would break them.
+  Then the Week's later easy sessions are shortened five minutes at a time, the test's own Sport first, then the longest and earliest, never below 30 minutes, until the change passes; each carries `room-for-test`, with the minutes it had `from` and the test's day `on`, and the Proposal holds them with the test, so the Athlete sees the whole change.
+  Only the hours or load limit of the test's own Week are made room for; any other broken rule, or easy sessions that cannot shrink enough, means no test that day.
+- **When not.** Never while a Restriction covers any day from today to the test, never on a morning Readiness says `go-easier` or `easy-only`, and at most once a Sport in 42 days, whether it was approved, declined or let pass.
+  Readiness is judged only on the morning it is offered, as for every Proposal, never again on the test's own day, when the easier day of [Readiness](#readiness) offers its own change.
+- **Why.** The test Workout carries `threshold-test`, with `sport`, `measure` and `days` since the Threshold was set, absent when unknown, and the Proposal the same with `on`, the day it replaces.
+
+Its work steps set no targets, since the Athlete holds them as hard as they can, and the run's 30 minutes are three 10-minute parts with no recovery between, so its last 20 minutes are told apart.
+`threshold-test.spec.ts` checks it against every rule; the 42 days follow the six-week window the evidence above uses, and are revisited with the owner's first season.
 
 ## Race Week
 
@@ -786,6 +813,7 @@ It remembers nothing, so the same input always gives the same Insights; the [`co
 | `race-recap`              | `race-recapped`           | An A or B Goal Event was raced in the last 7 days, `RECAP_DAYS`, by an Activity that carried out its Workout                                                                                                                     | The day after a goal race is when an Athlete is most likely to stop; the result against the Forecast and the Targets is what they want to know, and a week holds it through the first days of recovery |
 | `next-goal-event`         | `recovered-nothing-ahead` | The newest race's [recovery](#recovering-from-a-race) has ended and no Goal Event is on today or later                                                                                                                           | The season they came for is over; another Goal Event ahead means the plan simply carries on to it                                                                                                      |
 | `more-availability`       | `weeks-over-plan`         | An offer of more Availability waits, which planning makes once the two Weeks judged last were each done above 120% of their planned Training Load, as `moreAvailabilityFor` decides; never while `fatigue-rising` is noticed     | A Week far over plan is still kept, so the plan may hold less time than the Athlete has; while Fatigue rises the answer is rest, and overdoing it stays the Fatigue Insight's to say                   |
+| `threshold-test`          | `threshold-test-offered`  | A [Threshold Test](#offering-a-threshold-test) waits, which planning offers for a stale Threshold, by Sport                                                                                                                      | A Threshold left behind sets every Workout too easy or too hard, and the test is how the Athlete finds where it is                                                                                     |
 | `threshold-up`            | `threshold-raised`        | The Athlete approved a Threshold Proposal that raised a Threshold, in the last 7 days, by the Proposal                                                                                                                           | A faster threshold pace or a higher threshold power is the plainest sign the training worked                                                                                                           |
 | `forecast-reached-target` | `forecast-reaches-target` | A Goal Event's likely result on the day reaches a time Target for the first time in its weekly history, after a week that missed it, in this week or the last, and still does                                                    | Only the first time, so a Target in reach from the start, or reached again after slipping, is not news                                                                                                 |
 | `forecast-narrowed`       | `forecast-range-narrower` | A Goal Event's today range, as a share of its likely result, became at least 2 points narrower than in every week before, in this week or the last, and still is, by the week it did                                             | Only evidence narrows the today range, such as efforts, a fresh Threshold or a race, never the calendar, so it marks what the Athlete did; 2 points is 1% either side, the smallest step it moves by   |
@@ -796,10 +824,11 @@ It remembers nothing, so the same input always gives the same Insights; the [`co
 Their params:
 
 - `fatigue-rose-weekly`: `weeks`, 4, Fatigue `from` at the end of the first Week and `to` at the end of the last, and `through`, that last Sunday.
-- `threshold-likely-moved`: `sport`, `measure`, the `current` and `likely` values, rounded as a Threshold Proposal rounds them, `confidence` and `days`, how many days show it.
+- `threshold-likely-moved`: `sport`, `measure` (`power`, `pace` or `heart rate`), the `current` and `likely` values, rounded as a Threshold Proposal rounds them, `confidence` and `days`, how many days show it, and `by`, `test` when a Threshold Test shows it.
 - `forecast-slower`: `goalEvent`, `which` Target, its `targetSeconds`, `likelySeconds` now, `wasSeconds` then and `weekOf`, the Monday of the Forecast it is set against.
 - `weekday-missed`: the `weekday`, how many were `missed` on it, `allMissed` in the window and `days`, 28.
 - `low-mornings-in-a-row`: `days` in the run, the day it began, `since`, and how many were `easyOnly`.
+- `threshold-test-offered`: `sport`, `measure`, `days` since the Threshold was set, absent when unknown, and `on`, the day the test replaces, as its Proposal's `threshold-test` reason holds them.
 - `weeks-over-plan`: `weeks`, 2, `weekOf`, the newer Week's Monday, `share`, the smaller share of plan done, and the hours a Week `from` and `to`, as its Proposal's `more-availability` reason holds them.
 - `race-recapped`: the `goalEvent`, its `sport` and `resultSeconds`; with a Forecast, its `fastestSeconds`, `likelySeconds` and `slowestSeconds` on the day and whether the result was `faster`, `within` or `slower` as `forecast`; and `minimum`, `met` or `missed`, with `minimumSeconds` for a time, and the same for a `stretch` Target.
 - `recovered-nothing-ahead`: the `goalEvent` raced last and the day its recovery ended, `recoveredOn`.
@@ -1006,6 +1035,7 @@ All of them are unit tests, with no database.
 - `pain.spec.ts` tests Pain Reports through `planSeason`, `painEasings` and `easePain`.
 - `missed.spec.ts` tests Missed Workouts through `resolveMissed`.
 - `thresholds.spec.ts` tests spotting a moved Threshold, through `likelyThresholds`.
+- `threshold-test.spec.ts` tests offering a Threshold Test, through `thresholdTests`.
 - `race-week.spec.ts` tests Race Week, through `raceWeeks`, and `golden/race-week.spec.ts` renders each Synthetic Athlete's.
 - `forecast.spec.ts` tests forecasting a Goal Event, through `forecastGoalEvent`.
 - `readiness.spec.ts` tests Readiness, through `judgeReadiness` and `formBetween`, and asking a Check-in, through `checkInFor`.
@@ -1022,36 +1052,37 @@ All of them are unit tests, with no database.
 
 ## Layout
 
-| File             | What it holds                                                           |
-| ---------------- | ----------------------------------------------------------------------- |
-| `index.ts`       | What callers use: `planSeason`, `renderPlan`, the types and the version |
-| `inputs.ts`      | The engine's own input types                                            |
-| `plan.ts`        | The Season Plan's types and the reason codes                            |
-| `rules.ts`       | Every number the engine decides with                                    |
-| `season.ts`      | Phases and Weeks, worked back from the Anchors                          |
-| `calendar.ts`    | What each day allows, from Availability, Interruptions and Goal Events  |
-| `week.ts`        | Filling one Week                                                        |
-| `plan-season.ts` | The season Week by Week, with the training level and the load limit     |
-| `templates.ts`   | The Workout Templates                                                   |
-| `exercises.ts`   | The Exercises the strength templates use, and their weights             |
-| `intensity.ts`   | Intensity bands and Training Load                                       |
-| `targets.ts`     | Targets in the Athlete's own numbers and Zones                          |
-| `render.ts`      | The plan as text                                                        |
-| `check.ts`       | Checking a change to a plan against the rules it must keep              |
-| `options.ts`     | The Workout Options: moving, swapping, shortening and easing a Workout  |
-| `build-back.ts`  | Trimming later Weeks after a change that takes load away                |
-| `pain.ts`        | Pain Reports into Restrictions, the Proposal easing them, their numbers |
-| `missed.ts`      | The Resolution of Missed Workouts                                       |
-| `scenario.ts`    | A what-if planned on a copy of the inputs                               |
-| `thresholds.ts`  | Spotting a Threshold that moved, and its numbers                        |
-| `race-week.ts`   | Race Week: pacing and the rest of the Taper, and its numbers            |
-| `fuelling.ts`    | Fuelling for a Goal Event and a long Workout, and its numbers           |
-| `forecast.ts`    | Forecasting a Goal Event as a range, and its numbers                    |
-| `condition.ts`   | Fitness, Fatigue and Form, as the app works them out                    |
-| `readiness.ts`   | Judging today's Readiness against the Usual Range, and its numbers      |
-| `check-in.ts`    | Whether to ask a Check-in today, and which questions                    |
-| `insights.ts`    | What TrainWise notices the Athlete should know, and its numbers         |
-| `golden/`        | The golden scenarios, their frozen inputs, their plans and fingerprints |
+| File                | What it holds                                                           |
+| ------------------- | ----------------------------------------------------------------------- |
+| `index.ts`          | What callers use: `planSeason`, `renderPlan`, the types and the version |
+| `inputs.ts`         | The engine's own input types                                            |
+| `plan.ts`           | The Season Plan's types and the reason codes                            |
+| `rules.ts`          | Every number the engine decides with                                    |
+| `season.ts`         | Phases and Weeks, worked back from the Anchors                          |
+| `calendar.ts`       | What each day allows, from Availability, Interruptions and Goal Events  |
+| `week.ts`           | Filling one Week                                                        |
+| `plan-season.ts`    | The season Week by Week, with the training level and the load limit     |
+| `templates.ts`      | The Workout Templates                                                   |
+| `exercises.ts`      | The Exercises the strength templates use, and their weights             |
+| `intensity.ts`      | Intensity bands and Training Load                                       |
+| `targets.ts`        | Targets in the Athlete's own numbers and Zones                          |
+| `render.ts`         | The plan as text                                                        |
+| `check.ts`          | Checking a change to a plan against the rules it must keep              |
+| `options.ts`        | The Workout Options: moving, swapping, shortening and easing a Workout  |
+| `build-back.ts`     | Trimming later Weeks after a change that takes load away                |
+| `pain.ts`           | Pain Reports into Restrictions, the Proposal easing them, their numbers |
+| `missed.ts`         | The Resolution of Missed Workouts                                       |
+| `scenario.ts`       | A what-if planned on a copy of the inputs                               |
+| `thresholds.ts`     | Spotting a Threshold that moved, and its numbers                        |
+| `threshold-test.ts` | Offering a Threshold Test for a stale Threshold, and its numbers        |
+| `race-week.ts`      | Race Week: pacing and the rest of the Taper, and its numbers            |
+| `fuelling.ts`       | Fuelling for a Goal Event and a long Workout, and its numbers           |
+| `forecast.ts`       | Forecasting a Goal Event as a range, and its numbers                    |
+| `condition.ts`      | Fitness, Fatigue and Form, as the app works them out                    |
+| `readiness.ts`      | Judging today's Readiness against the Usual Range, and its numbers      |
+| `check-in.ts`       | Whether to ask a Check-in today, and which questions                    |
+| `insights.ts`       | What TrainWise notices the Athlete should know, and its numbers         |
+| `golden/`           | The golden scenarios, their frozen inputs, their plans and fingerprints |
 
 ## Sources
 

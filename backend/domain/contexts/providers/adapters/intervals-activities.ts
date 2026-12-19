@@ -4,7 +4,8 @@ import {
   BEST_EFFORT_METERS,
   POWER_CURVE_SECONDS,
 } from '@/domain/contexts/training'
-import { errorIdentity, log } from '@/domain/platform/log'
+import { errorIdentity } from '@repo/contracts'
+import { log } from '@/domain/platform/log'
 
 import type { IntervalsAnswer } from '../app/ask-intervals'
 import type { IntervalsActivitiesApi } from '../app/import'

@@ -68,6 +68,15 @@ const AHEAD_MS = 14 * 60 * 60 * 1000
 
 const dayAt = (ms: number): string => new Date(ms).toISOString().slice(0, 10)
 
+/** Whether a day has not begun for the Athlete yet; with no zone, not anywhere, the furthest east included. */
+export const beforeDayOf = (
+  date: string,
+  now: Date,
+  timeZone: string | null
+): boolean =>
+  date >
+  (timeZone === null ? dayAt(now.getTime() + AHEAD_MS) : dayIn(now, timeZone))
+
 /** The days a Delivery may change, and the day before which its records are forgotten. */
 export interface DeliveryWindow {
   readonly from: string
@@ -113,6 +122,8 @@ export const TITLES: Readonly<Record<TemplateName, string>> = {
   'sweet-spot-ride': 'Sweet spot ride',
   'threshold-ride': 'Threshold ride',
   'vo2max-ride': 'VO2max ride',
+  'threshold-test-run': 'Threshold test run',
+  'threshold-test-ride': 'Threshold test ride',
   'strength-endurance': 'Strength endurance',
   'strength-maintenance': 'Strength maintenance',
   'bodyweight-strength': 'Bodyweight strength',

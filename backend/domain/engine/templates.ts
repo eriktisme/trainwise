@@ -151,6 +151,21 @@ export const TEMPLATES = {
     recoveryMinutes: 4,
     workShareCap: null,
   }),
+  // The run's work is three 10-minute parts so its last 20 minutes are told apart.
+  'threshold-test-run': intervals('threshold-test-run', 'running', {
+    work: 'threshold',
+    repeats: [3, 3],
+    workMinutes: [10, 10],
+    recoveryMinutes: 0,
+    workShareCap: null,
+  }),
+  'threshold-test-ride': intervals('threshold-test-ride', 'cycling', {
+    work: 'threshold',
+    repeats: [1, 1],
+    workMinutes: [20, 20],
+    recoveryMinutes: 0,
+    workShareCap: null,
+  }),
   'strength-endurance': {
     name: 'strength-endurance',
     sport: 'strength',

@@ -56,6 +56,7 @@ import {
   MOST_EXERCISES,
   STRENGTH_EXERCISES,
   takesWeight,
+  type Violation,
   type Workout,
   workoutFuelling,
 } from '@/domain/engine'
@@ -190,6 +191,10 @@ const HISTORY_WEEKS = 12
 // Today as the plan counts it, furthest east for an Athlete with no zone, so every tool and the turn's note agree on it.
 const todayAt = async (athlete: AthleteScope, now: Date) =>
   todayFor(now, (await timeZoneOf(athlete)) ?? null)
+
+// Each rule broken, on its day as the app shows it, so the Coach quotes the day rather than writing one.
+export const breaksShown = (violations: readonly Violation[], today: string) =>
+  violations.map(({ code, date }) => ({ code, date: shownDay(date, today) }))
 
 // Where the Provider gave no day, an Activity's day in the Athlete's zone, or in UTC without one.
 const activityZoneOf = async (athlete: AthleteScope) =>
@@ -388,6 +393,18 @@ const WhatIf = z.object({
     'sport-hours: that many hours a week more of running or cycling, fewer when negative, in half hours. miss-week: no training in the Week from that Monday, still to come. goal-event-priority: another Priority, A, B or C, for a Goal Event, by its ID. another-strength: one more strength session a week. less-volume: each Week aims for this share, 0.5 to 0.95, of its usual Training Load and hours. strength-focus: every strength session built for lower body or full body, the Training Engine choosing the exercises; it changes the plan, not the Strength Focus they chose under What you train, which they change there to keep it.'
   ),
 })
+
+/** The ID of the Threshold Test waiting for each Sport, which a Forecast's refresh-threshold improvement points at. */
+const thresholdTestsWaiting = (
+  waiting: Awaited<ReturnType<typeof proposalsOf>>
+): ReadonlyMap<string, string> =>
+  new Map(
+    waiting.flatMap(({ proposal }) =>
+      proposal.reasons.flatMap(({ code, params }) =>
+        code === 'threshold-test' ? [[String(params.sport), proposal.id]] : []
+      )
+    )
+  )
 
 /** The waiting Proposals as the Coach reads them: each Workout changed before by ID and its day in the plan now, so it can say where a change moves it from, and after in full. */
 export const proposalsShown = (
@@ -694,6 +711,7 @@ export const coachTools = (
           )
           if (forecasts.length === 0) return { found: 'no forecast yet' }
           const today = await todayAt(athlete, now)
+          const tests = thresholdTestsWaiting(await proposalsOf(athlete))
           // As the app shows a Race Week under pain: no stretch Target, so nothing nudges towards a faster time.
           const underPain = new Set(
             (await lastPageOf(athlete, { raceWeeks: true })).raceWeeks
@@ -746,7 +764,13 @@ export const coachTools = (
                   : {}),
                 factors: forecast.factors,
                 gaps: forecast.gaps,
-                improvements: forecast.improvements,
+                improvements: forecast.improvements.map((each) => {
+                  const proposal =
+                    each.code === 'refresh-threshold'
+                      ? tests.get(String(each.params.sport))
+                      : undefined
+                  return proposal === undefined ? each : { ...each, proposal }
+                }),
                 history: historyShown(history, today, HISTORY_WEEKS),
               }
             }
@@ -801,10 +825,7 @@ export const coachTools = (
               trainingLoad: plannedLoad(option.week.trainingLoad),
               minutes: minutes(option.week.minutes),
             },
-            breaks: option.violations.map(({ code, date }) => ({
-              code,
-              date: shownDay(date, today),
-            })),
+            breaks: breaksShown(option.violations, today),
           }))
           if (outOfInterruption === undefined) return shown
           const day = outOfInterruption
@@ -957,17 +978,17 @@ export const coachTools = (
       json(
         await asAthlete(async (athlete) => {
           const explored = await exploreScenario(athlete, change, now)
+          const today = await todayAt(athlete, now)
           if (explored.status === 'refused')
             return {
               explored: false,
               reason: explored.reason,
-              breaks: explored.violations,
+              breaks: breaksShown(explored.violations, today),
             }
           const events = new Map(
             (await goalEventsOf(athlete)).map((event) => [event.id, event])
           )
           const { proposal } = explored
-          const today = await todayAt(athlete, now)
           return {
             explored: true,
             changedWeeks: explored.weeks
@@ -1008,7 +1029,7 @@ export const coachTools = (
                 : {
                     possible: false,
                     reason: proposal.reason,
-                    breaks: proposal.violations,
+                    breaks: breaksShown(proposal.violations, today),
                   },
           }
         })

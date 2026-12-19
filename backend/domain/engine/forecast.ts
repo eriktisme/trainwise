@@ -1,4 +1,4 @@
-import { type Day, dayNumber } from './days'
+import { byText, type Day, dayNumber } from './days'
 import type {
   CourseType,
   EnduranceSport,
@@ -497,8 +497,12 @@ const evidenceOf = (
   )
   const fromEfforts =
     days[Math.min(ENOUGH_EFFORT_DAYS, days.length) - 1] ?? null
+  const freshest = [held?.setOn, held?.confirmedOn]
+    .filter((day) => day != null)
+    .toSorted(byText)
+    .at(-1)
   const thresholdSetDaysAgo =
-    held?.setOn == null ? null : dayNumber(today) - dayNumber(held.setOn)
+    freshest === undefined ? null : dayNumber(today) - dayNumber(freshest)
   const freshThreshold =
     thresholdSetDaysAgo !== null && thresholdSetDaysAgo <= FRESH_THRESHOLD_DAYS
   // A Threshold left behind by enough recent efforts no longer says where the Athlete is.
@@ -595,8 +599,14 @@ const racesOf = (input: ForecastInput): Raced => {
           today: race.on,
           goalEvent: { ...goalEvent, distanceMeters: race.distanceMeters ?? 0 },
           // A Threshold set after the race did not hold on it.
-          thresholds: thresholds.filter(
-            ({ setOn }) => setOn === null || setOn <= race.on
+          thresholds: thresholds.flatMap(({ confirmedOn, ...each }) =>
+            each.setOn !== null && each.setOn > race.on
+              ? []
+              : [
+                  confirmedOn === undefined || confirmedOn > race.on
+                    ? each
+                    : { ...each, confirmedOn },
+                ]
           ),
         },
         before,

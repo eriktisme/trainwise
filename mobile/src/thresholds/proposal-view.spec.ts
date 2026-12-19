@@ -125,7 +125,7 @@ describe('a Threshold Proposal in words', () => {
 
   it('leaves out a measure this build cannot show', () => {
     expect(
-      thresholdProposalView(ride({ measure: 'heart rate' }), known, TODAY)
+      thresholdProposalView(ride({ measure: 'cadence' }), known, TODAY)
     ).toBeUndefined()
   })
 })

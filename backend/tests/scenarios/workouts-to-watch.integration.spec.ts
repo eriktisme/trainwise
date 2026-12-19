@@ -3,11 +3,13 @@ import { type CommandPayload, UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { workoutIdOf } from '@/domain/contexts/planning'
 import type { SeasonPlan } from '@/domain/engine'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
 import { asOwner, leaseFreed, runCron, waitForRows } from '@/tests/jobs'
+import { objectiveLines } from '@/tests/logs'
 import {
   AVAILABILITY,
   command,
@@ -171,6 +173,37 @@ describe("an approved Season Plan on the Athlete's watch", () => {
     expect(
       sent.map(({ event_id }) => Number(event_id)).toSorted((a, b) => a - b)
     ).toEqual((await eventsOf()).map(({ id }) => id).toSorted((a, b) => a - b))
+    // Each Workout's Delivery ended twice: failed, then sent, in time unless its day had begun in the furthest east.
+    const ended = (
+      await objectiveLines(
+        'jobs',
+        'workout delivery ended',
+        (line) => line.athleteId === athleteId,
+        2 * sent.length
+      )
+    ).map(({ workoutId, outcome, reason, inTime }) => ({
+      workoutId,
+      outcome,
+      reason,
+      inTime,
+    }))
+    const begun = new Date(Date.now() + (DAY_MS * 14) / 24)
+      .toISOString()
+      .slice(0, 10)
+    const each = (outcome: string, reason?: string) =>
+      sent.map(({ key }) => ({
+        workoutId: workoutIdOf(athleteId, String(key)),
+        outcome,
+        reason,
+        inTime: outcome === 'sent' && String(key).slice(0, 10) > begun,
+      }))
+    expect(ended).toEqual(
+      expect.arrayContaining([
+        ...each('failed', 'unreachable'),
+        ...each('sent'),
+      ])
+    )
+    expect(ended).toHaveLength(2 * sent.length)
   })
 
   it("reaches the phone with the next Update, as each of the plan's Workouts' status", async () => {

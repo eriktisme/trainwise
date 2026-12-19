@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { workoutIdOf } from '@/domain/contexts/planning'
 
-import { coachTools, proposalsShown } from './tools'
+import { breaksShown, coachTools, proposalsShown } from './tools'
 
 const [activities] = coachTools(
   () => Promise.reject(new Error('Only the input is read.')),
@@ -55,6 +55,22 @@ describe('the waiting_proposals tool', () => {
           date: { date: '2026-12-15', display: 'Tuesday 15 December' },
         },
         after: null,
+      },
+    ])
+  })
+})
+
+describe('the rules a what-if or a Workout Option breaks', () => {
+  it('names each on its day as the app shows it, so the Coach quotes the day rather than writing its own', () => {
+    expect(
+      breaksShown(
+        [{ code: 'too-many-on-day', date: '2027-02-17' }],
+        '2026-12-14'
+      )
+    ).toEqual([
+      {
+        code: 'too-many-on-day',
+        date: { date: '2027-02-17', display: 'Wednesday 17 February 2027' },
       },
     ])
   })

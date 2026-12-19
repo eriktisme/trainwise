@@ -12,10 +12,10 @@ import { sportLabel } from '@/ui/sport'
 import { identifyZone } from './describe'
 import type { ThresholdProposalRow, ThresholdReminderRow } from './proposals'
 
-type Measure = 'power' | 'pace'
+type Measure = 'power' | 'pace' | 'heart rate'
 
 const isMeasure = (measure: string): measure is Measure =>
-  measure === 'power' || measure === 'pace'
+  measure === 'power' || measure === 'pace' || measure === 'heart rate'
 
 /** One Activity behind a Threshold Proposal, and what it says the Threshold is. */
 export interface EvidenceLine {
@@ -87,6 +87,7 @@ export interface KnownActivity {
 const LABELS: Readonly<Record<Measure, string>> = {
   power: 'Threshold power',
   pace: 'Threshold pace',
+  'heart rate': 'Threshold heart rate',
 }
 
 const NOUNS: Readonly<Record<ThresholdSport, [string, string]>> = {
@@ -103,10 +104,15 @@ const counted = (n: number, sport: ThresholdSport) =>
   `${n} ${NOUNS[sport][n === 1 ? 0 : 1]}`
 
 const format = (measure: Measure, value: number): string =>
-  measure === 'power' ? formatPower(value) : formatPaceOfSpeed(value)
+  measure === 'power'
+    ? formatPower(value)
+    : measure === 'pace'
+      ? formatPaceOfSpeed(value)
+      : `${Math.round(value)} bpm`
 
 const spokenValue = (measure: Measure, value: number): string => {
   if (measure === 'power') return `${Math.round(value)} watts`
+  if (measure === 'heart rate') return `${Math.round(value)} beats a minute`
   const seconds = Math.round(1000 / value)
   const rest = seconds % 60
   const minutes = `${Math.floor(seconds / 60)} minutes`
@@ -116,8 +122,8 @@ const spokenValue = (measure: Measure, value: number): string => {
 // A faster pace is a higher speed, so for both a higher value is the harder effort.
 const direction = (measure: Measure, current: number, proposed: number) => {
   const up = proposed > current
-  if (measure === 'power') return up ? 'higher' : 'lower'
-  return up ? 'faster' : 'slower'
+  if (measure === 'pace') return up ? 'faster' : 'slower'
+  return up ? 'higher' : 'lower'
 }
 
 const SURE: Readonly<Record<string, string>> = {
@@ -127,7 +133,7 @@ const SURE: Readonly<Record<string, string>> = {
 
 // How much each Zone moves, in the measure's own unit: watts, or seconds a kilometre.
 const zoneGistOf = (
-  measure: Measure,
+  measure: Exclude<Measure, 'heart rate'>,
   zones: ThresholdProposalRow['zones']
 ): string | undefined => {
   const moves = zones.flatMap(({ before, after }) =>
@@ -187,6 +193,12 @@ export const thresholdProposalView = (
       : ` since ${formatDayOfYear(new Date(Math.min(...oldest.map(Number))), today)}`
   const count = row.evidence.length
   const say = count === 1 ? 'says' : 'say'
+  const test = row.evidence.find((each) => each.test === true)
+  const tested = known.find(({ activityId }) => activityId === test?.activityId)
+  const testDay =
+    tested?.activity === undefined
+      ? ''
+      : ` on ${formatDay(tested.activity.startedAt, today)}`
   const sure = SURE[row.confidence]
   const workouts = row.workoutIds.length
   return {
@@ -199,8 +211,12 @@ export const thresholdProposalView = (
     seeMore: `See the ${NOUNS[sport][1]} and zones`,
     was: format(measure, current),
     now: format(measure, proposed),
-    why: `${counted(count, sport)}${since} ${say} your ${lower} is ${direction(measure, current, proposed)}.${sure === undefined ? '' : ` ${sure}`}`,
-    zoneGist: zoneGistOf(measure, row.zones),
+    why:
+      test === undefined
+        ? `${counted(count, sport)}${since} ${say} your ${lower} is ${direction(measure, current, proposed)}.${sure === undefined ? '' : ` ${sure}`}`
+        : `Your threshold test${testDay} says your ${lower} is ${direction(measure, current, proposed)}. A test done hard is enough on its own.`,
+    zoneGist:
+      measure === 'heart rate' ? undefined : zoneGistOf(measure, row.zones),
     zonesTitle: measure === 'power' ? 'Power zones' : 'Pace zones',
     zonesCaption:
       measure === 'power'
@@ -241,7 +257,7 @@ export const thresholdProposalView = (
       }
     }),
     // TrainWise asks again only once as many new days show it as it took to propose it, three.
-    kept: `Your ${lower} stays ${format(measure, current)}. TrainWise asks again only once 3 more ${NOUNS[sport][1]} show it has moved.`,
+    kept: `Your ${lower} stays ${format(measure, current)}. TrainWise asks again only once 3 more ${NOUNS[sport][1]} or another test show it has moved.`,
     spoken: `${label}, was ${spokenValue(measure, current)}, now ${spokenValue(measure, proposed)}`,
   }
 }
@@ -306,7 +322,9 @@ export const thresholdReminders = (
         where:
           measure === 'power'
             ? `In its ${SETTINGS[sport]} settings, where it is called FTP.`
-            : `In its ${SETTINGS[sport]} settings.`,
+            : measure === 'heart rate'
+              ? `In its ${SETTINGS[sport]} settings, where it is called LTHR.`
+              : `In its ${SETTINGS[sport]} settings.`,
         provider,
         value,
         label,

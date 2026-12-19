@@ -123,6 +123,11 @@ export interface MeasuredActivity {
   readonly sport: EnduranceSport
   readonly best20MinutePower: number | null
   readonly paceByHeartRate: readonly HeartRatePace[] | null
+  /** Set when it carried out a Threshold Test, completed: the average speed and heart rate over its measured 20 minutes, a run's last 20 and a ride's effort, each null where nothing was recorded; a ride's best 20 minutes is its power. Absent for any other Activity. */
+  readonly thresholdTest?: {
+    readonly metersPerSecond: number | null
+    readonly heartRate: number | null
+  } | null
 }
 
 export interface ThresholdsInput {
@@ -167,6 +172,8 @@ export interface ForecastInput {
   /** Each Sport's Thresholds, with the day they were last set at the Provider, or null when it does not say. */
   readonly thresholds: readonly (SportThresholds & {
     readonly setOn: Day | null
+    /** The day a hard Threshold Test last showed it where it is, as fresh as setting it; absent without one. */
+    readonly confirmedOn?: Day
   })[]
   /** Up to today, at least the last 18 weeks, for Fitness; efforts count from the last six. */
   readonly activities: readonly ForecastActivity[]

@@ -8,7 +8,11 @@ import {
   workoutsDoneBetween,
 } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
-import { EFFORT_WINDOW_DAYS, FITNESS_HISTORY_DAYS } from '@/domain/engine'
+import {
+  EFFORT_WINDOW_DAYS,
+  FITNESS_HISTORY_DAYS,
+  thresholdsConfirmed,
+} from '@/domain/engine'
 import { dayIn } from '@/domain/platform/time-zone'
 
 import type { AthletesForecasts } from '../app/forecasts'
@@ -21,6 +25,7 @@ import type { GoalEvent } from '../domain/goal-event'
 import { toGoalEvent } from './rows'
 import { forecasts, goalEvents } from './tables'
 import { engineThresholdsOf } from '../domain/threshold-proposal'
+import { thresholdsInputOf } from './threshold-proposals-postgres'
 
 // Filters by Athlete even though row-level security would too, so either alone holds.
 export const postgresAthletesForecasts = ({
@@ -139,12 +144,23 @@ export const forecastSourcesOf =
       ).map((each) => [each.id, each])
     )
     const thresholds = await thresholdsOf(athlete)
+    const tested = await thresholdsInputOf(athlete)(until, thresholds)
+    const confirmed = new Map(
+      (tested === null ? [] : thresholdsConfirmed(tested)).map(
+        ({ sport, on }) => [sport, on]
+      )
+    )
     const current = await currentSeasonPlanOf(athlete)
     const followedFrom = daysBefore(from, PLAN_FOLLOWED_DAYS)
     const yesterday = daysBefore(until, 1)
     return {
       thresholds:
-        thresholds === undefined ? [] : engineThresholdsOf(thresholds, zone),
+        thresholds === undefined
+          ? []
+          : engineThresholdsOf(thresholds, zone).map((each) => {
+              const confirmedOn = confirmed.get(each.sport)
+              return confirmedOn === undefined ? each : { ...each, confirmedOn }
+            }),
       weightKilograms: thresholds?.weightKilograms ?? null,
       activities: all.map((activity) => ({
         on: dayIn(activity.startedAt, zone),

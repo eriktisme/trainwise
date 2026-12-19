@@ -74,6 +74,18 @@ export default function TryAChange() {
         }}
       />
       <Button
+        testID="propose-test-threshold-test"
+        label="Propose a threshold test"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, {
+            name: 'draftTestProposal',
+            payload: { id: newId(), thresholdTest: true },
+          })
+          return updateNow(db)
+        }}
+      />
+      <Button
         testID="plan-test-workout-today"
         label="Plan a run or ride today"
         variant="outline"

@@ -13,6 +13,7 @@ You need:
 
 - Owner access to the Cloudflare account that holds the `trainwise.dev` zone.
 - A Neon account.
+- A Grafana Cloud account; see step 8d.
 - The Clerk application TrainWise signs in with.
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
 - The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
@@ -72,22 +73,23 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 3. Name it `trainwise-deploy`.
 4. Add these permissions, one row each:
 
-   | Type    | Permission         | Access |
-   | ------- | ------------------ | ------ |
-   | Account | Workers Scripts    | Edit   |
-   | Account | Hyperdrive         | Edit   |
-   | Account | Queues             | Edit   |
-   | Account | Secrets Store      | Edit   |
-   | Account | AI Gateway         | Edit   |
-   | Account | Turnstile          | Edit   |
-   | Account | Workers KV Storage | Edit   |
-   | Account | Account Settings   | Read   |
-   | Zone    | Workers Routes     | Edit   |
-   | Zone    | DNS                | Edit   |
-   | Zone    | Zone WAF           | Edit   |
-   | Zone    | Bot Management     | Edit   |
-   | Zone    | Transform Rules    | Edit   |
-   | Zone    | Zone               | Read   |
+   | Type    | Permission            | Access |
+   | ------- | --------------------- | ------ |
+   | Account | Workers Scripts       | Edit   |
+   | Account | Hyperdrive            | Edit   |
+   | Account | Queues                | Edit   |
+   | Account | Secrets Store         | Edit   |
+   | Account | AI Gateway            | Edit   |
+   | Account | Turnstile             | Edit   |
+   | Account | Workers KV Storage    | Edit   |
+   | Account | Workers Observability | Edit   |
+   | Account | Account Settings      | Read   |
+   | Zone    | Workers Routes        | Edit   |
+   | Zone    | DNS                   | Edit   |
+   | Zone    | Zone WAF              | Edit   |
+   | Zone    | Bot Management        | Edit   |
+   | Zone    | Transform Rules       | Edit   |
+   | Zone    | Zone                  | Read   |
 
 5. Under Account Resources, choose Include and the TrainWise account.
 6. Under Zone Resources, choose Include, Specific zone, and `trainwise.dev`.
@@ -102,7 +104,7 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep Cloudflare 'deploy token'
 ```
 
-Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Workers Observability for the destinations that send the Workers' logs and traces to Grafana, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
 Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
 The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.
@@ -301,6 +303,46 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep 'AI Gateway' token
 ```
 
+### The Coach eval's own Anthropic key
+
+CI runs the real Coach eval on a pull request that changes the Coach, and fails it when a situation scores below its pass mark, as [In CI](domain/contexts/coaching/README.md#in-ci) describes.
+It reaches Anthropic directly, not through the gateway, with a key of its own from a workspace with a monthly spend limit.
+A gateway token would work on every gateway in the account, so a leaked one could spend production's key; a leaked eval key spends at most its workspace's limit.
+
+1. In the [Claude Console](https://platform.claude.com), make a workspace named `trainwise-coach-eval`, give it a monthly spend limit, such as 50 dollars, then make an API key in it, and keep it:
+
+   ```bash
+   pbpaste | tw_keep Anthropic 'eval key'
+   ```
+
+2. From the repository's folder, create the `coach-eval` Environment and set its one secret:
+
+   ```bash
+   gh api -X PUT 'repos/{owner}/{repo}/environments/coach-eval' --silent
+   op read -n 'op://TrainWise/Anthropic/eval key' | gh secret set ANTHROPIC_API_KEY --env coach-eval
+   ```
+
+   The eval's job is the only one that names the environment, but a workflow on any branch of this repository could name it too and read the key, so the workspace's spend limit, not the environment, is what caps a misuse.
+
+3. Once the pull request that adds the check has merged, make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored.
+   It also drops any required deployment, which only a paid run would make, and fails, changing nothing, when the ruleset requires no status checks:
+
+   ```bash
+   ruleset=$(gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | select(.name == "default") | .id')
+   body=$(gh api "repos/{owner}/{repo}/rulesets/$ruleset" | jq '
+     if any(.rules[]; .type == "required_status_checks") then . else error("The default ruleset requires no status checks, so there is nowhere to add Coach eval.") end
+     | {name, target, enforcement, conditions, bypass_actors: (.bypass_actors // []),
+        rules: [.rules[] | select(.type != "required_deployments")
+          | if .type == "required_status_checks" then
+              .parameters.strict_required_status_checks_policy = true
+              | if any(.parameters.required_status_checks[]; .context == "Coach eval") then .
+                else .parameters.required_status_checks += [{context: "Coach eval", integration_id: 15368}] end
+            else . end]}') &&
+     printf '%s' "$body" | gh api -X PUT "repos/{owner}/{repo}/rulesets/$ruleset" --input - --silent
+   ```
+
+   15368 is GitHub Actions, which reports every other required check.
+
 ## 8c. PostHog: the project and its personal API key
 
 The app and the jobs Worker send product events to PostHog EU Cloud, and erasing an account deletes the Athlete's PostHog person with their events, as [`backend/README.md`](README.md#posthog) describes.
@@ -324,6 +366,27 @@ The app and the jobs Worker send product events to PostHog EU Cloud, and erasing
 5. Set the Project API key in EAS for the app's builds, as `EXPO_PUBLIC_POSTHOG_KEY`, as [`mobile/README.md`](../mobile/README.md#settings) lists it.
    The jobs Worker sends its events with the same key, as `POSTHOG_PROJECT_KEY`, which step 9 sets.
 
+## 8d. Grafana Cloud: where the logs and traces go
+
+Cloudflare keeps the Workers' logs for only a few days, so the deploy has Cloudflare send them, with their traces, to Grafana Cloud, where the alerts read them, as [Logs and traces in Grafana](README.md#logs-and-traces-in-grafana) describes.
+So a deploy fails without it.
+
+1. Sign up at `https://grafana.com`, and create the stack in an EU region, such as `eu-west-2`, so the logs stay in the EU.
+   The region cannot be changed later.
+2. In the stack, go to Connections, Add new connection, search for `OpenTelemetry`, and choose OpenTelemetry (OTLP).
+3. Choose Quickstart, then JavaScript, then Create a new token, name it `trainwise-cloudflare`, and create it.
+4. Under Environment variables, the page shows `OTEL_EXPORTER_OTLP_ENDPOINT`, a URL ending in `/otlp`, and the instance ID, a number, next to the token.
+   Keep the three, one at a time, with each on the clipboard:
+
+   ```bash
+   pbpaste | tw_keep Grafana 'otlp endpoint'
+   pbpaste | tw_keep Grafana 'instance id'
+   pbpaste | tw_keep Grafana 'otlp token'
+   ```
+
+The deploy adds `/v1/logs` and `/v1/traces` to the endpoint, and signs in with the instance ID and the token, as [Cloudflare's Grafana Cloud page](https://developers.cloudflare.com/observability/export/opentelemetry/grafana-cloud/) describes.
+Cloudflare checks the endpoint and the token when it creates each destination, so a wrong one fails the deploy rather than losing logs.
+
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
@@ -343,6 +406,7 @@ op read -n 'op://TrainWise/Clerk/secret key' | gh secret set CLERK_SECRET_KEY --
 op read -n 'op://TrainWise/Clerk/webhook signing secret' | gh secret set CLERK_WEBHOOK_SIGNING_SECRET --env production
 op read -n 'op://TrainWise/AI Gateway/token' | gh secret set AI_GATEWAY_TOKEN --env production
 op read -n 'op://TrainWise/PostHog/personal api key' | gh secret set POSTHOG_PERSONAL_API_KEY --env production
+op read -n 'op://TrainWise/Grafana/otlp token' | gh secret set GRAFANA_OTLP_TOKEN --env production
 
 op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -353,14 +417,16 @@ op read -n 'op://TrainWise/Clerk/jwt public key' | gh variable set CLERK_JWT_KEY
 op read -n 'op://TrainWise/Sentry/api dsn' | gh variable set SENTRY_DSN --env production
 op read -n 'op://TrainWise/PostHog/project id' | gh variable set POSTHOG_PROJECT_ID --env production
 op read -n 'op://TrainWise/PostHog/project key' | gh variable set POSTHOG_PROJECT_KEY --env production
+op read -n 'op://TrainWise/Grafana/otlp endpoint' | gh variable set GRAFANA_OTLP_ENDPOINT --env production
+op read -n 'op://TrainWise/Grafana/instance id' | gh variable set GRAFANA_INSTANCE_ID --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 10 secrets
-gh variable list --env production   # 8 variables, or 9 after step 12
+gh secret list --env production     # 11 secrets
+gh variable list --env production   # 10 variables, or 11 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.
@@ -402,6 +468,8 @@ Then:
    GitHub hides the values you set in step 9, but not the ones the deploy makes itself.
 2. Sign in on the app against production, and connect Intervals.icu, to see the OAuth return work end to end.
 3. In Cloudflare, `trainwise.dev`, Security rules: the API's custom rules and its one rate limiting rule are now there.
+4. In Grafana, Explore, a few minutes after the `curl` above: Tempo shows the API's trace of `GET /health`, and after the next hour's Cron Trigger the jobs Worker's trace of it, with Loki holding its log lines, such as `stalled imports failed`. Neither holds a person's data beyond the user agent and city a trace's first span carries.
+   In Cloudflare, Observability, Destinations, both destinations say when they last sent.
 
 ## 12. Cloudflare: the Anthropic key on the gateway
 

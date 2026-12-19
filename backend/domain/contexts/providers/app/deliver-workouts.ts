@@ -3,6 +3,7 @@ import type { GoalEvent, SeasonPlan } from '@/domain/engine'
 import { dayIn } from '@/domain/platform/time-zone'
 
 import {
+  beforeDayOf,
   changesFor,
   type Delivery,
   type DeliveryFailure,
@@ -96,8 +97,17 @@ export interface DeliverWorkoutsPorts extends AskIntervalsPorts {
   readonly release: (lease: Lease) => Promise<void>
 }
 
+/** A Workout's Delivery this run saved as sent or failed. */
+export interface EndedDelivery {
+  readonly key: string
+  readonly status: 'sent' | 'failed'
+  readonly failure: DeliveryFailure | null
+  /** Whether it reached the calendar before its day began for the Athlete. */
+  readonly inTime: boolean
+}
+
 /** What a Delivery came to; `unavailable` and `busy` are worth trying again, and `superseded` asked again itself. */
-export type DeliveringWorkouts =
+export type DeliveringWorkouts = (
   | {
       readonly outcome:
         | 'delivered'
@@ -107,6 +117,7 @@ export type DeliveringWorkouts =
         | 'superseded'
     }
   | Exclude<Asking<unknown>, { readonly outcome: 'answered' }>
+) & { readonly ended?: readonly EndedDelivery[] }
 
 type Failed =
   | Exclude<Asking<unknown>, { readonly outcome: 'answered' }>
@@ -180,8 +191,19 @@ export const deliverWorkouts = async (
         content: known.get(key)?.content ?? null,
       }))
     const failed = async (outcome: Failed): Promise<DeliveringWorkouts> => {
-      await ports.mark(lease, marked('failed', failureOf(outcome.outcome)))
-      return outcome
+      const failure = failureOf(outcome.outcome)
+      const saved = await ports.mark(lease, marked('failed', failure))
+      return {
+        ...outcome,
+        ended: saved
+          ? send.map(({ key }) => ({
+              key,
+              status: 'failed',
+              failure,
+              inTime: false,
+            }))
+          : [],
+      }
     }
     // Asking would only be refused, so the Athlete's budget is kept for what their Connection may do.
     if (!mayWriteCalendar(claim.scope))
@@ -228,7 +250,17 @@ export const deliverWorkouts = async (
       })),
       forgotten: [...remove, ...forget].map(({ key }) => key),
     })
-    return { outcome: settled ? 'delivered' : 'superseded' }
+    if (!settled) return { outcome: 'superseded' }
+    const now = new Date(ports.now())
+    return {
+      outcome: 'delivered',
+      ended: send.map(({ key, date }) => ({
+        key,
+        status: 'sent',
+        failure: null,
+        inTime: beforeDayOf(date, now, timeZone),
+      })),
+    }
   } finally {
     await ports.release(lease)
   }

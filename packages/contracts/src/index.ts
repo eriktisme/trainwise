@@ -273,6 +273,7 @@ export {
   type MeasuredPart,
   MINUS,
 } from './format'
+export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'
 export {

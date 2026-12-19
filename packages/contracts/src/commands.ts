@@ -70,6 +70,8 @@ export const COMMAND_PAYLOADS = {
     exercises: z.boolean().optional(),
     /** Adds travel on the day a Workout may move to, and moves it there out of the time off, as the Coach drafts once the Athlete says they can train then. */
     timeOff: z.boolean().optional(),
+    /** Offers a Threshold Test in place of the next hard run or ride, whether or not its Threshold is stale. */
+    thresholdTest: z.boolean().optional(),
   }),
   /** Moves the next run or ride to today, or the next hard or long one, for the app's end-to-end flows; only the local API accepts it. */
   planTestWorkoutToday: z.object({

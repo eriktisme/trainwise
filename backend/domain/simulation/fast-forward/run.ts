@@ -728,7 +728,9 @@ export const fastForward = async (
                 ...each,
                 ...(proposal.measure === 'power'
                   ? { thresholdPower: proposal.likely }
-                  : { thresholdPace: proposal.likely }),
+                  : proposal.measure === 'pace'
+                    ? { thresholdPace: proposal.likely }
+                    : { thresholdHeartRate: proposal.likely }),
                 setAt: now,
               }
         ),
@@ -787,6 +789,8 @@ export const fastForward = async (
         ...(await planDone(day)),
         // A season never offers more Availability, which the jobs Worker's matching drafts.
         moreAvailability: [],
+        // Nor a Threshold Test, which the API's Update offers.
+        thresholdTests: [],
         bests: activities
           .filter(({ day: on }) => on >= addDays(day, -BESTS_DAYS) && on <= day)
           .map(

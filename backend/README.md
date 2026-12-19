@@ -26,8 +26,11 @@ flowchart LR
   jobs -->|Activities, Thresholds, Workouts| icu
   api -->|the Coach| gateway[AI Gateway] --> claude[Claude]
   jobs -->|the Coach, unasked| gateway
+  ci[CI's Coach eval] -->|its own key| claude
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
+  api -.->|logs and traces| grafana[Grafana Cloud]
+  jobs -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
 ```
@@ -150,8 +153,10 @@ A Proposal the Coach prepares on its own, which nobody waits on, goes through th
 Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its BYOK only setting, which Alchemy cannot do yet.
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
 
+CI's real run of the Coach eval reaches Anthropic directly, not through the gateway, with a key of its own from a Console workspace with a monthly spend limit: a gateway token works on every gateway in the account, so a leaked one could spend production's key, while a leaked eval key spends at most its workspace's limit.
+
 Locally the fake Claude follows a script in the message, so a test can call each tool and read what it returned, and nothing spends; with `CLAUDE=real`, every message spends.
-A change to the Coach's instructions, tools or model is scored first, with `pnpm --filter backend coach:eval`, as [Scoring the Coach](domain/contexts/coaching/README.md#scoring-the-coach) describes.
+A change to what the Coach is given, such as its instructions, tools or model, is rehearsed for free with `pnpm --filter backend coach:eval`, and CI scores it against the real Claude before it merges, as [Scoring the Coach](domain/contexts/coaching/README.md#scoring-the-coach) describes.
 
 ## Contexts
 
@@ -255,6 +260,50 @@ A database error's message holds the SQL and its parameters, such as a Clerk use
 So a log line and an error report name an error by its class and code, never by its message, and never carry a person's data.
 Before a report leaves for Sentry it is cut down to a list of allowed fields: each error's class and code, its stack frames without local variables, the request's method and route pattern, and each breadcrumb's category, level and time.
 When a Provider's answer has a shape the code cannot read, the error names the answer and the fields that broke, such as `UnknownShape intervals.activity at icu_average_watts`, never a value from it.
+The app's crash reports are cut down the same way, with the same `errorIdentity` from `@repo/contracts`, as [the app's README](../mobile/README.md#crash-reports) describes.
+
+To read TrainWise's Sentry issues, the repository's `.mcp.json` gives Claude Code a Sentry connection, `sentry`.
+The first time, run `/mcp`, choose it, choose Authenticate, and allow only TrainWise's organization.
+It can resolve and assign issues as the person who signed in, so ask before it changes one.
+
+### Logs and traces in Grafana
+
+Cloudflare keeps the Workers' logs for only a few days, so they also go to Grafana Cloud, in the EU, where the alerts and service level objectives read them, and where a problem an athlete reports can still be followed weeks later.
+Cloudflare sends them itself over OpenTelemetry (OTLP), to two destinations the deploy creates in `prod`, one for logs and one for traces, so there is no Worker of our own to keep running; [`deploy/grafana.ts`](deploy/grafana.ts) has the settings and why.
+Both Workers keep their logs and traces in Cloudflare too.
+
+Cloudflare sends what it records as it is, and cannot remove a field first, so what leaves is decided by what is recorded:
+
+- The log lines the code writes, which name IDs and reasons, never a person's data, as above.
+- Every URL without its query string, so neither an OAuth return's code nor a request's parameters leave.
+- From the API, its log lines and traces, but no invocation logs, which would hold each request's headers, with the athlete's IP address; its `request answered` line, under [Service level objectives](#service-level-objectives), says what each request did instead. The first span of an API trace holds the phone's user agent and the city, timezone and country Cloudflare places the request in, which [the privacy page](../docs/getting-started/privacy.mdx) tells athletes.
+- From the jobs Worker, its invocation logs and traces, since no person calls it: what woke it, its timings, and the paths of its calls to Intervals.icu, Hevy and PostHog, which name the Athlete's ID there.
+
+An exception that escapes a Worker is recorded with its message, so code catches what it can and logs it by `errorIdentity`, as the API's error handler does.
+
+### Service level objectives
+
+Sentry reports one error at a time, but not whether TrainWise keeps its promises to athletes overall, such as a share of failed syncs or Workouts that quietly reach the watch too late.
+So each event a service level objective counts is logged when it ends, the good ones as well as the bad, and Grafana divides the good by all of them.
+Each line has the one log shape of `domain/platform/log.ts`, with IDs, reasons, outcomes and times, never a person's data.
+
+| Line                            | Worker | Written                                                                                                    | Carries                                                                                                                           |
+| ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `request answered`              | API    | For every request under `/v1/`, refusals and faults included                                               | `route`, the route's pattern, `status`, `ms`, and `athleteId` and `synthetic` once the request signed its Athlete in              |
+| `command answered`              | API    | For each Command a request answered, and the one that failed                                               | `command`, its name, `outcome`: `applied`, `refused` or `failed`, `reason` for the last two, `count`, the Commands in the request |
+| `activity synced`               | jobs   | When a webhook's `sync activity` ends, once per message, not for one a later message covers                | `outcome`, `synced` or why not, `delayMs` from the webhook's `timestamp`, kept as `happenedAt`, to the commit, `athleteId`        |
+| `activities missed by webhooks` | jobs   | When the [nightly catch-up](domain/contexts/providers/README.md#noticing-silent-webhooks) found any        | `count`, each one late by definition, `athleteId`                                                                                 |
+| `workout delivery ended`        | jobs   | For each Workout a run saved as `sent` or `failed`                                                         | `workoutId`, `outcome`, `reason` for a failure, `inTime`, whether it reached the calendar before its day began for the Athlete    |
+| `coach answered`                | API    | Once per turn of the Coach the Athlete asked for, by the request that took it, not by one reading the turn | `outcome`: `answered`, `over cap` when the Spend Cap stopped it, `declined` or `failed`, `athleteId`, `synthetic`                 |
+
+The health check and the webhooks are outside `/v1/`, so neither a probe nor a Provider ever counts as an athlete.
+A Synthetic Athlete's requests, Commands and Coach turns carry `synthetic: true`, so an objective can leave made-up use out; it never reaches Intervals.icu, so its Activities and Workouts write no lines.
+A `failed` delivery's `reason` is the Delivery's own: `no calendar access` and `not connected` are the Athlete's to fix, `unreachable` is TrainWise's or Intervals.icu's.
+A `sync activity` message recorded before it carried its webhook's `happenedAt` has no `delayMs`.
+
+An alert reads a line by its exact name, so a renamed line would silently stop its objective and start its 28 days again.
+So the names are listed once, in `OBJECTIVE_EVENTS` in `domain/platform/log.ts`, every line is written through it, and `log.spec.ts` pins each name.
+Each line is also checked where its path is tested end to end, through `objectiveLine` in `tests/logs.ts`, so a Worker that stops writing one fails its integration test.
 
 ## Background work
 

@@ -5,6 +5,7 @@ It also keeps every Version of their Season Plan, so the plan changes only when 
 A change to part of the plan, such as moving one Workout, waits for their approval as a Proposal, as [Proposals](#proposals) describes.
 When the Athlete reports pain, it keeps the Pain Report and offers a Proposal that eases the coming days, as [Pain](#pain) describes.
 When their recent Activities show a Threshold has likely moved, it proposes the new one, as [Threshold Proposals](#threshold-proposals) describes.
+When a Threshold has gone stale and their training has not shown where it is, it offers a Threshold Test in place of a hard session, as [Threshold Tests](#threshold-tests) describes.
 When their Readiness says to go easier on a hard or long day, it offers an easier version of today, as [Easier days](#easier-days) describes.
 After an A or B Goal Event is raced, it offers a Proposal that recovers from it, as [Recovery after a race](#recovery-after-a-race) describes.
 It keeps each Goal Event's Forecast current and its history over the season, as [Forecasts](#forecasts) describes.
@@ -315,7 +316,25 @@ So when recent Activities show a Threshold has likely moved, TrainWise proposes 
   The next Sync copies it, a changed Threshold drafts the Season Plan again, as [Drafts after a change](#drafts-after-a-change) describes, and the new Threshold's day leaves the old evidence out, so nothing is proposed again.
 - **Declining keeps the Threshold.** `declineThresholdProposal` records the answer, and either answer covers that Threshold up to the day of its newest evidence: TrainWise proposes it again only once 3 later days show it moved, as many as it took to propose it, so one more good day never brings it back.
 - **Answering what is no longer offered.** An answer for a Threshold Proposal newer evidence has replaced is refused as `threshold proposal not found`, and one that contradicts the answer already given as `threshold proposal approved` or `threshold proposal declined`; the same answer again is accepted and changes nothing.
+- **A Threshold Test decides alone.** An Activity [matched](../training/README.md#matching-activities-to-workouts) to a [Threshold Test](#threshold-tests) of the plans kept for the six weeks, and completed, carries the average speed and heart rate over the last 20 minutes of the test's work, read from each step's distance and heart rate in the comparison, which matching keeps whatever the step planned; the engine takes the newest hard one on its own, as [the engine](../../engine/README.md#spotting-a-moved-threshold) describes.
+  An Activity the Athlete said replaced the Workout, a test cut short, and one with no laps to tell its steps apart carry nothing, and count as ordinary Activities.
+  An answer covers a Threshold until a later test, however few days it took.
+  A run's test may bring two Threshold Proposals, its pace and its heart rate, each answered on its own.
 - **In the Update.** An Update's last page carries them, at most one per Sport, since the evidence still arrives while an Import runs, worked out from the Thresholds and current Season Plan the Update already read; the API checks each against the contract first and leaves out one that breaks it, logging only where.
+
+## Threshold Tests
+
+A Threshold set long ago that the Athlete's training no longer shows may be far from where they are, so TrainWise offers a Threshold Test in place of one hard session, and changes nothing unless they approve it.
+
+- **When.** `offerThresholdTests` runs on every Update's last page, right after `offerEasierDay`, with the morning's Readiness judgement, so the same Update carries it, its Insight and the Forecast that points at it.
+  Most days have nothing stale and nothing waiting, and return before taking the Season Plan's lock.
+- **What.** The [Training Engine](../../engine/README.md#offering-a-threshold-test)'s `thresholdTests` decides which Thresholds are stale and where each test goes, and it is drafted with `draftProposal`, so it is checked and built back like any other.
+- **At most once in six weeks.** Every Proposal with a `threshold-test` reason drafted in the last 42 days counts as offered for its Sport, approved, declined, still waiting, or withdrawn once its day began, so a test declined or let pass is not offered again in that time; only one withdrawn before its day does not count.
+- **Withdrawn.** A waiting test is answered `withdrawn` once its day begins, once its Threshold is no longer stale, as after a new Threshold, a Threshold Proposal or a test that confirmed it, and once another approval leaves it drafted against an earlier Version, when it is offered again against the current one.
+  Its ID comes from the Athlete, the Sport, the Version and the day, so an offer made again after another approval is a new Proposal and notifies again, as an easier day does; the Athlete has just used the app to approve, so the second notice is rare and close to the first.
+- **Never in the way.** It runs in a savepoint and only logs `threshold test not offered` on a failure, so it never fails the Update.
+- **Coach settings.** With preparing Proposals turned off, none is drafted, yet a waiting one that no longer holds is still withdrawn.
+- **For the app's flows.** The local API's `draftTestProposal` with `thresholdTest` drafts one in place of the next hard session of the first Sport with a Threshold, stale or not.
 
 ## Easier days
 
@@ -379,6 +398,7 @@ Each Goal Event's Forecast, how it will likely go today and on its day, which th
 - **One a week.** Working it out again in the same Monday-to-Sunday week replaces that week's, so the history keeps the last of each week and a Goal Event keeps one row for each week it was forecast, never one for each day.
   Today is the Athlete's own, in the time zone their phone last sent, as for [Proposals](#proposals), and an Activity counts on the day it started there; with no time zone, on its UTC date, which a today furthest east never falls behind.
   A Threshold set after the day, as seeding a past week finds, is left out of that day's.
+  A hard [Threshold Test](#threshold-tests) that showed a Threshold where it is counts as setting it that day, so the Forecast no longer calls it old; one after the day is left out the same way.
 - **Replayable.** Each keeps the engine version and the input it was worked out from, field by field, with its Season Plan named by the Version, which never changes, so `forecastGoalEvent` gives the same Forecast again.
   Only the Activities the engine counts are copied, and only those of the last 42 days and of the 42 days before a race keep what measuring found, the only ones whose measures it reads, so the input stays small and still gives the same Forecast.
   Each week's row copies its own input, tens of kilobytes for a year of Activities; one input shared by the Athlete's Goal Events would save a row's worth only for an Athlete with several, at the cost of a second table to keep, grant and erase.

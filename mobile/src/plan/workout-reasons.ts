@@ -406,10 +406,20 @@ export const workoutReasonLines = (
       (p) =>
         `Shortened from ${minutesOf(count(p, 'from'))} to make room for a missed workout this week.`,
     ],
+    'room-for-test': [
+      'effort',
+      (p) =>
+        `Shortened from ${minutesOf(count(p, 'from'))} to make room for your threshold test on ${longDay(text(p, 'on'))}, which is longer than the session it replaces.`,
+    ],
     recovering: [
       'effort',
       (p) =>
         `Kept easy while you recover from ${event(p)}, through ${longDay(text(p, 'until'))}.`,
+    ],
+    'threshold-test': [
+      'trains',
+      (p) =>
+        `It measures your ${text(p, 'measure') === 'power' ? 'threshold power' : 'threshold pace'}, ${p.days === undefined ? 'which TrainWise has no date for' : `set ${days(count(p, 'days'))} ago`}, so your workouts are set from where you are now.`,
     ],
     'no-threshold': [
       'effort',

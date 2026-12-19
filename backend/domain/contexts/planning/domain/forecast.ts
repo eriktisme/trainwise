@@ -108,8 +108,14 @@ export const forecastInputOf = (
       stretchTarget: goalEvent.stretchTarget,
     },
     // A Threshold set after the day, as seeding a past week finds, did not hold yet.
-    thresholds: sources.thresholds.filter(
-      ({ setOn }) => setOn === null || setOn <= today
+    thresholds: sources.thresholds.flatMap(({ confirmedOn, ...each }) =>
+      each.setOn !== null && each.setOn > today
+        ? []
+        : [
+            confirmedOn === undefined || confirmedOn > today
+              ? each
+              : { ...each, confirmedOn },
+          ]
     ),
     activities: counted.map((activity) =>
       measured(activity.on)
