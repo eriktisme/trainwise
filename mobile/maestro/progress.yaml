@@ -18,12 +18,17 @@ appId: dev.trainwise.app
 - takeScreenshot: progress-index-${THEME || 'default'}
 - tapOn:
     id: progress-fitness-and-fatigue
-- extendedWaitUntil:
-    visible:
-      id: trend-chart
-    timeout: 15000
-- assertVisible: 'Fitness (rose|fell|held) .*'
+# At the largest text size the summary, the chart and each tile are a screen or more apart, so each is scrolled to.
+- scrollUntilVisible:
+    element: 'Fitness (rose|fell|held) .*'
+    visibilityPercentage: 10
+    timeout: 30000
 # Pressing the chart reads out that day instead of today.
+- scrollUntilVisible:
+    element:
+      id: trend-chart
+    centerElement: true
+    timeout: 30000
 - tapOn:
     id: trend-chart
 - assertVisible: '(Mon|Tue|Wed|Thu|Fri|Sat|Sun) .*: Fitness .* · Fatigue .* · Form .*'
@@ -33,12 +38,18 @@ appId: dev.trainwise.app
       id: performance
     timeout: 90000
 # Each tile is one element for VoiceOver, read as a sentence.
-- assertVisible:
-    id: pace-at-heart-rate
-    text: 'Run pace at .*'
-- assertVisible:
-    id: best-power
-    text: 'Best 20 min.* power.*'
+- scrollUntilVisible:
+    element:
+      id: pace-at-heart-rate
+      text: 'Run pace at .*'
+    visibilityPercentage: 50
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: best-power
+      text: 'Best 20 min.* power.*'
+    visibilityPercentage: 50
+    timeout: 30000
 - takeScreenshot: progress-performance-${THEME || 'default'}
 - scrollUntilVisible:
     element:
@@ -46,10 +57,19 @@ appId: dev.trainwise.app
     direction: UP
     timeout: 90000
 # The table holds the same values, a row a week, and swaps back.
+- scrollUntilVisible:
+    element:
+      id: fitness-and-fatigue-toggle
+    centerElement: true
+    timeout: 30000
 - tapOn:
     id: fitness-and-fatigue-toggle
-- assertVisible:
-    id: fitness-table
+- scrollUntilVisible:
+    element:
+      id: fitness-table
+    visibilityPercentage: 1
+    direction: UP
+    timeout: 30000
 - assertNotVisible:
     id: trend-chart
 - scrollUntilVisible:
@@ -69,13 +89,20 @@ appId: dev.trainwise.app
     direction: UP
     timeout: 90000
 - tapOn: 1 year
-- assertVisible: 'Fitness (rose|fell|held) .*over 1 year.*|Fitness .* since .*'
+- scrollUntilVisible:
+    element: 'Fitness (rose|fell|held) .*over 1 year.*|Fitness .* since .*'
+    visibilityPercentage: 10
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'An average of .* a week over 52 weeks.*'
+    visibilityPercentage: 10
+    timeout: 90000
+# Tapping a bar reads out that week's hours.
 - scrollUntilVisible:
     element:
       id: hours-chart
-    timeout: 90000
-- assertVisible: 'An average of .* a week over 52 weeks.*'
-# Tapping a bar reads out that week's hours.
+    centerElement: true
+    timeout: 30000
 - tapOn:
     id: hours-chart
 - assertVisible: 'Week of .*: .*'

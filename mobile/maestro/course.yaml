@@ -76,10 +76,11 @@ appId: dev.trainwise.app
 - runFlow: subflows/open-goal-events.yaml
 - tapOn:
     id: goal-event-Maestro sportive
-- extendedWaitUntil:
-    visible:
+# Under its Forecast, many screens long at the largest text size.
+- scrollUntilVisible:
+    element:
       id: change-goal-event
-    timeout: 15000
+    timeout: 90000
 # Changing it opens the form with the course as saved: its type chosen, its climbing in whole metres.
 - tapOn:
     id: change-goal-event

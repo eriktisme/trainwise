@@ -17,9 +17,10 @@ appId: dev.trainwise.app
       visible:
         id: plan-empty
     commands:
-      # Below the fold at the largest text size.
+      # Below the fold at the largest text size; centred, so the tap lands clear of the tab bar.
       - scrollUntilVisible:
           element: Draft my plan
+          centerElement: true
           timeout: 90000
       - tapOn: Draft my plan
 # At the largest text size the Draft arrives below the fold, under its status; drafting on the server can take most of a minute.

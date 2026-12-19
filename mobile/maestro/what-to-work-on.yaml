@@ -49,7 +49,11 @@ appId: dev.trainwise.app
     visible:
       id: conversation
     timeout: 15000
-- assertVisible: 'Why is my .* what holds me back most for .*'
+# Taller than the screen at the largest text size, so part of it is enough.
+- scrollUntilVisible:
+    element: 'Why is my .* what holds me back most for .*'
+    direction: UP
+    visibilityPercentage: 10
 - takeScreenshot: what-to-work-on-ask-${THEME || 'default'}
 - tapOn: 'Back to .*'
 - scrollUntilVisible:

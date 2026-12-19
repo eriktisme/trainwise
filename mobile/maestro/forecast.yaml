@@ -37,6 +37,8 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: forecast-rests
+    # Taller than the screen at the largest text size, so part of it is enough.
+    visibilityPercentage: 10
     timeout: 90000
 - takeScreenshot: forecast-reasons-${THEME || 'default'}
 # Its history, once it has two weeks, swaps for a table and back.

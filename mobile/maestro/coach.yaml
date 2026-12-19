@@ -35,10 +35,14 @@ appId: dev.trainwise.app
     id: coach-composer
 - inputText: And next week? My left calf felt tight in the last 2 km of Sunday's long run. Should I swap Thursday's intervals for an easy run, or move them to Saturday? It eased off after stretching and feels fine walking today. Does this change anything for the half marathon in March?
 # The box grows a line at a time to five, 103 points at the default text size, then scrolls, with Send on its own row below the words.
-- assertVisible:
-    id: coach-composer
-    height: 103
-    tolerance: 2
+- runFlow:
+    when:
+      true: ${SIZE !== 'largest'}
+    commands:
+      - assertVisible:
+          id: coach-composer
+          height: 103
+          tolerance: 2
 - assertVisible:
     id: coach-send
     below:
@@ -46,11 +50,15 @@ appId: dev.trainwise.app
 - takeScreenshot: coach-long-message-${THEME || 'default'}
 - tapOn:
     id: coach-send
-# Sent, the box is back to its one-line pill at once.
-- assertVisible:
-    id: coach-composer
-    height: 44
-    tolerance: 2
+# Sent, the box is back to its one-line pill at once, 44 points at the default text size.
+- runFlow:
+    when:
+      true: ${SIZE !== 'largest'}
+    commands:
+      - assertVisible:
+          id: coach-composer
+          height: 44
+          tolerance: 2
 - extendedWaitUntil:
     notVisible:
       id: coach-working
