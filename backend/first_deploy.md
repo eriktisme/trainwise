@@ -13,7 +13,7 @@ You need:
 
 - Owner access to the Cloudflare account that holds the `trainwise.dev` zone.
 - A Neon account.
-- A Grafana Cloud account; see step 8d.
+- A Grafana Cloud account; see steps 8d and 8e.
 - The Clerk application TrainWise signs in with.
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
 - The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
@@ -387,6 +387,24 @@ So a deploy fails without it.
 The deploy adds `/v1/logs` and `/v1/traces` to the endpoint, and signs in with the instance ID and the token, as [Cloudflare's Grafana Cloud page](https://developers.cloudflare.com/observability/export/opentelemetry/grafana-cloud/) describes.
 Cloudflare checks the endpoint and the token when it creates each destination, so a wrong one fails the deploy rather than losing logs.
 
+## 8e. Grafana Cloud: the service level objectives and their alerts
+
+The deploy also puts the service level objectives in the same stack: their recording and alert rules, an SLO each, a dashboard, the email contact point and the notification policy, as [The objectives in Grafana](README.md#the-objectives-in-grafana) describes.
+It calls the stack's API with a service account token, so a deploy fails without it.
+
+1. In the stack, go to Administration, Users and access, Service accounts, and choose Add service account.
+   Name it `trainwise-deploy` and give it the Admin role: writing alert rules, contact points and the notification policy through the provisioning API needs Admin, and the folder, the dashboard and the SLOs need at least Editor.
+2. Choose Add service account token, name it `trainwise-deploy`, with no expiry date or one you will renew, and copy it.
+3. Keep it, then the stack's address, such as `https://trainwise.grafana.net`, then the address the alerts go to, one at a time, with each on the clipboard:
+
+   ```bash
+   pbpaste | tw_keep Grafana 'api token'
+   pbpaste | tw_keep Grafana 'url'
+   pbpaste | tw_keep Grafana 'alert email'
+   ```
+
+The deploy reads the logs from the stack's own Loki data source, `grafanacloud-logs`, and writes the counts to its own Prometheus, `grafanacloud-prom`, which every Grafana Cloud stack has under those names; it stops and says so if either is missing.
+
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
@@ -407,6 +425,8 @@ op read -n 'op://TrainWise/Clerk/webhook signing secret' | gh secret set CLERK_W
 op read -n 'op://TrainWise/AI Gateway/token' | gh secret set AI_GATEWAY_TOKEN --env production
 op read -n 'op://TrainWise/PostHog/personal api key' | gh secret set POSTHOG_PERSONAL_API_KEY --env production
 op read -n 'op://TrainWise/Grafana/otlp token' | gh secret set GRAFANA_OTLP_TOKEN --env production
+op read -n 'op://TrainWise/Grafana/api token' | gh secret set GRAFANA_API_TOKEN --env production
+op read -n 'op://TrainWise/Grafana/alert email' | gh secret set GRAFANA_ALERT_EMAIL --env production
 
 op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -419,14 +439,15 @@ op read -n 'op://TrainWise/PostHog/project id' | gh variable set POSTHOG_PROJECT
 op read -n 'op://TrainWise/PostHog/project key' | gh variable set POSTHOG_PROJECT_KEY --env production
 op read -n 'op://TrainWise/Grafana/otlp endpoint' | gh variable set GRAFANA_OTLP_ENDPOINT --env production
 op read -n 'op://TrainWise/Grafana/instance id' | gh variable set GRAFANA_INSTANCE_ID --env production
+op read -n 'op://TrainWise/Grafana/url' | gh variable set GRAFANA_URL --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 11 secrets
-gh variable list --env production   # 10 variables, or 11 after step 12
+gh secret list --env production     # 13 secrets
+gh variable list --env production   # 11 variables, or 12 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.
@@ -470,6 +491,10 @@ Then:
 3. In Cloudflare, `trainwise.dev`, Security rules: the API's custom rules and its one rate limiting rule are now there.
 4. In Grafana, Explore, a few minutes after the `curl` above: Tempo shows the API's trace of `GET /health`, and after the next hour's Cron Trigger the jobs Worker's trace of it, with Loki holding its log lines, such as `stalled imports failed`. Neither holds a person's data beyond the user agent and city a trace's first span carries.
    In Cloudflare, Observability, Destinations, both destinations say when they last sent.
+5. In Grafana, Dashboards, the TrainWise objectives folder holds the dashboard, and Observability, SLO, lists the five objectives.
+   Once the app has been used for a few minutes, the dashboard shows events; in Explore, the `trainwise_slo_` metrics are in `grafanacloud-prom`.
+   Under Alerting, Alert rules, every `fast burn` and `slow burn` rule is paused, for the four weeks of shadow, and the notification policy sends to `TrainWise owner`.
+   If the dashboard stays empty while Loki holds `request answered` lines, check in Explore that `{service_name=~".+"} | json` reads their fields, since the queries in `deploy/objectives.ts` rely on it.
 
 ## 12. Cloudflare: the Anthropic key on the gateway
 

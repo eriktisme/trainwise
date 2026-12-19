@@ -16,6 +16,11 @@ import {
   grafanaDestinations,
   jobsObservability,
 } from './deploy/grafana'
+import {
+  GrafanaObjectives,
+  GrafanaObjectivesProvider,
+} from './deploy/grafana-objectives'
+import { grafanaObjectives } from './deploy/objectives'
 import { FeatureFlag, FeatureFlagProvider } from './deploy/posthog-feature-flag'
 import {
   API_HOST,
@@ -141,7 +146,8 @@ export default Alchemy.Stack(
     providers: Layer.mergeAll(
       Cloudflare.providers(),
       Neon.providers(),
-      FeatureFlagProvider(POSTHOG_API_URL)
+      FeatureFlagProvider(POSTHOG_API_URL),
+      GrafanaObjectivesProvider()
     ),
     state: Cloudflare.state().pipe(
       Layer.provide(passphraseEncryption()),
@@ -552,6 +558,9 @@ export default Alchemy.Stack(
     if (isProd)
       for (const [key, name] of Object.entries(FLAGS))
         yield* FeatureFlag(`feature-flag-${key}`, { key, name })
+
+    // The service level objectives read prod's exported lines, so only prod has them; backend/README.md, under Service level objectives, has what each counts.
+    if (isProd) yield* GrafanaObjectives('objectives', grafanaObjectives())
 
     return { apiUrl: api.url, siteUrl: site.url }
   })

@@ -14,7 +14,8 @@ import { connect } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
-import { linesOf, objectiveLine } from '@/tests/logs'
+import { linesOf, objectiveLine, objectiveLines } from '@/tests/logs'
+import { countedBy } from '@/tests/objectives'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -248,5 +249,44 @@ describe('a Command', () => {
     expect(await statusOf('a'.repeat(65))).toBe(400)
     expect(await statusOf('noop\n')).toBe(400)
     expect(await statusOf('a'.repeat(64))).toBe(200)
+  })
+
+  it("are counted as Grafana's objectives count the app staying in step and a change being taken", async () => {
+    const since = Date.now()
+    const user = 'user_commands_objectives'
+    const connection = await connect(workerUrl)
+    const added = await connection
+      .asUser('user_commands_objectives_synthetic', addSyntheticAthlete)
+      .finally(() => connection.close())
+    if (added.outcome !== 'added') throw new Error('Not added.')
+    const updates = async () =>
+      fetch(api('/v1/updates'), {
+        headers: { Authorization: `Bearer ${await clerk.sessionToken(user)}` },
+      })
+
+    await send(user, [noop('accept'), noop('refuse')])
+    await send(user, [noop('accept'), noop('fail')])
+    await send('user_commands_objectives_synthetic', [noop('fail')])
+    const signedOut = await fetch(api('/v1/commands'), { method: 'POST' })
+    // A database that refuses the API's login fails the request with a 500.
+    await asOwner(ownerUrl, 'alter role trainwise_worker nologin')
+    const fault = await updates().finally(() =>
+      asOwner(ownerUrl, 'alter role trainwise_worker login')
+    )
+
+    expect([signedOut.status, fault.status]).toEqual([401, 500])
+    const made = (line: Record<string, unknown>) =>
+      Date.parse(String(line.time)) >= since
+    const requests = await objectiveLines('api', 'request answered', made, 5)
+    const commands = await objectiveLines('api', 'command answered', made, 5)
+    // The 401 and the Synthetic Athlete's are left out, and the failed Command's request still succeeded.
+    expect(await countedBy(environment, 'app_in_step', requests)).toEqual({
+      good: 2,
+      bad: 1,
+    })
+    expect(await countedBy(environment, 'change_taken', commands)).toEqual({
+      good: 3,
+      bad: 1,
+    })
   })
 })
