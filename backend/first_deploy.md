@@ -426,6 +426,7 @@ op read -n 'op://TrainWise/AI Gateway/token' | gh secret set AI_GATEWAY_TOKEN --
 op read -n 'op://TrainWise/PostHog/personal api key' | gh secret set POSTHOG_PERSONAL_API_KEY --env production
 op read -n 'op://TrainWise/Grafana/otlp token' | gh secret set GRAFANA_OTLP_TOKEN --env production
 op read -n 'op://TrainWise/Grafana/api token' | gh secret set GRAFANA_API_TOKEN --env production
+op read -n 'op://TrainWise/Grafana/alert email' | gh secret set GRAFANA_ALERT_EMAIL --env production
 
 op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -439,15 +440,14 @@ op read -n 'op://TrainWise/PostHog/project key' | gh variable set POSTHOG_PROJEC
 op read -n 'op://TrainWise/Grafana/otlp endpoint' | gh variable set GRAFANA_OTLP_ENDPOINT --env production
 op read -n 'op://TrainWise/Grafana/instance id' | gh variable set GRAFANA_INSTANCE_ID --env production
 op read -n 'op://TrainWise/Grafana/url' | gh variable set GRAFANA_URL --env production
-op read -n 'op://TrainWise/Grafana/alert email' | gh variable set GRAFANA_ALERT_EMAIL --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 12 secrets
-gh variable list --env production   # 12 variables, or 13 after step 12
+gh secret list --env production     # 13 secrets
+gh variable list --env production   # 11 variables, or 12 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.

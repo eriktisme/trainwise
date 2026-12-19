@@ -46,7 +46,7 @@ jobs:
           GRAFANA_OTLP_TOKEN: ${{ secrets.GRAFANA_OTLP_TOKEN }}
           GRAFANA_URL: ${{ vars.GRAFANA_URL }}
           GRAFANA_API_TOKEN: ${{ secrets.GRAFANA_API_TOKEN }}
-          GRAFANA_ALERT_EMAIL: ${{ vars.GRAFANA_ALERT_EMAIL }}
+          GRAFANA_ALERT_EMAIL: ${{ secrets.GRAFANA_ALERT_EMAIL }}
         run: |
           if [ -z "$GRAFANA_OTLP_ENDPOINT" ] || [ -z "$GRAFANA_INSTANCE_ID" ] || [ -z "$GRAFANA_OTLP_TOKEN" ]; then
             echo "::error::The production environment lacks GRAFANA_OTLP_ENDPOINT, GRAFANA_INSTANCE_ID or GRAFANA_OTLP_TOKEN; backend/first_deploy.md, step 8d, says how to set them."
@@ -86,6 +86,6 @@ jobs:
           GRAFANA_OTLP_TOKEN: ${{ secrets.GRAFANA_OTLP_TOKEN }}
           GRAFANA_URL: ${{ vars.GRAFANA_URL }}
           GRAFANA_API_TOKEN: ${{ secrets.GRAFANA_API_TOKEN }}
-          GRAFANA_ALERT_EMAIL: ${{ vars.GRAFANA_ALERT_EMAIL }}
+          GRAFANA_ALERT_EMAIL: ${{ secrets.GRAFANA_ALERT_EMAIL }}
       - name: Check the API answers
         run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors https://api.trainwise.dev/health
