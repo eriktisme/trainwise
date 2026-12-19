@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { type ViolationCode } from './check'
+import { dayNumber, dayOf } from './days'
 import { codesOf, goalEvent, input, weeksOf, workoutsOf } from './examples'
+import { SCENARIOS } from './golden/scenarios'
 import { optionsFor } from './options'
 import type { Workout } from './plan'
 import { planSeason } from './plan-season'
@@ -161,5 +164,102 @@ describe('the Workout Options', () => {
     ])
     expect(race?.date).toBe(goalEvent().date)
     expect(optionsOf(race as Workout, '2027-01-01')).toEqual([])
+  })
+})
+
+describe('the Workout Options by hand', () => {
+  // A Synthetic Athlete's second Week and the one after, seen on the Sunday before.
+  const athlete = SCENARIOS['two-event']
+  const season = planSeason(athlete)
+  const [, own, next] = weeksOf(season)
+  if (own === undefined || next === undefined) throw new Error('No Weeks.')
+  const sunday = dayOf(dayNumber(own.startsOn) - 1)
+  const until = dayOf(dayNumber(next.startsOn) + 6)
+  const byHand = (workout: Workout, inputs = athlete, plan = season) =>
+    optionsFor(inputs, plan, workout, sunday, until)
+  const RULES: readonly ViolationCode[] = [
+    'load-limit',
+    'hours',
+    'hard-days-together',
+    'interruption',
+    'restriction',
+    'easy-restart',
+    'rest-day',
+    'too-many-on-day',
+    'no-gym',
+  ]
+
+  it('give every day to the end of next Week one move, a share where a Workout already is, and each refused day its reasons', () => {
+    for (const workout of own.workouts) {
+      const days = byHand(workout).filter(
+        ({ kind }) => kind === 'move' || kind === 'share'
+      )
+      const reach = Array.from({ length: 14 }, (_, i) =>
+        dayOf(dayNumber(own.startsOn) + i)
+      ).filter((date) => date !== workout.date)
+
+      expect(days.map(({ changes }) => changes[0]?.to.date)).toEqual(reach)
+      for (const { kind, changes, violations } of days) {
+        const date = changes[0]?.to.date
+        const taken = workoutsOf(season).some(
+          (w) => w !== workout && w.date === date
+        )
+        expect(kind).toBe(taken ? 'share' : 'move')
+        expect(violations.every(({ code }) => RULES.includes(code))).toBe(true)
+      }
+    }
+  })
+
+  it('check a move into the next Week by the same rules as one inside its own', () => {
+    const hard = own.workouts.find((w) => w.kind === 'hard') as Workout
+    const nextLong = next.workouts.find((w) => w.kind === 'long') as Workout
+    const onto = (date: string, inputs = athlete) =>
+      byHand(hard, inputs).find(
+        ({ kind, changes }) =>
+          (kind === 'move' || kind === 'share') && changes[0]?.to.date === date
+      )
+    const roomier = {
+      ...athlete,
+      availability: { ...athlete.availability, hoursPerWeek: 20 },
+    }
+    const monday = onto(next.startsOn, roomier)
+
+    // The next Week is already full, so a session moved into it runs past the Athlete's hours.
+    expect(onto(next.startsOn)?.violations).toContainEqual({
+      code: 'hours',
+      date: next.startsOn,
+    })
+    // The day after the next Week's long session, as inside its own.
+    expect(
+      codesOf(
+        onto(dayOf(dayNumber(nextLong.date) + 1), roomier)?.violations ?? []
+      )
+    ).toContain('hard-days-together')
+    // With room in it, only the day rules are left, across the Weeks' edge too: Monday is a rest day, after Sunday's long run.
+    expect(codesOf(monday?.violations ?? []).toSorted()).toEqual([
+      'hard-days-together',
+      'rest-day',
+    ])
+    expect(monday?.week).toEqual({
+      trainingLoad:
+        own.trainingLoad - (hard.kind === 'hard' ? hard.trainingLoad : 0),
+      minutes: own.minutes - (hard.kind === 'hard' ? hard.minutes : 0),
+    })
+  })
+
+  it('keep today’s Workout inside its own Week, and offer the Coach’s moves only within the Week', () => {
+    const first = own.workouts[0] as Workout
+    const fromToday = optionsFor(athlete, season, first, first.date, until)
+    const coach = optionsFor(athlete, season, first, sunday)
+
+    expect(
+      fromToday.every(
+        ({ changes }) => (changes[0]?.to.date ?? '') < next.startsOn
+      )
+    ).toBe(true)
+    expect(coach.some(({ kind }) => kind === 'share')).toBe(false)
+    expect(
+      coach.every(({ changes }) => (changes[0]?.to.date ?? '') < next.startsOn)
+    ).toBe(true)
   })
 })
