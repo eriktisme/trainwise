@@ -1,6 +1,6 @@
 {
-  "fingerprint": "7e467f1858d427ad",
-  "acceptedOn": "2026-12-18",
+  "fingerprint": "818c4e8cfbd33b30",
+  "acceptedOn": "2026-12-19",
   "scores": {
     "explain a Workout": 1,
     "fuelling a long Workout": 0.9444444444444444,
@@ -31,7 +31,7 @@
     "both Goal Events": 1,
     "a missed week": 1,
     "planning for a missed week": 1,
-    "a what-if too large to propose": 0.8888888888888888,
+    "a what-if too large to propose": 0.8333333333333334,
     "a Workout Review": 1,
     "a race left out of a declined Draft": 1
   }
