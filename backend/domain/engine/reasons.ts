@@ -192,6 +192,14 @@ export const WORKOUT_REASONS = {
     params: ['from', 'on'],
     says: 'Shortened from `from` minutes, five at a time and never below 30, so the Threshold Test on `on` fits the Week within the Athlete’s hours and load limit',
   },
+  'exercise-liked': {
+    params: ['title', 'from'],
+    says: 'The Athlete likes `title` from their Hevy list, so it takes the place of `from`, the catalogue Exercise closest to it, sized from it',
+  },
+  'exercise-avoided': {
+    params: ['exercise', 'instead'],
+    says: 'The Athlete avoids `exercise`, so it is never planned; `instead` is the closest catalogue Exercise they do not avoid and the session does not already hold, or empty when none is, and the session goes without',
+  },
   'exercises-yours': {
     params: [],
     says: 'The Athlete changed this strength Workout’s Exercises themselves, swapping, reordering or changing sets and reps within each Exercise’s range; a later Version planning the Workout alike keeps their change',

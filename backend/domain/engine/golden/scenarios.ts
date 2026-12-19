@@ -43,6 +43,37 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
     ...(timeCrunched as PlanInput),
     sports: ['running', 'cycling', 'strength', 'mobility'],
   },
+  // The two-event athlete liking the leg press from their Hevy list and avoiding the Romanian deadlift and the plank: the leg press takes the back squat's place, and the closest Exercises they do not avoid take the others'.
+  'exercise-preferences': {
+    ...(twoEvent as PlanInput),
+    exercisePreferences: {
+      liked: [
+        {
+          hevyTemplateId: 'C7973E0E',
+          title: 'Leg Press (Machine)',
+          type: 'weight_reps',
+          primaryMuscleGroup: 'quadriceps',
+          equipment: 'machine',
+        },
+      ],
+      avoided: [
+        {
+          hevyTemplateId: '2B4B7310',
+          title: 'Romanian Deadlift (Barbell)',
+          type: 'weight_reps',
+          primaryMuscleGroup: 'hamstrings',
+          equipment: 'barbell',
+        },
+        {
+          hevyTemplateId: 'C6C9B8A0',
+          title: 'Plank',
+          type: 'duration',
+          primaryMuscleGroup: 'abdominals',
+          equipment: 'none',
+        },
+      ],
+    },
+  },
   // The chosen-sports athlete, with no gym, choosing full body: bodyweight full-body strength.
   'bodyweight-full-body': {
     ...(chosenSports as PlanInput),

@@ -185,3 +185,4 @@ export {
   weekReasonsAfterChange,
   WORKOUT_REASONS,
 } from './reasons'
+export { type ExercisePreferences, MOST_LIKES } from './preferences'

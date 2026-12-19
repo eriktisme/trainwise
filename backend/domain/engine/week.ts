@@ -1,6 +1,7 @@
 import type { DayRule } from './calendar'
 import { byText, dayOf, WEEKDAYS } from './days'
 import { exercisesFor } from './exercises'
+import { type ExercisePreferences, withPreferences } from './preferences'
 import type {
   EnduranceSport,
   GoalEvent,
@@ -69,6 +70,9 @@ export interface WeekRequest {
   readonly bRace: { readonly day: number; readonly goalEvent: string } | null
   readonly thresholds: readonly SportThresholds[]
   readonly strengthHistory: StrengthHistory
+  /** Absent with none to honour. */
+  readonly exercisePreferences?: ExercisePreferences
+  readonly gymAccess?: boolean
   /** What every Workout of the Week trains towards: its Phase, its place there and its Anchor. */
   readonly purpose: Reason
   /** The share of the training level the Week's target is, after every limit, which sets how long its easy and long sessions are. */
@@ -196,7 +200,16 @@ const workoutOf = (
   const date = dayOf(request.days[draft.day]?.n ?? 0)
   const template = TEMPLATES[draft.template]
   const shape = template.shape
-  if (shape.kind === 'strength')
+  if (shape.kind === 'strength') {
+    const preferred = withPreferences(
+      exercisesFor(shape.exercises, request.strengthHistory),
+      shape.minutes,
+      {
+        preferences: request.exercisePreferences,
+        gymAccess: request.gymAccess ?? false,
+        history: request.strengthHistory,
+      }
+    )
     return {
       kind: 'strength',
       date,
@@ -204,9 +217,15 @@ const workoutOf = (
       template: draft.template,
       minutes: shape.minutes,
       trainingLoad: Math.round(loadOf(shape.minutes, STRENGTH_FACTOR)),
-      exercises: exercisesFor(shape.exercises, request.strengthHistory),
-      reasons: [request.purpose, ...draft.reasons, ...dayReasons],
+      exercises: preferred.exercises,
+      reasons: [
+        request.purpose,
+        ...draft.reasons,
+        ...dayReasons,
+        ...preferred.reasons,
+      ],
     }
+  }
   if (shape.kind === 'mobility')
     throw new Error('Mobility is placed once the Week is filled')
   const sport = draft.sport as EnduranceSport
