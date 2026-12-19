@@ -27,7 +27,7 @@ import {
   findWorkout,
   stepsOf,
   watchLine,
-  whyThisWorkout,
+  whyLaidOut,
   workoutEyebrow,
 } from '@/plan/workout-detail'
 import {
@@ -284,7 +284,7 @@ export default function WorkoutScreen() {
       <WorkoutView
         workout={workout}
         steps={stepsOf(workout, from)}
-        why={whyThisWorkout(workout, week, from.reasons, {
+        why={whyLaidOut(workout, week, from.reasons, {
           goalEvents: events,
           timeOff,
           today,

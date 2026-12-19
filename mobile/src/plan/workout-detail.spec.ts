@@ -20,6 +20,7 @@ import {
   stepsOf,
   watchLine,
   whyInBrief,
+  whyLaidOut,
   whyThisWorkout,
   withoutPowerMeter,
   type WorkoutStep,
@@ -375,6 +376,68 @@ describe('why this workout', () => {
     expect(recovery[1]?.answer.length).toBeGreaterThan(
       loading[1]?.answer.length ?? 0
     )
+  })
+})
+
+describe('why this workout, laid out', () => {
+  const first = weeksOf([phase('base', '2026-12-14', 4)])[0]
+  if (first === undefined) throw new Error('No first week.')
+  const facts = {
+    goalEvents: [
+      {
+        id: 'marathon',
+        name: 'Rotterdam Marathon',
+        date: '2027-04-11',
+        priority: 'A',
+      },
+    ],
+    timeOff: [],
+    today: '2026-12-14',
+  }
+  const held: PlannedReason[] = [
+    {
+      code: 'purpose',
+      params: { phase: 'base', week: 1, weeks: 4, goalEvent: 'marathon' },
+    },
+    { code: 'preferred-day', params: { weekday: 'tuesday' } },
+    { code: 'hard-days-apart', params: { days: 2 } },
+    { code: 'week-load', params: { share: 0.85 } },
+    { code: 'work-capped', params: { share: 0.15 } },
+  ]
+  const tempo = { ...THRESHOLD_RUN, date: '2026-12-15' }
+
+  it('shows the Phase, the Goal Event and the Week, and leads each fact with its number', () => {
+    const why = whyLaidOut(
+      { ...tempo, reasons: [0, 1, 2, 3, 4] },
+      first,
+      held,
+      facts
+    )
+
+    expect(why.phase).toEqual({ name: 'Base Phase', week: 1, weeks: 4 })
+    expect(why.goal).toMatch(/^Rotterdam Marathon · .* · A race$/)
+    expect(why.week.usual).toBe('85% of your usual')
+    expect(
+      why.week.days.filter(({ marked }) => marked).map(({ date }) => date)
+    ).toEqual(['2026-12-15'])
+    expect(why.facts.map(({ number }) => number)).toEqual([
+      undefined,
+      '2 days',
+      '15%',
+    ])
+  })
+
+  it('leaves out what no reason says, and keeps the paragraphs until its reasons arrive', () => {
+    const few = whyLaidOut({ ...tempo, reasons: [1] }, first, held, facts)
+    const none = whyLaidOut(tempo, first, null, facts)
+
+    expect([few.phase, few.goal, few.week.usual, few.before]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      [],
+    ])
+    expect(none.before.length).toBeGreaterThan(0)
   })
 })
 

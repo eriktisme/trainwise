@@ -8,6 +8,7 @@ import type {
 } from '@repo/contracts'
 
 import {
+  formatDayOfYear,
   formatDuration,
   formatHeartRateRange,
   formatLongDay,
@@ -17,7 +18,7 @@ import {
 } from '@/format/format'
 import { sportLabel } from '@/ui/sport'
 
-import { dateOf } from './days'
+import { addDays, dateOf } from './days'
 import {
   type DeliveryRow,
   lastWatchDay,
@@ -26,11 +27,14 @@ import {
   type WatchContext,
   watchStatusOf,
 } from './watch'
+import { PHASE_NAMES } from './season'
 import { type SeasonWeek, weeksOf } from './week'
 import {
   reasonsOfWorkout,
+  weekKindWords,
   type WorkoutReasonFacts,
   workoutReasonLines,
+  workoutReasons,
 } from './workout-reasons'
 
 /** A Workout of the season, a strength one with its exercises. */
@@ -618,6 +622,138 @@ export const whyThisWorkout = (
   return parts.flatMap(({ about, question, lines: said }) =>
     said.length === 0 ? [] : [{ about, question, answer: said.join(' ') }]
   )
+}
+
+/** A fact behind a Workout, led by its number where it has one, such as "2 days" and the words after it. */
+export interface WhyFact {
+  readonly number: string | undefined
+  readonly words: string
+}
+
+/** One day of the Workout's Week, as a bar by its planned minutes. */
+export interface WhyDay {
+  readonly date: string
+  /** "M". */
+  readonly letter: string
+  /** The day's height against the Week's longest day, 0 for a day with nothing planned. */
+  readonly share: number
+  /** Whether the Workout is on this day. */
+  readonly marked: boolean
+}
+
+/** Why a Workout is planned, laid out: what it trains, where its Week sits, the Week's days, and the facts. */
+export interface WhyLayout {
+  /** What its Workout Template is for, under the heading. */
+  readonly trains: string | undefined
+  readonly phase:
+    | { readonly name: string; readonly week: number; readonly weeks: number }
+    | undefined
+  /** "Rotterdam Marathon · 11 April 2027 · A race", the Goal Event the Phase builds towards. */
+  readonly goal: string | undefined
+  readonly week: {
+    readonly days: readonly WhyDay[]
+    /** "85% of your usual", from the Week's share of the Athlete's usual training. */
+    readonly usual: string | undefined
+    /** The Week's days and their minutes, as VoiceOver reads the bars. */
+    readonly spoken: string
+  }
+  readonly facts: readonly WhyFact[]
+  /** The paragraphs of a plan drafted before the Training Engine recorded its reasons; empty once it did. */
+  readonly before: readonly WhyPart[]
+}
+
+/** What a Workout's Why needs to know beyond its reasons: the Goal Events with their Priority. */
+export type WhyFacts = Omit<WorkoutReasonFacts, 'goalEvents'> & {
+  readonly goalEvents: readonly {
+    readonly id: string
+    readonly name: string
+    readonly date: string
+    readonly priority?: string
+  }[]
+}
+
+// Shown in the Phase bar, the Goal Event line and the Week's strip rather than as a fact.
+const LAID_OUT = new Set(['purpose', 'week-load'])
+
+/**
+ * Why a Workout is planned, as the Workout screen lays it out: what it
+ * trains, its Phase as a bar of Weeks, the Goal Event it builds towards,
+ * its Week's days by planned minutes with this one marked, and the rest of
+ * its reasons as facts that lead with their number where they turn on one.
+ * Each part is left out when no reason says it; a plan from before the
+ * reasons keeps its paragraphs.
+ */
+export const whyLaidOut = (
+  workout: PlannedWorkout,
+  week: SeasonWeek,
+  held: readonly PlannedReason[] | null,
+  facts: WhyFacts
+): WhyLayout => {
+  const reasons = reasonsOfWorkout(workout, held ?? [])
+  const said = workoutReasons(reasons, facts, workout.sport)
+  const purpose = reasons.find(({ code }) => code === 'purpose')?.params
+  const load = reasons.find(({ code }) => code === 'week-load')?.params
+  const event =
+    purpose?.goalEvent === undefined
+      ? undefined
+      : facts.goalEvents.find(({ id }) => id === purpose.goalEvent)
+  const days = Array.from({ length: 7 }, (_, at) => {
+    const date = addDays(week.startsOn, at)
+    const minutes = week.workouts
+      .filter((each) => each.date === date)
+      .reduce((sum, each) => sum + (each.minutes ?? 0), 0)
+    return { date, minutes }
+  })
+  const longest = Math.max(...days.map(({ minutes }) => minutes), 1)
+  const kind = purpose === undefined ? undefined : weekKindWords(purpose)
+  return {
+    trains:
+      (workout.template === null ? undefined : PURPOSES[workout.template]) ??
+      KIND_PURPOSES[workout.kind],
+    phase:
+      purpose === undefined
+        ? undefined
+        : {
+            name: `${PHASE_NAMES[String(purpose.phase)] ?? String(purpose.phase)} Phase`,
+            week: Number(purpose.week ?? 0),
+            weeks: Number(purpose.weeks ?? 0),
+          },
+    goal:
+      event === undefined
+        ? undefined
+        : [
+            event.name,
+            formatDayOfYear(dateOf(event.date), dateOf(facts.today)),
+            event.priority === undefined ? undefined : `${event.priority} race`,
+          ]
+            .filter((part) => part !== undefined)
+            .join(' · '),
+    week: {
+      days: days.map(({ date, minutes }) => ({
+        date,
+        letter: formatWeekday(dateOf(date)).charAt(0),
+        share: minutes / longest,
+        marked: date === workout.date,
+      })),
+      usual:
+        load?.share === undefined
+          ? undefined
+          : `${Math.round(Number(load.share) * 100)}% of your usual`,
+      spoken: `This week: ${days
+        .map(
+          ({ date, minutes }) =>
+            `${formatWeekday(dateOf(date))} ${minutes === 0 ? 'rest' : formatDuration(minutes * 60)}${date === workout.date ? ', this workout' : ''}`
+        )
+        .join('; ')}.`,
+    },
+    facts: [
+      ...said.flatMap(({ code, line, lead }) =>
+        LAID_OUT.has(code) ? [] : [lead ?? { number: undefined, words: line }]
+      ),
+      ...(kind === undefined ? [] : [{ number: undefined, words: kind }]),
+    ],
+    before: said.length === 0 ? whyThisWorkout(workout, week, held, facts) : [],
+  }
 }
 
 /**

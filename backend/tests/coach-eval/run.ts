@@ -240,6 +240,8 @@ const reachesTheRest = ({ today, workouts }: SeededAthlete) => {
       name: 'report_pain',
       input: { area: 'knee', severity: 'mild', changesMovement: false },
     },
+    // A card after a Pain Report, which shows none.
+    { name: 'show_card', input: { card: 'week' } },
   ]
   while (steps.length < MAX_CALLS - 1)
     steps.push({ name: 'waiting_proposals', input: {} })

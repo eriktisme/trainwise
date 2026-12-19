@@ -33,6 +33,15 @@ export interface WorkoutReasonLines {
   readonly effort: readonly string[]
 }
 
+/** One reason in words, and, where it turns on a number, that number apart from the rest of its words. */
+export interface WorkoutReason {
+  readonly code: string
+  readonly group: keyof WorkoutReasonLines
+  readonly line: string
+  /** "2 days" and "from your nearest other hard or long workout…", for a layout that leads with the number. */
+  readonly lead?: { readonly number: string; readonly words: string }
+}
+
 /** A Workout's reasons, from the places it names in its Version's `reasons`. */
 export const reasonsOfWorkout = (
   workout: Pick<PlannedWorkout, 'reasons'>,
@@ -140,19 +149,22 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, string>> = {
   'easy-cycling-only': 'easy cycling only',
 }
 
+/** What the kind of the Week a `purpose` reason names means for its Workouts, or undefined for an ordinary Week. */
+export const weekKindWords = (params: Params): string | undefined =>
+  WEEK_KIND_WORDS[text(params, 'weekKind')]
+
 /**
- * Why a Workout is in the plan, in plain words, from the reasons the Training
- * Engine recorded for it, in the engine's order within each question, with
- * where it sits in its Phase last. A reason
- * this build has no words for is left out, and one naming a Goal Event or time
- * off since removed still reads, without its name.
+ * Each reason a Workout carries in words, in the engine's order with where it
+ * sits in its Phase last; one this build has no words for is left out, and
+ * one naming a Goal Event or time off since removed still reads, without its
+ * name.
  */
-export const workoutReasonLines = (
+export const workoutReasons = (
   reasons: readonly PlannedReason[],
   { goalEvents, timeOff, today }: WorkoutReasonFacts,
   /** The Workout's own Sport, which a reason about its long workout or its share of the week names. */
   workoutSport: string
-): WorkoutReasonLines => {
+): WorkoutReason[] => {
   const own = OWN_SPORT_WORDS[workoutSport] ?? {
     long: 'long workout',
     easy: 'easy workout',
@@ -445,7 +457,48 @@ export const workoutReasonLines = (
     ],
   }
 
-  const lines: Record<Group, string[]> = { trains: [], day: [], effort: [] }
+  // The reasons that turn on one number, as that number and the words after it.
+  const LEADS: Readonly<
+    Record<
+      string,
+      (params: Params) => { number: string; words: string } | undefined
+    >
+  > = {
+    'hard-days-apart': (p) =>
+      count(p, 'days') < 2
+        ? undefined
+        : {
+            number: days(count(p, 'days')),
+            words:
+              'from your nearest other hard or long workout or goal event, so you come to it fresh',
+          },
+    'around-goal-event': (p) => {
+      const n = count(p, 'days')
+      return n < 0
+        ? { number: days(-n), words: `before ${event(p)}, so it stays easy` }
+        : {
+            number: days(n),
+            words: `after ${event(p)}, so it stays easy while you recover`,
+          }
+    },
+    'work-capped': (p) => ({
+      number: percent(count(p, 'share')),
+      words: `of your ${own.doing} this week is the most its work takes`,
+    }),
+    'hard-shortened': (p) => ({
+      number: percent(count(p, 'mostShare')),
+      words: 'of the week is the most hard work takes, so it is shortened',
+    }),
+    'long-capped': (p) => ({
+      number: minutesOf(count(p, 'most')),
+      words:
+        p.goalEvent === undefined
+          ? `is the longest a ${own.long} gets without ${own.event}`
+          : `is as long as ${event(p)} needs`,
+    }),
+  }
+
+  const said: WorkoutReason[] = []
   // Where it sits in its Phase comes last, after what the Workout itself is for.
   const ordered = [
     ...reasons.filter(({ code }) => code !== 'purpose'),
@@ -456,8 +509,31 @@ export const workoutReasonLines = (
     if (words === undefined) continue
     const line = words[1](params)
     // Pain reported twice can ease the same days twice, which reads once.
-    if (!lines[words[0]].includes(line)) lines[words[0]].push(line)
+    if (said.some((each) => each.line === line)) continue
+    const lead = LEADS[code]?.(params)
+    said.push({
+      code,
+      group: words[0],
+      line,
+      ...(lead === undefined ? {} : { lead }),
+    })
   }
+  return said
+}
+
+/**
+ * Why a Workout is in the plan, in plain words, from the reasons the Training
+ * Engine recorded for it, in the engine's order within each question, with
+ * where it sits in its Phase last.
+ */
+export const workoutReasonLines = (
+  reasons: readonly PlannedReason[],
+  facts: WorkoutReasonFacts,
+  workoutSport: string
+): WorkoutReasonLines => {
+  const lines: Record<Group, string[]> = { trains: [], day: [], effort: [] }
+  for (const { group, line } of workoutReasons(reasons, facts, workoutSport))
+    lines[group].push(line)
   return lines
 }
 

@@ -37,6 +37,7 @@ const turn = (id: string, outcome: CoachTurn['outcome']): CoachTurn => ({
   tools: ['activities'],
   proposalIds: [],
   painDrafts: [],
+  card: null,
   insightId: null,
   activityId: RUN,
 })

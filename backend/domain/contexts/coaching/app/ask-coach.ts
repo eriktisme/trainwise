@@ -202,7 +202,7 @@ export const askCoach = async (
       // Fixed for the whole turn, so each call clears the same old tool answers and the cache holds.
       const cleared = clearedToolUses(earlier, now)
       const tools = ports
-        .tools(streaming)
+        .tools(streaming, () => toolCalls)
         .map((tool) => recorded(tool, toolCalls, running, streaming, ports))
       const runner = ports.claude
         .withOptions({ middleware: [...ports.claude.middleware, holding] })

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router'
 import { useAppleHealth } from '@/apple-health/apple-health'
 import { conditionOf } from '@/condition/condition'
 import { readTraining, TRAINING_TABLES } from '@/condition/training'
@@ -28,6 +29,8 @@ const readUpdate = (db: Database) => db.select().from(updateState).get()
 
 /** Readiness, part by part, against the Athlete's Usual Range, read from the phone so it opens offline. */
 export default function ReadinessScreen() {
+  const { from } = useLocalSearchParams<{ from?: string }>()
+  const back = from ?? 'Home'
   const db = useDatabase()
   const readiness = useLiveQuery(readReadiness, READINESS_TABLES)
   const wellness = useLiveQuery(readWellness, WELLNESS_TABLES)
@@ -40,7 +43,7 @@ export default function ReadinessScreen() {
     const retry = () => void updateNow(db)
     const state = screenState(false, update)
     return (
-      <Screen title="Readiness" back="Home">
+      <Screen title="Readiness" back={back}>
         {state === 'loading' ? (
           <LoadingState label="Bringing in your Readiness" />
         ) : state === 'offline' ? (
@@ -65,7 +68,7 @@ export default function ReadinessScreen() {
     )
   }
   return (
-    <Screen title="Readiness" back="Home">
+    <Screen title="Readiness" back={back}>
       {/* The detail opens with when Readiness was worked out, as Home's card says it, so a plain "Updated at" would be a second time; offline or saving still shows. */}
       <LastUpdatedLine />
       <ReadinessDetail
