@@ -78,6 +78,7 @@ export function ConnectedStack() {
                       }}
                     />
                     <Stack.Screen name="exercise-search/[workoutId]/[at]" />
+                    <Stack.Screen name="your-exercises" />
                     <Stack.Screen name="reorder/[workoutId]" />
                     <Stack.Screen name="proposal/[id]" />
                     <Stack.Screen name="race/[id]" />
@@ -171,6 +172,10 @@ export function ConnectedStack() {
                 name="setup-hevy"
                 options={{ gestureEnabled: false }}
               />
+              <Stack.Screen
+                name="setup-exercises"
+                options={{ gestureEnabled: false }}
+              />
               {/* The fifth step of setup, reached once the Sports are chosen, so swiping back cannot skip it. */}
               <Stack.Screen
                 name="setup-availability"
@@ -178,6 +183,16 @@ export function ConnectedStack() {
               />
             </Stack.Protected>
             <Stack.Screen name="profile" />
+            {/* From Your exercises and setup alike, so it sits outside both. */}
+            <Stack.Screen
+              name="exercise-mark/[id]"
+              options={{
+                presentation: 'formSheet',
+                sheetAllowedDetents: 'fitToContents',
+                sheetGrabberVisible: true,
+                contentStyle: { backgroundColor: String(sheet) },
+              }}
+            />
             <Stack.Screen
               name="check-thresholds"
               options={{ gestureEnabled: false }}

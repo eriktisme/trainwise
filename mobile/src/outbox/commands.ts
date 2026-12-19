@@ -24,6 +24,7 @@ import {
   applyUnpin,
 } from '@/coach/conversations'
 import { applyDismissInsight } from '@/insights/rows'
+import { applyMarkExercise } from '@/strength/marks'
 import { applyChangeWorkoutExercises } from '@/strength/rows'
 import { applyHideBests } from '@/progress/bests-rows'
 import { applyRecordCheckIn } from '@/readiness/check-in'
@@ -212,6 +213,7 @@ export const COMMAND_APPLIES = {
   setTrackingChoice: () => undefined,
   answerConsent: applyAnswerConsent,
   changeWorkoutExercises: applyChangeWorkoutExercises,
+  markExercise: applyMarkExercise,
 } satisfies Applies
 
 /**

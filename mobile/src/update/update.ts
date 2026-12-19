@@ -13,6 +13,7 @@ import type {
   UpdatePage,
   ExerciseChange,
   ExerciseList,
+  ExerciseMark,
 } from '@repo/contracts'
 import { EXERCISE_LIST_PARAMETER } from '@repo/contracts'
 import { and, asc, eq, inArray } from 'drizzle-orm'
@@ -275,6 +276,20 @@ const replaceExerciseChanges = (
   }
 }
 
+// Into both copies, so with nothing pending the shown table needs no rebuild.
+const replaceExerciseMarks = (
+  tx: PhoneDatabase,
+  given: readonly ExerciseMark[]
+): void => {
+  for (const table of [schema.confirmedExerciseMarks, schema.exerciseMarks]) {
+    clearTable(tx, table)
+    for (const { markedAt, ...mark } of given)
+      tx.insert(table)
+        .values({ ...mark, markedAt: new Date(markedAt) })
+        .run()
+  }
+}
+
 // Null once TrainWise holds none, such as after Hevy is disconnected.
 const replaceExerciseList = (
   tx: PhoneDatabase,
@@ -435,6 +450,8 @@ export const storePage = (
       replaceWorkoutReviews(tx, page.workoutReviews)
     if (page.exerciseChanges !== undefined)
       replaceExerciseChanges(tx, page.exerciseChanges)
+    if (page.exerciseMarks !== undefined)
+      replaceExerciseMarks(tx, page.exerciseMarks)
     if (page.exerciseList !== undefined)
       replaceExerciseList(tx, page.exerciseList)
     // After the turns, so a message another phone deleted goes even when this page brought it.

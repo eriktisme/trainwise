@@ -56,6 +56,7 @@ const REPLAYED: readonly {
     shown: schema.exerciseChanges,
     confirmed: schema.confirmedExerciseChanges,
   },
+  { shown: schema.exerciseMarks, confirmed: schema.confirmedExerciseMarks },
 ]
 
 const columnsOf = (table: SQLiteTable) =>

@@ -1,6 +1,6 @@
-import type { ListedExercise } from '@repo/contracts'
+import type { ExerciseMarkKind, ListedExercise } from '@repo/contracts'
 import { searchExerciseList, sizedFor } from '@repo/strength'
-import { startTransition, useActionState, type ReactNode } from 'react'
+import { startTransition, useActionState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { Chip } from '@/ui/chip'
@@ -9,6 +9,7 @@ import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 
 import { listedOf } from './changes'
+import { MarkBadge } from './mark-toggles'
 
 // Enough to choose from on one screen; the words narrow it further.
 const MOST_RESULTS = 40
@@ -102,13 +103,13 @@ export function ExerciseSearch({
   list,
   whyNot,
   onChoose,
-  mark,
+  marks,
 }: {
   readonly list: readonly ListedExercise[]
   readonly whyNot: WhyNot
   readonly onChoose: (exercise: ListedExercise) => void
-  /** A mark after a result's name, such as whether the Athlete likes it. */
-  readonly mark?: (exercise: ListedExercise) => ReactNode
+  /** The Athlete's marks by Hevy ID, each shown after its result's name. */
+  readonly marks?: ReadonlyMap<string, ExerciseMarkKind>
 }) {
   const [search, setSearch] = useActionState(
     (_: Search, next: Search) => next,
@@ -202,7 +203,9 @@ export function ExerciseSearch({
                   </Text>
                   <Text variant="caption">{why ?? detail}</Text>
                 </View>
-                {mark?.(exercise)}
+                {marks?.get(exercise.id) === undefined ? null : (
+                  <MarkBadge mark={marks.get(exercise.id) ?? 'like'} />
+                )}
               </Pressable>
             )
           })}

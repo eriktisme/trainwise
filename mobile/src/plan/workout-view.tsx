@@ -8,6 +8,7 @@ import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
 import { SPORT_FILLS } from '@/ui/sport'
+import { LikeSwapCard } from '@/strength/mark-toggles'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
 
@@ -181,6 +182,12 @@ export interface ExerciseChanging {
   readonly onReorder: () => void
   /** Why TrainWise undid a change made on this phone, until the Athlete dismisses it. */
   readonly undone?: { readonly message: string; readonly onDismiss: () => void }
+  /** After a swap, asks whether the Athlete wants what they swapped in from now on. */
+  readonly likeSwap?: {
+    readonly title: string
+    readonly onLike: () => void
+    readonly onJustToday: () => void
+  }
 }
 
 function Exercises({
@@ -305,6 +312,9 @@ function Exercises({
               </View>
             )
           })}
+          {changing?.likeSwap === undefined ? null : (
+            <LikeSwapCard {...changing.likeSwap} />
+          )}
         </View>
       )}
     </Stacking>

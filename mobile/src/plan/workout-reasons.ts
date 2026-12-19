@@ -431,6 +431,18 @@ export const workoutReasonLines = (
       (p) =>
         `${text(p, 'title')} is from your Hevy list, so its sets, reps and rest are those of the ${exerciseNameOf(text(p, 'from')).toLowerCase()}, the closest exercise TrainWise has rules for.`,
     ],
+    'exercise-liked': [
+      'effort',
+      (p) =>
+        `You like ${text(p, 'title')}, so it is here in place of the ${exerciseNameOf(text(p, 'from')).toLowerCase()}, sized like it.`,
+    ],
+    'exercise-avoided': [
+      'effort',
+      (p) =>
+        text(p, 'instead') === ''
+          ? `You avoid the ${exerciseNameOf(text(p, 'exercise')).toLowerCase()}, and every exercise close to it is avoided or already here, so this session goes without.`
+          : `You avoid the ${exerciseNameOf(text(p, 'exercise')).toLowerCase()}, so the ${exerciseNameOf(text(p, 'instead')).toLowerCase()} is here instead.`,
+    ],
   }
 
   const lines: Record<Group, string[]> = { trains: [], day: [], effort: [] }

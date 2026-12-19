@@ -1,5 +1,6 @@
 import type {
   ExerciseEdit,
+  ExerciseMarkKind,
   ListedExercise,
   ActivityMatch,
   ActivityQuestion,
@@ -584,6 +585,28 @@ export const exerciseChanges = sqliteTable(
 export const confirmedExerciseChanges = sqliteTable(
   'confirmed_exercise_changes',
   exerciseChangeColumns()
+)
+
+const exerciseMarkColumns = () => ({
+  hevyTemplateId: text('hevy_template_id').primaryKey(),
+  mark: text('mark').$type<ExerciseMarkKind>().notNull(),
+  /** As the Exercise List had it when marked, so the mark still reads after Hevy renames or drops it. */
+  title: text('title').notNull(),
+  primaryMuscleGroup: text('primary_muscle_group').notNull(),
+  equipment: text('equipment').notNull(),
+  markedAt: integer('marked_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+/** The exercises the Athlete likes and avoids, with their unsent marks on top. */
+export const exerciseMarks = sqliteTable(
+  'exercise_marks',
+  exerciseMarkColumns()
+)
+
+/** The Athlete's marks as TrainWise last confirmed them, which `exercise_marks` is rebuilt from. */
+export const confirmedExerciseMarks = sqliteTable(
+  'confirmed_exercise_marks',
+  exerciseMarkColumns()
 )
 
 /** The current Season Plan's Missed Workouts, by ID, as the last Update said; read only. */

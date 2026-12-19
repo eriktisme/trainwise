@@ -5,6 +5,11 @@ import { useLiveQuery } from '@/db/live-query'
 import { saveChange } from '@/outbox/send'
 import { editsOf } from '@/strength/changes'
 import { ExerciseSearch, whyNotFor } from '@/strength/exercise-search'
+import {
+  EXERCISE_MARK_TABLES,
+  marksById,
+  readMarkState,
+} from '@/strength/marks'
 import { baseOfExercises } from '@/strength/overlay'
 import {
   EXERCISE_CHANGE_TABLES,
@@ -23,6 +28,7 @@ export default function ExerciseSearchScreen() {
   }>()
   const db = useDatabase()
   const state = useLiveQuery(readChangeState, EXERCISE_CHANGE_TABLES)
+  const marks = useLiveQuery(readMarkState, EXERCISE_MARK_TABLES)
   const facts = factsOf(state, workoutId)
   const change = state.changes.find((each) => each.workoutId === workoutId)
   const edits =
@@ -48,6 +54,7 @@ export default function ExerciseSearchScreen() {
       ) : (
         <ExerciseSearch
           list={state.list.exercises}
+          marks={marksById(marks)}
           whyNot={whyNotFor({
             minutes: facts.minutes,
             gymAccess: facts.context.gymAccess,

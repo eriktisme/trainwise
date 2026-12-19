@@ -15,6 +15,8 @@ import { Stepper } from '@/ui/stepper'
 import { Text } from '@/ui/text'
 
 import { editsOf, listedOf } from './changes'
+import { MarkToggles } from './mark-toggles'
+import { EXERCISE_MARK_TABLES, hevyIdOfKey, readMarkState } from './marks'
 import { baseOfExercises } from './overlay'
 import { EXERCISE_CHANGE_TABLES, factsOf, readChangeState } from './rows'
 import { exerciseSheet, type SetsAndEach, swapped } from './sheet'
@@ -72,6 +74,7 @@ export function ExerciseSheet({
 }) {
   const db = useDatabase()
   const state = useLiveQuery(readChangeState, EXERCISE_CHANGE_TABLES)
+  const marks = useLiveQuery(readMarkState, EXERCISE_MARK_TABLES)
   const network = useNetworkState()
   const { width, height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
@@ -153,6 +156,11 @@ export function ExerciseSheet({
           width < SMALL_PHONE ? 2 : 3
         )
   const hold = exercise.set.reps === null
+  const hevyId = hevyIdOfKey(exercise.exercise)
+  const listed =
+    hevyId === undefined
+      ? undefined
+      : state.list?.exercises.find(({ id }) => id === hevyId)
   const offline = network.isInternetReachable === false
 
   return (
@@ -285,6 +293,22 @@ export function ExerciseSheet({
           />
         )}
       </View>
+      {listed === undefined ? null : (
+        <View testID="exercise-marks" className="gap-2">
+          <Text variant="label" accessibilityRole="header">
+            From your next plan on
+          </Text>
+          <Text variant="caption">
+            {`Like ${listed.title} to have it in your strength sessions, or avoid it to never have it planned. Your next draft takes it in.`}
+          </Text>
+          <MarkToggles
+            db={db}
+            state={marks}
+            hevyTemplateId={listed.id}
+            testID="exercise-mark"
+          />
+        </View>
+      )}
     </ScrollView>
   )
 }
