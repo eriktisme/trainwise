@@ -259,6 +259,10 @@ So a log line and an error report name an error by its class and code, never by 
 Before a report leaves for Sentry it is cut down to a list of allowed fields: each error's class and code, its stack frames without local variables, the request's method and route pattern, and each breadcrumb's category, level and time.
 When a Provider's answer has a shape the code cannot read, the error names the answer and the fields that broke, such as `UnknownShape intervals.activity at icu_average_watts`, never a value from it.
 
+To read TrainWise's Sentry issues, the repository's `.mcp.json` gives Claude Code a Sentry connection, `sentry`.
+The first time, run `/mcp`, choose it, choose Authenticate, and allow only TrainWise's organization.
+It can resolve and assign issues as the person who signed in, so ask before it changes one.
+
 ## Background work
 
 Some work must happen because something changed, without holding up the request that changed it, and even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
