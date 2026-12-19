@@ -1,6 +1,7 @@
 import { View } from 'react-native'
 
 import { lookDaysAhead } from '@/api/test-days-ahead'
+import { actOffline } from '@/api/test-offline'
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
@@ -15,7 +16,7 @@ import { Text } from '@/ui/text'
  * `src/providers/connected-stack.tsx` guards it with `__DEV__`, and only the
  * local API accepts the noop, draftTestProposal, planTestWorkoutToday,
  * judgeTestWeek and raceTestGoalEvent Commands, and the header that looks
- * days ahead.
+ * days ahead. Acting without signal stays on the phone.
  */
 export default function TryAChange() {
   const db = useDatabase()
@@ -157,6 +158,21 @@ export default function TryAChange() {
         variant="outline"
         onPress={() => {
           lookDaysAhead(30)
+          return updateNow(db)
+        }}
+      />
+      <Button
+        testID="act-offline"
+        label="Act as if there were no signal"
+        variant="outline"
+        onPress={() => actOffline(true)}
+      />
+      <Button
+        testID="act-online"
+        label="Have signal again"
+        variant="outline"
+        onPress={() => {
+          actOffline(false)
           return updateNow(db)
         }}
       />

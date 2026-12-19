@@ -1,0 +1,58 @@
+# Without signal, an Athlete moves a Workout from its sheet of days: it moves at once, the Workouts that move could affect wait for an update, and the move reaches TrainWise on the next sync.
+# Acts offline through the development build's Try a change screen, as the simulator's network cannot be turned off.
+appId: dev.trainwise.app
+---
+- runFlow: plan.yaml
+- runFlow: subflows/open-changes.yaml
+- tapOn:
+    id: act-offline
+- tapOn: Back to Home
+- runFlow: subflows/next-week.yaml
+- runFlow: subflows/open-move-sheet.yaml
+- runFlow: subflows/move-to-allowed-day.yaml
+# Moving back stays open, even before an update.
+- tapOn:
+    id: move-or-change
+- extendedWaitUntil:
+    visible: Move or change
+    timeout: 5000
+- assertVisible:
+    id: move-day-back
+- takeScreenshot: move-offline-sheet-${THEME || 'default'}
+- swipe:
+    direction: DOWN
+- tapOn: Back to .*
+# Another Workout of the same Week could break a rule now, so it waits.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    centerElement: true
+- tapOn:
+    id: week-workout
+    index: 1
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: move-or-change
+- tapOn:
+    id: move-or-change
+- extendedWaitUntil:
+    visible: Waiting for an update
+    timeout: 5000
+- takeScreenshot: move-offline-waiting-${THEME || 'default'}
+- swipe:
+    direction: DOWN
+# Signal again: the move is sent and the next update checks the Week anew.
+- runFlow: subflows/open-changes.yaml
+- tapOn:
+    id: act-online
+- extendedWaitUntil:
+    notVisible:
+      id: changes-waiting
+    timeout: 30000
+- assertNotVisible: A change was not saved
+- tapOn: Back to Home
+- runFlow: subflows/home-updated.yaml

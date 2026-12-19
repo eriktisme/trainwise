@@ -16,6 +16,8 @@ import { Button } from '@/ui/button'
 import { crossed, lifted, refused } from '@/ui/haptics'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
+import { formatWeekday } from '@/format/format'
+import { dateOf } from './days'
 
 import { applyHandChoice, moveBack } from './apply-hand'
 import { MOVE_TABLES, moveFactsOf, readMoveState } from './hand-change'
@@ -112,10 +114,8 @@ const drop = (db: Database, view: MoveView, day: string | undefined) => {
     refused()
     return set(undefined)
   }
-  if (row.state === 'allowed' && row.holds.length > 0) {
-    if (holding !== undefined) set({ ...holding, asking: row.day })
-    return
-  }
+  if (row.state === 'allowed' && row.holds.length > 0)
+    return set({ workoutId: view.workoutId, over: row.day, asking: row.day })
   set(undefined)
   applyRow(db, row, 'move')
 }
@@ -160,6 +160,10 @@ const applyAction = (db: Database, action: MoveView['shorten']) => {
     applyHandChoice(db, action.choice, workout, undefined)
 }
 
+// The Workout a finger holds now, or that its finger has just lifted from it.
+const RELEASED = 'released'
+let held: string | undefined
+
 // How far a held finger moves before the hold turns into a drag.
 const DRAG_AFTER = 8
 
@@ -199,14 +203,17 @@ function Held({
       view !== undefined && view.state !== 'gone' && view.state !== 'later',
     activateAfterLongPress: 400,
     runOnJS: true,
-    onActivate: () => {
-      if (large) return openSheet(workoutId, from)
-      // Allowed days from an earlier day, or a change that could affect it, leave nothing to drag to.
-      if (!movable) return refused()
-      lifted()
+    // A new touch; whatever an earlier one left is over.
+    onBegin: () => {
+      held = undefined
     },
     onUpdate: (event) => {
-      if (large || !movable || view === undefined) return
+      // An update that reaches the screen after the finger lifted would open the list again.
+      if (held === RELEASED || large || !movable || view === undefined) return
+      if (held !== workoutId) {
+        held = workoutId
+        lifted()
+      }
       fingerY.value = event.absoluteY
       const dragged =
         Math.hypot(event.translationX, event.translationY) > DRAG_AFTER
@@ -220,11 +227,17 @@ function Held({
       }
     },
     onDeactivate: (event) => {
-      if (large || !movable || view === undefined) return
-      if (holding?.workoutId === workoutId && holding.asking === undefined)
-        return drop(db, view, dayAt(event.absoluteY))
-      if (holding === undefined && !event.canceled)
-        openMenu(db, view, workoutId, from)
+      held = RELEASED
+      if (view === undefined) return
+      if (large) return openSheet(workoutId, from)
+      // Allowed days from an earlier day, or a change that could affect it, leave nothing to drag to.
+      if (!movable) return refused()
+      // Read from the gesture itself, as its last update may reach the screen after it ends.
+      const dragged =
+        Math.hypot(event.translationX, event.translationY) > DRAG_AFTER
+      if (dragged) return drop(db, view, dayAt(event.absoluteY))
+      set(undefined)
+      if (!event.canceled) openMenu(db, view, workoutId, from)
     },
   })
   return (
@@ -254,9 +267,12 @@ const ROW_TONES: Readonly<Record<DayRow['state'], string>> = {
 function BoardRow({
   row,
   over,
+  title,
 }: {
   readonly row: DayRow
   readonly over: boolean
+  /** The lifted Workout's, for the day it is lifted from. */
+  readonly title: string
 }) {
   const bright = row.state === 'allowed' || row.state === 'back'
   return (
@@ -271,7 +287,7 @@ function BoardRow({
         <Text numberOfLines={1} className="text-md">
           {row.holds.length === 0
             ? row.state === 'from'
-              ? ''
+              ? title
               : 'Nothing planned'
             : row.holds.map(({ line }) => line).join(' · ')}
         </Text>
@@ -326,7 +342,7 @@ export function MoveBoard() {
         {view.days.map((row) => (
           <View
             key={row.day}
-            testID={`board-day-${row.day}`}
+            testID={`board-day-${row.state}${row.state === 'allowed' ? (row.holds.length > 0 ? '-busy' : '-empty') : ''}`}
             onLayout={({ nativeEvent: { layout } }) =>
               rowPlaces.set(row.day, {
                 top: layout.y,
@@ -336,7 +352,7 @@ export function MoveBoard() {
             className="flex-1"
           >
             {row.nextWeek ? <View className="mx-2 h-px bg-border" /> : null}
-            <BoardRow row={row} over={row.day === now.over} />
+            <BoardRow row={row} over={row.day === now.over} title={view.title} />
           </View>
         ))}
       </View>
@@ -351,7 +367,7 @@ export function MoveBoard() {
       ) : (
         <View className="gap-2 border-t border-sheet-border bg-sheet px-4 pt-3">
           <Text className="font-semibold">
-            {`${asking.weekday} has your ${lower(asking.holds[0]?.title ?? 'workout')}.`}
+            {`${formatWeekday(dateOf(asking.day))} has your ${lower(asking.holds[0]?.title ?? 'workout')}.`}
           </Text>
           {asking.swaps.length === 0 ? null : (
             <Button

@@ -152,6 +152,7 @@ import { TimeRow } from '@/ui/time-row'
 import { Chip } from '@/ui/chip'
 import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
+import { ToastNote } from '@/ui/toast'
 import { TextField } from '@/ui/text-field'
 import { ZoneChip } from '@/ui/zone-chip'
 import { Waiting } from '@/ui/waiting'
@@ -1556,6 +1557,14 @@ export default function Gallery() {
               onPress={nothing}
               variant="destructive"
             />
+          </Section>
+
+          <Section title="Undo note">
+            <ToastNote
+              message="Swapped: tempo run Saturday, long run Tuesday."
+              onUndo={nothing}
+            />
+            <ToastNote message="Moved: tempo run to Tuesday." onUndo={undefined} />
           </Section>
 
           <Section title="Chips">

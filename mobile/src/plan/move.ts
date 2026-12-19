@@ -68,6 +68,7 @@ export interface DayRow {
 }
 
 export interface MoveView {
+  readonly workoutId: string
   readonly state: MoveState
   readonly title: string
   readonly days: readonly DayRow[]
@@ -344,6 +345,7 @@ export const moveView = (facts: MoveFacts): MoveView => {
           },
         }
   return {
+    workoutId: workout.id,
     state,
     title,
     days,

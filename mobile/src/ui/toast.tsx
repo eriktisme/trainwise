@@ -1,9 +1,13 @@
 import { useSyncExternalStore } from 'react'
-import { AccessibilityInfo, Pressable, View } from 'react-native'
+import {
+  AccessibilityInfo,
+  Text as NativeText,
+  Pressable,
+  View,
+} from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { fadeIn, useReduceMotion } from './motion'
-import { Text } from './text'
 
 /*
  * A note at the foot of the screen that a change was made, with Undo, for a
@@ -70,44 +74,65 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
+/** The note itself, as the host shows it and the gallery draws it. */
+export function ToastNote({
+  message,
+  onUndo,
+}: {
+  readonly message: string
+  readonly onUndo: (() => void) | undefined
+}) {
+  return (
+    <View className="min-h-12 flex-row items-center gap-3 rounded-xl bg-foreground py-1.5 pr-1.5 pl-4">
+      {/* Inverted, so the note stands apart from the screen under it in either theme. */}
+      <NativeText
+        accessibilityLiveRegion="polite"
+        className="flex-1 py-1.5 font-sans text-base text-background"
+      >
+        {message}
+      </NativeText>
+      {onUndo === undefined ? null : (
+        <Pressable
+          testID="toast-undo"
+          accessibilityRole="button"
+          accessibilityLabel="Undo"
+          accessibilityHint="Puts it back as it was"
+          onPress={onUndo}
+          className="min-h-11 min-w-11 items-center justify-center rounded-lg px-3 active:opacity-70"
+        >
+          <NativeText className="font-sans text-base font-semibold text-accent-soft">
+            Undo
+          </NativeText>
+        </Pressable>
+      )}
+    </View>
+  )
+}
+
 /** The note, over every screen, above the tab bar. */
 export function ToastHost({ bottom }: { readonly bottom: number }) {
   const toast = useSyncExternalStore(subscribe, () => shown)
   const still = useReduceMotion()
   if (toast === undefined) return null
+  const { onUndo } = toast
   return (
     <View
       pointerEvents="box-none"
       className="absolute inset-x-0 px-4"
       style={{ bottom }}
     >
-      <Animated.View
-        key={toast.key}
-        testID="toast"
-        style={fadeIn(still)}
-        className="min-h-12 flex-row items-center gap-3 rounded-xl bg-foreground py-1.5 pl-4 pr-1.5"
-      >
-        <Text
-          accessibilityLiveRegion="polite"
-          className="flex-1 py-1.5 text-background"
-        >
-          {toast.message}
-        </Text>
-        {toast.onUndo === undefined ? null : (
-          <Pressable
-            testID="toast-undo"
-            accessibilityRole="button"
-            accessibilityLabel="Undo"
-            accessibilityHint="Puts it back as it was"
-            onPress={() => {
-              clear()
-              toast.onUndo?.()
-            }}
-            className="min-h-11 min-w-11 items-center justify-center rounded-lg px-3 active:opacity-70"
-          >
-            <Text className="font-semibold text-accent-soft">Undo</Text>
-          </Pressable>
-        )}
+      <Animated.View key={toast.key} testID="toast" style={fadeIn(still)}>
+        <ToastNote
+          message={toast.message}
+          onUndo={
+            onUndo === undefined
+              ? undefined
+              : () => {
+                  clear()
+                  onUndo()
+                }
+          }
+        />
       </Animated.View>
     </View>
   )

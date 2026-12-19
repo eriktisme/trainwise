@@ -1,0 +1,19 @@
+# In a Workout's sheet of days, taps the first day it may go to, swapping it there when that day already has a Workout, and waits for the note with Undo.
+appId: dev.trainwise.app
+---
+- tapOn:
+    id: move-day-allowed-.*
+    index: 0
+- runFlow:
+    when:
+      visible:
+        id: move-swap
+    commands:
+      - takeScreenshot: move-swap-or-both-${THEME || 'default'}
+      - tapOn:
+          id: move-swap
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- assertVisible: '(Moved|Swapped|Both on .*): .*'

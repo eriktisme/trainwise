@@ -6,6 +6,7 @@ import type { z } from 'zod'
 
 import { failureOf } from './status'
 import { testDaysAheadHeader } from './test-days-ahead'
+import { testOffline } from './test-offline'
 import { phoneTimeZone } from './time-zone'
 
 const API_URL: unknown = Constants.expoConfig?.extra?.apiUrl
@@ -48,6 +49,7 @@ export const callApi = async <T>(
 ): Promise<ApiResult<T>> => {
   if (typeof API_URL !== 'string')
     return { ok: false, reason: 'not configured' }
+  if (testOffline()) return { ok: false, reason: 'offline' }
   let token: string | null | undefined
   try {
     token = await getClerkInstance().session?.getToken()
@@ -105,6 +107,7 @@ export const streamApi = async (
 > => {
   if (typeof API_URL !== 'string')
     return { ok: false, reason: 'not configured' }
+  if (testOffline()) return { ok: false, reason: 'offline' }
   let token: string | null | undefined
   try {
     token = await getClerkInstance().session?.getToken()

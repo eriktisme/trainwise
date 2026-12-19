@@ -81,11 +81,14 @@ function Notice({
 
 function DayChoice({
   row,
+  title,
   open,
   onOpen,
   onApply,
 }: {
   readonly row: DayRow
+  /** The Workout's, for the day it is on. */
+  readonly title: string
   readonly open: boolean
   readonly onOpen: () => void
   readonly onApply: (action: DayAction, swap: boolean) => void
@@ -95,7 +98,7 @@ function DayChoice({
   const holds =
     row.holds.length === 0
       ? row.state === 'from'
-        ? 'This workout'
+        ? title
         : 'Nothing planned'
       : row.holds.map(({ line }) => line).join(' · ')
   const press = () => {
@@ -108,7 +111,7 @@ function DayChoice({
       className={`border-b border-border ${row.nextWeek ? 'border-t-2 border-t-border' : ''}`}
     >
       <Pressable
-        testID={`move-day-${row.day}`}
+        testID={`move-day-${row.state}${row.state === 'allowed' ? (row.holds.length > 0 ? '-busy' : '-empty') : ''}`}
         accessibilityRole={bright ? 'button' : undefined}
         accessibilityState={{
           disabled: !bright,
@@ -287,6 +290,7 @@ export function MoveSheet({ workoutId }: { readonly workoutId: string }) {
             <DayChoice
               key={row.day}
               row={row}
+              title={view.title}
               open={opened === row.day}
               onOpen={() =>
                 startTransition(() =>
