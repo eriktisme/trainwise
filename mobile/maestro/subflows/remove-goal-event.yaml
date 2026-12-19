@@ -22,12 +22,15 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: goal-event-${NAME}
+      # At the largest text size the Forecast and the form are many screens long.
       - scrollUntilVisible:
+          timeout: 90000
           element:
             id: change-goal-event
       - tapOn:
           id: change-goal-event
       - scrollUntilVisible:
+          timeout: 90000
           element:
             id: remove-goal-event
       - tapOn:
