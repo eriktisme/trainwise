@@ -22,6 +22,7 @@
     "@anthropic-ai/sdk": "1.18.0",
     "@clerk/backend": "catalog:",
     "@repo/contracts": "workspace:*",
+    "@repo/strength": "workspace:*",
     "@sentry/cloudflare": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
