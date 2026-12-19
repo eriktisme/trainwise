@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { EnduranceWorkout, Step } from '@/domain/engine'
 
-import { workoutText } from './delivery'
+import { beforeDayOf, workoutText } from './delivery'
 
 const step = (
   kind: Step['kind'],
@@ -118,5 +118,20 @@ describe("a Workout's steps for Intervals.icu", () => {
 
     expect(paced.split('\n')[0]).toBe('- Warmup 15m 4:05/km-4:18/km Pace')
     expect(byHeart.split('\n')[0]).toBe('- Warmup 15m Z4 HR')
+  })
+})
+
+describe('whether a Workout reached the calendar before its day', () => {
+  // 23:30 UTC, already 00:30 the next day in Amsterdam, and 13:30 in the furthest east.
+  const now = new Date('2027-01-04T23:30:00Z')
+
+  it('judges the day in the Athlete’s own time zone', () => {
+    expect(beforeDayOf('2027-01-05', now, 'Europe/Amsterdam')).toBe(false)
+    expect(beforeDayOf('2027-01-05', now, 'America/New_York')).toBe(true)
+  })
+
+  it('without a zone, counts a day begun anywhere as begun', () => {
+    expect(beforeDayOf('2027-01-05', now, null)).toBe(false)
+    expect(beforeDayOf('2027-01-06', now, null)).toBe(true)
   })
 })

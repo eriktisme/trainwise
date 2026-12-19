@@ -5,6 +5,7 @@ import {
   COACH_TURNS_PER_PAGE,
   CoachEnding,
   CoachEvent,
+  type Command,
   COMMAND_PAYLOADS,
   CommandAnswers,
   CommandBatch,
@@ -26,6 +27,7 @@ import {
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
+import { routePath } from 'hono/route'
 import { streamSSE } from 'hono/streaming'
 
 import {
@@ -40,7 +42,7 @@ import {
   interruptionsOf,
   keepTimeZone,
   type MirroredThresholds,
-  signIn,
+  signInTelling,
   thresholdHistoryOf,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
@@ -122,7 +124,7 @@ import {
   clerkWebhookOf,
   deleteClerkUser,
 } from '@/domain/platform/clerk'
-import { errorIdentity, log } from '@/domain/platform/log'
+import { errorIdentity, log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 import { isSharedSecret } from '@/domain/platform/secret'
 import { checkSession, type Session } from '@/domain/platform/session'
@@ -179,13 +181,41 @@ const databaseUrlOf = (env: ApiEnv): string => {
 
 export const app = new Hono<{ Bindings: ApiEnv }>()
 
-type V1 = { Bindings: ApiEnv; Variables: { session: Session } }
+type V1 = {
+  Bindings: ApiEnv
+  Variables: {
+    session: Session
+    // Set once a request signs in its Athlete, for what it logs.
+    athlete: { readonly id: string; readonly synthetic: boolean } | undefined
+  }
+}
 
 /*
  * Everything under /v1 belongs to a signed-in person. A request without a
  * current Clerk session is refused before any route runs.
  */
 const v1 = new Hono<V1>()
+
+const athleteFieldsOf = (c: Context<V1>) => {
+  const athlete = c.get('athlete')
+  return athlete === undefined
+    ? {}
+    : { athleteId: athlete.id, synthetic: athlete.synthetic }
+}
+
+// Every answer to the app, refusals and faults included, so the share that worked can be measured; the health check and webhooks are outside /v1.
+v1.use(async (c, next) => {
+  const started = Date.now()
+  await next()
+  log({
+    service: SERVICE,
+    event: OBJECTIVE_EVENTS.requestAnswered,
+    route: routePath(c, -1),
+    status: c.res.status,
+    ms: Date.now() - started,
+    ...athleteFieldsOf(c),
+  })
+})
 
 // Only locally, for the tests: anyone signed in could fill a deployed outbox with it.
 v1.use('/noop', async (c, next) =>
@@ -326,9 +356,11 @@ const inAthleteTransaction = <T>(
   connection: DatabaseConnection,
   work: (scope: AthleteScope) => Promise<T>
 ): Promise<T> =>
-  connection.asUser(c.var.session.userId, async (user) =>
-    work(await signIn(user))
-  )
+  connection.asUser(c.var.session.userId, async (user) => {
+    const { scope, synthetic } = await signInTelling(user)
+    c.set('athlete', { id: scope.athleteId, synthetic })
+    return work(scope)
+  })
 
 const asSignedInAthlete = <T>(
   c: Context<V1>,
@@ -831,32 +863,48 @@ v1.get('/updates', updatesBudget, async (c) => {
 v1.post('/commands', commandsBudget, async (c) => {
   const batch = CommandBatch.safeParse(await c.req.json().catch(() => null))
   if (!batch.success) return c.json({ error: 'invalid commands' }, 400)
+  const { commands } = batch.data
+  // Only a name the contract lists, never whatever a request sent.
+  const nameOf = (command: Command) =>
+    Object.hasOwn(COMMAND_PAYLOADS, command.name) ? command.name : 'unknown'
+  // One line per Command, since a request can succeed while one of its Commands fails.
+  const answered = (
+    command: Command,
+    outcome: 'applied' | 'refused' | 'failed',
+    reason?: string
+  ) =>
+    log({
+      service: SERVICE,
+      event: OBJECTIVE_EVENTS.commandAnswered,
+      command: nameOf(command),
+      outcome,
+      ...(reason === undefined ? {} : { reason }),
+      count: commands.length,
+      ...athleteFieldsOf(c),
+    })
   const answers = await withConnection(c, (connection) =>
     handleCommands({
-      commands: batch.data.commands,
+      commands,
       // The app asks for a Draft only with a tap, and never while one is on its way, so 3 a minute leaves room after a refusal.
       handlers: commandHandlersFor(c.env.ENVIRONMENT, draftsBudgetOf(c)),
       asAthlete: (work) => inAthleteTransaction(c, connection, work),
       onError: (error, command) => {
-        log({
-          service: SERVICE,
-          event: 'command failed',
-          route: c.req.routePath,
-          reason: errorIdentity(error),
-        })
+        answered(command, 'failed', errorIdentity(error))
         Sentry.captureException(error, {
           contexts: {
-            [ROUTE_CONTEXT]: {
-              // Only a name the contract lists, never whatever a request sent.
-              pattern: Object.hasOwn(COMMAND_PAYLOADS, command.name)
-                ? `command ${command.name}`
-                : 'command unknown',
-            },
+            [ROUTE_CONTEXT]: { pattern: `command ${nameOf(command)}` },
           },
         })
       },
     })
   )
+  // Answers come in the order of the Commands, and stop at the first that failed.
+  answers.forEach((answer, at) => {
+    const command = commands[at]
+    if (command === undefined) return
+    if (answer.status === 'accepted') answered(command, 'applied')
+    else answered(command, 'refused', answer.reason)
+  })
   return c.json(CommandAnswers.parse({ answers }))
 })
 
@@ -917,14 +965,12 @@ v1.post('/coach/messages', coachRequestsBudget, async (c) => {
   // Nothing reaches Anthropic until the Athlete turned the Coach on.
   if (!(await asSignedInAthlete(c, agreedToCoach)))
     return c.json({ error: 'coach off' }, 403)
-  // Each message can call the model several times, so 10 a minute is a chat's pace; waiting on one already asked spends none of it.
-  if (
-    (await callsTheModel(
-      (work) => asSignedInAthlete(c, work),
-      message.data.id
-    )) &&
-    !(await spends(c, 'COACH_LIMIT'))
+  const takesTurn = await callsTheModel(
+    (work) => asSignedInAthlete(c, work),
+    message.data.id
   )
+  // Each message can call the model several times, so 10 a minute is a chat's pace; waiting on one already asked spends none of it.
+  if (takesTurn && !(await spends(c, 'COACH_LIMIT')))
     return rateLimited(c, 'COACH_LIMIT')
   const pattern = c.req.routePath
   // Faults are caught inside, since streamSSE's own handler would send the error's message to the phone.
@@ -990,7 +1036,14 @@ v1.post('/coach/messages', coachRequestsBudget, async (c) => {
       outcome = 'failed'
     }
     await written
-    log({ service: SERVICE, event: 'coach answered', reason: outcome })
+    // Once per turn: a request that waits on another's answer, or reads one kept, takes none.
+    if (takesTurn)
+      log({
+        service: SERVICE,
+        event: OBJECTIVE_EVENTS.coachAnswered,
+        outcome,
+        ...athleteFieldsOf(c),
+      })
   })
 })
 

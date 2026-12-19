@@ -132,8 +132,16 @@ const portsFor = (user: UserScope): SignInPorts<AthleteScope> => ({
 })
 
 // Made on the first request, so no request can reach a User without an Athlete; throws AccountErased for a User just erased.
-export const signIn = (user: UserScope): Promise<AthleteScope> =>
-  signInWith(portsFor(user))
+export const signIn = async (user: UserScope): Promise<AthleteScope> =>
+  (await signInWith(portsFor(user))).bound
+
+// As signIn, saying too whether the Athlete is synthetic, so what a request logs can be left out of what is measured.
+export const signInTelling = async (
+  user: UserScope
+): Promise<{ readonly scope: AthleteScope; readonly synthetic: boolean }> => {
+  const { bound, athlete } = await signInWith(portsFor(user))
+  return { scope: bound, synthetic: athlete.synthetic }
+}
 
 // Refuses a User whose Athlete is real, so a person's training is never flagged as made up.
 export const addSyntheticAthlete = (
