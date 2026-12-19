@@ -165,7 +165,8 @@ export const sendBatched = async (
   } catch (error) {
     // Only a send Anthropic refused is known to have made no batch; any other keeps its record and its hold.
     if (refused(error)) {
-      await ports.batches.forget(send)
+      // A record left would read as a send whose answer was lost.
+      await written(() => ports.batches.forget(send))
       await ports.turns.spend(id, 0)
     }
     throw error
@@ -187,14 +188,30 @@ const keepOrDiscard = async (
   batchId: string
 ): Promise<boolean> => {
   try {
-    if (await ports.batches.keep(send, batchId)) return true
+    if (await written(() => ports.batches.keep(send, batchId))) return true
   } catch (error) {
-    if (!(error instanceof AthleteGone)) throw error
     await discard(ports, batchId)
+    // Forgotten, so the step run again sends afresh rather than reading the send as lost; once the Athlete is gone there is nothing to forget.
+    if (!(error instanceof AthleteGone))
+      await written(() => ports.batches.forget(send))
     throw error
   }
   await discard(ports, batchId)
   return false
+}
+
+const WRITE_TRIES = 3
+
+// Tried again at once, as a database blip can break it, since the step run again cannot tell what Anthropic made.
+const written = async <T>(write: () => Promise<T>): Promise<T> => {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await write()
+    } catch (error) {
+      if (error instanceof AthleteGone || tries === WRITE_TRIES) throw error
+      await new Promise((done) => setTimeout(done, 500 * tries))
+    }
+  }
 }
 
 // Cancelling ends a batch within moments, after which Anthropic deletes it.
@@ -263,10 +280,16 @@ export const collectBatched = async (
   try {
     result = await resultOf(ports, batchId, customIdOf(send))
   } catch (error) {
-    // Erasing the account deletes the batch before its record, then the Athlete.
-    if (error instanceof NotFoundError && !(await ports.batches.sent(send)))
-      throw new AthleteGone()
-    throw error
+    if (!(error instanceof NotFoundError) || (await ports.batches.sent(send)))
+      throw error
+    // Erasing the account deleted the batch, then its record; reading the turn again ends the Workflow once the Athlete is gone too, and while erasing still waits on Anthropic the turn ends with the call counted as spent.
+    const still = await ports.turns.progress(id)
+    return {
+      next:
+        still === null
+          ? await settledAs(ports, id)
+          : await settle(ports, id, still, 'failed'),
+    }
   }
   if (result.type !== 'succeeded') {
     await ports.turns.spend(id, 0)
@@ -540,21 +563,26 @@ export const sweepLostSends = async ({
       for (const { customId } of could) undecided.add(customId)
       continue
     }
-    const ids = new Set(
-      (
-        await resultsOf({ claude }, batch.id).catch((error: unknown) => {
-          // Deleted meanwhile.
-          if (error instanceof NotFoundError) return []
-          throw error
-        })
-      ).map(({ custom_id }) => custom_id)
-    )
-    const its = could.find(({ customId }) => ids.has(customId))
-    if (its === undefined) continue
-    await claude.beta.messages.batches.delete(batch.id).catch((error) => {
-      if (!(error instanceof NotFoundError)) throw error
-    })
-    deleted.add(its.customId)
+    try {
+      const ids = new Set(
+        (
+          await resultsOf({ claude }, batch.id).catch((error: unknown) => {
+            // Deleted meanwhile.
+            if (error instanceof NotFoundError) return []
+            throw error
+          })
+        ).map(({ custom_id }) => custom_id)
+      )
+      const its = could.find(({ customId }) => ids.has(customId))
+      if (its === undefined) continue
+      await claude.beta.messages.batches.delete(batch.id).catch((error) => {
+        if (!(error instanceof NotFoundError)) throw error
+      })
+      deleted.add(its.customId)
+    } catch {
+      // One batch Anthropic could not answer for leaves only the sends it could be undecided, for the next hour.
+      for (const { customId } of could) undecided.add(customId)
+    }
   }
   // A send whose batch is deleted, or whose window closed with none still running that could be its own, left nothing to delete.
   const done = lost

@@ -1,3 +1,4 @@
+import { NotFoundError } from '@anthropic-ai/sdk'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -49,10 +50,13 @@ const anthropicHolding = (held: Held[]) => {
     get: (path: string) => ({
       asResponse: async () =>
         new Response(
-          JSON.stringify({
-            custom_id: batches.get(path.split('/')[4] ?? '')?.customId,
-            result: { type: 'succeeded' },
-          })
+          // A line cut short, as a broken read would leave it.
+          path.includes('unreadable')
+            ? '{"custom_id":'
+            : JSON.stringify({
+                custom_id: batches.get(path.split('/')[4] ?? '')?.customId,
+                result: { type: 'succeeded' },
+              })
         ),
     }),
   } as unknown as CoachPorts['claude']
@@ -60,7 +64,7 @@ const anthropicHolding = (held: Held[]) => {
 }
 
 describe('sweeping the sends whose answer was lost', () => {
-  it('deletes the batch a lost send made, and no other, even one made the same minute or still running', async () => {
+  it('deletes the batch a lost send made, and no other, even one made the same minute, still running or unreadable', async () => {
     const anthropic = anthropicHolding([
       {
         id: 'ours',
@@ -80,6 +84,12 @@ describe('sweeping the sends whose answer was lost', () => {
         status: 'in_progress',
         customId: 'next-1-1',
       },
+      {
+        id: 'unreadable',
+        madeAt: SENT + 30_000,
+        status: 'ended',
+        customId: '',
+      },
     ])
     let lost: LostSend[] = [{ customId: 'turn-1-1', sentAt: new Date(SENT) }]
 
@@ -94,7 +104,11 @@ describe('sweeping the sends whose answer was lost', () => {
       now: () => new Date(SENT + 3_600_000),
     })
 
-    expect(anthropic.left()).toEqual(['another stage’s', 'running'])
+    expect(anthropic.left()).toEqual([
+      'another stage’s',
+      'running',
+      'unreadable',
+    ])
     expect(lost).toEqual([])
   })
 })
@@ -156,6 +170,68 @@ describe('a call that gave no reply', () => {
       )
     }
   )
+
+  it('ends the turn failed, the call counted, when erasing deleted its batch but still waits to erase the Athlete', async () => {
+    const ports = {
+      claude: {
+        get: () => ({
+          asResponse: async () => {
+            throw new NotFoundError(404, {}, 'Not found', new Headers())
+          },
+        }),
+      },
+      batches: { sent: async () => undefined },
+      turns: { progress: async () => PROGRESS, finish: async () => {} },
+    } as unknown as CoachPorts
+    expect(
+      await collectBatched(ports, 'turn', { call: 1, attempt: 1, batchId: 'b' })
+    ).toEqual({ next: 'failed' })
+  })
+
+  it('discards the batch a send made and forgets the send when its record cannot be written, so trying again sends afresh', async () => {
+    const left = new Set<string>()
+    let recorded = true
+    const ports = {
+      now: () => new Date(SENT),
+      tools: () => [],
+      claude: {
+        beta: {
+          messages: {
+            batches: {
+              create: async () => {
+                left.add('made')
+                return { id: 'made' }
+              },
+              retrieve: async () => ({ processing_status: 'ended' }),
+              delete: async (id: string) => left.delete(id),
+            },
+          },
+        },
+      },
+      batches: {
+        sent: async () => undefined,
+        sending: async () => {},
+        keep: async () => {
+          throw new Error('connection reset')
+        },
+        forget: async () => {
+          recorded = false
+        },
+      },
+      turns: {
+        progress: async () => PROGRESS,
+        spentSince: async () => 0,
+        hold: async () => {},
+      },
+      today: async () => '2026-12-18',
+      failed: () => {},
+    } as unknown as CoachPorts
+    await expect(
+      sendBatched(ports, 'turn', { call: 1, attempt: 1 })
+    ).rejects.toThrow('connection reset')
+    expect([...left]).toEqual([])
+    expect(recorded).toBe(false)
+  })
 
   it('ends the turn failed and reports it once a send lost its answer', async () => {
     const reported: unknown[] = []
