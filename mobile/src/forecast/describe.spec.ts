@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { describeForecast, formatRange, reasonWords, rowLine } from './describe'
+import {
+  describeForecast,
+  formatRange,
+  reasonWords,
+  rowLine,
+  thresholdsHeldBefore,
+} from './describe'
 import type { ForecastRow } from './rows'
 
 const at = (hours: number, minutes: number, seconds = 0) =>
@@ -158,6 +164,27 @@ describe('a Forecast in words', () => {
 
     expect(ultra.range === undefined && ultra.outOfReach).toBe(true)
     expect(thin.range === undefined && thin.outOfReach).toBe(false)
+  })
+
+  it('tells a threshold pace cleared in Intervals.icu from one never set', () => {
+    const noPace = {
+      ...HALF,
+      today: null,
+      onTheDay: null,
+      gaps: [{ code: 'no-threshold', params: { sport: 'running' } }],
+    }
+    const gapWith = (history: readonly { sport: string; measure: string }[]) =>
+      describeForecast(noPace, {
+        today: TODAY,
+        heldBefore: thresholdsHeldBefore(history),
+      }).reasons.gaps
+
+    const never = gapWith([])
+    // A threshold heart rate alone never gave the running Forecast a pace.
+    expect(gapWith([{ sport: 'running', measure: 'heart rate' }])).toEqual(
+      never
+    )
+    expect(gapWith([{ sport: 'running', measure: 'pace' }])).not.toEqual(never)
   })
 
   it('says why a row has no range when more training cannot give it one', () => {

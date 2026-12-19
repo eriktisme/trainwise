@@ -1,5 +1,7 @@
 import type { Phase, PhaseKind, ResultRange } from '@/domain/engine'
 
+import { weekOf } from './forecast'
+
 /** How a Forecast moved: `held` when the change is inside the uncertainty of either range, so no gain or loss is claimed that the Forecast cannot show. */
 export type ForecastMove = 'improved' | 'held' | 'slipped'
 
@@ -68,14 +70,16 @@ export const phaseForecastOf = <W extends KeptWeek>(
     ({ startsOn, endsOn }) => startsOn <= today && today <= endsOn
   )
   if (phase === undefined) return null
+  // History is kept by the week, and a Phase of a Draft approved mid-week begins mid-week.
+  const first = weekOf(phase.startsOn)
   const now = history.at(-1)
   const earlier =
-    now === undefined || now.weekOf < phase.startsOn
+    now === undefined || now.weekOf < first
       ? []
-      : history.filter(({ weekOf }) => weekOf < now.weekOf)
+      : history.filter((week) => week.weekOf < now.weekOf)
   const since =
-    earlier.findLast(({ weekOf }) => weekOf < phase.startsOn) ??
-    earlier.find(({ weekOf }) => weekOf >= phase.startsOn) ??
+    earlier.findLast((week) => week.weekOf < first) ??
+    earlier.find((week) => week.weekOf >= first) ??
     null
   return {
     kind: phase.kind,

@@ -7,7 +7,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { RACED_TABLES, readRacedIds } from '@/race-recap/rows'
 import { goalEvents, updateState } from '@/db/schema'
 import { formatDate, formatLongDay } from '@/format/format'
-import { describeForecast } from '@/forecast/describe'
+import { describeForecast, thresholdsHeldBefore } from '@/forecast/describe'
 import {
   ForecastChanged,
   ForecastHistory,
@@ -19,6 +19,10 @@ import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { dayOf } from '@/goal-events/form'
 import { readGoalEvents } from '@/goal-events/rows'
 import { useRacePain } from '@/race-week/race-pain'
+import {
+  readThresholdHistory,
+  THRESHOLD_HISTORY_TABLES,
+} from '@/thresholds/history'
 import { dateOf } from '@/time-off/rules'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -55,6 +59,7 @@ export default function ForecastScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const underPain = useRacePain(id)
   const raced = useLiveQuery(readRacedIds, RACED_TABLES)
+  const history = useLiveQuery(readThresholdHistory, THRESHOLD_HISTORY_TABLES)
   // Opened by a link with nothing behind it, the way back is Home.
   const back = from ?? 'Home'
 
@@ -166,7 +171,11 @@ export default function ForecastScreen() {
     )
   }
 
-  const described = describeForecast(forecast, { today, underPain })
+  const described = describeForecast(forecast, {
+    today,
+    underPain,
+    heldBefore: thresholdsHeldBefore(history),
+  })
   const sport = event.sport
   return (
     <Screen title="Forecast" back={back}>

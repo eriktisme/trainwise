@@ -81,6 +81,25 @@ describe("how the current Phase moved a Goal Event's Forecast", () => {
     })
   })
 
+  it('compares the week a Phase began mid-week with the week before, as after approving a Draft on a Thursday', () => {
+    const midWeek = PHASES.map((phase) =>
+      phase.kind === 'build'
+        ? { ...phase, startsOn: '2027-03-04' }
+        : { ...phase, endsOn: '2027-03-03' }
+    )
+
+    expect(
+      phaseForecastOf(midWeek, '2027-03-06', 'marathon', [
+        week('2027-02-22', 13_200),
+        week('2027-03-01', 12_600),
+      ])
+    ).toMatchObject({
+      startsOn: '2027-03-04',
+      since: { weekOf: '2027-02-22' },
+      today: 'improved',
+    })
+  })
+
   it('has nothing to compare in the first week a Forecast was kept', () => {
     expect(
       phaseForecastOf(PHASES, TODAY, 'marathon', [week('2027-03-22', 12_600)])
