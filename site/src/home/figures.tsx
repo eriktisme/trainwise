@@ -256,15 +256,21 @@ const raceClock = (seconds: number): string => {
     : `${hours}:${pad(minutes)}:${pad(whole % 60)}`
 }
 
-const SPLITS = [5, 10, 15, 20, 25, 30, 35, 40, 42.195].map((km) => ({
-  at: km === 42.195 ? 'Finish, 42.2 km' : `${km} km`,
-  time: raceClock(
-    Math.round(((km * 1000) / MARATHON_METRES) * STRETCH_SECONDS)
-  ),
-}))
+const splitsFor = (seconds: number) =>
+  [5, 10, 15, 20, 25, 30, 35, 40, 42.195].map((km) => ({
+    at: km === 42.195 ? '42.2 km' : `${km} km`,
+    time: raceClock(Math.round(((km * 1000) / MARATHON_METRES) * seconds)),
+  }))
 
-const PER_KM = Math.round(STRETCH_SECONDS / (MARATHON_METRES / 1000))
-const PACE = `${Math.floor(PER_KM / 60)}:${pad(PER_KM % 60)} /km`
+const paceFor = (seconds: number): string => {
+  const perKm = Math.round(seconds / (MARATHON_METRES / 1000))
+  return `${Math.floor(perKm / 60)}:${pad(perKm % 60)} /km`
+}
+
+const PLANS = [
+  { name: 'Minimum', seconds: TARGET * 60 },
+  { name: 'Stretch', seconds: STRETCH_SECONDS },
+] as const
 
 const FUELLING = [
   ['Days before', ['Eat more carbohydrate than usual for the 2 days before']],
@@ -280,45 +286,61 @@ const FUELLING = [
   ['After', ['Eat and drink within the hour after you finish']],
 ] as const
 
+// Radio buttons and :has() switch the plans, so the switch works before or without any JavaScript.
 export const PacingPlan = () => (
-  <figure className="m-0 flex min-w-0 flex-[1_1_400px] flex-col gap-3 self-start rounded-3xl border border-border p-6 max-sm:p-5">
+  <figure className="group/pace m-0 flex min-w-0 flex-[1_1_400px] flex-col gap-3 self-start rounded-3xl border border-border p-6 max-sm:p-5">
     <span className="text-[18px] leading-6 font-bold">Pacing plan</span>
-    <div
-      aria-label="Paced for the stretch Target of 3:35:00, beside the minimum Target of 4:00:00."
-      role="img"
-      className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-1 text-sm"
-    >
-      <span className="rounded-md px-2 py-1.5 text-center text-muted">
-        Minimum 4:00:00
-      </span>
-      <span className="rounded-md border border-border bg-background px-2 py-1.5 text-center font-semibold dark:bg-sheet-raised">
-        Stretch {raceClock(STRETCH_SECONDS)}
-      </span>
-    </div>
-    <dl className="m-0 grid grid-cols-2 gap-2">
-      {[
-        ['Steady pace', PACE],
-        ['Finish', raceClock(STRETCH_SECONDS)],
-      ].map(([label, value]) => (
-        <div key={label} className="flex flex-col gap-0.5">
-          <dt className="text-sm text-muted">{label}</dt>
-          <dd className="m-0 text-[18px] leading-6 font-semibold">{value}</dd>
-        </div>
-      ))}
-    </dl>
-    <ol className="m-0 grid list-none grid-cols-3 gap-2 p-0">
-      {SPLITS.map((split) => (
-        <li
-          key={split.at}
-          className="flex flex-col justify-between gap-0.5 rounded-md bg-surface px-3 py-2.5"
+    <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-1 rounded-lg border-0 bg-surface p-1 text-sm">
+      <legend className="sr-only">The Target to pace for</legend>
+      {PLANS.map(({ name, seconds }) => (
+        <label
+          key={name}
+          className="cursor-pointer rounded-md border border-transparent px-2 py-1.5 text-center text-muted has-checked:border-border has-checked:bg-background has-checked:font-semibold has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent dark:has-checked:bg-sheet-raised"
         >
-          <span className="text-sm text-muted">{split.at}</span>
-          <span className="text-[16px] leading-6 font-semibold">
-            {split.time}
-          </span>
-        </li>
+          <input
+            type="radio"
+            name="pace"
+            value={name}
+            defaultChecked={name === 'Stretch'}
+            className="sr-only"
+          />
+          {name} {raceClock(seconds)}
+        </label>
       ))}
-    </ol>
+    </fieldset>
+    {PLANS.map(({ name, seconds }) => (
+      <div
+        key={name}
+        className={`hidden flex-col gap-3 ${name === 'Stretch' ? 'group-has-[[value=Stretch]:checked]/pace:flex' : 'group-has-[[value=Minimum]:checked]/pace:flex'}`}
+      >
+        <dl className="m-0 grid grid-cols-2 gap-2">
+          {[
+            ['Steady pace', paceFor(seconds)],
+            ['Finish', raceClock(seconds)],
+          ].map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-0.5">
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="m-0 text-[18px] leading-6 font-semibold">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <ol className="m-0 grid list-none grid-cols-3 gap-2 p-0">
+          {splitsFor(seconds).map((split) => (
+            <li
+              key={split.at}
+              className="flex flex-col gap-0.5 rounded-md bg-surface px-3 py-2.5"
+            >
+              <span className="text-sm text-muted">{split.at}</span>
+              <span className="text-[16px] leading-6 font-semibold">
+                {split.time}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    ))}
     <Caption>An example plan for a marathon.</Caption>
   </figure>
 )
