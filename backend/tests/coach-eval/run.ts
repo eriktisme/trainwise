@@ -28,7 +28,11 @@ import {
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
 import { postgresAthletesSeasonPlans } from '@/domain/contexts/planning/adapters/season-plans-postgres'
-import { type AthleteScope, connect } from '@/domain/db/connection'
+import {
+  type AthleteScope,
+  type Connection,
+  connect,
+} from '@/domain/db/connection'
 import { exercisesOf, planSeason, workoutFuelling } from '@/domain/engine'
 import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { type LocalDatabase, withSeedConnections } from '@/tests/database'
@@ -244,6 +248,7 @@ export const rehearse = async (
         init
       ),
   }
+  const connections = reusedConnections(database)
   const sent = await onDay(at, async () => {
     const seeded = await seed(database, situations)
     const budget: Budget = {
@@ -253,7 +258,7 @@ export const rehearse = async (
     const asAthleteOf =
       (key: Situation['athlete']): AsAthlete =>
       (work) =>
-        asUserOn(database, userOf(key), work)
+        connections.asUser(userOf(key), work)
     // Each Athlete's situations one at a time, so a Proposal one drafts is there in the same order for the next; Athletes at once, since none reads another's data.
     const byAthlete = new Map<
       string,
@@ -307,7 +312,7 @@ export const rehearse = async (
     wentAsMeant('the rest', rest, refused)
     each.push({ situation: 'the rest', requests: rest.requests })
     return each
-  })
+  }).finally(connections.close)
   return canonicalRehearsal(sent)
 }
 
@@ -534,6 +539,34 @@ const asUserOn = async <T>(
     return await worker.asUser(userId, async (user) => work(await signIn(user)))
   } finally {
     await worker.close()
+  }
+}
+
+// As asUserOn, but reusing idle connections, as Hyperdrive does in production; a connection per transaction took most of a rehearsal's time.
+const reusedConnections = (database: LocalDatabase) => {
+  const opened: Connection[] = []
+  const idle: Connection[] = []
+  return {
+    asUser: async <T>(
+      userId: string,
+      work: (athlete: AthleteScope) => Promise<T>
+    ): Promise<T> => {
+      let worker = idle.pop()
+      if (worker === undefined) {
+        worker = await connect(database.workerUrl)
+        opened.push(worker)
+      }
+      try {
+        return await worker.asUser(userId, async (user) =>
+          work(await signIn(user))
+        )
+      } finally {
+        idle.push(worker)
+      }
+    },
+    close: async () => {
+      await Promise.all(opened.map((each) => each.close()))
+    },
   }
 }
 
