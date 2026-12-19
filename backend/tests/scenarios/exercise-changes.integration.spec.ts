@@ -9,6 +9,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { workoutIdOf } from '@/domain/contexts/planning'
+import { EXERCISES, type ExerciseKey } from '@/domain/engine'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import {
@@ -163,5 +164,59 @@ describe('changing a strength Workout by hand', () => {
         )
       )
     expect(sent?.exercises[1]?.sets).toHaveLength(4)
+  })
+
+  it('plans the next Draft with the exercises the athlete likes and never one they avoid, and says so', async () => {
+    const before = await update()
+    const version = before.seasonPlans?.current
+    const strength = version?.phases
+      .flatMap(({ weeks }) => weeks)
+      .flatMap(({ workouts }) => workouts)
+      .find(({ exerciseList }) => exerciseList !== undefined)
+    const avoided = version?.exerciseLists?.[
+      strength?.exerciseList ?? -1
+    ]?.find(({ exercise }) =>
+      before.exerciseList?.exercises.some(
+        ({ id }) => id === EXERCISES[exercise as ExerciseKey]?.hevyTemplateId
+      )
+    )?.exercise as ExerciseKey | undefined
+    const avoidedId =
+      avoided === undefined ? '' : (EXERCISES[avoided].hevyTemplateId ?? '')
+
+    const answers = await sendCommands(environment, clerk, USER, [
+      command('markExercise', {
+        hevyTemplateId: FAKE_CUSTOM_EXERCISE.id,
+        mark: 'like',
+      }),
+      command('markExercise', { hevyTemplateId: avoidedId, mark: 'avoid' }),
+    ])
+    const id = uuidv7()
+    await sendCommands(environment, clerk, USER, [
+      command('draftSeasonPlan', { id, startsOn: today() }),
+    ])
+
+    expect(answers.map(({ status }) => status)).toEqual([
+      'accepted',
+      'accepted',
+    ])
+    const after = await update()
+    expect(
+      after.exerciseMarks?.map(({ hevyTemplateId, mark }) => [
+        hevyTemplateId,
+        mark,
+      ])
+    ).toEqual([
+      [FAKE_CUSTOM_EXERCISE.id, 'like'],
+      [avoidedId, 'avoid'],
+    ])
+    const draft = after.seasonPlans?.draft
+    const planned = (draft?.exerciseLists ?? []).flat()
+    expect(planned.map(({ exercise }) => exercise)).not.toContain(avoided)
+    expect(planned).toContainEqual(
+      expect.objectContaining({ hevyTemplateId: FAKE_CUSTOM_EXERCISE.id })
+    )
+    expect(draft?.changes).toContainEqual(
+      expect.objectContaining({ kind: 'exercises' })
+    )
   })
 })
