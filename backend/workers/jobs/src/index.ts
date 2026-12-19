@@ -403,7 +403,7 @@ const dailyAskFailed = (what: 'matching' | 'forecasts') => (error: unknown) => {
   })
 }
 
-// Last and each on its own, so a failure here never holds back the hourly relay, the other ask, or one Athlete another's.
+// Each on its own, so a failure here never holds back the hourly relay, the other ask, or one Athlete another's.
 const askDailyAlone = async (
   env: JobsEnv,
   what: 'matching' | 'forecasts',
@@ -549,7 +549,15 @@ const handler = {
         failStalledImports(connection, new Date(controller.scheduledTime))
       )
       log({ service: SERVICE, event: 'stalled imports failed', count: failed })
-      // Its own failure is only reported: a batch it missed is still there an hour later.
+      const at = new Date(controller.scheduledTime)
+      await askDailyAlone(env, 'matching', (connection, matchingFailed) =>
+        askForDailyMatching(connection, at, matchingFailed)
+      )
+      // After matching, which asks for the Forecasts of an Athlete with a plan.
+      await askDailyAlone(env, 'forecasts', (connection, forecastsFailed) =>
+        askForDailyForecasts(connection, at, forecastsFailed)
+      )
+      // After the 04:00 asks, which a slow Anthropic never delays; its own failure is only reported, since a batch it missed is still there an hour later.
       await withConnection(env, (connection) =>
         sweepLostBatches(connection, claudeSettings(env))
       ).then(
@@ -564,14 +572,6 @@ const handler = {
             contexts: { [ROUTE_CONTEXT]: { pattern: 'lost sends' } },
           })
         }
-      )
-      const at = new Date(controller.scheduledTime)
-      await askDailyAlone(env, 'matching', (connection, matchingFailed) =>
-        askForDailyMatching(connection, at, matchingFailed)
-      )
-      // After matching, which asks for the Forecasts of an Athlete with a plan.
-      await askDailyAlone(env, 'forecasts', (connection, forecastsFailed) =>
-        askForDailyForecasts(connection, at, forecastsFailed)
       )
       // Last, so the run still fails where Cloudflare and Sentry show it.
       if (relayFailure !== undefined) throw relayFailure.error
@@ -819,9 +819,6 @@ export const HistoryImport = Sentry.instrumentWorkflowWithSentry(
   HistoryImportSteps
 )
 
-// Tries at one call before the turn ends failed, for a batch that expired or broke on Anthropic's side, which costs nothing.
-const MOST_ATTEMPTS = 3
-
 // Doubling from the first wait, up to 30 times it: most batches end within the hour, and one may take up to a day.
 const waitOf = (firstMs: number, check: number) =>
   Math.min(firstMs * 2 ** (check - 1), firstMs * 30)
@@ -902,11 +899,7 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
             effort: use.effort === 'high' ? 'high' : used.effort,
           }
         if (next === 'again') {
-          if (attempt < MOST_ATTEMPTS) attempt += 1
-          else
-            outcome = await step.do('give up', CLEANUP_STEP, () =>
-              steps.abandon()
-            )
+          attempt += 1
           continue
         }
         if (next !== 'tools') {

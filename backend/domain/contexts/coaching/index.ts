@@ -564,12 +564,19 @@ export const clearPreparing = (
   return deleteBatches(ports, id)
 }
 
-/** Deletes at Anthropic every Message Batch the Coach sent for the Athlete; false while one still runs. */
+// Erasing an account and the hourly run wait on it, so a stalled gateway counts as unavailable within seconds, not after the SDK's 10 minutes and 2 retries.
+const cleanupClient = (claude: ClaudeSettings) =>
+  claudeClient(claude).withOptions({ timeout: 10_000, maxRetries: 0 })
+
+/** Deletes at Anthropic every Message Batch the Coach sent for the Athlete; false while one still runs or Anthropic cannot answer. */
 export const deleteCoachBatches = (
   asAthlete: AsAthlete,
-  claude: CoachPorts['claude']
+  claude: ClaudeSettings
 ): Promise<boolean> =>
-  deleteBatches({ claude, batches: postgresCoachBatches(asAthlete) })
+  deleteBatches({
+    claude: cleanupClient(claude),
+    batches: postgresCoachBatches(asAthlete),
+  })
 
 /** Deletes at Anthropic what sends whose answer was lost made, as sweepLostSends in app/batched-turn.ts describes; run hourly. */
 export const sweepLostBatches = (
@@ -577,7 +584,7 @@ export const sweepLostBatches = (
   claude: ClaudeSettings
 ): Promise<number> =>
   sweepLostSends({
-    claude: claudeClient(claude),
+    claude: cleanupClient(claude),
     lostSends: postgresLostSends(connection),
     now: () => new Date(),
   })

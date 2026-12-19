@@ -258,9 +258,16 @@ export const collectBatched = async (
       result.type === 'expired' ||
       (result.type === 'errored' &&
         result.error.error.type !== 'invalid_request_error')
-    return {
-      next: again ? 'again' : await settle(ports, id, progress, 'failed'),
-    }
+    if (again && attempt < MOST_TRIES) return { next: 'again' }
+    // Reported as a refused live call is, or a request Anthropic rejects would end every prepared turn with only a log line.
+    ports.failed(
+      new BatchFailed(
+        result.type === 'errored'
+          ? `errored, ${result.error.error.type}`
+          : result.type
+      )
+    )
+    return { next: await settle(ports, id, progress, 'failed') }
   }
   const { message } = result
   // Kept already by a step that broke off after it.
@@ -567,6 +574,17 @@ export class AthleteGone extends Error {
   override name = 'AthleteGone'
   constructor() {
     super('The Athlete is no longer there.')
+  }
+}
+
+/** How many times a call is sent while its batch expires or breaks on Anthropic's side, before the turn ends `failed`. */
+export const MOST_TRIES = 3
+
+/** A call's batch answered no reply, as `result` names, and the turn ended `failed`. */
+export class BatchFailed extends Error {
+  override name = 'BatchFailed'
+  constructor(result: string) {
+    super(`A prepared turn's batch ended ${result}.`)
   }
 }
 

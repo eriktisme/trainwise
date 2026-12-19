@@ -9,7 +9,6 @@ import {
 import {
   type AsAthlete,
   type ClaudeSettings,
-  claudeClient,
   coachingEraser,
   deleteCoachBatches,
   sendsBatches,
@@ -111,7 +110,7 @@ export const eraseAthlete = (
         return done.value
       }
       try {
-        return await deleteCoachBatches(asAthlete, claudeClient(claude))
+        return await deleteCoachBatches(asAthlete, claude)
       } catch (error) {
         // An Athlete that is not there has no batches to delete; deleting the rows then finds none either.
         if (error instanceof NoAthlete) return true

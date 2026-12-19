@@ -238,6 +238,7 @@ When TrainWise notices something that calls for a change, the Coach works the ch
   Between steps the turn's messages and tool calls are kept in its row while it is unsettled, never in the Workflow, whose steps return only IDs and counts.
   The calls are minutes to hours apart, past the 5-minute prompt cache, so each writes the hour-long cache, at twice the input price, which a call within the hour reads back at a tenth.
   A batch that expired after 24 hours, or broke on Anthropic's side, cost nothing and is sent again, up to 3 times, before the turn ends `failed`; one the API refused ends it `failed` at once, as a refused live call does.
+  Either way the turn's end is reported to Sentry as `BatchFailed`, naming how the batch ended and, for one that errored, the error's type, so a request Anthropic rejects never fails every prepared Proposal with only a log line.
   A step that breaks is retried on its own, but answering the tools is never run twice, since it may draft a Proposal, so a turn broken there ends `failed`; each tool call is kept as it runs, so the turn still knows what it drafted.
   A step that breaks anywhere, the first included, ends the turn `failed`, and one that finds the Athlete erased ends the Workflow without reporting.
   Ending the turn and deleting its batches each retry 10 times from a minute, doubling, about 17 hours in all, and deleting runs whether or not ending it did, since nothing starts the Workflow again: it is named after the Insight.
@@ -247,6 +248,7 @@ When TrainWise notices something that calls for a change, the Coach works the ch
   Its hold stays unless Anthropic refused the send, a 429 included, since a send whose answer was lost may still cost.
   A step run again after Anthropic's answer was lost never sends again, since the batch it may have made cannot be found until it ends: the turn ends `failed`, its hold kept as spent, and the send is kept in `coaching.lost_sends` by its custom ID and time alone, so it names no Athlete and outlives erasing the account.
   Every hour the jobs Worker's sweep, `sweepLostSends`, lists the batches Anthropic made while a lost send could have made one, from a minute before it until a minute after its one-minute timeout, reads those of one request that ended, deletes the one whose custom ID is the lost send's, and forgets the lost send once that batch is deleted or once none that could be it still runs.
+  It runs last in the hourly run, after the 04:00 asks, and like erasing an account it gives up on a call to Anthropic after 10 seconds with no retry, so a stalled gateway delays nothing.
   So a batch a lost send made stays at Anthropic until the first sweep after it ended, under a day for most; nothing waits on it, neither the turn nor erasing the account.
   It matches by custom ID, never by being unrecorded, since other stages send through the same Anthropic key.
   A batch made after its record went, as when the account was erased meanwhile, is cancelled and deleted at once.

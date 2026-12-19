@@ -90,7 +90,8 @@ describe('erasing an account that fails part-way', () => {
       `insert into coaching.batches (id, athlete_id, turn_id, call, attempt) values ('msgbatch_down', $1, gen_random_uuid(), 1, 1)`,
       [connection.athleteId]
     )
-    await athletes.fake('/_fake/claude/batches/fail', { status: 529, times: 3 })
+    // Erasure's calls to Anthropic are never retried, so one failure is the whole request's.
+    await athletes.fake('/_fake/claude/batches/fail', { status: 529, times: 1 })
 
     const first = await erase('user_anthropic_down')
     const second = await erase('user_anthropic_down')

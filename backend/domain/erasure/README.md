@@ -52,7 +52,7 @@ sequenceDiagram
 4. **The Coach's batches.** The jobs Worker deletes at Anthropic each Message Batch the Coach sent for a prepared Proposal that is still recorded in `coaching.batches`, since Anthropic keeps a batch's requests and results for 29 days, as [When the Coach acts on its own](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
    Each is deleted once its turn ends, so usually there is none.
    One still running is cancelled first, and Anthropic deletes it only once that ends, so the API answers 503 `unavailable` with a `Retry-After` of a minute, and the retry deletes it.
-   It answers the same while Anthropic is busy, failing or out of reach.
+   It answers the same while Anthropic is busy, failing or out of reach, giving up on a call after 10 seconds with no retry, so a stalled gateway never holds the request for minutes.
    A send with no batch recorded yet, on its way or with its answer lost, is never waited on: it is kept as a lost send, by its custom ID alone, which erasing keeps, and the hourly sweep deletes any batch it made once that ended, as [Sent once](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
    One Anthropic no longer has counts as deleted.
 5. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.

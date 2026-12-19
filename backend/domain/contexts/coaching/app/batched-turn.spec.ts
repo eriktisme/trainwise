@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { sweepLostSends } from './batched-turn'
+import { collectBatched, MOST_TRIES, sweepLostSends } from './batched-turn'
 import type { CoachPorts, LostSend } from './ports'
 
 const SENT = Date.parse('2026-12-18T12:00:00Z')
@@ -91,4 +91,53 @@ describe('sweeping the sends whose answer was lost', () => {
     expect(anthropic.left()).toEqual(['another stage’s', 'running'])
     expect(lost).toEqual([])
   })
+})
+
+describe('reading a call whose batch gave no reply', () => {
+  it.each([
+    {
+      named: 'errored, invalid_request_error',
+      attempt: 1,
+      result: {
+        type: 'errored',
+        error: {
+          type: 'error',
+          error: { type: 'invalid_request_error', message: 'Bad request' },
+        },
+      },
+    },
+    { named: 'expired', attempt: MOST_TRIES, result: { type: 'expired' } },
+  ])(
+    'ends the turn failed and reports it once a batch ends $named for the last time',
+    async ({ named, attempt, result }) => {
+      const reported: unknown[] = []
+      const ports = {
+        claude: {
+          get: () => ({
+            asResponse: async () =>
+              new Response(
+                JSON.stringify({ custom_id: `turn-1-${attempt}`, result })
+              ),
+          }),
+        },
+        turns: {
+          progress: async () => ({
+            startedAt: new Date(SENT),
+            question: 'Shall I move the long run?',
+            messages: [],
+            toolCalls: [],
+          }),
+          spend: async () => {},
+          finish: async () => {},
+        },
+        failed: (error: unknown) => reported.push(error),
+      } as unknown as CoachPorts
+      expect(
+        await collectBatched(ports, 'turn', { call: 1, attempt, batchId: 'b' })
+      ).toEqual({ next: 'failed' })
+      expect(reported).toEqual([
+        expect.objectContaining({ message: expect.stringContaining(named) }),
+      ])
+    }
+  )
 })
