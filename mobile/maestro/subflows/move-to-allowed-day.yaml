@@ -4,11 +4,17 @@ appId: dev.trainwise.app
 - tapOn:
     id: move-day-allowed-.*
     index: 0
+- waitForAnimationToEnd
+# A day with a Workout asks first, inside its row, which at the largest text size can open below the fold.
 - runFlow:
     when:
-      visible:
-        id: move-swap
+      notVisible:
+        id: toast
     commands:
+      - scrollUntilVisible:
+          element:
+            id: move-swap
+          visibilityPercentage: 50
       - takeScreenshot: move-swap-or-both-${THEME || 'default'}
       - tapOn:
           id: move-swap

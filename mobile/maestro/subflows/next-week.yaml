@@ -5,17 +5,14 @@ appId: dev.trainwise.app
     file: plan-view.yaml
     env:
       VIEW: Week
-- extendedWaitUntil:
-    visible:
-      id: plan-week
-    timeout: 5000
+# Below the fold at the largest text size, under the Proposals.
 - scrollUntilVisible:
     element:
       id: next-week
-    direction: UP
+    timeout: 30000
 - tapOn:
     id: next-week
 - scrollUntilVisible:
     element:
       id: week-workout
-    timeout: 5000
+    timeout: 30000

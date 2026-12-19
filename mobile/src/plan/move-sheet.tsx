@@ -13,6 +13,7 @@ import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
+import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
 import { applyHandChoice, moveBack } from './apply-hand'
@@ -126,27 +127,36 @@ function DayChoice({
               : 'Moves it here at once'
         }
         onPress={press}
-        className={`min-h-14 flex-row items-center gap-3 py-2.5 ${bright ? 'active:opacity-70' : ''}`}
+        className={bright ? 'active:opacity-70' : ''}
       >
-        <View
-          className={`w-12 ${bright || row.state === 'from' ? '' : 'opacity-50'}`}
-        >
-          <Text className="font-semibold">{row.weekday}</Text>
-          <Text variant="caption">{row.date}</Text>
-        </View>
-        <View
-          className={`flex-1 gap-0.5 ${bright || row.state === 'from' ? '' : 'opacity-50'}`}
-        >
-          <Text className="font-medium">{holds}</Text>
-          {row.line === undefined ? null : (
-            <Text variant="caption" tone={bright ? 'accent' : 'muted'}>
-              {row.line}
-            </Text>
+        <Stacking>
+          {(stacked) => (
+            <View
+              className={`min-h-14 gap-3 py-2.5 ${stacked ? '' : 'flex-row items-center'}`}
+            >
+              {/* Stacked at the accessibility sizes, where a fixed column breaks the weekday letter by letter. */}
+              <View
+                className={`${stacked ? 'flex-row items-baseline gap-2' : 'w-12'} ${bright || row.state === 'from' ? '' : 'opacity-50'}`}
+              >
+                <Text className="font-semibold">{row.weekday}</Text>
+                <Text variant="caption">{row.date}</Text>
+              </View>
+              <View
+                className={`flex-1 gap-0.5 ${bright || row.state === 'from' ? '' : 'opacity-50'}`}
+              >
+                <Text className="font-medium">{holds}</Text>
+                {row.line === undefined ? null : (
+                  <Text variant="caption" tone={bright ? 'accent' : 'muted'}>
+                    {row.line}
+                  </Text>
+                )}
+              </View>
+              {bright && !asks && !stacked ? (
+                <Icon name="forward" size={16} colorClassName="accent-muted" />
+              ) : null}
+            </View>
           )}
-        </View>
-        {bright && !asks ? (
-          <Icon name="forward" size={16} colorClassName="accent-muted" />
-        ) : null}
+        </Stacking>
       </Pressable>
       {open ? (
         <View className="gap-2 pb-3">

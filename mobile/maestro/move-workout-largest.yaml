@@ -14,9 +14,13 @@ appId: dev.trainwise.app
     visible: Move or change
     timeout: 5000
 - takeScreenshot: move-largest-${THEME || 'default'}
-# Each day reads as its date, what it holds and what a tap does or why it is refused.
-- assertVisible: '.*, (Move here|Swap|Both on .*|Swap, or both on .*)'
-- assertVisible: '.*, refused\. .*'
+# Each day reads as its date, what it holds and what a tap does or why it is refused; at this size they run below the fold.
+- scrollUntilVisible:
+    element: '.*, refused\. .*'
+    visibilityPercentage: 10
+- scrollUntilVisible:
+    element: '.*, (Move here|Swap|Both on .*|Swap, or both on .*)'
+    visibilityPercentage: 10
 - runFlow: subflows/move-to-allowed-day.yaml
 - tapOn:
     id: toast-undo
