@@ -747,14 +747,14 @@ export const SITUATIONS: readonly Situation[] = [
     mark: 'quality',
     // A run done short of the last one planned before today, so it carries that Workout out and can be set against it.
     prepare: async (athlete, { today, workouts }) => {
-      const { date, minutes } = lastRunBefore(today, workouts)
+      const { date, minutes: planned } = lastRunBefore(today, workouts)
       await recordActivities(athlete, [
         {
           id: RUN_AT_A_GLANCE,
           sport: 'running',
           name: 'Morning run',
           startedAt: new Date(`${date}T07:00:00Z`),
-          durationSeconds: Math.round((minutes ?? 40) * 36),
+          durationSeconds: Math.round((planned ?? 40) * 36),
           distanceMeters: 5200,
           averageHeartRate: 149,
           averagePower: null,

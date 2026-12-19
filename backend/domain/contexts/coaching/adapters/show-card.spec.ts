@@ -93,8 +93,10 @@ const showing = (calls: ToolCall[]) => {
   ).filter(({ name }) => name === 'show_card')
   return {
     events,
-    show: async (input: object) =>
-      JSON.parse(String(await tool?.run(tool.parse(input) as never))),
+    show: async (input: object) => {
+      const answer = await tool?.run(tool.parse(input) as never)
+      return JSON.parse(typeof answer === 'string' ? answer : 'null')
+    },
   }
 }
 
