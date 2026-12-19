@@ -64,7 +64,7 @@ export const lastPageOf = async (
   const loaded = await loadedPlan(ports)
   if (loaded === null) return { workoutOptions: [], raceWeeks: [] }
   return {
-    workoutOptions: optionsOfPlan(loaded),
+    workoutOptions: optionsOfPlan(loaded, true),
     raceWeeks: wanted ? raceWeeksOfPlan(loaded) : [],
   }
 }

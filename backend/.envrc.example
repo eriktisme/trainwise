@@ -44,3 +44,8 @@ export SENTRY_DSN="$(op read 'op://TrainWise/Sentry/api dsn')"
 export GRAFANA_OTLP_ENDPOINT="$(op read 'op://TrainWise/Grafana/otlp endpoint')"
 export GRAFANA_INSTANCE_ID="$(op read 'op://TrainWise/Grafana/instance id')"
 export GRAFANA_OTLP_TOKEN="$(op read 'op://TrainWise/Grafana/otlp token')"
+
+# Grafana Cloud (step 8e): the stack's address, the service account token the deploy puts the objectives in with, and where alerts go; required to deploy.
+export GRAFANA_URL="$(op read 'op://TrainWise/Grafana/url')"
+export GRAFANA_API_TOKEN="$(op read 'op://TrainWise/Grafana/api token')"
+export GRAFANA_ALERT_EMAIL="$(op read 'op://TrainWise/Grafana/alert email')"

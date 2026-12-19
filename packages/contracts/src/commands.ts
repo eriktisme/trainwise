@@ -33,7 +33,11 @@ import {
   ApproveThresholdProposal,
   DeclineThresholdProposal,
 } from './thresholds'
-import { ChooseWorkoutOption } from './workout-options'
+import {
+  ApplyWorkoutOption,
+  ChooseWorkoutOption,
+  UndoWorkoutChange,
+} from './workout-options'
 import { WorkoutReviewCommand } from './workout-reviews'
 
 /**
@@ -89,6 +93,8 @@ export const COMMAND_PAYLOADS = {
   /** Gives an Athlete without a plan a Synthetic Athlete's season, with Weeks of a plan behind it followed and judged, for the app's end-to-end flows; only the local API accepts it. */
   seedTestSeason: z.object({}),
   chooseWorkoutOption: ChooseWorkoutOption,
+  applyWorkoutOption: ApplyWorkoutOption,
+  undoWorkoutChange: UndoWorkoutChange,
   changeWorkoutExercises: ChangeWorkoutExercises,
   markExercise: MarkExercise,
   proposeScenario: ProposeScenario,

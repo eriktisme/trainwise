@@ -168,6 +168,7 @@ import { TimeRow } from '@/ui/time-row'
 import { Chip } from '@/ui/chip'
 import { type Tab, TabBar } from '@/ui/tab-bar'
 import { Text } from '@/ui/text'
+import { ToastNote } from '@/ui/toast'
 import { TextField } from '@/ui/text-field'
 import { ZoneChip } from '@/ui/zone-chip'
 import { Waiting } from '@/ui/waiting'
@@ -1661,6 +1662,17 @@ export default function Gallery() {
             />
           </Section>
 
+          <Section title="Undo note">
+            <ToastNote
+              message="Swapped: tempo run Saturday, long run Tuesday."
+              onUndo={nothing}
+            />
+            <ToastNote
+              message="Moved: tempo run to Tuesday."
+              onUndo={undefined}
+            />
+          </Section>
+
           <Section title="Chips">
             <View className="flex-row flex-wrap gap-2">
               <Chip label="Why today’s workout?" onPress={nothing} />
@@ -2075,7 +2087,12 @@ export default function Gallery() {
                 changed:
                   'An activity arrived after it. Opens your week as it is now.',
               },
-              { title: 'Week, nothing done yet', card: SAMPLE_WEEK_AHEAD },
+              {
+                title: 'Week, nothing done yet',
+                card: SAMPLE_WEEK_AHEAD,
+                // On its Monday, since a Week with nothing done has no days gone by.
+                today: '2026-12-14',
+              },
               {
                 title: 'Workout',
                 card: SAMPLE_WORKOUT_CARD,
@@ -2087,7 +2104,7 @@ export default function Gallery() {
                 title: 'Forecast, no range yet',
                 card: SAMPLE_FORECAST_NO_RANGE,
               },
-            ].map(({ title, card, changed, workoutTitle }) => (
+            ].map(({ title, card, changed, workoutTitle, today }) => (
               <View
                 key={title}
                 testID={`gallery-coach-card-${title}`}
@@ -2096,7 +2113,7 @@ export default function Gallery() {
                 <Text variant="caption">{title}</Text>
                 <CoachCardView
                   card={card}
-                  today={CARD_TODAY}
+                  today={today ?? CARD_TODAY}
                   changed={changed}
                   workoutTitle={workoutTitle}
                   onOpen={nothing}

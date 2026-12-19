@@ -121,6 +121,8 @@ The pieces that carry this live in `mobile/src/ui`, and `mobile/README.md` descr
   Return the promise from `onPress`, so a second tap sends nothing and the button says it is working.
 - **A save confirms in place.**
   The new value stays where it is, with a brief check and a light haptic from `useSavedConfirmation`, never a toast.
+  The one exception is a Workout moved, swapped, shortened or eased by hand: it applies at once from a drag or a sheet that is gone by then, so there is no place left to confirm it in, and its Undo must stay one tap away.
+  It alone uses `showToast` from `src/ui/toast.tsx`, a note at the foot of the screen with Undo for a few seconds.
 
 ## Looking at the comparisons
 

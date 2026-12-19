@@ -8,7 +8,8 @@ import { migratedDatabase } from '@/tests/database'
 import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { importing } from '@/tests/importing'
 import { asOwner, waitForRows } from '@/tests/jobs'
-import { objectiveLine } from '@/tests/logs'
+import { objectiveLines } from '@/tests/logs'
+import { countedBy } from '@/tests/objectives'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -165,8 +166,9 @@ describe("Intervals.icu's webhooks", () => {
     expect(await asOwner(ownerUrl, storedAs('i505'))).toHaveLength(2)
   })
 
-  it('count how long each Activity took to arrive, from when Intervals.icu says it happened', async () => {
+  it('count how long each Activity took to arrive, from when Intervals.icu says it happened, as Grafana counts Activities arriving soon', async () => {
     await athletes.fake('/_fake/activities/upload', { id: 'i507' })
+    await athletes.fake('/_fake/activities/upload', { id: 'i508' })
     const happenedAt = Date.now() - 10 * 60 * 1000
     const sentAt = Date.now()
 
@@ -176,17 +178,32 @@ describe("Intervals.icu's webhooks", () => {
         activityId: 'i507',
         timestamp: new Date(happenedAt).toISOString(),
       },
+      {
+        type: 'ACTIVITY_UPLOADED',
+        activityId: 'i508',
+        timestamp: new Date(happenedAt - 6 * 60 * 1000).toISOString(),
+      },
     ])
     // Ten minutes or more, which no other Activity here says it took.
-    const synced = await objectiveLine(
-      'jobs',
-      'activity synced',
-      (line) => line.athleteId === first && Number(line.delayMs) >= 600_000
-    )
+    const [synced, late] = (
+      await objectiveLines(
+        'jobs',
+        'activity synced',
+        (line) => line.athleteId === first && Number(line.delayMs) >= 600_000,
+        2
+      )
+    ).toSorted((a, b) => Number(a.delayMs) - Number(b.delayMs))
 
     expect(synced).toMatchObject({ outcome: 'synced' })
-    expect(Number(synced.delayMs)).toBeGreaterThanOrEqual(sentAt - happenedAt)
-    expect(Number(synced.delayMs)).toBeLessThanOrEqual(Date.now() - happenedAt)
+    expect(Number(synced?.delayMs)).toBeGreaterThanOrEqual(sentAt - happenedAt)
+    expect(Number(synced?.delayMs)).toBeLessThanOrEqual(Date.now() - happenedAt)
+    // Past 15 minutes, the second is late.
+    expect(
+      await countedBy(environment, 'activities_arrive', [
+        synced ?? {},
+        late ?? {},
+      ])
+    ).toEqual({ good: 1, bad: 1 })
   })
 
   // Intervals.icu answers null for a value it has none of, such as power on a run without a power meter.

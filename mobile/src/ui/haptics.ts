@@ -2,12 +2,14 @@ import {
   impactAsync,
   ImpactFeedbackStyle,
   notificationAsync,
+  selectionAsync,
   NotificationFeedbackType,
 } from 'expo-haptics'
 
 /*
  * The only moments the phone taps the Athlete's hand, so each one means
- * something. Choosing, toggling and moving around stay silent, and iOS's own
+ * something. Choosing, toggling and moving around stay silent, but for a
+ * Workout lifted and dragged across days, and iOS's own
  * controls, such as a switch, keep their own. There is no setting: iOS's
  * System Haptics turns them all off.
  */
@@ -29,3 +31,10 @@ export const workoutLanded = (): void =>
 
 /** A form saved, as its check mark settles in. */
 export const saved = (): void => quietly(impactAsync(ImpactFeedbackStyle.Light))
+
+/** A Workout lifted from its day by a hold, to drag to another. */
+export const lifted = (): void =>
+  quietly(impactAsync(ImpactFeedbackStyle.Medium))
+
+/** A dragged Workout crossed onto another day. */
+export const crossed = (): void => quietly(selectionAsync())

@@ -10,6 +10,7 @@ import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
 import { asOwner, leaseFreed, runCron, waitForRows } from '@/tests/jobs'
 import { objectiveLines } from '@/tests/logs'
+import { countedBy } from '@/tests/objectives'
 import {
   AVAILABILITY,
   command,
@@ -174,14 +175,13 @@ describe("an approved Season Plan on the Athlete's watch", () => {
       sent.map(({ event_id }) => Number(event_id)).toSorted((a, b) => a - b)
     ).toEqual((await eventsOf()).map(({ id }) => id).toSorted((a, b) => a - b))
     // Each Workout's Delivery ended twice: failed, then sent, in time unless its day had begun in the furthest east.
-    const ended = (
-      await objectiveLines(
-        'jobs',
-        'workout delivery ended',
-        (line) => line.athleteId === athleteId,
-        2 * sent.length
-      )
-    ).map(({ workoutId, outcome, reason, inTime }) => ({
+    const lines = await objectiveLines(
+      'jobs',
+      'workout delivery ended',
+      (line) => line.athleteId === athleteId,
+      2 * sent.length
+    )
+    const ended = lines.map(({ workoutId, outcome, reason, inTime }) => ({
       workoutId,
       outcome,
       reason,
@@ -204,6 +204,12 @@ describe("an approved Season Plan on the Athlete's watch", () => {
       ])
     )
     expect(ended).toHaveLength(2 * sent.length)
+    // Grafana counts each failure against the objective, even one a later run sent in time.
+    const inTime = each('sent').filter((delivery) => delivery.inTime).length
+    expect(await countedBy(environment, 'workout_on_watch', lines)).toEqual({
+      good: inTime,
+      bad: 2 * sent.length - inTime,
+    })
   })
 
   it("reaches the phone with the next Update, as each of the plan's Workouts' status", async () => {

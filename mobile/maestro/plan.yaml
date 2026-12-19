@@ -172,6 +172,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: home-week
+    # Home runs many screens long at the largest text size.
     timeout: 90000
 - scroll
 - assertVisible:

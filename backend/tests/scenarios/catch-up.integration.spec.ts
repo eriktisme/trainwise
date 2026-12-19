@@ -7,6 +7,7 @@ import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { importing } from '@/tests/importing'
 import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 import { objectiveLine } from '@/tests/logs'
+import { countedBy } from '@/tests/objectives'
 import { localSentry } from '@/tests/sentry'
 
 const NIGHTLY = '30 3 * * *'
@@ -84,13 +85,15 @@ describe('the nightly catch-up', () => {
       'IntervalsWebhooksSilent'
     )
     // Each counts as an Activity that arrived late.
-    expect(
-      await objectiveLine(
-        'jobs',
-        'activities missed by webhooks',
-        (line) => line.athleteId === athleteId
-      )
-    ).toMatchObject({ count: 1 })
+    const missed = await objectiveLine(
+      'jobs',
+      'activities missed by webhooks',
+      (line) => line.athleteId === athleteId
+    )
+    expect(missed).toMatchObject({ count: 1 })
+    expect(await countedBy(environment, 'activities_arrive', [missed])).toEqual(
+      { good: 0, bad: 1 }
+    )
   })
 
   it('gives a place to an Activity a Worker on older code left without one, even when nothing else changed', async () => {

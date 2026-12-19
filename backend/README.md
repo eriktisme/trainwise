@@ -40,7 +40,7 @@ flowchart LR
 From the repository root:
 
 ```bash
-pnpm env:start backend   # Postgres in Docker, migrated and seeded, and the Workers in Miniflare
+pnpm env:start backend   # Postgres in Docker, migrated and seeded, Loki, and the Workers in Miniflare
 pnpm env:info --json     # each Worker's address; never assume a port
 pnpm env:stop
 pnpm env:reset backend   # wipe the local data
@@ -48,6 +48,7 @@ pnpm env:reset backend   # wipe the local data
 
 The first start gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of training each, so the app has something to show without anyone's real data.
 Locally there is no Hyperdrive: each Worker connects straight to the environment's own Postgres, with the same restricted login it uses when deployed.
+Loki runs once for the whole machine, shared by every checkout, only for the integration tests that check the [objectives' queries](#the-objectives-in-grafana); nothing writes to it otherwise.
 
 A few routes exist only locally, for tests, such as one that records a message that does nothing.
 Each Worker's own config says `production`, and only the local environment overrides it, so deploying a Worker directly never turns them on.
@@ -305,6 +306,42 @@ An alert reads a line by its exact name, so a renamed line would silently stop i
 So the names are listed once, in `OBJECTIVE_EVENTS` in `domain/platform/log.ts`, every line is written through it, and `log.spec.ts` pins each name.
 Each line is also checked where its path is tested end to end, through `objectiveLine` in `tests/logs.ts`, so a Worker that stops writing one fails its integration test.
 
+#### The objectives in Grafana
+
+Each objective starts from something an athlete relies on and cannot check themselves.
+They are defined once, in [`deploy/objectives.ts`](deploy/objectives.ts), as LogQL, Loki's query language, over the lines above, and the deploy puts them in Grafana Cloud in `prod`.
+
+| Objective                           | Good                                                            | Out of                                                                                              | Left out                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The app stays in step               | `request answered` on `/v1/updates` or `/v1/commands` below 500 | Every such request                                                                                  | A 401 or 429, a Synthetic Athlete's, and the health check, which is outside `/v1/`                      |
+| A change is taken                   | `command answered` `applied` or `refused`                       | Every Command                                                                                       | A Synthetic Athlete's                                                                                   |
+| Activities arrive soon              | `activity synced` `synced` with `delayMs` of 15 minutes or less | Every webhook's Sync, plus each Activity `activities missed by webhooks` counts, late by definition | The Import, which writes no line; a Connection the Athlete removed or revoked; a line with no `delayMs` |
+| The Workout is on the watch in time | `workout delivery ended` `sent` with `inTime`                   | Every Delivery that ended                                                                           | `no calendar access` and `not connected`, which the Athlete must fix                                    |
+| The Coach answers                   | `coach answered` `answered`                                     | Every turn the Athlete asked for                                                                    | `over cap`, the Spend Cap working, and a Synthetic Athlete's                                            |
+
+A failed Delivery that a later run sends counts once as bad and once as good: each line is one attempt, and the failure still risked an empty watch.
+
+What the deploy makes, through the custom Alchemy resource in [`deploy/grafana-objectives.ts`](deploy/grafana-objectives.ts), which calls Grafana's API as [`deploy/posthog-feature-flag.ts`](deploy/posthog-feature-flag.ts) does PostHog's:
+
+- **Recording rules** that count each objective's good events and all its events every minute, from Loki into the stack's Prometheus, since Grafana's SLOs read only metrics.
+  Each counts the minute that ended two minutes before, so a line Cloudflare exports late still counts, once.
+- **An SLO each**, over 28 days, and **one dashboard**, TrainWise objectives, with each objective's share over 28 days and its good and bad events each hour.
+- **Two alert rules each**, both email: a fast burn, the 28 days' error budget spent 14 times too fast, gone in about two days, over 6 hours, labelled `P1`; and a slow burn, 3 times too fast, over 3 days, labelled `P2`.
+  TrainWise sees few events, 63 Intervals.icu webhooks in a week, so one failure can be 1.6% of a week, and a burn rate alone would email about one blip.
+  So each alert also needs at least 3 bad events from at least 2 Athletes in its window; a bad event with no Athlete, such as a request that failed before it signed one in, counts as an Athlete of its own, so an outage before sign-in still alerts.
+  A quiet window has no events and raises nothing; the quiet hours are for Better Stack's probes and heartbeats, issue #519.
+- **The whole notification policy**, sending every alert to one email contact point, so an alert made by hand still reaches the owner, and a policy changed by hand is put back by the next deploy with drift repair.
+  The `severity` label stays on every alert, so paging `P1` can be added later without touching the rules.
+
+Grafana's own SLO alerts can require a minimum number of failures, but not that they come from more than one Athlete, and their windows are Grafana's.
+So the SLOs make no alerts of their own, and the alert rules above are written here, reading Loki directly.
+
+The targets start at 99%, a guess, and every alert rule is paused: for four weeks the objectives run in shadow.
+Then each target is set just under what those weeks showed and `ALERTS_ON` turns on, in one change, since a target guessed before any traffic either cries wolf or never fires.
+
+Cloudflare's export puts each line the code writes in the body of a Loki log line, which the queries read with `| json`, from every stream, `{service_name=~".+"}`.
+Each objective's queries are checked against real lines: the integration test of each path sends the lines its test made to a local Loki, which `dev-env` runs once for the machine, and asserts the good and bad events Grafana would count, through `countedBy` in `tests/objectives.ts`.
+
 ## Background work
 
 Some work must happen because something changed, without holding up the request that changed it, and even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
@@ -411,7 +448,7 @@ The site's Worker gets no secret, only the binding to the API's `Waitlist` entry
 Switching the production Clerk instance to waitlist mode, so the app accepts only invited people, is done by hand in Clerk's dashboard at launch.
 Two deploys never run at once, and only the `prod` stage is deployed; any other stage gets its own copy of every resource.
 
-- **Drift.** A deploy first puts back anything changed in Cloudflare or Neon by hand since the last one, to the last deploy's config, not the new one.
+- **Drift.** A deploy first puts back anything changed in Cloudflare, Neon or Grafana's notification policy by hand since the last one, to the last deploy's config, not the new one.
   When a hand change has to stay, such as the Secrets Store that adding the Coach's Anthropic key attaches to its gateway, change the config to match and deploy once with Repair drift turned off.
 - **Approval.** The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to.
   The repository's plan does not allow required reviewers, so starting the workflow is the approval.
@@ -487,7 +524,7 @@ Each costly operation has a budget per signed-in athlete, keyed by their Clerk u
 ## Testing
 
 Unit tests, `*.spec.ts`, run in plain Node with no Docker, so `pnpm --filter backend tests` runs every one in seconds.
-Integration tests, `*.integration.spec.ts`, start a real Postgres in Docker and the Workers in Miniflare, Cloudflare's local runtime, through [dev-env](https://github.com/eriktisme/dev-env#readme), and drive them as the app would.
+Integration tests, `*.integration.spec.ts`, start a real Postgres, and Loki, in Docker and the Workers in Miniflare, Cloudflare's local runtime, through [dev-env](https://github.com/eriktisme/dev-env#readme), and drive them as the app would.
 They take seconds each, so they are kept for what only the real thing can prove.
 
 ### What becomes an integration test

@@ -1,5 +1,6 @@
 import type { Availability } from '@repo/contracts'
 import { router } from 'expo-router'
+import type { ReactNode } from 'react'
 import { Pressable, Text as NativeText, View } from 'react-native'
 
 import { formatDuration } from '@/format/format'
@@ -9,6 +10,7 @@ import { Stacking } from '@/ui/stacking'
 import { SPORT_FILLS } from '@/ui/sport'
 import { Text } from '@/ui/text'
 
+import { Movable } from './move-board'
 import type { GoalEventFacts } from './season'
 import {
   daysOf,
@@ -190,9 +192,11 @@ function WorkoutLine({
 function Day({
   day,
   versionId,
+  movable,
 }: {
   readonly day: WeekDay
   readonly versionId: string
+  readonly movable: boolean
 }) {
   const when = `${day.longWeekday} ${day.date}${day.isToday ? ', today' : ''}`
   const rest = day.workouts.length === 0
@@ -259,27 +263,31 @@ function Day({
                     <WorkoutLine workout={workout} stacked={stacked} />
                   </View>
                 ) : (
-                  <Pressable
+                  <MaybeMovable
                     key={workout.key}
-                    testID="week-workout"
-                    accessibilityRole="button"
-                    accessibilityLabel={spokenWorkout(workout)}
-                    accessibilityHint="Opens the workout"
-                    onPress={() =>
-                      router.push({
-                        pathname: '/workout/[id]',
-                        params: { id, version: versionId },
-                      })
-                    }
-                    className="min-h-11 flex-row items-center gap-x-2 active:opacity-70"
+                    workoutId={movable ? id : undefined}
                   >
-                    <WorkoutLine workout={workout} stacked={stacked} />
-                    <Icon
-                      name="forward"
-                      size={16}
-                      colorClassName="accent-muted"
-                    />
-                  </Pressable>
+                    <Pressable
+                      testID="week-workout"
+                      accessibilityRole="button"
+                      accessibilityLabel={spokenWorkout(workout)}
+                      accessibilityHint="Opens the workout"
+                      onPress={() =>
+                        router.push({
+                          pathname: '/workout/[id]',
+                          params: { id, version: versionId },
+                        })
+                      }
+                      className="min-h-11 flex-row items-center gap-x-2 active:opacity-70"
+                    >
+                      <WorkoutLine workout={workout} stacked={stacked} />
+                      <Icon
+                        name="forward"
+                        size={16}
+                        colorClassName="accent-muted"
+                      />
+                    </Pressable>
+                  </MaybeMovable>
                 )
               })}
               {day.waiting.map((activity) => (
@@ -297,8 +305,26 @@ function Day({
 }
 
 /** One Week of the season, day by day, with its load by Sport, and the way to the Weeks either side. */
+// Only the approved plan's Workouts move by hand; a Draft's open as they are.
+function MaybeMovable({
+  workoutId,
+  children,
+}: {
+  readonly workoutId: string | undefined
+  readonly children: ReactNode
+}) {
+  return workoutId === undefined ? (
+    children
+  ) : (
+    <Movable workoutId={workoutId} from="Plan">
+      {children}
+    </Movable>
+  )
+}
+
 export function WeekView({
   week,
+  movable = false,
   isFirst,
   isLast,
   isThisWeek,
@@ -321,6 +347,8 @@ export function WeekView({
   readonly why: string | undefined
   /** The Version the Week comes from, which a Workout it opens names. */
   readonly versionId: string
+  /** Whether its Workouts move by a hold, which only the approved plan's do. */
+  readonly movable?: boolean
   readonly isFirst: boolean
   readonly isLast: boolean
   /** Whether this is the Week the view opens on: today's, or the nearest one outside the season. */
@@ -438,7 +466,12 @@ export function WeekView({
 
       <View>
         {daysOf(week, goalEvents, today, season, track).map((day) => (
-          <Day key={day.day} day={day} versionId={versionId} />
+          <Day
+            key={day.day}
+            day={day}
+            versionId={versionId}
+            movable={movable}
+          />
         ))}
       </View>
 

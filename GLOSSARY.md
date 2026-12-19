@@ -79,7 +79,7 @@ _Avoid_: weakness, weak point, gap
 
 **Season Plan**:
 All the training the **Athlete** is meant to do towards their **Goal Events**, made of **Phases**.
-It is what the **Athlete** accepts, and only a **Draft** or a **Proposal** they accept changes it, from its first day on, so each past day keeps what the **Version** current then planned.
+It is what the **Athlete** accepts, and only a **Draft** or a **Proposal** they accept, or a **Workout Option** they choose themselves, changes it, from its first day on, so each past day keeps what the **Version** current then planned.
 _Avoid_: plan, training plan, programme, schedule
 
 **Version**:
@@ -129,8 +129,9 @@ The **Athlete** accepts one, the word other training apps use; the code's comman
 _Avoid_: recommendation, suggestion, plan change; approve, to the **Athlete**
 
 **Workout Option**:
-One way the **Athlete** may change a **Workout** by hand: move it to another day of its **Week**, swap days with another **Workout**, shorten it or make it easier.
-The **Training Engine** checks each one first, so only those that break no rule are offered, and choosing one drafts a **Proposal**.
+One way the **Athlete** may change a **Workout** by hand, from today to the end of next **Week**: move it to another day of its **Week** or the next, put it on a day beside another **Workout**, swap days with another **Workout**, shorten it or make it easier.
+The **Training Engine** checks each one first, so only those that break no rule are offered.
+Choosing one changes the **Season Plan** at once, with no **Proposal** to accept, and the plan's history of changes shows it as the **Athlete**'s own; one the **Coach** prepares still waits as a **Proposal**.
 _Avoid_: adjustment, alternative, change option
 
 **Scenario**:
