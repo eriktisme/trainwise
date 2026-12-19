@@ -136,6 +136,8 @@ export const sendBatched = async (
   if (progress === null) return { outcome: await settledAs(ports, id) }
   if (before !== undefined) {
     await ports.batches.lose(before, customIdOf(before))
+    // Reported, or a gateway that keeps timing out would fail every prepared turn with only a log line.
+    ports.failed(new SendLost())
     return { outcome: await settle(ports, id, progress, 'failed') }
   }
   const spent = await ports.turns.spentSince(monthStartOf(ports.now()))
@@ -220,9 +222,18 @@ const DISCARD_CHECKS = 30
 export const batchEnded = async (
   { claude }: Pick<CoachPorts, 'claude'>,
   batchId: string
-): Promise<boolean> =>
-  (await claude.beta.messages.batches.retrieve(batchId)).processing_status ===
-  'ended'
+): Promise<boolean> => {
+  try {
+    return (
+      (await claude.beta.messages.batches.retrieve(batchId))
+        .processing_status === 'ended'
+    )
+  } catch (error) {
+    // Only erasing the account deletes a running turn's batch, which reading it next finds.
+    if (error instanceof NotFoundError) return true
+    throw error
+  }
+}
 
 /**
  * Reads the result of call `call`, its `attempt` at it, and keeps the
@@ -247,13 +258,21 @@ export const collectBatched = async (
 ): Promise<{ readonly next: Collected; readonly use?: CallUse }> => {
   const progress = await ports.turns.progress(id)
   if (progress === null) return { next: await settledAs(ports, id) }
-  const result = await resultOf(
-    ports,
-    batchId,
-    customIdOf({ turnId: id, call, attempt })
-  )
+  const send: BatchSend = { turnId: id, call, attempt }
+  let result: BetaMessageBatchIndividualResponse['result']
+  try {
+    result = await resultOf(ports, batchId, customIdOf(send))
+  } catch (error) {
+    // Erasing the account deletes the batch before its record, then the Athlete.
+    if (error instanceof NotFoundError && !(await ports.batches.sent(send)))
+      throw new AthleteGone()
+    throw error
+  }
   if (result.type !== 'succeeded') {
     await ports.turns.spend(id, 0)
+    // Only erasing the account cancels a running turn's batch, which is no failure.
+    if (result.type === 'canceled')
+      return { next: await settle(ports, id, progress, 'failed') }
     const again =
       result.type === 'expired' ||
       (result.type === 'errored' &&
@@ -585,6 +604,24 @@ export class BatchFailed extends Error {
   override name = 'BatchFailed'
   constructor(result: string) {
     super(`A prepared turn's batch ended ${result}.`)
+  }
+}
+
+/** A send's answer was lost, so the turn ended `failed` with its hold kept, as the batch it may have made may cost. */
+export class SendLost extends Error {
+  override name = 'SendLost'
+  constructor() {
+    super("A prepared turn's send lost its answer.")
+  }
+}
+
+/** Anthropic refused to delete the Coach's batches with `status`, such as a rotated gateway token's 401: TrainWise's fault, which no retry fixes until someone does. */
+export class ClaudeRefused extends Error {
+  override name = 'ClaudeRefused'
+  readonly status: number
+  constructor(status: number) {
+    super("Anthropic refused to delete the Coach's batches.")
+    this.status = status
   }
 }
 

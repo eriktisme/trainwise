@@ -25,6 +25,7 @@ import {
 import { connect, type JobsConnection } from '@/domain/db/connection'
 import {
   eraseAthlete,
+  ClaudeRefused,
   type Erasure as ErasureOutcome,
   forgetErasedUsers,
 } from '@/domain/erasure'
@@ -301,6 +302,10 @@ const deliveriesOf = (
       posthogSettings(env),
       claudeSettings(env)
     )
+    if (erasure.outcome === 'unavailable' && erasure.refused !== undefined)
+      Sentry.captureException(new ClaudeRefused(erasure.refused), {
+        contexts: { [ROUTE_CONTEXT]: { pattern: 'erase account' } },
+      })
     if (erasure.outcome === 'unavailable')
       throw new RetryLater(
         erasure.waitingOn === 'PostHog'

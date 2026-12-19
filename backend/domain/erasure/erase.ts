@@ -9,6 +9,8 @@ export type Erasure =
       /** The outside service erasing waits on, for a log line and a report. */
       readonly waitingOn: 'Intervals.icu' | 'PostHog' | 'Anthropic'
       readonly retryAfterSeconds: number
+      /** Anthropic's status when it refused, TrainWise's own fault, which the caller reports. */
+      readonly refused?: number
     }
 
 // Cancelling a batch ends it within moments, so a minute later it can be deleted.
@@ -19,8 +21,8 @@ export interface ErasurePorts {
   readonly revoke: () => Promise<Revoking>
   /** Deletes the PostHog person the app's product events were tied to, with their events. */
   readonly forgetPerson: () => Promise<PostHogDeletion>
-  /** Deletes the Message Batches the Coach sent at Anthropic; false while one it cancelled still runs, one is still being sent, or Anthropic is unavailable. */
-  readonly deleteBatches: () => Promise<boolean>
+  /** Deletes the Message Batches the Coach sent at Anthropic; false while one it cancelled still runs, one is still being sent, or Anthropic is unavailable, and its status when it refused. */
+  readonly deleteBatches: () => Promise<boolean | { readonly refused: number }>
   /**
    * Runs every context's eraser in one transaction, unless a batch the Coach
    * sent since deleteBatches is still recorded; `not found` when there is no
@@ -49,7 +51,11 @@ export const erase = async (ports: ErasurePorts): Promise<Erasure> => {
     waitingOn: 'Anthropic',
     retryAfterSeconds: BATCH_CANCEL_SECONDS,
   }
-  if (!(await ports.deleteBatches())) return waitOnAnthropic
+  const deleting = await ports.deleteBatches()
+  if (deleting === false) return waitOnAnthropic
+  // A refusal leaves every row, so the batches are still recorded to delete once someone fixes it.
+  if (deleting !== true)
+    return { ...waitOnAnthropic, refused: deleting.refused }
   const deleted = await ports.deleteRows()
   return deleted === 'batches left' ? waitOnAnthropic : { outcome: deleted }
 }

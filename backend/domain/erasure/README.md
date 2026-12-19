@@ -55,6 +55,7 @@ sequenceDiagram
    It answers the same while Anthropic is busy, failing or out of reach, giving up on a call after 10 seconds with no retry, so a stalled gateway never holds the request for minutes.
    A send with no batch recorded yet, on its way or with its answer lost, is never waited on: it is kept as a lost send, by its custom ID alone, which erasing keeps, and the hourly sweep deletes any batch it made once that ended, as [Sent once](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
    One Anthropic no longer has counts as deleted.
+   Any other refusal, such as a 401 for a rotated gateway token or a 402, is TrainWise's own fault: nothing is deleted, the API reports `ClaudeRefused` with its status, and no ID, to Sentry, logs `erasure failed`, and answers 503 `unavailable` with a minute's `Retry-After`, so the batches are still recorded to delete once someone fixes it.
 5. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
    Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
    A batch a Workflow recorded since step 4 makes it delete nothing and answer 503 `unavailable`, so the retry deletes that batch first; holding the User's lock alone, the transaction sees every send recorded, and once the Athlete is gone none can be.

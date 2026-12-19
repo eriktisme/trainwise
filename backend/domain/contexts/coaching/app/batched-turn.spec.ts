@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { collectBatched, MOST_TRIES, sweepLostSends } from './batched-turn'
+import {
+  collectBatched,
+  MOST_TRIES,
+  sendBatched,
+  SendLost,
+  sweepLostSends,
+} from './batched-turn'
 import type { CoachPorts, LostSend } from './ports'
 
 const SENT = Date.parse('2026-12-18T12:00:00Z')
@@ -93,7 +99,14 @@ describe('sweeping the sends whose answer was lost', () => {
   })
 })
 
-describe('reading a call whose batch gave no reply', () => {
+const PROGRESS = {
+  startedAt: new Date(SENT),
+  question: 'Shall I move the long run?',
+  messages: [],
+  toolCalls: [],
+}
+
+describe('a call that gave no reply', () => {
   it.each([
     {
       named: 'errored, invalid_request_error',
@@ -107,8 +120,10 @@ describe('reading a call whose batch gave no reply', () => {
       },
     },
     { named: 'expired', attempt: MOST_TRIES, result: { type: 'expired' } },
+    // Only erasing the account cancels a running turn's batch.
+    { named: undefined, attempt: 1, result: { type: 'canceled' } },
   ])(
-    'ends the turn failed and reports it once a batch ends $named for the last time',
+    'ends the turn failed, reporting it unless erasing cancelled it: $result.type',
     async ({ named, attempt, result }) => {
       const reported: unknown[] = []
       const ports = {
@@ -121,12 +136,7 @@ describe('reading a call whose batch gave no reply', () => {
           }),
         },
         turns: {
-          progress: async () => ({
-            startedAt: new Date(SENT),
-            question: 'Shall I move the long run?',
-            messages: [],
-            toolCalls: [],
-          }),
+          progress: async () => PROGRESS,
           spend: async () => {},
           finish: async () => {},
         },
@@ -135,9 +145,34 @@ describe('reading a call whose batch gave no reply', () => {
       expect(
         await collectBatched(ports, 'turn', { call: 1, attempt, batchId: 'b' })
       ).toEqual({ next: 'failed' })
-      expect(reported).toEqual([
-        expect.objectContaining({ message: expect.stringContaining(named) }),
-      ])
+      expect(reported).toEqual(
+        named === undefined
+          ? []
+          : [
+              expect.objectContaining({
+                message: expect.stringContaining(named),
+              }),
+            ]
+      )
     }
   )
+
+  it('ends the turn failed and reports it once a send lost its answer', async () => {
+    const reported: unknown[] = []
+    const ports = {
+      batches: {
+        sent: async () => ({ turnId: 'turn', call: 1, attempt: 1, id: null }),
+        lose: async () => {},
+      },
+      turns: {
+        progress: async () => PROGRESS,
+        finish: async () => {},
+      },
+      failed: (error: unknown) => reported.push(error),
+    } as unknown as CoachPorts
+    expect(await sendBatched(ports, 'turn', { call: 1, attempt: 1 })).toEqual({
+      outcome: 'failed',
+    })
+    expect(reported).toEqual([expect.any(SendLost)])
+  })
 })

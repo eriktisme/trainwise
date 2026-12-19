@@ -90,15 +90,24 @@ describe('erasing an account that fails part-way', () => {
       `insert into coaching.batches (id, athlete_id, turn_id, call, attempt) values ('msgbatch_down', $1, gen_random_uuid(), 1, 1)`,
       [connection.athleteId]
     )
-    // Erasure's calls to Anthropic are never retried, so one failure is the whole request's.
+    // Erasure's calls to Anthropic are never retried, so one failure is the whole request's; then a refusal, as a rotated gateway token's.
     await athletes.fake('/_fake/claude/batches/fail', { status: 529, times: 1 })
+    await athletes.fake('/_fake/claude/batches/fail', { status: 401, times: 1 })
 
     const first = await erase('user_anthropic_down')
-    const second = await erase('user_anthropic_down')
+    const refused = await erase('user_anthropic_down')
+    const reported = await sentry.nextEvent()
+    const kept = await athleteOf('user_anthropic_down')
+    const third = await erase('user_anthropic_down')
 
     expect(first.status).toBe(503)
     expect(first.headers.get('Retry-After')).toBe('60')
-    expect(second.status).toBe(200)
+    expect(refused.status).toBe(503)
+    expect(reported.event.exception?.values?.at(-1)?.value).toBe(
+      'ClaudeRefused 401'
+    )
+    expect(kept).toHaveLength(1)
+    expect(third.status).toBe(200)
     expect(await athleteOf('user_anthropic_down')).toEqual([])
   })
 

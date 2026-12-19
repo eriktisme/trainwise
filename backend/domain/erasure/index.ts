@@ -8,6 +8,7 @@ import {
 } from '@/domain/contexts/athletes'
 import {
   type AsAthlete,
+  ClaudeRefused,
   type ClaudeSettings,
   coachingEraser,
   deleteCoachBatches,
@@ -35,6 +36,7 @@ import {
 import { erase } from './erase'
 
 export type { Erasure } from './erase'
+export { ClaudeRefused } from '@/domain/contexts/coaching'
 
 class NoAthlete extends Error {
   override name = 'NoAthlete'
@@ -110,7 +112,10 @@ export const eraseAthlete = (
         return done.value
       }
       try {
-        return await deleteCoachBatches(asAthlete, claude)
+        const deleted = await deleteCoachBatches(asAthlete, claude)
+        return deleted instanceof ClaudeRefused
+          ? { refused: deleted.status }
+          : deleted
       } catch (error) {
         // An Athlete that is not there has no batches to delete; deleting the rows then finds none either.
         if (error instanceof NoAthlete) return true

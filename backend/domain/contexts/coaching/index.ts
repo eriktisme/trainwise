@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk'
+import Anthropic, { APIError } from '@anthropic-ai/sdk'
 import type { CoachEnding } from '@repo/contracts'
 import { and, eq } from 'drizzle-orm'
 
@@ -48,6 +48,7 @@ import {
   abandonBatched,
   answerBatched,
   batchEnded,
+  ClaudeRefused,
   collectBatched,
   deleteBatches,
   draftedProposalOf,
@@ -105,6 +106,7 @@ export {
   AthleteGone,
   BatchesLeft,
   type CallUse,
+  ClaudeRefused,
   type Collected,
 } from './app/batched-turn'
 export type { CoachPorts, Emit } from './app/ports'
@@ -568,15 +570,22 @@ export const clearPreparing = (
 const cleanupClient = (claude: ClaudeSettings) =>
   claudeClient(claude).withOptions({ timeout: 10_000, maxRetries: 0 })
 
-/** Deletes at Anthropic every Message Batch the Coach sent for the Athlete; false while one still runs or Anthropic cannot answer. */
-export const deleteCoachBatches = (
+/** Deletes at Anthropic every Message Batch the Coach sent for the Athlete; false while one still runs or Anthropic cannot answer, and ClaudeRefused when it refused. */
+export const deleteCoachBatches = async (
   asAthlete: AsAthlete,
   claude: ClaudeSettings
-): Promise<boolean> =>
-  deleteBatches({
-    claude: cleanupClient(claude),
-    batches: postgresCoachBatches(asAthlete),
-  })
+): Promise<boolean | ClaudeRefused> => {
+  try {
+    return await deleteBatches({
+      claude: cleanupClient(claude),
+      batches: postgresCoachBatches(asAthlete),
+    })
+  } catch (error) {
+    if (error instanceof APIError && error.status !== undefined)
+      return new ClaudeRefused(error.status)
+    throw error
+  }
+}
 
 /** Deletes at Anthropic what sends whose answer was lost made, as sweepLostSends in app/batched-turn.ts describes; run hourly. */
 export const sweepLostBatches = (
