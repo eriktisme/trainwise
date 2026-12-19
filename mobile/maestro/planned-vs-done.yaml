@@ -31,11 +31,13 @@ appId: dev.trainwise.app
 - tapOn:
     id: tab-plan
 - tapOn: Week
+# Centred, since on a tall phone the row can sit under the tab bar, which would take the tap.
 - scrollUntilVisible:
     element:
       id: waiting-activity
       text: ${output.name}.*
     timeout: 20000
+    centerElement: true
 - takeScreenshot: week-waiting-${THEME || 'default'}
 - tapOn:
     id: waiting-activity
