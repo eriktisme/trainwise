@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   describeForecast,
   formatRange,
+  reasonRows,
   reasonWords,
   rowLine,
   thresholdsHeldBefore,
@@ -217,5 +218,35 @@ describe('a Forecast in words', () => {
   it('says what another goal event close by costs this one', () => {
     expect(givesWay(0, 1, 0.02)).toContain('2% slower')
     expect(givesWay(1, 3, 0.013)).toContain('1% slower')
+  })
+})
+
+describe("a Forecast's reasons as rows", () => {
+  it('leads with the number, bars a share, and keeps a reason with no number as its sentence', () => {
+    const rows = reasonRows([
+      { code: 'fitness', params: { today: 48, onTheDay: 62 } },
+      { code: 'plan-followed', params: { done: 11, due: 12 } },
+      {
+        code: 'long-session-short',
+        params: { sport: 'running', longestMinutes: 110, neededMinutes: 180 },
+      },
+      { code: 'course-unknown', params: {} },
+    ])
+
+    expect(rows.map(({ number }) => number)).toEqual([
+      '48 → 62',
+      '11 of 12',
+      '1 h 50',
+      undefined,
+    ])
+    expect(rows.map(({ bar }) => bar?.kind)).toEqual([
+      undefined,
+      'count',
+      'share',
+      undefined,
+    ])
+    expect(rows[3]?.words).toBe(
+      reasonWords({ code: 'course-unknown', params: {} })
+    )
   })
 })

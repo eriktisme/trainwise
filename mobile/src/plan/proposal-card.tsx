@@ -5,7 +5,6 @@ import Animated from 'react-native-reanimated'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { confirmedSeasonPlanVersions, goalEvents, outbox } from '@/db/schema'
-import { keepTogether } from '@/format/format'
 import { readGoalEvents } from '@/goal-events/rows'
 import { NoticedBand, useRidingInsights } from '@/insights/insights'
 import type { InsightView } from '@/insights/view'
@@ -21,12 +20,8 @@ import { Stacking } from '@/ui/stacking'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { Text } from '@/ui/text'
 
-import {
-  type ProposalChange,
-  type ProposalSide,
-  type ProposalView,
-  proposalView,
-} from './proposal-view'
+import { ChangeRows, WeekLoads } from './proposal-parts'
+import { type ProposalView, proposalView } from './proposal-view'
 import { PROPOSAL_TABLES, readProposals } from './proposals'
 import {
   ACCEPTED_PROPOSAL_TABLES,
@@ -35,7 +30,6 @@ import {
   readSeasonPlans,
   SEASON_PLAN_TABLES,
 } from './rows'
-import { spokenDetail } from './workout'
 
 const GOAL_EVENT_TABLES = [goalEvents]
 const HELD_TABLES = [outbox, confirmedSeasonPlanVersions]
@@ -86,24 +80,6 @@ export const useProposalAnswers = () => {
     },
   }
 }
-
-// An exercise change names the exercises, since its title and minutes stay the same.
-const sideLine = (side: ProposalSide) =>
-  `${side.title} · ${side.exerciseNames ?? side.detail}`
-const wasLine = ({ before }: ProposalChange) =>
-  before === undefined ? 'nothing planned' : sideLine(before)
-const nowLine = ({ after }: ProposalChange) =>
-  after === undefined ? 'removed' : sideLine(after)
-
-/** "Thursday 10 December. Was Easy run, Run · 40 min · zone 2. Now …", for VoiceOver. */
-export const spokenChange = (change: ProposalChange): string =>
-  spokenDetail(
-    `${change.longDay}. Was ${wasLine(change)}. Now ${nowLine(change)}.`
-  )
-
-/** "Week of 7 December: load from 235 to 210, time from 3 h 55 to 3 h 30." */
-export const spokenWeek = (week: ProposalView['weeks'][number]): string =>
-  `${week.label}: load from ${week.load.before} to ${week.load.after}, time from ${week.time.before} to ${week.time.after}.`
 
 /** How a Proposal answered on this phone reads until the Update after it. */
 export function ProposalAnswered({
@@ -163,13 +139,10 @@ export function Care({ line }: { readonly line: string }) {
   )
 }
 
-/** How many changes the card lists before pointing to the screen for the rest. */
-const ON_CARD = 2
-
 /**
- * A Proposal waiting for the Athlete: why, the first changes as was and now,
- * what it does to the Week, the way to every change, and Approve, the one
- * next step, with Decline beside it.
+ * A Proposal waiting for the Athlete: why, every change as what was and what
+ * it becomes, what it does to each Week's load, the way to why, and Accept,
+ * the one next step, with Decline beside it.
  */
 export function ProposalCard({
   proposal,
@@ -188,8 +161,6 @@ export function ProposalCard({
   const still = useReduceMotion()
   if (proposal.answer !== null)
     return <ProposalAnswered answer={proposal.answer} />
-  const shown = proposal.changes.slice(0, ON_CARD)
-  const more = proposal.changes.length - shown.length
   return (
     <Animated.View
       testID="proposal"
@@ -208,56 +179,10 @@ export function ProposalCard({
         <Care line={proposal.care} />
       )}
       {/* A plan that no longer holds its changes leaves none to list, and no gap. */}
-      {shown.length === 0 ? null : (
-        <View className="gap-2.5">
-          {shown.map((change) => (
-            <View
-              key={change.key}
-              accessible
-              accessibilityLabel={spokenChange(change)}
-              className="gap-0.5"
-            >
-              <Text variant="label">{change.day}</Text>
-              <Text variant="caption">
-                <Text variant="caption" className="font-semibold">
-                  Was
-                </Text>{' '}
-                {keepTogether(wasLine(change))}
-              </Text>
-              <Text variant="caption" tone="foreground">
-                <Text
-                  variant="caption"
-                  tone="foreground"
-                  className="font-semibold"
-                >
-                  Now
-                </Text>{' '}
-                {keepTogether(nowLine(change))}
-              </Text>
-            </View>
-          ))}
-          {more === 0 ? null : (
-            <Text variant="caption">
-              {more === 1 ? 'and 1 more' : `and ${more} more`}
-            </Text>
-          )}
-        </View>
+      {proposal.changes.length === 0 ? null : (
+        <ChangeRows changes={proposal.changes} />
       )}
-      {proposal.weeks.map((week) => (
-        <View
-          key={week.label}
-          accessible
-          accessibilityLabel={spokenWeek(week)}
-          className="gap-0.5 border-t border-border pt-2.5"
-        >
-          <Text variant="label">{week.label}</Text>
-          <Text variant="caption" tone="foreground">
-            {keepTogether(
-              `Load ${week.load.before} → ${week.load.after} · ${week.time.before} → ${week.time.after}`
-            )}
-          </Text>
-        </View>
-      ))}
+      <WeekLoads weeks={proposal.weeks} />
       <Button
         testID="open-proposal"
         variant="plain"

@@ -9,6 +9,8 @@ import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { ForecastRange } from '@/ui/forecast-range'
 import { markSize } from '@/ui/layout'
+import { NumberRow } from '@/ui/number-row'
+import { SPORT_FILLS } from '@/ui/sport'
 import { Stacking } from '@/ui/stacking'
 import { firstLineHeight, Text } from '@/ui/text'
 
@@ -18,6 +20,7 @@ import {
   historyRows,
   historySummary,
   type Outlook,
+  type ReasonRow,
   SURE_WORDS,
   type Sure,
 } from './describe'
@@ -122,9 +125,12 @@ export function OutlookIcon({ outlook }: { readonly outlook: Outlook }) {
 export function ForecastSummary({
   described,
   sport,
+  inCard = false,
 }: {
   readonly described: Described
   readonly sport: 'running' | 'cycling'
+  /** Whether it sits in a Card, whose padding narrows the ruler. */
+  readonly inCard?: boolean
 }) {
   const { range, sure } = described
   if (range === undefined)
@@ -142,8 +148,8 @@ export function ForecastSummary({
           </Text>
           <Text tone="muted">
             {described.outOfReach
-              ? 'TrainWise shows no range rather than a guess. Why is below.'
-              : 'TrainWise shows no range rather than a guess. What would help most is below.'}
+              ? `TrainWise shows no range rather than a guess. ${inCard ? 'The forecast says why.' : 'Why is below.'}`
+              : `TrainWise shows no range rather than a guess. ${inCard ? 'The forecast says what would help most.' : 'What would help most is below.'}`}
           </Text>
         </View>
       </View>
@@ -178,6 +184,7 @@ export function ForecastSummary({
         axis={range.axis}
         sport={sport}
         label={range.label}
+        inCard={inCard}
       />
     </View>
   )
@@ -223,14 +230,17 @@ export function ForecastTargets({
   )
 }
 
-/** One list of reasons, worded, under its heading; nothing when it is empty. */
+/** One list of reasons as rows that lead with their number, under its heading; nothing when it is empty. */
 export function ForecastReasons({
   title,
   items,
+  sport,
   testID,
 }: {
   readonly title: string
-  readonly items: readonly string[]
+  readonly items: readonly ReasonRow[]
+  /** Whose colour fills a bar of a share, such as the longest run against what the distance needs. */
+  readonly sport: 'running' | 'cycling'
   readonly testID?: string
 }) {
   if (items.length === 0) return null
@@ -238,10 +248,31 @@ export function ForecastReasons({
     <View testID={testID} className="gap-1">
       <Text variant="heading">{title}</Text>
       <View>
-        {items.map((item) => (
-          <View key={item} className="border-b border-border py-2.5">
-            <Text>{item}</Text>
-          </View>
+        {items.map(({ number, words, bar }) => (
+          <NumberRow
+            key={words}
+            number={number}
+            words={words}
+            className="border-b border-border"
+          >
+            {bar?.kind === 'share' ? (
+              <View className="h-2.5 overflow-hidden rounded border border-muted">
+                <View
+                  className={`h-full ${SPORT_FILLS[sport]}`}
+                  style={{ width: `${bar.share * 100}%` }}
+                />
+              </View>
+            ) : bar?.kind === 'count' ? (
+              <View className="flex-row gap-0.5">
+                {Array.from({ length: bar.of }, (_, at) => (
+                  <View
+                    key={at}
+                    className={`h-2 flex-1 rounded-sm ${at < bar.done ? 'bg-foreground' : 'bg-border'}`}
+                  />
+                ))}
+              </View>
+            ) : null}
+          </NumberRow>
         ))}
       </View>
     </View>

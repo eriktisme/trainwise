@@ -1,4 +1,4 @@
-# An Athlete opens a Workout from its day on the Week and reads its steps, what it trains and why it is on its day, and whether it is on the watch, then goes back.
+# An Athlete opens a Workout from its day on the Week and reads its steps, its Phase, its Week with it marked and why it is on its day, and whether it is on the watch, then goes back.
 appId: dev.trainwise.app
 ---
 # Approves a Season Plan, and ends on Home.
@@ -47,10 +47,21 @@ appId: dev.trainwise.app
     element:
       id: workout-why
 - assertVisible: Why this workout
-# The reasons the Training Engine recorded: what it trains and why on its day, which every Workout has.
+# The reasons the Training Engine recorded, which every Workout has: where its Week sits in its Phase, its Week's days with it marked, and why it is on its day.
 - scrollUntilVisible:
-    element: Why (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)
-- assertVisible: What it trains
+    element:
+      id: workout-why-phase
+- assertVisible: '.*, week \d+ of \d+'
+- scrollUntilVisible:
+    element:
+      id: workout-why-week
+- assertVisible: This week
+# The strip is one image to VoiceOver, which names this Workout's day.
+- assertVisible: 'This week: .*, this workout.*'
+- scrollUntilVisible:
+    element:
+      id: workout-why-fact
+- takeScreenshot: workout-why-${THEME || 'default'}
 # Above the steps, so on a long Workout its Fuelling has scrolled it out of view by now.
 - scrollUntilVisible:
     element:

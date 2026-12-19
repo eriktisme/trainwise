@@ -20,6 +20,7 @@ const turn: TurnRow = {
   proposalIds: [],
   painDrafts: [],
   painAnswers: {},
+  card: null,
   resumesOn: null,
   insightId: null,
   activityId: null,

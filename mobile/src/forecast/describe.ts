@@ -9,6 +9,7 @@ import {
   formatRaceClock,
   formatRaceRange,
   formatRaceTime,
+  keepTogether,
 } from '@/format/format'
 
 import type { ForecastRow, ForecastState } from './rows'
@@ -355,6 +356,115 @@ export const reasonsInWords = (
     return words === undefined ? [] : [words]
   })
 
+/** A reason as a row: its number first, where it turns on one, then the rest of its words, with a bar where the number is a share. */
+export interface ReasonRow {
+  readonly number: string | undefined
+  readonly words: string
+  readonly bar?:
+    | { readonly kind: 'share'; readonly share: number }
+    | { readonly kind: 'count'; readonly done: number; readonly of: number }
+}
+
+/** A reason as a row that leads with its number, or its whole sentence for one with none; undefined as `reasonWords` is. */
+export const reasonRow = (
+  reason: ForecastReason,
+  context: ReasonContext = {}
+): ReasonRow | undefined => {
+  const words = reasonWords(reason, context)
+  if (words === undefined) return undefined
+  const sport = sportOf(reason)
+  const days = num(reason, 'days') ?? 0
+  const hard = (n: number) => ({
+    number: plural(n, 'day'),
+    words: `of hard ${sport.many} ${WINDOW}`,
+  })
+  const set = {
+    number: plural(days, 'day'),
+    words: `since your ${sport.threshold} was set`,
+  }
+  switch (reason.code) {
+    case 'recent-efforts':
+    case 'few-recent-efforts':
+      return hard(days)
+    case 'threshold':
+      return num(reason, 'days') === undefined
+        ? { number: undefined, words }
+        : set
+    case 'threshold-old':
+      return set
+    case 'fitness': {
+      const today = Math.round(num(reason, 'today') ?? 0)
+      const onTheDay = Math.round(num(reason, 'onTheDay') ?? 0)
+      return onTheDay > today
+        ? {
+            number: `${today} → ${onTheDay}`,
+            words: 'your fitness now, and by the day if you follow your plan',
+          }
+        : { number: String(today), words: 'your fitness now' }
+    }
+    case 'plan-followed':
+    case 'plan-followed-loosely': {
+      const done = num(reason, 'done') ?? 0
+      const due = num(reason, 'due') ?? 0
+      return {
+        number: `${done} of ${due}`,
+        words: `planned ${due === 1 ? 'workout' : 'workouts'} done in the last 4 weeks`,
+        bar: { kind: 'count', done, of: due },
+      }
+    }
+    case 'weeks-to-go': {
+      const weeks = num(reason, 'weeks') ?? 0
+      return {
+        number:
+          weeks < 1
+            ? plural(Math.max(1, Math.round(weeks * 7)), 'day')
+            : plural(Math.round(weeks), 'week'),
+        words: 'to go, so the range on the day is wider',
+      }
+    }
+    case 'no-power':
+      return {
+        number: String(num(reason, 'rides') ?? 0),
+        words: `of your rides ${WINDOW} had no power`,
+      }
+    case 'short-history':
+      return {
+        number:
+          days < 14
+            ? plural(days, 'day')
+            : plural(Math.floor(days / 7), 'week'),
+        words: 'of training history, so it assumes no gain from training yet',
+      }
+    case 'long-session-short': {
+      const longest = num(reason, 'longestMinutes') ?? 0
+      const needed = num(reason, 'neededMinutes') ?? 0
+      if (longest === 0 || needed === 0) return { number: undefined, words }
+      return {
+        number: formatDuration(longest * 60),
+        words: `your longest ${sport.one} ${WINDOW}, of the ${keepTogether(formatDuration(needed * 60))} the distance needs`,
+        bar: { kind: 'share', share: Math.min(longest / needed, 1) },
+      }
+    }
+    case 'weight':
+      return {
+        number: `${num(reason, 'kilograms')} kg`,
+        words: 'your weight, from Intervals.icu',
+      }
+    default:
+      return { number: undefined, words }
+  }
+}
+
+/** Each reason as a row, skipping any this build cannot word. */
+export const reasonRows = (
+  reasons: readonly ForecastReason[],
+  context: ReasonContext = {}
+): ReasonRow[] =>
+  reasons.flatMap((reason) => {
+    const row = reasonRow(reason, context)
+    return row === undefined ? [] : [row]
+  })
+
 const STEPS = [15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200]
 
 export interface Axis {
@@ -558,9 +668,9 @@ export const describeForecast = (
     return described === undefined ? [] : [described]
   })
   const reasons = {
-    helps: reasonsInWords(forecast.improvements, { heldBefore }),
-    gaps: reasonsInWords(forecast.gaps, { heldBefore }),
-    rests: reasonsInWords(forecast.factors, { heldBefore }),
+    helps: reasonRows(forecast.improvements, { heldBefore }),
+    gaps: reasonRows(forecast.gaps, { heldBefore }),
+    rests: reasonRows(forecast.factors, { heldBefore }),
   }
   // A day behind can be the server's time zone, not an old Forecast.
   const stale = daysBetween(forecast.day, today) > 1

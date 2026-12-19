@@ -1,3 +1,4 @@
+import type { ForecastReason } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -66,11 +67,16 @@ describe('What to work on', () => {
   it('puts the Limiter first in Holding it back, once', () => {
     const work = workOnOf(HALF_MARATHON.judgement)
     const limiter = work?.kind === 'judged' ? work.limiter?.body : undefined
-    const gaps = ['Your threshold pace was set 104 days ago', limiter ?? '']
+    const gaps: ForecastReason[] = [
+      { code: 'threshold-old', params: { sport: 'running', days: 104 } },
+      {
+        code: 'long-session-short',
+        params: { sport: 'running', longestMinutes: 95, neededMinutes: 115 },
+      },
+    ]
 
-    expect(limiterFirst(gaps, HALF_MARATHON.judgement)).toEqual([
-      limiter,
-      'Your threshold pace was set 104 days ago',
-    ])
+    expect(
+      limiterFirst(gaps, HALF_MARATHON.judgement).map(({ words }) => words)
+    ).toEqual([limiter, 'since your threshold pace was set'])
   })
 })

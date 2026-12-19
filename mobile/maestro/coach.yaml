@@ -92,6 +92,11 @@ appId: dev.trainwise.app
     id: conversation-row
     index: 0
 - tapOn: Archive
+# On a tall phone the row can sit under the tab bar, which would take the tap.
+- scrollUntilVisible:
+    element:
+      id: archived-row
+    centerElement: true
 - tapOn:
     id: archived-row
 - extendedWaitUntil:

@@ -1,6 +1,10 @@
+import type { WorkoutCard } from '@repo/contracts'
+
 import type { Comparison } from '@/activities/compare'
 import type { PhoneMatch } from '@/db/schema'
 import { formatCount, formatDay, formatDuration } from '@/format/format'
+import { dayOf } from '@/plan/days'
+import type { Sport } from '@/ui/sport'
 
 /** A Coach turn TrainWise asked for about one Activity: its Workout Review, or the line added after a rating. */
 export interface ReviewTurn {
@@ -23,6 +27,7 @@ export interface ReviewState {
 export interface ReviewedActivity {
   readonly id: string
   readonly name: string
+  readonly sport: Sport
   readonly startedAt: Date
   readonly durationSeconds: number
   readonly trainingLoad: number | null
@@ -37,6 +42,8 @@ export interface WorkoutReviewView {
   readonly writtenAt: Date
   /** The Workout it carried out, or the Activity's own name, with its day: "Tempo run · Tue 15 Dec". */
   readonly workout: string
+  /** The Workout's name, or the Activity's own. */
+  readonly title: string
   /** The review's first sentence. */
   readonly headline: string
   /** The rest of the review, empty when it was one sentence. */
@@ -45,6 +52,8 @@ export interface WorkoutReviewView {
   readonly added: string | undefined
   /** The numbers it rests on: time, load and how hard it felt, each against the plan where there is one. */
   readonly stats: readonly { readonly value: string; readonly label: string }[]
+  /** The Activity against its Workout, as the Coach's Workout card draws it, in place of `stats` once compared. */
+  readonly card: WorkoutCard | undefined
   readonly proposalIds: readonly string[]
   /** It waits for the Athlete until they read or dismiss it, on any phone. */
   readonly waiting: boolean
@@ -74,6 +83,21 @@ const answered = (turn: ReviewTurn | undefined): turn is ReviewTurn =>
 
 const comparisonOf = (match: PhoneMatch | null): Comparison | null =>
   match !== null && 'comparison' in match ? match.comparison : null
+
+const cardOf = (activity: ReviewedActivity): WorkoutCard | undefined => {
+  const { match } = activity
+  if (match === null || !('comparison' in match) || match.comparison === null)
+    return undefined
+  return {
+    kind: 'workout',
+    activityId: activity.id,
+    workoutId: match.workoutId,
+    date: dayOf(activity.startedAt),
+    sport: activity.sport,
+    effort: activity.effort,
+    comparison: match.comparison,
+  }
+}
 
 const statsOf = (activity: ReviewedActivity): WorkoutReviewView['stats'] => {
   const comparison = comparisonOf(activity.match)
@@ -143,10 +167,12 @@ export const activityReview = (
       conversationId: review.conversationId,
       writtenAt: review.askedAt,
       // The day never breaks across lines, as "Tue 15" above "Dec".
+      title: workoutOf(activity) ?? activity.name,
       workout: `${workoutOf(activity) ?? activity.name} · ${formatDay(activity.startedAt, today).replaceAll(' ', '\u00a0')}`,
       ...splitHeadline(review.answer),
       added: answered(again) ? again.answer.trim() : undefined,
       stats: statsOf(activity),
+      card: cardOf(activity),
       proposalIds: review.proposalIds,
       waiting:
         (state?.readAt ?? null) === null &&

@@ -18,6 +18,8 @@ export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
     return turn.painDrafts.some(({ id }) => id === event.draft.id)
       ? turn
       : { ...turn, painDrafts: [...turn.painDrafts, event.draft] }
+  // An answer holds one card, so a later one replaces it.
+  if (event.type === 'card') return { ...turn, card: event.card }
   if (event.type === 'done' && event.outcome !== 'answering')
     return {
       ...turn,
@@ -36,8 +38,11 @@ export const shownTurn = (
     ? { ...turn, outcome: 'dropped' }
     : turn
 
+// A card is drawn below the answer, so showing one is no step of its own.
+type NamedTool = Exclude<CoachTool, 'show_card'>
+
 const TOOL_WORDS: Readonly<
-  Record<CoachTool, { readonly now: string; readonly done: string }>
+  Record<NamedTool, { readonly now: string; readonly done: string }>
 > = {
   week: { now: 'Reading your week', done: 'Read your week' },
   workout: { now: 'Reading the workout', done: 'Read the workout' },
@@ -88,9 +93,9 @@ const TOOL_WORDS: Readonly<
 }
 
 /** The tools this build can name, in order, with a run of the same one said once. */
-const namedTools = (tools: readonly string[]): CoachTool[] =>
+const namedTools = (tools: readonly string[]): NamedTool[] =>
   tools.flatMap((name, at) => {
-    const tool = CoachTool.safeParse(name)
+    const tool = CoachTool.exclude(['show_card']).safeParse(name)
     return tool.success && tools[at - 1] !== name ? [tool.data] : []
   })
 

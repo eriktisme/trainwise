@@ -8,7 +8,12 @@ import {
   formatPower,
   formatRaceTime,
 } from '@/format/format'
-import { reasonWords } from '@/forecast/describe'
+import {
+  type ReasonContext,
+  type ReasonRow,
+  reasonRows,
+  reasonWords,
+} from '@/forecast/describe'
 import { dateOf } from '@/plan/days'
 
 import type { ForecastState } from '@/forecast/rows'
@@ -270,14 +275,21 @@ export const workOnOf = (
 
 /** The Forecast's Holding it back list with the Limiter first, in the same words as What to work on, so the two screens never disagree. */
 export const limiterFirst = (
-  gaps: readonly string[],
-  judgement: LimiterJudgement | null | undefined
-): string[] => {
+  gaps: readonly ForecastReason[],
+  judgement: LimiterJudgement | null | undefined,
+  context: ReasonContext = {}
+): ReasonRow[] => {
   const work = workOnOf(judgement)
   const limiter = work?.kind === 'judged' ? work.limiter : undefined
-  if (limiter === undefined) return [...gaps]
+  if (limiter === undefined) return reasonRows(gaps, context)
   // The longest session's gap says the same as the Limiter, so it shows once.
-  return [limiter.body, ...gaps.filter((gap) => gap !== limiter.body)]
+  return [
+    { number: undefined, words: limiter.body },
+    ...reasonRows(
+      gaps.filter((gap) => reasonWords(gap, context) !== limiter.body),
+      context
+    ),
+  ]
 }
 
 /** The question "Ask the Coach about this" starts a Conversation with. */

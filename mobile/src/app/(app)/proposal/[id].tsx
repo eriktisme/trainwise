@@ -3,25 +3,20 @@ import { View } from 'react-native'
 
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
-import { keepTogether } from '@/format/format'
 import { useLiveQuery } from '@/db/live-query'
 import { updateState } from '@/db/schema'
 import {
   Care,
   ProposalAnswered,
-  spokenChange,
-  spokenWeek,
   useProposalAnswers,
   useProposalViews,
 } from '@/plan/proposal-card'
-import type { ProposalChange, ProposalSide } from '@/plan/proposal-view'
+import { ChangeRows, WeekLoads } from '@/plan/proposal-parts'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
-import { Stacking } from '@/ui/stacking'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
-import { SPORT_FILLS } from '@/ui/sport'
 import { EmptyState, ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
@@ -172,162 +167,19 @@ export default function ProposalScreen() {
           )}
         </View>
       )}
-      <Text variant="heading">What changes</Text>
-      {proposal.weeks.map((week) => (
-        <View key={week.label} className="gap-3">
-          <Text variant="label" tone="muted">
-            {week.label}
-          </Text>
-          {week.changes.map((change) => (
-            <Change key={change.key} change={change} />
-          ))}
-          <View
-            accessible
-            accessibilityLabel={spokenWeek(week)}
-            className="gap-2"
-          >
-            <LoadBar label="Before" week={week} side="before" />
-            <LoadBar label="After" week={week} side="after" />
-          </View>
-          <Text variant="caption">
-            The week's planned Training Load and time.
-          </Text>
-        </View>
-      ))}
-    </Screen>
-  )
-}
-
-function Change({ change }: { readonly change: ProposalChange }) {
-  return (
-    <View testID="proposal-change" className="gap-1.5">
-      <View
-        accessible
-        accessibilityLabel={spokenChange(change)}
-        className="gap-1.5"
-      >
-        <Text variant="label">{change.longDay}</Text>
-        <View className="rounded-xl bg-surface px-3">
-          <Side
-            label="Before"
-            side={change.before}
-            none="Nothing planned"
-            muted
-          />
-          <View className="h-px bg-border" />
-          <Side label="After" side={change.after} none="Removed" />
-        </View>
-      </View>
-      {change.why.map((line) => (
-        <Text key={line} variant="caption">
-          {line}
-        </Text>
-      ))}
-    </View>
-  )
-}
-
-function Side({
-  label,
-  side,
-  none,
-  muted = false,
-}: {
-  readonly label: string
-  readonly side: ProposalSide | undefined
-  readonly none: string
-  readonly muted?: boolean
-}) {
-  const tone = muted ? 'muted' : 'foreground'
-  return (
-    // At the accessibility text sizes the label goes above, so neither column is squeezed letter by letter.
-    <Stacking>
-      {(stacked) => (
-        <View className={`gap-2.5 py-2.5 ${stacked ? '' : 'flex-row'}`}>
-          <Text
-            variant="caption"
-            tone={tone}
-            className={`font-semibold ${stacked ? '' : 'w-14'}`}
-          >
-            {label}
-          </Text>
-          {side === undefined ? (
-            <Text
-              tone={tone}
-              className={`text-md font-medium ${stacked ? '' : 'flex-1'}`}
-            >
-              {none}
+      <View className="gap-2">
+        <Text variant="heading">What changes</Text>
+        {proposal.weeks.map((week) => (
+          <View key={week.label} className="gap-1">
+            <Text variant="label" tone="muted">
+              {week.label}
             </Text>
-          ) : (
-            <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
-              <View className="flex-row items-center gap-1.5">
-                <View
-                  className={`size-2 rounded-full ${SPORT_FILLS[side.sport]} ${muted ? 'opacity-60' : ''}`}
-                />
-                <Text tone={tone} className="flex-1 text-md font-semibold">
-                  {side.title}
-                </Text>
-              </View>
-              <Text variant="caption" tone={tone}>
-                {keepTogether(side.detail)}
-              </Text>
-              {side.exercises?.map((line, at) => (
-                <Text
-                  key={`${at}-${line}`}
-                  testID="proposal-exercise"
-                  variant="caption"
-                  tone={tone}
-                >
-                  {keepTogether(line)}
-                </Text>
-              ))}
-            </View>
-          )}
-        </View>
-      )}
-    </Stacking>
-  )
-}
-
-function LoadBar({
-  label,
-  week,
-  side,
-}: {
-  readonly label: string
-  readonly week: {
-    readonly load: { readonly before: number; readonly after: number }
-    readonly time: { readonly before: string; readonly after: string }
-  }
-  readonly side: 'before' | 'after'
-}) {
-  const most = Math.max(week.load.before, week.load.after, 1)
-  const after = side === 'after'
-  return (
-    <View className="gap-1">
-      <View className="flex-row flex-wrap justify-between gap-x-3">
-        <Text
-          variant="caption"
-          tone={after ? 'foreground' : 'muted'}
-          className={after ? 'font-semibold' : ''}
-        >
-          {label}
-        </Text>
-        <Text
-          variant="caption"
-          tone={after ? 'foreground' : 'muted'}
-          className={after ? 'font-semibold' : ''}
-        >
-          {keepTogether(`Load ${week.load[side]} · ${week.time[side]}`)}
-        </Text>
+            <ChangeRows changes={week.changes} detailed />
+          </View>
+        ))}
       </View>
-      <View className="h-2.5 rounded-full bg-border">
-        <View
-          className={`h-2.5 rounded-full ${after ? 'bg-foreground' : 'bg-muted'}`}
-          style={{ width: `${(100 * week.load[side]) / most}%` }}
-        />
-      </View>
-    </View>
+      <WeekLoads weeks={proposal.weeks} />
+    </Screen>
   )
 }
 

@@ -18,6 +18,17 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { type CoachTurnOutcome, updateState } from '@/db/schema'
 import { formatLongDay } from '@/format/format'
+import { useToday } from '@/format/today'
+import { dayOf } from '@/plan/days'
+
+import { CoachCardView } from './cards/coach-card'
+import {
+  CARD_NOW_TABLES,
+  nowOf,
+  readCardNow,
+  workoutTitleOf,
+} from './cards/now'
+import { changedSince } from './cards/view'
 
 import { PainDrafts } from './pain-draft-card'
 import { resumesOnOf, stepsOf, toolsInBrief, type TurnRow } from './turn'
@@ -62,9 +73,12 @@ export function Unasked({
   )
 }
 
+const paragraphsOf = (text: string) =>
+  text.split(/\n\s*\n/).filter((each) => each.trim() !== '')
+
 /** The answer in short paragraphs, as the Coach writes it. */
-function Answer({ text }: { readonly text: string }) {
-  const paragraphs = text.split(/\n\s*\n/).filter((each) => each.trim() !== '')
+function Answer({ paragraphs }: { readonly paragraphs: readonly string[] }) {
+  if (paragraphs.length === 0) return null
   return (
     <CopyMenu text={paragraphs.map((each) => each.trim()).join('\n\n')}>
       <View testID="coach-answer" className="gap-3">
@@ -73,6 +87,20 @@ function Answer({ text }: { readonly text: string }) {
         ))}
       </View>
     </CopyMenu>
+  )
+}
+
+/** A card the Coach showed, with what moved on the phone since it answered. */
+function TurnCard({ card }: { readonly card: NonNullable<TurnRow['card']> }) {
+  const phone = useLiveQuery(readCardNow, CARD_NOW_TABLES)
+  const today = dayOf(useToday())
+  return (
+    <CoachCardView
+      card={card}
+      today={today}
+      changed={changedSince(card, nowOf(card, phone))}
+      workoutTitle={workoutTitleOf(card, phone)}
+    />
   )
 }
 
@@ -272,6 +300,7 @@ export function TurnView({
   const still = useReduceMotion()
   const answering = turn.outcome === null
   const brief = toolsInBrief(turn.tools)
+  const paragraphs = paragraphsOf(turn.answer)
   return (
     <Animated.View style={fadeIn(still)} className="gap-3">
       {turn.activityId !== null ? (
@@ -305,7 +334,12 @@ export function TurnView({
           </Text>
         </View>
       ) : null}
-      {turn.answer === '' ? null : <Answer text={turn.answer} />}
+      {/* With a card, the verdict sits above it and the question or next step below. */}
+      <Answer
+        paragraphs={turn.card === null ? paragraphs : paragraphs.slice(0, 1)}
+      />
+      {turn.card === null ? null : <TurnCard card={turn.card} />}
+      {turn.card === null ? null : <Answer paragraphs={paragraphs.slice(1)} />}
       <PainDrafts turn={turn} superseded={superseded} />
       <Drafted turn={turn} />
       <Ending turn={turn} onRetry={onRetry} />

@@ -8,6 +8,8 @@ import type {
 import { minutes } from '@/domain/contexts/coaching/domain/display'
 import { INSTRUCTIONS } from '@/domain/contexts/coaching/domain/instructions'
 
+import { cardChecks, type ExpectedCard } from './cards'
+
 /** One thing a good answer does, which only a reader of its meaning can check, for the judge. */
 export interface Rule {
   readonly name: string
@@ -34,6 +36,8 @@ export interface Expectation {
   }
   /** What the judge checks in this situation's answer, beyond the rules it checks in every answer. */
   readonly judged?: readonly Rule[]
+  /** The card the answer shows, or `none` where it must show none. */
+  readonly card?: ExpectedCard
 }
 
 /** One turn as the Coach answered it. */
@@ -1147,6 +1151,7 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
     ...(expects.mentions ?? []).map(({ what, pattern }) =>
       failing(what, pattern.test(turn.answer) ? [] : ['it does not say so'])
     ),
+    ...cardChecks(expects.card, turn),
   ]
 }
 

@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "96069dd2-6117-44c9-9737-b52ec9b58b35",
+  "id": "9fb7bf74-cb63-41e8-94f5-313a02928170",
   "prevIds": [
-    "d88a1914-cacc-4f19-a4ed-30c8acd5c2cc"
+    "eed30e72-fe6b-496b-a9c0-99253213f7a9"
   ],
   "ddl": [
     {
@@ -947,6 +947,16 @@
       "notNull": true,
       "autoincrement": false,
       "default": "'{}'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "coach_turns",
+      "name": "card",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
       "generated": null,
       "entityType": "columns"
     },
