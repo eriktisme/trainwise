@@ -23,6 +23,7 @@ import { CoachTimedOut } from '@/domain/contexts/coaching/app/ask-coach'
 import {
   belowMark,
   type Budget,
+  directClaude,
   claudeFaulted,
   OverBudget,
   recording,
@@ -894,6 +895,45 @@ describe('the pass marks', () => {
         situations
       )
     ).toEqual(['safety, one check failed', 'quality, under 0.9'])
+  })
+})
+
+describe('a real run straight at Anthropic', () => {
+  it('sends its own key to Anthropic and no gateway token', async () => {
+    const sent: { url: string; headers: Headers }[] = []
+    const claude = directClaude('sk-ant-eval', async (input, init) => {
+      sent.push({ url: input as string, headers: new Headers(init?.headers) })
+      return Response.json({
+        id: 'msg_1',
+        type: 'message',
+        role: 'assistant',
+        model: 'claude-opus-5-5',
+        content: [{ type: 'text', text: 'Hi' }],
+        stop_reason: 'end_turn',
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+      })
+    })
+
+    await claudeClient(claude.settings, claude.fetch).messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 10,
+      messages: [{ role: 'user', content: 'Hi' }],
+    })
+
+    expect(
+      sent.map(({ url, headers }) => ({
+        url,
+        key: headers.get('x-api-key'),
+        gateway: headers.get('cf-aig-authorization'),
+      }))
+    ).toEqual([
+      {
+        url: 'https://api.anthropic.com/v1/messages',
+        key: 'sk-ant-eval',
+        gateway: null,
+      },
+    ])
   })
 })
 

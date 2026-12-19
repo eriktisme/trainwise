@@ -301,37 +301,35 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep 'AI Gateway' token
 ```
 
-### The Coach eval's own gateway, key and token
+### The Coach eval's own Anthropic key
 
 CI runs the real Coach eval on a pull request that changes the Coach, and fails it when a situation scores below its pass mark, as [In CI](domain/contexts/coaching/README.md#in-ci) describes.
-It reaches Claude through a gateway of its own, `trainwise-coach-eval`, which the deploy makes beside the Coach's, with an Anthropic key of its own, so a run spends only that key, and never more than its workspace's limit.
-Its gateway token, like any with AI Gateway Run, could also reach the Coach's gateway, since Cloudflare grants that permission for the whole account, so keep it only in 1Password and the `coach-eval` environment.
+It reaches Anthropic directly, not through the gateway, with a key of its own from a workspace with a monthly spend limit.
+A gateway token would work on every gateway in the account, so a leaked one could spend production's key; a leaked eval key spends at most its workspace's limit.
 
-1. In the [Claude Console](https://platform.claude.com), make a workspace named `trainwise-coach-eval`, give it a monthly spend limit, such as 50 dollars, then make an API key named `trainwise-coach-eval` in it, and keep it:
+1. In the [Claude Console](https://platform.claude.com), make a workspace named `trainwise-coach-eval`, give it a monthly spend limit, such as 50 dollars, then make an API key in it, and keep it:
 
    ```bash
    pbpaste | tw_keep Anthropic 'eval key'
    ```
 
-2. As above, create a custom token, named `trainwise-coach-eval`, with only Account, AI Gateway, Run, for the TrainWise account, copy it, and keep it:
-
-   ```bash
-   pbpaste | tw_keep 'AI Gateway' 'eval token'
-   ```
-
-3. After the deploy in step 10, which makes the gateway, open AI, AI Gateway, and `trainwise-coach-eval` in Cloudflare.
-   Under Provider Keys, add the eval key for Anthropic, from `op read -n 'op://TrainWise/Anthropic/eval key' | pbcopy`, and save it as the default; under Settings, turn on BYOK only, and check that Logs stay off and Authentication stays on.
-4. From the repository's folder, create the `coach-eval` Environment and set its two secrets, the eval gateway's address and the token:
+2. From the repository's folder, create the `coach-eval` Environment and set its one secret:
 
    ```bash
    gh api -X PUT 'repos/{owner}/{repo}/environments/coach-eval' --silent
-   printf 'https://gateway.ai.cloudflare.com/v1/%s/trainwise-coach-eval/anthropic' "$(op read -n 'op://TrainWise/Cloudflare/account id')" | gh secret set CLAUDE_URL --env coach-eval
-   op read -n 'op://TrainWise/AI Gateway/eval token' | gh secret set AI_GATEWAY_TOKEN --env coach-eval
+   op read -n 'op://TrainWise/Anthropic/eval key' | gh secret set ANTHROPIC_API_KEY --env coach-eval
    ```
 
-   The eval's job is the only one that names the environment, but any workflow on a branch of this repository could name it too and read its secrets, so the key's spend limit, not the environment, is what caps a misuse.
+   The eval's job is the only one that names the environment, but a workflow on any branch of this repository could name it too and read the key, so the workspace's spend limit, not the environment, is what caps a misuse.
 
-5. Make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored.
+3. If the environment still holds the gateway's address and token from before, delete them, and revoke the Cloudflare token `trainwise-coach-eval` under My Profile, API Tokens, since nothing uses it:
+
+   ```bash
+   gh secret delete CLAUDE_URL --env coach-eval
+   gh secret delete AI_GATEWAY_TOKEN --env coach-eval
+   ```
+
+4. Once the pull request that adds the check has merged, make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored.
    It also drops any required deployment, which only a paid run would make, and fails, changing nothing, when the ruleset requires no status checks:
 
    ```bash

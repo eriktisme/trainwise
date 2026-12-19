@@ -386,7 +386,8 @@ A script's answer is graded as if the athlete had sent their message, so its num
 pnpm --filter backend coach:eval
 ```
 
-A real run asks Claude Opus 5.5 through an AI Gateway, and spends, about $2.40 a run; CI starts one for a pull request that changes the Coach, and a person may run one to score a change before pushing it:
+A real run asks Claude Opus 5.5, and spends, about $2.40 a run; CI starts one for a pull request that changes the Coach, and a person may run one to score a change before pushing it.
+On a laptop it goes through the Coach's AI Gateway, with `CLAUDE_URL` and `AI_GATEWAY_TOKEN` as `backend/.env` holds them; with only `ANTHROPIC_API_KEY` set, as in CI, it goes straight to Anthropic, the eval's own requests sending that key in place of the gateway's token, while the Coach in production only ever goes through the gateway:
 
 ```bash
 CLAUDE_URL=https://gateway.ai.cloudflare.com/v1/<account>/trainwise-coach/anthropic \
@@ -411,13 +412,13 @@ With `--summary <file>`, it also writes the result as Markdown: the score, each 
 The `Coach eval` check in `.github/workflows/ci.yml` runs the real eval on a ready pull request whose Coach differs from its base branch's, and branch protection requires it, so a change that makes the Coach worse cannot merge.
 It first rehearses the Coach of the pull request and of its base, free, with `coach:eval --fingerprint`, which prints only the fingerprint, and does nothing more when they match, or when the backend's code is not touched at all.
 Otherwise it runs `coach:eval --real`, and passes when every situation is scored at or above its pass mark.
-The job that holds the secrets writes nothing to the pull request: it takes the gateway's address, its account and the token out of its log and summary, keeps both as the run's artifacts for 14 days, and the `Coach eval` gate, which holds no secret, writes the summary into one comment, updated in place on each run.
+The job that holds the secrets writes nothing to the pull request: it takes its Anthropic key out of its log and summary, keeps both as the run's artifacts for 14 days, and the `Coach eval` gate, which holds no secret, writes the summary into one comment, updated in place on each run.
 In the comment, whatever the model wrote is quoted as code, so it can mention nobody or render HTML, and the whole is cut short to fit one comment.
 A pass is remembered in the Actions cache under the fingerprint and a hash of `tests/coach-eval`, the workflow and its scripts, so a later push that leaves both as they were, such as a fix to a doc, is not paid for again, while one that loosens a check for a run and restores it is scored again; the comment it posts again names the commit that was scored.
 A new push cancels a run still going.
 A rebase onto a newer `master` makes a new fingerprint only when `master` changed the Coach too, and then the pull request is scored again, so Coach changes no longer wait to merge one at a time.
 
-The real run reaches Claude through its own gateway, `trainwise-coach-eval`, with an Anthropic key of its own whose workspace has a monthly spend limit, so a run never spends production's key.
-It reads `CLAUDE_URL` and `AI_GATEWAY_TOKEN` from the `coach-eval` GitHub environment, only for a pull request from this repository, never from a fork, which gets no secrets; a fork's pull request that changes the Coach fails the check until the owner pushes its branch here.
-Only this job names the environment, but a workflow on any branch of this repository could too, so the key's spend limit is what caps a misuse.
-Setting up the gateway's key, the token and the environment is in [`first_deploy.md`](../../../first_deploy.md).
+The real run reaches Anthropic directly, not through the Coach's gateway, with `ANTHROPIC_API_KEY` from the `coach-eval` GitHub environment, a key of its own from a Console workspace with a monthly spend limit: a gateway token works on every gateway in the account, so a leaked one could spend production's key, while a leaked eval key spends at most that limit.
+It reads the key only for a pull request from this repository, never from a fork, which gets no secrets; a fork's pull request that changes the Coach fails the check until the owner pushes its branch here.
+Only this job names the environment, but a workflow on any branch of this repository could too, so the spend limit is what caps a misuse.
+Setting up the key and the environment is in [`first_deploy.md`](../../../first_deploy.md).

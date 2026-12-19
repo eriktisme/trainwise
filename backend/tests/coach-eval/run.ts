@@ -96,13 +96,35 @@ export interface SituationResult {
   readonly sentChars: number
 }
 
-/** Where the Coach reaches Claude: the real one through a gateway, or the fake one's `fetch`. */
+/** Where the Coach reaches Claude: the real one through a gateway or straight at Anthropic, or the fake one's `fetch`. */
 export interface EvalClaude {
   readonly settings: ClaudeSettings
   readonly fetch: typeof globalThis.fetch
   /** Whether the Athlete's words go to the model, or the situation's rehearsal to the fake Claude. */
   readonly real: boolean
 }
+
+/**
+ * The real Claude reached straight at Anthropic with a key of its own, as CI
+ * does, rather than through the gateway the Coach uses: a gateway token works
+ * on every gateway in the account, so a leaked one could spend production's
+ * key, while this key's workspace caps what a leak can spend. Only the eval's
+ * requests change: the gateway's header goes, the key goes in its place.
+ */
+export const directClaude = (
+  apiKey: string,
+  fetch: typeof globalThis.fetch = (input, init) =>
+    globalThis.fetch(input, init)
+): EvalClaude => ({
+  real: true,
+  settings: { url: 'https://api.anthropic.com', gatewayToken: '' },
+  fetch: async (input, init) => {
+    const headers = new Headers(init?.headers)
+    headers.delete('cf-aig-authorization')
+    headers.set('x-api-key', apiKey)
+    return fetch(input, { ...init, headers })
+  },
+})
 
 /**
  * Everything the model is given or held to that a turn does not choose: what

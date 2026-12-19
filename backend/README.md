@@ -26,7 +26,7 @@ flowchart LR
   jobs -->|Activities, Thresholds, Workouts| icu
   api -->|the Coach| gateway[AI Gateway] --> claude[Claude]
   jobs -->|the Coach, unasked| gateway
-  ci[CI's Coach eval] --> evalGateway[AI Gateway for the eval] --> claude
+  ci[CI's Coach eval] -->|its own key| claude
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
   jobs -->|week_closed, deleting a person| posthog[PostHog]
@@ -151,8 +151,7 @@ A Proposal the Coach prepares on its own, which nobody waits on, goes through th
 Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its BYOK only setting, which Alchemy cannot do yet.
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
 
-CI's real run of the Coach eval goes through a second gateway, `trainwise-coach-eval`, with an Anthropic key of its own from a Console workspace with a monthly spend limit, so a run spends only that key, under that limit; it has a rate limit too, and its key and BYOK only are added by hand in the same way.
-Its token, like any with AI Gateway Run, could reach the Coach's gateway too, since Cloudflare grants that permission for the whole account, so it is kept only in 1Password and the `coach-eval` environment.
+CI's real run of the Coach eval reaches Anthropic directly, not through the gateway, with a key of its own from a Console workspace with a monthly spend limit: a gateway token works on every gateway in the account, so a leaked one could spend production's key, while a leaked eval key spends at most its workspace's limit.
 
 Locally the fake Claude follows a script in the message, so a test can call each tool and read what it returned, and nothing spends; with `CLAUDE=real`, every message spends.
 A change to what the Coach is given, such as its instructions, tools or model, is rehearsed for free with `pnpm --filter backend coach:eval`, and CI scores it against the real Claude before it merges, as [Scoring the Coach](domain/contexts/coaching/README.md#scoring-the-coach) describes.

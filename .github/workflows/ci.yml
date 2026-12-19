@@ -198,9 +198,8 @@ jobs:
         # The summary lands in backend/, where pnpm runs the script; the log beside this workflow's checkout.
         run: pnpm --filter backend coach:eval --real --summary coach-eval.md 2>&1 | tee coach-eval.log
         env:
-          CLAUDE_URL: ${{ secrets.CLAUDE_URL }}
-          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
-      # GitHub masks secrets in the step's log, not in files a step writes, so the gateway's address, its account and the token are taken out first.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # GitHub masks secrets in the step's log, not in files a step writes, so the key is taken out first.
       - id: summary
         if: ${{ !cancelled() }}
         shell: bash
@@ -213,8 +212,7 @@ jobs:
           touch coach-eval.log
           .github/scripts/coach-eval-redact.sh coach-eval.md coach-eval.log
         env:
-          CLAUDE_URL: ${{ secrets.CLAUDE_URL }}
-          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       - if: ${{ !cancelled() && steps.summary.outcome == 'success' }}

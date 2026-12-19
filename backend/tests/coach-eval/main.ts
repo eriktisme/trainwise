@@ -14,6 +14,7 @@ import { claudeJudge, JUDGE_MODEL, passingJudge } from './judge'
 import { IN_FLIGHT, inFlightOf } from './limits'
 import {
   belowMark,
+  directClaude,
   type EvalClaude,
   rehearsedFingerprint,
   runEval,
@@ -69,11 +70,14 @@ const claudeOf = (real: boolean): EvalClaude => {
   }
   const url = process.env.CLAUDE_URL
   const gatewayToken = process.env.AI_GATEWAY_TOKEN
-  if (!url || !gatewayToken)
-    throw new Error(
-      'A real run reaches Claude through an AI Gateway: set CLAUDE_URL and AI_GATEWAY_TOKEN.'
-    )
-  return { real, settings: { url, gatewayToken }, fetch: globalThis.fetch }
+  if (url && gatewayToken)
+    return { real, settings: { url, gatewayToken }, fetch: globalThis.fetch }
+  // CI's run, which has no gateway, only a key whose workspace has a spend limit.
+  const apiKey = process.env.ANTHROPIC_API_KEY
+  if (apiKey) return directClaude(apiKey)
+  throw new Error(
+    'A real run reaches Claude through an AI Gateway, with CLAUDE_URL and AI_GATEWAY_TOKEN, or straight with ANTHROPIC_API_KEY: set one.'
+  )
 }
 
 const tokens = ({ calls }: SituationResult) =>
