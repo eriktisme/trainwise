@@ -30,6 +30,8 @@ appId: dev.trainwise.app
     element:
       id: holds-back
       text: 'Holds you back most: .*'
+    # Taller than the screen at the largest text size, so part of it is enough.
+    visibilityPercentage: 30
     timeout: 90000
 - takeScreenshot: what-to-work-on-${THEME || 'default'}
 - scrollUntilVisible:

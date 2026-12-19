@@ -21,8 +21,10 @@ appId: dev.trainwise.app
     timeout: 15000
 - assertVisible:
     id: forecast-sure
-- assertVisible:
-    id: forecast-ruler
+# Below the fold at the largest text size.
+- scrollUntilVisible:
+    element:
+      id: forecast-ruler
 - takeScreenshot: forecast-top-${THEME || 'default'}
 - runFlow:
     when:
@@ -49,6 +51,10 @@ appId: dev.trainwise.app
       - assertVisible:
           id: forecast-history-table
       - takeScreenshot: forecast-history-table-${THEME || 'default'}
+      # A season of weeks pushes the toggle below the fold.
+      - scrollUntilVisible:
+          element:
+            id: forecast-history-toggle
       - tapOn:
           id: forecast-history-toggle
 - scrollUntilVisible:

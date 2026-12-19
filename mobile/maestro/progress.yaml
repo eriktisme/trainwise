@@ -11,14 +11,15 @@ appId: dev.trainwise.app
     id: tab-progress
 - extendedWaitUntil:
     visible:
-      id: progress-fitness-and-fatigue
+      id: progress-sections
     timeout: 60000
-- assertVisible: 'Fitness and fatigue, (Form .*|Fitness and Fatigue appear .*)'
 - takeScreenshot: progress-index-${THEME || 'default'}
-# At the largest text size the row starts below the fold.
+# At the largest text size, under the month's good news, the row starts below the fold.
 - scrollUntilVisible:
     element:
       id: progress-fitness-and-fatigue
+    timeout: 60000
+- assertVisible: 'Fitness and fatigue, (Form .*|Fitness and Fatigue appear .*)'
 - tapOn:
     id: progress-fitness-and-fatigue
 - extendedWaitUntil:

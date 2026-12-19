@@ -111,10 +111,11 @@ appId: dev.trainwise.app
       id: week-load
     visibilityPercentage: 30
 # The plan starts today, so the week it opens on holds today.
-# Past four days before it, each several swipes tall at the largest text size.
+# Past four days before it, each several swipes tall at the largest text size; a day with two Workouts is taller than the screen, so part of it is enough.
 - scrollUntilVisible:
     element:
       id: plan-today
+    visibilityPercentage: 30
     timeout: 30000
 # From the top and centred, so the tap lands under neither the top bar nor the tab bar.
 - tapOn:
@@ -123,6 +124,8 @@ appId: dev.trainwise.app
     element:
       id: next-week
     centerElement: true
+    # Centring takes small swipes, many at the largest text size.
+    timeout: 60000
 - tapOn:
     id: next-week
 # Under the Week's dates at the largest text size.

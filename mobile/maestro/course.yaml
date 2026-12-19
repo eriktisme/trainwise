@@ -31,7 +31,7 @@ appId: dev.trainwise.app
 # The course type is the quick answer; tapped, it shows as chosen.
 - scrollUntilVisible:
     element:
-      id: goal-event-climbing
+      id: goal-event-course-hilly
     centerElement: true
     timeout: 90000
 - tapOn:
@@ -39,6 +39,11 @@ appId: dev.trainwise.app
 - assertVisible:
     id: goal-event-course-hilly
     selected: true
+- scrollUntilVisible:
+    element:
+      id: goal-event-climbing
+    centerElement: true
+    timeout: 90000
 - tapOn:
     id: goal-event-climbing
 - inputText: '1.2'
@@ -59,8 +64,8 @@ appId: dev.trainwise.app
     id: goal-event-climbing
 - eraseText: 5
 - inputText: '1,200'
-# A number pad has no return key; a tap on the heading below puts it away.
-- tapOn: How much does it matter?
+# A number pad has no return key; a tap on the field's label puts it away, since at the largest text size the keyboard covers what is below.
+- tapOn: Total climbing in m
 - takeScreenshot: course-${THEME || 'default'}
 - scrollUntilVisible:
     element:
