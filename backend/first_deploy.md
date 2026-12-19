@@ -368,7 +368,7 @@ The app and the jobs Worker send product events to PostHog EU Cloud, and erasing
 
 ## 8d. Grafana Cloud: where the logs and traces go
 
-Cloudflare keeps the Workers' logs for only a few days, so the deploy has Cloudflare send them, with the jobs Worker's traces, to Grafana Cloud, where the alerts read them, as [Logs and traces in Grafana](README.md#logs-and-traces-in-grafana) describes.
+Cloudflare keeps the Workers' logs for only a few days, so the deploy has Cloudflare send them, with their traces, to Grafana Cloud, where the alerts read them, as [Logs and traces in Grafana](README.md#logs-and-traces-in-grafana) describes.
 So a deploy fails without it.
 
 1. Sign up at `https://grafana.com`, and create the stack in an EU region, such as `eu-west-2`, so the logs stay in the EU.
@@ -468,7 +468,7 @@ Then:
    GitHub hides the values you set in step 9, but not the ones the deploy makes itself.
 2. Sign in on the app against production, and connect Intervals.icu, to see the OAuth return work end to end.
 3. In Cloudflare, `trainwise.dev`, Security rules: the API's custom rules and its one rate limiting rule are now there.
-4. In Grafana, Explore, after the next hour's Cron Trigger: Tempo shows the jobs Worker's trace of it, and Loki its log lines, such as `stalled imports failed`, with no person's data in either.
+4. In Grafana, Explore, a few minutes after the `curl` above: Tempo shows the API's trace of `GET /health`, and after the next hour's Cron Trigger the jobs Worker's trace of it, with Loki holding its log lines, such as `stalled imports failed`. Neither holds a person's data beyond the user agent and city a trace's first span carries.
    In Cloudflare, Observability, Destinations, both destinations say when they last sent.
 
 ## 12. Cloudflare: the Anthropic key on the gateway

@@ -61,20 +61,16 @@ describe("the deploy's Grafana export", () => {
     )
   })
 
-  it("exports the API's own log lines only, and the jobs Worker's logs and traces, with no query string", () => {
+  it("exports both Workers' logs and traces, with no API invocation log and no query string", () => {
     const to = { logs: ['logs'], traces: ['traces'] }
     const api = apiObservability(to)
     const jobs = jobsObservability(to)
 
-    // An API invocation log carries the caller's IP address, and its first span their city.
-    expect(api.logs).toMatchObject({
-      invocationLogs: false,
-      destinations: ['logs'],
-    })
-    expect(api.traces).not.toHaveProperty('destinations')
-    expect(jobs.logs.destinations).toEqual(['logs'])
-    expect(jobs.traces.destinations).toEqual(['traces'])
+    // An API invocation log carries the request's headers, with the caller's IP address.
+    expect(api.logs.invocationLogs).toBe(false)
     for (const worker of [api, jobs]) {
+      expect(worker.logs.destinations).toEqual(['logs'])
+      expect(worker.traces.destinations).toEqual(['traces'])
       expect(worker.redactQueryString).toBe(true)
       expect([worker.logs.persist, worker.traces.persist]).toEqual([true, true])
     }

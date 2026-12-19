@@ -44,12 +44,12 @@ interface Exports<Slug> {
 const shared = { enabled: true, redactQueryString: true }
 
 /**
- * The API is the one Worker a person's phone calls, so what Cloudflare records about a request holds them:
- * an invocation log carries the request's headers, with the IP address, and its location, and the trace's
- * first span the user agent and the city. So it records no invocation logs, since its own log lines say what
- * each request did, and its traces stay in Cloudflare, never exported.
+ * The API is the one Worker a person's phone calls. Its invocation log would carry the request's headers,
+ * with the IP address, so it records none, and its own log lines say what each request did.
+ * Its traces are exported: their first span carries the phone's user agent and the city, timezone and country
+ * Cloudflare places the request in, which the privacy page tells athletes.
  */
-export const apiObservability = <Slug>(to: Pick<Exports<Slug>, 'logs'>) => ({
+export const apiObservability = <Slug>(to: Exports<Slug>) => ({
   ...shared,
   logs: {
     enabled: true,
@@ -57,7 +57,7 @@ export const apiObservability = <Slug>(to: Pick<Exports<Slug>, 'logs'>) => ({
     persist: true,
     destinations: [...to.logs],
   },
-  traces: { enabled: true, persist: true },
+  traces: { enabled: true, persist: true, destinations: [...to.traces] },
 })
 
 /**

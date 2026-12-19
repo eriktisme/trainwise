@@ -29,7 +29,7 @@ flowchart LR
   ci[CI's Coach eval] -->|its own key| claude
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
-  api -.->|log lines| grafana[Grafana Cloud]
+  api -.->|logs and traces| grafana[Grafana Cloud]
   jobs -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
@@ -275,7 +275,7 @@ Cloudflare sends what it records as it is, and cannot remove a field first, so w
 
 - The log lines the code writes, which name IDs and reasons, never a person's data, as above.
 - Every URL without its query string, so neither an OAuth return's code nor a request's parameters leave.
-- From the API, only those log lines. It records no invocation logs, which would hold each request's headers, with the athlete's IP address, so its log lines say what each request did. Its traces stay in Cloudflare, since their first span holds the athlete's user agent and city.
+- From the API, its log lines and traces, but no invocation logs, which would hold each request's headers, with the athlete's IP address; its log lines say what each request did instead. The first span of an API trace holds the phone's user agent and the city, timezone and country Cloudflare places the request in, which [the privacy page](../docs/getting-started/privacy.mdx) tells athletes.
 - From the jobs Worker, its invocation logs and traces, since no person calls it: what woke it, its timings, and the paths of its calls to Intervals.icu, Hevy and PostHog, which name the Athlete's ID there.
 
 An exception that escapes a Worker is recorded with its message, so code catches what it can and logs it by `errorIdentity`, as the API's error handler does.
