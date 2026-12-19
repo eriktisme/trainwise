@@ -29,6 +29,8 @@ flowchart LR
   ci[CI's Coach eval] -->|its own key| claude
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
+  api -.->|logs and traces| grafana[Grafana Cloud]
+  jobs -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
 ```
@@ -262,6 +264,21 @@ When a Provider's answer has a shape the code cannot read, the error names the a
 To read TrainWise's Sentry issues, the repository's `.mcp.json` gives Claude Code a Sentry connection, `sentry`.
 The first time, run `/mcp`, choose it, choose Authenticate, and allow only TrainWise's organization.
 It can resolve and assign issues as the person who signed in, so ask before it changes one.
+
+### Logs and traces in Grafana
+
+Cloudflare keeps the Workers' logs for only a few days, so they also go to Grafana Cloud, in the EU, where the alerts and service level objectives read them, and where a problem an athlete reports can still be followed weeks later.
+Cloudflare sends them itself over OpenTelemetry (OTLP), to two destinations the deploy creates in `prod`, one for logs and one for traces, so there is no Worker of our own to keep running; [`deploy/grafana.ts`](deploy/grafana.ts) has the settings and why.
+Both Workers keep their logs and traces in Cloudflare too.
+
+Cloudflare sends what it records as it is, and cannot remove a field first, so what leaves is decided by what is recorded:
+
+- The log lines the code writes, which name IDs and reasons, never a person's data, as above.
+- Every URL without its query string, so neither an OAuth return's code nor a request's parameters leave.
+- From the API, its log lines and traces, but no invocation logs, which would hold each request's headers, with the athlete's IP address; its `request answered` line, under [Service level objectives](#service-level-objectives), says what each request did instead. The first span of an API trace holds the phone's user agent and the city, timezone and country Cloudflare places the request in, which [the privacy page](../docs/getting-started/privacy.mdx) tells athletes.
+- From the jobs Worker, its invocation logs and traces, since no person calls it: what woke it, its timings, and the paths of its calls to Intervals.icu, Hevy and PostHog, which name the Athlete's ID there.
+
+An exception that escapes a Worker is recorded with its message, so code catches what it can and logs it by `errorIdentity`, as the API's error handler does.
 
 ### Service level objectives
 

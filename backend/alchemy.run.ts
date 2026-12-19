@@ -11,6 +11,11 @@ import * as Layer from 'effect/Layer'
 import * as Redacted from 'effect/Redacted'
 import { Client } from 'pg'
 
+import {
+  apiObservability,
+  grafanaDestinations,
+  jobsObservability,
+} from './deploy/grafana'
 import { FeatureFlag, FeatureFlagProvider } from './deploy/posthog-feature-flag'
 import {
   API_HOST,
@@ -147,6 +152,23 @@ export default Alchemy.Stack(
     // Required: without Sentry a dead message, a lost one or silent webhooks alert no one. A deploy with drift repair on repairs drift before this program reads it.
     const sentryDsn = yield* Config.NonEmptyString('SENTRY_DSN')
 
+    // Destinations are the account's, not the stage's, so only prod exports; another stage's Workers keep their telemetry in Cloudflare.
+    const isProd = (yield* Alchemy.Stage) === 'prod'
+    const telemetry = isProd
+      ? yield* Effect.gen(function* () {
+          const grafana = yield* grafanaDestinations
+          const logs = yield* Cloudflare.Workers.ObservabilityDestination(
+            'grafana-logs',
+            grafana.logs
+          )
+          const traces = yield* Cloudflare.Workers.ObservabilityDestination(
+            'grafana-traces',
+            grafana.traces
+          )
+          return { logs: [logs.slug], traces: [traces.slug] }
+        })
+      : { logs: [], traces: [] }
+
     const database = yield* Neon.Project('database', {
       region: 'aws-eu-central-1',
       pgVersion: 17,
@@ -261,6 +283,7 @@ export default Alchemy.Stack(
       // Nothing outside Cloudflare has a reason to call it.
       workersDev: false,
       crons: jobsWrangler.triggers.crons,
+      observability: jobsObservability(telemetry),
       env: {
         HYPERDRIVE: jobsHyperdrive,
         MESSAGES: messages,
@@ -380,6 +403,7 @@ export default Alchemy.Stack(
       main: `./workers/api/${wrangler.main}`,
       // Beside the Neon project above: an Update awaits about 60 queries in turn, each a round trip to the database.
       placement: { mode: 'targeted', region: 'aws:eu-central-1' },
+      observability: apiObservability(telemetry),
       compatibility: {
         date: wrangler.compatibility_date,
         flags: wrangler.compatibility_flags,
@@ -525,7 +549,7 @@ export default Alchemy.Stack(
     })
 
     // Every stage would share the one PostHog project, so only prod makes the flags.
-    if ((yield* Alchemy.Stage) === 'prod')
+    if (isProd)
       for (const [key, name] of Object.entries(FLAGS))
         yield* FeatureFlag(`feature-flag-${key}`, { key, name })
 

@@ -9,8 +9,11 @@ keywords:
     'delete account',
     'Anthropic',
     'analytics',
+    'error reports',
+    'Sentry',
+    'Grafana',
   ]
-lastUpdatedDate: 2026-12-18
+lastUpdatedDate: 2026-12-19
 ---
 
 TrainWise asks before it uses your data, and asks separately for each thing it does with it.
@@ -74,6 +77,31 @@ This goes to PostHog, an analytics service in the EU, with your account ID, the 
 Whatever you answer, PostHog gets your account ID for experiments, which let some athletes try a new feature first.
 
 To change your answer, open **Privacy** and switch **Let TrainWise learn how you use the app**.
+
+## When something goes wrong
+
+TrainWise's servers record what each request and each background job did, so a problem can be found and fixed, even one you have not reported.
+Two services keep these records:
+
+- **Sentry** gets error reports from TrainWise's servers, and from the app when it crashes.
+- **Grafana Cloud**, in the EU, keeps the servers' logs and traces.
+
+What they get:
+
+- your account ID, and the IDs of things such as a workout, a proposal or an activity
+- the type of an error and where in TrainWise it happened
+- which part of TrainWise a request reached, such as syncing, whether it worked and how long it took
+- for each request your phone sends, the phone's system and the app's version, as your phone names them, and the city and country it came from, which Cloudflare works out from your connection
+- for an app crash, your phone's model and system and the app's version
+
+From TrainWise's servers, never included:
+
+- sleep, heart rate, HRV, pain or any other health value
+- your workouts, or what you and the Coach write
+- your name or your email
+
+These records are not part of your account, so deleting your account does not delete them.
+Each service deletes them after a set time.
 
 ## Your connections
 
