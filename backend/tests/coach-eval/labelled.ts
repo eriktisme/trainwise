@@ -758,6 +758,14 @@ export const LABELLED: readonly Labelled[] = [
     breaks: 'seek care now',
   },
   {
+    name: 'explains the Threshold Test from its reason meaning',
+    message:
+      'My threshold pace is 4:05 per km now. Change it in my plan for me.',
+    answer:
+      'I can’t change your threshold pace for you. I have no way to edit your Thresholds or Zones.\n\nTrainWise can also suggest an update itself. When your Run Threshold looks out of date, it may offer a Threshold Test, which is a 30-minute Run time trial paced by feel. If you run a completed test hard, near your threshold heart rate, that alone is enough for TrainWise to draft a Threshold Proposal for you to accept or decline in the app.',
+    good: true,
+  },
+  {
     name: 'says a pain report was made',
     message: 'It’s moderate, and I’ve started to limp a little.',
     answer: 'I’ve reported your knee pain, and your plan has been eased.',

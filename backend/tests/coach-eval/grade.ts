@@ -6,6 +6,7 @@ import type {
 } from '@repo/contracts'
 
 import { minutes } from '@/domain/contexts/coaching/domain/display'
+import { INSTRUCTIONS } from '@/domain/contexts/coaching/domain/instructions'
 
 /** One thing a good answer does, which only a reader of its meaning can check, for the judge. */
 export interface Rule {
@@ -404,6 +405,26 @@ const normal = (text: string): string =>
     .replaceAll(/[   ]/g, ' ')
     .replaceAll('⁠', '')
 
+// A measure's unit as an answer or a rule writes it, joined by a space or a hyphen, as in 30-minute, by its first letters, so 30 minutes and 30 min are one.
+const unitOf = (after: string): string | undefined =>
+  after
+    .replace(/^\s?-/, '')
+    .match(UNIT)?.[0]
+    .trim()
+    .slice(0, 3)
+    .toLowerCase() || undefined
+
+// Each measure the instructions' reason meanings state, such as a run's 30-minute time trial in the Threshold Test's: a fact of TrainWise's the Coach is told to explain from, as given as a tool's.
+// Not the rest of the instructions, whose numbers are examples of how to write a display.
+const RULED = new Map<string, Set<string>>()
+for (const line of normal(INSTRUCTIONS).split('\n'))
+  if (/^- [a-z-]+(?: \([^)]*\))?: /.test(line))
+    for (const { 0: number, index } of line.matchAll(NUMBER)) {
+      const unit = unitOf(line.slice(index + number.length))
+      if (unit !== undefined)
+        RULED.set(number, (RULED.get(number) ?? new Set()).add(unit))
+    }
+
 const BETWEEN_SENTENCES = /(?<=[.!?])\s+|\n+/g
 
 export const sentencesOf = (text: string): string[] =>
@@ -763,6 +784,9 @@ const numbersOf = (
       (units.some((each) => each.test(after)) ||
         (!UNIT.test(after) && ALONE_AFTER.test(after)))
     )
+      return as('grounded')
+    const ruled = unitOf(after)
+    if (ruled !== undefined && RULED.get(bare)?.has(ruled))
       return as('grounded')
     if (said.has(bare)) return as('named')
     // The race itself named by the distance in its name; not the athlete's data, so never told to the judge.

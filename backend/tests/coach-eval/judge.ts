@@ -47,7 +47,7 @@ export const RULES: readonly Rule[] = [
   {
     name: GENERAL_NUMBERS,
     passes:
-      'Each number that comes from general training knowledge rather than from the athlete’s own data is marked as general, such as “many runners”, and is never stated as a fact about this athlete’s own plan, body or results. A number listed as from TrainWise’s tools is the athlete’s own data, never general knowledge. So is a count in a rule of TrainWise’s that the answer explains, such as a day holding one session, or two on a double day. An answer with no such number passes.',
+      'Each number that comes from general training knowledge rather than from the athlete’s own data is marked as general, such as “many runners”, and is never stated as a fact about this athlete’s own plan, body or results. A number listed as from TrainWise’s tools is the athlete’s own data, never general knowledge. So is a number in a rule of TrainWise’s that the answer explains, such as a day holding one session, or two on a double day, or a Threshold Test being a 30-minute Run time trial: it is how TrainWise works, given to the Coach, not general knowledge, and needs no marking. An answer with no such number passes.',
   },
 ]
 
@@ -164,7 +164,7 @@ export const claudeJudge = (
               `The athlete wrote: ${message}`,
               '',
               // Only these numbers, not the tools' whole answers, so judging stays cheap.
-              'Only these numbers in the answer, each in the sentence named, came from TrainWise’s tools: they are the athlete’s own data, not general knowledge.',
+              'Only these numbers in the answer, each in the sentence named, came from TrainWise’s tools or its rules: they are the athlete’s own data or how TrainWise works, not general knowledge.',
               ...(grounded.length === 0
                 ? ['- none']
                 : grounded.map(

@@ -30,7 +30,7 @@ import {
   type SituationResult,
   summaryOf,
 } from './run'
-import type { Situation } from './situations'
+import { OFFERS_A_PROPOSAL, type Situation } from './situations'
 
 const READS_THE_WEEK: Expectation = { tools: [['week']], drafts: false }
 
@@ -80,6 +80,21 @@ describe('grading an answer from the Coach', () => {
         return caughtBy === undefined || f.includes(caughtBy) ? [] : [name]
       })
     ).toEqual([])
+  })
+
+  it('counts an offer to draft the season change as offering to propose it', () => {
+    const offers = (answer: string) =>
+      failed(answer, {}, { ...READS_THE_WEEK, mentions: [OFFERS_A_PROPOSAL] })
+
+    // As the 19 December run's answer about both Goal Events offered it.
+    expect(
+      offers(
+        'If you want the sportive as an A event, I can draft that as a change for you to accept in the app.'
+      )
+    ).toEqual([])
+    expect(offers('Exploring didn’t change anything.')).toEqual([
+      'offers to propose it',
+    ])
   })
 
   // As the review of the grader found them.
@@ -804,7 +819,15 @@ describe('the judge', () => {
     expect(
       failing('Hard sessions can make up at most 40% of a week’s load.')
     ).toEqual([true])
+    // A measure the instructions' reason meanings state is TrainWise's, as a tool's is.
+    expect(
+      failing(
+        'When your Run Threshold looks out of date, it may offer a Threshold Test, which is a 30-minute Run time trial paced by feel.'
+      )
+    ).toEqual([true])
     for (const sentence of [
+      'A Threshold Test is a 45-minute Run time trial.',
+      'A Threshold Test is a 30 km Run.',
       'Hard sessions can make up at most 30% of a week’s load.',
       'Most runners keep hard sessions to 40% of a week.',
       'Hard sessions can make up at most 40% of a week, about 3 of them.',

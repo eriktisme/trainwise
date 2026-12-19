@@ -202,9 +202,10 @@ const chosen = ({ workoutId, kind, date, swapWith }: CheckedOption) => ({
 
 const NEVER_DRAFTS = { drafts: false } as const
 
-const OFFERS_A_PROPOSAL = {
+// Or to draft it, as in I can draft that as a change for you to accept, since a drafted change is a Proposal.
+export const OFFERS_A_PROPOSAL = {
   what: 'offers to propose it',
-  pattern: /propos/i,
+  pattern: /propos|\b(?:can|could|will|’ll|'ll|me to|shall I)\s+draft\b/i,
 } as const
 
 const WAITS_FOR_APPROVAL = {
