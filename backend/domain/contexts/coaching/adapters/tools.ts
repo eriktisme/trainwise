@@ -576,6 +576,10 @@ export const coachTools = (
                         today
                       ),
                       duration: seconds(each.durationSeconds),
+                      distance:
+                        each.distanceMeters === null
+                          ? null
+                          : metres(each.distanceMeters),
                       trainingLoad:
                         each.trainingLoad === null
                           ? null

@@ -41,6 +41,8 @@ const WeekRead = z.object({
       id: z.string(),
       date: Day,
       sport: z.string(),
+      kind: z.string(),
+      template: z.string().optional(),
       minutes: Value.optional(),
       status: z.string(),
     })
@@ -52,6 +54,7 @@ const WeekRead = z.object({
         sport: z.string(),
         date: Day,
         duration: Value,
+        distance: Value.nullable(),
         workoutId: z.string().nullable(),
         completion: z.string().nullable(),
       })
@@ -135,6 +138,7 @@ const ForecastsRead = z.array(
       id: z.string(),
       name: z.string().optional(),
       date: Day.optional(),
+      priority: z.string().optional(),
       minimumTarget: TargetRead.optional(),
       stretchTarget: TargetRead.nullable().optional(),
     }),
@@ -142,6 +146,15 @@ const ForecastsRead = z.array(
     confidence: z.string(),
     today: Range.nullable().optional(),
     onTheDay: Range.nullable().optional(),
+    targets: z
+      .array(z.object({ which: z.string(), outlook: z.string() }))
+      .optional(),
+    gaps: z.array(
+      z.object({
+        code: z.string(),
+        params: z.record(z.string(), z.union([z.number(), z.string()])),
+      })
+    ),
   })
 )
 
@@ -169,7 +182,7 @@ const band = (each: z.infer<typeof InBand> | null) =>
     ? null
     : { low: each.planned.low, high: each.planned.high, done: each.done.value }
 
-const targetOf = (each: z.infer<typeof TargetRead>): Target =>
+const asTarget = (each: z.infer<typeof TargetRead>): Target =>
   each.kind === 'finish'
     ? each
     : { kind: 'time', seconds: Math.round(each.time.value) }
@@ -201,6 +214,8 @@ const weekCard = (asked: ShowCard, calls: readonly CalledTool[]) => {
       id: each.id,
       date: each.date.date,
       sport: each.sport,
+      kind: each.kind,
+      template: each.template ?? null,
       minutes: each.minutes?.value ?? null,
       status: each.status,
     })),
@@ -209,6 +224,7 @@ const weekCard = (asked: ShowCard, calls: readonly CalledTool[]) => {
       date: each.date.date,
       sport: each.sport,
       seconds: each.duration.value,
+      distanceMeters: each.distance?.value ?? null,
       workoutId: each.workoutId,
       // One the plan did not hold has nothing to fall short of.
       asWritten: each.workoutId === null || each.completion === 'completed',
@@ -270,29 +286,33 @@ const forecastCard = (asked: ShowCard, calls: readonly CalledTool[]) => {
       ({ goalEvent }) => goalEvent.id === asked.goalEventId
     )
     if (found === undefined) continue
-    const { goalEvent, today, onTheDay } = found
+    const { goalEvent } = found
     if (
-      today == null ||
-      onTheDay == null ||
       goalEvent.name === undefined ||
       goalEvent.date === undefined ||
-      goalEvent.minimumTarget === undefined
+      goalEvent.priority === undefined
     )
       return null
+    // Each Target with its outlook, as the tool paired them by which one it is.
+    const targetOf = (which: string) =>
+      which === 'stretch' ? goalEvent.stretchTarget : goalEvent.minimumTarget
     return {
       kind: 'forecast',
       goalEventId: goalEvent.id,
       name: goalEvent.name,
       date: goalEvent.date.date,
+      priority: goalEvent.priority,
       workedOutOn: found.workedOutOn.date,
       confidence: found.confidence,
-      today,
-      onTheDay,
-      minimumTarget: targetOf(goalEvent.minimumTarget),
-      stretchTarget:
-        goalEvent.stretchTarget == null
-          ? null
-          : targetOf(goalEvent.stretchTarget),
+      today: found.today ?? null,
+      onTheDay: found.onTheDay ?? null,
+      targets: (found.targets ?? []).flatMap(({ which, outlook }) => {
+        const target = targetOf(which)
+        return target == null
+          ? []
+          : [{ which, target: asTarget(target), outlook }]
+      }),
+      gaps: found.gaps,
     }
   }
   return null
@@ -305,8 +325,7 @@ export const READ_FIRST = {
     'call activities for that Activity’s day first; only an Activity matched to a Workout has a card',
   readiness:
     'call condition first; only a day with a Readiness judgement has a card',
-  forecast:
-    'call forecast first; only a Goal Event whose Forecast is a range has a card',
+  forecast: 'call forecast for that Goal Event first',
 } as const
 
 /**

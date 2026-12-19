@@ -229,11 +229,12 @@ const mismatches = (card: CoachCard, source: unknown): string[] => {
       }
     ),
     ...differs(
-      'Target',
-      card.minimumTarget.kind === 'time'
-        ? card.minimumTarget.seconds
-        : 'finish',
-      at(source, 'goalEvent', 'minimumTarget', 'time', 'value') ?? 'finish'
+      'Targets',
+      card.targets.map(({ which, outlook }) => [which, outlook]),
+      asArray(at(source, 'targets')).map((each) => [
+        at(each, 'which'),
+        at(each, 'outlook'),
+      ])
     ),
   ]
 }

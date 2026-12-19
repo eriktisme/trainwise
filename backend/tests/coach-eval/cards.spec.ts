@@ -17,6 +17,8 @@ const planned = (id: string, date: string, status: string) => ({
   id,
   date: day(date),
   sport: 'running',
+  kind: 'easy',
+  template: 'easy-run',
   minutes: minutes(45),
   status,
 })
@@ -44,6 +46,7 @@ const WEEK = JSON.stringify({
         sport: 'running',
         date: day('2026-12-14'),
         duration: seconds(2700),
+        distance: null,
         trainingLoad: trainingLoad(40),
         workoutId: '0193a1b2-0000-7000-8000-0000000000a1',
         completion: 'completed',

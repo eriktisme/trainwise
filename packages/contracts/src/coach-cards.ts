@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { Effort, Sport } from './activities'
-import { ResultRange } from './forecasts'
+import { ForecastReason, ResultRange } from './forecasts'
 import { Target } from './goal-events'
 import { ReadinessPart } from './readiness'
 
@@ -51,6 +51,10 @@ export const WeekCard = z.object({
         id: z.uuid(),
         date: z.iso.date(),
         sport: Sport,
+        /** `easy`, `long`, `hard`, `strength`, `goal-event` and the like, which with `template` names it. */
+        kind: EngineWord,
+        /** The Training Engine's template, such as `tempo`; null for a Goal Event. */
+        template: EngineWord.nullable(),
         /** Null for a Goal Event, which has no planned minutes. */
         minutes: z.number().nonnegative().nullable(),
         /** `done`, `missed`, `planned`, or `no-activity` on a past day not yet marked missed. */
@@ -65,6 +69,7 @@ export const WeekCard = z.object({
         date: z.iso.date(),
         sport: Sport,
         seconds: z.number().nonnegative(),
+        distanceMeters: z.number().nonnegative().nullable(),
         /** The Workout it carried out, or null for an Activity the plan did not hold. */
         workoutId: z.uuid().nullable(),
         /** Whether it carried its Workout out in full; false for one done but not as written. */
@@ -137,20 +142,26 @@ export const ReadinessCard = z.object({
 
 export type ReadinessCard = z.infer<typeof ReadinessCard>
 
-/** A Goal Event's Forecast range, with its Targets, as Progress draws it. */
+/** A Goal Event's Forecast range, with each Target and its outlook, as the Forecast screen draws it. */
 export const ForecastCard = z.object({
   kind: z.literal('forecast'),
   goalEventId: z.uuid(),
   name: z.string().min(1).max(120),
   date: z.iso.date(),
+  /** `A`, `B` or `C`. */
+  priority: EngineWord,
   /** The Athlete's day it was worked out for. */
   workedOutOn: z.iso.date(),
   /** `low`, `medium` or `high`. */
   confidence: EngineWord,
-  today: ResultRange,
-  onTheDay: ResultRange,
-  minimumTarget: Target,
-  stretchTarget: Target.nullable(),
+  /** Null with no range yet; `gaps` says why. */
+  today: ResultRange.nullable(),
+  onTheDay: ResultRange.nullable(),
+  /** The minimum Target's, then the stretch Target's; `outlook` is `likely`, `possible` or `unlikely`. */
+  targets: z
+    .array(z.object({ which: EngineWord, target: Target, outlook: EngineWord }))
+    .max(2),
+  gaps: z.array(ForecastReason).max(20),
 })
 
 export type ForecastCard = z.infer<typeof ForecastCard>
