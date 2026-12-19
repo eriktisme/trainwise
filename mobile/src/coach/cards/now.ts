@@ -20,26 +20,26 @@ export const CARD_NOW_TABLES = [
 export const readCardNow = (db: PhoneDatabase) => {
   const { current } = readSeasonPlans(db)
   return {
-  activities: db
-    .select({
-      id: schema.activities.id,
-      startedAt: schema.activities.startedAt,
-      effort: schema.activities.effort,
-      match: schema.activities.match,
-    })
-    .from(schema.activities)
-    .all(),
-  workouts: (current?.phases ?? []).flatMap((phase) =>
-    phase.weeks.flatMap((week) => week.workouts)
-  ),
-  readiness: readReadiness(db),
-  forecasts: db
-    .select({
-      goalEventId: schema.forecasts.goalEventId,
-      day: schema.forecasts.day,
-    })
-    .from(schema.forecasts)
-    .all(),
+    activities: db
+      .select({
+        id: schema.activities.id,
+        startedAt: schema.activities.startedAt,
+        effort: schema.activities.effort,
+        match: schema.activities.match,
+      })
+      .from(schema.activities)
+      .all(),
+    workouts: (current?.phases ?? []).flatMap((phase) =>
+      phase.weeks.flatMap((week) => week.workouts)
+    ),
+    readiness: readReadiness(db),
+    forecasts: db
+      .select({
+        goalEventId: schema.forecasts.goalEventId,
+        day: schema.forecasts.day,
+      })
+      .from(schema.forecasts)
+      .all(),
   }
 }
 

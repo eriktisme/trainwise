@@ -207,7 +207,9 @@ function WeekCardBody({
                   />
                   <Text
                     variant="caption"
-                    className={day.outside === undefined ? 'font-medium' : 'italic'}
+                    className={
+                      day.outside === undefined ? 'font-medium' : 'italic'
+                    }
                   >
                     {day.outside ?? 'Rest'}
                   </Text>
