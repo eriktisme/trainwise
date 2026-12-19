@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ListedExercise } from './catalogue'
 import {
+  closeMatches,
   editExercises,
   type ExerciseEdit,
   fitsWeek,
@@ -122,6 +123,28 @@ describe('changing a strength Workout', () => {
     expect(
       editExercises(planned, 45, asPlanned().slice(1), context)
     ).toMatchObject({ refused: { code: 'exercises-moved-on' } })
+  })
+
+  it('offers close matches a strength session holds, without what the Workout already has or weights without a gym', () => {
+    const GOBLET_SQUAT: ListedExercise = {
+      hevyTemplateId: '3D0C7C75',
+      title: 'Goblet Squat',
+      type: 'weight_reps',
+      primaryMuscleGroup: 'quadriceps',
+      equipment: 'dumbbell',
+    }
+    const list = [...LIST, GOBLET_SQUAT]
+    const titles = (gymAccess: boolean) =>
+      closeMatches(
+        list,
+        planned[0]!,
+        45,
+        { gymAccess, inWorkout: planned.map(({ exercise }) => exercise) },
+        3
+      ).map(({ listed }) => listed.title)
+
+    expect(titles(true)).toEqual(['Leg Press (Machine)', 'Goblet Squat'])
+    expect(titles(false)).toEqual([])
   })
 
   it('keeps the order the Athlete put them in', () => {

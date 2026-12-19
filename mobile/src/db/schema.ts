@@ -1,4 +1,6 @@
 import type {
+  ExerciseEdit,
+  ListedExercise,
   ActivityMatch,
   ActivityQuestion,
   CheckIn,
@@ -540,6 +542,49 @@ export const workoutOptions = sqliteTable('workout_options', {
   /** When the Update that brought them finished, so the app can say how fresh the checks are. */
   checkedAt: integer('checked_at', { mode: 'timestamp_ms' }).notNull(),
 })
+
+/**
+ * The Athlete's Exercise List from Hevy, in one row, as the last Update that
+ * carried it said; read only, so a swap and its search work without signal.
+ */
+export const exerciseList = sqliteTable(
+  'exercise_list',
+  {
+    id: integer('id').primaryKey(),
+    /** When TrainWise read it from Hevy, which the next Update names so an unchanged list is not sent again. */
+    readAt: text('read_at').notNull(),
+    exercises: text('exercises', { mode: 'json' })
+      .$type<ListedExercise[]>()
+      .notNull(),
+  },
+  (table) => [check('exercise_list_one_row', sql`${table.id} = 1`)]
+)
+
+const exerciseChangeColumns = () => ({
+  workoutId: text('workout_id').primaryKey(),
+  /** The planned exercises it was made from, as `back-squat:3x6` joined by commas; it applies only while the Workout still holds them. */
+  base: text('base').notNull(),
+  /** Each exercise in the order the Athlete wants, as they changed it. */
+  edits: text('edits', { mode: 'json' }).$type<ExerciseEdit[]>().notNull(),
+  /** The exercises the Workout now holds, as TrainWise sizes them. */
+  changed: text('changed', { mode: 'json' })
+    .$type<PlannedExercise[]>()
+    .notNull(),
+  trainingLoad: real('training_load').notNull(),
+  changedAt: integer('changed_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+/** The Athlete's own changes to strength Workouts, with their unsent ones on top. */
+export const exerciseChanges = sqliteTable(
+  'exercise_changes',
+  exerciseChangeColumns()
+)
+
+/** The Athlete's own changes as TrainWise last confirmed them, which `exercise_changes` is rebuilt from. */
+export const confirmedExerciseChanges = sqliteTable(
+  'confirmed_exercise_changes',
+  exerciseChangeColumns()
+)
 
 /** The current Season Plan's Missed Workouts, by ID, as the last Update said; read only. */
 export const missedWorkouts = sqliteTable('missed_workouts', {

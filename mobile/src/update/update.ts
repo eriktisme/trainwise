@@ -11,7 +11,10 @@ import type {
   Thresholds,
   WorkoutDelivery,
   UpdatePage,
+  ExerciseChange,
+  ExerciseList,
 } from '@repo/contracts'
+import { EXERCISE_LIST_PARAMETER } from '@repo/contracts'
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 
@@ -255,6 +258,46 @@ const replaceWorkoutOptions = (
       .run()
 }
 
+// Into both copies, so with nothing pending the shown table needs no rebuild.
+const replaceExerciseChanges = (
+  tx: PhoneDatabase,
+  given: readonly ExerciseChange[]
+): void => {
+  for (const table of [
+    schema.confirmedExerciseChanges,
+    schema.exerciseChanges,
+  ]) {
+    clearTable(tx, table)
+    for (const { exercises, changedAt, ...change } of given)
+      tx.insert(table)
+        .values({ ...change, edits: exercises, changedAt: new Date(changedAt) })
+        .run()
+  }
+}
+
+// Null once TrainWise holds none, such as after Hevy is disconnected.
+const replaceExerciseList = (
+  tx: PhoneDatabase,
+  given: ExerciseList | null
+): void => {
+  clearTable(tx, schema.exerciseList)
+  if (given !== null)
+    tx.insert(schema.exerciseList)
+      .values({ id: 1, readAt: given.readAt, exercises: given.exercises })
+      .run()
+}
+
+/** When TrainWise read the Exercise List the phone holds, as the next Update's query names it, so an unchanged one is not sent again. */
+export const heldExerciseListOf = (
+  db: PhoneDatabase
+): Record<string, string> => {
+  const held = db
+    .select({ readAt: schema.exerciseList.readAt })
+    .from(schema.exerciseList)
+    .get()
+  return held === undefined ? {} : { [EXERCISE_LIST_PARAMETER]: held.readAt }
+}
+
 const readUpdateState = (db: PhoneDatabase) =>
   db
     .select()
@@ -390,6 +433,10 @@ export const storePage = (
     if (page.coachTurns !== undefined) storeCoachTurns(tx, page.coachTurns)
     if (page.workoutReviews !== undefined)
       replaceWorkoutReviews(tx, page.workoutReviews)
+    if (page.exerciseChanges !== undefined)
+      replaceExerciseChanges(tx, page.exerciseChanges)
+    if (page.exerciseList !== undefined)
+      replaceExerciseList(tx, page.exerciseList)
     // After the turns, so a message another phone deleted goes even when this page brought it.
     if (page.conversations !== undefined)
       replaceConversations(tx, page.conversations)
@@ -444,7 +491,10 @@ export const runUpdate = async ({
   let restarted = false
   for (;;) {
     const cursor = readUpdateState(db)?.cursor ?? null
-    const result = await fetchPage(cursor, heldSeasonPlansOf(db))
+    const result = await fetchPage(cursor, {
+      ...heldSeasonPlansOf(db),
+      ...heldExerciseListOf(db),
+    })
     // A cursor the API cannot read, such as one from a build it rolled back, starts over from the beginning, once.
     if (!result.ok && result.status === 400 && cursor !== null && !restarted) {
       restarted = true

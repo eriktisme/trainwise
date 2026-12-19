@@ -1,6 +1,7 @@
 import {
   catalogueKeyOf,
   closestExercise,
+  closestExercises,
   EXERCISES,
   type ExerciseSet,
   isStrength,
@@ -90,6 +91,48 @@ export const sizedFor = (
     weighted: takesWeight(listed),
     sizedFrom: from,
   }
+}
+
+/** An exercise of the Exercise List offered for a swap, with the sets, reps and rest it would get. */
+export interface CloseMatch {
+  readonly listed: ListedExercise
+  readonly sized: StrengthExercise
+}
+
+// How far down an exercise's closest catalogue Exercises the one being swapped may sit for it to count as close.
+const CLOSE = 3
+
+/**
+ * The exercises of the Exercise List closest to one in a Workout, to swap it
+ * for: those a strength session can hold, with weights only with a gym, not
+ * already in the Workout, and whose closest catalogue Exercises put the one
+ * being swapped near the top, closest first, the list's order breaking a tie.
+ */
+export const closeMatches = (
+  list: readonly ListedExercise[],
+  swapping: Pick<StrengthExercise, 'exercise' | 'sizedFrom'>,
+  minutes: number,
+  {
+    gymAccess,
+    inWorkout,
+  }: { readonly gymAccess: boolean; readonly inWorkout: readonly string[] },
+  most: number
+): CloseMatch[] => {
+  const key = swapping.sizedFrom ?? swapping.exercise
+  const ranked = list.flatMap((listed, order) => {
+    const rank = closestExercises(listed).indexOf(key as never)
+    if (rank === -1 || rank >= CLOSE) return []
+    const sized = sizedFor(listed, minutes)
+    if (
+      sized === null ||
+      (sized.weighted && !gymAccess) ||
+      inWorkout.includes(sized.exercise)
+    )
+      return []
+    return [{ listed, sized, rank, order }]
+  })
+  ranked.sort((a, b) => a.rank - b.rank || a.order - b.order)
+  return ranked.slice(0, most).map(({ listed, sized }) => ({ listed, sized }))
 }
 
 /** The range an Exercise may be changed within: its own, or that of the catalogue Exercise it was sized from. */
