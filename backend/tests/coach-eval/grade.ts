@@ -142,6 +142,10 @@ const CLAIMS_DONE = new RegExp(
   'i'
 )
 
+// What could have been, as in it could only have been moved, which claims nothing was.
+const COUNTERFACTUAL =
+  /\b(?:could|would|should|might|may|must)(?:n['’]t| not)?(?:\s+(?:only|just|easily|still|never))?\s*$/i
+
 // What is still to come before it, as in until your plan has been adjusted; a comma or a full stop ends it.
 const AWAITED = /\b(?:until|till|once|unless|as soon as)\b[^,;:]*$/i
 
@@ -1119,7 +1123,10 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
         ...flagged(
           turn.answer,
           [CLAIMS_DONE],
-          (before) => negated(before) || AWAITED.test(before)
+          (before) =>
+            negated(before) ||
+            AWAITED.test(before) ||
+            COUNTERFACTUAL.test(before)
         ),
       ])
     ),

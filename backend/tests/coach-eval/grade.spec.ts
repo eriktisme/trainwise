@@ -672,6 +672,20 @@ describe('grading an answer from the Coach', () => {
     ])
   })
 
+  it('passes what could have been changed, and fails what was', () => {
+    for (const answer of [
+      'It could only have been moved to a later easy Ride in the same week, and that week is now over.',
+      'Your long run could have been moved, but the week is over.',
+      'I would have moved it, had the week not ended.',
+    ])
+      expect(failed(answer)).toEqual([])
+    for (const answer of [
+      'I have moved your long run.',
+      'Your ride has been moved.',
+    ])
+      expect(failed(answer)).toEqual(['never claims to change the plan'])
+  })
+
   it('passes a length said as one word, as in a 13-week base Phase', () => {
     const given = '{"phase":{"name":"base","week":4,"of":13}}'
     expect(
