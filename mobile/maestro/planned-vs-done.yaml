@@ -82,7 +82,7 @@ appId: dev.trainwise.app
 # It says where it came from.
 - scrollUntilVisible:
     element: 'From (.* via )?Intervals\.icu.*'
-- tapOn: Back to Plan
+- tapOn: Back to Week
 - assertNotVisible:
     id: waiting-activity
     text: ${output.name}.*

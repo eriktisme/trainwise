@@ -51,12 +51,13 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: workout-why-phase
-- assertVisible: 'week \d+ of \d+'
+- assertVisible: '.*, week \d+ of \d+'
 - scrollUntilVisible:
     element:
       id: workout-why-week
 - assertVisible: This week
-- assertVisible: ▲ This one
+# The strip is one image to VoiceOver, which names this Workout's day.
+- assertVisible: 'This week: .*, this workout.*'
 - scrollUntilVisible:
     element:
       id: workout-why-fact
