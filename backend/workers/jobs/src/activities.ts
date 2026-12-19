@@ -23,7 +23,7 @@ import {
   type QueuedMessage,
   recordMessage,
 } from '@/domain/outbox'
-import { log } from '@/domain/platform/log'
+import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
 import { RetryLater } from './retry'
@@ -68,17 +68,27 @@ export const deliverSyncActivity = async (
       delivered: await handleOnce(connection, message, async () => {}),
       outcome: 'covered by a later message',
     }
-  return handledAfter(
+  const syncing = await syncIntervalsActivity(
     connection,
-    message,
-    await syncIntervalsActivity(
-      connection,
-      message.athleteId,
-      activityId,
-      settings,
-      budget
-    )
+    message.athleteId,
+    activityId,
+    settings,
+    budget
   )
+  const delivered = await handledAfter(connection, message, syncing)
+  // Once per Sync, so a second delivery counts nothing; a message from before happenedAt was sent has no delay.
+  if (delivered.delivered === 'handled') {
+    const happenedAt = Date.parse(String(message.payload.happenedAt))
+    log({
+      service: 'jobs',
+      event: OBJECTIVE_EVENTS.activitySynced,
+      messageId: message.id,
+      athleteId: message.athleteId,
+      outcome: syncing.outcome,
+      ...(Number.isNaN(happenedAt) ? {} : { delayMs: Date.now() - happenedAt }),
+    })
+  }
+  return delivered
 }
 
 // Recorded once per message that asks, so a retried delivery asks for nothing new.
@@ -118,8 +128,9 @@ const reportSilentWebhooks = (
   if (webhooks.missed === 0) return
   log({
     service: 'jobs',
-    event: 'activities missed by webhooks',
+    event: OBJECTIVE_EVENTS.activitiesMissedByWebhooks,
     messageId: message.id,
+    athleteId: message.athleteId,
     count: webhooks.missed,
   })
   Sentry.captureException(new IntervalsWebhooksSilent(), {

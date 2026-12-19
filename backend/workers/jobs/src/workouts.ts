@@ -7,6 +7,7 @@ import {
   type ImportSettings,
   type RequestBudget,
 } from '@/domain/contexts/providers'
+import { workoutIdOf } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
 import {
   handleOnce,
@@ -15,6 +16,7 @@ import {
   type QueuedMessage,
   recordMessage,
 } from '@/domain/outbox'
+import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 
 import { RetryLater } from './retry'
 
@@ -42,6 +44,18 @@ export const deliverWorkoutsMessage = async (
     settings,
     budget
   )
+  // Before any retry is thrown, since a Delivery saved as failed has ended this run.
+  for (const ended of delivering.ended ?? [])
+    log({
+      service: 'jobs',
+      event: OBJECTIVE_EVENTS.workoutDeliveryEnded,
+      messageId: message.id,
+      athleteId: message.athleteId,
+      workoutId: workoutIdOf(message.athleteId, ended.key),
+      outcome: ended.status,
+      ...(ended.failure === null ? {} : { reason: ended.failure }),
+      inTime: ended.inTime,
+    })
   // Strength goes to Hevy whatever became of the runs and rides, which a retry sends again unchanged.
   const toHevy = await deliverHevyWorkoutsOf(
     connection,

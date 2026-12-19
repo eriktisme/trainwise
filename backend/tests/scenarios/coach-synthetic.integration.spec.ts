@@ -1,4 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { connect } from '@/domain/db/connection'
@@ -7,6 +8,7 @@ import { localClerk } from '@/tests/clerk'
 import { askCoach, calling } from '@/tests/coach'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { linesOf, objectiveLine } from '@/tests/logs'
 import { inDays } from '@/tests/season-plans'
 
 interface Seconds {
@@ -120,6 +122,38 @@ describe('the Coach, for each Synthetic Athlete', () => {
       )
     }
   )
+
+  it('counts each turn once, as a Synthetic Athlete’s, however often the phone asks for its answer', async () => {
+    const ids = { id: uuidv7(), conversationId: uuidv7() }
+    const turns = () =>
+      linesOf('api', 'coach answered').filter((line) => line.synthetic === true)
+    const before = turns().length
+
+    await askCoach(environment, clerk, USERS.novice, 'Hello', ids)
+    const again = await askCoach(environment, clerk, USERS.novice, 'Hello', {
+      ...ids,
+      coachOff: true,
+    })
+    // A later line from the same Worker, so any line the second ask wrote is in by now.
+    const me = await fetch(`${environment.services.api?.url}/v1/me`, {
+      headers: {
+        Authorization: `Bearer ${await clerk.sessionToken(USERS.novice)}`,
+      },
+    })
+    await objectiveLine(
+      'api',
+      'request answered',
+      (line) => line.route === '/v1/me' && line.synthetic === true
+    )
+
+    expect([me.status, again.events.at(-1)]).toEqual([
+      200,
+      { type: 'done', outcome: 'answered' },
+    ])
+    expect(turns().slice(before)).toEqual([
+      expect.objectContaining({ outcome: 'answered' }),
+    ])
+  })
 
   it('adds up the Activities it reads, per Sport, by the athlete’s own days, as they are stored, so the Coach states totals it was given', async () => {
     const from = inDays(-13)
