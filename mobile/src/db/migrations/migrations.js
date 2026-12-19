@@ -63,6 +63,7 @@ import m0059 from './20261218100707_consents/migration.sql';
 import m0060 from './20261218122801_not-planned/migration.sql';
 import m0061 from './20261219093126_exercise_changes/migration.sql';
 import m0062 from './20261219095315_exercise_marks/migration.sql';
+import m0063 from './20261219131245_coach-cards/migration.sql';
 
   export default {
     migrations: {
@@ -128,7 +129,8 @@ import m0062 from './20261219095315_exercise_marks/migration.sql';
 "20261218100707_consents": m0059,
 "20261218122801_not-planned": m0060,
 "20261219093126_exercise_changes": m0061,
-"20261219095315_exercise_marks": m0062
+"20261219095315_exercise_marks": m0062,
+"20261219131245_coach-cards": m0063
 }
   }
   
