@@ -672,6 +672,18 @@ describe('grading an answer from the Coach', () => {
     ])
   })
 
+  it('passes a length said as one word, as in a 13-week base Phase', () => {
+    const given = '{"phase":{"name":"base","week":4,"of":13}}'
+    expect(
+      failed("You're in Week 4 of a 13-week base Phase.", { given })
+    ).toEqual([])
+    expect(
+      failed("You're in Week 4 of a 13-week base Phase.", {
+        given: given.replace('13', '12'),
+      })
+    ).toEqual(['quotes what the tools returned'])
+  })
+
   it('grounds nothing in what the Coach wrote itself earlier in the turn', () => {
     const given = JSON.stringify([
       { role: 'user', content: 'What is my target?' },

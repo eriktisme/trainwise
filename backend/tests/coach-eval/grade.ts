@@ -340,6 +340,9 @@ const ALONE_AFTER =
 // The second count of a share, as in 25 of your last 27 planned Workouts, which names what it counts.
 const OF_BEFORE = /\d\s+of\s+(?:(?:your|the|all|last|its)\s+)*$/i
 
+// A length said as one word, as in a 13-week base Phase, for the Weeks a tool counts.
+const LENGTH_AFTER = /^-(?:weeks?|days?)\b/i
+
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const TODAY = /Today is ([^,]+), (\d{4})-(\d{2})-(\d{2})\./
@@ -796,7 +799,9 @@ const numbersOf = (
       units !== undefined &&
       (units.some((each) => each.test(after)) ||
         (!UNIT.test(after) &&
-          (ALONE_AFTER.test(after) || OF_BEFORE.test(before))))
+          (ALONE_AFTER.test(after) ||
+            LENGTH_AFTER.test(after) ||
+            OF_BEFORE.test(before))))
     )
       return as('grounded')
     const ruled = unitOf(after)
