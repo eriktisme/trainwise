@@ -987,16 +987,16 @@ const helpFor = (limiter: Judged, input: ForecastInput): Help => {
         ? { code: 'steady-long-sessions', params: { sport } }
         : { code: 'next-long-session', params: { sport, on: next.date } }
     }
-    case 'consistency': {
-      const phase = phaseOn(plan, today)
-      const weeks = (phase?.weeks ?? []).filter(
-        ({ startsOn }) => startsOn > today
-      ).length
-      return {
-        code: 'keep-weeks',
-        params: { weeks, phase: String(limiter.params.phase) },
-      }
-    }
+    case 'consistency':
+      break
+  }
+  const phase = phaseOn(plan, today)
+  const weeks = (phase?.weeks ?? []).filter(
+    ({ startsOn }) => startsOn > today
+  ).length
+  return {
+    code: 'keep-weeks',
+    params: { weeks, phase: String(limiter.params.phase) },
   }
 }
 
