@@ -47,6 +47,7 @@ These are the rules that cost the most when missed.
   A binding added to one is added to the other in the same change.
 - Expected outcomes are returned as unions, and faults are thrown.
   A log line names an error through `errorIdentity`, never by its message, and never carries a person's data.
+- A line a service level objective counts is named through `OBJECTIVE_EVENTS` in `domain/platform/log.ts`, never renamed by accident, and checked by the integration test of its path, as `README.md` under Service level objectives describes.
 - A migration must work with the code that is live when it runs.
   A deploy migrates before the new Workers go live, and phones keep old app versions for weeks, so a drop or a rename waits for a later deploy, as `README.md` under Changing the database describes.
   No migration is ever run backwards.

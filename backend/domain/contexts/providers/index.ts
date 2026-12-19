@@ -828,7 +828,13 @@ export const receiveIntervalsWebhook = async (
             type: work.type,
             payload:
               work.type === 'sync activity'
-                ? { activityId: work.activityId }
+                ? {
+                    activityId: work.activityId,
+                    // When Intervals.icu says it happened, so how long the Activity took to arrive can be measured.
+                    ...(event.timestamp === null
+                      ? {}
+                      : { happenedAt: event.timestamp }),
+                  }
                 : work.type === 'sync wellness'
                   ? recentWellness(new Date())
                   : {},

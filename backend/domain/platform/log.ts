@@ -25,7 +25,35 @@ export interface LogEntry {
   readonly effort?: string
   /** A webhook's event types, as the Provider names them, so a type TrainWise does not know yet shows. */
   readonly eventTypes?: string
+  readonly athleteId?: string
+  /** Set once the Athlete is known, so a Synthetic Athlete's made-up use can be left out of what is measured. */
+  readonly synthetic?: boolean
+  /** How an event ended, such as `applied` or `refused` for a Command, or `sent` for a Delivery. */
+  readonly outcome?: string
+  /** A Command's name, only one the contract lists. */
+  readonly command?: string
+  /** From when a Provider said something happened to when TrainWise had it. */
+  readonly delayMs?: number
+  /** Whether a Workout reached the calendar before its day began for the Athlete. */
+  readonly inTime?: boolean
 }
+
+/*
+ * The lines the service level objectives count, by the exact names Grafana's
+ * rules read, as backend/README.md describes under Service level objectives.
+ * A rename stops its objective, so log.spec.ts pins each name.
+ */
+export const OBJECTIVE_EVENTS = {
+  requestAnswered: 'request answered',
+  commandAnswered: 'command answered',
+  activitySynced: 'activity synced',
+  activitiesMissedByWebhooks: 'activities missed by webhooks',
+  workoutDeliveryEnded: 'workout delivery ended',
+  coachAnswered: 'coach answered',
+} as const
+
+export type ObjectiveEvent =
+  (typeof OBJECTIVE_EVENTS)[keyof typeof OBJECTIVE_EVENTS]
 
 export const log = (entry: LogEntry): void => {
   // oxlint-disable-next-line no-console -- console is how a Worker writes a log line.

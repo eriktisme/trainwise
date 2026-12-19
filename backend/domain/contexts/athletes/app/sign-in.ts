@@ -21,7 +21,7 @@ export class AccountErased extends Error {
 
 export const signIn = async <Bound>(
   ports: SignInPorts<Bound>
-): Promise<Bound> => {
+): Promise<{ readonly bound: Bound; readonly athlete: Athlete }> => {
   if (await ports.usersAthlete.wasErased()) throw new AccountErased()
   const { outcome, athlete } = await ports.usersAthlete.findOrAdd({
     id: ports.newAthleteId(),
@@ -30,5 +30,5 @@ export const signIn = async <Bound>(
   })
   const { bound, profiles } = ports.bindTo(athlete)
   if (outcome === 'added') await profiles.addEmpty()
-  return bound
+  return { bound, athlete }
 }

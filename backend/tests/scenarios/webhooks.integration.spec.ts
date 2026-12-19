@@ -8,6 +8,7 @@ import { migratedDatabase } from '@/tests/database'
 import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { importing } from '@/tests/importing'
 import { asOwner, waitForRows } from '@/tests/jobs'
+import { objectiveLine } from '@/tests/logs'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -162,6 +163,30 @@ describe("Intervals.icu's webhooks", () => {
     // Once for each of the two real Athletes holding the account.
     expect(fetched.filter((id) => id === 'i505')).toHaveLength(2)
     expect(await asOwner(ownerUrl, storedAs('i505'))).toHaveLength(2)
+  })
+
+  it('count how long each Activity took to arrive, from when Intervals.icu says it happened', async () => {
+    await athletes.fake('/_fake/activities/upload', { id: 'i507' })
+    const happenedAt = Date.now() - 10 * 60 * 1000
+    const sentAt = Date.now()
+
+    await sendWebhook([
+      {
+        type: 'ACTIVITY_UPLOADED',
+        activityId: 'i507',
+        timestamp: new Date(happenedAt).toISOString(),
+      },
+    ])
+    // Ten minutes or more, which no other Activity here says it took.
+    const synced = await objectiveLine(
+      'jobs',
+      'activity synced',
+      (line) => line.athleteId === first && Number(line.delayMs) >= 600_000
+    )
+
+    expect(synced).toMatchObject({ outcome: 'synced' })
+    expect(Number(synced.delayMs)).toBeGreaterThanOrEqual(sentAt - happenedAt)
+    expect(Number(synced.delayMs)).toBeLessThanOrEqual(Date.now() - happenedAt)
   })
 
   // Intervals.icu answers null for a value it has none of, such as power on a run without a power meter.

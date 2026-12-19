@@ -9,20 +9,26 @@ import { Client } from 'pg'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { addSyntheticAthlete } from '@/domain/contexts/athletes'
+import { connect } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { linesOf, objectiveLine } from '@/tests/logs'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
+let workerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     without: ['jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
-  ownerUrl = (await migratedDatabase(environment)).ownerUrl
+  const database = await migratedDatabase(environment)
+  ownerUrl = database.ownerUrl
+  workerUrl = database.workerUrl
 })
 
 const api = (path: string) => {
@@ -126,6 +132,18 @@ describe('a Command', () => {
       },
     ])
     expect(await messagesOf(user)).toBe(0)
+    const athleteId = await athleteOf(user)
+    expect(
+      await objectiveLine(
+        'api',
+        'command answered',
+        (line) => line.athleteId === athleteId
+      )
+    ).toMatchObject({
+      command: 'noop',
+      outcome: 'refused',
+      reason: 'asked to refuse',
+    })
   })
 
   it("is one Athlete's own, so another sending its ID neither sees its answer nor is stopped by it", async () => {
@@ -147,16 +165,71 @@ describe('a Command', () => {
 
     expect(answers).toEqual([{ id: before.id, status: 'accepted' }])
     expect(await messagesOf(user)).toBe(1)
+    const athleteId = await athleteOf(user)
+    const outcome = (wanted: string) =>
+      objectiveLine(
+        'api',
+        'command answered',
+        (line) => line.athleteId === athleteId && line.outcome === wanted
+      )
+    // Counted apart from its request, which still succeeded.
+    expect(await outcome('applied')).toMatchObject({
+      command: 'noop',
+      count: 3,
+    })
+    expect(await outcome('failed')).toMatchObject({ command: 'noop', count: 3 })
+    expect(
+      await objectiveLine(
+        'api',
+        'request answered',
+        (line) => line.athleteId === athleteId && line.route === '/v1/commands'
+      )
+    ).toMatchObject({ status: 200, synthetic: false })
+    expect(
+      linesOf('api', 'command answered').filter(
+        (line) => line.athleteId === athleteId
+      )
+    ).toHaveLength(2)
   })
 
-  it('is refused to someone signed out', async () => {
+  it('from a Synthetic Athlete is marked as theirs, so what is measured can leave it out', async () => {
+    const connection = await connect(workerUrl)
+    const added = await connection
+      .asUser('user_commands_synthetic', addSyntheticAthlete)
+      .finally(() => connection.close())
+    if (added.outcome !== 'added') throw new Error('Not added.')
+
+    await send('user_commands_synthetic', [noop('accept')])
+
+    const theirs = (line: Record<string, unknown>) =>
+      line.athleteId === added.bound.athleteId
+    expect(
+      await objectiveLine('api', 'command answered', theirs)
+    ).toMatchObject({ synthetic: true })
+    expect(
+      await objectiveLine('api', 'request answered', theirs)
+    ).toMatchObject({ synthetic: true })
+  })
+
+  it('is refused to someone signed out, which counts as a request answered and a health check never does', async () => {
+    const health = await fetch(api('/health'))
     const response = await fetch(api('/v1/commands'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ commands: [noop('accept')] }),
     })
 
-    expect(response.status).toBe(401)
+    expect([health.status, response.status]).toEqual([200, 401])
+    const refused = await objectiveLine(
+      'api',
+      'request answered',
+      (line) => line.status === 401
+    )
+    expect(refused).toMatchObject({ route: '/v1/commands' })
+    expect(refused).not.toHaveProperty('athleteId')
+    expect(
+      linesOf('api', 'request answered').map(({ route }) => route)
+    ).not.toContain('/health')
   })
 
   it('named with more than 64 letters, or anything but letters, is turned away', async () => {
