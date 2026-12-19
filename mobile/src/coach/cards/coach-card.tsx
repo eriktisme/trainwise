@@ -103,13 +103,13 @@ function Bar({ row }: { readonly row: WeekRow }) {
     <View className="h-2.5 flex-1">
       {row.done > 0 ? (
         <View
-          className={`absolute inset-y-0 left-0 rounded ${SPORT_FILLS[row.sport]}`}
+          className={`absolute inset-y-0 left-0 rounded-full ${SPORT_FILLS[row.sport]}`}
           style={{ width: `${row.done * 100}%` }}
         />
       ) : null}
       {row.planned > 0 ? (
         <View
-          className="absolute inset-y-0 left-0 rounded border-[1.5px] border-muted"
+          className="absolute inset-y-0 left-0 rounded-full border-[1.5px] border-muted"
           style={{ width: `${row.planned * 100}%` }}
         />
       ) : null}
@@ -195,7 +195,7 @@ function WeekCardBody({
             <Text
               variant="caption"
               tone={day.isToday ? 'accent' : 'foreground'}
-              className="w-9 font-semibold"
+              className={`${day.weekday.includes(' to ') ? 'min-w-9' : 'w-9'} font-semibold`}
             >
               {day.weekday}
             </Text>
@@ -223,12 +223,12 @@ function WeekCardBody({
       </View>
       <View className="flex-row flex-wrap gap-x-3 gap-y-1">
         <View className="flex-row items-center gap-1.5">
-          <View className="h-2 w-4 rounded-sm border-[1.5px] border-muted" />
+          <View className="h-2 w-4 rounded-full border-[1.5px] border-muted" />
           <Text variant="caption">Planned</Text>
         </View>
         {view.sports.map((sport) => (
           <View key={sport} className="flex-row items-center gap-1.5">
-            <View className={`h-2 w-4 rounded-sm ${SPORT_FILLS[sport]}`} />
+            <View className={`h-2 w-4 rounded-full ${SPORT_FILLS[sport]}`} />
             <Text variant="caption">{LEGEND_SPORTS[sport]}</Text>
           </View>
         ))}
@@ -264,10 +264,10 @@ export function WorkoutCardBody({ card }: { readonly card: WorkoutCard }) {
           </View>
           <View className="h-2.5">
             <View
-              className={`absolute inset-y-0 left-0 rounded ${SPORT_FILLS[card.sport]}`}
+              className={`absolute inset-y-0 left-0 rounded-full ${SPORT_FILLS[card.sport]}`}
               style={{ width: `${main.share * 100}%` }}
             />
-            <View className="absolute inset-0 rounded border-[1.5px] border-muted" />
+            <View className="absolute inset-0 rounded-full border-[1.5px] border-muted" />
           </View>
           {main.band === undefined ? null : (
             <View className="gap-1 pt-1.5">
