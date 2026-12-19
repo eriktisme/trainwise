@@ -3,8 +3,7 @@
 # Judging waits for three Weeks of the plan, so the flows' own Athlete, whose plan started this week, sees what it waits for.
 appId: dev.trainwise.app
 ---
-# Leaves the Athlete with an approved Season Plan, on the Plan tab.
-- runFlow: plan.yaml
+- runFlow: sign-in.yaml
 - runFlow:
     file: subflows/remove-goal-event.yaml
     env:
