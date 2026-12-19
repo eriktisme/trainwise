@@ -183,7 +183,7 @@ export interface ForecastInput {
   readonly planFollowed: { readonly due: number; readonly done: number } | null
   /** The Athlete's own weight in kilograms, as the Provider holds it; null or absent when it does not say. */
   readonly weightKilograms?: number | null
-  /** The Weeks of the approved Season Plan judged before today, oldest first; absent from an input stored before engine 1.31.0, which judges nothing. */
+  /** The Weeks of the approved Season Plan judged before today, oldest first; absent from an input stored before engine 1.32.0, which judges nothing. */
   readonly judgedWeeks?: readonly JudgedWeek[]
 }
 

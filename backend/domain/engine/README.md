@@ -708,7 +708,7 @@ The weather, the course's exact profile and the gain a taper itself brings are l
 ### Strong Point and Limiter
 
 An Athlete wants to know what to work on for a Goal Event, not only how it will likely go.
-From engine 1.31.0 each Forecast also carries its `judgement`: the Goal Event's Strong Point, what most helps the Athlete towards it, and its Limiter, what holds its Forecast back most, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them, each with its numbers, and for the Limiter what would help.
+From engine 1.32.0 each Forecast also carries its `judgement`: the Goal Event's Strong Point, what most helps the Athlete towards it, and its Limiter, what holds its Forecast back most, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them, each with its numbers, and for the Limiter what would help.
 The engine judges them, so the Coach explains them rather than inventing them, and the app's What to work on and the Forecast's Holding it back read the same judgement, so the two never disagree.
 
 - **The candidates.** Each is set against what the Goal Event needs, as a margin: the share it is above that, or below when negative.
@@ -722,7 +722,7 @@ The engine judges them, so the Coach explains them rather than inventing them, a
 - **What would help.** The Limiter says what would, from the approved Season Plan's Workouts between today and the Goal Event: the first long session that reaches what is needed (`plan-reaches`), or else the plan's longest (`plan-longest`), the next hard session in the Sport (`next-hard-session`), the next long session (`next-long-session`), or the Weeks left in the current Phase (`keep-weeks`); with nothing in the plan, the general advice (`build-long-session`, `hard-sessions`, `steady-long-sessions`).
 - **Waiting.** Nothing is judged until 3 Weeks of the plan have been judged, a long session in the Sport has its drift, and the Forecast has a range; until then the judgement is `waiting`, with the Weeks so far and what is missing, so the app says what it waits for rather than guessing.
 
-Its input adds the Weeks of the approved Season Plan judged before today, `judgedWeeks`, and each Activity's `heartRateDrift`; an input stored before 1.31.0 has neither, and waits.
+Its input adds the Weeks of the approved Season Plan judged before today, `judgedWeeks`, and each Activity's `heartRateDrift`; an input stored before 1.32.0 has neither, and waits.
 `golden/forecasts.ts` renders, after the Forecasts, each Synthetic Athlete's judgement at its fifth checkpoint with three Weeks kept and every session drifting 3%, then 8%, then with one Week behind it and no heart rate, so a reviewer sees each Strong Point and Limiter, and the waiting.
 
 ## Readiness
