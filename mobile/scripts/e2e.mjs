@@ -60,6 +60,25 @@ if (!portGiven && port === undefined) {
 }
 const bundler = port === undefined ? [] : ['-e', `BUNDLER_PORT=${port}`]
 
+// The simulator's own appearance names the screenshots, so a dark run never files them as `-default`; an explicit THEME= still wins.
+const deviceAt = args.findIndex((arg) => /^--(device|udid)(=|$)/.test(arg))
+const device =
+  deviceAt === -1
+    ? undefined
+    : args[deviceAt].includes('=')
+      ? args[deviceAt].split('=')[1]
+      : args[deviceAt + 1]
+const appearance =
+  device === undefined || args.some((arg) => arg.startsWith('THEME='))
+    ? undefined
+    : spawnSync('xcrun', ['simctl', 'ui', device, 'appearance'], {
+        encoding: 'utf8',
+      }).stdout?.trim()
+const theme =
+  appearance === 'light' || appearance === 'dark'
+    ? ['-e', `THEME=${appearance}`]
+    : []
+
 const { status } = spawnSync(
   'maestro',
   [
@@ -69,6 +88,7 @@ const { status } = spawnSync(
     '-e',
     `INTERVALS_URL=${services.intervals.url}`,
     ...bundler,
+    ...theme,
     ...(args.length === 0 ? ['maestro'] : args),
   ],
   { cwd: mobile, stdio: 'inherit' }
