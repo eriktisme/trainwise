@@ -24,6 +24,7 @@ import {
   TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
   UpdatePage,
+  errorIdentity,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
@@ -124,7 +125,7 @@ import {
   clerkWebhookOf,
   deleteClerkUser,
 } from '@/domain/platform/clerk'
-import { errorIdentity, log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
+import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 import { isSharedSecret } from '@/domain/platform/secret'
 import { checkSession, type Session } from '@/domain/platform/session'

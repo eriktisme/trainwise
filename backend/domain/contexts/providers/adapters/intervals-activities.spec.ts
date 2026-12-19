@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { errorIdentity } from '@/domain/platform/log'
+import { errorIdentity } from '@repo/contracts'
 
 import { httpIntervalsActivities } from './intervals-activities'
 

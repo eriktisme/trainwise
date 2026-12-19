@@ -1,5 +1,5 @@
 import type { ProviderActivity } from '@/domain/contexts/training'
-import { errorIdentity } from '@/domain/platform/log'
+import { errorIdentity } from '@repo/contracts'
 
 import {
   activityFromIntervals,
