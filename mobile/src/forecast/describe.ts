@@ -142,6 +142,28 @@ const SPORT_WORDS = {
 const sportOf = (reason: ForecastReason) =>
   SPORT_WORDS[reason.params.sport === 'cycling' ? 'cycling' : 'running']
 
+/** What a Forecast's words know beyond the Forecast itself. */
+export interface ReasonContext {
+  /** The Sports whose Threshold Intervals.icu once held, so one missing now was cleared there rather than never set. */
+  readonly heldBefore?: ReadonlySet<string>
+}
+
+// The measure a Sport's Forecast rests on, as the Threshold history names it.
+const FORECAST_MEASURE = { running: 'pace', cycling: 'power' } as const
+
+/** The Sports whose Forecast measure the Threshold history holds a value for. */
+export const thresholdsHeldBefore = (
+  history: readonly { readonly sport: string; readonly measure: string }[]
+): ReadonlySet<string> =>
+  new Set(
+    history.flatMap(({ sport, measure }) =>
+      (sport === 'running' || sport === 'cycling') &&
+      FORECAST_MEASURE[sport] === measure
+        ? [sport]
+        : []
+    )
+  )
+
 const num = (reason: ForecastReason, key: string): number | undefined => {
   const value = reason.params[key]
   return typeof value === 'number' ? value : undefined
@@ -157,9 +179,13 @@ const COURSE_WORDS: Partial<Record<string, string>> = {
 const WINDOW = 'in the last 6 weeks'
 
 /** A reason the engine gave, in words, or undefined for a code or numbers this build has no words for. */
-export const reasonWords = (reason: ForecastReason): string | undefined => {
+export const reasonWords = (
+  reason: ForecastReason,
+  { heldBefore }: ReasonContext = {}
+): string | undefined => {
   const sport = sportOf(reason)
   const days = num(reason, 'days')
+  const cleared = heldBefore?.has(String(reason.params.sport)) ?? false
   switch (reason.code) {
     case 'recent-efforts':
       return days === undefined || days === 0
@@ -213,7 +239,9 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
         : `${rides} of your rides ${WINDOW} had no power`
     }
     case 'no-threshold':
-      return `No ${sport.threshold} yet`
+      return cleared
+        ? `Intervals.icu no longer has your ${sport.threshold}`
+        : `No ${sport.threshold} yet`
     case 'threshold-old':
       return days === undefined
         ? undefined
@@ -291,7 +319,9 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
     case 'ride-with-power':
       return 'Ride with power, from a power meter or a smart trainer'
     case 'set-threshold':
-      return `Set your ${sport.threshold}`
+      return cleared
+        ? `Set your ${sport.threshold} in Intervals.icu again`
+        : `Set your ${sport.threshold}`
     case 'refresh-threshold':
       return sport.one === 'ride'
         ? 'Ride a 20 minute test to refresh your threshold power'
@@ -316,9 +346,12 @@ export const reasonWords = (reason: ForecastReason): string | undefined => {
 }
 
 /** Each reason in words, skipping any this build cannot word. */
-export const reasonsInWords = (reasons: readonly ForecastReason[]): string[] =>
+export const reasonsInWords = (
+  reasons: readonly ForecastReason[],
+  context: ReasonContext = {}
+): string[] =>
   reasons.flatMap((reason) => {
-    const words = reasonWords(reason)
+    const words = reasonWords(reason, context)
     return words === undefined ? [] : [words]
   })
 
@@ -499,7 +532,11 @@ export const describeForecast = (
   {
     today,
     underPain = false,
-  }: { readonly today: string; readonly underPain?: boolean }
+    heldBefore,
+  }: {
+    readonly today: string
+    readonly underPain?: boolean
+  } & ReasonContext
 ) => {
   const sure = sureOf(forecast.confidence)
   const kept = underPain
@@ -521,9 +558,9 @@ export const describeForecast = (
     return described === undefined ? [] : [described]
   })
   const reasons = {
-    helps: reasonsInWords(forecast.improvements),
-    gaps: reasonsInWords(forecast.gaps),
-    rests: reasonsInWords(forecast.factors),
+    helps: reasonsInWords(forecast.improvements, { heldBefore }),
+    gaps: reasonsInWords(forecast.gaps, { heldBefore }),
+    rests: reasonsInWords(forecast.factors, { heldBefore }),
   }
   // A day behind can be the server's time zone, not an old Forecast.
   const stale = daysBetween(forecast.day, today) > 1
