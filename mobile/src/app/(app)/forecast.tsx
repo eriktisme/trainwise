@@ -18,6 +18,11 @@ import {
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { dayOf } from '@/goal-events/form'
 import { readGoalEvents } from '@/goal-events/rows'
+import {
+  PROPOSAL_TABLES,
+  readWaitingProposals,
+  waitingTestOf,
+} from '@/plan/proposals'
 import { useRacePain } from '@/race-week/race-pain'
 import {
   readThresholdHistory,
@@ -60,6 +65,7 @@ export default function ForecastScreen() {
   const underPain = useRacePain(id)
   const raced = useLiveQuery(readRacedIds, RACED_TABLES)
   const history = useLiveQuery(readThresholdHistory, THRESHOLD_HISTORY_TABLES)
+  const waiting = useLiveQuery(readWaitingProposals, PROPOSAL_TABLES)
   // Opened by a link with nothing behind it, the way back is Home.
   const back = from ?? 'Home'
 
@@ -177,6 +183,14 @@ export default function ForecastScreen() {
     heldBefore: thresholdsHeldBefore(history),
   })
   const sport = event.sport
+  // What would help most names the test, so the one TrainWise offered opens from here.
+  const test = forecast.improvements
+    .map(({ code, params }) =>
+      code === 'refresh-threshold'
+        ? waitingTestOf(waiting, String(params.sport))
+        : undefined
+    )
+    .find((each) => each !== undefined)
   return (
     <Screen title="Forecast" back={back}>
       <View testID="forecast" className="gap-6">
@@ -205,6 +219,19 @@ export default function ForecastScreen() {
           title="What would help most"
           items={described.reasons.helps}
         />
+        {test === undefined ? null : (
+          <Button
+            testID="forecast-threshold-test"
+            variant="outline"
+            label="See the threshold test"
+            onPress={() =>
+              router.push({
+                pathname: '/proposal/[id]',
+                params: { id: test.id, from: 'Forecast' },
+              })
+            }
+          />
+        )}
         <ForecastReasons
           testID="forecast-gaps"
           title="Holding it back"

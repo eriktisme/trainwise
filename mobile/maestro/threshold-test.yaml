@@ -1,0 +1,71 @@
+# An Athlete accepts a Threshold Test in place of a hard run, then opens it from its Week and reads its steps and how to pace it.
+# TrainWise offers one only once a Threshold has gone stale, so the development build's /changes screen asks the local API for one with draftTestProposal.
+# It needs a Threshold to test, which connecting Intervals.icu brings.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete with an approved Season Plan, on the Plan tab.
+- runFlow: plan.yaml
+- runFlow: subflows/no-proposal-waiting.yaml
+- runFlow:
+    file: subflows/propose-a-change.yaml
+    env:
+      PROPOSE: Propose a threshold test
+- assertVisible: '.*so a test takes the place of your hard (run|ride) on.*'
+- takeScreenshot: threshold-test-waiting-${THEME || 'default'}
+- tapOn:
+    id: open-proposal
+- extendedWaitUntil:
+    visible:
+      id: proposal-change
+    timeout: 10000
+- takeScreenshot: threshold-test-proposal-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: approve-proposal-screen
+- tapOn:
+    id: approve-proposal-screen
+- extendedWaitUntil:
+    notVisible:
+      id: proposal
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: proposal-approved
+    timeout: 30000
+- assertNotVisible: A change was not saved
+# Approving goes back to Waiting for you, which has no tabs.
+- tapOn: 'Back to .*'
+- tapOn:
+    id: tab-plan
+- tapOn: Week
+- extendedWaitUntil:
+    visible:
+      id: plan-week
+    timeout: 5000
+# The test is within the next two weeks, so it is on this Week or one of the next two.
+- repeat:
+    while:
+      notVisible: 'Threshold test.*'
+    times: 2
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: next-week
+          direction: UP
+      - tapOn:
+          id: next-week
+- scrollUntilVisible:
+    element: 'Threshold test.*'
+- tapOn: 'Threshold test.*'
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+- assertVisible: '.*(Time trial|Test effort).*'
+- assertVisible: '.*As hard as you can hold, evenly.*'
+- takeScreenshot: threshold-test-workout-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: workout-pacing
+- assertVisible: How to pace it
+- takeScreenshot: threshold-test-pacing-${THEME || 'default'}

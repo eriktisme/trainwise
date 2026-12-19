@@ -186,7 +186,7 @@ const stopsTraining = (each: Interruption) =>
   each.restriction === null ||
   each.restriction === 'no-training'
 
-const DAY_CODES: ReadonlySet<string> = new Set([
+export const DAY_CODES: ReadonlySet<string> = new Set([
   'purpose',
   'preferred-day',
   'double-day',

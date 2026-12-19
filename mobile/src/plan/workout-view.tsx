@@ -16,6 +16,7 @@ import {
   noThreshold,
   noThresholdWords,
   stepRows,
+  testPacing,
   type WatchLine,
   type WeekWorkout,
   type WhyPart,
@@ -335,6 +336,7 @@ export function WorkoutView({
       </>
     )
   const noPowerMeter = withoutPowerMeter(workout, steps)
+  const pacing = testPacing(workout)
   return (
     <>
       {summary}
@@ -343,6 +345,16 @@ export function WorkoutView({
         <IntensityStrip workout={workout} steps={steps} />
       )}
       <Steps workout={workout} steps={steps} />
+      {pacing === undefined ? null : (
+        <View testID="workout-pacing" className="gap-1">
+          <Text className="font-semibold" accessibilityRole="header">
+            How to pace it
+          </Text>
+          {pacing.map((line) => (
+            <Text key={line}>{line}</Text>
+          ))}
+        </View>
+      )}
       {noPowerMeter === undefined ? null : (
         <View className="gap-1">
           <Text className="font-semibold" accessibilityRole="header">

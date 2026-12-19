@@ -25,6 +25,9 @@ export interface StepComparison {
   readonly power: InBand | null
   readonly heartRate: InBand | null
   readonly trainingLoad: Amount | null
+  /** What was done whatever was planned, which a Threshold Test with no targets is read from; absent from a comparison stored before it was kept. */
+  readonly distanceMeters?: number | null
+  readonly averageHeartRate?: number | null
 }
 
 /** How an Activity compares with the Workout it carried out. */
@@ -96,6 +99,8 @@ const compareStep = (step: PlannedStep, done: Done): StepComparison => ({
     done.trainingLoad === null
       ? null
       : amount(Math.round(step.trainingLoad), done.trainingLoad),
+  distanceMeters: done.distanceMeters,
+  averageHeartRate: done.averageHeartRate,
 })
 
 const notDone = (step: PlannedStep): StepComparison => ({

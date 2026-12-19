@@ -279,6 +279,16 @@ const WORDS: Readonly<
   },
   'out-of-interruption': (p, { today }) =>
     `You said you can train on ${longDayOf(text(p, 'day'), today)}, so that day comes out of your time off.`,
+  'threshold-test': (p, { today }) => {
+    const name =
+      text(p, 'measure') === 'power' ? 'threshold power' : 'threshold pace'
+    const riding = text(p, 'sport') === 'cycling'
+    const set =
+      p.days === undefined
+        ? `TrainWise does not know when your ${name} was set`
+        : `Your ${name} was set ${Number(p.days)} days ago`
+    return `${set}, and your recent ${riding ? 'rides' : 'runs'} have not shown where it is now, so a test takes the place of your hard ${riding ? 'ride' : 'run'} on ${longDayOf(text(p, 'on'), today)}.`
+  },
   'exercises-changed': () =>
     'You asked to change the exercises in a strength session. TrainWise set the sets and weights.',
 }

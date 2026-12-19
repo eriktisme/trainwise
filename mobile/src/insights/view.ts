@@ -4,6 +4,7 @@ import {
   clockFor,
   formatDayOfYear,
   formatDuration,
+  formatLongDay,
   formatPaceOfSpeed,
   formatPower,
   formatRaceTime,
@@ -166,6 +167,7 @@ const fatigueRising = (params: Params, today: Date): Words | undefined => {
 
 const MEASURES: Readonly<Record<string, string>> = {
   'running:pace': 'run threshold pace',
+  'running:heart rate': 'run threshold heart rate',
   'cycling:power': 'threshold power',
 }
 
@@ -183,16 +185,29 @@ const thresholdMoved = (params: Params): Words | undefined => {
     days === undefined
   )
     return undefined
-  const format = measure === 'power' ? formatPower : formatPaceOfSpeed
+  const format =
+    measure === 'power'
+      ? formatPower
+      : measure === 'pace'
+        ? formatPaceOfSpeed
+        : (bpm: number) => `${Math.round(bpm)} bpm`
   const change = `${format(current)} → ${format(likely)}`
   const sessions = sport === 'running' ? 'runs' : 'rides'
+  const tested = wordOf(params, 'by') === 'test'
   return {
     icon: 'analytics',
     title: `Your ${name} may have moved`,
-    body: `Your ${sessions} on ${counted(days, 'day', 'days')} point to ${format(likely)}, while your plan still uses ${format(current)}.`,
+    body: tested
+      ? `Your threshold test points to ${format(likely)}, while your plan still uses ${format(current)}.`
+      : `Your ${sessions} on ${counted(days, 'day', 'days')} point to ${format(likely)}, while your plan still uses ${format(current)}.`,
     stats: [
       { value: change, label: name },
-      { value: `${days}`, label: days === 1 ? 'day shows it' : 'days show it' },
+      tested
+        ? { value: '1', label: 'test shows it' }
+        : {
+            value: `${days}`,
+            label: days === 1 ? 'day shows it' : 'days show it',
+          },
     ],
     why: 'Every workout is set from your Thresholds, so one left behind sets them too easy or too hard. It passes once you answer the new Threshold.',
     short: change,
@@ -499,6 +514,36 @@ const bestSet = (
   })
 }
 
+const thresholdTestOffered = (
+  params: Params,
+  today: Date
+): Words | undefined => {
+  const sport = wordOf(params, 'sport')
+  const measure = wordOf(params, 'measure')
+  const on = wordOf(params, 'on')
+  const days = numberOf(params, 'days')
+  const name = MEASURES[`${sport}:${measure}`]
+  if (name === undefined || on === undefined) return undefined
+  const day = formatLongDay(dateOf(on), today)
+  const riding = sport === 'cycling'
+  const set =
+    days === undefined
+      ? `TrainWise does not know when your ${name} was set`
+      : `Your ${name} was set ${counted(days, 'day', 'days')} ago`
+  return {
+    icon: 'analytics',
+    title: `Time to test your ${name}`,
+    body: `${set}, and your ${riding ? 'rides' : 'runs'} since have not shown where it is now. A ${riding ? '20-minute test' : '30-minute time trial'} on ${day} would.`,
+    stats: [
+      ...(days === undefined ? [] : [{ value: `${days}`, label: 'days old' }]),
+      { value: formatDayOfYear(dateOf(on), today), label: 'test day' },
+    ],
+    why: 'Every workout is set from your Thresholds, so one left behind sets them too easy or too hard. It passes once you accept or decline it.',
+    short: `Test on ${formatDayOfYear(dateOf(on), today)}`,
+    opensLabel: 'See the test',
+  }
+}
+
 const wordsOf = (
   { reason }: InsightRow,
   { today, goalEventName, bestsShown, bestsActivities }: InsightContext
@@ -510,6 +555,8 @@ const wordsOf = (
       return fatigueRising(reason.params, today)
     case 'threshold-likely-moved':
       return thresholdMoved(reason.params)
+    case 'threshold-test-offered':
+      return thresholdTestOffered(reason.params, today)
     case 'forecast-slower':
       return forecastSlower(reason.params, goalEventName)
     case 'weekday-missed':

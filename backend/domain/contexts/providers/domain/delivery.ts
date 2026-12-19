@@ -113,6 +113,8 @@ export const TITLES: Readonly<Record<TemplateName, string>> = {
   'sweet-spot-ride': 'Sweet spot ride',
   'threshold-ride': 'Threshold ride',
   'vo2max-ride': 'VO2max ride',
+  'threshold-test-run': 'Threshold test run',
+  'threshold-test-ride': 'Threshold test ride',
   'strength-endurance': 'Strength endurance',
   'strength-maintenance': 'Strength maintenance',
   'bodyweight-strength': 'Bodyweight strength',

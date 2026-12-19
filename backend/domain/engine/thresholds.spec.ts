@@ -143,6 +143,32 @@ describe('spotting a Threshold that moved', () => {
     expect(likelyThresholds(input(drifting))).toEqual([])
   })
 
+  it("takes a hard Threshold Test alone, a run's for pace and heart rate, and an easy one not at all", () => {
+    const rideTest = {
+      ...ride('2027-02-24', 300),
+      thresholdTest: { metersPerSecond: null, heartRate: 168 },
+    }
+    const runTest = (heartRate: number) => ({
+      id: `run-test-${heartRate}`,
+      on: '2027-02-25',
+      sport: 'running' as const,
+      best20MinutePower: null,
+      paceByHeartRate: null,
+      thresholdTest: { metersPerSecond: 3.8, heartRate },
+    })
+
+    expect(likelyThresholds(input([rideTest, runTest(176)]))).toMatchObject([
+      { sport: 'running', measure: 'pace', likely: 3.8, confidence: 'high' },
+      { sport: 'running', measure: 'heart rate', current: 170, likely: 176 },
+      {
+        sport: 'cycling',
+        likely: 285,
+        evidence: [{ on: '2027-02-24', estimate: 285, test: true }],
+      },
+    ])
+    expect(likelyThresholds(input([runTest(150)]))).toEqual([])
+  })
+
   it('is highly sure once five days agree', () => {
     const days = ['02-01', '02-08', '02-15', '02-22', '03-01']
 

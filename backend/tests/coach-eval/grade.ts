@@ -349,6 +349,7 @@ const MINUTE_PARAMS: ParamsOf<true> = {
   'strength-trimmed': { most: true },
   shortened: { from: true },
   'makes-room': { from: true },
+  'room-for-test': { from: true },
   'shortened-for-readiness': { from: true },
   'trimmed-to-availability': { to: true, from: true },
   'easier-day': { from: true },

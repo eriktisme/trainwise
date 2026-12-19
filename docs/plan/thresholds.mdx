@@ -1,6 +1,6 @@
 ---
 title: 'Thresholds and zones'
-description: 'Where your thresholds and zones come from, how to change them, and what TrainWise does when one has moved.'
+description: 'Where your thresholds and zones come from, how to change them, what TrainWise does when one has moved, and the test it offers when one has gone stale.'
 keywords:
   [
     'threshold',
@@ -10,6 +10,8 @@ keywords:
     'LTHR',
     'heart rate zones',
     'power zones',
+    'FTP test',
+    'time trial',
   ]
 lastUpdatedDate: 2026-12-18
 ---
@@ -50,13 +52,53 @@ The screen shows the value now and the one proposed, how sure TrainWise is, the 
 
 If you decline, your threshold stays, and TrainWise asks again only once 3 more runs or rides show it has moved.
 
+## When a threshold has gone stale
+
+A threshold set more than 6 weeks ago may no longer be where you are.
+If your recent runs or rides have not shown where it is, TrainWise offers a threshold test in place of one of your hard sessions.
+It shows as a change to your plan in **Waiting for you**, and **Time to test your threshold** says why.
+Your race forecast's **What would help most** opens the same test.
+
+- **Ride:** after a warm-up, 20 minutes as hard as you can hold, evenly.
+  Your threshold power is 95% of your average power over the 20 minutes, so you need a power meter.
+- **Run:** after a warm-up, a 30-minute time trial on a flat route or a track.
+  Hold back in the first 10 minutes; your threshold pace is your average pace over the last 20, and your threshold heart rate your average heart rate over them.
+
+The workout's screen shows its steps and how to pace it.
+The test is longer than the session it replaces.
+If that week already uses all the hours you train, TrainWise shortens that week's easy sessions by a few minutes to make room, never below 30 minutes, and the change shows them too.
+Accept it as you would any change to your plan.
+
+Once the test's activity matches the workout, TrainWise proposes the new threshold from that test alone, rather than waiting for 3 days.
+A run test can propose a new threshold pace and a new threshold heart rate, each on its own.
+You still accept each, then set it in Intervals.icu.
+
+The test counts on its own only if you finished it and went hard: your heart rate over the measured 20 minutes averaged at least 95% of your threshold heart rate.
+Record it with a heart rate monitor, and with your watch's laps or the workout from Intervals.icu, so TrainWise can tell the last 20 minutes apart.
+A test that does not count still counts as an ordinary run or ride.
+
+If the test lands within 3% of your threshold, nothing changes, and your threshold counts as fresh from that day, for the next test and for your race forecast.
+
+TrainWise offers a test:
+
+- in a Base or Build week, in place of a hard session of that sport in the next two weeks
+- never in a Peak or Taper week, or in the week of a goal event
+- never while a pain limit covers any day up to it
+- never on a morning your Readiness says go easier or easy only; on the test's own day, an easier day is offered as for any hard session
+- at most once every 6 weeks for each sport, whether you accept it, decline it or let it pass
+
+An offer you have not answered by the test's day goes away, and counts as declined.
+When you accept another change to your plan first, the test is offered again on the plan as it is then.
+
 ## How it works
 
-- **It never proposes from one activity.**
-  At least 3 days in the last six weeks must each show the threshold at least 3% from where it is.
+- **It never proposes from one ordinary activity.**
+  A threshold test is the only exception.
+  Otherwise, at least 3 days in the last six weeks must each show the threshold at least 3% from where it is.
   With 3 or 4 such days TrainWise is fairly sure, and with 5 or more it is sure.
-- **Threshold power only ever moves up.**
+- **From your rides, threshold power only ever moves up.**
   It comes from your best 20 minutes of power, and an easy ride says nothing about a lower threshold.
+  A ride test can lower it.
 - **Threshold pace can move either way.**
   It comes from the pace you held at your threshold heart rate for at least 10 minutes.
 - **A long run where your heart rate crept up never counts as a sign you got slower.**
@@ -65,7 +107,8 @@ If you decline, your threshold stays, and TrainWise asks again only once 3 more 
 
 - **It does not set a first threshold for you.**
   Set it in Intervals.icu.
-- **It does not propose a new threshold heart rate.**
+- **It proposes a new threshold heart rate only from a run test.**
+- **It does not offer a ramp test, a heart-rate-only test or a strength test.**
 - **It does not write to your Intervals.icu settings.**
 - **It is not a lab test.**
   The proposed value is an estimate from your training.

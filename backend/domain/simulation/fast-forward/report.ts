@@ -65,6 +65,7 @@ const CHANGE_CODES = new Set([
   'builds-back',
   'rescheduled',
   'makes-room',
+  'room-for-test',
   'eased-for-readiness',
   'shortened-for-readiness',
   'swapped-for-readiness',

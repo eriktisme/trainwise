@@ -80,6 +80,7 @@ import {
   type InsightChange,
   insightIdOf,
   moreAvailabilityOffered,
+  thresholdTestsOffered,
 } from './domain/insight'
 import { preparedIdsOf, preparesFor, preparePrompt } from './domain/prepare'
 import {
@@ -400,6 +401,7 @@ export const noticeInsights = async (
             phases: read.plan?.phases ?? [],
             done: await workoutsDone(inner, read.plan, today),
             moreAvailability: moreAvailabilityOffered(read.proposals),
+            thresholdTests: thresholdTestsOffered(read.proposals),
             bests: await bestsDone(inner, today, zone),
           }
         },
