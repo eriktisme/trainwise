@@ -29,6 +29,7 @@ import { applyChangeWorkoutExercises } from '@/strength/rows'
 import { applyHideBests } from '@/progress/bests-rows'
 import { applyRecordCheckIn } from '@/readiness/check-in'
 import { dayOf } from '@/plan/days'
+import { applyHandChange, applyUndoHandChange } from '@/plan/hand-change'
 import { applyDecline } from '@/plan/not-planned'
 import { applyApprove } from '@/plan/rows'
 import {
@@ -189,6 +190,8 @@ export const COMMAND_APPLIES = {
   raceTestGoalEvent: () => undefined,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   chooseWorkoutOption: () => undefined,
+  applyWorkoutOption: applyHandChange,
+  undoWorkoutChange: applyUndoHandChange,
   // Only the Training Engine drafts, so the Proposal arrives with an Update.
   proposeScenario: () => undefined,
   reportPain,
