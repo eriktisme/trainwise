@@ -2,8 +2,6 @@
 # The local API answers through the fake Claude, which calls report_pain as the message scripts, so no model is called.
 # It signs up a test address of its own on each run, since the pain it reports stops the coming days' training, which the flows after it need.
 appId: dev.trainwise.app
-onFlowComplete:
-  - runFlow: subflows/delete-account.yaml
 ---
 # Leaves the Athlete with an approved Season Plan, on the Plan tab.
 - runFlow:

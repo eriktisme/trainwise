@@ -2,6 +2,8 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
+import { deleteUser, developmentKey, flowUsers } from './clerk-test-users.mjs'
+
 const mobile = join(import.meta.dirname, '..')
 const root = join(mobile, '..')
 const info = JSON.parse(
@@ -60,6 +62,10 @@ if (!portGiven && port === undefined) {
 }
 const bundler = port === undefined ? [] : ['-e', `BUNDLER_PORT=${port}`]
 
+const startedAt = Date.now()
+// Stopping the run stops Maestro, but this script carries on, to delete the run's test Users below.
+process.on('SIGINT', () => {})
+process.on('SIGTERM', () => {})
 const { status } = spawnSync(
   'maestro',
   [
@@ -73,4 +79,21 @@ const { status } = spawnSync(
   ],
   { cwd: mobile, stdio: 'inherit' }
 )
+
+// Clerk's development instance holds at most 100 Users, so the test Users this run signed up go once it is over, pass or fail.
+// Only those made since it started, so another checkout's run keeps the Users it signed up before.
+const { key, refused } = developmentKey()
+if (key === undefined) {
+  process.stderr.write(
+    `Left this run's test Users in Clerk, since ${refused}; pnpm --filter mobile e2e:clean-users deletes them later.\n`
+  )
+} else {
+  const ours = (await flowUsers(key)).filter(
+    (user) => user.createdAt >= startedAt
+  )
+  for (const user of ours) {
+    await deleteUser(key, user)
+    process.stdout.write(`Deleted ${user.address} from Clerk\n`)
+  }
+}
 process.exit(status ?? 1)

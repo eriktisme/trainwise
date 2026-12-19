@@ -3,8 +3,6 @@
 # Only a session that departs from its Workout is asked about, so the development build's /changes screen first moves the next run or ride to today, with the local API's planTestWorkoutToday Command.
 # Run it with `pnpm --filter mobile e2e maestro/activity-question.yaml`, which passes the local API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
-onFlowComplete:
-  - runFlow: subflows/delete-account.yaml
 ---
 # A run synced today makes today's Workout done, for every Athlete connected to the fake Intervals.icu and for each new one through its history.
 # So earlier runs' sessions from today are deleted first, and the flow signs up an Athlete of its own, whose day starts clean even after the fake has forgotten what it deleted.

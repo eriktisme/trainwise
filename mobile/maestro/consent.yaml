@@ -2,8 +2,6 @@
 # Privacy then shows each answer, and changes them.
 # It signs up a test address of its own on each run, since each answer is asked only once.
 appId: dev.trainwise.app
-onFlowComplete:
-  - runFlow: subflows/delete-account.yaml
 ---
 - evalScript: ${output.email = 'maestro-consent-' + Date.now() + '+clerk_test@trainwise.dev'}
 - runFlow:
