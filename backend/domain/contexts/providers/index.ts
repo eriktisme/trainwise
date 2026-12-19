@@ -10,6 +10,7 @@ import {
   currentSeasonPlanAsChangedOf,
   currentSeasonPlanOf,
   offerEasierDay,
+  setExerciseMarksInUse,
 } from '@/domain/contexts/planning'
 import {
   activitiesToMeasure,
@@ -1092,6 +1093,8 @@ const saveHevy = async (
     await postgresHevyRoutines(athlete).forgetAll()
     await postgresExerciseList(athlete).forget()
   }
+  // Marks kept while Hevy was disconnected plan again from the next Draft.
+  await setExerciseMarksInUse(athlete, true)
   if ((await currentAthlete(athlete)).synthetic) return
   await recordMessage(athlete, {
     type: 'sync hevy workouts',
@@ -1239,6 +1242,8 @@ export const disconnectHevy = async (
     await postgresHevyRoutines(athlete).forgetAll()
     await postgresExerciseList(athlete).forget()
     await postgresDeliveryLease(athlete, HEVY).forget()
+    // Kept, but planning nothing until Hevy is connected again.
+    await setExerciseMarksInUse(athlete, false)
     return connection
   })
   return taken === undefined

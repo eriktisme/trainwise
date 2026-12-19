@@ -24,6 +24,7 @@ import {
   notPlannedOf,
   seasonPlanWithPastOf,
   draftExerciseChangeAt,
+  exerciseMarksOf,
   exploreScenario,
   forecastsOf,
   goalEventsOf,
@@ -167,8 +168,12 @@ const listedOf = (template: HevyExerciseTemplate): ListedExercise => ({
 })
 
 // What the Coach needs to choose: whether TrainWise has it in its catalogue, else which one it would be sized from, if any.
-const foundShown = (template: HevyExerciseTemplate) => {
+const foundShown = (
+  template: HevyExerciseTemplate,
+  marks: ReadonlyMap<string, 'like' | 'avoid'>
+) => {
   const listed = listedOf(template)
+  const mark = marks.get(template.id)
   const catalogue = catalogueKeyOf(template.id)
   const sizedFrom = catalogue === null ? closestExercise(listed) : null
   return {
@@ -177,6 +182,9 @@ const foundShown = (template: HevyExerciseTemplate) => {
     muscleGroup: template.primaryMuscleGroup,
     equipment: template.equipment,
     custom: template.isCustom,
+    ...(mark === undefined
+      ? {}
+      : { athlete: mark === 'like' ? 'likes' : 'avoids' }),
     ...(catalogue !== null
       ? { catalogue }
       : sizedFrom === null
@@ -878,7 +886,7 @@ export const coachTools = (
   }),
   betaZodTool({
     name: 'hevy_exercises',
-    description: `Searches the athlete’s exercise list in Hevy, its built-in exercises and the ones they made themselves, by name, forgiving of word order and spelling, narrowed by Hevy’s muscle group or equipment when given; at most ${MOST_FOUND}, best first. Each found one says whether it is in TrainWise’s catalogue, under that key; else which catalogue Exercise the Training Engine would size its sets, reps and rest from, and whether it needs a gym; or that it is no strength exercise, such as a cardio machine, which a strength Workout cannot hold. listed false means TrainWise has no copy of their list, such as for an athlete without Hevy, who has only the catalogue. asked true means a fresh copy was asked of Hevy, since this one is old or found nothing; it is there within a minute or so.`,
+    description: `Searches the athlete’s exercise list in Hevy, its built-in exercises and the ones they made themselves, by name, forgiving of word order and spelling, narrowed by Hevy’s muscle group or equipment when given; at most ${MOST_FOUND}, best first. Each found one says whether it is in TrainWise’s catalogue, under that key; else which catalogue Exercise the Training Engine would size its sets, reps and rest from, and whether it needs a gym; or that it is no strength exercise, such as a cardio machine, which a strength Workout cannot hold. listed false means TrainWise has no copy of their list, such as for an athlete without Hevy, who has only the catalogue. asked true means a fresh copy was asked of Hevy, since this one is old or found nothing; it is there within a minute or so. athleteLikes and athleteAvoids name every exercise the athlete marked in the app, found or not: the Training Engine puts the ones they like in their strength sessions and never plans the ones they avoid, so never offer one they avoid.`,
     inputSchema: z.object({
       query: z.string().trim().max(100).describe('Words of its name.'),
       muscleGroup: z.enum(MUSCLE_GROUPS).optional(),
@@ -893,10 +901,25 @@ export const coachTools = (
             MOST_FOUND,
             now
           )
+          const marks = await exerciseMarksOf(athlete)
+          const markOf = new Map(
+            marks.map(({ hevyTemplateId, mark }) => [hevyTemplateId, mark])
+          )
+          // Kept while Hevy is disconnected, but planning nothing, so not shown.
+          const used = marks.filter(({ inUse }) => inUse)
+          const titles = (kind: 'like' | 'avoid') =>
+            used.flatMap(({ mark, title }) => (mark === kind ? [title] : []))
+          const marked =
+            used.length === 0
+              ? {}
+              : { athleteLikes: titles('like'), athleteAvoids: titles('avoid') }
           return found.listed
             ? {
                 listed: true,
-                exercises: found.exercises.map(foundShown),
+                exercises: found.exercises.map((each) =>
+                  foundShown(each, markOf)
+                ),
+                ...marked,
                 asked: found.asked,
               }
             : { listed: false, asked: found.asked }

@@ -9,7 +9,12 @@ import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
 import { CoachSettings } from './coach-settings'
 import { Consents } from './consents'
-import { ExerciseChange, ExerciseList } from './exercise-changes'
+import {
+  ExerciseChange,
+  ExerciseList,
+  ExerciseMark,
+  MOST_EXERCISE_MARKS,
+} from './exercise-changes'
 import { ConversationState, MOST_CONVERSATIONS } from './conversations'
 import { ImportProgress } from './imports'
 import {
@@ -251,6 +256,8 @@ export const UpdatePage = z.object({
    * absent from an older API.
    */
   exerciseChanges: z.array(ExerciseChange).max(30).optional(),
+  /** The exercises the Athlete likes and avoids, whole on every page; absent from an older API. */
+  exerciseMarks: z.array(ExerciseMark).max(MOST_EXERCISE_MARKS).optional(),
   /** Opaque: the phone sends it back as `?cursor=` to ask for what changed after this page. */
   cursor: z.string().min(1),
   /** True when more changes wait, so the phone asks again straight away with the new cursor. */

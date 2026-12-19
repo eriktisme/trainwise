@@ -3,6 +3,7 @@ import { errorIdentity, type ProposeScenario } from '@repo/contracts'
 import {
   addInterruption,
   availabilityOf,
+  chosenSportsOf,
   coachSettingsOf,
   currentAthlete,
   interruptionsOf,
@@ -48,6 +49,7 @@ import {
   seasonPlanVersions,
   thresholdProposalAnswers,
   exerciseChanges,
+  exerciseMarks,
 } from './adapters/tables'
 
 import type {
@@ -87,6 +89,9 @@ import * as scenarioCases from './app/scenarios'
 import type { ScenarioPorts } from './app/scenarios'
 import * as exerciseChangeCases from './app/exercise-changes'
 import * as exerciseEditCases from './app/exercise-edits'
+import * as exerciseMarkCases from './app/exercise-marks'
+import { postgresAthletesExerciseMarks } from './adapters/exercise-marks-postgres'
+import type { ExerciseMark } from './domain/exercise-marks'
 import { postgresAthletesExerciseChanges } from './adapters/exercise-changes-postgres'
 import {
   type ExerciseChange as AthletesExerciseChange,
@@ -935,7 +940,41 @@ export const changeWorkoutExercisesAt = (
     changedAt
   )
 
-export type { AthletesExerciseChange }
+export type { AthletesExerciseChange, ExerciseMark }
+
+/** Likes or avoids an exercise of the Athlete's Exercise List, or clears its mark, as the app's Command asks. */
+export const markExerciseAt = (
+  athlete: AthleteScope,
+  payload: Parameters<typeof exerciseMarkCases.markExercise>[1],
+  markedAt: Date,
+  providers: Pick<
+    exerciseMarkCases.ExerciseMarkPorts,
+    'listed' | 'hevyConnected'
+  >
+) =>
+  exerciseMarkCases.markExercise(
+    {
+      ...providers,
+      marks: postgresAthletesExerciseMarks(athlete),
+      strengthFocus: async () =>
+        (await chosenSportsOf(athlete))?.strengthFocus ?? 'lower body',
+    },
+    payload,
+    markedAt
+  )
+
+/** The exercises the Athlete likes and avoids, oldest first, those kept unused while Hevy is disconnected included. */
+export const exerciseMarksOf = async (
+  athlete: AthleteScope
+): Promise<ExerciseMark[]> => {
+  const marks = await postgresAthletesExerciseMarks(athlete).list()
+  marks.sort((a, b) => a.markedAt.getTime() - b.markedAt.getTime())
+  return marks
+}
+
+/** Puts the Athlete's exercise marks to use or keeps them unused, as Hevy connects and disconnects, in the transaction that changes the Connection. */
+export const setExerciseMarksInUse = (athlete: AthleteScope, inUse: boolean) =>
+  postgresAthletesExerciseMarks(athlete).setInUse(inUse)
 
 /** The Athlete's own changes to strength Workouts as an Update carries them: a week back too, so a changed Workout done last week still shows what was done. */
 export const exerciseChangesOf = async (
@@ -1233,6 +1272,7 @@ export const {
 /** Deletes every Goal Event and its Forecasts, Kept Week, Pain Report, Season Plan, change to a strength Workout, decline, Proposal and answer to a Threshold Proposal of an Athlete whose account is erased, each row before the rows it names. */
 export const planningEraser = eraserOf(
   exerciseChanges,
+  exerciseMarks,
   forecasts,
   keptWeeks,
   goalEvents,

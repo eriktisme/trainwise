@@ -18,6 +18,8 @@ import {
 
 import type { ExerciseEdit } from '@repo/strength'
 
+import type { ExerciseMarkKind } from '../domain/exercise-marks'
+
 import type {
   Exercise,
   Forecast,
@@ -398,5 +400,27 @@ export const exerciseChanges = planningSchema
       changedAt: timestamp('changed_at', { withTimezone: true }).notNull(),
     },
     (table) => [primaryKey({ columns: [table.athleteId, table.workoutId] })]
+  )
+  .enableRLS()
+
+export const exerciseMarks = planningSchema
+  .table(
+    'exercise_marks',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      hevyTemplateId: text('hevy_template_id').notNull(),
+      mark: text('mark').$type<ExerciseMarkKind>().notNull(),
+      // As the Exercise List had it when marked, so a plan can size it without the List, which another context owns.
+      title: text('title').notNull(),
+      type: text('type').notNull(),
+      primaryMuscleGroup: text('primary_muscle_group').notNull(),
+      equipment: text('equipment').notNull(),
+      markedAt: timestamp('marked_at', { withTimezone: true }).notNull(),
+      // False while Hevy is disconnected, so the marks are kept but plan nothing.
+      inUse: boolean('in_use').notNull().default(true),
+    },
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.hevyTemplateId] }),
+    ]
   )
   .enableRLS()

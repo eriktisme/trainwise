@@ -285,6 +285,27 @@ describe('the API', () => {
         columns: 'base, changed, changed_at, date, edits, training_load',
       },
       {
+        table: 'planning.exercise_marks',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.exercise_marks',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.exercise_marks',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.exercise_marks',
+        privilege: 'UPDATE',
+        columns:
+          'equipment, in_use, mark, marked_at, primary_muscle_group, title, type',
+      },
+      {
         table: 'planning.forecasts',
         privilege: 'DELETE',
         columns: 'every column',
@@ -964,6 +985,16 @@ describe('the erasure', () => {
       },
       {
         table: 'planning.exercise_changes',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'planning.exercise_marks',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'planning.exercise_marks',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },

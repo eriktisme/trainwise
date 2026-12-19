@@ -17,6 +17,7 @@ import {
   EXERCISE_LIST_PARAMETER,
   ExploreScenario,
   heldSeasonPlans,
+  MOST_EXERCISE_MARKS,
   MOST_LISTED_EXERCISES,
   HevyRefusal,
   type ImportProgress,
@@ -95,6 +96,7 @@ import {
 } from '@/domain/contexts/providers'
 import {
   exerciseChangesOf,
+  exerciseMarksOf,
   exploreScenario,
   forecastsOf,
   goalEventsOf,
@@ -553,6 +555,7 @@ v1.get('/updates', updatesBudget, async (c) => {
     workoutReviews,
     exerciseChanges,
     exerciseList,
+    exerciseMarks,
     athleteId,
     timeZone,
   } = await asSignedInAthlete(c, async (scope) => {
@@ -690,6 +693,7 @@ v1.get('/updates', updatesBudget, async (c) => {
       workoutReviews:
         last && wantsCoachTurns ? await workoutReviewsOf(scope) : null,
       exerciseChanges: await exerciseChangesOf(scope),
+      exerciseMarks: await exerciseMarksOf(scope),
       // Large, so only on the last page, and only when the phone's copy is older.
       exerciseList: last ? await exerciseListOf(scope) : undefined,
     }
@@ -837,6 +841,25 @@ v1.get('/updates', updatesBudget, async (c) => {
                 : readiness.checkIn,
           }),
       exerciseChanges: exerciseChangesForPhone(exerciseChanges),
+      exerciseMarks: exerciseMarks
+        .slice(0, MOST_EXERCISE_MARKS)
+        .map(
+          ({
+            hevyTemplateId,
+            mark,
+            title,
+            primaryMuscleGroup,
+            equipment,
+            markedAt,
+          }) => ({
+            hevyTemplateId,
+            mark,
+            title: title.slice(0, 200),
+            primaryMuscleGroup,
+            equipment,
+            markedAt: markedAt.toISOString(),
+          })
+        ),
       ...(exerciseList === undefined ||
       (exerciseList !== null &&
         c.req.query(EXERCISE_LIST_PARAMETER) ===

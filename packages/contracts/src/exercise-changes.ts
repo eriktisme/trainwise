@@ -76,3 +76,31 @@ export const ExerciseChange = z.object({
 })
 
 export type ExerciseChange = z.infer<typeof ExerciseChange>
+
+/** Whether the Athlete likes or avoids an exercise: one or the other. */
+export const ExerciseMarkKind = z.enum(['like', 'avoid'])
+
+export type ExerciseMarkKind = z.infer<typeof ExerciseMarkKind>
+
+/** Likes or avoids an exercise of the Athlete's Exercise List by its Hevy ID, or clears its mark with null; it drafts nothing until the app asks. */
+export const MarkExercise = z.object({
+  hevyTemplateId: z.string().min(1).max(64),
+  mark: ExerciseMarkKind.nullable(),
+})
+
+export type MarkExercise = z.infer<typeof MarkExercise>
+
+/** An exercise the Athlete likes or avoids, as their Exercise List had it when marked. */
+export const ExerciseMark = z.object({
+  hevyTemplateId: z.string().min(1).max(64),
+  mark: ExerciseMarkKind,
+  title: z.string().min(1).max(200),
+  primaryMuscleGroup: z.string().min(1).max(64),
+  equipment: z.string().min(1).max(64),
+  markedAt: z.iso.datetime(),
+})
+
+export type ExerciseMark = z.infer<typeof ExerciseMark>
+
+/** The most marks an Update carries; far more than a session has places. */
+export const MOST_EXERCISE_MARKS = 200

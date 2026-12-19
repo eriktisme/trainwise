@@ -19,9 +19,6 @@ export interface ExercisePreferences {
   readonly avoided: readonly ListedExercise[]
 }
 
-/** The most likes a strength session has places for: five in a lower-body one, six in a full-body one. */
-export const MOST_LIKES = { 'lower body': 5, 'full body': 6 } as const
-
 const keyOf = (exercise: Exercise) => exercise.sizedFrom ?? exercise.exercise
 
 const likedExercise = (

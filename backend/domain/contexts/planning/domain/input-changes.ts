@@ -21,7 +21,14 @@ export type InputChange =
       /** Null while it runs until cleared. */
       readonly endsOn: string | null
     }
-  | { readonly kind: 'availability' | 'sports' | 'thresholds' | 'pain' }
+  | {
+      readonly kind:
+        | 'availability'
+        | 'sports'
+        | 'exercises'
+        | 'thresholds'
+        | 'pain'
+    }
 
 const byId = <T extends { readonly id: string }>(list: readonly T[]) =>
   new Map(list.map((each) => [each.id, each]))
@@ -85,6 +92,15 @@ const timeOffChanges = (
 
 const differs = (a: unknown, b: unknown) => canonical(a) !== canonical(b)
 
+const marksOf = (preferences: PlanInput['exercisePreferences']) => {
+  const ids = (list: readonly { readonly hevyTemplateId: string }[] = []) => {
+    const sorted = list.map(({ hevyTemplateId }) => hevyTemplateId)
+    sorted.sort()
+    return sorted
+  }
+  return { liked: ids(preferences?.liked), avoided: ids(preferences?.avoided) }
+}
+
 /**
  * What the Athlete changed between two inputs, read on the same first day:
  * each Goal Event and each time off by name and day, and the rest as one
@@ -104,6 +120,13 @@ export const inputChanges = (
     [after.sports, after.strengthFocus]
   )
     ? [{ kind: 'sports' } as const]
+    : []),
+  // The exercises the Athlete likes and avoids, by Hevy ID alone, so a title renamed in Hevy changes nothing.
+  ...(differs(
+    marksOf(before.exercisePreferences),
+    marksOf(after.exercisePreferences)
+  )
+    ? [{ kind: 'exercises' } as const]
     : []),
   ...(differs(before.thresholds, after.thresholds)
     ? [{ kind: 'thresholds' } as const]

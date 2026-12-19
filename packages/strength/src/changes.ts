@@ -341,3 +341,6 @@ export const baseOf = (
   exercises
     .map(({ exercise, sets, set }) => `${exercise}:${sets}x${eachOf(set)}`)
     .join(',')
+
+/** The most exercises an Athlete can like: the places of a lower-body strength session, five, or of a full-body one, six. */
+export const MOST_LIKES = { 'lower body': 5, 'full body': 6 } as const
