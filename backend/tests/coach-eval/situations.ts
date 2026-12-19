@@ -239,7 +239,10 @@ const RUN_AT_A_GLANCE = '019b1d2e-0000-7000-8000-0000000000c1'
 const lastRunBefore = (today: string, workouts: readonly PlannedWorkout[]) =>
   first(
     workouts
-      .filter((each) => each.sport === 'running' && endurance(each) && each.date < today)
+      .filter(
+        (each) =>
+          each.sport === 'running' && endurance(each) && each.date < today
+      )
       .toReversed(),
     'run planned before today'
   )
