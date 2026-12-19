@@ -7,7 +7,11 @@ import type {
 import { log } from '@/domain/platform/log'
 
 import { deviceNameOf, elevationGainOf, PAGE_SIZE } from '../domain/import'
-import { type IntervalsStreams, paceByHeartRateOf } from '../domain/measures'
+import {
+  heartRateDriftOf,
+  type IntervalsStreams,
+  paceByHeartRateOf,
+} from '../domain/measures'
 import { NO_TIME_IN_ZONES, timeInZonesOf } from '../domain/time-in-zones'
 import {
   type AskIntervalsPorts,
@@ -69,16 +73,25 @@ const REQUESTS_AT_ONCE = STREAMS_AT_ONCE + 3
 export const PACE_TRIES = 3
 // Analytics looks back a year at most, so an older run's streams would never be shown.
 const PACE_WITHIN_MS = 366 * 24 * 60 * 60 * 1000
+// A Forecast reads heart-rate drift only from the last six weeks, so an older ride's streams would never be read.
+const DRIFT_WITHIN_MS = 43 * 24 * 60 * 60 * 1000
+// A ride shorter than this is no long session, so its drift would never be read.
+const LONG_RIDE_SECONDS = 90 * 60
 
 export type MeasuringActivities =
   | { readonly outcome: 'measured'; readonly more: boolean }
   | Exclude<Asking<unknown>, { readonly outcome: 'answered' }>
 
+// A run's for its pace at each heart rate and its drift; a long ride's with power, for its drift.
 const needsStreams = (activity: ActivityToMeasure, now: number) =>
   !activity.onlyZones &&
-  activity.sport === 'running' &&
   activity.averageHeartRate !== null &&
-  now - activity.startedAt.getTime() <= PACE_WITHIN_MS
+  (activity.sport === 'running'
+    ? now - activity.startedAt.getTime() <= PACE_WITHIN_MS
+    : activity.sport === 'cycling' &&
+      activity.averagePower !== null &&
+      activity.durationSeconds >= LONG_RIDE_SECONDS &&
+      now - activity.startedAt.getTime() <= DRIFT_WITHIN_MS)
 
 const needsPower = (activity: ActivityToMeasure) =>
   !activity.onlyZones &&
@@ -208,21 +221,32 @@ export const measureActivities = async (
       efforts = undefined
     } else return asked
   }
-  const paces = new Map<string, MeasuredActivity['paceByHeartRate']>()
-  for (const run of batch.filter((activity) => needsStreams(activity, now))) {
+  const streamed = new Map<
+    string,
+    Pick<MeasuredActivity, 'paceByHeartRate' | 'heartRateDrift'>
+  >()
+  for (const each of batch.filter((activity) => needsStreams(activity, now))) {
     const asked = await askIntervals(ports, (accessToken) =>
       ports.intervals.streams({
         accessToken,
-        activityId: run.providerActivityId,
+        activityId: each.providerActivityId,
       })
     )
-    // One run Intervals.icu will not show is measured without its pace, rather than holding back the rest.
+    // One Intervals.icu will not show is measured without its streams, rather than holding back the rest.
     if (asked.outcome === 'forbidden') continue
     if (asked.outcome !== 'answered') return asked
-    paces.set(
-      run.providerActivityId,
-      asked.value === null ? null : paceByHeartRateOf(asked.value)
-    )
+    const streams = asked.value
+    const sport = each.sport === 'running' ? 'running' : 'cycling'
+    streamed.set(each.providerActivityId, {
+      ...(sport === 'running'
+        ? {
+            paceByHeartRate:
+              streams === null ? null : paceByHeartRateOf(streams),
+          }
+        : {}),
+      heartRateDrift:
+        streams === null ? null : heartRateDriftOf(streams, sport),
+    })
   }
   const byId = new Map(listed.value.map((each) => [each.id, each]))
   const retried = (activity: ActivityToMeasure) =>
@@ -259,13 +283,8 @@ export const measureActivities = async (
                           ? (efforts.get(activity.providerActivityId) ?? [])
                           : null,
                     }),
-              // Left as stored for a run whose streams were not asked for, such as one older than a year.
-              ...(paces.has(activity.providerActivityId)
-                ? {
-                    paceByHeartRate:
-                      paces.get(activity.providerActivityId) ?? null,
-                  }
-                : {}),
+              // Left as stored for one whose streams were not asked for, such as a run older than a year.
+              ...streamed.get(activity.providerActivityId),
             }),
         // Left as stored when the list did not hold it, but for time in zones still waiting, which would otherwise be asked for again.
         ...(found === undefined

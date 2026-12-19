@@ -171,6 +171,7 @@ export const measuredActivitiesBetween = (
       paceByHeartRate: activities.paceByHeartRate,
       workoutId: activityMatches.workoutId,
       comparison: activityMatches.comparison,
+      heartRateDrift: activities.heartRateDrift,
     })
     .from(activities)
     .leftJoin(

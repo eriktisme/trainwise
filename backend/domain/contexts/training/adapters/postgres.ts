@@ -293,6 +293,7 @@ export const postgresAthletesActivities = (
           providerActivityId: activities.providerActivityId,
           sport: activities.sport,
           startedAt: activities.startedAt,
+          durationSeconds: activities.durationSeconds,
           day: DAY,
           averageHeartRate: activities.averageHeartRate,
           averagePower: activities.averagePower,
@@ -325,6 +326,9 @@ export const postgresAthletesActivities = (
           ...(each.paceByHeartRate === undefined
             ? {}
             : { paceByHeartRate: each.paceByHeartRate }),
+          ...(each.heartRateDrift === undefined
+            ? {}
+            : { heartRateDrift: each.heartRateDrift }),
           ...(each.timeInZones === undefined
             ? {}
             : { timeInZones: each.timeInZones }),
@@ -351,15 +355,16 @@ export const postgresAthletesActivities = (
                   paceTries: sql`${activities.paceTries} + 1`,
                 }
               : { measuredAt: sql`now()` }),
-            // Numbered again only when the phone would show something new.
-            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.timeInZones}, ${activities.bestEfforts}, ${activities.powerCurve}, ${activities.elevationGainMeters}, ${activities.deviceName})
+            // Numbered again only when the phone would show something new, or a Forecast would read it, as heart-rate drift.
+            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.timeInZones}, ${activities.bestEfforts}, ${activities.powerCurve}, ${activities.elevationGainMeters}, ${activities.deviceName}, ${activities.heartRateDrift})
               is distinct from (${each.best20MinutePower === undefined ? activities.best20MinutePower : each.best20MinutePower}::integer,
                 ${each.paceByHeartRate === undefined ? activities.paceByHeartRate : jsonOf(each.paceByHeartRate)}::jsonb,
                 ${each.timeInZones === undefined ? activities.timeInZones : jsonOf(each.timeInZones)}::jsonb,
                 ${each.bestEfforts === undefined ? activities.bestEfforts : jsonOf(each.bestEfforts)}::jsonb,
                 ${each.powerCurve === undefined ? activities.powerCurve : jsonOf(each.powerCurve)}::jsonb,
                 ${each.elevationGainMeters === undefined ? activities.elevationGainMeters : each.elevationGainMeters}::integer,
-                ${each.deviceName === undefined ? activities.deviceName : each.deviceName}::text)
+                ${each.deviceName === undefined ? activities.deviceName : each.deviceName}::text,
+                ${each.heartRateDrift === undefined ? activities.heartRateDrift : each.heartRateDrift}::real)
               then null else ${activities.storedSeq} end`,
           })
           .where(

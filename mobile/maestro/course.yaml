@@ -12,10 +12,10 @@ appId: dev.trainwise.app
 - tapOn:
     id: goal-event-name
 - inputText: Maestro sportive
-- tapOn:
-    id: goal-event-date
-- tapOn: Next Month
-- tapOn: '20'
+- runFlow:
+    file: subflows/goal-event-day.yaml
+    env:
+      DAY: '20'
 - tapOn: Ride
 - tapOn:
     id: goal-event-distance

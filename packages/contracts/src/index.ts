@@ -67,6 +67,7 @@ export {
   Forecast,
   ForecastReason,
   ForecastWeek,
+  LimiterJudgement,
   MOST_FORECAST_WEEKS,
   PhaseForecast,
   ResultRange,

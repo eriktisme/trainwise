@@ -12,7 +12,7 @@ import type { IntervalsActivitiesApi } from '../app/import'
 import type { IntervalsMeasuresApi } from '../app/measure-activities'
 import { retryAfterMs } from '../domain/budget'
 import { INTERVALS_ACTIVITY_FIELDS } from '../domain/import'
-import { PACE_STREAMS } from '../domain/measures'
+import { MEASURED_STREAMS } from '../domain/measures'
 import { UnknownShape } from './unknown-shape'
 
 const TIMEOUT_MS = 10_000
@@ -342,7 +342,7 @@ export const httpIntervalsMeasures = (
         url
       )
       at.search = new URLSearchParams({
-        types: PACE_STREAMS.join(','),
+        types: MEASURED_STREAMS.join(','),
       }).toString()
       return get(at, accessToken, (body) => {
         const parsed = Streams.safeParse(body)
@@ -350,7 +350,7 @@ export const httpIntervalsMeasures = (
           throw new UnknownShape('intervals.streams', parsed.error)
         return Object.fromEntries(
           parsed.data.flatMap((stream) =>
-            (PACE_STREAMS as readonly string[]).includes(stream.type) &&
+            (MEASURED_STREAMS as readonly string[]).includes(stream.type) &&
             stream.data !== null &&
             stream.data !== undefined
               ? [[stream.type, stream.data]]

@@ -302,7 +302,7 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   Once it is done, it shrinks to a result row that opens its Activity and asks how hard it felt, and tomorrow's Workout or rest day takes the card under it, so Home always shows what comes next, and the coming days start the day after.
   It finds today by the phone's own calendar day, the same way the Plan tab does, so the two never disagree.
 - **Progress** is a short index rather than one long page: a soft green card with the month's clearest good news, then one row per section, each with its latest number, opening its own screen.
-  The rows keep one fixed order, Forecasts, Bests, Getting fitter, Easy and hard, then Fitness and fatigue, which never changes by itself and cannot be rearranged, since movable cards drew the most complaints in other apps.
+  The rows keep one fixed order, Forecasts, What to work on, Bests, Getting fitter, Easy and hard, then Fitness and fatigue, which never changes by itself and cannot be rearranged, since movable cards drew the most complaints in other apps.
   A section stays hidden until it has data, so a new athlete never sees an empty chart, and with none shown Progress shows its empty state.
   A Win about a Forecast, in the bell, opens the Forecasts section, whose link back then reads Waiting for you.
   The good news comes from rules, never the Coach: the next Goal Event's Forecast that came down since the last one worked out before the month began, or held when nothing improved, then a Threshold that got better this month, then the Workouts done so far; it never names what got worse, and shows no card without good news.
@@ -321,6 +321,12 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   An Activity that set a best carries the same green card while the best is still new, the same four weeks as the pill, so a beginner's early Activities do not all say New best.
   The server raises a smaller Win for an Activity of the last week that set one, by the same rule, so it waits in the bell and the Weekly Review without a Notification: "New 10 km best", with the time against the best it beat, and Bests opened from its sheet, whose link back reads Waiting for you.
   While the flag is off the Win still shows, since the good news stands on its own, but without the link, so it never opens a section that is hidden.
+- **What to work on**, behind the `progress-what-to-work-on` flag, shows each Goal Event ahead, soonest first, with its Strong Point under "Going well", with the burst icon and green label Wins use, and its Limiter under "Holds you back most", in plain text with its number and what would help.
+  Both are the Training Engine's, carried by the Goal Event's Forecast, so this screen and the Forecast never disagree: the Forecast's Holding it back list puts the Limiter first, in the same words, and drops the gap that said the same.
+  With no Limiter only the Strong Point shows, and before there is enough to judge, it says what it waits for and how far along it is, such as "Judged once 3 weeks of your plan are behind you and a long run has heart rate. 1 week so far."
+  Each judged Goal Event with a Limiter has one outline button, "Ask the Coach about this", which starts a Conversation asking why that Limiter holds it back and what would help; while the Coach cannot answer, the button stays in place, held back, and says when it can.
+  The index row names the soonest judged Goal Event's Limiter, such as "Rotterdam Marathon: your long run".
+  How the engine judges is in [its README](../backend/domain/engine/README.md#strong-point-and-limiter).
 - **Getting fitter** shows three signs that the athlete is improving, a point a month over the season, the last twelve months, since a Season Plan starts again with each Version.
   The Threshold, threshold pace or, when the next Goal Event is a ride, threshold power, says how often it moved and how many of those moves the athlete approved; the phone only knows an approval made on it, since TrainWise stops sending a Threshold Proposal once it is answered.
   The next Goal Event's Forecast takes each month's last week and draws the aim, from the minimum Target to the stretch Target, as a green band.
@@ -636,7 +642,7 @@ It asks again at launch and after every Update that worked.
 
 Read a flag in one place, the screen that shows the feature.
 A new flag goes in `FLAGS` in [`@repo/contracts`](../packages/contracts/README.md), with a plain name, and the next deploy makes it in PostHog, off for everyone, as [the backend's README](../backend/README.md#the-apps-feature-flags) describes; the owner turns it on there.
-A new Progress section waits behind its own flag, `progress-bests`, `progress-getting-fitter` or `progress-easy-and-hard`, which the Progress index reads, so each can be judged and removed on its own.
+A new Progress section waits behind its own flag, `progress-what-to-work-on`, `progress-bests`, `progress-getting-fitter` or `progress-easy-and-hard`, which the Progress index reads, so each can be judged and removed on its own.
 Once it has been on for everyone, remove it from `FLAGS` with every check that reads it.
 The deploy leaves it in PostHog, since builds already on phones still read it and would hide the feature without it; delete it there by hand once no installed build reads it.
 

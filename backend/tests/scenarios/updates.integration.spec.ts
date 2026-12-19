@@ -14,14 +14,13 @@ import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
-import { recordActivitiesFrom } from '@/domain/contexts/training'
-import { connect } from '@/domain/db/connection'
-import { syntheticAthlete } from '@/domain/simulation/roster'
 import {
-  seasonFor,
-  seedSyntheticAthletes,
-  syntheticUsers,
-} from '@/domain/simulation/seed'
+  type Activity,
+  activitiesOf,
+  recordActivitiesFrom,
+} from '@/domain/contexts/training'
+import { connect } from '@/domain/db/connection'
+import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
@@ -29,6 +28,8 @@ import { asOwner } from '@/tests/jobs'
 const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
+// What seeding gave the Athlete, before the import.
+let season: Activity[] = []
 
 const SEEDED = 'user_updates_seeded'
 // More than a page of 1,000 together with the season, as a full history brings, so an Update takes several pages.
@@ -55,9 +56,11 @@ beforeAll(async () => {
   )
   const connection = await connect(database.workerUrl)
   try {
-    await connection.asUser(SEEDED, async (user) =>
-      recordActivitiesFrom(
-        await signIn(user),
+    await connection.asUser(SEEDED, async (user) => {
+      const athlete = await signIn(user)
+      season = await activitiesOf(athlete)
+      await recordActivitiesFrom(
+        athlete,
         { provider: 'intervals.icu', account: 'i100001' },
         Array.from({ length: IMPORTED }, (_, index) => ({
           providerActivityId: `i${index}`,
@@ -72,7 +75,7 @@ beforeAll(async () => {
           trainingLoad: 30,
         }))
       )
-    )
+    })
   } finally {
     await connection.close()
   }
@@ -125,12 +128,6 @@ const ids = (pages: readonly UpdatePage[]) =>
 
 describe('an Update', () => {
   it("gives an Athlete every one of their Activities once, page by page, and nobody else's", async () => {
-    const season = seasonFor(
-      syntheticAthlete('two-event'),
-      SEEDED,
-      SEASON
-    ).activities
-
     const pages = await everyPage(SEEDED)
 
     const all = ids(pages)

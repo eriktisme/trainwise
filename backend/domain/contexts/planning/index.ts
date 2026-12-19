@@ -519,6 +519,27 @@ const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
   },
 })
 
+/**
+ * Drafts and approves a Season Plan as if the Athlete had done both on
+ * `startsOn`, a day already past, so a Synthetic Athlete's season has Weeks
+ * of the plan behind it to judge. A real Athlete's plan always starts when
+ * they approve it.
+ */
+export const seedSeasonPlan = async (
+  athlete: AthleteScope,
+  { id, startsOn }: { readonly id: string; readonly startsOn: string }
+): Promise<SeasonPlanAnswer> => {
+  const at = new Date(`${startsOn}T12:00:00Z`)
+  const ports: ApprovalPorts = {
+    ...approvalPortsFor(athlete),
+    now: () => at,
+    today: async () => startsOn,
+  }
+  const drafted = await seasonPlans.draftSeasonPlan(ports, { id, startsOn })
+  if (drafted.status !== 'accepted') return drafted
+  return seasonPlans.approveSeasonPlan(ports, id)
+}
+
 /** What the plan leaves out after the Athlete declined a Draft: the declined Draft, and how the inputs now differ from the plan they kept. */
 export interface NotPlanned {
   readonly draftId: string

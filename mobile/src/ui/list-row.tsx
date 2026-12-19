@@ -61,7 +61,8 @@ export function ListRow({
           <View
             className={`flex-1 gap-1 ${stacked ? '' : 'flex-row items-center'}`}
           >
-            <View className="flex-1 gap-0.5">
+            {/* Only a row shares out its width; stacked, a growing column has no height to fill, and in a swipe row it grew without end. */}
+            <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
               <Text
                 className="font-medium"
                 tone={danger ? 'danger' : undefined}

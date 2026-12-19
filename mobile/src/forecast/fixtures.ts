@@ -64,6 +64,21 @@ export const HALF_MARATHON: ForecastRow = {
     week('2026-12-07', 'medium', at(1, 52)),
   ],
   phase: null,
+  judgement: {
+    kind: 'judged',
+    strongPoint: {
+      code: 'durability',
+      params: { ...RUN, drift: 0.03, sessions: 4 },
+    },
+    limiter: {
+      code: 'long-session',
+      params: { ...RUN, longestMinutes: 95, neededMinutes: 115 },
+    },
+    help: {
+      code: 'plan-reaches',
+      params: { ...RUN, minutes: 115, on: '2027-01-31' },
+    },
+  },
 }
 
 // A B half marathon raced inside a marathon's taper, so it has none of its own.
@@ -85,6 +100,7 @@ export const CLOSE_HALF: ForecastRow = {
   improvements: [],
   history: [],
   phase: null,
+  judgement: null,
 }
 
 export const RIDE_NO_POWER: ForecastRow = {
@@ -104,6 +120,18 @@ export const RIDE_NO_POWER: ForecastRow = {
   improvements: [{ code: 'ride-with-power', params: RIDE }],
   history: [],
   phase: null,
+  judgement: {
+    kind: 'judged',
+    strongPoint: {
+      code: 'long-session',
+      params: { ...RIDE, longestMinutes: 280, neededMinutes: 265 },
+    },
+    limiter: {
+      code: 'consistency',
+      params: { kept: 4, judged: 7, phase: 'base' },
+    },
+    help: { code: 'keep-weeks', params: { weeks: 3, phase: 'base' } },
+  },
 }
 
 export const FAR_MARATHON: ForecastRow = {
@@ -124,6 +152,7 @@ export const FAR_MARATHON: ForecastRow = {
   improvements: [],
   history: [],
   phase: null,
+  judgement: null,
 }
 
 export const THIN_TEN_K: ForecastRow = {
@@ -150,6 +179,10 @@ export const THIN_TEN_K: ForecastRow = {
   ],
   history: [],
   phase: null,
+  judgement: {
+    kind: 'waiting',
+    params: { ...RUN, weeks: 1, weeksNeeded: 3, heartRate: 0, range: 1 },
+  },
 }
 
 export const NOTHING_TO_GO_ON: ForecastRow = {
@@ -163,6 +196,10 @@ export const NOTHING_TO_GO_ON: ForecastRow = {
     { code: 'no-recent-efforts', params: { ...RUN, days: 42 } },
     { code: 'no-threshold', params: RUN },
   ],
+  judgement: {
+    kind: 'waiting',
+    params: { ...RUN, weeks: 0, weeksNeeded: 3, heartRate: 0, range: 0 },
+  },
 }
 
 export const FAST_FIVE_K: ForecastRow = {
@@ -188,4 +225,5 @@ export const FAST_FIVE_K: ForecastRow = {
   improvements: [],
   history: [],
   phase: null,
+  judgement: null,
 }

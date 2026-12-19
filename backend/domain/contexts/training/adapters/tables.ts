@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   primaryKey,
+  real,
   smallint,
   pgSchema,
   text,
@@ -67,6 +68,7 @@ export const activities = trainingSchema
       best20MinutePower: integer('best_20_minute_power'),
       paceByHeartRate:
         jsonb('pace_by_heart_rate').$type<readonly HeartRatePace[]>(),
+      heartRateDrift: real('heart_rate_drift'),
       // Null until the Provider was asked, which measuring does for one stored before it was kept.
       timeInZones: jsonb('time_in_zones').$type<TimeInZones>(),
       bestEfforts: jsonb('best_efforts').$type<readonly BestEffort[]>(),

@@ -13,7 +13,7 @@ The person TrainWise coaches, who owns their **Workouts** and **Activities**.
 _Avoid_: user, client, member
 
 **Athlete Profile**:
-What TrainWise currently knows about the **Athlete**'s abilities, such as their **Thresholds**, **Zones**, recent training and strengths and weaknesses, each with how sure it is.
+What TrainWise currently knows about the **Athlete**'s abilities, such as their **Thresholds**, **Zones**, recent training, and the **Strong Point** and **Limiter** for each **Goal Event**, each with how sure it is.
 _Avoid_: athlete model, performance model
 
 **User**:
@@ -64,6 +64,16 @@ _Avoid_: nutrition, feeding plan
 What the **Athlete** could likely do at a **Goal Event**, today and on its day if the **Season Plan** goes as planned, always as a range with how sure TrainWise is, what it rests on and what would most help.
 It is never a single number or a promise, and it says how likely each **Target** is.
 _Avoid_: prediction, projection, event readiness, race estimate
+
+**Strong Point**:
+What most helps the **Athlete** towards a **Goal Event**, judged by the **Training Engine** against what that **Goal Event** needs, such as a long run already as long as the distance needs.
+Each **Goal Event** has at most one, and none until enough of the **Season Plan** is behind the **Athlete** to judge.
+_Avoid_: strength, asset, since strength is a **Sport**
+
+**Limiter**:
+What holds a **Goal Event**'s **Forecast** back most, judged by the **Training Engine** against what that **Goal Event** needs, such as a long run shorter than the distance needs, with what would help.
+Each **Goal Event** has at most one, and none when nothing falls short.
+_Avoid_: weakness, weak point, gap
 
 ## Planning
 

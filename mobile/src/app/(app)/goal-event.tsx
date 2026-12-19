@@ -166,6 +166,10 @@ function GoalEventForm({
           defaultValue={start.name}
           onChangeText={(name) => edit({ name })}
           placeholder="e.g. Autumn half marathon"
+          // Opens the calendar, as tapping the date does, which the keyboard covers at the largest text size.
+          onNext={() => {
+            if (!state.picking) act({ type: 'pick' })
+          }}
           problem={problems.name}
         />
         <DateField
