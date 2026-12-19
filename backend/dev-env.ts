@@ -156,8 +156,6 @@ export default defineManifest({
     'domain/db/migrations/**',
     'domain/db/local-worker-login.sql',
     'tests/scenarios/budget.ts',
-    // Read from disk, not imported, by the Coach's fingerprint spec, so a pull request that only accepts new scores still runs it.
-    'tests/coach-eval/accepted.json',
     '/packages/config/**',
     '/.github/actions/**',
     '/.github/workflows/ci.yml',

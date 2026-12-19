@@ -301,6 +301,46 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep 'AI Gateway' token
 ```
 
+### The Coach eval's own Anthropic key
+
+CI runs the real Coach eval on a pull request that changes the Coach, and fails it when a situation scores below its pass mark, as [In CI](domain/contexts/coaching/README.md#in-ci) describes.
+It reaches Anthropic directly, not through the gateway, with a key of its own from a workspace with a monthly spend limit.
+A gateway token would work on every gateway in the account, so a leaked one could spend production's key; a leaked eval key spends at most its workspace's limit.
+
+1. In the [Claude Console](https://platform.claude.com), make a workspace named `trainwise-coach-eval`, give it a monthly spend limit, such as 50 dollars, then make an API key in it, and keep it:
+
+   ```bash
+   pbpaste | tw_keep Anthropic 'eval key'
+   ```
+
+2. From the repository's folder, create the `coach-eval` Environment and set its one secret:
+
+   ```bash
+   gh api -X PUT 'repos/{owner}/{repo}/environments/coach-eval' --silent
+   op read -n 'op://TrainWise/Anthropic/eval key' | gh secret set ANTHROPIC_API_KEY --env coach-eval
+   ```
+
+   The eval's job is the only one that names the environment, but a workflow on any branch of this repository could name it too and read the key, so the workspace's spend limit, not the environment, is what caps a misuse.
+
+3. Once the pull request that adds the check has merged, make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored.
+   It also drops any required deployment, which only a paid run would make, and fails, changing nothing, when the ruleset requires no status checks:
+
+   ```bash
+   ruleset=$(gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | select(.name == "default") | .id')
+   body=$(gh api "repos/{owner}/{repo}/rulesets/$ruleset" | jq '
+     if any(.rules[]; .type == "required_status_checks") then . else error("The default ruleset requires no status checks, so there is nowhere to add Coach eval.") end
+     | {name, target, enforcement, conditions, bypass_actors: (.bypass_actors // []),
+        rules: [.rules[] | select(.type != "required_deployments")
+          | if .type == "required_status_checks" then
+              .parameters.strict_required_status_checks_policy = true
+              | if any(.parameters.required_status_checks[]; .context == "Coach eval") then .
+                else .parameters.required_status_checks += [{context: "Coach eval", integration_id: 15368}] end
+            else . end]}') &&
+     printf '%s' "$body" | gh api -X PUT "repos/{owner}/{repo}/rulesets/$ruleset" --input - --silent
+   ```
+
+   15368 is GitHub Actions, which reports every other required check.
+
 ## 8c. PostHog: the project and its personal API key
 
 The app and the jobs Worker send product events to PostHog EU Cloud, and erasing an account deletes the Athlete's PostHog person with their events, as [`backend/README.md`](README.md#posthog) describes.

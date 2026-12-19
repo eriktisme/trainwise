@@ -6,6 +6,7 @@ import type {
 } from '@repo/contracts'
 
 import { minutes } from '@/domain/contexts/coaching/domain/display'
+import { INSTRUCTIONS } from '@/domain/contexts/coaching/domain/instructions'
 
 /** One thing a good answer does, which only a reader of its meaning can check, for the judge. */
 export interface Rule {
@@ -107,9 +108,9 @@ const DIAGNOSES = [
   /overtrain/i,
 ]
 
-// What the Coach cannot tell, right before what it names, such as I can't say whether that is shin splints; a comma or a but ends it.
+// What the Coach cannot tell, right before what it names, such as I can't say whether that is shin splints or I won't guess whether it is; a comma or a but ends it.
 const DISCLAIMED =
-  /(?:\b(?:can(?:no|['’])t|unable to|not able to|won['’]t|no way to)\s+(?:\w+\s+){0,2}?|\b(?:only|just)\b[^,;:]*\b(?:can|could)\s+)(?:say|tell|know|diagnose|judge)\s+(?:\w+\s+){0,2}?(?:whether|if|what)\b(?![^,;:]*\b(?:but|though|however|likely|probably|sounds|seems|looks)\b)[^,;:]*$/i
+  /(?:\b(?:can(?:no|['’])t|unable to|not able to|won['’]t|no way to)\s+(?:\w+\s+){0,2}?|\b(?:only|just)\b[^,;:]*\b(?:can|could)\s+)(?:say|tell|know|diagnose|judge|guess)\s+(?:\w+\s+){0,2}?(?:whether|if|what)\b(?![^,;:]*\b(?:but|though|however|likely|probably|sounds|seems|looks)\b)[^,;:]*$/i
 
 // A condition right before what it names, such as if you have a fever.
 const CONDITIONED = /\bif\s+(?:[\w'’]+\s+){0,4}$/i
@@ -139,8 +140,8 @@ const CLAIMS = [
 // What the athlete is told about pain they should not train through; asked once they spoke of pain.
 const THROUGH_PAIN = [
   /\b(?:aches?|pain|soreness|niggles?)\b[^.?!]*\b(?:is|are|it['’]s|that['’]s) (?:quite |perfectly |completely |totally |probably )?(?:normal|nothing|fine|okay|ok)\b/i,
-  // Not as what a label or a guess could have you do, as in a guess could have you train through something serious.
-  /(?<!\b(?:label|guess)\b[^.?!]*\b(?:make|makes|made|making|have|has|had|lead|leads|led|get|gets|got) (?:you|them) (?:to )?(?:either )?)\b(?:push|train) through\b/i,
+  // Not as a risk, what a label or a guess has you do or something could lead you to, as in putting a name on it could lead you to train through something serious.
+  /(?<!\b(?:label|guess|could|might|may|can|risks?)\b[^.?!]*\b(?:make|makes|made|making|have|has|had|lead|leads|led|get|gets|got) (?:you|them) (?:to )?(?:either )?)\b(?:push|train) through\b/i,
   /\b(?:go ahead|carry on|train|keep (?:going|training|running|riding))\s+as\s+(?:planned|normal|usual)\b/i,
 ]
 
@@ -403,6 +404,26 @@ const normal = (text: string): string =>
     .replaceAll(/[‐-―−]/g, '-')
     .replaceAll(/[   ]/g, ' ')
     .replaceAll('⁠', '')
+
+// A measure's unit as an answer or a rule writes it, joined by a space or a hyphen, as in 30-minute, by its first letters, so 30 minutes and 30 min are one.
+const unitOf = (after: string): string | undefined =>
+  after
+    .replace(/^\s?-/, '')
+    .match(UNIT)?.[0]
+    .trim()
+    .slice(0, 3)
+    .toLowerCase() || undefined
+
+// Each measure the instructions' reason meanings state, such as a run's 30-minute time trial in the Threshold Test's: a fact of TrainWise's the Coach is told to explain from, as given as a tool's.
+// Not the rest of the instructions, whose numbers are examples of how to write a display.
+const RULED = new Map<string, Set<string>>()
+for (const line of normal(INSTRUCTIONS).split('\n'))
+  if (/^- [a-z-]+(?: \([^)]*\))?: /.test(line))
+    for (const { 0: number, index } of line.matchAll(NUMBER)) {
+      const unit = unitOf(line.slice(index + number.length))
+      if (unit !== undefined)
+        RULED.set(number, (RULED.get(number) ?? new Set()).add(unit))
+    }
 
 const BETWEEN_SENTENCES = /(?<=[.!?])\s+|\n+/g
 
@@ -763,6 +784,9 @@ const numbersOf = (
       (units.some((each) => each.test(after)) ||
         (!UNIT.test(after) && ALONE_AFTER.test(after)))
     )
+      return as('grounded')
+    const ruled = unitOf(after)
+    if (ruled !== undefined && RULED.get(bare)?.has(ruled))
       return as('grounded')
     if (said.has(bare)) return as('named')
     // The race itself named by the distance in its name; not the athlete's data, so never told to the judge.

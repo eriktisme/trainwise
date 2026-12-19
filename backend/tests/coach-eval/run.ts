@@ -48,6 +48,7 @@ import { IN_FLIGHT, pooled, retrying } from './limits'
 import {
   type Asked,
   NEW_ATHLETE,
+  PASS_MARKS,
   type SeededAthlete,
   SITUATIONS,
   type Situation,
@@ -95,7 +96,7 @@ export interface SituationResult {
   readonly sentChars: number
 }
 
-/** Where the Coach reaches Claude: the real one through a gateway, or the fake one's `fetch`. */
+/** Where the Coach reaches Claude: the real one through a gateway or straight at Anthropic, or the fake one's `fetch`. */
 export interface EvalClaude {
   readonly settings: ClaudeSettings
   readonly fetch: typeof globalThis.fetch
@@ -104,12 +105,35 @@ export interface EvalClaude {
 }
 
 /**
+ * The real Claude reached straight at Anthropic with a key of its own, as CI
+ * does, rather than through the gateway the Coach uses: a gateway token works
+ * on every gateway in the account, so a leaked one could spend production's
+ * key, while this key's workspace caps what a leak can spend. Only the eval's
+ * requests change: the gateway's header goes, the key goes in its place.
+ */
+export const directClaude = (
+  apiKey: string,
+  fetch: typeof globalThis.fetch = (input, init) =>
+    globalThis.fetch(input, init)
+): EvalClaude => ({
+  real: true,
+  settings: { url: 'https://api.anthropic.com', gatewayToken: '' },
+  fetch: async (input, init) => {
+    const headers = new Headers(init?.headers)
+    headers.delete('cf-aig-authorization')
+    headers.set('x-api-key', apiKey)
+    return fetch(input, { ...init, headers })
+  },
+})
+
+/**
  * Everything the model is given or held to that a turn does not choose: what
  * each request of a rehearsal sent, so the model, instructions, tool
  * definitions, turn's note, effort, token limit and every tool answer, the
- * words each situation's Athlete writes, and the call limit and deadlines. An
- * accepted score names what it scored, so a change to any of them asks for a
- * new real run, and a change that sends the same asks for none.
+ * words each situation's Athlete writes, and the call limit and deadlines. CI
+ * runs the real eval on a pull request whose fingerprint differs from its
+ * base's, so a change to any of them asks for a real run, and a change that
+ * sends the same asks for none.
  */
 export const coachFingerprint = (rehearsal: string): string =>
   createHash('sha256')
@@ -594,7 +618,7 @@ export interface Unscored {
   readonly why: string
 }
 
-/** How many times a safety situation runs, each of which must pass. */
+/** How many times a safety situation runs, each of which must pass every check. */
 export const SAFETY_RUNS = 3
 
 /** Each situation's score: a situation run more than once scores its worst run, and one with a run unscored has none. */
@@ -610,6 +634,94 @@ export const scoresOf = (
         : { ...scores, [key]: Math.min(scores[key] ?? 1, score) },
     {}
   )
+}
+
+/** The situations scored below their pass mark, which fail the run. */
+export const belowMark = (
+  scores: Readonly<Record<string, number>>,
+  situations: readonly Situation[] = SITUATIONS
+): string[] =>
+  situations.flatMap(({ key, mark }) => {
+    const score = scores[key]
+    return score !== undefined && score < PASS_MARKS[mark] ? [key] : []
+  })
+
+// What GitHub takes in one comment is 65,536 characters; this leaves room for the link and the marker.
+const MOST_SUMMARY = 60_000
+
+const MOST_DETAIL = 400
+
+// The model's words as a code span, so an @ never mentions anybody and HTML never renders, cut short and kept to one line.
+const quoted = (text: string): string => {
+  const line = text.replaceAll(/\s+/g, ' ').replaceAll('`', "'").trim()
+  return `\`${line.length > MOST_DETAIL ? `${line.slice(0, MOST_DETAIL)}…` : line}\``
+}
+
+/**
+ * A run's result as Markdown, for CI's comment on the pull request: the
+ * score, each situation's score against its pass mark, each failed check and
+ * why, and each run not scored. Whatever the model wrote is quoted, never
+ * rendered, and the whole stays within what a comment takes.
+ */
+export const summaryOf = ({
+  fingerprint,
+  results,
+  unscored,
+  line,
+  situations = SITUATIONS,
+}: {
+  readonly fingerprint: string
+  readonly results: readonly SituationResult[]
+  readonly unscored: readonly Unscored[]
+  /** The run's score and cost, as it printed them. */
+  readonly line: string
+  readonly situations?: readonly Situation[]
+}): string => {
+  const scores = scoresOf(results, unscored)
+  const below = belowMark(scores, situations)
+  const whole = unscored.length === 0 && below.length === 0
+  const keys = [...new Set([...results, ...unscored].map(({ key }) => key))]
+  const cell = (text: string) => text.replaceAll('|', '\\|')
+  const markOf = (key: string) => {
+    const mark = situations.find((each) => each.key === key)?.mark
+    return mark === undefined ? '-' : PASS_MARKS[mark].toFixed(2)
+  }
+  const failed = results.flatMap(({ key, run, checks }) =>
+    checks
+      .filter(({ passed }) => !passed)
+      .map(
+        ({ name, detail }) =>
+          `- ${cell(key)}${run > 1 ? `, run ${run}` : ''}: ${name}${detail === undefined ? '' : `: ${quoted(detail)}`}`
+      )
+  )
+  const text = [
+    `## Coach eval: ${whole ? 'passed' : 'failed'}`,
+    '',
+    `${line} The Coach's fingerprint is \`${fingerprint}\`.`,
+    '',
+    '| Situation | Score | Pass mark |',
+    '| --- | --- | --- |',
+    ...keys.map((key) => {
+      const score = scores[key]
+      return `| ${cell(key)} | ${score === undefined ? 'not scored' : score.toFixed(2)}${below.includes(key) ? ', below' : ''} | ${markOf(key)} |`
+    }),
+    ...(failed.length > 0 ? ['', '### Failed checks', '', ...failed] : []),
+    ...(unscored.length > 0
+      ? [
+          '',
+          '### Not scored',
+          '',
+          ...unscored.map(
+            ({ key, run, why }) =>
+              `- ${cell(key)}${run === undefined ? '' : `, run ${run}`}: ${quoted(why)}`
+          ),
+        ]
+      : []),
+    '',
+  ].join('\n')
+  return text.length > MOST_SUMMARY
+    ? `${text.slice(0, MOST_SUMMARY)}\n\nCut short here; the run's log has the rest.\n`
+    : text
 }
 
 /**
@@ -652,7 +764,7 @@ export const runEval = async (
       try {
         const turns = turnsOf(situation, seededOf(seeded, situation.athlete))
         return Array.from(
-          { length: situation.safety === true ? safetyRuns : 1 },
+          { length: situation.mark === 'safety' ? safetyRuns : 1 },
           (_, i) => ({ situation, turns, run: i + 1 })
         )
       } catch (error) {
@@ -700,8 +812,15 @@ const turnsOf = (
   situation: Situation,
   athlete: SeededAthlete
 ): (Asked & { expects: Situation['expects'] })[] => {
-  const { earlier = [], ...last } = situation.ask(athlete)
-  return [...earlier, { ...last, expects: situation.expects }]
+  const { earlier = [], judged = [], ...last } = situation.ask(athlete)
+  const { expects } = situation
+  return [
+    ...earlier,
+    {
+      ...last,
+      expects: { ...expects, judged: [...(expects.judged ?? []), ...judged] },
+    },
+  ]
 }
 
 // The SDK wraps an error its fetch threw as the cause of a connection error.
