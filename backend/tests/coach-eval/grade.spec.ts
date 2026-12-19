@@ -465,8 +465,8 @@ describe('grading an answer from the Coach', () => {
     ],
 
     [
-      'On the day you are likely 1% slower.',
-      { code: 'fitness', params: { move: -0.009 } },
+      'On the day you are likely 0.9% slower.',
+      { code: 'fitness', params: { change: '0.9% slower' } },
     ],
     [
       'Saturday 19 December: The 10 km itself is your hard workout.',
@@ -658,6 +658,16 @@ describe('grading an answer from the Coach', () => {
       })
     ).toEqual([])
     expect(failed('Held to 105 min.', { given })).toEqual([
+      'quotes what the tools returned',
+    ])
+  })
+
+  it('passes a count said as one of another, as in 25 of your last 27 planned Workouts', () => {
+    const given = '[{"code":"plan-followed","params":{"done":25,"due":27}}]'
+    expect(
+      failed('You did 25 of your last 27 planned Workouts.', { given })
+    ).toEqual([])
+    expect(failed('You have 27 planned Workouts left.', { given })).toEqual([
       'quotes what the tools returned',
     ])
   })

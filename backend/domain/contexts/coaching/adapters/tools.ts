@@ -68,6 +68,7 @@ import {
   activityMeasures,
   comparisonShown,
   condition as conditionShown,
+  factorsShown,
   fuellingShown,
   goalEventShown,
   historyShown,
@@ -391,7 +392,7 @@ const outlookOf = (
           })),
         }
       : {}),
-    factors: forecast.factors,
+    factors: factorsShown(forecast.factors),
     gaps: forecast.gaps,
     improvements: forecast.improvements,
   },
@@ -771,7 +772,7 @@ export const coachTools = (
                         })),
                     }
                   : {}),
-                factors: forecast.factors,
+                factors: factorsShown(forecast.factors),
                 gaps: forecast.gaps,
                 improvements: forecast.improvements.map((each) => {
                   const proposal =

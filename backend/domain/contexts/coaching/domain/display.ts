@@ -636,6 +636,29 @@ const judgedShown = (judged: Judged | Help | null, today: string) =>
     ? null
     : { code: judged.code, params: paramsShown(judged.params, today) }
 
+/** A Forecast's factors, with Fitness's move on the day said as the change it makes, such as 0.6% slower, so no sign is left to read. */
+export const factorsShown = (
+  factors: readonly {
+    readonly code: string
+    readonly params: Readonly<Record<string, string | number>>
+  }[]
+) =>
+  factors.map((factor) => {
+    const { move, ...params } = factor.params
+    if (factor.code !== 'fitness' || typeof move !== 'number') return factor
+    const percent = Number((Math.abs(move) * 100).toFixed(1))
+    return {
+      code: factor.code,
+      params: {
+        ...params,
+        change:
+          percent === 0
+            ? 'no change'
+            : `${percent}% ${move > 0 ? 'faster' : 'slower'}`,
+      },
+    }
+  })
+
 /** A Goal Event's Strong Point, Limiter and what would help, or what judging waits for, as What to work on shows them; null for a Forecast worked out before they were judged. */
 export const whatToWorkOnShown = (
   judgement: LimiterJudgement | undefined,

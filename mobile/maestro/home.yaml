@@ -60,11 +60,15 @@ appId: dev.trainwise.app
           timeout: 10000
       - tapOn: Back to Home
 # Readiness is a word on the date line, which opens the Readiness screen.
-- scrollUntilVisible:
-    element:
+# A second tap on the tab takes Home to its top, so the date line is never under the top bar that lies over a scrolled screen.
+- tapOn:
+    id: tab-home
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
       id: home-date
-    direction: UP
-    timeout: 90000
+    timeout: 10000
 - runFlow:
     when:
       visible:

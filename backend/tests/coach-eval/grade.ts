@@ -333,6 +333,9 @@ const RACE_AFTER_NAMED =
 const ALONE_AFTER =
   /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:and|or|but|which|that|this|of|in|on|to|from|for|so|is|was|with|at|as|by)\b)/i
 
+// The second count of a share, as in 25 of your last 27 planned Workouts, which names what it counts.
+const OF_BEFORE = /\d\s+of\s+(?:(?:your|the|all|last|its)\s+)*$/i
+
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const TODAY = /Today is ([^,]+), (\d{4})-(\d{2})-(\d{2})\./
@@ -363,7 +366,6 @@ const MINUTE_PARAMS: ParamsOf<true> = {
 // Reason params that are shares whose names do not say so.
 const SHARE_PARAMS: ParamsOf<true> = {
   'intervals-grow': { progress: true },
-  fitness: { move: true },
   'gives-way': { slowerBy: true },
 }
 
@@ -789,7 +791,8 @@ const numbersOf = (
     if (
       units !== undefined &&
       (units.some((each) => each.test(after)) ||
-        (!UNIT.test(after) && ALONE_AFTER.test(after)))
+        (!UNIT.test(after) &&
+          (ALONE_AFTER.test(after) || OF_BEFORE.test(before))))
     )
       return as('grounded')
     const ruled = unitOf(after)
