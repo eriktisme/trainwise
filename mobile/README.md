@@ -390,7 +390,7 @@ A hold on a Workout of Home's Next list or the Week lifts it, and a drag opens t
 
 - **The server checks, the phone only reads.** Each Update brings, for every Workout in reach, each day it may go to and the rules every other day would break, so the phone needs no Training Engine of its own and works offline.
 - **A choice applies at once,** with no Proposal: `applyWorkoutOption` rewrites the shown Version as the option says, days, Week totals and what a shortened or eased Workout becomes, until the Update that brings what TrainWise made of it.
-- **Undo** is the one toast in the app, for a few seconds, since the drag or sheet that made the change is gone. A change still waiting for signal is taken out of the outbox; one already sent is undone by `undoWorkoutChange`.
+- **Undo** is the one toast in the app, for 6 seconds, or 12 with VoiceOver or at the accessibility text sizes, since the drag or sheet that made the change is gone. A change still waiting for signal is taken out of the outbox; one already sent is undone by `undoWorkoutChange`.
 - **After a change not yet confirmed,** the Workouts it could affect, on the same and the neighbouring days and in the same Week, wait for the next Update, since their checked days were checked against the Week before it; the others still move.
 - **Days checked on an earlier day are not used,** so nothing moves until an Update brings today's.
 - **Moving back is always allowed,** the day a change took a Workout from: undoing that change while it waits, or moving it back once confirmed.

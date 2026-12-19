@@ -2,11 +2,13 @@ import { useSyncExternalStore } from 'react'
 import {
   AccessibilityInfo,
   Text as NativeText,
+  PixelRatio,
   Pressable,
   View,
 } from 'react-native'
 import Animated from 'react-native-reanimated'
 
+import { ACCESSIBILITY_SIZES } from './layout'
 import { fadeIn, useReduceMotion } from './motion'
 
 /*
@@ -24,7 +26,7 @@ export interface Toast {
   readonly onExpire?: () => void
 }
 
-// Long enough to read a line and reach Undo; longer with VoiceOver, which reads it out first.
+// Long enough to read a line and reach Undo; longer with VoiceOver, which reads it out first, and at the accessibility text sizes, where the line runs long.
 const SHOWN_MS = 6000
 const SPOKEN_MS = 12_000
 
@@ -64,7 +66,9 @@ export const showToast = (toast: Toast): void => {
         clear()
         now.onExpire?.()
       },
-      reading ? SPOKEN_MS : SHOWN_MS
+      reading || PixelRatio.getFontScale() >= ACCESSIBILITY_SIZES
+        ? SPOKEN_MS
+        : SHOWN_MS
     )
   })
 }

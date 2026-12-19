@@ -18,9 +18,17 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element: '.*, refused\. .*'
     visibilityPercentage: 10
+# An allowed day says what a tap does.
 - scrollUntilVisible:
-    element: '.*, (Move here|Swap|Both on .*|Swap, or both on .*)'
+    element:
+      id: 'move-day-(allowed-.*|back)'
     visibilityPercentage: 10
+    # Slowly, or a swipe carries a tall row at the largest text size past the check.
+    speed: 10
+    timeout: 60000
+- assertVisible:
+    id: 'move-day-(allowed-.*|back)'
+    text: '.*, (Move here|Swap|Both on .*|Swap, or both on .*|Back where it was)'
 - runFlow: subflows/move-to-allowed-day.yaml
 - tapOn:
     id: toast-undo

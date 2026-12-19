@@ -1,15 +1,21 @@
-# In a Workout's sheet of days, taps the first day it may go to, swapping it there when that day already has a Workout, and waits for the note with Undo.
+# In a Workout's sheet of days, taps the first day it may go to, or the day it came from, swapping it there when that day already has a Workout, and waits for the note with Undo.
 appId: dev.trainwise.app
 ---
+- scrollUntilVisible:
+    element:
+      id: 'move-day-(allowed-.*|back)'
+    visibilityPercentage: 10
+    # Slowly, or a swipe carries a tall row at the largest text size past the check.
+    speed: 10
+    timeout: 60000
 - tapOn:
-    id: move-day-allowed-.*
+    id: 'move-day-(allowed-.*|back)'
     index: 0
-- waitForAnimationToEnd
-# A day with a Workout asks first, inside its row, which at the largest text size can open below the fold.
+# A day with a Workout asks first, inside its row, which at the largest text size can open below the fold; one that applies closes the sheet.
 - runFlow:
     when:
-      notVisible:
-        id: toast
+      visible:
+        id: 'move-day-.*'
     commands:
       - scrollUntilVisible:
           element:
@@ -18,8 +24,7 @@ appId: dev.trainwise.app
       - takeScreenshot: move-swap-or-both-${THEME || 'default'}
       - tapOn:
           id: move-swap
+# The note lasts a few seconds, so it is read in one look.
 - extendedWaitUntil:
-    visible:
-      id: toast
+    visible: '(Moved|Swapped|Both on .*): .*'
     timeout: 5000
-- assertVisible: '(Moved|Swapped|Both on .*): .*'
