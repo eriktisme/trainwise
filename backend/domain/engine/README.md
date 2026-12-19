@@ -468,6 +468,29 @@ Every Week from the change on is trimmed, the Weeks it touched too, but only the
 A change that adds load to any Week gets no trims, so it is checked exactly as before.
 The planning context adds the trims to every Proposal it drafts, so every drafter gets them.
 
+## Changing a strength Workout by hand
+
+An Athlete with Hevy may change a strength Workout's Exercises themselves, on the phone and offline, as [Planning](../contexts/planning/README.md#changing-a-strength-workout-by-hand) stores it.
+The rules live in [`@repo/strength`](../../../packages/strength/README.md), so the phone and the server judge a change alike; the engine plans from the same catalogue and templates.
+
+- **Sets and reps within a range.** Each strength Exercise has a range in `ranges.ts`: two to four sets, since two keep strength and four is about the most an endurance athlete recovers from before their next hard ride or run; and reps that stay in the band the Exercise is there for, 4 to 8 for the back squat and Romanian deadlift, which train heavy strength, and higher for single-leg and bodyweight work, which train the muscle's endurance and control; holds move in 5 seconds.
+  An exercise from the Exercise List takes the range of the catalogue Exercise it was sized from.
+- **A swap is sized as the engine sizes it.** A swap for one of the Exercise List gets the sets, reps and rest a template of the Workout's length gives its closest catalogue Exercise, as [above](#changing-one-workouts-exercises), and the close matches the phone offers first are those whose closest three include the one swapped out.
+- **Within the Week's load.** Each Exercise carries an equal share of the Workout's planned Training Load, scaled by its sets times reps against what was planned; a change that adds load must keep the Week within `loadLimitOf`, its ceiling less what is done, which the Update carries as each Week's `loadLimit`, and `mostThatFits` tells the Athlete how much does.
+  Taking load away is always allowed.
+
+The change is no Version: the engine never sees it, and a Draft that plans the Workout's Exercises otherwise drops it.
+
+## Liked and avoided exercises
+
+`withPreferences` honours the exercises of the Athlete's Exercise List they like and avoid, as `PlanInput.exercisePreferences` carries them, from engine 1.32.0, in every strength Workout the engine plans, eases or offers as an option:
+
+- A liked exercise takes the place of the Exercise whose key is its `closestExercise`, sized from it as any exercise from the list, with the reason `exercise-liked`; each liked one goes in once per Workout, oldest mark first.
+- An avoided exercise, by its Hevy ID, a catalogue Exercise or one from the list, is never planned: the first of its `closestExercises` that is not avoided, needs no gym the Athlete lacks and is not in the Workout already takes its place, with the reason `exercise-avoided`, or the Workout goes without it.
+- An Athlete may like at most `MOST_LIKES` exercises, five with a lower-body Strength Focus and six with a full-body one, the places of a session, which the planning context checks.
+
+The `exercise-preferences` golden scenario likes Leg Press (Machine) and avoids the Romanian deadlift and the plank.
+
 ## Changing a Workout by hand
 
 When a Workout does not fit the day, the Athlete can change it, and TrainWise offers only the ways the engine has checked, each a Workout Option, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it.

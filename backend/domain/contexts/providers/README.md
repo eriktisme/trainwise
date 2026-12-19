@@ -463,6 +463,8 @@ The list, the Exercise List in [`GLOSSARY.md`](../../../../GLOSSARY.md), comes f
 - **Searching.** `searchExerciseListOf` finds the titles holding every word of the search in any order, each whole, as the start of a word, or within a typo or two by length, or the search written together over whole words, such as `pushup` for Push Up; it narrows by Hevy's muscle group, primary or secondary, and equipment, and answers the best fits first.
   With no copy, such as for an Athlete without Hevy, it answers that there is no list, so the Coach keeps to the catalogue.
 - **Choosing one.** `listedExercisesOf` answers the exercises of the copy with the IDs the Coach names, which the engine sizes from its closest catalogue Exercise, as [Changing one Workout's Exercises](../../engine/README.md#changing-one-workouts-exercises) describes; the routine sent to Hevy names it by its own ID.
+- **To the phone.** `exerciseListOf` answers the copy while `hevyInUse` says the Connection works, which the Update sends on its last page whenever it was read again since the copy the phone names, so the phone can swap and search offline.
+- **Marks.** Disconnecting keeps the Athlete's [liked and avoided exercises](../planning/README.md#liking-and-avoiding-exercises) but leaves them unused, and connecting again puts them to use, in the same transaction as the Connection.
 - **Leaving.** Disconnecting, connecting another Hevy account and erasing the account delete the copy.
 
 ## Background jobs
@@ -488,7 +490,7 @@ For the Import it exports `importIntervalsHistory`, which the jobs Worker's Work
 For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`; for wellness, `syncIntervalsWellness`, `askForMorningWellness`, which the API's Update calls, `askForNightlyWellness` and `wellnessWindowOf`, which reads a message's window.
 For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
 For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf` with its `WorkoutDelivery` type, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
-For Hevy it exports `startConnectingHevy`, `finishConnectingHevy`, `HEVY_APP_RETURN_URL`, `HevyWebhookBody`, `isFromHevy`, `receiveHevyWebhook`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`; for the Exercise List, `syncExerciseListOf`, `searchExerciseListOf`, `listedExercisesOf` and `keepExerciseListFor`, which only the Coach's eval uses, to give a Synthetic Athlete a list.
+For Hevy it exports `startConnectingHevy`, `finishConnectingHevy`, `HEVY_APP_RETURN_URL`, `HevyWebhookBody`, `isFromHevy`, `receiveHevyWebhook`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`; for the Exercise List, `syncExerciseListOf`, `searchExerciseListOf`, `listedExercisesOf`, `exerciseListOf`, `hevyInUse` and `keepExerciseListFor`, which only the Coach's eval uses, to give a Synthetic Athlete a list.
 For erasing an account it exports `revokeIntervalsBeforeErasure`, `clearHevyBeforeErasure` and `providersEraser`.
 
 ## Testing

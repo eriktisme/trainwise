@@ -238,6 +238,7 @@ A Synthetic Athlete, whose training is made up, is never held there, and with no
 Hevy is optional, so setup offers it, only to an athlete who chose strength, without asking for it.
 It connects the same way, and no token reaches the phone.
 A strength Workout says where it stands with Hevy: in Hevy, waiting to go, or not in Hevy with why, such as a free Hevy account already holding its 4 routines.
+Once Hevy connects, setup offers Your exercises, the exercises of the athlete's Hevy list they like and avoid, before When you can train; skipping it is one tap.
 
 ### Apple Health
 
@@ -361,6 +362,12 @@ A Version never changes, so each Update tells the API which Versions the phone h
 - **Why this workout** is put into words from the reasons the Training Engine recorded with the plan, never made up on the phone.
 - **Fuelling** on a run or ride longer than an hour comes with the Workout in its Version, so it opens offline; the phone only words its steps, the count of gels or bananas included, with `@repo/contracts`'s `fuellingWords`, the same words as the Race Week checklist and the Coach.
   A Workout from an API older than fuelling has none, and the section is then absent, as it is for a shorter one.
+- **Changing a strength Workout's exercises works offline**, for an athlete with Hevy, on the Workout from today to the end of next week.
+  Tapping an exercise opens its sheet: sets and reps within its range, the session's load as they change, close matches from the Exercise List and a search of all of it; Reorder drags them, or moves them with VoiceOver's actions.
+  The phone checks a change with [`@repo/strength`](../packages/strength/README.md), as the server will, and keeps it in `exercise_changes` and `confirmed_exercise_changes`, a pair as any other the outbox replays; a refused one is undone, and the Workout says why until dismissed.
+  The Exercise List itself comes with the Update, in `exercise_list`, only when TrainWise read it again since the copy the phone names.
+- **Liked and avoided exercises** are marked at the foot of an exercise's sheet, after a swap, in Your exercises under What you train, and in setup; `markExercise` keeps them in `exercise_marks` and `confirmed_exercise_marks`, and the phone refuses a mark TrainWise would, such as a like past the session's places.
+  Each mark redrafts the plan on TrainWise once the marks settle, so many marks make one Draft, which says it was made because the athlete changed the exercises they like and avoid.
 - **A Workout's Goal Event.** Each Workout's reason ends with the Goal Event it is for and what the current Phase has done to that Goal Event's range, so each Workout visibly leads somewhere.
   A range that slipped says so plainly.
 
