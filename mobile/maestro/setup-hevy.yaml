@@ -1,4 +1,4 @@
-# An Athlete who chose strength is offered Hevy in setup, skips it, then comes back and connects it, landing on the step that asks when they can train.
+# An Athlete who chose strength is offered Hevy in setup, skips it, then comes back and connects it, is offered their exercises to like and avoid, and goes on to the step that asks when they can train.
 # The step is opened by its link, as setup-sports reaches it the way a new Athlete does.
 appId: dev.trainwise.app
 ---
@@ -54,6 +54,14 @@ appId: dev.trainwise.app
     id: connect-hevy
 - runFlow: subflows/at-hevy.yaml
 - tapOn: Allow
+- extendedWaitUntil:
+    visible:
+      id: setup-exercises
+    timeout: 15000
+- assertVisible: Step 4 of 6
+- takeScreenshot: setup-exercises-${THEME || 'default'}
+- tapOn:
+    id: setup-exercises-next
 - extendedWaitUntil:
     visible:
       id: setup-availability

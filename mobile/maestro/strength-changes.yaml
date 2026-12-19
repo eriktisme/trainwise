@@ -1,0 +1,64 @@
+# An Athlete with Hevy changes next week's strength session on the phone: more sets on one exercise, then a swap for a close match from their Hevy list, each undone from the Workout.
+# Next week's, since this week's may already be done, and a change reaches only to the end of next week.
+appId: dev.trainwise.app
+---
+- runFlow: subflows/strength-with-hevy.yaml
+- tapOn:
+    id: exercise-0
+- extendedWaitUntil:
+    visible:
+      id: exercise-sheet
+    timeout: 5000
+- takeScreenshot: exercise-sheet-${THEME || 'default'}
+- tapOn:
+    id: exercise-sets-less
+- scrollUntilVisible:
+    element:
+      id: exercise-save
+- tapOn:
+    id: exercise-save
+- extendedWaitUntil:
+    visible:
+      id: exercise-0-changed
+    timeout: 5000
+- takeScreenshot: exercise-changed-${THEME || 'default'}
+- tapOn:
+    id: exercise-0-undo
+- extendedWaitUntil:
+    notVisible:
+      id: exercise-0-changed
+    timeout: 5000
+# A close match from the Hevy list swaps in at once.
+- tapOn:
+    id: exercise-0
+- scrollUntilVisible:
+    element:
+      id: exercise-match-0
+- tapOn:
+    id: exercise-match-0
+- extendedWaitUntil:
+    visible:
+      id: exercise-0-changed
+    timeout: 5000
+- assertVisible: 'Swapped from .*'
+# Only for this Workout: the question goes, and the swap stays.
+- scrollUntilVisible:
+    element:
+      id: like-swap-today
+    centerElement: true
+- takeScreenshot: exercise-swapped-${THEME || 'default'}
+- tapOn:
+    id: like-swap-today
+- assertNotVisible:
+    id: like-swap
+- scrollUntilVisible:
+    element:
+      id: exercise-0-undo
+    direction: UP
+- tapOn:
+    id: exercise-0-undo
+- extendedWaitUntil:
+    notVisible:
+      id: exercise-0-changed
+    timeout: 5000
+- assertNotVisible: A change was not saved
