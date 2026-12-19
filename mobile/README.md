@@ -380,9 +380,21 @@ A Proposal is a change to part of the plan that TrainWise offers and the athlete
 - **Waiting is not refused.** While another approval made on the phone has not reached TrainWise, a Proposal or Draft it would replace says it waits, since TrainWise still accepts it if it refuses the other.
 - **A refusal**, such as an approval made offline after the plan moved on, puts the Proposal back as waiting and says why.
 - **When pain stops training**, the advice to see a doctor or physiotherapist shows on the card as well as on the screen, marked so it never reads as one more reason.
-- **Changing a Workout** is a Proposal too: the server checks which options a Workout has, the phone keeps them so the screen opens offline, and choosing one changes nothing until the Proposal comes back and is approved.
-  One choice drafts one Proposal, and an option not offered says which rule it would break.
+- **Changing a Workout by hand is not a Proposal.**
+  See [Changing a Workout by hand](#changing-a-workout-by-hand).
 - **A what-if is never stored.** A Scenario changes nothing, so the answer lives only in memory, and exploring needs a connection, since the Training Engine runs on the server.
+
+### Changing a Workout by hand
+
+A hold on a Workout of Home's Next list or the Week lifts it, and a drag opens the list out to every day from today to the end of next week; the Workout's own screen opens the same days as a sheet, which the hold opens instead at the accessibility text sizes.
+
+- **The server checks, the phone only reads.** Each Update brings, for every Workout in reach, each day it may go to and the rules every other day would break, so the phone needs no Training Engine of its own and works offline.
+- **A choice applies at once,** with no Proposal: `applyWorkoutOption` rewrites the shown Version as the option says, days, Week totals and what a shortened or eased Workout becomes, until the Update that brings what TrainWise made of it.
+- **Undo** is the one toast in the app, for 6 seconds, or 12 with VoiceOver or at the accessibility text sizes, since the drag or sheet that made the change is gone. A change still waiting for signal is taken out of the outbox; one already sent is undone by `undoWorkoutChange`.
+- **After a change not yet confirmed,** the Workouts it could affect, on the same and the neighbouring days and in the same Week, wait for the next Update, since their checked days were checked against the Week before it; the others still move.
+- **Days checked on an earlier day are not used,** so nothing moves until an Update brings today's.
+- **Moving back is always allowed,** the day a change took a Workout from: undoing that change while it waits, or moving it back once confirmed.
+- **A refusal** puts the Workout back, as a rebuild leaves out a refused Command, and Home's "A change was not saved" names the rule.
 
 ### Activities
 

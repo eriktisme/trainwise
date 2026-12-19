@@ -30,11 +30,8 @@ import {
   whyLaidOut,
   workoutEyebrow,
 } from '@/plan/workout-detail'
-import {
-  canChange,
-  readWorkoutOptions,
-  WORKOUT_OPTION_TABLES,
-} from '@/plan/workout-options'
+import { MOVE_TABLES, moveFactsOf, readMoveState } from '@/plan/hand-change'
+import { canChange } from '@/plan/workout-options'
 import { type ExerciseChanging, WorkoutView } from '@/plan/workout-view'
 import { dismissRefused } from '@/outbox/outbox'
 import { saveChange } from '@/outbox/send'
@@ -181,7 +178,7 @@ export default function WorkoutScreen() {
   const done = useLiveQuery(readDone, ACTIVITY_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
-  const options = useLiveQuery(readWorkoutOptions, WORKOUT_OPTION_TABLES)
+  const moveState = useLiveQuery(readMoveState, MOVE_TABLES)
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const { state: intervals } = useIntervals()
@@ -233,15 +230,21 @@ export default function WorkoutScreen() {
 
   const { workout, week, version: from } = found
   const doneIds = new Set(done.flatMap(({ workoutId }) => workoutId ?? []))
-  // Only the approved plan changes by hand.
+  // Only the approved plan changes by hand; the sheet says when moving waits for an Update.
   const changeable =
     from === current &&
+    workout.kind !== 'goal-event' &&
+    workout.date <= endOfNextWeek(today) &&
     canChange(workout, {
-      withOptions: new Set(options.map(({ workoutId }) => workoutId)),
+      withOptions: new Set(workout.id === undefined ? [] : [workout.id]),
       today,
       done: doneIds,
       week: week.workouts,
     })
+  const moving =
+    from === current && workout.id !== undefined
+      ? moveFactsOf(moveState, workout.id, today, doneIds)
+      : undefined
   // Only with Hevy, which offline the Exercise List it brought stands in for.
   const hevyOn =
     hevy.status === 'connected' ||
@@ -273,10 +276,15 @@ export default function WorkoutScreen() {
       footer={
         changeable ? (
           <Button
-            testID="change-workout"
+            testID="move-or-change"
             variant="outline"
-            label="Change this workout"
-            onPress={() => router.push(`/change-workout/${workout.id}`)}
+            label="Move or change"
+            onPress={() =>
+              router.push({
+                pathname: '/move-workout/[id]',
+                params: { id: workout.id ?? '', from: 'Workout' },
+              })
+            }
           />
         ) : undefined
       }
@@ -317,7 +325,8 @@ export default function WorkoutScreen() {
                   today,
                   done: doneIds,
                   connected: canSend(intervals.status),
-                }
+                },
+                moving?.pending === true ? moving.back?.day : undefined
               )
             : undefined
         }

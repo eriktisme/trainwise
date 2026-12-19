@@ -84,6 +84,7 @@ export function PlanWeek({
   return (
     <WeekView
       versionId={plan.id}
+      movable={isCurrent}
       why={why}
       // The reason that says why the Week is empty shows once, as its why.
       notes={weekReasonLines(week, plan.reasons ?? []).filter(

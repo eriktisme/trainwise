@@ -1,0 +1,50 @@
+# An Athlete holds a Workout in the Week: held still, it offers to shorten it, make it easier or move it; dragged, the list opens out to every day to the end of next week, and a drop on a day with a Workout asks to swap them or keep both.
+appId: dev.trainwise.app
+---
+- runFlow: plan.yaml
+- runFlow: subflows/next-week.yaml
+# Dragged, the list opens out to every day to the end of next week and the drop applies there.
+# Centred, the row sits near the middle of the screen, and next Saturday's Workouts, which the plan puts there, near the foot of the list.
+# Swipes by place, since Maestro cannot drop on an element, so this part is written for a large phone and the plan the flows' Athlete gets, with two Workouts next Saturday.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    centerElement: true
+- waitForAnimationToEnd
+- swipe:
+    start: 50%, 56%
+    end: 50%, 82%
+    duration: 4000
+# A drop on a day with a Workout asks; both is offered only where the rules allow two that day.
+- extendedWaitUntil:
+    visible:
+      id: board-swap
+    timeout: 5000
+- takeScreenshot: move-drop-asks-${THEME || 'default'}
+- assertVisible:
+    id: board-day-allowed-busy
+- tapOn:
+    id: board-swap
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- assertVisible: '(Moved|Swapped|Both on .*): .*'
+- takeScreenshot: move-dropped-${THEME || 'default'}
+- tapOn:
+    id: toast-undo
+- assertNotVisible:
+    id: toast
+
+# Held without a drag, the menu.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    centerElement: true
+- longPressOn:
+    id: week-workout
+- extendedWaitUntil:
+    visible: Move to another day
+    timeout: 5000
+- takeScreenshot: move-hold-menu-${THEME || 'default'}
+- tapOn: Cancel

@@ -19,8 +19,8 @@ import { EASY_LEAST_MINUTES, EASY_MOST_MINUTES } from './rules'
 import { hasTargets, targetsFor } from './targets'
 import { TEMPLATES, type TemplateName } from './templates'
 
-/** How a Workout Option changes a Workout. */
-export type OptionKind = 'move' | 'swap' | 'shorten' | 'ease'
+/** How a Workout Option changes a Workout: `share` moves it onto a day that already has a Workout, both kept there. */
+export type OptionKind = 'move' | 'swap' | 'share' | 'shorten' | 'ease'
 
 /** One Workout an option changes, as the plan has it and as it would be. */
 export interface OptionChange {
@@ -277,25 +277,39 @@ const sizeOf = (w: Workout) =>
     ? { load: 0, minutes: 0 }
     : { load: w.kind === 'mobility' ? 0 : w.trainingLoad, minutes: w.minutes }
 
-/** The plan with each change made in its Week, each Week's totals moved by what it lost and gained. */
+const inWeek = (week: Week, date: Day): boolean =>
+  date >= week.startsOn && dayNumber(date) < dayNumber(week.startsOn) + 7
+
+/** The plan with each change made in the Week its day falls in, each Week's totals moved by what it lost and gained. */
 export const withChanges = (
   plan: SeasonPlan,
   changes: readonly OptionChange[]
 ): SeasonPlan => {
   const byFrom = new Map(changes.map(({ from, to }) => [from, to]))
   const changedWeek = (week: Week): Week => {
-    const mine = changes.filter(({ from }) => week.workouts.includes(from))
-    if (mine.length === 0) return week
+    const lost = changes.filter(({ from }) => week.workouts.includes(from))
+    // One moved in from another Week, such as by hand into the next.
+    const arrived = changes.filter(
+      ({ from, to }) => !week.workouts.includes(from) && inWeek(week, to.date)
+    )
+    if (lost.length === 0 && arrived.length === 0) return week
+    const gained = [
+      ...lost.flatMap(({ to }) => (inWeek(week, to.date) ? [to] : [])),
+      ...arrived.map(({ to }) => to),
+    ]
     const delta = (of: 'load' | 'minutes') =>
-      mine.reduce(
-        (sum, { from, to }) => sum + sizeOf(to)[of] - sizeOf(from)[of],
-        0
-      )
+      gained.reduce((sum, to) => sum + sizeOf(to)[of], 0) -
+      lost.reduce((sum, { from }) => sum + sizeOf(from)[of], 0)
     return {
       ...week,
-      workouts: week.workouts
-        .map((w) => byFrom.get(w) ?? w)
-        .toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
+      workouts: [
+        ...week.workouts.flatMap((w) => {
+          const to = byFrom.get(w)
+          if (to === undefined) return [w]
+          return inWeek(week, to.date) ? [to] : []
+        }),
+        ...arrived.map(({ to }) => to),
+      ].toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
       trainingLoad: week.trainingLoad + delta('load'),
       minutes: week.minutes + delta('minutes'),
     }
@@ -314,62 +328,103 @@ export const withChanges = (
  * under the Athlete's inputs: moved to another day of its Week, its days
  * swapped with another Workout's, shortened, or made easier. Nothing lands
  * on `today` or before, since today's Workout may already be done, so
- * today's Workout may only move to a later day, which the caller offers only
- * while nothing today is done; a Goal Event and an earlier Workout have none. One that breaks a rule carries
- * the rules it breaks, so the Athlete can see why it is left out. One that
- * takes load away trims the Weeks after it as `buildBackGradually` does.
+ * today's Workout may only move to a later day of its Week, which the caller
+ * offers only while nothing today is done; a Goal Event and an earlier
+ * Workout have none. One that breaks a rule carries the rules it breaks, so
+ * the Athlete can see why it is left out. One that takes load away trims
+ * the Weeks after it as `buildBackGradually` does.
+ *
+ * With `until`, the days in reach are every day after today up to it, in
+ * any Week, as the Athlete moves a Workout by hand: a move onto a day that
+ * already has a Workout is then a `share`, so the app can ask whether to
+ * swap them or keep both there.
  */
 export const optionsFor = (
   input: PlanInput,
   plan: SeasonPlan,
   workout: Workout,
-  today: Day
-): WorkoutOption[] => optionsMaker(input, plan, today)(workout)
+  today: Day,
+  until?: Day
+): WorkoutOption[] => optionsMaker(input, plan, today, until)(workout)
 
 /** `optionsFor` for many Workouts of one plan, which checks that plan once. */
 export const optionsMaker = (
   input: PlanInput,
   plan: SeasonPlan,
-  today: Day
+  today: Day,
+  until?: Day
 ): ((workout: Workout) => WorkoutOption[]) => {
   const check = changeChecker(input, plan)
   const weeks = plan.phases.flatMap((phase) => phase.weeks)
-  return (workout) => optionsIn(input, plan, weeks, check, workout, today)
+  return (workout) =>
+    optionsIn({ input, plan, weeks, check, today, until }, workout)
 }
 
-const optionsIn = (
-  input: PlanInput,
-  plan: SeasonPlan,
-  weeks: readonly Week[],
-  check: (after: SeasonPlan) => Violation[],
+interface Checked {
+  readonly input: PlanInput
+  readonly plan: SeasonPlan
+  readonly weeks: readonly Week[]
+  readonly check: (after: SeasonPlan) => Violation[]
+  readonly today: Day
+  readonly until: Day | undefined
+}
+
+// The days a Workout may go to, and the Workouts on them it may trade days with.
+const reachOf = (
+  { plan, weeks, today, until }: Checked,
   workout: Workout,
-  today: Day
-): WorkoutOption[] => {
+  week: Week,
+  isToday: boolean
+): { readonly days: readonly Day[]; readonly others: readonly Workout[] } => {
+  const open = (date: Day) => date > today && date >= plan.startsOn
+  const monday = dayNumber(week.startsOn)
+  const first = until === undefined || isToday ? monday : dayNumber(today) + 1
+  const last = until === undefined || isToday ? monday + 6 : dayNumber(until)
+  const days = Array.from({ length: Math.max(last - first + 1, 0) }, (_, i) =>
+    dayOf(first + i)
+  ).filter(
+    (date) =>
+      open(date) &&
+      date !== workout.date &&
+      weeks.some((each) => inWeek(each, date))
+  )
+  const others =
+    until === undefined ? week.workouts : weeks.flatMap((each) => each.workouts)
+  return {
+    days,
+    others: others.filter(
+      (other) => other !== workout && days.includes(other.date)
+    ),
+  }
+}
+
+const optionsIn = (checked: Checked, workout: Workout): WorkoutOption[] => {
+  const { input, plan, weeks, check, today, until } = checked
   const week = weeks.find((each) => each.workouts.includes(workout))
   if (week === undefined || workout.kind === 'goal-event') return []
   const open = (date: Day) => date > today && date >= plan.startsOn
   const isToday = workout.date === today && today >= plan.startsOn
   if (!open(workout.date) && !isToday) return []
-  const monday = dayNumber(week.startsOn)
-  const days = Array.from({ length: 7 }, (_, i) => dayOf(monday + i)).filter(
-    (date) => open(date) && date !== workout.date
-  )
+  const { days, others } = reachOf(checked, workout, week, isToday)
+  const taken = new Set(others.map((other) => other.date))
   const drafted: Omit<WorkoutOption, 'buildsBack' | 'week' | 'violations'>[] = [
     ...days.map((date) => {
       const by = reason('moved', { from: workout.date })
       return {
-        kind: 'move' as const,
+        kind:
+          until !== undefined && taken.has(date)
+            ? ('share' as const)
+            : ('move' as const),
         changes: [{ from: workout, to: moved(workout, date, by) }],
         reason: by,
       }
     }),
     // Today's own options only move it later; only an easier day for Readiness changes today in place, through easierDay.
-    ...week.workouts
+    ...others
       .filter(
         (other) =>
           !isToday &&
           other.kind !== 'goal-event' &&
-          days.includes(other.date) &&
           // Trading days with the same session changes nothing the Athlete does.
           sessionOf(other) !== sessionOf(workout)
       )

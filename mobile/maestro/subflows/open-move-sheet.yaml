@@ -1,0 +1,25 @@
+# From the Week, opens a Workout's sheet of days, the first or the one at INDEX, through its Move or change button, which works the same from Home.
+appId: dev.trainwise.app
+---
+# After a change the sheet and the Workout close together, and a tap during that lands nowhere.
+- waitForAnimationToEnd
+# Centred, since a row under the tab bar still counts as visible and the tap would land on the tab.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    centerElement: true
+- tapOn:
+    id: week-workout
+    index: ${INDEX || 0}
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: move-or-change
+- tapOn:
+    id: move-or-change
+- extendedWaitUntil:
+    visible: Move or change
+    timeout: 5000

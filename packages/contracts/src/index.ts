@@ -243,7 +243,10 @@ export {
   MOST_LISTED_EXERCISES,
 } from './exercise-changes'
 export {
+  ApplyWorkoutOption,
   ChooseWorkoutOption,
+  HandKind,
+  UndoWorkoutChange,
   WorkoutOption,
   WorkoutOptions,
 } from './workout-options'

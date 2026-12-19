@@ -1236,6 +1236,14 @@ export const planningCommands = {
   },
   chooseWorkoutOption: (athlete, payload) =>
     chooseWorkoutOptionAt(athlete, payload),
+  applyWorkoutOption: (athlete, payload) =>
+    workoutOptionCases.applyWorkoutOption(
+      proposalPortsFor(athlete),
+      (key) => workoutIdOf(athlete.athleteId, key),
+      payload
+    ),
+  undoWorkoutChange: (athlete, payload) =>
+    workoutOptionCases.undoWorkoutChange(proposalPortsFor(athlete), payload),
   proposeScenario: (athlete, payload) => proposeScenarioAt(athlete, payload),
   approveThresholdProposal: (athlete, { id }) =>
     thresholdProposalCases.answerThresholdProposal(
@@ -1266,6 +1274,8 @@ export const {
   approveProposal,
   declineProposal,
   chooseWorkoutOption,
+  applyWorkoutOption,
+  undoWorkoutChange,
   proposeScenario,
 } = planningCommands
 
