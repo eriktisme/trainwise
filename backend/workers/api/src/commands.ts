@@ -18,7 +18,7 @@ import {
 } from '@/domain/contexts/training'
 import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
 import {
-  hevyConnectionOf,
+  hevyInUse,
   listedExercisesOf,
 } from '@/domain/contexts/providers'
 import { coachingCommands } from '@/domain/contexts/coaching'
@@ -82,7 +82,7 @@ const HANDLERS = {
             equipment,
           })
         ),
-      hevyConnected: async () => (await hevyConnectionOf(athlete)) != null,
+      hevyConnected: () => hevyInUse(athlete),
     }),
   // "It hurt" is reported as pain is, so it leads to the same Proposal and drafts the Season Plan again.
   answerActivityQuestion: async (athlete, payload, command) =>

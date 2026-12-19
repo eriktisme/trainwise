@@ -1153,6 +1153,12 @@ export const finishConnectingHevy = async (
 export const hevyConnectionOf = (athlete: AthleteScope) =>
   connectionOf(athlete, HEVY)
 
+/** Whether the Athlete's Hevy Connection works, so their Exercise List and own exercise changes are in use; a lost one is not. */
+export const hevyInUse = async (athlete: AthleteScope): Promise<boolean> => {
+  const connection = await connectionOf(athlete, HEVY)
+  return connection !== undefined && connection.lostAt === null
+}
+
 // Renewing a token is three short transactions as the Athlete, so none is held open while Hevy answers.
 const hevyTokensFor = (
   asAthlete: <T>(
@@ -1494,13 +1500,14 @@ const askForExerciseList = async (
   return true
 }
 
-/** The Athlete's whole copy of their Exercise List and when it was read, or null when TrainWise holds none, as an Update carries it. */
+/** The Athlete's whole copy of their Exercise List and when it was read, as an Update carries it; null while Hevy is not connected, as the List is then unused, or before it is read. */
 export const exerciseListOf = async (
   athlete: AthleteScope
 ): Promise<{
   readonly readAt: Date
   readonly exercises: HevyExerciseTemplate[]
 } | null> => {
+  if (!(await hevyInUse(athlete))) return null
   const list = postgresExerciseList(athlete)
   const readAt = await list.fetchedAt()
   return readAt === null ? null : { readAt, exercises: await list.list() }
