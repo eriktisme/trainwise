@@ -289,8 +289,12 @@ So once an Activity is stored, a `measure activities` message works them out fro
 - **Pace at each heart rate.** A run's own streams, `GET /api/v1/activity/{id}/streams.json` with `time`, `heartrate` and `velocity_smooth`, one request a run, for runs with a heart rate from the last 366 days only, since Progress looks back a year at most.
   An older run keeps the pace it was given before, rather than losing it when measured again.
   `paceByHeartRateOf` in `domain/measures.ts` keeps every running sample after the first 10 minutes, when heart rate still lags behind pace, leaves out walking, under 1.5 metres a second, and pauses, and averages the speed in each band 5 beats per minute wide held for at least 2 minutes.
+- **Heart-rate drift.** From the same streams, `heartRateDriftOf` works out how far heart rate drifted over a run's second half against its first for the same pace, which the [Training Engine](../../engine/README.md#strong-point-and-limiter) judges durability by: how far the speed per beat of the second half fell below the first's, Friel's aerobic decoupling, as a share such as 0.03.
+  It counts the samples pace at a heart rate counts, and a session with either half under 20 minutes has none.
+  A ride of at least 90 minutes with heart rate and power, from the last 43 days only, since a Forecast reads drift from the last six weeks, has its streams asked for too, with `watts`, and its drift read by power, coasting left out.
+  The migration `remeasure_for_heart_rate_drift` set the runs of at least 50 minutes and the long rides of the 43 days before it waiting again, once, so a Forecast has drift to judge from the day it ships; that is a stream request each.
 
-A message asks for at most 10 runs' streams, so at most 13 requests, each through the background lane of `IntervalsBudget`, as [the request budget](#the-request-budget) describes, and asks for another message while more wait.
+A message asks for at most 10 runs' or rides' streams, so at most 13 requests, each through the background lane of `IntervalsBudget`, as [the request budget](#the-request-budget) describes, and asks for another message while more wait.
 Its messages travel on a queue of their own, `measuring`, so a Sync or a new Import never waits in the queue behind a message that is measuring.
 That queue hands over one batch at a time, with `max_concurrency` at 1, since the background lane sends only 2 a second, and several consumers at once would book it further ahead than a message waits.
 The `.json` suffix is our reading of the document, which names `{ext}` and says only that `.csv` gives CSV.

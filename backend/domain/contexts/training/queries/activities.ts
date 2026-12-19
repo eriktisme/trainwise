@@ -162,6 +162,7 @@ export const measuredActivitiesBetween = (
       startedAt: activities.startedAt,
       best20MinutePower: activities.best20MinutePower,
       paceByHeartRate: activities.paceByHeartRate,
+      heartRateDrift: activities.heartRateDrift,
     })
     .from(activities)
     .where(

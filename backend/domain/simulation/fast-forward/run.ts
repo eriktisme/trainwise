@@ -319,6 +319,8 @@ export const fastForward = async (
   const forecasts = inMemoryForecasts()
   const insights = inMemoryInsights()
   const keptWeeks = inMemoryKeptWeeks()
+  // Every Week judged so far, which a Forecast judges its Goal Event's Limiter by.
+  const judgedWeeks: { readonly weekOf: string; readonly kept: boolean }[] = []
 
   // History by each Activity's own day where the athlete is, as planInputOf reads it.
   const inputFor = async (first: string): Promise<PlanInput> => {
@@ -510,8 +512,10 @@ export const fastForward = async (
       forecastsNow: async () => [],
       announce: async () => {},
       interruptions: async () => [],
-    }))
+    })) {
+      judgedWeeks.push({ weekOf: week.weekOf, kept: week.kept })
       observe({ kind: 'kept week', day: today(), week })
+    }
     // Matching marks them all in one transaction; the jobs Worker then answers each message.
     const announced = matching.takeAnnounced()
     for (const { missed, workout } of announced)
@@ -550,6 +554,7 @@ export const fastForward = async (
             trainingLoad: activity.trainingLoad,
             best20MinutePower: activity.best20MinutePower ?? null,
             paceByHeartRate: activity.paceByHeartRate ?? null,
+            heartRateDrift: activity.heartRateDrift ?? null,
             elevationGainMeters: activity.elevationGainMeters ?? null,
             race: activity.race === true,
           })),
@@ -566,6 +571,7 @@ export const fastForward = async (
               .map(({ id }) => id),
           })),
           done: matching.doneBetween(followedFrom, yesterday),
+          judgedWeeks,
         }
       },
     })

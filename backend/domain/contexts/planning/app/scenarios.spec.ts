@@ -48,6 +48,7 @@ const inMemory = (input: PlanInput) => {
       activities: [],
       plan: null,
       planned: [],
+      judgedWeeks: [],
       done: new Set(),
     }),
     seasonPlans: {

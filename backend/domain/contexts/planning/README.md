@@ -392,6 +392,8 @@ Each Goal Event's Forecast, how it will likely go today and on its day, which th
   Each range, today and on the day, has `improved` or `slipped` only when each likely time falls outside the other's range, and `held` for any smaller move, since a change inside a Forecast's own uncertainty is no gain or loss it can show.
   It reads only the stored weekly history, so it needs no table of its own, and is null outside every Phase, with nothing to compare in the first week a Forecast is kept.
   Which Goal Event a Workout serves the phone already reads from the Goal Event its `purpose` reason names, the Anchor of its Week.
+- **What to work on.** Each also carries its Goal Event's Strong Point and Limiter, which the [Training Engine](../../engine/README.md#strong-point-and-limiter) judges from the same input, with the Weeks of the plan judged before today as [Kept Weeks](#kept-weeks) and each recent Activity's heart-rate drift, which [measuring](../providers/README.md#measuring-activities) finds.
+  A Week judged later moves the next Forecast's judgement, as matching asks for the Forecasts after closing it.
 - **For the Coach.** Its `forecast` tool reads the same, with only how sure it was and the range on the day for each of the last 12 weeks, so it quotes the stored range rather than working one out, as [`coaching`](../coaching/README.md#tools) describes.
 - **Sent to PostHog.** Each Week judged as it closed records a `week closed` message, in the matching's transaction, which the jobs Worker turns into one `week_closed` event carrying only `kept`, as [PostHog](../../../README.md#posthog) describes.
   The Weeks of the Athlete's history that a first judgement reads are never sent, only the Week that just ended, so retention is not skewed by the past.

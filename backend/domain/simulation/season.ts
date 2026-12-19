@@ -49,6 +49,23 @@ const SAMPLE_SECONDS = 60
 
 type Bands = Map<number, { seconds: number; meters: number }>
 
+/*
+ * A run's or ride's heart-rate drift as measuring finds it, for an effort
+ * held even after a 10-minute warm-up while heart rate creeps up as above:
+ * each half's heart rate is its middle's, so the drift is how far the first
+ * half's falls below the second's. Null with either half under 20 minutes,
+ * as measuring leaves it.
+ */
+const heartRateDriftOf = (durationSeconds: number): number | null => {
+  const counted = durationSeconds - 600
+  if (counted / 2 < 20 * 60) return null
+  const at = (seconds: number) =>
+    1 + DRIFT_PER_HOUR * (seconds / 3600 - DRIFT_FROM_HOURS)
+  const first = at(600 + counted / 4)
+  const second = at(600 + (3 * counted) / 4)
+  return Math.round((1 - first / second) * 1000) / 1000
+}
+
 // Adds a stretch run at one pace and effort, from `from` seconds into the run, to the band each minute of it falls in, as a watch groups heart rate, by 5 beats a minute.
 const addStretch = (
   bands: Bands,
@@ -234,6 +251,10 @@ const measured = (
       session.sport === 'running' && distanceMeters !== null
         ? // Worked out from the totals, with no draw of their own, so the same seed still gives the same season.
           paceBands(bands, body, durationSeconds, distanceMeters, intensity)
+        : null,
+    heartRateDrift:
+      session.sport === 'running' || session.sport === 'cycling'
+        ? heartRateDriftOf(durationSeconds)
         : null,
     // Empty for a run or ride with none, as measuring leaves it.
     bestEfforts:

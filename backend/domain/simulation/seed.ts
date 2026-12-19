@@ -290,6 +290,8 @@ export const seedSyntheticAthletes = async (
         await updateForecasts(scope, { weeksBefore: SEASON_WEEKS - 1 })
         // Nor closes their Weeks, which matching does for a real Athlete.
         await closeWeeks(scope)
+        // Today's again, so a first seeding judges each Goal Event's Limiter by the Weeks just closed.
+        await updateForecasts(scope)
       })
     }
     outcomes[athlete.key] = seeded.outcome
