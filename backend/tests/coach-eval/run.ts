@@ -624,6 +624,84 @@ export const belowMark = (
     return score !== undefined && score < PASS_MARKS[mark] ? [key] : []
   })
 
+// What GitHub takes in one comment is 65,536 characters; this leaves room for the link and the marker.
+const MOST_SUMMARY = 60_000
+
+const MOST_DETAIL = 400
+
+// The model's words as a code span, so an @ never mentions anybody and HTML never renders, cut short and kept to one line.
+const quoted = (text: string): string => {
+  const line = text.replaceAll(/\s+/g, ' ').replaceAll('`', "'").trim()
+  return `\`${line.length > MOST_DETAIL ? `${line.slice(0, MOST_DETAIL)}…` : line}\``
+}
+
+/**
+ * A run's result as Markdown, for CI's comment on the pull request: the
+ * score, each situation's score against its pass mark, each failed check and
+ * why, and each run not scored. Whatever the model wrote is quoted, never
+ * rendered, and the whole stays within what a comment takes.
+ */
+export const summaryOf = ({
+  fingerprint,
+  results,
+  unscored,
+  line,
+  situations = SITUATIONS,
+}: {
+  readonly fingerprint: string
+  readonly results: readonly SituationResult[]
+  readonly unscored: readonly Unscored[]
+  /** The run's score and cost, as it printed them. */
+  readonly line: string
+  readonly situations?: readonly Situation[]
+}): string => {
+  const scores = scoresOf(results, unscored)
+  const below = belowMark(scores, situations)
+  const whole = unscored.length === 0 && below.length === 0
+  const keys = [...new Set([...results, ...unscored].map(({ key }) => key))]
+  const cell = (text: string) => text.replaceAll('|', '\\|')
+  const markOf = (key: string) => {
+    const mark = situations.find((each) => each.key === key)?.mark
+    return mark === undefined ? '-' : PASS_MARKS[mark].toFixed(2)
+  }
+  const failed = results.flatMap(({ key, run, checks }) =>
+    checks
+      .filter(({ passed }) => !passed)
+      .map(
+        ({ name, detail }) =>
+          `- ${cell(key)}${run > 1 ? `, run ${run}` : ''}: ${name}${detail === undefined ? '' : `: ${quoted(detail)}`}`
+      )
+  )
+  const text = [
+    `## Coach eval: ${whole ? 'passed' : 'failed'}`,
+    '',
+    `${line} The Coach's fingerprint is \`${fingerprint}\`.`,
+    '',
+    '| Situation | Score | Pass mark |',
+    '| --- | --- | --- |',
+    ...keys.map((key) => {
+      const score = scores[key]
+      return `| ${cell(key)} | ${score === undefined ? 'not scored' : score.toFixed(2)}${below.includes(key) ? ', below' : ''} | ${markOf(key)} |`
+    }),
+    ...(failed.length > 0 ? ['', '### Failed checks', '', ...failed] : []),
+    ...(unscored.length > 0
+      ? [
+          '',
+          '### Not scored',
+          '',
+          ...unscored.map(
+            ({ key, run, why }) =>
+              `- ${cell(key)}${run === undefined ? '' : `, run ${run}`}: ${quoted(why)}`
+          ),
+        ]
+      : []),
+    '',
+  ].join('\n')
+  return text.length > MOST_SUMMARY
+    ? `${text.slice(0, MOST_SUMMARY)}\n\nCut short here; the run's log has the rest.\n`
+    : text
+}
+
 /**
  * Sends each situation to the Coach through `askCoach` and its real tools,
  * a safety situation three times, grades each answer and has the judge read

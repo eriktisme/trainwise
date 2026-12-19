@@ -301,34 +301,51 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep 'AI Gateway' token
 ```
 
-### The Coach eval's own token
+### The Coach eval's own gateway, key and token
 
 CI runs the real Coach eval on a pull request that changes the Coach, and fails it when a situation scores below its pass mark, as [In CI](domain/contexts/coaching/README.md#in-ci) describes.
-It reaches the same gateway with a token of its own, so revoking it never touches production's.
-The gateway answers only once it holds the Anthropic key, from step 12.
+It reaches Claude through a gateway of its own, `trainwise-coach-eval`, which the deploy makes beside the Coach's, with an Anthropic key of its own, so a run spends only that key, and never more than its workspace's limit.
+Its gateway token, like any with AI Gateway Run, could also reach the Coach's gateway, since Cloudflare grants that permission for the whole account, so keep it only in 1Password and the `coach-eval` environment.
 
-1. As above, create a custom token, named `trainwise-coach-eval`, with only Account, AI Gateway, Run, for the TrainWise account, and copy it.
-2. Keep it:
+1. In the [Claude Console](https://platform.claude.com), make a workspace named `trainwise-coach-eval`, give it a monthly spend limit, such as 50 dollars, then make an API key named `trainwise-coach-eval` in it, and keep it:
+
+   ```bash
+   pbpaste | tw_keep Anthropic 'eval key'
+   ```
+
+2. As above, create a custom token, named `trainwise-coach-eval`, with only Account, AI Gateway, Run, for the TrainWise account, copy it, and keep it:
 
    ```bash
    pbpaste | tw_keep 'AI Gateway' 'eval token'
    ```
 
-3. From the repository's folder, create the `coach-eval` Environment, which only the eval's job reads, and set its two secrets, the gateway's address and the token:
+3. After the deploy in step 10, which makes the gateway, open AI, AI Gateway, and `trainwise-coach-eval` in Cloudflare.
+   Under Provider Keys, add the eval key for Anthropic, from `op read -n 'op://TrainWise/Anthropic/eval key' | pbcopy`, and save it as the default; under Settings, turn on BYOK only, and check that Logs stay off and Authentication stays on.
+4. From the repository's folder, create the `coach-eval` Environment and set its two secrets, the eval gateway's address and the token:
 
    ```bash
    gh api -X PUT 'repos/{owner}/{repo}/environments/coach-eval' --silent
-   printf 'https://gateway.ai.cloudflare.com/v1/%s/trainwise-coach/anthropic' "$(op read -n 'op://TrainWise/Cloudflare/account id')" | gh secret set CLAUDE_URL --env coach-eval
+   printf 'https://gateway.ai.cloudflare.com/v1/%s/trainwise-coach-eval/anthropic' "$(op read -n 'op://TrainWise/Cloudflare/account id')" | gh secret set CLAUDE_URL --env coach-eval
    op read -n 'op://TrainWise/AI Gateway/eval token' | gh secret set AI_GATEWAY_TOKEN --env coach-eval
    ```
 
-4. Make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored:
+   The eval's job is the only one that names the environment, but any workflow on a branch of this repository could name it too and read its secrets, so the key's spend limit, not the environment, is what caps a misuse.
+
+5. Make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored.
+   It also drops any required deployment, which only a paid run would make, and fails, changing nothing, when the ruleset requires no status checks:
 
    ```bash
    ruleset=$(gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | select(.name == "default") | .id')
-   gh api "repos/{owner}/{repo}/rulesets/$ruleset" |
-     jq '{name, target, enforcement, conditions, bypass_actors: (.bypass_actors // []), rules: [.rules[] | if .type == "required_status_checks" then .parameters.strict_required_status_checks_policy = true | .parameters.required_status_checks += [{context: "Coach eval", integration_id: 15368}] else . end]}' |
-     gh api -X PUT "repos/{owner}/{repo}/rulesets/$ruleset" --input - --silent
+   body=$(gh api "repos/{owner}/{repo}/rulesets/$ruleset" | jq '
+     if any(.rules[]; .type == "required_status_checks") then . else error("The default ruleset requires no status checks, so there is nowhere to add Coach eval.") end
+     | {name, target, enforcement, conditions, bypass_actors: (.bypass_actors // []),
+        rules: [.rules[] | select(.type != "required_deployments")
+          | if .type == "required_status_checks" then
+              .parameters.strict_required_status_checks_policy = true
+              | if any(.parameters.required_status_checks[]; .context == "Coach eval") then .
+                else .parameters.required_status_checks += [{context: "Coach eval", integration_id: 15368}] end
+            else . end]}') &&
+     printf '%s' "$body" | gh api -X PUT "repos/{owner}/{repo}/rulesets/$ruleset" --input - --silent
    ```
 
    15368 is GitHub Actions, which reports every other required check.

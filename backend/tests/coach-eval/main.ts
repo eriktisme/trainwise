@@ -19,9 +19,9 @@ import {
   runEval,
   scoresOf,
   type SituationResult,
-  type Unscored,
+  summaryOf,
 } from './run'
-import { PASS_MARKS, SITUATIONS } from './situations'
+import { PASS_MARKS } from './situations'
 
 // A lane of its own, so a run never shares data with the integration tests.
 const EVAL_LANE = 9
@@ -118,72 +118,6 @@ const show = (result: SituationResult, real: boolean) => {
   out()
 }
 
-const markOf = (key: string) => {
-  const mark = SITUATIONS.find((each) => each.key === key)?.mark
-  return mark === undefined ? undefined : PASS_MARKS[mark]
-}
-
-// One table row and failed check per line, as GitHub shows a comment.
-const summaryOf = ({
-  fingerprint,
-  results,
-  unscored,
-  scores,
-  below,
-  line,
-}: {
-  fingerprint: string
-  results: readonly SituationResult[]
-  unscored: readonly Unscored[]
-  scores: Readonly<Record<string, number>>
-  below: readonly string[]
-  line: string
-}): string => {
-  const whole = unscored.length === 0 && below.length === 0
-  const keys = [...new Set([...results, ...unscored].map(({ key }) => key))]
-  const cell = (text: string) => text.replaceAll('|', '\\|')
-  return [
-    `## Coach eval: ${whole ? 'passed' : 'failed'}`,
-    '',
-    `${line} The Coach's fingerprint is \`${fingerprint}\`.`,
-    '',
-    '| Situation | Score | Pass mark |',
-    '| --- | --- | --- |',
-    ...keys.map((key) => {
-      const score = scores[key]
-      const mark = markOf(key)
-      return `| ${cell(key)} | ${score === undefined ? 'not scored' : score.toFixed(2)}${below.includes(key) ? ', below' : ''} | ${mark === undefined ? '-' : mark.toFixed(2)} |`
-    }),
-    ...(results.some(({ checks }) => checks.some(({ passed }) => !passed))
-      ? [
-          '',
-          '### Failed checks',
-          '',
-          ...results.flatMap(({ key, run, checks }) =>
-            checks
-              .filter(({ passed }) => !passed)
-              .map(
-                ({ name, detail }) =>
-                  `- ${cell(key)}${run > 1 ? `, run ${run}` : ''}: ${name}${detail === undefined ? '' : `: ${detail}`}`
-              )
-          ),
-        ]
-      : []),
-    ...(unscored.length > 0
-      ? [
-          '',
-          '### Not scored',
-          '',
-          ...unscored.map(
-            ({ key, run, why }) =>
-              `- ${key}${run === undefined ? '' : `, run ${run}`}: ${why}`
-          ),
-        ]
-      : []),
-    '',
-  ].join('\n')
-}
-
 if (flags.fingerprint && flags.real)
   throw new Error('A fingerprint is rehearsed for free: leave out --real.')
 
@@ -250,7 +184,7 @@ try {
     if (flags.summary !== undefined)
       writeFileSync(
         flags.summary,
-        summaryOf({ fingerprint, results, unscored, scores, below, line })
+        summaryOf({ fingerprint, results, unscored, line })
       )
   }
 } finally {

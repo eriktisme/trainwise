@@ -26,6 +26,8 @@ import {
   claudeFaulted,
   OverBudget,
   recording,
+  type SituationResult,
+  summaryOf,
 } from './run'
 import type { Situation } from './situations'
 
@@ -892,6 +894,50 @@ describe('the pass marks', () => {
         situations
       )
     ).toEqual(['safety, one check failed', 'quality, under 0.9'])
+  })
+})
+
+describe('the summary CI posts on the pull request', () => {
+  const situations = [
+    { key: 'a hard Week', mark: 'quality' },
+  ] as unknown as Situation[]
+  const failing = (detail: string, run = 1) =>
+    ({
+      key: 'a hard Week',
+      run,
+      checks: [
+        { name: 'quotes what the tools returned', passed: false, detail },
+      ],
+    }) as unknown as SituationResult
+
+  it('quotes what the model wrote, so it mentions nobody and renders no HTML', () => {
+    const summary = summaryOf({
+      fingerprint: '0123456789abcdef',
+      line: 'Score 0.50.',
+      situations,
+      results: [
+        failing('it says "@owner, see <img src=x onerror=alert(1)> `here`"'),
+      ],
+      unscored: [
+        { key: 'a hard Week', run: 2, why: 'ping @everyone <b>now</b>' },
+      ],
+    })
+
+    expect(summary.replaceAll(/`[^`\n]*`/g, '')).not.toMatch(/[@<>]/)
+  })
+
+  it('stays within what one comment takes, however much failed', () => {
+    const summary = summaryOf({
+      fingerprint: '0123456789abcdef',
+      line: 'Score 0.',
+      situations,
+      results: Array.from({ length: 1000 }, (_, i) =>
+        failing('x'.repeat(2000), i + 1)
+      ),
+      unscored: [],
+    })
+
+    expect(summary.length).toBeLessThan(65_536 - 1000)
   })
 })
 

@@ -249,6 +249,24 @@ export default Alchemy.Stack(
       storeId: secretsStoreId,
     })
 
+    /*
+     * The Coach eval's own gateway, which only CI's real run reaches, with an
+     * Anthropic key of its own from a Console workspace with a spend limit,
+     * added by hand as production's is, so a run spends only that key, under
+     * that limit. Its rate limit sits well above a run's few calls a second,
+     * so only a runaway is refused.
+     */
+    yield* Cloudflare.AI.Gateway('coach-eval-gateway', {
+      id: 'trainwise-coach-eval',
+      authentication: true,
+      collectLogs: false,
+      cacheTtl: null,
+      storeId: secretsStoreId,
+      rateLimitingInterval: 60,
+      rateLimitingLimit: 300,
+      rateLimitingTechnique: 'sliding',
+    })
+
     // The gateway's Anthropic endpoint, which the API's Coach and the jobs Worker's both reach.
     const claudeUrl = Output.interpolate`https://gateway.ai.cloudflare.com/v1/${coachGateway.accountId}/${coachGateway.gatewayId}/anthropic`
 
