@@ -98,6 +98,7 @@ export {
   activitiesDoing,
   trainingLoadDoneBetween,
   workoutDoneOn,
+  workoutsCompletedBetween,
   workoutsDoneBetween,
 } from './queries/workouts-done'
 export {

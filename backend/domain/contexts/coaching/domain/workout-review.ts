@@ -63,7 +63,7 @@ export const workoutReviewPrompt = (review: {
     'Read it first with the activities tool for that day: how it compared with its Workout step by step, how hard the athlete said it felt, and their answer to the question about it, if any. Read its Week or Workout too when the plan around it matters.',
     `Then write the athlete a Workout Review of two or three sentences: what happened, what it likely means, and what to keep in mind for the next days. ${GROUNDED} If they said it hurt, that has reached the pain rule already, so draft no Pain Report.`,
     review.mayPropose
-      ? `${REVIEW_MAY_PROPOSE} Say that a Proposal you drafted waits for them to accept or decline in the app, and that nothing changes until they do.`
+      ? `${REVIEW_MAY_PROPOSE} Say that a Proposal you drafted waits for them to accept or decline in the app, and that nothing changes until they do; with one drafted, never also tell them to keep the next days as planned.`
       : 'Draft no Proposal: the athlete turned preparing Proposals off.',
   ].join('\n\n')
 

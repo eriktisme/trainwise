@@ -292,6 +292,18 @@ export const inMemoryMatching = () => {
             : []
         )
       ),
+    /** The Workouts on these days an Activity carried out in full, by their IDs. */
+    completedBetween: (from: string, until: string): Set<string> =>
+      new Set(
+        [...matches.values()].flatMap((match) =>
+          match.status === 'matched' &&
+          match.comparison.completion === 'completed' &&
+          from <= match.workoutDate &&
+          match.workoutDate <= until
+            ? [match.workoutId]
+            : []
+        )
+      ),
     doneOn: (day: string): boolean =>
       [...matches.values()].some(
         (match) =>

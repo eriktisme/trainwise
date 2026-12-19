@@ -56,6 +56,29 @@ export const workoutsDoneBetween = async (
   return new Set(rows.flatMap(({ workoutId }) => workoutId ?? []))
 }
 
+/** The Workouts from `from` to `until`, both included, that an Activity carried out in full rather than cut short, by their IDs. */
+export const workoutsCompletedBetween = async (
+  { tx, athleteId }: AthleteScope,
+  from: string,
+  until: string
+): Promise<Set<string>> => {
+  const rows = await tx
+    .select({ workoutId: activityMatches.workoutId })
+    .from(activityMatches)
+    .where(
+      and(
+        eq(activityMatches.athleteId, athleteId),
+        gte(activityMatches.workoutDate, from),
+        lte(activityMatches.workoutDate, until),
+        eq(activityMatches.status, 'matched'),
+        isNotNull(activityMatches.workoutId),
+        // A match from before comparisons were kept has none, and counts as it always did.
+        sql`coalesce(${activityMatches.comparison}->>'completion', 'completed') = 'completed'`
+      )
+    )
+  return new Set(rows.flatMap(({ workoutId }) => workoutId ?? []))
+}
+
 /** The Activities that carried out, or stood in for, one of these Workouts, by their IDs. */
 export const activitiesDoing = async (
   { tx, athleteId }: AthleteScope,

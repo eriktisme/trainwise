@@ -4,11 +4,26 @@
 # Run it with `pnpm --filter mobile e2e maestro/activity-question.yaml`, which passes the local API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
 ---
+# A run synced today makes today's Workout done, for every Athlete connected to the fake Intervals.icu and for each new one through its history.
+# So earlier runs' sessions from today are deleted first, and the flow signs up an Athlete of its own, whose day starts clean even after the fake has forgotten what it deleted.
+- runScript:
+    file: scripts/delete-sessions.js
+    env:
+      PREFIXES: e2e-review-,e2e-cut-short-,e2e-run-
 # Signs in, sets when the Athlete can train, and approves a plan.
-- runFlow: plan.yaml
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${'maestro-question-' + Date.now() + '+clerk_test@trainwise.dev'}
 - runFlow: subflows/open-changes.yaml
 - tapOn:
     id: plan-test-workout-today
+# The button is busy until the Update it starts has finished; a tap on Back while that Update redraws the bar can miss.
+- extendedWaitUntil:
+    visible:
+      id: plan-test-workout-today
+      enabled: true
+    timeout: 30000
 - tapOn: Back to Home
 # Accepted once the Update has finished with no problem, and no refusal shows, such as a Draft waiting.
 - scrollUntilVisible:

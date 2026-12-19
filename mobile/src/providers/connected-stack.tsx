@@ -41,19 +41,19 @@ export function ConnectedStack() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!holdingForAgreement} redirectTo="/first-update">
-        <Stack.Protected guard={!mustAgree} redirectTo="/setup-health">
-          <Stack.Protected guard={!mustConnect} redirectTo="/connect-intervals">
-            <Stack.Protected guard={!mustChoose} redirectTo="/setup-sports">
+      <Stack.Protected guard={!holdingForAgreement} redirectTo="first-update">
+        <Stack.Protected guard={!mustAgree} redirectTo="setup-health">
+          <Stack.Protected guard={!mustConnect} redirectTo="connect-intervals">
+            <Stack.Protected guard={!mustChoose} redirectTo="setup-sports">
               <Stack.Protected
                 guard={!mustSayWhen}
-                redirectTo="/setup-availability"
+                redirectTo="setup-availability"
               >
                 <Stack.Protected
                   guard={!mustAnswerAppUse}
-                  redirectTo="/setup-app-use"
+                  redirectTo="setup-app-use"
                 >
-                  <Stack.Protected guard={!holding} redirectTo="/first-update">
+                  <Stack.Protected guard={!holding} redirectTo="first-update">
                     <Stack.Screen name="(tabs)" />
                     <Stack.Screen name="privacy" />
                     <Stack.Screen name="intervals" />
@@ -142,13 +142,13 @@ export function ConnectedStack() {
                       }}
                     />
                     {/* Development builds only; a release build's link to /changes lands on Home. */}
-                    <Stack.Protected guard={__DEV__} redirectTo="/">
+                    <Stack.Protected guard={__DEV__} redirectTo="(tabs)">
                       <Stack.Screen name="changes" />
                     </Stack.Protected>
                   </Stack.Protected>
                 </Stack.Protected>
                 {/* Setup's last step, or asked once at launch of an Athlete who set up before it; answering opens Home. */}
-                <Stack.Protected guard={mustAnswerAppUse} redirectTo="/">
+                <Stack.Protected guard={mustAnswerAppUse} redirectTo="(tabs)">
                   <Stack.Screen
                     name="setup-app-use"
                     options={{ gestureEnabled: false }}
@@ -187,19 +187,22 @@ export function ConnectedStack() {
             />
           </Stack.Protected>
           {/* Connecting leads on to checking the Thresholds, the third step of setup, once; its button leads on to the fourth, choosing the Sports. */}
-          <Stack.Protected guard={mustConnect} redirectTo="/check-thresholds">
+          <Stack.Protected guard={mustConnect} redirectTo="check-thresholds">
             <Stack.Screen name="connect-intervals" />
           </Stack.Protected>
         </Stack.Protected>
         {/* Setup's first step, or asked once at launch of an Athlete who set up before it; agreeing leads on to connecting. */}
-        <Stack.Protected guard={mustAgree} redirectTo="/">
+        <Stack.Protected guard={mustAgree} redirectTo="(tabs)">
           <Stack.Screen
             name="setup-health"
             options={{ gestureEnabled: false }}
           />
         </Stack.Protected>
       </Stack.Protected>
-      <Stack.Protected guard={holding || holdingForAgreement} redirectTo="/">
+      <Stack.Protected
+        guard={holding || holdingForAgreement}
+        redirectTo="(tabs)"
+      >
         <Stack.Screen name="first-update" options={{ gestureEnabled: false }} />
       </Stack.Protected>
       {/* Open whether or not Intervals.icu is connected, since anyone may erase their account. */}

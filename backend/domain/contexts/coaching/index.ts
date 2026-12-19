@@ -23,6 +23,7 @@ import {
   missedWorkoutsOf,
   trainingLoadsBetween,
   whyActivityStandsOut,
+  workoutsCompletedBetween,
   workoutsDoneBetween,
 } from '@/domain/contexts/training'
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
@@ -245,7 +246,7 @@ const addDays = (day: string, days: number): string =>
     .toISOString()
     .slice(0, 10)
 
-// The day and Sport of each of the plan's Workouts of the last DONE_DAYS that an Activity carried out.
+// The day and Sport of each of the plan's Workouts of the last DONE_DAYS that an Activity carried out, and whether in full.
 const workoutsDone = async (
   athlete: AthleteScope,
   plan: SeasonPlan | null,
@@ -254,13 +255,19 @@ const workoutsDone = async (
   if (plan === null) return []
   const from = addDays(today, 1 - DONE_DAYS)
   const done = await workoutsDoneBetween(athlete, from, today)
-  return keyedWorkoutsOf(plan).flatMap(({ key, workout }) =>
-    workout.date >= from &&
-    done.has(workoutIdOf(athlete.athleteId, key)) &&
-    'sport' in workout
-      ? [{ day: workout.date, sport: workout.sport }]
+  const completed = await workoutsCompletedBetween(athlete, from, today)
+  return keyedWorkoutsOf(plan).flatMap(({ key, workout }) => {
+    const id = workoutIdOf(athlete.athleteId, key)
+    return workout.date >= from && done.has(id) && 'sport' in workout
+      ? [
+          {
+            day: workout.date,
+            sport: workout.sport,
+            completed: completed.has(id),
+          },
+        ]
       : []
-  )
+  })
 }
 
 // Each run and ride of the last BESTS_DAYS, a day either side; none without one in the last WIN_DAYS, the only ones a new best can mark.

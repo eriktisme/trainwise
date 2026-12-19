@@ -839,7 +839,11 @@ export const coachTools = (
     run: async (chosen) => {
       const proposalId = draftIdOf(turnId, 'propose_workout_option', chosen)
       const answer = await asAthlete((athlete) =>
-        chooseWorkoutOptionAt(athlete, { proposalId, ...chosen }, now)
+        chooseWorkoutOptionAt(
+          athlete,
+          { proposalId, ...chosen, byCoach: true },
+          now
+        )
       )
       if (answer.status !== 'accepted')
         return json({ drafted: false, reason: answer.reason })

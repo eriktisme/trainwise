@@ -174,6 +174,12 @@ const easierDay = (p: Params, today: string): string | null => {
   }
 }
 
+// A Workout Option the Athlete chose in the app, or one the Coach drafted for them to accept, as `by` says.
+const chosen = (p: Params, athlete: string, coach: string) =>
+  text(p, 'by') === 'coach'
+    ? `The Coach suggests ${coach}.`
+    : `You chose ${athlete}.`
+
 /*
  * Words for the reason codes a Proposal carries, keyed by code: why it was
  * drafted, from a Workout Option, a Missed Workout, a Pain Report or Readiness.
@@ -181,13 +187,32 @@ const easierDay = (p: Params, today: string): string | null => {
 const WORDS: Readonly<
   Record<string, (params: Params, facts: TradeOffFacts) => string | null>
 > = {
-  moved: (p, { today }) =>
-    `You chose to move the workout on ${longDayOf(text(p, 'from'), today)}.`,
-  swapped: (p, { today }) =>
-    `You chose to swap the workouts on ${longDayOf(text(p, 'from'), today)} and ${longDayOf(text(p, 'to'), today)}.`,
-  shortened: (p) =>
-    `You chose to shorten a ${minutesOf(Number(p.from ?? 0))} workout.`,
-  eased: () => 'You chose a lighter version of a workout.',
+  moved: (p, { today }) => {
+    const day = longDayOf(text(p, 'from'), today)
+    return chosen(
+      p,
+      `to move the workout on ${day}`,
+      `moving the workout on ${day}`
+    )
+  },
+  swapped: (p, { today }) => {
+    const days = `${longDayOf(text(p, 'from'), today)} and ${longDayOf(text(p, 'to'), today)}`
+    return chosen(
+      p,
+      `to swap the workouts on ${days}`,
+      `swapping the workouts on ${days}`
+    )
+  },
+  shortened: (p) => {
+    const workout = `a ${minutesOf(Number(p.from ?? 0))} workout`
+    return chosen(p, `to shorten ${workout}`, `shortening ${workout}`)
+  },
+  eased: (p) =>
+    chosen(
+      p,
+      'a lighter version of a workout',
+      'a lighter version of a workout'
+    ),
   'missed-workout': (p, { today }) => {
     const day = (key: string) => longDayOf(text(p, key), today)
     const missed = `You missed your ${missedWorkout(p)} on ${day('date')}`

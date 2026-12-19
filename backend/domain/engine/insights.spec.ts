@@ -287,14 +287,19 @@ describe('noticing what the Athlete should know', () => {
         workout(day(5), 120),
       ]),
     ]
-    expect(
-      kinds({ phases, done: [{ day: day(-2), sport: 'running' }] })
-    ).toEqual([`milestone-reached longest-running:${day(-2)}`])
+    const done = (completed: boolean) => [
+      { day: day(-2), sport: 'running', completed },
+    ]
+    expect(kinds({ phases, done: done(true) })).toEqual([
+      `milestone-reached longest-running:${day(-2)}`,
+    ])
     expect(kinds({ phases, done: [] })).toEqual([])
+    // Cut short, the run never reached its longest.
+    expect(kinds({ phases, done: done(false) })).toEqual([])
   })
 
   it('notices a Phase completed for a week once its last Week had a Workout done, and never a Taper', () => {
-    const done = [{ day: day(-3), sport: 'running' }]
+    const done = [{ day: day(-3), sport: 'running', completed: false }]
     expect(kinds({ phases: [phase('base', day(-1), [])], done })).toEqual([
       `phase-completed base:${day(-1)}`,
     ])

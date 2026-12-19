@@ -126,10 +126,11 @@ export interface InsightInput {
   }[]
   /** The Phases of the Season Plan the Athlete accepted last, or none. */
   readonly phases: readonly Phase[]
-  /** The day and Sport of each Workout an Activity carried out in the last DONE_DAYS days. */
+  /** The day and Sport of each Workout an Activity carried out in the last DONE_DAYS days, and whether in full rather than cut short. */
   readonly done: readonly {
     readonly day: Day
     readonly sport: string
+    readonly completed: boolean
   }[]
   /** Each offer of more Availability waiting, as its Proposal's `more-availability` reason holds it. */
   readonly moreAvailability: readonly MoreAvailability[]
@@ -629,8 +630,9 @@ const forecastNarrowed = ({ today, forecasts }: InsightInput): Noticed[] =>
 const isDone = (done: InsightInput['done'], day: Day, sport: string): boolean =>
   done.some((each) => each.day === day && each.sport === sport)
 
-// The Milestone the plan marks with a session the Athlete carries out: the first long run or ride at its longest, which the app shows ahead.
+// The Milestone the plan marks with a session the Athlete carries out in full: the first long run or ride at its longest, which the app shows ahead.
 const milestoneReached = ({ today, phases, done }: InsightInput): Noticed[] => {
+  const completed = done.filter((each) => each.completed)
   const workouts = phases.flatMap(({ weeks }) =>
     weeks.flatMap((week) => week.workouts)
   )
@@ -645,7 +647,7 @@ const milestoneReached = ({ today, phases, done }: InsightInput): Noticed[] => {
     if (
       first === undefined ||
       !withinWin(today, first.date) ||
-      !isDone(done, first.date, sport)
+      !isDone(completed, first.date, sport)
     )
       return []
     return [

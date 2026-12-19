@@ -4,8 +4,17 @@
 # Run it with `pnpm --filter mobile e2e maestro/workout-review.yaml`, which passes the local API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
 ---
+# A run synced today makes today's Workout done, for every Athlete connected to the fake Intervals.icu and for each new one through its history.
+# So earlier runs' sessions from today are deleted first, and the flow signs up an Athlete of its own, whose day starts clean even after the fake has forgotten what it deleted.
+- runScript:
+    file: scripts/delete-sessions.js
+    env:
+      PREFIXES: e2e-review-,e2e-cut-short-,e2e-run-
 # Signs in, sets when the Athlete can train, and approves a plan.
-- runFlow: plan.yaml
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${'maestro-review-' + Date.now() + '+clerk_test@trainwise.dev'}
 # The Coach writes a review only once the Athlete turned it on.
 - tapOn:
     id: tab-coach

@@ -4,6 +4,11 @@ appId: dev.trainwise.app
 - tapOn:
     id: tab-plan
 # The next Goal Event when one is ahead, otherwise a quiet Goal events row; both open the list.
+# Plan keeps where it was scrolled, such as below a Proposal waiting, so they are found from its top.
+- scrollUntilVisible:
+    element:
+      id: next-goal-event|goal-events-row
+    direction: UP
 - tapOn:
     id: next-goal-event|goal-events-row
 - extendedWaitUntil:

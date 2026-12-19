@@ -189,18 +189,17 @@ const reviewing = (
       kind: 'text',
       text: 'Knowing how hard it felt, keep the next easy days truly easy.',
     }
-  const review =
-    'This session stood out against its plan, so keep the next days as planned and see how the next one feels.'
   const next = asked.includes(REVIEW_MAY_PROPOSE)
     ? preparing(messages, results.slice(1))
     : null
   if (next !== null && next.kind !== 'text') return next
+  // As a good Coach does, it says to keep the coming days only when it changed none of them.
   return {
     kind: 'text',
     text:
       results.length === 4
-        ? `${review} I drafted a change for it; nothing changes until you accept it in the app, and you can decline it.`
-        : review,
+        ? 'This session stood out against its plan, so I drafted a change to the coming days; nothing changes until you accept it in the app, and you can decline it.'
+        : 'This session stood out against its plan, so keep the next days as planned and see how the next one feels.',
   }
 }
 

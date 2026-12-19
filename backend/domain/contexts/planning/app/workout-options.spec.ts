@@ -221,6 +221,23 @@ describe('choosing a Workout Option', () => {
     expect(proposals).toHaveLength(1)
   })
 
+  it('marks an option the Coach chose as the Coach’s, so the Athlete is never told they chose it', async () => {
+    const { ports, proposals } = inMemory()
+    const [first] = await workoutOptions(ports)
+    const swap = first?.options.find(
+      ({ kind, violations }) => kind === 'swap' && violations.length === 0
+    )
+    if (first === undefined || swap === undefined)
+      throw new Error('The first Workout has no swap offered.')
+    const choice = choiceOf(first.key, swap)
+    await chooseWorkoutOption(ports, idOf, { ...choice, byCoach: true })
+    await chooseWorkoutOption(ports, idOf, { ...choice, proposalId: 'own' })
+
+    expect(
+      proposals.map(({ reasons }) => reasons.at(-1)?.params.by ?? 'athlete')
+    ).toEqual(['coach', 'athlete'])
+  })
+
   it('eases a Workout whose lower load leaves next Week ramping too fast, trimming next Week too', async () => {
     // Time-crunched restarts from little, so its second Week is the busiest yet.
     const crunched = SCENARIOS['time-crunched'] as PlanInput

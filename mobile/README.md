@@ -677,8 +677,11 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
   Pass `--device <udid>` to run on this checkout's simulator rather than whichever booted first.
 - **Flows share one Athlete**, the usual test address, on one local backend, so a flow must leave nothing that changes what a later flow sees.
   Pain is the case that bites: a Pain Report's Restriction takes the coming days' running or training out of every plan drafted after it, so the flows that report pain, `pain.yaml` and `coach-pain.yaml`, sign up an Athlete of their own.
-- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account, ask for consent and report pain sign up a new address each run.
-  It holds at most 100 Users, so delete the old `maestro-erased-`, `maestro-consent-` and `maestro-pain-` ones in Clerk's dashboard now and then.
+- **A session synced today makes today's Workout done**, and every Athlete connected to the fake Intervals.icu gets it, as does each new one through its history.
+  So `workout-review.yaml` and `activity-question.yaml`, which need today's run or ride still to do, first delete from the fake the sessions earlier runs synced today, and sign up an Athlete of their own, whose day starts clean even after a restart has made the fake forget them.
+- **TrainWise asks what is next once for each race**, and `race-recap.yaml` races the same Goal Event all day, so it signs up an Athlete of its own too.
+- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account, ask for consent, report pain, review today's session or race sign up a new address each run.
+  It holds at most 100 Users, so delete the old `maestro-erased-`, `maestro-consent-`, `maestro-pain-`, `maestro-review-`, `maestro-question-` and `maestro-race-` ones in Clerk's dashboard now and then.
 - **A day's Check-in is decided once**, so the Check-in flow runs on a backend reset with `pnpm env:reset backend`.
 - **How a screen looks** is checked by eye: `pnpm --filter mobile e2e:gallery` photographs the gallery in both themes, at the default text size and at iOS's largest, into `mobile/screenshots`.
   It changes the text size of the booted simulator, so run it with only one booted, and look at every picture.

@@ -171,8 +171,9 @@ appId: dev.trainwise.app
           element:
             id: home-today-why
           direction: UP
+      # On the reason itself: found at the top edge, a tall card's middle, such as the first of a double day's, can sit above the screen.
       - tapOn:
-          id: home-today-open
+          id: home-today-why
       - extendedWaitUntil:
           visible:
             id: workout-summary

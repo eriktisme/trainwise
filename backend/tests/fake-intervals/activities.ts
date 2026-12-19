@@ -507,6 +507,16 @@ export const addFakeActivities = (
     )
     return c.json({ id })
   })
+  // For the app's flows: removes what earlier runs uploaded, by the start of their IDs, and says which went.
+  app.post('/_fake/activities/delete', async (c) => {
+    const { prefixes } = await c.req.json<{ prefixes: readonly string[] }>()
+    const all = history ?? fakeHistory(DEFAULT_HISTORY)
+    const ids = all
+      .filter(({ id }) => prefixes.some((prefix) => id.startsWith(prefix)))
+      .map(({ id }) => id)
+    history = all.filter(({ id }) => !ids.includes(id))
+    return c.json({ ids })
+  })
 
   app.post('/_fake/history', async (c) => {
     const { count, ...shape } = await c.req.json<

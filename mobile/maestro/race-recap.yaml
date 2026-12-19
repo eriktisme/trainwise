@@ -3,23 +3,22 @@
 # Run it with `pnpm --filter mobile e2e maestro/race-recap.yaml`, which passes the local API_URL.
 appId: dev.trainwise.app
 ---
+# TrainWise asks what is next once for each race, and the race is the same all day, so each run signs up an Athlete of its own.
 # Leaves the Athlete with an approved Season Plan, on the Plan tab.
-- runFlow: plan.yaml
-# A Goal Event ahead, such as one an earlier run added here, means the plan carries on to it and nothing asks what is next.
 - runFlow:
-    file: subflows/remove-goal-event.yaml
+    file: plan.yaml
     env:
-      NAME: Maestro next race
+      EMAIL: ${'maestro-race-' + Date.now() + '+clerk_test@trainwise.dev'}
 - runFlow: subflows/open-changes.yaml
 - tapOn:
     id: race-test-goal-event
+# The button is busy until the Update it starts has finished; a tap on Back while that Update redraws the bar can miss.
+- extendedWaitUntil:
+    visible:
+      id: race-test-goal-event
+      enabled: true
+    timeout: 30000
 - tapOn: Back to Home
-# The tap can land while the button still sends, and go unheard.
-- runFlow:
-    when:
-      visible: Try a change
-    commands:
-      - tapOn: Back to Home
 # The race is matched on the server, so its recap comes with a later Update than the Command.
 - repeat:
     times: 15
@@ -32,7 +31,6 @@ appId: dev.trainwise.app
           end: 50%, 80%
       - waitForAnimationToEnd
 # The recovery Proposal is drafted once the server has worked out Forecasts after the race, so it can come an Update later still.
-# Run again the same day, plan.yaml's new plan already eases the days after the race, so no Proposal comes and the review below is skipped.
 # The Proposal itself waits behind the bell, whose count says it has come.
 - repeat:
     times: 8
@@ -92,14 +90,19 @@ appId: dev.trainwise.app
 # A month on, recovery is over and no Goal Event is ahead, so the recap asks what is next.
 - tapOn: Back to Home
 - runFlow: subflows/open-changes.yaml
+# The last button, below the fold.
+- scrollUntilVisible:
+    element:
+      id: look-a-month-ahead
 - tapOn:
     id: look-a-month-ahead
+# The button is busy until the Update it starts has finished; a tap on Back while that Update redraws the bar can miss.
+- extendedWaitUntil:
+    visible:
+      id: look-a-month-ahead
+      enabled: true
+    timeout: 30000
 - tapOn: Back to Home
-- runFlow:
-    when:
-      visible: Try a change
-    commands:
-      - tapOn: Back to Home
 - repeat:
     times: 15
     while:
@@ -145,8 +148,3 @@ appId: dev.trainwise.app
     timeout: 15000
 - assertNotVisible: A change was not saved
 - tapOn: Back to Home
-# Leaves no Goal Event ahead for the next run.
-- runFlow:
-    file: subflows/remove-goal-event.yaml
-    env:
-      NAME: Maestro next race

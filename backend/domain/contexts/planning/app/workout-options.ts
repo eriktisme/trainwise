@@ -137,6 +137,8 @@ export interface ChosenOption {
   readonly swapWith: string | null
   /** Only the Coach sets it, once the Athlete said they can train on `date` though it is time off: the Proposal takes that day out of it too. */
   readonly outOfInterruption?: boolean
+  /** Set when the Coach chose it, so the Proposal's reason says so rather than that the Athlete chose. */
+  readonly byCoach?: boolean
 }
 
 /**
@@ -194,7 +196,15 @@ export const chooseWorkoutOption = async (
       before: keyOf.get(from) ?? null,
       after: to,
     })),
-    reasons: [...out, option.reason],
+    reasons: [
+      ...out,
+      chosen.byCoach === true
+        ? {
+            ...option.reason,
+            params: { ...option.reason.params, by: 'coach' },
+          }
+        : option.reason,
+    ],
   })
   if (drafted.status === 'drafted') return ACCEPTED
   if (drafted.status === 'rejected' || drafted.reason === 'too large') {

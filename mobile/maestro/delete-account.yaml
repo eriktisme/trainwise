@@ -38,5 +38,8 @@ appId: dev.trainwise.app
     visible:
       id: account-erased
     timeout: 30000
-- assertVisible: Your account is deleted
+# The banner reads as one element, its heading and what it means together.
+- assertVisible:
+    id: account-erased
+    text: 'Your account is deleted, .*'
 - takeScreenshot: account-deleted-${THEME || 'default'}
