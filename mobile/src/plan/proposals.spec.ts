@@ -14,6 +14,7 @@ import {
   readAcceptedProposal,
   readHeldPlan,
   readSeasonPlans,
+  readWaitingDraft,
 } from './rows'
 
 const openDatabase = (): PhoneDatabase => {
@@ -268,5 +269,15 @@ describe('a Proposal on the phone', () => {
     expect(waiting?.id).toBe(DRAFT)
     expect(before).toBeDefined()
     expect(before).not.toEqual(draftCannotAccept(db))
+  })
+
+  it('accepted offline takes a waiting Draft out of what waits for the Athlete, as it can no longer be accepted', async () => {
+    const db = openDatabase()
+    await update(db, [proposal()], draft)
+    expect(readWaitingDraft(db)?.id).toBe(DRAFT)
+
+    answer(db, 'approveProposal')
+
+    expect(readWaitingDraft(db)).toBeUndefined()
   })
 })

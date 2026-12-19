@@ -26,6 +26,7 @@ import {
   isDrafting,
   readSeasonPlans,
   readSentApprovals,
+  readWaitingDraft,
 } from './rows'
 import { readNotPlanned } from './not-planned'
 import { bandsOf } from './workout-detail'
@@ -196,6 +197,37 @@ describe('approving a Draft on the phone', () => {
     save(db, 'approveSeasonPlan', { id: DRAFT })
 
     expect(shownIds(db)).toEqual({ current: CURRENT, draft: DRAFT })
+  })
+})
+
+describe('the Draft that waits for the Athlete', () => {
+  const current = version(CURRENT, null, '2026-12-02T08:00:00Z')
+
+  it('waits beside the plan in force until it is declined or accepted on the phone', async () => {
+    const db = openDatabase()
+    await update(db, { current, draft: version(DRAFT, CURRENT, null) })
+    expect(readWaitingDraft(db)?.id).toBe(DRAFT)
+
+    save(db, 'declineSeasonPlan', { id: DRAFT })
+    expect(readWaitingDraft(db)).toBeUndefined()
+
+    const other = openDatabase()
+    await update(other, { current, draft: version(DRAFT, CURRENT, null) })
+    save(other, 'approveSeasonPlan', { id: DRAFT })
+    expect(readWaitingDraft(other)).toBeUndefined()
+  })
+
+  it('leaves out a first plan, and one made from an older plan, which can no longer be accepted', async () => {
+    const first = openDatabase()
+    await update(first, { current: null, draft: version(DRAFT, null, null) })
+    expect(readWaitingDraft(first)).toBeUndefined()
+
+    const older = openDatabase()
+    await update(older, {
+      current,
+      draft: version(DRAFT, '0193a1b2-0000-7000-8000-000000000009', null),
+    })
+    expect(readWaitingDraft(older)).toBeUndefined()
   })
 })
 

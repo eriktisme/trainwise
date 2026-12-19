@@ -58,6 +58,21 @@ appId: dev.trainwise.app
           direction: DOWN
       - waitForAnimationToEnd:
           timeout: 3000
+# The bell counts the Draft, and Waiting for you shows it first, to answer in place.
+- scrollUntilVisible:
+    element:
+      id: waiting-bell
+    direction: UP
+- assertVisible:
+    id: waiting-bell
+    text: 'Waiting for you, \d+ things?'
+- runFlow: subflows/open-waiting.yaml
+- scrollUntilVisible:
+    element:
+      id: approve-draft
+    centerElement: true
+- takeScreenshot: draft-waiting-${THEME || 'default'}
+- tapOn: 'Back to .*'
 - scrollUntilVisible:
     element:
       id: see-draft-changes
@@ -103,6 +118,15 @@ appId: dev.trainwise.app
     timeout: 30000
 - assertNotVisible:
     id: plan-draft
+# Accepted, it leaves Waiting for you too.
+- scrollUntilVisible:
+    element:
+      id: waiting-bell
+    direction: UP
+- runFlow: subflows/open-waiting.yaml
+- assertNotVisible:
+    id: plan-draft
+- tapOn: 'Back to .*'
 # Leaves no time off behind for the flows after it.
 - tapOn:
     id: tab-home

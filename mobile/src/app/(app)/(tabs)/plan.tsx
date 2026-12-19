@@ -13,8 +13,7 @@ import { readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
-import { approveDraft, declineDraft } from '@/plan/approve'
-import { DraftCard } from '@/plan/draft-card'
+import { DraftToAnswer } from '@/plan/draft-card'
 import {
   NOT_PLANNED_TABLES,
   plannedTimeOff,
@@ -24,7 +23,6 @@ import { NotPlannedNote } from '@/plan/not-planned-note'
 import { approving } from '@/plan/kept-days'
 import { Proposals } from '@/plan/proposal-card'
 import { ThresholdProposals } from '@/thresholds/proposal-card'
-import { tradeOffLines } from '@/plan/trade-offs'
 import {
   ACCEPTED_PROPOSAL_TABLES,
   draftCannotAccept,
@@ -114,8 +112,6 @@ export default function Plan() {
     return updateNow(db)
   }
 
-  const approve = (id: string) => approveDraft(db, id)
-
   return (
     <Screen
       // Each view starts at the top, so a shorter one never clamps the header part-way under the status bar.
@@ -178,19 +174,10 @@ export default function Plan() {
             />
           ) : null}
           {draft === undefined ? null : (
-            <DraftCard
+            <DraftToAnswer
               cannotAccept={cannotAccept}
               current={current}
               draft={draft}
-              onApprove={() => approve(draft.id)}
-              onDecline={() => declineDraft(db, draft.id)}
-              today={today}
-              tradeOffs={tradeOffLines(draft.tradeOffs, {
-                goalEvents: events,
-                timeOff,
-                today,
-                phases: draft.phases,
-              })}
             />
           )}
           <Proposals from="Plan" />

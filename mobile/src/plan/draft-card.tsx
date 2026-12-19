@@ -1,14 +1,57 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
 
+import { useDatabase } from '@/db/context'
+import { useLiveQuery } from '@/db/live-query'
+import { goalEvents } from '@/db/schema'
 import { formatDayOfYear } from '@/format/format'
+import { readGoalEvents } from '@/goal-events/rows'
+import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
+import { useToday } from '@/time-off/today'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
 
+import { approveDraft, declineDraft } from './approve'
 import { whatChanged } from './changes'
 import { dateOf } from './days'
 import { draftedFrom } from './not-planned'
 import { DRAFT_WAITS, type PlanRow } from './rows'
+import { tradeOffLines } from './trade-offs'
+
+const GOAL_EVENT_TABLES = [goalEvents]
+
+/** The Draft's card as the phone holds it, answered in place: on the Plan tab, and in Waiting for you. */
+export function DraftToAnswer({
+  cannotAccept,
+  current,
+  draft,
+}: {
+  readonly cannotAccept?: string
+  readonly current: PlanRow | undefined
+  /** As approving would make it, from `usePlans`. */
+  readonly draft: PlanRow
+}) {
+  const db = useDatabase()
+  const today = useToday()
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
+  const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  return (
+    <DraftCard
+      cannotAccept={cannotAccept}
+      current={current}
+      draft={draft}
+      onApprove={() => approveDraft(db, draft.id)}
+      onDecline={() => declineDraft(db, draft.id)}
+      today={today}
+      tradeOffs={tradeOffLines(draft.tradeOffs, {
+        goalEvents: events,
+        timeOff,
+        today,
+        phases: draft.phases,
+      })}
+    />
+  )
+}
 
 /**
  * The Draft waiting for approval: what it changes from the current Season
