@@ -1,4 +1,4 @@
-// The test Users the Maestro flows sign up in Clerk's development instance, which holds at most 100 Users.
+// The test Users in Clerk's development instance, which holds at most 100 Users: the Maestro flows sign them up, and people make them by hand to try something.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -44,13 +44,21 @@ const clerk = async (key, path, init = {}) => {
   }
 }
 
-const isFlowAddress = (address) =>
-  address !== SHARED_ADDRESS &&
-  address.startsWith('maestro-') &&
-  address.includes('+clerk_test@')
+// One of Clerk's test addresses, which sign in with a fixed code; an address without `+clerk_test`, such as the owner's, is never one.
+const isTestAddress = (address) =>
+  address !== SHARED_ADDRESS && address.includes('+clerk_test@')
 
-/** Every User with a flow's own `maestro-` test address, never the shared one, with when Clerk made them. */
-export const flowUsers = async (key) => {
+// A User backend/.env gives a Synthetic Athlete, which the backend's simulation README describes, stays with them.
+const syntheticAthleteUsers = () =>
+  new Set(
+    (process.env.SYNTHETIC_ATHLETE_USERS ?? '')
+      .split(',')
+      .map((pair) => pair.split('=')[1]?.trim())
+      .filter(Boolean)
+  )
+
+/** Every User with a test address, never the shared one nor one a Synthetic Athlete belongs to, with when Clerk made them. */
+export const testUsers = async (key) => {
   const users = []
   for (let offset = 0; ; offset += 500) {
     const page = await clerk(
@@ -60,13 +68,15 @@ export const flowUsers = async (key) => {
     users.push(...page)
     if (page.length < 500) break
   }
+  const synthetic = syntheticAthleteUsers()
   return users
+    .filter((user) => !synthetic.has(user.id))
     .map((user) => ({
       id: user.id,
       createdAt: user.created_at,
       address: user.email_addresses
         .map((email) => email.email_address)
-        .find(isFlowAddress),
+        .find(isTestAddress),
     }))
     .filter((user) => user.address !== undefined)
 }

@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
-import { deleteUser, developmentKey, flowUsers } from './clerk-test-users.mjs'
+import { deleteUser, developmentKey, testUsers } from './clerk-test-users.mjs'
 
 const mobile = join(import.meta.dirname, '..')
 const root = join(mobile, '..')
@@ -88,7 +88,7 @@ if (key === undefined) {
     `Left this run's test Users in Clerk, since ${refused}; pnpm --filter mobile e2e:clean-users deletes them later.\n`
   )
 } else {
-  const ours = (await flowUsers(key)).filter(
+  const ours = (await testUsers(key)).filter(
     (user) => user.createdAt >= startedAt
   )
   for (const user of ours) {
