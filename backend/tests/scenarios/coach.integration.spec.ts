@@ -406,6 +406,37 @@ describe('the Coach', () => {
     ])
   })
 
+  it('shows a card of the Week it read, the Week the phone has, and keeps it with the turn', async () => {
+    await withSeasonPlan('user_coach_card')
+    const id = uuidv7()
+
+    const asked = await ask(
+      'user_coach_card',
+      calling(
+        { name: 'week', input: {} },
+        { name: 'show_card', input: { card: 'week' } }
+      ),
+      { id }
+    )
+    const shown = asked.events.find((event) => event.type === 'card')
+    if (shown?.type !== 'card' || shown.card.kind !== 'week')
+      throw new Error('The Coach showed no card of the Week')
+    const { card } = shown
+    const { coachTurns, seasonPlans } = await updateOf('user_coach_card')
+    const week = seasonPlans?.current?.phases
+      .flatMap(({ weeks }) => weeks)
+      .find(({ startsOn }) => startsOn === card.startsOn)
+
+    expect(card.planned).toEqual({
+      minutes: week?.minutes,
+      trainingLoad: week?.trainingLoad,
+    })
+    expect(card.workouts.map(({ minutes }) => minutes)).toEqual(
+      week?.workouts.map(({ minutes }) => minutes)
+    )
+    expect(coachTurns).toMatchObject([{ id, card }])
+  })
+
   it('drafts a Pain Report that changes nothing until the Athlete confirms it with a tap', async () => {
     await withSeasonPlan('user_coach_pain')
     const id = uuidv7()

@@ -8,7 +8,7 @@ import {
   ScenarioChange,
 } from '@repo/contracts'
 
-import type { CoachDrafted } from '../app/ports'
+import type { CoachDrafted, ToolCall } from '../app/ports'
 import { v5 as uuidv5 } from 'uuid'
 import { z } from 'zod'
 
@@ -63,6 +63,7 @@ import {
 } from '@/domain/engine'
 import { clockIn, dayIn, todayFor } from '@/domain/platform/time-zone'
 
+import { cardFrom, READ_FIRST } from '../domain/card'
 import { conditionAt } from '../domain/condition'
 import {
   activityMeasures,
@@ -443,6 +444,24 @@ export const proposalsShown = (
 const inWeek = (startsOn: string, day: string) =>
   startsOn <= day && day <= addDays(startsOn, 6)
 
+// A day either side, then each kept by its day as Matches count it: the Provider's own, else where the Athlete is.
+const activitiesOn = async (
+  athlete: AthleteScope,
+  zone: string,
+  from: string,
+  until: string
+) =>
+  (
+    await activitiesWithMatchesBetween(
+      athlete,
+      new Date(`${addDays(from, -1)}T00:00:00Z`),
+      new Date(`${addDays(until, 2)}T00:00:00Z`)
+    )
+  ).filter(({ startedAt, startedOn }) => {
+    const day = startedOn ?? dayIn(startedAt, zone)
+    return from <= day && day <= until
+  })
+
 const findWorkout = async (athlete: AthleteScope, workoutId: string) => {
   const current = await seasonPlanWithPastOf(athlete)
   if (current === null) return null
@@ -482,12 +501,13 @@ export const coachTools = (
   asAthlete: AsAthlete,
   drafted: (event: CoachDrafted) => void,
   now: Date,
-  turnId: string
+  turnId: string,
+  seen: () => readonly ToolCall[] = () => []
 ): BetaRunnableTool[] => [
   betaZodTool({
     name: 'week',
     description:
-      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase, what the Week aims for, each Workout with its ID, whether it is done, missed, still planned from today on, or, on a day before today, `no-activity`, with no Activity that carried it out and not yet marked missed, and the reasons the Training Engine recorded for it, and the athlete’s Goal Events, which reasons name by ID. When the athlete declined a Draft of their plan, notPlanned lists the changes they made that the plan therefore leaves out, such as a Goal Event added.',
+      'The Week of the approved Season Plan that holds a day, today when none is given: its Phase and which week of it this is, what the Week aims for, each Workout with its ID, whether it is done, missed, still planned from today on, or, on a day before today, `no-activity`, with no Activity that carried it out and not yet marked missed, and the reasons the Training Engine recorded for it, the Activities recorded in the Week on the days the plan covers, leaving out any the athlete said was not training, each with the Workout it carried out, if any, and whether in full, and their totals, and the athlete’s Goal Events, which reasons name by ID. When the athlete declined a Draft of their plan, notPlanned lists the changes they made that the plan therefore leaves out, such as a Goal Event added.',
     inputSchema: z.object({ day: Day.optional() }),
     run: async ({ day }) =>
       json(
@@ -519,6 +539,19 @@ export const coachTools = (
                     date,
                     today
                   )
+                const zone = await activityZoneOf(athlete)
+                const from =
+                  current.plan.startsOn > week.startsOn
+                    ? current.plan.startsOn
+                    : week.startsOn
+                // The Week's training, as the phone counts it: on the days the plan covers, never one the athlete said was not training.
+                const recorded = (
+                  await activitiesOn(athlete, zone, week.startsOn, until)
+                ).filter(
+                  ({ startedAt, startedOn, match }) =>
+                    (startedOn ?? dayIn(startedAt, zone)) >= from &&
+                    match?.status !== 'not-training'
+                )
                 return {
                   today: shownDay(today, today),
                   phase: {
@@ -530,10 +563,47 @@ export const coachTools = (
                   week: {
                     startsOn: shownDay(week.startsOn, today),
                     endsOn: shownDay(until, today),
+                    // Said only in the Week the plan begins in, whose earlier days it never planned.
+                    ...(from === week.startsOn
+                      ? {}
+                      : { planBeginsOn: shownDay(from, today) }),
                     kind: week.kind,
                     trainingLoad: plannedLoad(week.trainingLoad),
                     minutes: minutes(week.minutes),
+                    inPhase: {
+                      week: phase.weeks.indexOf(week) + 1,
+                      of: phase.weeks.length,
+                    },
                     reasons: week.reasons,
+                  },
+                  // What was recorded in the Week, each with the Workout it carried out, so the Coach never reads the Week's done time from elsewhere.
+                  done: {
+                    activities: recorded.map((each) => ({
+                      id: each.id,
+                      sport: each.sport,
+                      date: shownDay(
+                        each.startedOn ?? dayIn(each.startedAt, zone),
+                        today
+                      ),
+                      duration: seconds(each.durationSeconds),
+                      distance:
+                        each.distanceMeters === null
+                          ? null
+                          : metres(each.distanceMeters),
+                      trainingLoad:
+                        each.trainingLoad === null
+                          ? null
+                          : trainingLoad(each.trainingLoad),
+                      workoutId:
+                        each.match !== null && 'workoutId' in each.match
+                          ? each.match.workoutId
+                          : null,
+                      completion:
+                        each.match !== null && 'comparison' in each.match
+                          ? each.match.comparison.completion
+                          : null,
+                    })),
+                    totals: sumOf(recorded),
                   },
                   workouts: week.workouts.flatMap((w: Workout) => {
                     const each = keyedOf.get(w)
@@ -613,17 +683,7 @@ export const coachTools = (
         await asAthlete(async (athlete) => {
           const zone = await activityZoneOf(athlete)
           const today = await todayAt(athlete, now)
-          // A day either side, then each kept by its day as Matches count it: the Provider's own, else where the Athlete is.
-          const activities = (
-            await activitiesWithMatchesBetween(
-              athlete,
-              new Date(`${addDays(from, -1)}T00:00:00Z`),
-              new Date(`${addDays(until, 2)}T00:00:00Z`)
-            )
-          ).filter(({ startedAt, startedOn }) => {
-            const day = startedOn ?? dayIn(startedAt, zone)
-            return from <= day && day <= until
-          })
+          const activities = await activitiesOn(athlete, zone, from, until)
           return {
             from: shownDay(from, today),
             until: shownDay(until, today),
@@ -1076,6 +1136,42 @@ export const coachTools = (
         proposalId,
         waits: 'for the athlete to accept it in the app',
       })
+    },
+  }),
+  betaZodTool({
+    name: 'show_card',
+    description:
+      'Shows the athlete a card of their own data below the first paragraph of your answer, drawn from what a tool answered in this turn, so they see its shape at a glance: week, a Week planned against done, from the week tool; workout, one Activity against the Workout it carried out, from the activities tool; readiness, today’s Readiness and each part against their usual range, from the condition tool; forecast, a Goal Event’s Forecast range with its Targets, from the forecast tool. Call it after that tool, at most once, and only when the answer is about that data. A tap on the card opens the screen it shows. Never for an answer about pain, illness or a warning sign.',
+    inputSchema: z.object({
+      card: z.enum(['week', 'workout', 'readiness', 'forecast']),
+      day: Day.optional().describe(
+        'For week, a day of the Week, as the week tool was asked; today’s Week when none is given.'
+      ),
+      activityId: z
+        .uuid()
+        .optional()
+        .describe(
+          'For workout, the Activity’s ID, as the activities tool gives it.'
+        ),
+      goalEventId: z
+        .uuid()
+        .optional()
+        .describe(
+          'For forecast, the Goal Event’s ID, as the forecast tool gives it.'
+        ),
+    }),
+    run: async (asked) => {
+      // A pain answer stays words, with its Pain Report, so nothing on screen reads as training on.
+      if (seen().some(({ name }) => name === 'report_pain'))
+        return json({
+          shown: false,
+          reason: 'an answer about pain shows no card',
+        })
+      const card = cardFrom(asked, seen())
+      if (card === null)
+        return json({ shown: false, reason: READ_FIRST[asked.card] })
+      drafted({ type: 'card', card })
+      return json({ shown: true, card })
     },
   }),
   betaZodTool({

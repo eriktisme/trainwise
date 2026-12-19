@@ -218,6 +218,7 @@ export default function ForecastScreen() {
           testID="forecast-helps"
           title="What would help most"
           items={described.reasons.helps}
+          sport={sport}
         />
         {test === undefined ? null : (
           <Button
@@ -236,11 +237,13 @@ export default function ForecastScreen() {
           testID="forecast-gaps"
           title="Holding it back"
           items={described.reasons.gaps}
+          sport={sport}
         />
         <ForecastReasons
           testID="forecast-rests"
           title="What it rests on"
           items={described.reasons.rests}
+          sport={sport}
         />
         <ForecastHistory
           forecast={forecast}

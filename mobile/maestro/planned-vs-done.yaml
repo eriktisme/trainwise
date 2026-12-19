@@ -31,11 +31,13 @@ appId: dev.trainwise.app
 - tapOn:
     id: tab-plan
 - tapOn: Week
+# Centred, since on a tall phone the row can sit under the tab bar, which would take the tap.
 - scrollUntilVisible:
     element:
       id: waiting-activity
       text: ${output.name}.*
     timeout: 20000
+    centerElement: true
 - takeScreenshot: week-waiting-${THEME || 'default'}
 - tapOn:
     id: waiting-activity
@@ -82,7 +84,7 @@ appId: dev.trainwise.app
 # It says where it came from.
 - scrollUntilVisible:
     element: 'From (.* via )?Intervals\.icu.*'
-- tapOn: Back to Plan
+- tapOn: Back to Week
 - assertNotVisible:
     id: waiting-activity
     text: ${output.name}.*

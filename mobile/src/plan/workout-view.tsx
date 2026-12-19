@@ -6,6 +6,7 @@ import { NOT_ADVICE, workoutFuelling } from '@/fuelling/fuelling'
 import { GoalEventLineView } from '@/forecast/goal-event-line-view'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
+import { NumberRow } from '@/ui/number-row'
 import { Stacking } from '@/ui/stacking'
 import { SPORT_FILLS } from '@/ui/sport'
 import { LikeSwapCard } from '@/strength/mark-toggles'
@@ -21,7 +22,7 @@ import {
   testPacing,
   type WatchLine,
   type WeekWorkout,
-  type WhyPart,
+  type WhyLayout,
   type WorkoutStep,
   withoutPowerMeter,
   workoutSummary,
@@ -370,31 +371,169 @@ function Fuelling({ workout }: { readonly workout: PlannedWorkout }) {
   )
 }
 
-function Why({
-  parts,
+function PhaseBar({
+  phase,
   goal,
 }: {
-  readonly parts: readonly WhyPart[]
-  readonly goal: GoalEventLine | undefined
+  readonly phase: NonNullable<WhyLayout['phase']>
+  readonly goal: string | undefined
 }) {
   return (
-    <View testID="workout-why" className="gap-3">
-      <Text variant="heading" accessibilityRole="header">
-        Why this workout
-      </Text>
-      {parts.map(({ question, answer }) => (
-        <View key={question ?? answer} className="gap-1">
-          {question === undefined ? null : (
-            <Text variant="label" tone="muted" accessibilityRole="header">
-              {question}
-            </Text>
-          )}
-          <Text>{answer}</Text>
+    <View testID="workout-why-phase" className="gap-1.5">
+      <View
+        accessible
+        accessibilityLabel={`${phase.name}, week ${phase.week} of ${phase.weeks}`}
+        className="gap-1.5"
+      >
+        <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
+          <Text variant="label">{phase.name}</Text>
+          <Text variant="caption">{`week ${phase.week} of ${phase.weeks}`}</Text>
         </View>
-      ))}
+        <View className={`flex-row ${phase.weeks > 12 ? 'gap-0.5' : 'gap-1'}`}>
+          {Array.from({ length: phase.weeks }, (_, at) => (
+            <View
+              key={at}
+              className={`h-2 flex-1 rounded-full ${at + 1 === phase.week ? 'bg-foreground' : 'bg-border'}`}
+            />
+          ))}
+        </View>
+      </View>
       {goal === undefined ? null : (
-        <GoalEventLineView line={goal} variant="body" from="Workout" />
+        <View accessible className="flex-row items-start gap-1.5">
+          <Icon
+            name="flag"
+            size={14}
+            line="caption"
+            colorClassName="accent-muted"
+          />
+          <Text variant="caption" className="flex-1">
+            {goal}
+          </Text>
+        </View>
       )}
+    </View>
+  )
+}
+
+// The tallest day's bar, in points.
+const DAY_HEIGHT = 56
+
+function WeekStrip({
+  week,
+  sport,
+}: {
+  readonly week: WhyLayout['week']
+  readonly sport: PlannedWorkout['sport']
+}) {
+  const at = week.days.findIndex(({ marked }) => marked)
+  // Past the middle of the Week the label ends under its day, so it never runs off the edge.
+  const late = at > 3
+  return (
+    <View testID="workout-why-week" className="gap-1.5">
+      <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
+        <Text variant="label">This week</Text>
+        {week.usual === undefined ? null : (
+          <Text variant="caption">{week.usual}</Text>
+        )}
+      </View>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={week.spoken}
+        className="gap-1"
+      >
+        <View className="flex-row gap-1.5">
+          {week.days.map((day) => (
+            <View key={day.date} className="flex-1 gap-1">
+              <View className="justify-end" style={{ height: DAY_HEIGHT }}>
+                {day.share === 0 ? (
+                  <View className="h-0.5 rounded-sm bg-border" />
+                ) : (
+                  <View
+                    className={`rounded-sm ${day.marked ? SPORT_FILLS[sport] : 'bg-band'}`}
+                    style={{ height: Math.max(4, day.share * DAY_HEIGHT) }}
+                  />
+                )}
+              </View>
+              <NativeText
+                className={`text-center font-sans text-xs ${day.marked ? 'font-semibold text-foreground' : 'text-muted'}`}
+              >
+                {day.letter}
+              </NativeText>
+            </View>
+          ))}
+        </View>
+        {at === -1 ? null : (
+          <View className={late ? 'flex-row-reverse' : 'flex-row'}>
+            <View style={{ flex: late ? 6 - at : at }} />
+            <NativeText
+              className={`font-sans text-xs font-semibold text-accent ${late ? 'text-right' : ''}`}
+              style={{ flex: late ? at + 1 : 7 - at }}
+            >
+              ▲ This one
+            </NativeText>
+          </View>
+        )}
+      </View>
+    </View>
+  )
+}
+
+function Why({
+  why,
+  goal,
+  sport,
+}: {
+  readonly why: WhyLayout
+  readonly goal: GoalEventLine | undefined
+  readonly sport: PlannedWorkout['sport']
+}) {
+  const heading = (
+    <Text variant="heading" accessibilityRole="header">
+      Why this workout
+    </Text>
+  )
+  const line =
+    goal === undefined ? null : (
+      <GoalEventLineView line={goal} variant="body" from="Workout" />
+    )
+  // A plan from before the reasons keeps its paragraphs, which say what it trains and where it sits.
+  if (why.before.length > 0)
+    return (
+      <View testID="workout-why" className="gap-3">
+        {heading}
+        {why.before.map(({ answer }) => (
+          <Text key={answer}>{answer}</Text>
+        ))}
+        {line}
+      </View>
+    )
+  return (
+    <View testID="workout-why" className="gap-4">
+      <View className="gap-0.5">
+        {heading}
+        {why.trains === undefined ? null : (
+          <Text variant="caption">{why.trains}</Text>
+        )}
+      </View>
+      {why.phase === undefined ? null : (
+        <PhaseBar phase={why.phase} goal={why.goal} />
+      )}
+      <WeekStrip week={why.week} sport={sport} />
+      {why.facts.length === 0 ? null : (
+        <View>
+          {why.facts.map(({ number, words }) => (
+            <NumberRow
+              key={`${number ?? ''}${words}`}
+              testID="workout-why-fact"
+              number={number}
+              words={words}
+              className="border-t border-border"
+            />
+          ))}
+        </View>
+      )}
+      {line}
     </View>
   )
 }
@@ -417,7 +556,7 @@ export function WorkoutView({
   readonly workout: WeekWorkout
   /** Undefined when the plan came from an API older than steps. */
   readonly steps: readonly WorkoutStep[] | undefined
-  readonly why: readonly WhyPart[]
+  readonly why: WhyLayout
   /** Which Goal Event it is for and how the current Phase moved its range, when there is one to say. */
   readonly goal?: GoalEventLine
   readonly watch: WatchLine | undefined
@@ -439,7 +578,7 @@ export function WorkoutView({
       <>
         {summary}
         <Exercises workout={workout} changing={changing} />
-        <Why parts={why} goal={goal} />
+        <Why why={why} goal={goal} sport={workout.sport} />
         {watch === undefined ? null : <Watch line={watch} />}
       </>
     )
@@ -472,7 +611,7 @@ export function WorkoutView({
         </View>
       )}
       <Fuelling workout={workout} />
-      <Why parts={why} goal={goal} />
+      <Why why={why} goal={goal} sport={workout.sport} />
     </>
   )
 }

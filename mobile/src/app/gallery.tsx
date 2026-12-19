@@ -1,4 +1,8 @@
-import type { PlannedExercise, PlannedReason } from '@repo/contracts'
+import type {
+  ForecastReason,
+  PlannedExercise,
+  PlannedReason,
+} from '@repo/contracts'
 import { StatusBar } from 'expo-status-bar'
 import { type ReactNode, startTransition, useActionState } from 'react'
 import { useColorScheme, View } from 'react-native'
@@ -32,7 +36,7 @@ import {
   describeTrend,
   trendChartLabel,
 } from '@/condition/describe'
-import { describeForecast } from '@/forecast/describe'
+import { describeForecast, reasonRows } from '@/forecast/describe'
 import { goalEventLine } from '@/forecast/goal-event-line'
 import { GoalEventLineView } from '@/forecast/goal-event-line-view'
 import { raceRecapView } from '@/race-recap/recap'
@@ -72,7 +76,7 @@ import {
   type WeeklyReviewShown,
 } from '@/weekly-review/weekly-review'
 import { weeksOf } from '@/plan/week'
-import { stepsOf, whyThisWorkout } from '@/plan/workout-detail'
+import { stepsOf, whyLaidOut } from '@/plan/workout-detail'
 import { WorkoutView } from '@/plan/workout-view'
 import { dateOf, dayOf } from '@/plan/days'
 import {
@@ -115,6 +119,16 @@ import type { InsightRow } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
 import type { CoachStatus } from '@/coach/status'
 import { insightItem, WaitingList } from '@/waiting/waiting'
+import { CoachCardView } from '@/coach/cards/coach-card'
+import {
+  SAMPLE_FORECAST_CARD,
+  SAMPLE_FORECAST_NO_RANGE,
+  SAMPLE_READINESS_CARD,
+  SAMPLE_TODAY as CARD_TODAY,
+  SAMPLE_WEEK_AHEAD,
+  SAMPLE_WEEK_CARD,
+  SAMPLE_WORKOUT_CARD,
+} from '@/coach/cards/samples'
 import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
@@ -345,6 +359,55 @@ const SAMPLE_REASONS: PlannedReason[] = [
   { code: 'long-session-trimmed', params: { least: 90 } },
 ]
 const SAMPLE_FACTS = { goalEvents: [], timeOff: [], today: '2026-12-22' }
+// A tempo run in a Week of five Workouts, for a Goal Event, so its Why shows the Phase, the Week and its facts.
+const SAMPLE_TEMPO = workout('2026-12-15', 'running', 45, {
+  kind: 'hard',
+  template: 'tempo-run',
+  zone: 3,
+  reasons: [0, 1, 2, 3, 4],
+})
+const SAMPLE_TEMPO_WEEK = weeksOf([
+  {
+    ...phase('base', '2026-12-14', 4),
+    weeks: [
+      week('2026-12-14', [
+        SAMPLE_TEMPO,
+        workout('2026-12-16', 'running', 40),
+        workout('2026-12-17', 'cycling', 90),
+        workout('2026-12-19', 'running', 100, { kind: 'long' }),
+        workout('2026-12-20', 'cycling', 60),
+      ]),
+    ],
+  },
+])[0]
+const SAMPLE_TEMPO_REASONS: PlannedReason[] = [
+  {
+    code: 'purpose',
+    params: {
+      phase: 'base',
+      weekKind: 'loading',
+      week: 1,
+      weeks: 4,
+      goalEvent: 'sample-marathon',
+    },
+  },
+  { code: 'preferred-day', params: { weekday: 'tuesday' } },
+  { code: 'hard-days-apart', params: { days: 2 } },
+  { code: 'week-load', params: { share: 0.85 } },
+  { code: 'work-capped', params: { share: 0.15 } },
+]
+const SAMPLE_TEMPO_FACTS = {
+  goalEvents: [
+    {
+      id: 'sample-marathon',
+      name: 'Rotterdam Marathon',
+      date: '2027-04-11',
+      priority: 'A',
+    },
+  ],
+  timeOff: [],
+  today: '2026-12-15',
+}
 // Why a Week holds what it does: each line the Week screen can show under its totals.
 const SAMPLE_WEEK_NOTES = [
   ...weekReasonLines({ reasons: [0], workouts: [] }, [
@@ -925,6 +988,21 @@ const GALLERY_FORECASTS = [
   { title: 'Nothing to go on', forecast: NOTHING_TO_GO_ON, sport: 'running' },
 ] as const
 
+// A marathon's reasons with a number in each, two of them shares, for the Forecast's rows.
+const BASIS_GAPS: ForecastReason[] = [
+  {
+    code: 'long-session-short',
+    params: { sport: 'running', longestMinutes: 110, neededMinutes: 180 },
+  },
+]
+const BASIS_FACTORS: ForecastReason[] = [
+  { code: 'fitness', params: { today: 48, onTheDay: 62 } },
+  { code: 'plan-followed', params: { done: 11, due: 12 } },
+  { code: 'recent-efforts', params: { sport: 'running', days: 9 } },
+  { code: 'threshold', params: { sport: 'running', days: 17 } },
+  { code: 'weeks-to-go', params: { weeks: 16 } },
+]
+
 // A race inside its Forecast with recovery waiting, one slower with what is next, and the image to share each.
 function RaceSamples() {
   return [SAMPLE_RACE_INSIDE, SAMPLE_RACE_SLOWER].map((inputs) => {
@@ -1430,6 +1508,8 @@ const SAMPLE_WORKOUT_REVIEW: WorkoutReviewView = {
     { value: '52', label: 'load, of 78 planned' },
     { value: '9 of 10', label: 'how hard it felt' },
   ],
+  title: 'Tempo run',
+  card: SAMPLE_WORKOUT_CARD,
   proposalIds: [],
   waiting: true,
 }
@@ -1975,6 +2055,44 @@ export default function Gallery() {
             {/* A turn reads the phone's database, which the gallery has none of, so only what heads an unasked one. */}
             <Unasked />
           </Section>
+          <Section title="Coach cards">
+            {[
+              { title: 'Week', card: SAMPLE_WEEK_CARD },
+              {
+                title: 'Week, changed since the answer',
+                card: SAMPLE_WEEK_CARD,
+                changed:
+                  'An activity arrived after it. Opens your week as it is now.',
+              },
+              { title: 'Week, nothing done yet', card: SAMPLE_WEEK_AHEAD },
+              {
+                title: 'Workout',
+                card: SAMPLE_WORKOUT_CARD,
+                workoutTitle: 'Tempo run',
+              },
+              { title: 'Readiness', card: SAMPLE_READINESS_CARD },
+              { title: 'Forecast', card: SAMPLE_FORECAST_CARD },
+              {
+                title: 'Forecast, no range yet',
+                card: SAMPLE_FORECAST_NO_RANGE,
+              },
+            ].map(({ title, card, changed, workoutTitle }) => (
+              <View
+                key={title}
+                testID={`gallery-coach-card-${title}`}
+                className="gap-2"
+              >
+                <Text variant="caption">{title}</Text>
+                <CoachCardView
+                  card={card}
+                  today={CARD_TODAY}
+                  changed={changed}
+                  workoutTitle={workoutTitle}
+                  onOpen={nothing}
+                />
+              </View>
+            ))}
+          </Section>
           <Section title="Empty, loading and error">
             <EmptyState
               title="No plan yet"
@@ -2209,6 +2327,7 @@ export default function Gallery() {
                     proposal={proposal}
                     onReview={nothing}
                     onAsk={nothing}
+                    onOpen={nothing}
                   />
                 </View>
               </View>
@@ -2264,7 +2383,7 @@ export default function Gallery() {
                 <WorkoutView
                   workout={{ ...SAMPLE_RIDE, exercises: [] }}
                   steps={SAMPLE_RIDE_STEPS}
-                  why={whyThisWorkout(
+                  why={whyLaidOut(
                     SAMPLE_RIDE,
                     SAMPLE_PLAN_WEEK,
                     SAMPLE_REASONS,
@@ -2273,11 +2392,26 @@ export default function Gallery() {
                   watch={{ text: 'On your watch', tone: 'positive' }}
                 />
               </Section>
+              {SAMPLE_TEMPO_WEEK === undefined ? null : (
+                <Section title="Why a tempo run, for a goal event">
+                  <WorkoutView
+                    workout={{ ...SAMPLE_TEMPO, exercises: [] }}
+                    steps={undefined}
+                    why={whyLaidOut(
+                      SAMPLE_TEMPO,
+                      SAMPLE_TEMPO_WEEK,
+                      SAMPLE_TEMPO_REASONS,
+                      SAMPLE_TEMPO_FACTS
+                    )}
+                    watch={undefined}
+                  />
+                </Section>
+              )}
               <Section title="A long ride, with its fuelling">
                 <WorkoutView
                   workout={{ ...SAMPLE_LONG_RIDE, exercises: [] }}
                   steps={undefined}
-                  why={whyThisWorkout(
+                  why={whyLaidOut(
                     SAMPLE_LONG_RIDE,
                     SAMPLE_PLAN_WEEK,
                     SAMPLE_REASONS,
@@ -2290,7 +2424,7 @@ export default function Gallery() {
                 <WorkoutView
                   workout={{ ...SAMPLE_RIDE, exercises: [] }}
                   steps={SAMPLE_RIDE_STEPS}
-                  why={whyThisWorkout(
+                  why={whyLaidOut(
                     SAMPLE_RIDE,
                     SAMPLE_PLAN_WEEK,
                     SAMPLE_REASONS,
@@ -2304,7 +2438,7 @@ export default function Gallery() {
                 <WorkoutView
                   workout={SAMPLE_STRENGTH}
                   steps={undefined}
-                  why={whyThisWorkout(
+                  why={whyLaidOut(
                     SAMPLE_STRENGTH,
                     SAMPLE_PLAN_WEEK,
                     SAMPLE_REASONS,
@@ -2405,10 +2539,24 @@ export default function Gallery() {
                   <ForecastReasons
                     title="Holding it back"
                     items={described.reasons.gaps}
+                    sport={sport}
                   />
                 </View>
               )
             })}
+            <View className="gap-4 pb-4">
+              <Text variant="label">A marathon's basis, as rows</Text>
+              <ForecastReasons
+                title="Holding it back"
+                items={reasonRows(BASIS_GAPS)}
+                sport="running"
+              />
+              <ForecastReasons
+                title="What it rests on"
+                items={reasonRows(BASIS_FACTORS)}
+                sport="running"
+              />
+            </View>
             <ForecastHistory
               forecast={HALF_MARATHON}
               described={describeForecast(HALF_MARATHON, {

@@ -2,6 +2,7 @@ import type {
   ExerciseEdit,
   ExerciseMarkKind,
   ListedExercise,
+  CoachCard,
   ActivityMatch,
   ActivityQuestion,
   CheckIn,
@@ -773,6 +774,8 @@ export const coachTurns = sqliteTable(
       .$type<Record<string, PainDraftAnswer>>()
       .notNull()
       .default({}),
+    /** The card the Coach showed beside its answer, as it was then; null for none. */
+    card: text('card', { mode: 'json' }).$type<CoachCard>(),
     /** For `over cap`, the day the Coach answers again, YYYY-MM-DD; only the stream says it. */
     resumesOn: text('resumes_on'),
     /** The Insight the Coach looked into on its own, unasked, when TrainWise rather than the Athlete asked; null for their own message. */

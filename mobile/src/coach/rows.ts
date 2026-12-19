@@ -31,6 +31,7 @@ export const storeCoachTurns = (
       tools: turn.tools,
       proposalIds: turn.proposalIds,
       painDrafts: turn.painDrafts,
+      card: turn.card,
       insightId: turn.insightId,
       activityId: turn.activityId,
     }
@@ -60,6 +61,7 @@ export const startTurn = (
       proposalIds: [],
       painDrafts: [],
       painAnswers: {},
+      card: null,
     })
     .onConflictDoUpdate({ target: schema.coachTurns.id, set: restart })
     .returning()
@@ -68,10 +70,18 @@ export const startTurn = (
 
 /** Writes what has arrived of a turn's answer, unless it has settled meanwhile, such as from an Update. */
 export const writeTurn = (db: PhoneDatabase, turn: TurnRow): void => {
-  const { id, answer, outcome, tools, proposalIds, painDrafts, resumesOn } =
-    turn
+  const {
+    id,
+    answer,
+    outcome,
+    tools,
+    proposalIds,
+    painDrafts,
+    card,
+    resumesOn,
+  } = turn
   db.update(schema.coachTurns)
-    .set({ answer, outcome, tools, proposalIds, painDrafts, resumesOn })
+    .set({ answer, outcome, tools, proposalIds, painDrafts, card, resumesOn })
     .where(and(eq(schema.coachTurns.id, id), isNull(schema.coachTurns.outcome)))
     .run()
 }

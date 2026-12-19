@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { CoachCard } from './coach-cards'
 import { ReportPain } from './pain'
 
 /** The most a message to the Coach may hold, so one message never fills its context. */
@@ -35,6 +36,7 @@ export const CoachTool = z.enum([
   'propose_scenario',
   'report_pain',
   'hevy_exercises',
+  'show_card',
 ])
 
 export type CoachTool = z.infer<typeof CoachTool>
@@ -63,7 +65,8 @@ export type CoachEnding = z.infer<typeof CoachEnding>
  * `working` at once, `text` with the answer once written, `tool` while the Coach
  * reads or drafts, `proposal` once it drafted one, which the next Update
  * brings, `pain` once it drafted a Pain Report for the Athlete to confirm,
- * and last `done`.
+ * `card` once it chose to show the Athlete's data beside its words, which
+ * replaces an earlier card of the turn, and last `done`.
  */
 export const CoachEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('working') }),
@@ -71,6 +74,7 @@ export const CoachEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('tool'), name: CoachTool }),
   z.object({ type: z.literal('proposal'), proposalId: z.uuid() }),
   z.object({ type: z.literal('pain'), draft: ReportPain }),
+  z.object({ type: z.literal('card'), card: CoachCard }),
   z.object({
     type: z.literal('done'),
     outcome: CoachEnding,
@@ -103,6 +107,8 @@ export const CoachTurn = z.object({
   proposalIds: z.array(z.uuid()),
   // Defaulted, so a phone reads an Update from an API that came before drafts.
   painDrafts: z.array(ReportPain).default([]),
+  /** The card the Coach showed beside its words, as it was then; null for none, and defaulted for an API that came before cards. */
+  card: CoachCard.nullable().default(null),
   /**
    * The Insight TrainWise asked the Coach to prepare a Proposal for, unasked,
    * whose question is then TrainWise's words, not the Athlete's; null for the

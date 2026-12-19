@@ -13,6 +13,7 @@ const TODAY = new Date(2026, 11, 17, 9)
 const activity = (id: string, day: number): ReviewedActivity => ({
   id,
   name: `Morning run ${id}`,
+  sport: 'running',
   startedAt: new Date(2026, 11, day, 7),
   durationSeconds: 2520,
   trainingLoad: 45,

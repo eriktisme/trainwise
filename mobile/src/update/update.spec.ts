@@ -838,6 +838,7 @@ describe('Conversations with the Coach on the phone', () => {
       tools: ['propose_workout_option'],
       proposalIds: ['0193a1b2-0000-7000-8000-0000000000b1'],
       painDrafts: [],
+      card: null,
       insightId: null,
       activityId: null,
     }
@@ -854,6 +855,7 @@ describe('Conversations with the Coach on the phone', () => {
         askedAt: asked.askedAt,
         resumesOn: null,
         painAnswers: {},
+        card: null,
       },
     ])
   })
