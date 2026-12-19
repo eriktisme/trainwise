@@ -92,6 +92,7 @@ describe('answering a message on the phone', () => {
             tools: [],
             proposalIds: [],
             painDrafts: [],
+            card: null,
             insightId: null,
             activityId: null,
           },

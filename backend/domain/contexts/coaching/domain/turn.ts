@@ -1,4 +1,4 @@
-import { type CoachTurn, ReportPain } from '@repo/contracts'
+import { CoachCard, type CoachTurn, ReportPain } from '@repo/contracts'
 import { z } from 'zod'
 
 import { PREPARED_QUESTION } from './prepare'
@@ -17,6 +17,7 @@ export interface CalledTool {
 // A tool answers JSON text; only what it drafted is read back out of it.
 const Drafted = z.object({ proposalId: z.uuid() })
 const PainDrafted = z.object({ draft: ReportPain })
+const Shown = z.object({ shown: z.literal(true), card: CoachCard })
 
 const parsed = <T>(schema: z.ZodType<T>, result: unknown): T[] => {
   if (typeof result !== 'string') return []
@@ -28,7 +29,7 @@ const parsed = <T>(schema: z.ZodType<T>, result: unknown): T[] => {
   }
 }
 
-/** A settled turn as the phone keeps it: the tools it called, in order, and each Proposal and Pain Report they drafted. */
+/** A settled turn as the phone keeps it: the tools it called, in order, each Proposal and Pain Report they drafted, and the card it showed. */
 export const turnForPhone = (turn: {
   readonly id: string
   readonly conversationId: string
@@ -76,4 +77,13 @@ export const turnForPhone = (turn: {
       )
     ).values(),
   ],
+  // The last one shown, since an answer holds one card.
+  card:
+    turn.toolCalls
+      .flatMap(({ name, result }) =>
+        name === 'show_card'
+          ? parsed(Shown, result).map(({ card }) => card)
+          : []
+      )
+      .at(-1) ?? null,
 })

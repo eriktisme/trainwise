@@ -168,8 +168,8 @@ const coachPortsOf = (
   ...services,
   turns: postgresCoachTurns(asAthlete),
   batches: postgresCoachBatches(asAthlete),
-  tools: (drafted) =>
-    coachTools(asAthlete, drafted, now, messageId).filter(({ name }) =>
+  tools: (drafted, seen) =>
+    coachTools(asAthlete, drafted, now, messageId, seen).filter(({ name }) =>
       uses(name)
     ),
   today: () =>
@@ -444,7 +444,17 @@ const preparingPorts = (
   insightId: string
 ) => {
   const { id } = preparedIdsOf(insightId)
-  return { id, ports: coachPortsOf(asAthlete, services, id, new Date()) }
+  // Nobody reads a prepared turn as it is answered, and its explanation is about the change, so it shows no card.
+  return {
+    id,
+    ports: coachPortsOf(
+      asAthlete,
+      services,
+      id,
+      new Date(),
+      (tool) => tool !== 'show_card'
+    ),
+  }
 }
 
 // Why the Coach may not prepare a Proposal for the Insight, or the Insight; checked at each step that may cost or draft, since a turn can last hours.
@@ -673,8 +683,10 @@ export const writeWorkoutReview = async (
     return 'written already'
   const first = found.written === 'not yet'
   const id = first ? ids.id : ids.againId
+  // The review shows the Workout's planned against done itself, so the turn shows no card of its own.
   const uses = (tool: string) =>
     tool !== 'report_pain' &&
+    tool !== 'show_card' &&
     (first && found.mayPropose ? true : !PROPOSING.has(tool))
   return ask(
     coachPortsOf(asAthlete, services, id, now, uses),
