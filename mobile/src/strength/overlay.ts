@@ -17,8 +17,9 @@ export interface StoredExerciseChange {
 }
 
 /** What a strength Workout's planned exercises were, as a change records them, so a plan that plans them otherwise drops it. */
-export const baseOfExercises = (exercises: readonly PlannedExercise[]): string =>
-  baseOf(exercises.map(strengthOf))
+export const baseOfExercises = (
+  exercises: readonly PlannedExercise[]
+): string => baseOf(exercises.map(strengthOf))
 
 /**
  * A Version with the Athlete's own changes made to each Workout they name,

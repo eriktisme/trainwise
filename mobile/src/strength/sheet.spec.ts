@@ -54,6 +54,27 @@ const facts = (limit: number | null = 200): ChangeFacts => ({
 
 const AS_PLANNED = PLANNED.map((each) => unchanged(keyOf(each)))
 
+// One Week with one strength Workout planned with these exercises.
+const version = (planned: readonly PlannedExercise[]) => ({
+  phases: [
+    {
+      kind: 'base',
+      startsOn: '2027-01-04',
+      endsOn: '2027-01-10',
+      weeks: [
+        week('2027-01-04', [
+          workout('2027-01-06', 'strength', 45, {
+            id: 'strength',
+            trainingLoad: 30,
+            exerciseList: 0,
+          }),
+        ]),
+      ],
+    },
+  ],
+  exerciseLists: [planned],
+})
+
 describe('the exercise sheet', () => {
   it('shows the load move as the sets change, and what can be saved', () => {
     const sheet = exerciseSheet(facts(), AS_PLANNED, 0, { sets: 4, each: 6 })
@@ -114,25 +135,6 @@ describe('a changed Workout', () => {
   it('shows on the plan only while the plan still holds what it was made from', () => {
     const outcome = changeExercises(facts(), edits)
     if (outcome.kind !== 'changed') throw new Error(outcome.kind)
-    const version = (planned: readonly PlannedExercise[]) => ({
-      phases: [
-        {
-          kind: 'base',
-          startsOn: '2027-01-04',
-          endsOn: '2027-01-10',
-          weeks: [
-            week('2027-01-04', [
-              workout('2027-01-06', 'strength', 45, {
-                id: 'strength',
-                trainingLoad: 30,
-                exerciseList: 0,
-              }),
-            ]),
-          ],
-        },
-      ],
-      exerciseLists: [planned],
-    })
     const change = {
       workoutId: 'strength',
       base: baseOfExercises(PLANNED),
@@ -143,7 +145,9 @@ describe('a changed Workout', () => {
     const shown = (planned: readonly PlannedExercise[]) => {
       const changed = withExerciseChanges(version(planned), [change])
       const at = changed.phases[0]?.weeks[0]?.workouts[0]?.exerciseList ?? 0
-      return changed.exerciseLists[at]?.map(({ name, exercise }) => name ?? exercise)
+      return changed.exerciseLists[at]?.map(
+        ({ name, exercise }) => name ?? exercise
+      )
     }
 
     expect(shown(PLANNED)).toEqual([

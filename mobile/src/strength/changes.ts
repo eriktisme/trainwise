@@ -91,7 +91,8 @@ const plannedOf = (
     eachSide: exercise.eachSide,
     restSeconds: exercise.restSeconds,
     kilograms,
-    repsInReserve: exercise.weighted && kilograms === null ? REPS_IN_RESERVE : null,
+    repsInReserve:
+      exercise.weighted && kilograms === null ? REPS_IN_RESERVE : null,
   }
 }
 

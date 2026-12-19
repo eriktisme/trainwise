@@ -84,11 +84,11 @@ const runsTogether = (together: string, title: readonly string[]): boolean =>
  * search written together, such as `pushup` for Push Up; best fits first,
  * then by title. Narrowed by muscle group and equipment when given.
  */
-export const searchExerciseList = (
-  list: readonly HevyExerciseTemplate[],
+export const searchExerciseList = <T extends HevyExerciseTemplate>(
+  list: readonly T[],
   search: ExerciseSearch,
   most: number
-): HevyExerciseTemplate[] => {
+): T[] => {
   const words = wordsOf(search.query)
   const together = words.join('')
   return list
