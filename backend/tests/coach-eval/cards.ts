@@ -168,24 +168,26 @@ const mismatches = (card: CoachCard, source: unknown): string[] => {
     const pair = (each: unknown) =>
       each === null
         ? null
-        : {
-            planned: at(each, 'planned', 'value'),
-            done: at(each, 'done', 'value'),
-          }
+        : [at(each, 'planned', 'value'), at(each, 'done', 'value')]
+    const { time, trainingLoad, steps } = card.comparison
     return [
-      ...differs('time', card.time, pair(at(comparison, 'time'))),
+      ...differs(
+        'time',
+        time && [time.planned, time.done],
+        pair(at(comparison, 'time'))
+      ),
       ...differs(
         'Training Load',
-        card.trainingLoad,
+        trainingLoad && [trainingLoad.planned, trainingLoad.done],
         pair(at(comparison, 'trainingLoad'))
       ),
       ...differs('effort', card.effort, at(source, 'effort')),
       ...differs(
         'steps',
-        card.steps?.map(({ kind, time, heartRate }) => [
-          kind,
-          time,
-          heartRate?.done ?? null,
+        steps?.map((step) => [
+          step.kind,
+          step.time && [step.time.planned, step.time.done],
+          step.heartRate?.done ?? null,
         ]) ?? null,
         at(comparison, 'steps') === null
           ? null

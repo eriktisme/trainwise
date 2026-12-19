@@ -20,10 +20,12 @@ export interface ShowCard {
 
 const Value = z.object({ value: z.number() })
 const Day = z.object({ date: z.iso.date() })
-const Amount = z.object({ planned: Value, done: Value })
+const Verdict = z.enum(['under', 'on-target', 'over'])
+const Amount = z.object({ planned: Value, done: Value, verdict: Verdict })
 const InBand = z.object({
   planned: z.object({ low: z.number(), high: z.number() }),
   done: Value,
+  verdict: Verdict,
 })
 
 const WeekRead = z.object({
@@ -75,14 +77,21 @@ const ActivitiesRead = z.object({
           workoutId: z.string().optional(),
           comparison: z
             .object({
-              completion: z.string(),
+              completion: z.enum(['completed', 'partly-completed']),
               time: Amount.nullable(),
               trainingLoad: Amount.nullable(),
               steps: z
                 .array(
                   z.object({
-                    kind: z.string(),
+                    kind: z.enum([
+                      'warm-up',
+                      'work',
+                      'recovery',
+                      'cool-down',
+                      'steady',
+                    ]),
                     time: Amount.nullable(),
+                    trainingLoad: Amount.nullable(),
                     pace: InBand.nullable(),
                     power: InBand.nullable(),
                     heartRate: InBand.nullable(),
@@ -175,12 +184,23 @@ const answersOf = <T>(
   })
 
 const pair = (each: z.infer<typeof Amount> | null) =>
-  each === null ? null : { planned: each.planned.value, done: each.done.value }
+  each === null
+    ? null
+    : {
+        planned: each.planned.value,
+        done: each.done.value,
+        verdict: each.verdict,
+      }
 
 const band = (each: z.infer<typeof InBand> | null) =>
   each === null
     ? null
-    : { low: each.planned.low, high: each.planned.high, done: each.done.value }
+    : {
+        low: each.planned.low,
+        high: each.planned.high,
+        done: each.done.value,
+        verdict: each.verdict,
+      }
 
 const asTarget = (each: z.infer<typeof TargetRead>): Target =>
   each.kind === 'finish'
@@ -245,18 +265,21 @@ const workoutCard = (asked: ShowCard, calls: readonly CalledTool[]) => {
       workoutId,
       date: found.started.date,
       sport: found.sport,
-      completion: comparison.completion,
-      time: pair(comparison.time),
-      trainingLoad: pair(comparison.trainingLoad),
       effort: found.effort,
-      steps:
-        comparison.steps?.map((step) => ({
-          kind: step.kind,
-          time: pair(step.time),
-          pace: band(step.pace),
-          power: band(step.power),
-          heartRate: band(step.heartRate),
-        })) ?? null,
+      comparison: {
+        completion: comparison.completion,
+        time: pair(comparison.time),
+        trainingLoad: pair(comparison.trainingLoad),
+        steps:
+          comparison.steps?.map((step) => ({
+            kind: step.kind,
+            time: pair(step.time),
+            pace: band(step.pace),
+            power: band(step.power),
+            heartRate: band(step.heartRate),
+            trainingLoad: pair(step.trainingLoad),
+          })) ?? null,
+      },
     }
   }
   return null

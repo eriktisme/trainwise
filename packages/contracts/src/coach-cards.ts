@@ -1,25 +1,13 @@
 import { z } from 'zod'
 
 import { Effort, Sport } from './activities'
+import { Comparison } from './matches'
 import { ForecastReason, ResultRange } from './forecasts'
 import { Target } from './goal-events'
 import { ReadinessPart } from './readiness'
 
 // A word the Training Engine uses, open, so an engine with a new one never stops an older phone.
 const EngineWord = z.string().min(1).max(64)
-
-/** An amount planned and done, in the measure's unit. */
-const PlannedDone = z.object({
-  planned: z.number().nonnegative(),
-  done: z.number().nonnegative(),
-})
-
-/** A planned band and the average done in it. */
-const BandDone = z.object({
-  low: z.number().nonnegative(),
-  high: z.number().nonnegative(),
-  done: z.number().nonnegative(),
-})
 
 /**
  * The Week holding a day, planned against done: each Workout with its
@@ -89,29 +77,8 @@ export const WorkoutCard = z.object({
   /** The day the Activity started on. */
   date: z.iso.date(),
   sport: Sport,
-  /** `completed` or `partly-completed`. */
-  completion: EngineWord,
-  /** In seconds; null for a Goal Event. */
-  time: PlannedDone.nullable(),
-  trainingLoad: PlannedDone.nullable(),
   effort: Effort.nullable(),
-  /** Null when the Provider sent no intervals for a Workout of more than one step. */
-  steps: z
-    .array(
-      z.object({
-        /** `warm-up`, `work`, `recovery`, `cool-down` or `steady`. */
-        kind: EngineWord,
-        time: PlannedDone.nullable(),
-        /** Seconds per kilometre. */
-        pace: BandDone.nullable(),
-        /** Watts. */
-        power: BandDone.nullable(),
-        /** Beats per minute. */
-        heartRate: BandDone.nullable(),
-      })
-    )
-    .max(100)
-    .nullable(),
+  comparison: Comparison,
 })
 
 export type WorkoutCard = z.infer<typeof WorkoutCard>
