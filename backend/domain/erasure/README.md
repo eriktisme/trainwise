@@ -20,6 +20,7 @@ sequenceDiagram
   participant Budget as IntervalsBudget
   participant ICU as Intervals.icu
   participant PostHog
+  participant Anthropic as Anthropic, through AI Gateway
   participant Clerk
   App->>API: DELETE /v1/me
   API->>API: finds the User's Athlete, without making one; refuses a Synthetic Athlete
@@ -27,6 +28,7 @@ sequenceDiagram
   Jobs->>Budget: reserve a time for one request
   Jobs->>ICU: DELETE /api/v1/disconnect-app, with the Athlete's token
   Jobs->>PostHog: POST persons/bulk_delete, the User's ID, with their events
+  Jobs->>Anthropic: DELETE each Message Batch the Coach sent that is still recorded
   Jobs->>Jobs: one transaction holding the User's lock alone, as trainwise_erasure: every context's eraser, then the erased User remembered
   Jobs-->>API: erased
   API->>API: checks the User has no Athlete left
@@ -47,10 +49,18 @@ sequenceDiagram
    If PostHog does not answer, or is busy or failing, nothing is deleted and the API answers 503 `unavailable` with `Retry-After`, or a minute, so the Athlete is still there to say whose person to delete on the retry.
    Any other answer, such as a 401 for a revoked key, is TrainWise's own fault: it throws `PostHogRefused` with its status and no ID, which the API reports to Sentry and answers 500, and the queue retries for a User deleted at Clerk.
    Without a key, as locally, the call is skipped.
-4. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
+4. **The Coach's batches.** The jobs Worker deletes at Anthropic each Message Batch the Coach sent for a prepared Proposal that is still recorded in `coaching.batches`, since Anthropic keeps a batch's requests and results for 29 days, as [When the Coach acts on its own](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
+   Each is deleted once its turn ends, so usually there is none.
+   One still running is cancelled first, and Anthropic deletes it only once that ends, so the API answers 503 `unavailable` with a `Retry-After` of a minute, and the retry deletes it.
+   It answers the same while Anthropic is busy, failing or out of reach, giving up on a call after 10 seconds with no retry, so a stalled gateway never holds the request for minutes.
+   A send with no batch recorded yet, on its way or with its answer lost, is never waited on: it is kept as a lost send, by its custom ID alone, which erasing keeps, and the hourly sweep deletes any batch it made once that ended, as [Sent once](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
+   One Anthropic no longer has counts as deleted.
+   Any other refusal, such as a 401 for a rotated gateway token or a 402, is TrainWise's own fault: nothing is deleted, the API reports `ClaudeRefused` with its status, and no ID, to Sentry, logs `erasure failed`, and answers 503 `unavailable` with a minute's `Retry-After`, so the batches are still recorded to delete once someone fixes it.
+5. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
    Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
+   A batch a Workflow recorded since step 4 makes it delete nothing and answer 503 `unavailable`, so the retry deletes that batch first; holding the User's lock alone, the transaction sees every send recorded, and once the Athlete is gone none can be.
    The same transaction adds the User to `athletes.erased_users`, so a request still carrying their session makes them no new Athlete, as [what is guaranteed](#what-is-guaranteed) explains.
-5. **The User.** The API checks the User has no Athlete left, since deleting them at Clerk cannot be undone, then deletes the User at Clerk through its Backend API, with `CLERK_SECRET_KEY`, which signs them out everywhere and stops them signing in again.
+6. **The User.** The API checks the User has no Athlete left, since deleting them at Clerk cannot be undone, then deletes the User at Clerk through its Backend API, with `CLERK_SECRET_KEY`, which signs them out everywhere and stops them signing in again.
    A User Clerk no longer has counts as deleted.
    When Clerk is unreachable, busy or failing, with a 429 or a 5xx, the API answers 503 `unavailable` with Clerk's `Retry-After`, or a minute, and the retry finds no Athlete and goes straight to Clerk.
    Any other answer, such as a 401 for a revoked key or a 422, is TrainWise's own fault, which no retry fixes until someone does: the API reports `ClerkRefused` with its status, and no ID, to Sentry, logs `erasure failed`, and still answers 503, since the rows are already gone and the retry only has Clerk left to do.
@@ -69,8 +79,8 @@ Clerk then sends a `user.deleted` webhook, through Svix, to `POST /webhooks/cler
 2. **The ask.** In one transaction, the API finds the User's Athlete, without making one, and records an `erase account` message for it, named after the Athlete, so a second delivery records nothing new, and answers 200.
    A User with no Athlete, such as one already erased through Delete my account, answers 200 and logs `erasure skipped`.
    A Synthetic Athlete's User answers 200 and records nothing, as `DELETE /v1/me` refuses to erase one.
-3. **The erasure.** The jobs Worker takes steps 2 to 4 above for that Athlete, and skips step 5, since Clerk has already deleted the User.
-   While Intervals.icu or PostHog is unavailable it throws `RetryLater`, so the queue tries again for about a day, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
+3. **The erasure.** The jobs Worker takes steps 2 to 5 above for that Athlete, and skips step 6, since Clerk has already deleted the User.
+   While Intervals.icu or PostHog is unavailable, or a batch of the Coach's is still being cancelled, it throws `RetryLater`, so the queue tries again for about a day, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
    If Intervals.icu stays unavailable longer than that, the message is set aside as dead and reported to Sentry as `MessageDeadLettered`, `erase account`, and clearing its `relayed_at` and `dead_at` sends it again.
 
 The webhook does not wait for the erasure, since Svix gives up on an endpoint that keeps failing, and a message in the outbox is retried and reported by TrainWise itself.
@@ -106,6 +116,7 @@ Only the jobs Worker's login holds it, with `INHERIT FALSE`, and takes it for th
 ## What is kept
 
 Nothing about the Athlete at Clerk, at PostHog, at Intervals.icu, which no longer lists TrainWise, or in Postgres beyond one day.
+At Anthropic, nothing in a Message Batch, except one a send whose answer was lost made: that stays until the first hourly sweep after it ended, under a day for most and at most about 25 hours, and `coaching.lost_sends` keeps that send's custom ID and time, which name no one, until then.
 
 - **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, their sleep, resting heart rate and heart-rate variability, Connections and their sealed Intervals.icu token and Hevy key, Import progress, the Workouts sent to their watch and to Hevy, the IDs of their Hevy routines, where each stands and the lease of the run sending them, the ledger of Commands they sent, their outbox messages or the handled records of those.
   Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.

@@ -112,7 +112,7 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     const [turn] = await waitForRows(
       ownerUrl,
       `select outcome, suggests_id from coaching.turns t join coaching.insights i on i.id = t.insight_id
-       where t.athlete_id = '${athleteId}' and i.suggests_id is not null`,
+       where t.athlete_id = '${athleteId}' and i.suggests_id is not null and t.outcome is not null`,
       (rows) => rows.length === 1
     )
     const page = await update('user_prepared_for')
@@ -145,7 +145,16 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
       }),
     ])
     expect(page.coachTurns?.[0]?.answer).toMatch(/accept it in the app/)
-    expect(await preparedTurns(athleteId)).toHaveLength(1)
+    // Four calls through the Message Batches API, each 1,000 tokens in and 100 out at half of $4 and $20 a million.
+    expect(await preparedTurns(athleteId)).toEqual([
+      expect.objectContaining({ cost_micros: 4 * 3000 }),
+    ])
+    // The Workflow deletes the turn's batches at Anthropic once it settled, so in time none is left to record.
+    await waitForRows(
+      ownerUrl,
+      `select id from coaching.batches where athlete_id = '${athleteId}'`,
+      (rows) => rows.length === 0
+    )
   })
 
   it('prepares nothing once the athlete turned preparing Proposals off', async () => {
@@ -185,14 +194,37 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     )
 
     await update('user_near_cap')
+    // The message starts a Workflow, which ends the turn.
     await waitForRows(
       ownerUrl,
-      `${PREPARE}'${athleteId}' and h.duplicates is not null`,
+      `select 1 from coaching.turns where athlete_id = '${athleteId}' and outcome is not null and insight_id is not null`,
       (rows) => rows.length === 1
     )
 
     expect(await preparedTurns(athleteId)).toEqual([
       { outcome: 'over cap', cost_micros: 0, suggests_id: null },
+    ])
+  })
+
+  it('drafts nothing once a reply takes the month’s spend past the near-cap line', async () => {
+    const athleteId = await missingOneWeekday('user_crosses_near_cap')
+    // Two calls at 3,000 each stay under the line; the third, the one that drafts, crosses it.
+    await asOwner(
+      ownerUrl,
+      `insert into coaching.turns (id, athlete_id, conversation_id, question, outcome, cost_micros)
+       values ($1, $2, $3, 'Why?', 'answered', 7993000)`,
+      [uuidv7(), athleteId, uuidv7()]
+    )
+
+    await update('user_crosses_near_cap')
+    await waitForRows(
+      ownerUrl,
+      `select 1 from coaching.turns where athlete_id = '${athleteId}' and outcome is not null and insight_id is not null`,
+      (rows) => rows.length === 1
+    )
+
+    expect(await preparedTurns(athleteId)).toEqual([
+      { outcome: 'over cap', cost_micros: 3 * 3000, suggests_id: null },
     ])
   })
 })

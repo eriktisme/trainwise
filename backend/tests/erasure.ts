@@ -29,7 +29,9 @@ export const rowsOf = async (
       counts[name] = rows[0]?.count ?? 0
     }
     for (const { name } of tables)
-      await count(name, 'athlete_id = $1', athleteId)
+      // Kept on erasing, by IDs that name no one after, as domain/erasure/erasure.integration.spec.ts says.
+      if (name !== 'coaching.lost_sends')
+        await count(name, 'athlete_id = $1', athleteId)
     await count('athletes.athletes', 'id = $1', athleteId)
     await count('outbox.handled_messages', 'message_id = any($1)', handled)
     return counts

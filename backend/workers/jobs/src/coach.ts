@@ -2,13 +2,21 @@ import * as Sentry from '@sentry/cloudflare'
 
 import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
+  abandonPreparing,
+  AthleteGone,
+  answerPreparing,
+  clearPreparing,
   type AsAthlete,
+  batchEndedFor,
+  type CallUse,
   type ClaudeSettings,
   ClearingRefused,
   type CoachPorts,
   claudeClient,
-  prepareProposal,
+  readPreparing,
+  sendPreparing,
   SpendNearCap,
+  startPreparing,
   ToolFailed,
   writeWorkoutReview,
 } from '@/domain/contexts/coaching'
@@ -19,12 +27,22 @@ import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
 const SERVICE = 'jobs'
 
-/** The Athlete went, such as erased, between two of the turn's transactions. */
-class AthleteGone extends Error {
-  override readonly name = 'AthleteGone'
-}
-
 const noWork = async () => {}
+
+// Each read and write a transaction of its own, as in the API, so none waits on the model.
+const asAthleteOn =
+  (connection: JobsConnection, athleteId: string): AsAthlete =>
+  async (work) => {
+    const done = await asRealAthlete(
+      connection,
+      athleteId,
+      async (athlete) => ({
+        value: await work(athlete),
+      })
+    )
+    if (done === undefined) throw new AthleteGone()
+    return done.value
+  }
 
 type Services = Pick<
   CoachPorts,
@@ -94,24 +112,24 @@ const deliverTurn = async (
       delivered: await handleOnce(connection, message, noWork),
       outcome: typeof turn === 'string' ? turn : 'not a real athlete',
     }
-  // Each read and write a transaction of its own, as in the API, so none waits on the model.
-  const asAthlete: AsAthlete = async (work) => {
-    const done = await asRealAthlete(
-      connection,
-      message.athleteId,
-      async (athlete) => ({ value: await work(athlete) })
-    )
-    if (done === undefined) throw new AthleteGone()
-    return done.value
-  }
-  const outcome = await turn(asAthlete)
+  const outcome = await turn(asAthleteOn(connection, message.athleteId))
   return { delivered: await handleOnce(connection, message, noWork), outcome }
 }
 
-/** Has the Coach prepare a Proposal for an Insight an Update raised. */
+/** What the PrepareProposal Workflow is started with: IDs alone. */
+export interface PrepareParams {
+  readonly athleteId: string
+  readonly insightId: string
+}
+
+/**
+ * Has the Coach prepare a Proposal for an Insight an Update raised, by
+ * starting the PrepareProposal Workflow, named after the Insight, so a
+ * message delivered twice finds it started.
+ */
 export const deliverPrepareProposal = (
   connection: JobsConnection,
-  claude: ClaudeSettings,
+  workflow: Workflow<PrepareParams>,
   message: QueuedMessage
 ) => {
   const { insightId } = message.payload
@@ -119,15 +137,76 @@ export const deliverPrepareProposal = (
     connection,
     message,
     typeof insightId === 'string'
-      ? (asAthlete) =>
-          prepareProposal(
-            asAthlete,
-            servicesFor(claude, message.type),
-            insightId
-          )
+      ? async () => {
+          const id = `prepare-${insightId}`
+          try {
+            await workflow.create({
+              id,
+              params: { athleteId: message.athleteId, insightId },
+            })
+          } catch (error) {
+            await workflow.get(id).catch(() => {
+              throw error
+            })
+            return 'preparing already'
+          }
+          return 'preparing'
+        }
       : 'no insight'
   )
 }
+
+/** What each step of a prepared turn does, each in a connection of its own, as the Workflow runs them. */
+/** What a step of the PrepareProposal Workflow answers once the Athlete was erased, which ends it. */
+export const ATHLETE_GONE = 'athlete gone'
+
+export const preparingSteps = (
+  withConnection: <T>(
+    use: (connection: JobsConnection) => Promise<T>
+  ) => Promise<T>,
+  claude: ClaudeSettings,
+  { athleteId, insightId }: PrepareParams
+) => {
+  const services = servicesFor(claude, 'prepare proposal')
+  // An erased Athlete is no failure, and trying the step again finds them no more either.
+  const asAthlete = async <T>(
+    work: (asAthlete: AsAthlete) => Promise<T>
+  ): Promise<T | typeof ATHLETE_GONE> => {
+    try {
+      return await withConnection((connection) =>
+        work(asAthleteOn(connection, athleteId))
+      )
+    } catch (error) {
+      if (error instanceof AthleteGone) return ATHLETE_GONE
+      throw error
+    }
+  }
+  return {
+    start: (startedAt: Date) =>
+      asAthlete((each) => startPreparing(each, services, insightId, startedAt)),
+    send: (step: { readonly call: number; readonly attempt: number }) =>
+      asAthlete((each) => sendPreparing(each, services, insightId, step)),
+    ended: (batchId: string) => batchEndedFor(services, batchId),
+    read: (step: {
+      readonly call: number
+      readonly attempt: number
+      readonly batchId: string
+    }) => asAthlete((each) => readPreparing(each, services, insightId, step)),
+    answer: () =>
+      asAthlete((each) => answerPreparing(each, services, insightId)),
+    abandon: () =>
+      asAthlete((each) => abandonPreparing(each, services, insightId)),
+    // An erased Athlete's batches were deleted by erasing them.
+    clear: async () =>
+      (await asAthlete((each) => clearPreparing(each, services, insightId))) !==
+      false,
+    used: services.used,
+    failed: services.failed,
+  }
+}
+
+export { BatchesLeft } from '@/domain/contexts/coaching'
+export type { CallUse }
 
 /** Has the Coach write the Workout Review of an Activity that stood out, or add to it after a rating. */
 export const deliverWriteWorkoutReview = (

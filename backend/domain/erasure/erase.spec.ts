@@ -19,9 +19,13 @@ const recording = (
       steps.push('forget person')
       return forgetting
     },
+    deleteBatches: async () => {
+      steps.push('delete batches')
+      return true
+    },
     deleteRows: async () => {
       steps.push('delete rows')
-      return true
+      return 'erased' as const
     },
   }
   return { ports, steps }
@@ -32,14 +36,24 @@ describe('erasing an Athlete', () => {
     const { ports, steps } = recording({ outcome: 'revoked' })
 
     expect(await erase(ports)).toEqual({ outcome: 'erased' })
-    expect(steps).toEqual(['revoke', 'forget person', 'delete rows'])
+    expect(steps).toEqual([
+      'revoke',
+      'forget person',
+      'delete batches',
+      'delete rows',
+    ])
   })
 
   it('deletes the rows when the token does not open', async () => {
     const { ports, steps } = recording({ outcome: 'unopenable' })
 
     expect(await erase(ports)).toEqual({ outcome: 'erased' })
-    expect(steps).toEqual(['revoke', 'forget person', 'delete rows'])
+    expect(steps).toEqual([
+      'revoke',
+      'forget person',
+      'delete batches',
+      'delete rows',
+    ])
   })
 
   it('deletes nothing while Intervals.icu cannot revoke, so a retry still holds the token to revoke', async () => {

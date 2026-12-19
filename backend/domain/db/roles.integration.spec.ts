@@ -858,6 +858,16 @@ describe('the erasure', () => {
         columns: 'athlete_id',
       },
       {
+        table: 'coaching.batches',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'coaching.batches',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
         table: 'coaching.conversations',
         privilege: 'DELETE',
         columns: 'every column',
@@ -876,6 +886,16 @@ describe('the erasure', () => {
         table: 'coaching.insights',
         privilege: 'SELECT',
         columns: 'athlete_id',
+      },
+      {
+        table: 'coaching.lost_sends',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'coaching.lost_sends',
+        privilege: 'SELECT',
+        columns: 'custom_id, sent_at',
       },
       {
         table: 'coaching.turns',
@@ -1216,6 +1236,9 @@ describe('the erasure', () => {
               and pg_get_expr(p.polqual, p.polrelid) = '(id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))')
             or (p.polrelid = 'athletes.erased_users'::regclass
               and pg_get_expr(p.polqual, p.polrelid) = '(erased_at < (now() - ''1 day''::interval))')
+            -- Forgetting a send whose answer was lost, which names no Athlete, once it could make no batch.
+            or (p.polrelid = 'coaching.lost_sends'::regclass
+              and pg_get_expr(p.polqual, p.polrelid) = '(sent_at < (now() - ''00:02:00''::interval))')
             or (p.polrelid = 'outbox.handled_messages'::regclass
               and pg_get_expr(p.polqual, p.polrelid) = '(message_id IN ( SELECT messages.id
    FROM outbox.messages

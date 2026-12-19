@@ -157,3 +157,45 @@ export const workoutReviews = coachingSchema
     (table) => [primaryKey({ columns: [table.athleteId, table.activityId] })]
   )
   .enableRLS()
+
+/**
+ * A Message Batch the Coach sends for one of the Athlete's turns and has not
+ * deleted at Anthropic yet, which keeps a batch's inputs and results for 29
+ * days; deleting the account deletes each one there first. Recorded before
+ * it is sent, so one whose answer was lost can still be found and deleted.
+ */
+export const batches = coachingSchema
+  .table(
+    'batches',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      turnId: uuid('turn_id').notNull(),
+      // Which of the turn's calls to the model it holds, and which try at it, each counted from 1, so a step sent again finds it.
+      call: integer('call').notNull(),
+      attempt: integer('attempt').notNull(),
+      // Anthropic's ID for it, such as msgbatch_01…, once Anthropic answered with it.
+      id: text('id').unique(),
+      sentAt: timestamp('sent_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      primaryKey({ columns: [table.turnId, table.call, table.attempt] }),
+      index('batches_athlete').on(table.athleteId),
+    ]
+  )
+  .enableRLS()
+
+/**
+ * A send whose answer was lost, by its custom ID, outliving erasing the
+ * account, after which its IDs name no one; the hourly sweep deletes the
+ * batch it made at Anthropic, if it made one, then forgets it.
+ */
+export const lostSends = coachingSchema
+  .table('lost_sends', {
+    customId: text('custom_id').primaryKey(),
+    // Only so the Athlete's own transaction may record it, as every table it writes is scoped.
+    athleteId: uuid('athlete_id').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+  })
+  .enableRLS()

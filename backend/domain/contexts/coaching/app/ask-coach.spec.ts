@@ -74,6 +74,9 @@ const coach = ({
   }[] = []
   const turns: CoachTurns = {
     find: async (id) => kept.get(id) ?? null,
+    progress: async () => null,
+    keep: async () => {},
+    reply: async () => {},
     history: async (conversationId) =>
       hangs === 'history'
         ? hang()
@@ -147,6 +150,14 @@ const coach = ({
   const used = vi.fn()
   const ports: CoachPorts = {
     turns,
+    batches: {
+      sent: async () => undefined,
+      sending: async () => {},
+      keep: async () => true,
+      forget: async () => {},
+      lose: async () => {},
+      of: async () => [],
+    },
     claude,
     tools: () => [
       betaZodTool({

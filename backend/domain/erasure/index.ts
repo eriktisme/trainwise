@@ -6,7 +6,14 @@ import {
   forgetErased,
   rememberErased,
 } from '@/domain/contexts/athletes'
-import { coachingEraser } from '@/domain/contexts/coaching'
+import {
+  type AsAthlete,
+  ClaudeRefused,
+  type ClaudeSettings,
+  coachingEraser,
+  deleteCoachBatches,
+  sendsBatches,
+} from '@/domain/contexts/coaching'
 import { planningEraser } from '@/domain/contexts/planning'
 import {
   clearHevyBeforeErasure,
@@ -29,6 +36,11 @@ import {
 import { erase } from './erase'
 
 export type { Erasure } from './erase'
+export { ClaudeRefused } from '@/domain/contexts/coaching'
+
+class NoAthlete extends Error {
+  override name = 'NoAthlete'
+}
 
 /**
  * Every context's eraser, which a new context or table joins in the same
@@ -52,7 +64,8 @@ export const ERASERS: readonly Eraser[] = [
 /**
  * Erases a real Athlete's account: revokes their Intervals.icu token and
  * empties their TrainWise routines in Hevy, deletes their PostHog person
- * and the product events the app sent, then deletes every row of theirs in one transaction as trainwise_erasure, which
+ * and the product events the app sent, and the Message Batches the Coach
+ * sent to Anthropic, then deletes every row of theirs in one transaction as trainwise_erasure, which
  * may delete only that Athlete's rows, and remembers the User was erased, so
  * signIn makes them no new Athlete. The transaction holds the User's lock
  * alone, so it waits for every transaction of theirs already running.
@@ -67,7 +80,8 @@ export const eraseAthlete = (
   }: { readonly athleteId: string; readonly userId: string },
   settings: ImportSettings,
   budget: RequestBudget,
-  posthog: PostHogSettings
+  posthog: PostHogSettings,
+  claude: ClaudeSettings
 ) =>
   erase({
     revoke: async () => {
@@ -85,18 +99,43 @@ export const eraseAthlete = (
       return revoked
     },
     forgetPerson: () => deletePostHogPerson(posthog, userId),
+    deleteBatches: async () => {
+      const asAthlete: AsAthlete = async (work) => {
+        const done = await asRealAthlete(
+          connection,
+          athleteId,
+          async (athlete) => ({
+            value: await work(athlete),
+          })
+        )
+        if (done === undefined) throw new NoAthlete()
+        return done.value
+      }
+      try {
+        const deleted = await deleteCoachBatches(asAthlete, claude)
+        return deleted instanceof ClaudeRefused
+          ? { refused: deleted.status }
+          : deleted
+      } catch (error) {
+        // An Athlete that is not there has no batches to delete; deleting the rows then finds none either.
+        if (error instanceof NoAthlete) return true
+        throw error
+      }
+    },
     deleteRows: async () =>
       (await asRealAthlete(
         connection,
         athleteId,
         async (athlete) => {
           await athlete.tx.execute(sql`set local role trainwise_erasure`)
+          // A Workflow may have recorded a send since deleteBatches; holding the User's lock alone, none can record one now, or after the Athlete is gone.
+          if (await sendsBatches(athlete)) return 'batches left' as const
           for (const eraser of ERASERS) await eraser.erase(athlete)
           await rememberErased(athlete)
-          return true
+          return 'erased' as const
         },
         userId
-      )) === true,
+      )) ?? 'not found',
   })
 
 /** Forgets the Users erased more than a day ago, whose sessions ran out long before. */

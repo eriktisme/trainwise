@@ -63,11 +63,74 @@ export interface CoachTurns {
   readonly hold: (id: string, micros: number) => Promise<void>
   /** Adds what the turn's call cost, and releases what was held for it, in one write, so the two never count together. */
   readonly spend: (id: string, micros: number) => Promise<void>
+  /** A turn still being answered, with what it has added so far; null once it settled, or when there is none. */
+  readonly progress: (id: string) => Promise<Progress | null>
+  /** Keeps what a turn answered over many requests, such as one in batches, has added so far, while it is unsettled. */
+  readonly keep: (
+    id: string,
+    messages: readonly BetaMessageParam[],
+    toolCalls: readonly ToolCall[]
+  ) => Promise<void>
+  /** Keeps a batched call's reply and adds what it cost, releasing its hold, in one write, so a step run again never counts it twice. */
+  readonly reply: (
+    id: string,
+    messages: readonly BetaMessageParam[],
+    micros: number
+  ) => Promise<void>
   /** Settles the turn, unless another request has taken it over since `startedAt`, which then settles it instead. */
   readonly finish: (
     run: Pick<Turn, 'id' | 'startedAt'>,
     answered: Answered
   ) => Promise<void>
+}
+
+/** A turn still being answered, and what it has added to the Conversation so far. */
+export interface Progress {
+  readonly question: string
+  readonly startedAt: Date
+  readonly messages: readonly BetaMessageParam[]
+  readonly toolCalls: readonly ToolCall[]
+}
+
+/** One try at one call of a turn, sent as a Message Batch of its own. */
+export interface BatchSend {
+  readonly turnId: string
+  /** Counted from 1, as is `attempt`. */
+  readonly call: number
+  readonly attempt: number
+}
+
+/** A send as recorded: before it is sent, and so with no ID until Anthropic answers with one. */
+export interface SentBatch extends BatchSend {
+  readonly id: string | null
+  readonly sentAt: Date
+}
+
+/** The Message Batches the Coach sends for the Athlete's turns and has not deleted at Anthropic yet. */
+export interface CoachBatches {
+  readonly sent: (send: BatchSend) => Promise<SentBatch | undefined>
+  /** Records a send before it is made; one recorded already with no batch is sent again, from now. */
+  readonly sending: (send: BatchSend) => Promise<void>
+  /** Records the batch Anthropic made for a send; false once the send is no longer recorded. */
+  readonly keep: (send: BatchSend, id: string) => Promise<boolean>
+  /** Forgets a send once its batch is deleted at Anthropic, or once it is known never to have reached it. */
+  readonly forget: (send: BatchSend) => Promise<void>
+  /** Forgets a send whose answer was lost, keeping only its custom ID and when it was sent, for the hourly sweep. */
+  readonly lose: (sent: SentBatch, customId: string) => Promise<void>
+  /** Every send not forgotten yet, of a turn or of the Athlete. */
+  readonly of: (turnId?: string) => Promise<SentBatch[]>
+}
+
+/** A send whose answer was lost, as the hourly sweep finds it, across Athletes. */
+export interface LostSend {
+  readonly customId: string
+  readonly sentAt: Date
+}
+
+/** The sends whose answer was lost, none of them an Athlete's any more. */
+export interface LostSends {
+  readonly all: () => Promise<LostSend[]>
+  readonly drop: (customIds: readonly string[]) => Promise<void>
 }
 
 /** What one turn used, in counts and settings only, so it can be logged: never a message, a tool's input or what it returned. */
@@ -89,6 +152,7 @@ export interface TurnUse {
 
 export interface CoachPorts {
   readonly turns: CoachTurns
+  readonly batches: CoachBatches
   /** The Anthropic client, pointed at Cloudflare AI Gateway when deployed. */
   readonly claude: Anthropic
   /** The Coach's tools, bound to the Athlete; `drafted` hears of each Proposal and Pain Report one drafts. */

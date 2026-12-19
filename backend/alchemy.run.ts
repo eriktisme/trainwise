@@ -203,7 +203,7 @@ export default Alchemy.Stack(
     const measuring = yield* Cloudflare.Queues.Queue('measuring')
     // The Coach's turns prepared on its own, one at a time, since each may take minutes.
     const coaching = yield* Cloudflare.Queues.Queue('coaching')
-    const [workflow, importWorkflow] = jobsWrangler.workflows
+    const [workflow, importWorkflow, prepareWorkflow] = jobsWrangler.workflows
     const [budget] = jobsWrangler.durable_objects.bindings
     const [delivery, deadLettering, measuringDelivery, coachingDelivery] =
       jobsWrangler.queues.consumers
@@ -212,6 +212,7 @@ export default Alchemy.Stack(
     if (
       workflow === undefined ||
       importWorkflow === undefined ||
+      prepareWorkflow === undefined ||
       budget === undefined ||
       delivery === undefined ||
       deadLettering === undefined ||
@@ -273,6 +274,11 @@ export default Alchemy.Stack(
           workflowName: importWorkflow.name,
           className: importWorkflow.class_name,
         }),
+        // The Coach's unasked turns, each call a Message Batch waited on with sleeps.
+        PREPARE_PROPOSAL: Cloudflare.Workflow(prepareWorkflow.class_name, {
+          workflowName: prepareWorkflow.name,
+          className: prepareWorkflow.class_name,
+        }),
         // One instance holds every request to Intervals.icu to the app-wide limits.
         INTERVALS_BUDGET: Cloudflare.DurableObject(budget.class_name, {
           className: budget.class_name,
@@ -304,6 +310,8 @@ export default Alchemy.Stack(
         SEASON_PLAN_DRAFT_DELAY_SECONDS: '120',
         // The longest a retry waits, which is the queue's own 12 hours; locally 2 seconds, for the tests.
         RETRY_DELAY_CAP_SECONDS: '43200',
+        // The first wait before a prepared turn's batch is checked, a minute, doubling up to 30 times it; locally 200 ms, for the tests.
+        BATCH_POLL_MS: '60000',
         // How many times its per-second limits the Intervals.icu budget allows; locally a spec against the fake Intervals.icu may raise it.
         INTERVALS_PACE_FACTOR: '1',
       },

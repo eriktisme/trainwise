@@ -1,9 +1,25 @@
-import { and, asc, eq, gte, isNotNull, isNull, lt, sql, sum } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  sql,
+  sum,
+} from 'drizzle-orm'
 
-import type { AthleteScope } from '@/domain/db/connection'
+import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 
-import type { CoachTurns } from '../app/ports'
-import { turns } from './tables'
+import type {
+  BatchSend,
+  CoachBatches,
+  CoachTurns,
+  LostSends,
+} from '../app/ports'
+import { batches, lostSends, turns } from './tables'
 
 /** Runs work in a short transaction of its own, for the one Athlete it is bound to. */
 export type AsAthlete = <T>(
@@ -112,6 +128,55 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
         })
         .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
     }),
+  progress: (id) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      const [row] = await tx
+        .select({
+          question: turns.question,
+          startedAt: turns.startedAt,
+          messages: turns.messages,
+          toolCalls: turns.toolCalls,
+        })
+        .from(turns)
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.outcome)
+          )
+        )
+      return row ?? null
+    }),
+  keep: (id, messages, toolCalls) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      await tx
+        .update(turns)
+        .set({ messages: [...messages], toolCalls: [...toolCalls] })
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.outcome)
+          )
+        )
+    }),
+  reply: (id, messages, micros) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      await tx
+        .update(turns)
+        .set({
+          messages: [...messages],
+          costMicros: sql`${turns.costMicros} + ${micros}`,
+          heldMicros: 0,
+        })
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.outcome)
+          )
+        )
+    }),
   finish: ({ id, startedAt }, answered) =>
     asAthlete(async ({ tx, athleteId }) => {
       // One turn of an Athlete settles at a time, so the numbers follow the order they commit in and an Update never passes one still committing.
@@ -137,4 +202,102 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           )
         )
     }),
+})
+
+export const postgresCoachBatches = (asAthlete: AsAthlete): CoachBatches => {
+  const sendOf = (athleteId: string, { turnId, call, attempt }: BatchSend) =>
+    and(
+      eq(batches.athleteId, athleteId),
+      eq(batches.turnId, turnId),
+      eq(batches.call, call),
+      eq(batches.attempt, attempt)
+    )
+  const columns = {
+    turnId: batches.turnId,
+    call: batches.call,
+    attempt: batches.attempt,
+    id: batches.id,
+    sentAt: batches.sentAt,
+  }
+  return {
+    sent: (send) =>
+      asAthlete(async ({ tx, athleteId }) => {
+        const [row] = await tx
+          .select(columns)
+          .from(batches)
+          .where(sendOf(athleteId, send))
+        return row
+      }),
+    sending: (send) =>
+      asAthlete(async ({ tx, athleteId }) => {
+        // Sent again only once no batch was found for the last try, so its window starts anew.
+        await tx
+          .insert(batches)
+          .values({ ...send, athleteId })
+          .onConflictDoUpdate({
+            target: [batches.turnId, batches.call, batches.attempt],
+            set: { sentAt: sql`now()` },
+            setWhere: isNull(batches.id),
+          })
+      }),
+    keep: (send, id) =>
+      asAthlete(
+        async ({ tx, athleteId }) =>
+          (
+            await tx
+              .update(batches)
+              .set({ id })
+              .where(sendOf(athleteId, send))
+              .returning({ id: batches.id })
+          ).length === 1
+      ),
+    forget: (send) =>
+      asAthlete(async ({ tx, athleteId }) => {
+        await tx.delete(batches).where(sendOf(athleteId, send))
+      }),
+    lose: (sent, customId) =>
+      asAthlete(async ({ tx, athleteId }) => {
+        await tx
+          .insert(lostSends)
+          .values({ customId, athleteId, sentAt: sent.sentAt })
+          .onConflictDoNothing()
+        await tx.delete(batches).where(sendOf(athleteId, sent))
+      }),
+    of: (turnId) =>
+      asAthlete(({ tx, athleteId }) =>
+        tx
+          .select(columns)
+          .from(batches)
+          .where(
+            and(
+              eq(batches.athleteId, athleteId),
+              turnId === undefined ? undefined : eq(batches.turnId, turnId)
+            )
+          )
+      ),
+  }
+}
+
+/**
+ * The lost sends, for the hourly sweep, across Athletes, as the role that
+ * forgets erased Users: trainwise_jobs only reads, and never an Athlete no
+ * longer there. It sees only those whose send could no longer make a batch.
+ */
+export const postgresLostSends = (connection: JobsConnection): LostSends => ({
+  all: () =>
+    connection.acrossAthletes(async (tx) => {
+      await tx.execute(sql`set local role trainwise_erasure`)
+      return tx
+        .select({ customId: lostSends.customId, sentAt: lostSends.sentAt })
+        .from(lostSends)
+    }),
+  drop: async (customIds) => {
+    if (customIds.length === 0) return
+    await connection.acrossAthletes(async (tx) => {
+      await tx.execute(sql`set local role trainwise_erasure`)
+      await tx
+        .delete(lostSends)
+        .where(inArray(lostSends.customId, [...customIds]))
+    })
+  },
 })

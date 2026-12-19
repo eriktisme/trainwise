@@ -1,3 +1,4 @@
+import { CoachOutcome } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import {
   WorkerEntrypoint,
@@ -6,6 +7,7 @@ import {
   type WorkflowStep,
 } from 'cloudflare:workers'
 
+import { sweepLostBatches } from '@/domain/contexts/coaching'
 import {
   type Clearing,
   clearIntervalsCalendar,
@@ -23,6 +25,7 @@ import {
 import { connect, type JobsConnection } from '@/domain/db/connection'
 import {
   eraseAthlete,
+  ClaudeRefused,
   type Erasure as ErasureOutcome,
   forgetErasedUsers,
 } from '@/domain/erasure'
@@ -53,7 +56,15 @@ import {
   deliverUpdateForecasts,
 } from './forecasts'
 import { deliverMissedWorkout } from './missed-workouts'
-import { deliverPrepareProposal, deliverWriteWorkoutReview } from './coach'
+import {
+  ATHLETE_GONE,
+  BatchesLeft,
+  type CallUse,
+  deliverPrepareProposal,
+  deliverWriteWorkoutReview,
+  type PrepareParams,
+  preparingSteps,
+} from './coach'
 import { deliverSeasonPlanInputsChanged } from './season-plans'
 import { askForThresholds, deliverSyncThresholds } from './thresholds'
 import {
@@ -120,6 +131,11 @@ const backgroundBudget = (env: JobsEnv): BackgroundBudget => {
     pauseUntil: (at) => budget.pauseUntil(at),
   }
 }
+
+const claudeSettings = (env: JobsEnv) => ({
+  url: env.CLAUDE_URL,
+  gatewayToken: env.AI_GATEWAY_TOKEN,
+})
 
 /** What the HistoryImport Workflow is started with: IDs and a time, never a token. */
 export interface ImportParams {
@@ -268,17 +284,9 @@ const deliveriesOf = (
   'update forecasts': (connection, message) =>
     deliverUpdateForecasts(connection, message),
   'prepare proposal': (connection, message) =>
-    deliverPrepareProposal(
-      connection,
-      { url: env.CLAUDE_URL, gatewayToken: env.AI_GATEWAY_TOKEN },
-      message
-    ),
+    deliverPrepareProposal(connection, env.PREPARE_PROPOSAL, message),
   'write workout review': (connection, message) =>
-    deliverWriteWorkoutReview(
-      connection,
-      { url: env.CLAUDE_URL, gatewayToken: env.AI_GATEWAY_TOKEN },
-      message
-    ),
+    deliverWriteWorkoutReview(connection, claudeSettings(env), message),
   'week closed': (connection, message) =>
     deliverWeekClosed(connection, posthogSettings(env), message),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
@@ -291,13 +299,20 @@ const deliveriesOf = (
       { athleteId: message.athleteId, userId },
       importSettings(env),
       intervalsBudget(env),
-      posthogSettings(env)
+      posthogSettings(env),
+      claudeSettings(env)
     )
+    if (erasure.outcome === 'unavailable' && erasure.refused !== undefined)
+      Sentry.captureException(new ClaudeRefused(erasure.refused), {
+        contexts: { [ROUTE_CONTEXT]: { pattern: 'erase account' } },
+      })
     if (erasure.outcome === 'unavailable')
       throw new RetryLater(
         erasure.waitingOn === 'PostHog'
           ? 'PostHogUnavailable'
-          : 'IntervalsUnavailable',
+          : erasure.waitingOn === 'Anthropic'
+            ? 'ClaudeBatchesRunning'
+            : 'IntervalsUnavailable',
         erasure.retryAfterSeconds
       )
     return { delivered: 'handled', outcome: erasure.outcome }
@@ -393,7 +408,7 @@ const dailyAskFailed = (what: 'matching' | 'forecasts') => (error: unknown) => {
   })
 }
 
-// Last and each on its own, so a failure here never holds back the hourly relay, the other ask, or one Athlete another's.
+// Each on its own, so a failure here never holds back the hourly relay, the other ask, or one Athlete another's.
 const askDailyAlone = async (
   env: JobsEnv,
   what: 'matching' | 'forecasts',
@@ -547,6 +562,22 @@ const handler = {
       await askDailyAlone(env, 'forecasts', (connection, forecastsFailed) =>
         askForDailyForecasts(connection, at, forecastsFailed)
       )
+      // After the 04:00 asks, which a slow Anthropic never delays; its own failure is only reported, since a batch it missed is still there an hour later.
+      await withConnection(env, (connection) =>
+        sweepLostBatches(connection, claudeSettings(env))
+      ).then(
+        (count) => log({ service: SERVICE, event: 'lost sends swept', count }),
+        (error: unknown) => {
+          log({
+            service: SERVICE,
+            event: 'sweeping lost sends failed',
+            reason: errorIdentity(error),
+          })
+          Sentry.captureException(error, {
+            contexts: { [ROUTE_CONTEXT]: { pattern: 'lost sends' } },
+          })
+        }
+      )
       // Last, so the run still fails where Cloudflare and Sentry show it.
       if (relayFailure !== undefined) throw relayFailure.error
       return
@@ -642,7 +673,8 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
         { athleteId, userId },
         importSettings(this.env),
         intervalsBudget(this.env),
-        posthogSettings(this.env)
+        posthogSettings(this.env),
+        claudeSettings(this.env)
       )
     )
     log({ service: SERVICE, event: `erasure ${erasure.outcome}` })
@@ -790,4 +822,140 @@ class HistoryImportSteps extends WorkflowEntrypoint<JobsEnv, ImportParams> {
 export const HistoryImport = Sentry.instrumentWorkflowWithSentry(
   sentryOptions,
   HistoryImportSteps
+)
+
+// Doubling from the first wait, up to 30 times it: most batches end within the hour, and one may take up to a day.
+const waitOf = (firstMs: number, check: number) =>
+  Math.min(firstMs * 2 ** (check - 1), firstMs * 30)
+
+// Checks for a turn's batches to be deleted once it ended, a cancelled one ending within moments; past them, deleting the account deletes what is left.
+const MOST_CLEARS = 8
+
+// Ending a turn and deleting its batches ride out about 17 hours of the database or Anthropic being down, since nothing after the Workflow does either.
+const CLEANUP_STEP = {
+  retries: { limit: 10, delay: '1 minute', backoff: 'exponential' },
+} as const
+
+// Running a tool may draft a Proposal, so a step that broke part-way is never run again; the turn ends failed instead.
+const ANSWER_STEP = { retries: { limit: 0, delay: 0 } } as const
+
+/**
+ * Runs one turn the Coach prepares on its own through the Message Batches
+ * API, as coaching/README.md describes under When the Coach acts on its
+ * own: each call to the model is sent as a batch, waited on with sleeps,
+ * which cost no CPU, read, and its tools answered, until the Coach answers,
+ * then its batches deleted at Anthropic. Each step returns IDs and counts
+ * only, never what was said.
+ */
+class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
+  override async run(event: WorkflowEvent<PrepareParams>, step: WorkflowStep) {
+    const steps = preparingSteps(
+      (use) => withConnection(this.env, use),
+      claudeSettings(this.env),
+      event.payload
+    )
+    const firstMs = Number(this.env.BATCH_POLL_MS)
+    let used: CallUse = {
+      calls: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      micros: 0,
+      effort: 'low',
+    }
+    let outcome = 'failed'
+    try {
+      outcome = await step.do('start', () => steps.start(event.timestamp))
+      for (let call = 1, attempt = 1; outcome === 'open';) {
+        const at = `call ${call}, try ${attempt}`
+        const sent = await step.do(`send ${at}`, () =>
+          steps.send({ call, attempt })
+        )
+        if (sent === ATHLETE_GONE || 'outcome' in sent) {
+          outcome = sent === ATHLETE_GONE ? sent : sent.outcome
+          break
+        }
+        for (let check = 1; ; check += 1) {
+          await step.sleep(`wait on ${at}, ${check}`, waitOf(firstMs, check))
+          if (
+            await step.do(`check ${at}, ${check}`, () =>
+              steps.ended(sent.batchId)
+            )
+          )
+            break
+        }
+        const read = await step.do(`read ${at}`, () =>
+          steps.read({ call, attempt, batchId: sent.batchId })
+        )
+        if (read === ATHLETE_GONE) {
+          outcome = read
+          break
+        }
+        const { next, use } = read
+        if (use !== undefined)
+          used = {
+            calls: used.calls + use.calls,
+            inputTokens: used.inputTokens + use.inputTokens,
+            outputTokens: used.outputTokens + use.outputTokens,
+            cacheReadTokens: used.cacheReadTokens + use.cacheReadTokens,
+            cacheWriteTokens: used.cacheWriteTokens + use.cacheWriteTokens,
+            micros: used.micros + use.micros,
+            effort: use.effort === 'high' ? 'high' : used.effort,
+          }
+        if (next === 'again') {
+          attempt += 1
+          continue
+        }
+        if (next !== 'tools') {
+          outcome = next
+          break
+        }
+        const answered = await step.do(`answer call ${call}`, ANSWER_STEP, () =>
+          steps.answer()
+        )
+        if (answered !== 'next') outcome = answered
+        call += 1
+        attempt = 1
+      }
+    } catch (error) {
+      steps.failed(error)
+      outcome = 'failed'
+      // Deleting the turn's batches below runs whatever this does.
+      try {
+        outcome = await step.do('abandon', CLEANUP_STEP, () => steps.abandon())
+      } catch (abandoning) {
+        steps.failed(abandoning)
+      }
+    }
+    if (outcome !== ATHLETE_GONE)
+      try {
+        for (let check = 1; ; check += 1) {
+          if (
+            await step.do(`clear ${check}`, CLEANUP_STEP, () => steps.clear())
+          )
+            break
+          if (check === MOST_CLEARS) {
+            steps.failed(new BatchesLeft())
+            break
+          }
+          await step.sleep(`wait to clear, ${check}`, waitOf(firstMs, check))
+        }
+      } catch (error) {
+        steps.failed(error)
+      }
+    const settled = CoachOutcome.safeParse(outcome)
+    if (used.calls > 0 && settled.success)
+      steps.used({
+        ...used,
+        outcome: settled.data,
+        ms: Date.now() - event.timestamp.getTime(),
+      })
+    log({ service: SERVICE, event: `prepared proposal ${outcome}` })
+  }
+}
+
+export const PrepareProposal = Sentry.instrumentWorkflowWithSentry(
+  sentryOptions,
+  PrepareProposalSteps
 )

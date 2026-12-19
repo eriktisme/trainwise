@@ -21,7 +21,7 @@ flowchart LR
   jobs -->|relays the outbox| queues[[queues]]
   queues -->|each message once| jobs
   queues -.->|after the retries| dead[[dead-letters queue]] --> jobs
-  jobs --> workflows[[nightly run and Import Workflows]]
+  jobs --> workflows[[nightly run, Import and prepared Proposal Workflows]]
   icu[Intervals.icu and Hevy] -.->|webhooks| api
   jobs -->|Activities, Thresholds, Workouts| icu
   api -->|the Coach| gateway[AI Gateway] --> claude[Claude]
@@ -145,6 +145,7 @@ How it answers, its tools and its Spend Cap are in [`coaching`](domain/contexts/
 It reaches Claude through Cloudflare AI Gateway, as a thin pass-through with logging and caching off, so no prompt or answer is kept outside TrainWise's database.
 The gateway holds the Anthropic key itself, which Cloudflare calls Bring Your Own Key, so no Worker ever holds it.
 The Spend Cap and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only its address.
+A Proposal the Coach prepares on its own, which nobody waits on, goes through the gateway to the Message Batches API instead, at half the price, as [When the Coach acts on its own](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes; every question an Athlete asks stays a live call.
 
 Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its BYOK only setting, which Alchemy cannot do yet.
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
@@ -278,6 +279,7 @@ A relay starts in two ways.
   It asks only after the commit, so a relay never sends a message whose change could still roll back, and the request does not wait for it.
 - **Every hour**, a Cron Trigger relays whatever those asks missed.
   The same run marks failed any Import that has not moved for 2 hours, and asks for the day's matching for each Athlete whose day reached 04:00 in their own time zone, so yesterday's Workout is marked missed early in their morning, after most late watch syncs.
+  It also deletes at Anthropic any batch a send of the Coach's made though its answer was lost, as [Sent once](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
 
 Slow work has queues of its own, because a queue hands its messages to one consumer a batch at a time: measuring Activities would otherwise make a message an Athlete waits on, such as a new run, wait behind it, and the Coach preparing a Proposal may take minutes.
 A message that redrafts the Season Plan is sent with a delay, so a burst of changes settles before it drafts.

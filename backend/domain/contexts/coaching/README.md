@@ -143,6 +143,11 @@ A call running for one message counts for any other sent alongside it, so near t
 It is held here rather than reconciled later from the AI Gateway's logs, which are off so no Conversation is kept outside TrainWise, and a reconciling job would let an Athlete pass the cap until it ran.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
 
+A call sent through the Message Batches API, as a prepared Proposal's are, is counted at half of every price, cache reads and writes included, since Anthropic bills a batch at half.
+Its prompt is written to the hour-long cache, which costs twice the input price where the 5-minute one costs 1.25 times, so each is counted by how long its writes last, from the usage's `cache_creation`.
+It holds the most it may cost from when its batch is sent until its result is read, minutes to hours later, at batch prices, its prompt priced as an hour-long cache write.
+A batch that expired or broke cost nothing and releases its hold.
+
 ## On the phone
 
 Past Conversations open on the phone with no signal, and on a second or reinstalled phone too, so each Update carries the Athlete's turns, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
@@ -221,18 +226,52 @@ When TrainWise notices something that calls for a change, the Coach works the ch
   A moved Threshold has its Threshold Proposal, which TrainWise only mirrors, and low mornings their easier day, so the Coach is never asked for those, nor for a Win, nor for an Insight reopened, which is the same one.
   `noticeInsights` then records a `prepare proposal` message, with the Insight's ID, in the Update's transaction, named after the Insight so it is recorded once.
 - **Coach Settings.** With preparing Proposals off, as [`athletes`](../athletes/README.md#coach-settings) keeps it, no message is recorded, and the job checks again before it starts, so turning it off in the meantime prepares nothing; nor does an Insight that passed or that the Athlete dismissed.
-- **Where.** The jobs Worker handles it, on a queue of its own, `coaching`, one message at a time, since a turn may take minutes and must not hold up a sync behind it.
-  It acts for the Athlete through `asRealAthlete`, as every job does, so never for a Synthetic Athlete, whose made-up season would otherwise spend on the model; each read and write takes a short transaction of its own, as in the API.
-- **The turn.** `prepareProposal` in `index.ts` sends the Coach a message from TrainWise, `preparePrompt`, saying what was noticed, with the Insight's kind and reason, and asking it to explore what the Training Engine offers, through `workout_options` or `explore_scenario`, and to draft at most one Proposal, or none when no alternative answers it within the rules, then to explain to the Athlete what it noticed, what it looked at and what the Proposal changes, and that nothing changes until they accept it.
-  The Coach's instructions, tools and model are the ones every turn uses, through the same `askCoach`, so the turn holds and counts the Spend Cap, keeps its messages and tool calls, and has its effort raised once it drafts, as any turn.
+  A turn can last hours, so the Workflow checks again before each call it sends and before it answers the tools a call asked for, and ends the turn `failed` once one no longer holds, so dismissing the Insight or turning the Coach off stops what is under way.
+- **Where.** The jobs Worker handles it, on a queue of its own, `coaching`, by starting the `PrepareProposal` Workflow named after the Insight, so a message delivered twice finds it started.
+  Each step acts for the Athlete through `asRealAthlete`, as every job does, so never for a Synthetic Athlete, whose made-up season would otherwise spend on the model; each read and write takes a short transaction of its own, as in the API.
+- **The turn.** `startPreparing` in `index.ts` sends the Coach a message from TrainWise, `preparePrompt`, saying what was noticed, with the Insight's kind and reason, and asking it to explore what the Training Engine offers, through `workout_options` or `explore_scenario`, and to draft at most one Proposal, or none when no alternative answers it within the rules, then to explain to the Athlete what it noticed, what it looked at and what the Proposal changes, and that nothing changes until they accept it.
+  The Coach's instructions, tools and model are the ones every turn uses, so the turn holds and counts the Spend Cap, keeps its messages and tool calls, and has its effort raised once it drafts, as `askCoach` does.
   The Proposal waits for the Athlete as any other; the turn never changes the plan, sends a Workout or changes a Goal Event.
-- **Once per Insight.** The turn and its Conversation take IDs made from the Insight's, `preparedIdsOf`, so a message delivered again finds the turn kept and never asks the model again, and the message is recorded handled after it.
+- **Through the Message Batches API.** Nobody waits on the turn, so each of its calls to the model goes through the [Message Batches API](https://platform.claude.com/docs/en/build-with-claude/batch-processing), which bills every token at half the price, in return for an answer in minutes to hours, under an hour for most and at most 24.
+  `app/batched-turn.ts` runs the turn one step at a time, each a step of the Workflow: send the call as a batch of one, wait, read its result and keep the reply, answer the tools it called, and send the next call, until the Coach answers without a tool, as many calls as a live turn may make, `MAX_CALLS`.
+  The Workflow waits with `step.sleep`, which costs no CPU, checking the batch after a minute, then doubling the wait up to 30 minutes, `BATCH_POLL_MS`, so a batch that takes a day is checked about 50 times.
+  Between steps the turn's messages and tool calls are kept in its row while it is unsettled, never in the Workflow, whose steps return only IDs and counts.
+  The calls are minutes to hours apart, past the 5-minute prompt cache, so each writes the hour-long cache, at twice the input price, which a call within the hour reads back at a tenth.
+  A batch that expired after 24 hours, or broke on Anthropic's side, cost nothing and is sent again, up to 3 times, before the turn ends `failed`; one the API refused ends it `failed` at once, as a refused live call does.
+  Either way the turn's end is reported to Sentry as `BatchFailed`, naming how the batch ended and, for one that errored, the error's type, so a request Anthropic rejects never fails every prepared Proposal with only a log line.
+  A step that breaks is retried on its own, but answering the tools is never run twice, since it may draft a Proposal, so a turn broken there ends `failed`; each tool call is kept as it runs, so the turn still knows what it drafted.
+  A step that breaks anywhere, the first included, ends the turn `failed`, and one that finds the Athlete erased ends the Workflow without reporting.
+  Erasing the account cancels and deletes a turn's batch while the Workflow waits on it, so a batch found cancelled ends the turn `failed` without reporting, and one found deleted, with its record gone, ends the Workflow as an erased Athlete does, or, while erasing still waits on Anthropic to delete another batch, ends the turn `failed` with the call counted as spent.
+  Ending the turn and deleting its batches each retry 10 times from a minute, doubling, about 17 hours in all, and deleting runs whether or not ending it did, since nothing starts the Workflow again: it is named after the Insight.
+  A turn still unsettled past that, which Sentry reports, keeps one call's hold counted in its own month, and its batches stay recorded, so deleting the account still deletes them.
+- **Sent once.** Each send is recorded in `coaching.batches` before it is made, with the turn, the call and the try, and its batch's ID once Anthropic answers, and each request in a batch carries a custom ID made of the same three.
+  A send is one try of at most a minute: the SDK's own retries are off, since it would send again with no idempotency key and make a second batch.
+  Its hold stays unless Anthropic refused the send, a 429 included, since a send whose answer was lost may still cost.
+  Writing the batch's ID, or forgetting a refused send, is tried 3 times within the step, since a step run again cannot tell what Anthropic made; a batch whose ID still cannot be written is cancelled and deleted, and its send forgotten, so the step run again sends afresh.
+  A step run again after Anthropic's answer was lost never sends again, since the batch it may have made cannot be found until it ends: the turn ends `failed`, its hold kept as spent, reported to Sentry as `SendLost`, so a gateway that keeps timing out shows, and the send is kept in `coaching.lost_sends` by its custom ID and time alone, so it names no Athlete and outlives erasing the account.
+  Every hour the jobs Worker's sweep, `sweepLostSends`, lists the batches Anthropic made while a lost send could have made one, from a minute before it until a minute after its one-minute timeout, reads those of one request that ended, deletes the one whose custom ID is the lost send's, and forgets the lost send once that batch is deleted or once none that could be it still runs.
+  A batch it cannot read or delete, such as one Anthropic times out on, leaves only the lost sends it could be for the next hour, so the rest are still deleted and forgotten.
+  It runs last in the hourly run, after the 04:00 asks, and like erasing an account it gives up on a call to Anthropic after 10 seconds with no retry, so a stalled gateway delays nothing.
+  So a batch a lost send made stays at Anthropic until the first sweep after it ended, under a day for most; nothing waits on it, neither the turn nor erasing the account.
+  It matches by custom ID, never by being unrecorded, since other stages send through the same Anthropic key.
+  A batch made after its record went, as when the account was erased meanwhile, is cancelled and deleted at once.
+  Reading a result keeps the reply and adds what it cost in one write, so a read step run again counts nothing twice.
+  The SDK's own `results` follows the batch's `results_url`, which points at Anthropic itself, where TrainWise holds no key, so the results are read by path through the gateway instead.
+- **Deleted once the turn ends.** Anthropic keeps a batch's requests and results for 29 days unless it is deleted, and batches are not covered by zero data retention, so once the turn ends, however it ended, the Workflow deletes each of its batches at Anthropic, cancelling one still running first and checking again until it ended, as it waits on a batch.
+  Until then each stays recorded in `coaching.batches`, and deleting the account deletes every one still recorded first, as [erasing an account](../../erasure/README.md) describes.
+  Batches still there after 8 checks are reported to Sentry as `BatchesLeft` and stay recorded.
+- **Once per Insight.** The turn and its Conversation take IDs made from the Insight's, `preparedIdsOf`, and the turn starts from the Workflow's own start time, so a step run again finds the turn it started, and nothing else takes it over.
   A turn that failed, or ended over the cap, is not tried again.
 - **The Spend Cap.** A turn TrainWise asked for stops at 80% of it, `NEAR_CAP` in `domain/spend.ts`, checked before each call as the cap is, so what is left of the month stays for the Athlete's own questions; past it, the turn ends `over cap` without calling the model.
-- **The Insight points at it.** Once the turn drafted a Proposal, the Insight suggests it, if it still suggests nothing, so the phone shows the Insight on that Proposal's card.
+  Each call is counted at batch prices, and its hold stays in `held_micros` for as long as its batch waits, as [the Spend Cap](#the-spend-cap) describes.
+  A reply that crosses the line and asks for tools ends the turn `over cap` before they run, as `askCoach` stops before its next call, so it drafts nothing past the line.
+- **What the Athlete sees meanwhile.** The Insight, in Waiting for you, as soon as the Update raised it; the turn, only once it settled.
+- **The Insight points at it.** As soon as the turn drafted a Proposal, the Insight suggests it, if it still suggests nothing, so the phone shows the Insight on that Proposal's card, though the Coach's explanation may come a call later.
+  A turn that breaks after drafting still points the Insight at it as it ends.
 - **On the phone.** The turn is kept in `coaching.turns` with the Insight's ID in `insight_id`, and only once it answered does an Update send it, with `insightId` and, as its question, "What TrainWise noticed, and a change for it", never the message the model read, which stays on the server as its thinking does.
   So the Athlete sees what the Coach looked at and why, and can ask it more in the same Conversation.
 - **Against the fake Claude.** The fake follows a script of its own for a message that starts as `preparePrompt` does: it reads next Week, the Workout Options of its first Workout still planned, drafts the first that breaks no rule and explains it, so `tests/scenarios/prepared-proposals.integration.spec.ts` drives the whole way from an Update to a waiting Proposal, spending nothing.
+  The fake answers the Message Batches API too, ending each batch as soon as it is sent, and locally the Workflow first checks a batch after 200 ms.
   [Scoring the Coach](#scoring-the-coach) has no situation for it yet, since one would change the fingerprint the accepted scores are for.
 
 ## Workout Reviews

@@ -1,4 +1,5 @@
 import type { Hono } from 'hono'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 import { PREPARE_OPENING } from '@/domain/contexts/coaching/domain/prepare'
 import {
@@ -367,14 +368,229 @@ export const streamOf = (model: string, reply: Reply): string => {
   ].join('')
 }
 
+/** The whole message the Messages API would answer with, as a batch's result holds it. */
+const messageOf = (model: string, reply: Reply): object => {
+  if (reply.kind === 'model')
+    return messageOf(reply.model, { kind: 'text', text: 'Tuesday is easy.' })
+  const said =
+    reply.kind === 'tools' && reply.before !== undefined
+      ? [{ type: 'text', text: reply.before }]
+      : []
+  return {
+    id: `msg_${crypto.randomUUID()}`,
+    type: 'message',
+    role: 'assistant',
+    model,
+    content: [
+      ...said,
+      ...(reply.kind === 'tools'
+        ? reply.calls.map(({ name, input }) => ({
+            type: 'tool_use',
+            id: `toolu_${crypto.randomUUID()}`,
+            name,
+            input,
+          }))
+        : [
+            {
+              type: 'text',
+              text:
+                reply.kind === 'text'
+                  ? reply.text
+                  : reply.kind === 'cached'
+                    ? 'Tuesday is easy.'
+                    : '',
+            },
+          ]),
+    ],
+    stop_reason:
+      reply.kind === 'tools'
+        ? 'tool_use'
+        : reply.kind === 'refusal'
+          ? 'refusal'
+          : 'end_turn',
+    stop_sequence: null,
+    usage: {
+      ...FAKE_USAGE,
+      ...(reply.kind === 'cached' ? FAKE_CACHE_USAGE : {}),
+    },
+  }
+}
+
+interface Params {
+  readonly model: string
+  readonly messages: Message[]
+  readonly tool_choice?: { readonly type: string }
+}
+
+// Told to call no tool, it answers with what it has.
+const answerTo = ({ messages, tool_choice }: Params): Reply => {
+  const reply = replyTo(messages)
+  return reply.kind === 'tools' && tool_choice?.type === 'none'
+    ? { kind: 'text', text: 'From what I have read so far.' }
+    : reply
+}
+
+const unauthorized = (header: string | undefined) =>
+  header !== `Bearer ${FAKE_GATEWAY_TOKEN}`
+
 /*
- * A stand-in for the Messages API behind Cloudflare AI Gateway, served by the
- * same Worker as the fake Intervals.icu, so no test or local run ever calls
- * the model or spends on it.
+ * The Message Batches the fake holds, each ended as soon as it is sent, by
+ * ID, with its results as the JSON Lines Anthropic serves; in memory, so
+ * they last as long as the local Worker.
+ */
+const batches = new Map<
+  string,
+  { readonly results: string; readonly count: number; madeAt: string }
+>()
+
+const batchOf = (
+  id: string,
+  origin: string,
+  { count, madeAt }: { readonly count: number; readonly madeAt: string }
+) => ({
+  id,
+  type: 'message_batch',
+  processing_status: 'ended',
+  request_counts: {
+    processing: 0,
+    succeeded: count,
+    errored: 0,
+    canceled: 0,
+    expired: 0,
+  },
+  created_at: madeAt,
+  ended_at: madeAt,
+  expires_at: new Date(Date.now() + DAY_MS).toISOString(),
+  archived_at: null,
+  cancel_initiated_at: null,
+  // Anthropic's own address, which the Coach never follows.
+  results_url: `${origin}/v1/messages/batches/${id}/results`,
+})
+
+const NOT_FOUND = {
+  type: 'error',
+  error: { type: 'not_found_error', message: 'Not found' },
+} as const
+
+/*
+ * A stand-in for the Messages API and the Message Batches API behind
+ * Cloudflare AI Gateway, served by the same Worker as the fake
+ * Intervals.icu, so no test or local run ever calls the model or spends on
+ * it. A batch answers each request as a streamed call would be answered,
+ * one that `fail`s ending errored, as an overloaded model's does.
  */
 export const addFakeClaude = (app: Hono): void => {
+  const failing: number[] = []
+  // For tests: a batch made earlier, at `at`, as one a send long ago made.
+  app.post('/_fake/claude/batches/:id/made', async (c) => {
+    const batch = batches.get(c.req.param('id'))
+    if (batch === undefined) return c.json(NOT_FOUND, 404)
+    const { at } = await c.req.json<{ at: string }>()
+    batches.set(c.req.param('id'), { ...batch, madeAt: at })
+    return c.json({})
+  })
+  // For tests: the next `times` reads, cancels and deletes of a batch fail with `status`, such as 529, the SDK's own retries counted.
+  app.post('/_fake/claude/batches/fail', async (c) => {
+    const { status, times } = await c.req.json<{
+      status: number
+      times: number
+    }>()
+    for (let i = 0; i < times; i += 1) failing.push(status)
+    return c.json({})
+  })
+  app.use('/anthropic/v1/messages/batches/*', async (c, next) => {
+    if (unauthorized(c.req.header('cf-aig-authorization')))
+      return c.json(
+        { type: 'error', error: { type: 'authentication_error' } },
+        401
+      )
+    const status = failing.shift()
+    return status === undefined
+      ? next()
+      : c.json(
+          { type: 'error', error: { type: 'overloaded_error' } },
+          status as ContentfulStatusCode,
+          { 'retry-after-ms': '0' }
+        )
+  })
+  app.post('/anthropic/v1/messages/batches', async (c) => {
+    if (unauthorized(c.req.header('cf-aig-authorization')))
+      return c.json(
+        { type: 'error', error: { type: 'authentication_error' } },
+        401
+      )
+    const { requests } = await c.req.json<{
+      requests: { custom_id: string; params: Params }[]
+    }>()
+    const id = `msgbatch_${crypto.randomUUID().replaceAll('-', '')}`
+    const results = requests
+      .map(({ custom_id, params }) => {
+        const reply = answerTo(params)
+        return JSON.stringify({
+          custom_id,
+          result:
+            reply.kind === 'fail'
+              ? {
+                  type: 'errored',
+                  error: {
+                    type: 'error',
+                    error: { type: 'overloaded_error', message: 'Overloaded' },
+                  },
+                }
+              : { type: 'succeeded', message: messageOf(params.model, reply) },
+        })
+      })
+      .join('\n')
+    const batch = {
+      results,
+      count: requests.length,
+      madeAt: new Date().toISOString(),
+    }
+    batches.set(id, batch)
+    return c.json(batchOf(id, new URL(c.req.url).origin, batch))
+  })
+  // Newest first, all on one page.
+  app.get('/anthropic/v1/messages/batches', (c) => {
+    if (unauthorized(c.req.header('cf-aig-authorization')))
+      return c.json(
+        { type: 'error', error: { type: 'authentication_error' } },
+        401
+      )
+    const data = [...batches]
+      .toReversed()
+      .map(([id, batch]) => batchOf(id, new URL(c.req.url).origin, batch))
+    return c.json({
+      data,
+      has_more: false,
+      first_id: data.at(0)?.id ?? null,
+      last_id: data.at(-1)?.id ?? null,
+    })
+  })
+  app.get('/anthropic/v1/messages/batches/:id', (c) => {
+    const batch = batches.get(c.req.param('id'))
+    return batch === undefined
+      ? c.json(NOT_FOUND, 404)
+      : c.json(batchOf(c.req.param('id'), new URL(c.req.url).origin, batch))
+  })
+  app.get('/anthropic/v1/messages/batches/:id/results', (c) => {
+    const batch = batches.get(c.req.param('id'))
+    return batch === undefined
+      ? c.json(NOT_FOUND, 404)
+      : c.body(batch.results, 200, { 'Content-Type': 'application/binary' })
+  })
+  app.post('/anthropic/v1/messages/batches/:id/cancel', (c) => {
+    const batch = batches.get(c.req.param('id'))
+    return batch === undefined
+      ? c.json(NOT_FOUND, 404)
+      : c.json(batchOf(c.req.param('id'), new URL(c.req.url).origin, batch))
+  })
+  app.delete('/anthropic/v1/messages/batches/:id', (c) => {
+    const id = c.req.param('id')
+    if (!batches.delete(id)) return c.json(NOT_FOUND, 404)
+    return c.json({ id, type: 'message_batch_deleted' })
+  })
   app.post('/anthropic/v1/messages', async (c) => {
-    if (c.req.header('cf-aig-authorization') !== `Bearer ${FAKE_GATEWAY_TOKEN}`)
+    if (unauthorized(c.req.header('cf-aig-authorization')))
       return c.json(
         { type: 'error', error: { type: 'authentication_error' } },
         401
@@ -412,13 +628,7 @@ export const addFakeClaude = (app: Hono): void => {
         400
       )
     if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
-    const reply = replyTo(body.messages)
-    // Told to call no tool, it answers with what it has.
-    const answered: Reply =
-      reply.kind === 'tools' && body.tool_choice?.type === 'none'
-        ? { kind: 'text', text: 'From what I have read so far.' }
-        : reply
-    return c.body(streamOf(body.model, answered), 200, {
+    return c.body(streamOf(body.model, answerTo(body)), 200, {
       'Content-Type': 'text/event-stream',
     })
   })

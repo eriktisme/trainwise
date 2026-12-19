@@ -113,7 +113,7 @@ import {
   connect,
   type Connection as DatabaseConnection,
 } from '@/domain/db/connection'
-import type { Erasure } from '@/domain/erasure'
+import { ClaudeRefused, type Erasure } from '@/domain/erasure'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
 import {
   ClerkRefused,
@@ -371,11 +371,23 @@ v1.delete('/me', intervalsBudget, async (c) => {
   if (athlete !== undefined) {
     const erasure = await c.env.ERASURE.erase(athlete.id, userId)
     if (erasure.outcome === 'unavailable') {
-      log({
-        service: SERVICE,
-        event: 'erasure delayed',
-        reason: `${erasure.waitingOn} unavailable`,
-      })
+      if (erasure.refused === undefined)
+        log({
+          service: SERVICE,
+          event: 'erasure delayed',
+          reason: `${erasure.waitingOn} unavailable`,
+        })
+      else {
+        // As Clerk's refusal is: TrainWise's fault, reported, and the Athlete asked to try again; the status names no one.
+        log({
+          service: SERVICE,
+          event: 'erasure failed',
+          reason: `anthropic refused ${erasure.refused}`,
+        })
+        Sentry.captureException(new ClaudeRefused(erasure.refused), {
+          contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+        })
+      }
       return unavailable(c, erasure.retryAfterSeconds)
     }
     // Deleting the User at Clerk cannot be undone, so it waits until nothing of theirs is left here.
