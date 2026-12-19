@@ -72,6 +72,10 @@ const REFUSALS = {
   'workout not found': 'That Workout is no longer in your plan.',
   'option not offered':
     'That change no longer fits your plan, so it was not proposed.',
+  'change not made':
+    'That change no longer fits your plan, so it was put back.',
+  'change not undone':
+    'Your plan has changed since, so that change could not be undone.',
   'scenario not proposed':
     'This what-if no longer fits your plan as it is now, so it was not proposed. Explore it again to see why.',
   'scenario too large':
@@ -95,11 +99,11 @@ export type SeasonPlanAnswer =
 
 export const ACCEPTED: SeasonPlanAnswer = { status: 'accepted' }
 
-export const refused = (reason: SeasonPlanRefusal): SeasonPlanAnswer => ({
-  status: 'refused',
-  reason,
-  message: REFUSALS[reason],
-})
+/** The refusal, with its own sentence or, for one that names the rule it breaks, `message`. */
+export const refused = (
+  reason: SeasonPlanRefusal,
+  message: string = REFUSALS[reason]
+): SeasonPlanAnswer => ({ status: 'refused', reason, message })
 
 /**
  * Why a Draft cannot become the current Season Plan, or null when it can.

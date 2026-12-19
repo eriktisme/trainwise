@@ -1,7 +1,26 @@
 import { WorkoutOptions as PhoneOptions } from '@repo/contracts'
 
 import { type OptionsOfWorkout, workoutIdOf } from '@/domain/contexts/planning'
+import type { Workout } from '@/domain/engine'
 import { log } from '@/domain/platform/log'
+
+import { zoneOf } from './season-plans'
+
+// What a shortened or eased Workout becomes, as the phone shows it until the next Update brings it whole.
+const becomes = (workout: Workout) => {
+  if (workout.kind === 'goal-event') return undefined
+  const base = { kind: workout.kind, template: workout.template }
+  if (workout.kind === 'strength' || workout.kind === 'mobility')
+    return { ...base, intervals: null, zone: null }
+  const { main } = workout
+  return 'repeats' in main
+    ? {
+        ...base,
+        intervals: { repeats: main.repeats, minutes: main.work.minutes },
+        zone: zoneOf(main.work),
+      }
+    : { ...base, intervals: null, zone: zoneOf(main) }
+}
 
 // The most Workouts with options an Update carries, as the contract allows: two a day, on a double day, from today to the end of next Week is 28.
 const MOST_WORKOUTS = 30
@@ -31,6 +50,9 @@ export const workoutOptionsForPhone = (
         weekTrainingLoad: option.week.trainingLoad,
         weekMinutes: option.week.minutes,
         breaks: option.violations,
+        ...(option.kind === 'shorten' || option.kind === 'ease'
+          ? { becomes: becomes(option.workout) }
+          : {}),
       })),
     })
     if (parsed.success) return [parsed.data]

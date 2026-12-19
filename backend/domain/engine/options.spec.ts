@@ -5,6 +5,7 @@ import { dayNumber, dayOf } from './days'
 import { codesOf, goalEvent, input, weeksOf, workoutsOf } from './examples'
 import { SCENARIOS } from './golden/scenarios'
 import { optionsFor } from './options'
+import type { PlanInput } from './inputs'
 import type { Workout } from './plan'
 import { planSeason } from './plan-season'
 
@@ -169,7 +170,7 @@ describe('the Workout Options', () => {
 
 describe('the Workout Options by hand', () => {
   // A Synthetic Athlete's second Week and the one after, seen on the Sunday before.
-  const athlete = SCENARIOS['two-event']
+  const athlete = SCENARIOS['two-event'] as PlanInput
   const season = planSeason(athlete)
   const [, own, next] = weeksOf(season)
   if (own === undefined || next === undefined) throw new Error('No Weeks.')
