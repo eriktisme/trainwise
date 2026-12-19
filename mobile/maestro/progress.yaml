@@ -1,9 +1,12 @@
 # Progress opens on a short index: the month's good news when there is any, then a row for each section with data, in a fixed order, each with its latest number.
 # Fitness and fatigue opens its own screen: Fitness and Fatigue, pace at a heart rate and best power, and hours per week by Sport, over a range the Athlete picks, each also as a table.
-# Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
+# It signs up an Athlete of its own with a Synthetic Athlete's season of training.
 appId: dev.trainwise.app
 ---
-- runFlow: sign-in.yaml
+- runFlow:
+    file: subflows/test-season.yaml
+    env:
+      PREFIX: progress
 - tapOn:
     id: tab-progress
 - extendedWaitUntil:

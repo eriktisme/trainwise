@@ -1,8 +1,11 @@
 # An Athlete opens a Goal Event's Forecast from Goal Events: the range on the day and how sure, today and the day on one axis, the Targets in words, what would help, what holds it back, and how it moved, also as a table; then from Progress's Forecasts.
-# Run it signed in as an Athlete with a Forecast, such as the Synthetic Athlete `rising` named in backend/.env, whose half marathon is 12 weeks away.
+# It signs up an Athlete of its own with a Synthetic Athlete's season, so its Goal Events have Forecasts with history.
 appId: dev.trainwise.app
 ---
-- runFlow: sign-in.yaml
+- runFlow:
+    file: subflows/test-season.yaml
+    env:
+      PREFIX: forecast
 - runFlow: subflows/open-goal-events.yaml
 # Each row reads its range on the day, never one time.
 - assertVisible:

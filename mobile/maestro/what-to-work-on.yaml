@@ -1,26 +1,12 @@
 # What to work on lists each Goal Event ahead, soonest first: what goes well, what holds it back most and what would help, or, before there is enough to judge, what it waits for and how far along it is.
 # Its row on the Progress index waits behind the progress-what-to-work-on flag, which is off without PostHog, so the flow opens the screen by its link.
-# Judging waits for three Weeks of the plan, so the development build's /changes screen gives a new Athlete of each run a Synthetic Athlete's season with a month of its plan behind it, with the local API's seedTestSeason Command, and the Training Engine judges it.
+# Judging waits for three Weeks of the plan, so the flow signs up an Athlete of its own with a Synthetic Athlete's season and a month of its plan behind it, which the Training Engine judges.
 appId: dev.trainwise.app
 ---
 - runFlow:
-    file: sign-in.yaml
+    file: subflows/test-season.yaml
     env:
-      EMAIL: ${'maestro-judged-' + Date.now() + '+clerk_test@trainwise.dev'}
-- runFlow: subflows/open-changes.yaml
-- scrollUntilVisible:
-    element:
-      id: seed-test-season
-    timeout: 90000
-- tapOn:
-    id: seed-test-season
-# The button is busy until the Update it starts has finished.
-- extendedWaitUntil:
-    visible:
-      id: seed-test-season
-      enabled: true
-    timeout: 60000
-- tapOn: Back to Home
+      PREFIX: judged
 - tapOn:
     id: tab-coach
 - runFlow: subflows/coach-on.yaml

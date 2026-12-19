@@ -2,9 +2,9 @@
 appId: dev.trainwise.app
 ---
 - evalScript: ${output.page = 1}
-# At most 150 pages, the largest text size's length with room to grow, then the end must be in view, so a gallery that never shows its end fails rather than scrolling forever.
+# At most 250 pages, the largest text size's length with room to grow, then the end must be in view, so a gallery that never shows its end fails rather than scrolling forever.
 - repeat:
-    times: 150
+    times: 250
     while:
       notVisible:
         id: gallery-end

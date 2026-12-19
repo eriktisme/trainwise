@@ -17,6 +17,12 @@ appId: dev.trainwise.app
     env:
       DAY: '20'
 - tapOn: Ride
+# At the largest text size the form is many screens long, so each scroll may take a while.
+- scrollUntilVisible:
+    element:
+      id: goal-event-distance
+    centerElement: true
+    timeout: 90000
 - tapOn:
     id: goal-event-distance
 - inputText: '100'
@@ -27,6 +33,7 @@ appId: dev.trainwise.app
     element:
       id: goal-event-climbing
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: goal-event-course-hilly
 - assertVisible:
@@ -39,12 +46,14 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: save-goal-event
+    timeout: 90000
 - tapOn:
     id: save-goal-event
 # Climbing that is not whole metres is refused before it is saved.
 - scrollUntilVisible:
     element: Write the climbing in whole metres.*
     direction: UP
+    timeout: 90000
 - takeScreenshot: course-problem-${THEME || 'default'}
 - tapOn:
     id: goal-event-climbing
@@ -56,6 +65,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: save-goal-event
+    timeout: 90000
 - tapOn:
     id: save-goal-event
 - runFlow: subflows/open-goal-events.yaml
@@ -74,6 +84,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: goal-event-climbing
+    timeout: 90000
 - assertVisible:
     id: goal-event-climbing
     text: '1200'
@@ -84,6 +95,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: remove-goal-event
+    timeout: 90000
 - tapOn:
     id: remove-goal-event
 - tapOn: Remove
