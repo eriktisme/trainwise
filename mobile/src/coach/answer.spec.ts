@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { PhoneDatabase } from '@/update/update'
 
 import { ANSWERING_TRIES, answerTurn, type Stream } from './answer'
+import { SAMPLE_WEEK_CARD } from './cards/samples'
 import { readConversation, storeCoachTurns } from './rows'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
@@ -75,6 +76,26 @@ describe('answering a message on the phone', () => {
         tools: ['propose_workout_option'],
         proposalIds: [PROPOSAL],
       },
+    ])
+  })
+
+  it('keeps the card the Coach showed with its answer, so it opens offline as it was', async () => {
+    const db = openDatabase()
+    await answer(
+      db,
+      streaming((onText) =>
+        onText(
+          sse(
+            { type: 'card', card: SAMPLE_WEEK_CARD },
+            { type: 'text', text: 'Last week went differently.' },
+            { type: 'done', outcome: 'answered' }
+          )
+        )
+      )
+    )
+
+    expect(readConversation(db, asked.conversationId)).toMatchObject([
+      { card: SAMPLE_WEEK_CARD },
     ])
   })
 

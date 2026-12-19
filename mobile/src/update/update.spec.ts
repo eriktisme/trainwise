@@ -855,6 +855,7 @@ describe('Conversations with the Coach on the phone', () => {
         askedAt: asked.askedAt,
         resumesOn: null,
         painAnswers: {},
+        card: null,
       },
     ])
   })

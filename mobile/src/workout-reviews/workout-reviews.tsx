@@ -11,7 +11,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
+import { CoachCardView } from '@/coach/cards/coach-card'
 import { useToday } from '@/format/today'
+import { dayOf } from '@/plan/days'
 import { Stats } from '@/insights/insight-sheet'
 import { saveChange } from '@/outbox/send'
 import { useProposalViews } from '@/plan/proposal-card'
@@ -239,6 +241,7 @@ export function WorkoutReviewSheet({
           )
         }
         onAsk={() => closeThen(`/conversation/${review.conversationId}`)}
+        onOpen={closeThen}
       />
     </ScrollView>
   )
@@ -250,13 +253,17 @@ export function WorkoutReviewDetail({
   proposal,
   onReview,
   onAsk,
+  onOpen,
 }: {
   readonly review: WorkoutReviewView
   /** The change the Coach drafted with it, while it still waits. */
   readonly proposal: ProposalView | undefined
   readonly onReview: (proposalId: string) => void
   readonly onAsk: () => void
+  /** Opens the screen the Workout card stands for. */
+  readonly onOpen: (route: Href) => void
 }) {
+  const today = useToday()
   return (
     <>
       <Eyebrow workout={review.workout} />
@@ -266,7 +273,16 @@ export function WorkoutReviewDetail({
         </Text>
         {review.rest === '' ? null : <Text>{review.rest}</Text>}
       </View>
-      {review.stats.length === 0 ? null : <Stats stats={review.stats} />}
+      {review.card !== undefined ? (
+        <CoachCardView
+          card={review.card}
+          today={dayOf(today)}
+          workoutTitle={review.title}
+          onOpen={onOpen}
+        />
+      ) : review.stats.length === 0 ? null : (
+        <Stats stats={review.stats} />
+      )}
       {review.added === undefined ? null : (
         <View testID="workout-review-added" className="gap-0.5">
           <Text variant="label">After you rated how hard it felt</Text>

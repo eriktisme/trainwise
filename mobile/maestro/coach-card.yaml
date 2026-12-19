@@ -1,0 +1,45 @@
+# The Coach answers how the week is going with a short verdict and a card of the Week it read, kept with the answer; the whole card opens the Week screen, and back returns to the Conversation.
+# The local API answers through the fake Claude, which reads the Week and shows its card as the message scripts, so no model is called.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete with an approved Season Plan, on the Plan tab.
+- runFlow: plan.yaml
+- tapOn:
+    id: tab-coach
+- runFlow: subflows/coach-on.yaml
+- tapOn:
+    id: coach-composer
+- inputText: 'call [{"name":"week","input":{}},{"name":"show_card","input":{"card":"week"}},{"name":"reply","input":"Your week has only just begun, so nothing is behind yet."}]'
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    visible:
+      id: coach-card-week
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: coach-working
+    timeout: 30000
+# The verdict sits above the card, and the card's Phase line under its days.
+- assertVisible:
+    text: Your week has only just begun.*
+    above:
+      id: coach-card-week
+- assertVisible: '.* · week [0-9]+ of [0-9]+'
+- takeScreenshot: coach-card-week-${THEME || 'default'}
+- scrollUntilVisible:
+    element: Planned
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: coach-card-week-rows-${THEME || 'default'}
+# The whole card is one button to the Week as it is now.
+- tapOn:
+    id: coach-card-week
+- extendedWaitUntil:
+    visible:
+      id: week-span
+    timeout: 10000
+- takeScreenshot: coach-card-opens-week-${THEME || 'default'}
+- tapOn: 'Back to .*'
+- assertVisible:
+    id: coach-card-week

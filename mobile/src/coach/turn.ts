@@ -18,6 +18,8 @@ export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
     return turn.painDrafts.some(({ id }) => id === event.draft.id)
       ? turn
       : { ...turn, painDrafts: [...turn.painDrafts, event.draft] }
+  // An answer holds one card, so a later one replaces it.
+  if (event.type === 'card') return { ...turn, card: event.card }
   if (event.type === 'done' && event.outcome !== 'answering')
     return {
       ...turn,

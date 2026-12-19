@@ -46,7 +46,7 @@ const KIND_WORDS: Readonly<Record<string, string>> = {
 
 /** What a Workout is called, such as "Threshold intervals", or the Goal Event's own name on its day. */
 export const workoutTitle = (
-  workout: PlannedWorkout,
+  workout: Pick<PlannedWorkout, 'kind' | 'template' | 'sport'>,
   goalEventName: string | undefined
 ): string => {
   if (workout.kind === 'goal-event') return goalEventName ?? 'Goal event'
