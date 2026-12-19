@@ -193,6 +193,18 @@ The exercises the **Athlete** has in Hevy, its built-in ones and those they made
 One TrainWise has no rule for takes its sets, reps and rest from the closest catalogue **Exercise**.
 _Avoid_: exercise library, exercise templates, exercise database
 
+**Exercise Change**:
+The **Athlete**'s own change to the **Exercises** of one strength **Workout**: other sets or reps within the range each **Exercise**'s rule sets, a swap for one from their **Exercise List**, or another order.
+It changes no **Season Plan Version**: it lies over the **Workout** while the **Exercises** it was made from are still planned, and a **Draft** that plans them otherwise drops it.
+Unlike a **Proposal**, it waits for nobody, since the **Athlete** made it.
+_Avoid_: edit, customisation, override
+
+**Exercise Mark**:
+Whether the **Athlete** likes or avoids an exercise of their **Exercise List**, one or the other.
+The **Training Engine** puts each liked one in place of its closest catalogue **Exercise** and never plans an avoided one; with Hevy disconnected, the marks are kept but plan nothing.
+On screen it is your exercises.
+_Avoid_: favourite, blacklist, exercise preference
+
 **Activity**:
 A session the **Athlete** actually did, recorded by a device and imported from a **Provider**.
 It may match a **Workout**, or have none.

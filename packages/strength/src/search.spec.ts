@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type HevyExerciseTemplate, searchExerciseList } from './exercise-list'
+import { type HevyExerciseTemplate, searchExerciseList } from './search'
 
 const template = (
   title: string,

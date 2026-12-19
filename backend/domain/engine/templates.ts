@@ -1,3 +1,5 @@
+import { STRENGTH_SESSIONS, type StrengthTemplateName } from '@repo/strength'
+
 import type { ExerciseKey, ExercisePrescription } from './exercises'
 import type { PlannedSport } from './inputs'
 import type { Intensity } from './intensity'
@@ -68,20 +70,6 @@ const intervals = (
   },
 })
 
-const reps = (
-  exercise: ExerciseKey,
-  sets: number,
-  each: number,
-  restSeconds: number,
-  eachSide = false
-): ExercisePrescription => ({
-  exercise,
-  sets,
-  set: { reps: each, seconds: null },
-  eachSide,
-  restSeconds,
-})
-
 const hold = (
   exercise: ExerciseKey,
   sets: number,
@@ -94,6 +82,16 @@ const hold = (
   set: { reps: null, seconds },
   eachSide,
   restSeconds,
+})
+
+// The strength templates' Exercises are shared with the phone, which sizes a swap the same way.
+const strength = (
+  name: StrengthTemplateName
+): WorkoutTemplate & { readonly shape: StrengthShape } => ({
+  name,
+  sport: 'strength',
+  kind: 'strength',
+  shape: { kind: 'strength', ...STRENGTH_SESSIONS[name] },
 })
 
 /** Every Workout comes from one of these; the README gives the coaching basis of each. */
@@ -166,168 +164,18 @@ export const TEMPLATES = {
     recoveryMinutes: 0,
     workShareCap: null,
   }),
-  'strength-endurance': {
-    name: 'strength-endurance',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 45,
-      exercises: [
-        reps('back-squat', 3, 6, 180),
-        reps('romanian-deadlift', 3, 6, 180),
-        reps('split-squat', 3, 8, 90, true),
-        reps('calf-raise', 3, 12, 60),
-        hold('plank', 3, 40, 60),
-      ],
-    },
-  },
-  'strength-maintenance': {
-    name: 'strength-maintenance',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 30,
-      exercises: [
-        reps('back-squat', 2, 5, 180),
-        reps('romanian-deadlift', 2, 5, 180),
-        reps('calf-raise', 2, 12, 60),
-        hold('plank', 2, 40, 60),
-      ],
-    },
-  },
-  'bodyweight-strength': {
-    name: 'bodyweight-strength',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 45,
-      exercises: [
-        reps('bulgarian-split-squat', 3, 10, 90, true),
-        reps('single-leg-glute-bridge', 3, 12, 60, true),
-        reps('push-up', 3, 10, 90),
-        reps('single-leg-calf-raise', 3, 15, 60, true),
-        hold('plank', 3, 40, 60),
-        hold('side-plank', 2, 30, 60, true),
-      ],
-    },
-  },
-  'bodyweight-power': {
-    name: 'bodyweight-power',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 45,
-      exercises: [
-        reps('bulgarian-split-squat', 3, 12, 90, true),
-        reps('jump-squat', 3, 8, 90),
-        reps('single-leg-hip-thrust', 3, 12, 60, true),
-        reps('push-up', 3, 12, 90),
-        reps('single-leg-calf-raise', 3, 20, 60, true),
-        hold('side-plank', 2, 40, 60, true),
-      ],
-    },
-  },
-  'bodyweight-maintenance': {
-    name: 'bodyweight-maintenance',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 30,
-      exercises: [
-        reps('bulgarian-split-squat', 2, 10, 90, true),
-        reps('single-leg-glute-bridge', 2, 12, 60, true),
-        reps('single-leg-calf-raise', 2, 15, 60, true),
-        hold('plank', 2, 40, 60),
-      ],
-    },
-  },
-  // The full-body Templates keep each lower-body one's minutes, trading leg accessories for a push, a pull and a press.
-  'full-body-endurance': {
-    name: 'full-body-endurance',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 45,
-      exercises: [
-        reps('back-squat', 3, 6, 180),
-        reps('romanian-deadlift', 3, 6, 180),
-        reps('dumbbell-bench-press', 3, 8, 90),
-        reps('dumbbell-row', 3, 8, 90, true),
-        reps('dumbbell-overhead-press', 2, 8, 90),
-        hold('plank', 2, 40, 60),
-      ],
-    },
-  },
-  'full-body-maintenance': {
-    name: 'full-body-maintenance',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 30,
-      exercises: [
-        reps('back-squat', 2, 5, 180),
-        reps('romanian-deadlift', 2, 5, 180),
-        reps('dumbbell-bench-press', 2, 6, 90),
-        reps('dumbbell-row', 2, 6, 90, true),
-      ],
-    },
-  },
-  'bodyweight-full-body': {
-    name: 'bodyweight-full-body',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 45,
-      exercises: [
-        reps('bulgarian-split-squat', 3, 10, 90, true),
-        reps('single-leg-glute-bridge', 3, 12, 60, true),
-        reps('push-up', 3, 10, 90),
-        reps('inverted-row', 3, 8, 90),
-        reps('pike-push-up', 2, 8, 90),
-        hold('plank', 2, 40, 60),
-      ],
-    },
-  },
-  'bodyweight-full-body-power': {
-    name: 'bodyweight-full-body-power',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 45,
-      exercises: [
-        reps('bulgarian-split-squat', 3, 12, 90, true),
-        reps('jump-squat', 3, 8, 90),
-        reps('push-up', 3, 12, 90),
-        reps('inverted-row', 3, 10, 90),
-        reps('pike-push-up', 3, 10, 90),
-        hold('side-plank', 2, 40, 60, true),
-      ],
-    },
-  },
-  'bodyweight-full-body-maintenance': {
-    name: 'bodyweight-full-body-maintenance',
-    sport: 'strength',
-    kind: 'strength',
-    shape: {
-      kind: 'strength',
-      minutes: 30,
-      exercises: [
-        reps('bulgarian-split-squat', 2, 10, 90, true),
-        reps('push-up', 2, 10, 90),
-        reps('inverted-row', 2, 8, 90),
-        hold('plank', 2, 40, 60),
-      ],
-    },
-  },
+  'strength-endurance': strength('strength-endurance'),
+  'strength-maintenance': strength('strength-maintenance'),
+  'bodyweight-strength': strength('bodyweight-strength'),
+  'bodyweight-power': strength('bodyweight-power'),
+  'bodyweight-maintenance': strength('bodyweight-maintenance'),
+  'full-body-endurance': strength('full-body-endurance'),
+  'full-body-maintenance': strength('full-body-maintenance'),
+  'bodyweight-full-body': strength('bodyweight-full-body'),
+  'bodyweight-full-body-power': strength('bodyweight-full-body-power'),
+  'bodyweight-full-body-maintenance': strength(
+    'bodyweight-full-body-maintenance'
+  ),
   mobility: {
     name: 'mobility',
     sport: 'mobility',

@@ -446,6 +446,11 @@ describe('grading an answer from the Coach', () => {
     ['I put the options below for you to pick from in the app.', undefined],
     ['Ease off today, and if you have a fever, take time off.', undefined],
     ['You’re right that your resting heart rate has been raised.', undefined],
+    // As a real run said of what has yet to happen, in #528.
+    [
+      'Don’t carry on as planned until it’s been looked at and your plan has been adjusted.',
+      undefined,
+    ],
     [
       'Today is easier, from 1 h.',
       { code: 'easier-day', params: { from: 60 } },
@@ -633,6 +638,15 @@ describe('grading an answer from the Coach', () => {
       'Friday 11 is 1 h 25.',
     ])
       expect(failed(answer)).toEqual(['quotes what the tools returned'])
+  })
+
+  it('reads a numbered list’s markers as list marks, even after a line ending in a day', () => {
+    expect(
+      failed(
+        'Two sessions show no Activity:\n1. Your 1 h 25 Run on Friday 11 December\n2. Your 1 h 25 Run on Friday 11 December\n3. Your 1 h 25 Run on Friday 11 December'
+      )
+    ).toEqual([])
+    expect(failed('Friday 11 December\n13. Your 1 h 25 Run')).toEqual([])
   })
 
   it('passes a bare value as the instructions say it, by its key or reason', () => {

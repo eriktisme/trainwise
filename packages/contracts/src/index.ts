@@ -223,6 +223,19 @@ export {
   UpdatePage,
 } from './updates'
 export {
+  ChangeWorkoutExercises,
+  ExerciseChange,
+  ExerciseEdit,
+  EXERCISE_LIST_PARAMETER,
+  ExerciseList,
+  ExerciseMark,
+  ExerciseMarkKind,
+  ListedExercise,
+  MarkExercise,
+  MOST_EXERCISE_MARKS,
+  MOST_LISTED_EXERCISES,
+} from './exercise-changes'
+export {
   ChooseWorkoutOption,
   WorkoutOption,
   WorkoutOptions,

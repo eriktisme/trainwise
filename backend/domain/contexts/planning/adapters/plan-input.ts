@@ -6,11 +6,13 @@ import {
 } from '@/domain/contexts/athletes'
 import { activitiesOnDaysBetween } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
-import type { PlanInput } from '@/domain/engine'
+import type { ExercisePreferences, PlanInput } from '@/domain/engine'
 
 import { daysBefore, RECENT_DAYS } from '../domain/season-plan'
+import { preferencesOf } from '../domain/exercise-marks'
 import type { PainReport } from '../domain/pain'
 import { goalEventsOf } from '../queries/goal-events'
+import { postgresAthletesExerciseMarks } from './exercise-marks-postgres'
 import { postgresAthletesPainReports } from './pain-postgres'
 
 /*
@@ -83,6 +85,9 @@ export const planInputOf =
               ? { strengthFocus: chosen.strengthFocus }
               : {}),
           }),
+      ...exercisePreferencesOf(
+        preferencesOf(await postgresAthletesExerciseMarks(athlete).list())
+      ),
       ...painReportsOf(
         await postgresAthletesPainReports(athlete).since(
           daysBefore(startsOn, RECENT_DAYS)
@@ -90,6 +95,10 @@ export const planInputOf =
       ),
     }
   }
+
+// Left out without any, so an input from before them still repeats exactly.
+const exercisePreferencesOf = (preferences: ExercisePreferences | undefined) =>
+  preferences === undefined ? {} : { exercisePreferences: preferences }
 
 // Left out without any, so an input from before Pain Reports still repeats exactly.
 const painReportsOf = (reports: readonly PainReport[]) =>

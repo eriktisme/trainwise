@@ -3,6 +3,8 @@ import type { CommandName } from '@repo/contracts'
 import { v5 as uuidv5 } from 'uuid'
 
 import {
+  changeWorkoutExercisesAt,
+  markExerciseAt,
   planningCommands,
   planTestRace,
   reportPain,
@@ -16,6 +18,7 @@ import {
   recordActivities,
 } from '@/domain/contexts/training'
 import { athletesCommands, timeZoneOf } from '@/domain/contexts/athletes'
+import { hevyInUse, listedExercisesOf } from '@/domain/contexts/providers'
 import { coachingCommands } from '@/domain/contexts/coaching'
 import { recordCheckIn, wellnessCommands } from '@/domain/contexts/wellness'
 import {
@@ -64,6 +67,38 @@ const HANDLERS = {
       workoutsPlannedBetween(athlete, from, until)
     ),
   hideBests,
+  // Planning reads the Exercise List and the Hevy Connection only through what providers gives it here.
+  changeWorkoutExercises: (athlete, payload, { createdAt }) =>
+    changeWorkoutExercisesAt(athlete, payload, createdAt, {
+      listed: async (ids) =>
+        (await listedExercisesOf(athlete, ids)).map(
+          ({ id, title, type, primaryMuscleGroup, equipment }) => ({
+            hevyTemplateId: id,
+            title,
+            type,
+            primaryMuscleGroup,
+            equipment,
+          })
+        ),
+      hevyConnected: () => hevyInUse(athlete),
+    }),
+  // Drafts nothing: the app asks for one Draft once the Athlete is done marking.
+  markExercise: (athlete, payload, { createdAt }) =>
+    markExerciseAt(athlete, payload, createdAt, {
+      listed: async (id) => {
+        const [found] = await listedExercisesOf(athlete, [id])
+        return found === undefined
+          ? undefined
+          : {
+              hevyTemplateId: found.id,
+              title: found.title,
+              type: found.type,
+              primaryMuscleGroup: found.primaryMuscleGroup,
+              equipment: found.equipment,
+            }
+      },
+      hevyConnected: () => hevyInUse(athlete),
+    }),
   // "It hurt" is reported as pain is, so it leads to the same Proposal and drafts the Season Plan again.
   answerActivityQuestion: async (athlete, payload, command) =>
     answerActivityQuestion(athlete, payload, command, {
@@ -155,6 +190,7 @@ const COMMAND_HANDLERS = {
   endInterruption: announcingPlanInputs(HANDLERS.endInterruption),
   removeInterruption: announcingPlanInputs(HANDLERS.removeInterruption),
   reportPain: announcingPlanInputs(HANDLERS.reportPain),
+  markExercise: announcingPlanInputs(HANDLERS.markExercise),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
 /*

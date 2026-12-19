@@ -20,8 +20,7 @@ export default function SetupHevyScreen() {
   const [notConnected, connectNow, connecting] = useActionState<
     NotConnected | undefined
   >(() => connect(), undefined)
-  if (state.status === 'connected')
-    return <Redirect href="/setup-availability" />
+  if (state.status === 'connected') return <Redirect href="/setup-exercises" />
   const whyNot =
     notConnected === undefined ? undefined : HEVY_WHY_NOT[notConnected]
 

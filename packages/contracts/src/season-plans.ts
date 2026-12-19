@@ -37,6 +37,10 @@ export const PlannedExercise = z.object({
   exercise: EngineWord,
   /** The title in Hevy of one from the Athlete's Exercise List, which the phone shows as it is; absent for a catalogue one. */
   name: z.string().min(1).max(200).optional(),
+  /** The Hevy ID of one from the Exercise List, which the phone names it by as `hevy:` and the ID when the Athlete changes it; absent for a catalogue one and from an older API. */
+  hevyTemplateId: z.string().min(1).max(64).optional(),
+  /** For one from the Exercise List, the catalogue key its sets, reps and rest came from, whose range the Athlete may change them within; absent from an older API. */
+  sizedFrom: EngineWord.optional(),
   /** How many sets, each alike. */
   sets: z.int().positive().max(20),
   /** The reps of each set, or null for a hold. */
@@ -202,6 +206,8 @@ export const PlannedWeek = z.object({
   /** The Training Load of its Workouts, Goal Events and mobility left out. */
   trainingLoad: z.number().nonnegative(),
   minutes: z.number().nonnegative(),
+  /** The most Training Load its Workouts may hold under the load limit, which an Athlete's change to a strength Workout keeps to; absent from an older API. */
+  loadLimit: z.number().nonnegative().optional(),
   workouts: z.array(PlannedWorkout),
   /** Why the Week holds what it does, such as a long session left out, each its place in its Version's `reasons`; absent from an older API. */
   reasons: z.array(z.int().nonnegative()).max(30).optional(),
@@ -295,9 +301,10 @@ export type SeasonPlans = z.infer<typeof SeasonPlans>
  * whenever a Version gains a field, or the API sends more of it, so each
  * phone gets the Versions it holds again, once, rather than a phone migration
  * forgetting them. 2 sends the current one with the days before its first,
- * 3 a Draft with its `changes`, and 4 each long Workout's `fuelling`.
+ * 3 a Draft with its `changes`, 4 each long Workout's `fuelling`, and 5 each
+ * Week's `loadLimit` and each exercise's `hevyTemplateId` and `sizedFrom`.
  */
-export const SEASON_PLAN_FORMAT = 4
+export const SEASON_PLAN_FORMAT = 5
 
 /**
  * The query parameter a phone names the lowest `format` of the Versions it

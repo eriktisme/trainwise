@@ -8,6 +8,7 @@ import { AnswerConsent } from './consents'
 import { AddGoalEvent, ChangeGoalEvent, RemoveGoalEvent } from './goal-events'
 import { SetAvailability } from './availability'
 import { ChooseSports } from './chosen-sports'
+import { ChangeWorkoutExercises, MarkExercise } from './exercise-changes'
 import { ConversationCommand } from './conversations'
 import { SetCoachSettings } from './coach-settings'
 import {
@@ -86,6 +87,8 @@ export const COMMAND_PAYLOADS = {
     slower: z.boolean().optional(),
   }),
   chooseWorkoutOption: ChooseWorkoutOption,
+  changeWorkoutExercises: ChangeWorkoutExercises,
+  markExercise: MarkExercise,
   proposeScenario: ProposeScenario,
   reportPain: ReportPain,
   recordCheckIn: RecordCheckIn,

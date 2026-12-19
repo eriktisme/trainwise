@@ -2,7 +2,12 @@ export type { Day, Weekday } from './days'
 export type * from './inputs'
 export type * from './plan'
 export { type BuildBackChange, buildBackGradually } from './build-back'
-export { checkChange, type Violation, type ViolationCode } from './check'
+export {
+  checkChange,
+  loadLimitOf,
+  type Violation,
+  type ViolationCode,
+} from './check'
 export { type EasierDay, easierDay } from './easier-day'
 export { type ChangeOfWorkout, keepsTodayNoHarder } from './today'
 export {
@@ -10,7 +15,9 @@ export {
   closestExercise,
   EXERCISES,
   type ExerciseKey,
+  exercisesEdited,
   exercisesOf,
+  strengthExerciseOf,
   type ListedExercise,
   takesWeight,
 } from './exercises'
@@ -178,3 +185,4 @@ export {
   weekReasonsAfterChange,
   WORKOUT_REASONS,
 } from './reasons'
+export type { ExercisePreferences } from './preferences'

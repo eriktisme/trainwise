@@ -473,6 +473,10 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       bRace: bRaceOf(eventsInWeek, frame),
       thresholds: input.thresholds,
       strengthHistory: input.strengthHistory ?? [],
+      ...(input.exercisePreferences === undefined
+        ? {}
+        : { exercisePreferences: input.exercisePreferences }),
+      gymAccess: input.availability.gymAccess,
       purpose: purposeOf(timeline.weeks, index, kind),
       share: level > 0 ? Math.round((target / level) * 100) / 100 : 0,
     })

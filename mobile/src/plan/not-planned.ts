@@ -112,6 +112,7 @@ const deed = (
     {
       availability: ['changed', 'when you can train'],
       sports: ['changed', 'what you train'],
+      exercises: ['changed', 'the exercises you like and avoid'],
       thresholds: ['changed', 'your Thresholds'],
       pain: ['reported', 'pain'],
     } as const

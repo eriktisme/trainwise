@@ -1,9 +1,10 @@
+import { isStrengthKey, prescriptionOf, sizedFor } from '@repo/strength'
+
 import {
   catalogueKeyOf,
   closestExercise,
   EXERCISES,
   type ExerciseKey,
-  type ExercisePrescription,
   exercisesFor,
   exercisesOf,
   type ListedExercise,
@@ -13,7 +14,6 @@ import {
 } from './exercises'
 import type { PlanInput } from './inputs'
 import type { Exercise, Reason, StrengthWorkout, Workout } from './plan'
-import { TEMPLATES, type WorkoutTemplate } from './templates'
 
 /*
  * A change to the Exercises of one strength Workout, as the Coach drafts it
@@ -61,39 +61,9 @@ const refused = (
   refused: { code, params },
 })
 
-const TEMPLATE_LIST: readonly WorkoutTemplate[] = Object.values(TEMPLATES)
+export { STRENGTH_EXERCISES } from '@repo/strength'
 
-const PRESCRIBED = TEMPLATE_LIST.flatMap(({ shape }) =>
-  shape.kind === 'strength'
-    ? shape.exercises.map((prescription) => ({
-        prescription,
-        minutes: shape.minutes,
-      }))
-    : []
-)
-
-/** The catalogue's strength Exercises, which a strength Workout may swap in; mobility's holds are not among them. */
-export const STRENGTH_EXERCISES: readonly ExerciseKey[] = (
-  Object.keys(EXERCISES) as ExerciseKey[]
-).filter((key) =>
-  PRESCRIBED.some(({ prescription }) => prescription.exercise === key)
-)
-
-const isKey = (key: string): key is ExerciseKey =>
-  (STRENGTH_EXERCISES as readonly string[]).includes(key)
-
-// As a template of the Workout's own minutes prescribes it, or else as the first that holds it; every Exercise is in one.
-const prescriptionOf = (
-  exercise: ExerciseKey,
-  minutes: number
-): ExercisePrescription => {
-  const holding = PRESCRIBED.filter(
-    ({ prescription }) => prescription.exercise === exercise
-  )
-  const chosen = holding.find((each) => each.minutes === minutes) ?? holding[0]
-  if (chosen === undefined) throw new Error(`No template holds ${exercise}`)
-  return chosen.prescription
-}
+const isKey = isStrengthKey
 
 /** The reason a Proposal of the change carries, naming what went and what came by their keys. */
 export const exerciseChangeReason = (
@@ -138,24 +108,26 @@ const chosenOf = (
     : { key: listedKeyOf(chosen.hevyTemplateId), listed: chosen, from }
 }
 
-// Sized from its closest catalogue Exercise, held for time when that one is; never each side, which Hevy's list does not say.
+// Sized from its closest catalogue Exercise, as the phone sizes a swap.
 const listedExerciseFor = (
-  { key, listed, from }: Extract<Chosen, { listed: ListedExercise }>,
+  { listed }: Extract<Chosen, { listed: ListedExercise }>,
   minutes: number,
   input: PlanInput
 ): Exercise => {
-  const { sets, set, restSeconds } = prescriptionOf(from, minutes)
+  const sized = sizedFor(listed, minutes)
+  if (sized === null) throw new Error('A chosen exercise has a strength match')
+  const { exercise, name, sets, set, eachSide, restSeconds, sizedFrom } = sized
   return {
-    exercise: key,
-    name: listed.title,
+    exercise,
+    name,
     hevyTemplateId: listed.hevyTemplateId,
     sets: Array.from({ length: sets }, () => set),
-    eachSide: false,
+    eachSide,
     restSeconds,
-    weight: takesWeight(listed)
-      ? weightFor(key, set, input.strengthHistory ?? [])
+    weight: sized.weighted
+      ? weightFor(exercise, set, input.strengthHistory ?? [])
       : null,
-    sizedFrom: from,
+    ...(sizedFrom === undefined ? {} : { sizedFrom }),
   }
 }
 

@@ -121,6 +121,13 @@ export const exerciseNameOf = (key: string): string =>
   EXERCISE_NAMES[key] ??
   key.charAt(0).toUpperCase() + key.slice(1).replaceAll('-', ' ')
 
+// Named after a place, so they keep their capital mid-sentence.
+const PROPER = /^(Bulgarian|Romanian) /
+
+/** An exercise's name as it reads mid-sentence, such as "back squat" but "Bulgarian split squat". */
+export const inSentence = (name: string): string =>
+  PROPER.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1)
+
 // No rest, as after the last of a circuit, says nothing.
 // A no-break space keeps each number with its unit when a narrow line wraps.
 const restText = (seconds: number): string | null => {
