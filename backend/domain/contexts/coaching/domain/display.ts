@@ -23,6 +23,8 @@ import {
   MINUS,
 } from '@repo/contracts'
 
+import type { Help, Judged, LimiterJudgement } from '@/domain/engine'
+
 /*
  * Each measure and day a Coach tool returns, with its unit and `display`,
  * the words the app shows for it, from the app's own formatter. The Coach
@@ -613,3 +615,39 @@ export const targetTimes = (
   ...targets: readonly (ShownTarget | null | undefined)[]
 ): number[] =>
   targets.flatMap((each) => (each?.kind === 'time' ? [each.seconds] : []))
+
+type Params = Readonly<Record<string, string | number>>
+
+// A judgement's durations and days in the app's words, every other number as it is.
+const paramsShown = (params: Params, today: string) =>
+  Object.fromEntries(
+    Object.entries(params).map(([key, value]) => [
+      key,
+      typeof value === 'number' && /minutes$/i.test(key)
+        ? minutes(value)
+        : key === 'on' && typeof value === 'string'
+          ? shownDay(value, today)
+          : value,
+    ])
+  )
+
+const judgedShown = (judged: Judged | Help | null, today: string) =>
+  judged === null
+    ? null
+    : { code: judged.code, params: paramsShown(judged.params, today) }
+
+/** A Goal Event's Strong Point, Limiter and what would help, or what judging waits for, as What to work on shows them; null for a Forecast worked out before they were judged. */
+export const whatToWorkOnShown = (
+  judgement: LimiterJudgement | undefined,
+  today: string
+) => {
+  if (judgement === undefined) return null
+  if (judgement.kind === 'waiting')
+    return { judged: false, waitingFor: judgement.params }
+  return {
+    judged: true,
+    strongPoint: judgedShown(judgement.strongPoint, today),
+    limiter: judgedShown(judgement.limiter, today),
+    whatWouldHelp: judgedShown(judgement.help, today),
+  }
+}
