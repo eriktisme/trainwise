@@ -254,3 +254,79 @@ after a race 4% faster than training, for the time-crunched Athlete
     rests on: recent-efforts sport=cycling days=10, threshold sport=cycling days=164, fitness today=41.9 onTheDay=33.3 move=-0.021, course sport=cycling meters=100000 climbingMeters=1200, weight kilograms=80, races sport=cycling races=1 faster=0.04, plan-followed due=20 done=15, weeks-to-go weeks=10.4
     gaps: threshold-old sport=cycling days=164, plan-followed-loosely due=20 done=15
     improve: refresh-threshold sport=cycling, follow-plan
+
+what to work on, for two-event
+  heart rate drifting 3%
+  2027-05-10, 10 km race
+    strong point: long-session sport=running longestMinutes=85 neededMinutes=33
+    limiter: none
+  2027-05-10, 180 km sportive
+    strong point: durability sport=cycling drift=0.03 sessions=4
+    limiter: long-session sport=cycling longestMinutes=193 neededMinutes=248, help plan-longest sport=cycling minutes=130 on=2027-05-15 neededMinutes=248
+  heart rate drifting 8%
+  2027-05-10, 10 km race
+    strong point: long-session sport=running longestMinutes=85 neededMinutes=33
+    limiter: durability sport=running drift=0.08 sessions=4, help next-long-session sport=running on=2027-05-16
+  2027-05-10, 180 km sportive
+    strong point: none
+    limiter: long-session sport=cycling longestMinutes=193 neededMinutes=248, help plan-longest sport=cycling minutes=130 on=2027-05-15 neededMinutes=248
+  one Week in, no heart rate
+  2027-05-10, 10 km race
+    waiting: sport=running weeks=1 weeksNeeded=3 heartRate=0 range=1
+  2027-05-10, 180 km sportive
+    waiting: sport=cycling weeks=1 weeksNeeded=3 heartRate=0 range=1
+
+what to work on, for novice
+  heart rate drifting 3%
+  2027-03-22, First half marathon
+    strong point: long-session sport=running longestMinutes=93 neededMinutes=90
+    limiter: none
+  heart rate drifting 8%
+  2027-03-22, First half marathon
+    strong point: long-session sport=running longestMinutes=93 neededMinutes=90
+    limiter: durability sport=running drift=0.08 sessions=4, help next-long-session sport=running on=2027-03-28
+  one Week in, no heart rate
+  2027-03-22, First half marathon
+    waiting: sport=running weeks=1 weeksNeeded=3 heartRate=0 range=1
+
+what to work on, for time-crunched
+  heart rate drifting 3%
+  2027-02-15, Local 10 km
+    strong point: long-session sport=running longestMinutes=92 neededMinutes=37
+    limiter: none
+  2027-02-15, 100 km sportive
+    strong point: long-session sport=cycling longestMinutes=162 neededMinutes=158
+    limiter: none
+  heart rate drifting 8%
+  2027-02-15, Local 10 km
+    strong point: long-session sport=running longestMinutes=92 neededMinutes=37
+    limiter: durability sport=running drift=0.08 sessions=4, help steady-long-sessions sport=running
+  2027-02-15, 100 km sportive
+    strong point: long-session sport=cycling longestMinutes=162 neededMinutes=158
+    limiter: durability sport=cycling drift=0.08 sessions=4, help next-long-session sport=cycling on=2027-03-11
+  one Week in, no heart rate
+  2027-02-15, Local 10 km
+    waiting: sport=running weeks=1 weeksNeeded=3 heartRate=0 range=1
+  2027-02-15, 100 km sportive
+    waiting: sport=cycling weeks=1 weeksNeeded=3 heartRate=0 range=1
+
+what to work on, for rising
+  heart rate drifting 3%
+  2026-12-14, Club 10 km
+    strong point: long-session sport=running longestMinutes=78 neededMinutes=31
+    limiter: threshold sport=running thresholdPace=3.704 neededPace=3.722 targetSeconds=2640, help next-hard-session sport=running on=2026-12-15
+  2026-12-14, Half marathon
+    strong point: long-session sport=running longestMinutes=78 neededMinutes=69
+    limiter: none
+  heart rate drifting 8%
+  2026-12-14, Club 10 km
+    strong point: long-session sport=running longestMinutes=78 neededMinutes=31
+    limiter: durability sport=running drift=0.08 sessions=4, help next-long-session sport=running on=2026-12-20
+  2026-12-14, Half marathon
+    strong point: long-session sport=running longestMinutes=78 neededMinutes=69
+    limiter: durability sport=running drift=0.08 sessions=4, help next-long-session sport=running on=2026-12-20
+  one Week in, no heart rate
+  2026-12-14, Club 10 km
+    waiting: sport=running weeks=1 weeksNeeded=3 heartRate=0 range=1
+  2026-12-14, Half marathon
+    waiting: sport=running weeks=1 weeksNeeded=3 heartRate=0 range=1

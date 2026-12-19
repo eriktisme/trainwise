@@ -1,4 +1,4 @@
-import { dayNumber } from './days'
+import { type Day, dayNumber } from './days'
 import type {
   CourseType,
   EnduranceSport,
@@ -7,7 +7,7 @@ import type {
   GoalEvent,
   Target,
 } from './inputs'
-import type { SeasonPlan } from './plan'
+import type { EnduranceWorkout, SeasonPlan } from './plan'
 import { longMostMinutes } from './rules'
 import { paceAtThresholdHeartRate, SHARE_OF_20_MINUTES } from './thresholds'
 import { ENGINE_VERSION } from './version'
@@ -137,6 +137,20 @@ const HELD_SHARE_BY_HOURS: readonly (readonly [number, number])[] = [
   [6, 0.7],
 ]
 
+/** A Goal Event is judged once this many Weeks of the approved Season Plan are behind the Athlete. */
+export const WEEKS_TO_JUDGE = 3
+/** A run or ride at least this long is a long session, whose heart-rate drift tells durability. */
+export const DRIFT_LEAST_MINUTES: Readonly<Record<EnduranceSport, number>> = {
+  running: 60,
+  cycling: 90,
+}
+/** Durability counts the drift of this many of the latest long sessions. */
+export const DRIFT_SESSIONS = 4
+/** Heart-rate drift up to this share is steady, Friel's bar for aerobic decoupling. */
+export const STEADY_DRIFT = 0.05
+/** A share of the current Phase's Weeks kept at least this is consistent, as for following the plan. */
+export const KEPT_ENOUGH_SHARE = FOLLOWED_SHARE
+
 export type ForecastConfidence = 'low' | 'medium' | 'high'
 
 export type TargetOutlook = 'likely' | 'possible' | 'unlikely'
@@ -197,6 +211,56 @@ export interface TargetForecast {
   readonly outlook: TargetOutlook
 }
 
+/** What a Strong Point or a Limiter can be: the longest session, the Threshold against the Target, durability or Kept Weeks. */
+export type JudgedCode =
+  | 'long-session'
+  | 'threshold'
+  | 'durability'
+  | 'consistency'
+
+/** One thing judged against what the Goal Event needs, with its numbers, so the app and the Coach word it. */
+export interface Judged {
+  readonly code: JudgedCode
+  readonly params: Readonly<Record<string, string | number>>
+}
+
+/** What would help a Limiter, from the approved Season Plan where it can. */
+export type HelpCode =
+  | 'plan-reaches'
+  | 'plan-longest'
+  | 'build-long-session'
+  | 'next-hard-session'
+  | 'hard-sessions'
+  | 'next-long-session'
+  | 'steady-long-sessions'
+  | 'keep-weeks'
+
+export interface Help {
+  readonly code: HelpCode
+  readonly params: Readonly<Record<string, string | number>>
+}
+
+/**
+ * A Goal Event's Strong Point, what most helps the Athlete towards it, and
+ * its Limiter, what holds its Forecast back most, with what would help; or
+ * what judging still waits for, with how far along it is.
+ */
+export type LimiterJudgement =
+  | {
+      readonly kind: 'judged'
+      /** Null when nothing meets what the Goal Event needs. */
+      readonly strongPoint: Judged | null
+      /** Null when everything does. */
+      readonly limiter: Judged | null
+      /** Null without a Limiter. */
+      readonly help: Help | null
+    }
+  | {
+      readonly kind: 'waiting'
+      /** `sport`, the Weeks judged so far and `weeksNeeded`, and whether a long session has heart-rate drift and the Forecast a range, each 1 or 0. */
+      readonly params: Readonly<Record<string, string | number>>
+    }
+
 interface Explained {
   readonly engineVersion: string
   readonly goalEventId: string
@@ -207,6 +271,8 @@ interface Explained {
   readonly gaps: readonly ForecastReason[]
   /** What would most help, the most useful first. */
   readonly improvements: readonly ForecastReason[]
+  /** Its Strong Point and Limiter, from engine 1.31.0; absent from one worked out before. */
+  readonly judgement?: LimiterJudgement
 }
 
 /** A likely result today and on the Goal Event's day, each always a range. */
@@ -705,7 +771,8 @@ const targetsOf = (
 const noForecast = (
   event: GoalEvent,
   gaps: readonly ForecastReason[],
-  improvements: readonly ForecastReason[]
+  improvements: readonly ForecastReason[],
+  judgement: LimiterJudgement
 ): NoForecast => ({
   kind: 'none',
   engineVersion: ENGINE_VERSION,
@@ -714,6 +781,7 @@ const noForecast = (
   factors: [],
   gaps,
   improvements,
+  judgement,
 })
 
 const lowest = (
@@ -726,6 +794,295 @@ const lowest = (
       ? 'medium'
       : 'high'
 
+/** A candidate for Strong Point or Limiter, with its margin: the share it is above what the Goal Event needs, below when negative. */
+interface Candidate {
+  readonly judged: Judged
+  readonly margin: number
+}
+
+// On equal margins, the one the Forecast leans on most comes first.
+const JUDGED_ORDER: readonly JudgedCode[] = [
+  'long-session',
+  'threshold',
+  'durability',
+  'consistency',
+]
+
+/** The Target with a time, the minimum first, which the Threshold is judged against. */
+const timedTarget = (goalEvent: GoalEvent): number | null => {
+  for (const target of [goalEvent.minimumTarget, goalEvent.stretchTarget])
+    if (target?.kind === 'time') return target.seconds
+  return null
+}
+
+/*
+ * The Threshold's own time for the Goal Event against the Target's, and the
+ * pace or power the Target needs, found by turning Riegel's formula round
+ * for a run and by halving the range of powers for a ride, so the answer is
+ * the same on every machine.
+ */
+const thresholdCandidate = (
+  { goalEvent, thresholds }: ForecastInput,
+  runMeters: number,
+  ride: Ride
+): Candidate | null => {
+  const targetSeconds = timedTarget(goalEvent)
+  if (targetSeconds === null) return null
+  const { sport } = goalEvent
+  const held = thresholds.find((each) => each.sport === sport)
+  if (sport === 'running') {
+    const pace = held?.thresholdPace
+    if (pace == null || pace <= 0) return null
+    const seconds = riegel(3600, pace * 3600, runMeters).seconds
+    const neededPace =
+      runMeters / (3600 * (targetSeconds / 3600) ** (1 / RIEGEL_EXPONENT))
+    return {
+      judged: {
+        code: 'threshold',
+        params: {
+          sport,
+          thresholdPace: round(pace, 3),
+          neededPace: round(neededPace, 3),
+          targetSeconds,
+        },
+      },
+      margin: targetSeconds / seconds - 1,
+    }
+  }
+  const power = held?.thresholdPower
+  if (power == null || power <= 0) return null
+  const seconds = rideSeconds(power, ride).seconds
+  let low = 1
+  let high = 2000
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2
+    if (rideSeconds(middle, ride).seconds > targetSeconds) low = middle
+    else high = middle
+  }
+  return {
+    judged: {
+      code: 'threshold',
+      params: {
+        sport,
+        thresholdPower: power,
+        neededPower: Math.round(high),
+        targetSeconds,
+      },
+    },
+    margin: targetSeconds / seconds - 1,
+  }
+}
+
+/** The latest long sessions in the Sport whose heart-rate drift was measured, newest first. */
+const driftedSessions = (
+  recent: readonly ForecastActivity[],
+  sport: EnduranceSport
+): ForecastActivity[] =>
+  recent
+    .filter(
+      (each) =>
+        each.race !== true &&
+        each.heartRateDrift != null &&
+        each.durationSeconds >= DRIFT_LEAST_MINUTES[sport] * 60
+    )
+    .toSorted((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0))
+    .slice(0, DRIFT_SESSIONS)
+
+const durabilityCandidate = (
+  sessions: readonly ForecastActivity[],
+  sport: EnduranceSport
+): Candidate | null => {
+  if (sessions.length === 0) return null
+  const drift =
+    sessions.reduce((sum, each) => sum + (each.heartRateDrift ?? 0), 0) /
+    sessions.length
+  return {
+    judged: {
+      code: 'durability',
+      params: { sport, drift: round(drift, 3), sessions: sessions.length },
+    },
+    margin: STEADY_DRIFT - drift,
+  }
+}
+
+const phaseOn = (plan: SeasonPlan | null, today: Day) =>
+  plan?.phases.find(
+    ({ startsOn, endsOn }) => startsOn <= today && today <= endsOn
+  )
+
+/** The Weeks of the current Phase the Athlete kept, of those judged so far. */
+const consistencyCandidate = ({
+  today,
+  plan,
+  judgedWeeks,
+}: ForecastInput): Candidate | null => {
+  const phase = phaseOn(plan, today)
+  if (phase === undefined) return null
+  const judged = (judgedWeeks ?? []).filter(
+    ({ weekOf }) => phase.startsOn <= weekOf && weekOf <= phase.endsOn
+  )
+  if (judged.length === 0) return null
+  const kept = judged.filter((each) => each.kept).length
+  return {
+    judged: {
+      code: 'consistency',
+      params: { kept, judged: judged.length, phase: phase.kind },
+    },
+    margin: kept / judged.length - KEPT_ENOUGH_SHARE,
+  }
+}
+
+/** What would help a Limiter, from the Workouts the approved Season Plan holds between today and the Goal Event. */
+const helpFor = (limiter: Judged, input: ForecastInput): Help => {
+  const { today, goalEvent, plan } = input
+  const { sport } = goalEvent
+  const ahead = (plan?.phases ?? [])
+    .flatMap((phase) => phase.weeks)
+    .flatMap((week) => week.workouts)
+    .filter(
+      (workout): workout is EnduranceWorkout =>
+        (workout.kind === 'long' ||
+          workout.kind === 'hard' ||
+          workout.kind === 'easy') &&
+        workout.sport === sport &&
+        workout.date > today &&
+        workout.date < goalEvent.date
+    )
+  const longs = ahead.filter(({ kind }) => kind === 'long')
+  switch (limiter.code) {
+    case 'long-session': {
+      const neededMinutes = Number(limiter.params.neededMinutes)
+      const reaches = longs.find(({ minutes }) => minutes >= neededMinutes)
+      if (reaches !== undefined)
+        return {
+          code: 'plan-reaches',
+          params: { sport, minutes: reaches.minutes, on: reaches.date },
+        }
+      const longest = longs.reduce<EnduranceWorkout | undefined>(
+        (most, each) =>
+          most === undefined || each.minutes > most.minutes ? each : most,
+        undefined
+      )
+      return longest === undefined
+        ? { code: 'build-long-session', params: { sport, neededMinutes } }
+        : {
+            code: 'plan-longest',
+            params: {
+              sport,
+              minutes: longest.minutes,
+              on: longest.date,
+              neededMinutes,
+            },
+          }
+    }
+    case 'threshold': {
+      const next = ahead.find(({ kind }) => kind === 'hard')
+      return next === undefined
+        ? { code: 'hard-sessions', params: { sport } }
+        : { code: 'next-hard-session', params: { sport, on: next.date } }
+    }
+    case 'durability': {
+      const next = longs[0]
+      return next === undefined
+        ? { code: 'steady-long-sessions', params: { sport } }
+        : { code: 'next-long-session', params: { sport, on: next.date } }
+    }
+    case 'consistency': {
+      const phase = phaseOn(plan, today)
+      const weeks = (phase?.weeks ?? []).filter(
+        ({ startsOn }) => startsOn > today
+      ).length
+      return {
+        code: 'keep-weeks',
+        params: { weeks, phase: String(limiter.params.phase) },
+      }
+    }
+  }
+}
+
+const firstBy = (
+  candidates: readonly Candidate[],
+  better: (a: number, b: number) => boolean
+): Judged | null =>
+  candidates.reduce<Candidate | null>(
+    (best, each) =>
+      best === null || better(each.margin, best.margin) ? each : best,
+    null
+  )?.judged ?? null
+
+/*
+ * The Goal Event's Strong Point, the candidate furthest above what it
+ * needs, and its Limiter, the one furthest below, each margin a share of
+ * what is needed: the longest recent session, the Threshold against the
+ * Target, durability as heart-rate drift over long sessions, and the Kept
+ * Weeks of the current Phase. Only a candidate with evidence counts, and
+ * nothing is judged before WEEKS_TO_JUDGE Weeks of the plan, a long session
+ * with its drift and a range to judge the longest session against.
+ */
+const judgementOf = (
+  input: ForecastInput,
+  recent: readonly ForecastActivity[],
+  judgedAgainst: {
+    readonly long: {
+      readonly longestMinutes: number
+      readonly neededMinutes: number
+    } | null
+    readonly runMeters: number
+    readonly ride: Ride
+  }
+): LimiterJudgement => {
+  const { sport } = input.goalEvent
+  const weeks = input.judgedWeeks?.length ?? 0
+  const sessions = driftedSessions(recent, sport)
+  if (
+    weeks < WEEKS_TO_JUDGE ||
+    sessions.length === 0 ||
+    judgedAgainst.long === null
+  )
+    return {
+      kind: 'waiting',
+      params: {
+        sport,
+        weeks,
+        weeksNeeded: WEEKS_TO_JUDGE,
+        heartRate: sessions.length > 0 ? 1 : 0,
+        range: judgedAgainst.long === null ? 0 : 1,
+      },
+    }
+  const { longestMinutes, neededMinutes } = judgedAgainst.long
+  const candidates = [
+    {
+      judged: {
+        code: 'long-session' as const,
+        params: { sport, longestMinutes, neededMinutes },
+      },
+      margin: neededMinutes > 0 ? longestMinutes / neededMinutes - 1 : 0,
+    },
+    thresholdCandidate(input, judgedAgainst.runMeters, judgedAgainst.ride),
+    durabilityCandidate(sessions, sport),
+    consistencyCandidate(input),
+  ]
+    .filter((each): each is Candidate => each !== null)
+    .toSorted(
+      (a, b) =>
+        JUDGED_ORDER.indexOf(a.judged.code) -
+        JUDGED_ORDER.indexOf(b.judged.code)
+    )
+  const limiter = firstBy(
+    candidates.filter(({ margin }) => margin < 0),
+    (a, b) => a < b
+  )
+  return {
+    kind: 'judged',
+    strongPoint: firstBy(
+      candidates.filter(({ margin }) => margin >= 0),
+      (a, b) => a > b
+    ),
+    limiter,
+    help: limiter === null ? null : helpFor(limiter, input),
+  }
+}
+
 /**
  * What the Athlete could likely do at a Goal Event today, and on its day if
  * the approved Season Plan goes as planned, each a range that widens with
@@ -737,14 +1094,6 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
   const sport: EnduranceSport = goalEvent.sport
   const now = dayNumber(today)
   const daysToGo = dayNumber(goalEvent.date) - now
-  if (daysToGo < 0)
-    return noForecast(goalEvent, [reason('goal-event-passed')], [])
-  if (sport === 'running' && goalEvent.distanceMeters > ULTRA_FROM_METERS)
-    return noForecast(
-      goalEvent,
-      [reason('beyond-model', { sport, mostMeters: ULTRA_METERS })],
-      []
-    )
   const recent = input.activities.filter(
     (activity) =>
       activity.sport === sport &&
@@ -752,6 +1101,24 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
       dayNumber(activity.on) > now - EFFORT_WINDOW_DAYS
   )
   const course = courseOf(goalEvent)
+  const ride = rideOf(
+    goalEvent.distanceMeters,
+    course?.middleMeters,
+    input.weightKilograms
+  )
+  const runMeters =
+    goalEvent.distanceMeters + RUN_CLIMB_COST * (course?.middleMeters ?? 0)
+  // With no range, there is no session long enough to judge against, so judging waits.
+  const unjudged = judgementOf(input, recent, { long: null, runMeters, ride })
+  if (daysToGo < 0)
+    return noForecast(goalEvent, [reason('goal-event-passed')], [], unjudged)
+  if (sport === 'running' && goalEvent.distanceMeters > ULTRA_FROM_METERS)
+    return noForecast(
+      goalEvent,
+      [reason('beyond-model', { sport, mostMeters: ULTRA_METERS })],
+      [],
+      unjudged
+    )
   const evidence = evidenceOf(input, recent, course?.middleMeters ?? 0)
   const weeksToGo = round(daysToGo / 7, 1)
 
@@ -786,7 +1153,7 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
     improvements.push(reason('refresh-threshold', { sport }))
   }
   if (evidence.estimate === null)
-    return noForecast(goalEvent, gaps, improvements)
+    return noForecast(goalEvent, gaps, improvements, unjudged)
   const raced = racesOf(input)
   const estimate: Estimate = {
     ...evidence.estimate,
@@ -799,7 +1166,8 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
         ...gaps,
         reason('beyond-model', { sport, mostHours: RIDE_MOST_SECONDS / 3600 }),
       ],
-      improvements
+      improvements,
+      unjudged
     )
   const beyondRiegel =
     sport === 'running' &&
@@ -1011,5 +1379,10 @@ export const forecastGoalEvent = (input: ForecastInput): Forecast => {
     ],
     gaps,
     improvements,
+    judgement: judgementOf(input, recent, {
+      long: { longestMinutes: evidence.longestMinutes, neededMinutes },
+      runMeters,
+      ride,
+    }),
   }
 }
