@@ -202,9 +202,14 @@ function WeekCardBody({
             <View className="flex-1 gap-2">
               {day.rows.length === 0 ? (
                 <View className="flex-row items-center gap-2">
-                  <View className="size-2 rounded-full bg-border" />
-                  <Text variant="caption" className="font-medium">
-                    Rest
+                  <View
+                    className={`size-2 rounded-full ${day.outside === undefined ? 'bg-border' : 'border border-border'}`}
+                  />
+                  <Text
+                    variant="caption"
+                    className={day.outside === undefined ? 'font-medium' : 'italic'}
+                  >
+                    {day.outside ?? 'Rest'}
                   </Text>
                 </View>
               ) : (

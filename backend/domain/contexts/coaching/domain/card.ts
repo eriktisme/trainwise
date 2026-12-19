@@ -34,6 +34,7 @@ const WeekRead = z.object({
   week: z.object({
     startsOn: Day,
     endsOn: Day,
+    planBeginsOn: Day.optional(),
     trainingLoad: Value,
     minutes: Value,
     inPhase: z.object({ week: z.int(), of: z.int() }),
@@ -218,6 +219,10 @@ const weekCard = (asked: ShowCard, calls: readonly CalledTool[]) => {
     kind: 'week',
     startsOn: read.week.startsOn.date,
     endsOn: read.week.endsOn.date,
+    covers: {
+      from: read.week.planBeginsOn?.date ?? read.week.startsOn.date,
+      until: read.week.endsOn.date,
+    },
     phase: {
       kind: read.phase.kind,
       week: read.week.inPhase.week,

@@ -114,6 +114,7 @@ describe('showing a card', () => {
       kind: 'week',
       startsOn: '2026-12-14',
       endsOn: '2026-12-20',
+      covers: { from: '2026-12-14', until: '2026-12-20' },
       phase: { kind: 'base', week: 1, of: 4 },
       planned: { minutes: 240, trainingLoad: 210 },
       done: { seconds: 4200, trainingLoad: 61 },

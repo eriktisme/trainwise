@@ -33,8 +33,9 @@ appId: dev.trainwise.app
 - assertVisible: 'Your week, .* · week [0-9]+ of [0-9]+\..*'
 - takeScreenshot: coach-card-week-${THEME || 'default'}
 # The whole card is one button to the Week as it is now.
+# Maestro taps an element's middle, which is off the screen, so it taps a point on the card's header.
 - tapOn:
-    id: coach-card-week
+    point: 50%,72%
 - extendedWaitUntil:
     visible:
       id: week-span

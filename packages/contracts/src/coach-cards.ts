@@ -19,6 +19,8 @@ export const WeekCard = z.object({
   kind: z.literal('week'),
   startsOn: z.iso.date(),
   endsOn: z.iso.date(),
+  /** The Week's days the Season Plan covers, all seven but in the Week it begins or ends. */
+  covers: z.object({ from: z.iso.date(), until: z.iso.date() }),
   /** The Phase and where the Week sits in it, such as week 1 of 4 of `base`. */
   phase: z.object({
     kind: EngineWord,

@@ -67,6 +67,8 @@ export interface WeekCardDay {
   readonly isToday: boolean
   /** Empty on a rest day. */
   readonly rows: readonly WeekRow[]
+  /** In place of Rest on a day the Season Plan does not cover, as the Week screen says it. */
+  readonly outside: string | undefined
 }
 
 export interface WeekCardView {
@@ -151,7 +153,13 @@ export const weekCardView = (card: WeekCard, today: string): WeekCardView => {
   const days = WEEKDAYS.map((weekday, index) => {
     const day = addDays(card.startsOn, index)
     const isToday = day === today
-    return { day, weekday, isToday, rows: rowsOf(day, isToday), index }
+    const outside =
+      day < card.covers.from
+        ? 'Before your plan starts'
+        : day > card.covers.until
+          ? 'After your plan ends'
+          : undefined
+    return { day, weekday, isToday, rows: rowsOf(day, isToday), index, outside }
   })
   const most = Math.max(
     1,
@@ -188,7 +196,8 @@ export const weekCardView = (card: WeekCard, today: string): WeekCardView => {
       card.workouts.some((each) => each.sport === sport) ||
       card.activities.some((each) => each.sport === sport)
   )
-  const shown = days.map(({ day, weekday, isToday, rows }) => ({
+  const shown = days.map(({ day, weekday, isToday, rows, outside }) => ({
+    outside,
     day,
     weekday,
     isToday,

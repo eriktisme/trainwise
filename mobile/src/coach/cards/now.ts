@@ -3,7 +3,6 @@ import type { CoachCard } from '@repo/contracts'
 import * as schema from '@/db/schema'
 import { dayOf } from '@/plan/days'
 import { readSeasonPlans } from '@/plan/rows'
-import { seasonPlace, seasonSpanOf } from '@/plan/week'
 import { workoutTitle } from '@/plan/workout'
 import { readReadiness } from '@/readiness/rows'
 import type { PhoneDatabase } from '@/update/update'
@@ -21,7 +20,6 @@ export const CARD_NOW_TABLES = [
 export const readCardNow = (db: PhoneDatabase) => {
   const { current } = readSeasonPlans(db)
   return {
-  season: current === undefined ? undefined : seasonSpanOf(current),
   activities: db
     .select({
       id: schema.activities.id,
@@ -59,8 +57,8 @@ export const nowOf = (card: CoachCard, phone: CardNow): PhoneNow => {
           return (
             card.startsOn <= day &&
             day <= card.endsOn &&
-            phone.season !== undefined &&
-            seasonPlace(phone.season, day) === 'during' &&
+            card.covers.from <= day &&
+            day <= card.covers.until &&
             match?.status !== 'not-training'
           )
         })

@@ -540,13 +540,17 @@ export const coachTools = (
                     today
                   )
                 const zone = await activityZoneOf(athlete)
+                const from =
+                  current.plan.startsOn > week.startsOn
+                    ? current.plan.startsOn
+                    : week.startsOn
                 // The Week's training, as the phone counts it: on the days the plan covers, never one the athlete said was not training.
                 const recorded = (
                   await activitiesOn(athlete, zone, week.startsOn, until)
                 ).filter(
                   ({ startedAt, startedOn, match }) =>
-                    (startedOn ?? dayIn(startedAt, zone)) >=
-                      current.plan.startsOn && match?.status !== 'not-training'
+                    (startedOn ?? dayIn(startedAt, zone)) >= from &&
+                    match?.status !== 'not-training'
                 )
                 return {
                   today: shownDay(today, today),
@@ -559,6 +563,10 @@ export const coachTools = (
                   week: {
                     startsOn: shownDay(week.startsOn, today),
                     endsOn: shownDay(until, today),
+                    // Said only in the Week the plan begins in, whose earlier days it never planned.
+                    ...(from === week.startsOn
+                      ? {}
+                      : { planBeginsOn: shownDay(from, today) }),
                     kind: week.kind,
                     trainingLoad: plannedLoad(week.trainingLoad),
                     minutes: minutes(week.minutes),

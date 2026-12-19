@@ -31,6 +31,7 @@ export const SAMPLE_WEEK_CARD: WeekCard = {
   kind: 'week',
   startsOn: '2026-12-14',
   endsOn: '2026-12-20',
+  covers: { from: '2026-12-14', until: '2026-12-20' },
   phase: { kind: 'base', week: 1, of: 4 },
   planned: { minutes: 335, trainingLoad: 287 },
   done: { seconds: 179 * 60, trainingLoad: 166 },
