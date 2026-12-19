@@ -148,6 +148,7 @@ const ForecastsRead = z.array(
       name: z.string().optional(),
       date: Day.optional(),
       priority: z.string().optional(),
+      sport: z.enum(['running', 'cycling']).optional(),
       minimumTarget: TargetRead.optional(),
       stretchTarget: TargetRead.nullable().optional(),
     }),
@@ -313,7 +314,8 @@ const forecastCard = (asked: ShowCard, calls: readonly CalledTool[]) => {
     if (
       goalEvent.name === undefined ||
       goalEvent.date === undefined ||
-      goalEvent.priority === undefined
+      goalEvent.priority === undefined ||
+      goalEvent.sport === undefined
     )
       return null
     // Each Target with its outlook, as the tool paired them by which one it is.
@@ -324,6 +326,7 @@ const forecastCard = (asked: ShowCard, calls: readonly CalledTool[]) => {
       goalEventId: goalEvent.id,
       name: goalEvent.name,
       date: goalEvent.date.date,
+      sport: goalEvent.sport,
       priority: goalEvent.priority,
       workedOutOn: found.workedOutOn.date,
       confidence: found.confidence,

@@ -115,6 +115,7 @@ export const ForecastCard = z.object({
   goalEventId: z.uuid(),
   name: z.string().min(1).max(120),
   date: z.iso.date(),
+  sport: z.enum(['running', 'cycling']),
   /** `A`, `B` or `C`. */
   priority: EngineWord,
   /** The Athlete's day it was worked out for. */
