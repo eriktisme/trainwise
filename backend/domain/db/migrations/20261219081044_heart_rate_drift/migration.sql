@@ -1,1 +1,0 @@
-ALTER TABLE "training"."activities" ADD COLUMN "heart_rate_drift" real;

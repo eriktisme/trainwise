@@ -1,0 +1,1 @@
+ALTER TABLE "training"."activities" ADD COLUMN IF NOT EXISTS "heart_rate_drift" real;
