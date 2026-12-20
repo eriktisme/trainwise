@@ -1,20 +1,29 @@
 # An Athlete holds a Workout in the Week: held still, it offers to shorten it, make it easier or move it; dragged, the list opens out to every day to the end of next week, and a drop on a day with a Workout asks to swap them or keep both.
 appId: dev.trainwise.app
 ---
-- runFlow: plan.yaml
+# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week; delete the old `maestro-move-` Users in Clerk's dashboard now and then.
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${'maestro-move-' + Date.now() + '+clerk_test@trainwise.dev'}
 - runFlow: subflows/next-week.yaml
-# Dragged, the list opens out to every day to the end of next week and the drop applies there.
-# Centred, the row sits near the middle of the screen, and next Saturday's Workouts, which the plan puts there, near the foot of the list.
-# Swipes by place, since Maestro cannot drop on an element, so this part is written for a large phone and the plan the flows' Athlete gets, with two Workouts next Saturday.
-- scrollUntilVisible:
-    element:
-      id: week-workout
-    centerElement: true
-- waitForAnimationToEnd
+# A new Athlete's Workouts move once an Update has checked their days, which can come some seconds after the plan, and a hold before then does nothing; the sheet shows those days as they come.
+- runFlow: subflows/open-move-sheet.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'move-day-allowed-.*'
+    timeout: 30000
 - swipe:
-    start: 50%, 56%
-    end: 50%, 82%
-    duration: 4000
+    direction: DOWN
+- tapOn: Back to .*
+# Dragged, the list opens out to every day to the end of next week and the drop applies there.
+# Swipes by place, since Maestro cannot drop on an element, from the plan the flows' Athlete gets: a tempo run next Tuesday, and a long and an easy run next Saturday, either of which may swap with it.
+# Scrolled to the foot of the Week, which is too short to centre a row, so its rows sit at the same place each run.
+- scrollUntilVisible:
+    element: 'Your availability.*'
+- scroll
+- waitForAnimationToEnd
+- runFlow: subflows/drag-to-next-tuesday.yaml
 # A drop on a day with a Workout asks; both is offered only where the rules allow two that day.
 - extendedWaitUntil:
     visible:
