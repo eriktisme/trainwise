@@ -2,7 +2,11 @@
 # Acts offline through the development build's Try a change screen, as the simulator's network cannot be turned off.
 appId: dev.trainwise.app
 ---
-- runFlow: plan.yaml
+# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week; delete the old `maestro-move-` Users in Clerk's dashboard now and then.
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${'maestro-move-' + Date.now() + '+clerk_test@trainwise.dev'}
 - runFlow: subflows/open-changes.yaml
 - scrollUntilVisible:
     element:
@@ -13,6 +17,12 @@ appId: dev.trainwise.app
 - runFlow: subflows/next-week.yaml
 - runFlow: subflows/open-move-sheet.yaml
 - runFlow: subflows/move-to-allowed-day.yaml
+# The send fails a moment later and the Plan says so above the Week, moving its rows down, so a tap before then lands beside the Workout.
+- extendedWaitUntil:
+    visible:
+      id: changes-waiting
+    timeout: 10000
+- waitForAnimationToEnd
 # Back on the Week; for a Workout the move placed, moving back stays open, even before an update.
 - runFlow: subflows/open-move-sheet.yaml
 - assertVisible:

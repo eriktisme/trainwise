@@ -11,7 +11,14 @@ appId: dev.trainwise.app
 - tapOn:
     id: 'move-day-(allowed-.*|back)'
     index: 0
-# A day with a Workout asks first, inside its row, which at the largest text size can open below the fold; one that applies closes the sheet.
+# A day that applies closes the sheet and shows the note, which lasts a few seconds, so it is read first: a check for an element that is not there waits about seven seconds.
+- runFlow:
+    when:
+      visible:
+        id: toast
+    commands:
+      - assertVisible: '(Moved|Swapped|Both on .*): .*'
+# A day with a Workout asks first, inside its row, which at the largest text size can open below the fold.
 - runFlow:
     when:
       visible:
@@ -24,7 +31,6 @@ appId: dev.trainwise.app
       - takeScreenshot: move-swap-or-both-${THEME || 'default'}
       - tapOn:
           id: move-swap
-# The note lasts a few seconds, so it is read in one look.
-- extendedWaitUntil:
-    visible: '(Moved|Swapped|Both on .*): .*'
-    timeout: 5000
+      - extendedWaitUntil:
+          visible: '(Moved|Swapped|Both on .*): .*'
+          timeout: 5000
