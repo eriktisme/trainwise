@@ -13,8 +13,10 @@ import { copiedDatabase, type LocalDatabase } from '@/tests/database'
 /*
  * Each Athlete's situations are rehearsed in turn, and Athletes at once, since
  * none reads another's data. So two spec files split the situations by
- * Athlete, each within its time budget, and between them every situation is
- * rehearsed as the eval rehearses it. A new Athlete falls in the second.
+ * Athlete, and between them every situation, and the steps no situation
+ * takes, is rehearsed as the eval rehearses it. Seeding a Synthetic Athlete
+ * costs most of a rehearsal, so each file seeds two, keeping both well inside
+ * the time budget. A new Athlete falls in the second.
  */
 const FIRST: readonly Situation['athlete'][] = ['rising', 'novice', NEW_ATHLETE]
 

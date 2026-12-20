@@ -163,18 +163,16 @@ const EVAL_USERS = syntheticUsers(
 const userOf = (athlete: Situation['athlete']): string =>
   athlete === NEW_ATHLETE ? 'user_coach_eval_new' : EVAL_USERS[athlete]
 
-// Who the steps no situation takes ask as, after every situation.
+// Who the steps no situation takes ask as, after their own situations; a rehearsal without them leaves those steps out.
 const REST_ATHLETE = 'rising'
 
-// The Synthetic Athletes the situations and the rest ask as, so a rehearsal of a few seeds only theirs; each season comes from its own User, so leaving one out changes no other.
+// Only the Synthetic Athletes the situations ask as, so a rehearsal of a few seeds only theirs; each season comes from its own User, so leaving one out changes no other.
 const usersOf = (
   situations: readonly Situation[]
 ): Partial<typeof EVAL_USERS> =>
   Object.fromEntries(
-    Object.entries(EVAL_USERS).filter(
-      ([key]) =>
-        key === REST_ATHLETE ||
-        situations.some(({ athlete }) => athlete === key)
+    Object.entries(EVAL_USERS).filter(([key]) =>
+      situations.some(({ athlete }) => athlete === key)
     )
   )
 
@@ -266,7 +264,8 @@ const reachesTheRest = ({ today, workouts }: SeededAthlete) => {
 
 /**
  * What a rehearsal against the fake Claude sent, free: each situation in
- * turn, then the steps no situation takes, on a day fixed so every run sends
+ * turn, then the steps no situation takes, when the Athlete they ask as is
+ * rehearsed, on a day fixed so every run sends
  * alike. It needs a database that has never held the eval's Synthetic
  * Athletes, as a new test environment's. It throws on anything a situation
  * did not mean, so a broken rehearsal never names a Coach.
@@ -342,6 +341,7 @@ export const rehearse = async (
       })
     )
     const each: unknown[] = asked.flat()
+    if (!situations.some(({ athlete }) => athlete === REST_ATHLETE)) return each
     const { steps, refused } = reachesTheRest(seededOf(seeded, REST_ATHLETE))
     const rest = await sendTurn(
       `call ${JSON.stringify(steps)}`,
