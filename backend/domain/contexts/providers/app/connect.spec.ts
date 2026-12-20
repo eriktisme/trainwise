@@ -149,10 +149,13 @@ describe('connecting Intervals.icu', () => {
 
   it('refuses a state TrainWise did not seal', async () => {
     const approval = await approved()
+    // The sealed body's first character, since every bit of it counts, unlike the last one's.
+    const [version, iv, body = ''] = approval.state.split('.')
+    const tampered = `${body.startsWith('A') ? 'B' : 'A'}${body.slice(1)}`
 
     const connecting = await finishConnecting(await portsFor(), {
       ...approval,
-      state: `${approval.state.slice(0, -2)}AA`,
+      state: `${version}.${iv}.${tampered}`,
     })
 
     expect(connecting).toEqual({ outcome: 'expired' })
