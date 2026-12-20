@@ -318,6 +318,13 @@ describe('grading an answer from the Coach', () => {
       { code: 'week-load', params: { share: 0.8, target: 163 } },
       'quotes what the tools returned',
     ],
+    // A change said with the other direction than the tool gave it.
+    [
+      'You would be 0.9% faster on the day.',
+      'How will it go?',
+      { code: 'fitness', params: { change: '0.9% slower' } },
+      'quotes what the tools returned',
+    ],
     [
       'Take 47 more days off.',
       'How sure is it?',

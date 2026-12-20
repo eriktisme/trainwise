@@ -781,8 +781,15 @@ const numbersOf = (
   for (const quote of quotes)
     for (const found of text.matchAll(
       new RegExp(`(?<!\\w|\\d[:.,])${escaped(quote)}(?!\\w|[:.,]\\d)`, 'gi')
-    ))
+    )) {
+      // A percent alone never grounds a direction after it, so 0.8% slower is no ground for 0.8% faster.
+      if (
+        /^\d+(?:\.\d+)?%$/.test(quote) &&
+        /^\s+(?:slower|faster)\b/i.test(text.slice(found.index + quote.length))
+      )
+        continue
       covered.fill(found[0], found.index, found.index + quote.length)
+    }
   // A day in a list said with one month quotes the tool's day, as Wednesday 9 December.
   for (const { index, groups } of listedDays(text))
     if (dayGiven(Number(groups.day), monthOf(groups.month)))
