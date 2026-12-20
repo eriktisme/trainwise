@@ -138,14 +138,14 @@ export const localPostHogBindings = async (
 
 /*
  * A test's jobs Worker pings the fake Better Stack, so it can see which runs
- * completed. Outside a test wrangler.json's empty addresses stand, and nothing is pinged.
+ * completed. Elsewhere, or with the fakes left out, wrangler.json's empty addresses stand, and nothing is pinged.
  */
 export const localHeartbeatBindings = async (
   settings: Readonly<Record<string, string>>,
   fakeUrl: () => Promise<string>
 ): Promise<Record<string, string>> => {
-  if (Object.keys(settings).length === 0) return {}
-  const url = await fakeUrl()
+  const url = Object.keys(settings).length === 0 ? '' : await fakeUrl()
+  if (url === '') return {}
   return {
     HOURLY_HEARTBEAT_URL: `${url}/api/v1/heartbeat/${FAKE_HEARTBEATS.hourly}`,
     NIGHTLY_HEARTBEAT_URL: `${url}/api/v1/heartbeat/${FAKE_HEARTBEATS.nightly}`,

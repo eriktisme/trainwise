@@ -216,9 +216,12 @@ export default defineManifest({
         // The Coach prepares Proposals here on its own, reaching the same Claude as the API.
         ...(await claudeBindings(settings, addressOf)),
         ...(await posthogBindings(settings, addressOf)),
-        ...(await localHeartbeatBindings(
-          settings,
-          async () => `http://${await addressOf('backend', 'intervals')}`
+        ...(await localHeartbeatBindings(settings, () =>
+          addressOf('backend', 'intervals').then(
+            (address) => `http://${address}`,
+            // A spec started without the fakes has no Better Stack to ping.
+            () => ''
+          )
         )),
       }),
     },
