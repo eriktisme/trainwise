@@ -44,9 +44,8 @@ const fakeBetterStack = () => {
         url.searchParams.get('name') ??
         url.searchParams.get('pronounceable_name') ??
         ''
-      const all = [...objects].filter(
-        ([, { name: n, pronounceable_name: p }]) =>
-          String(n ?? p ?? '').includes(name)
+      const all = [...objects].filter(([, stored]) =>
+        JSON.stringify([stored.name, stored.pronounceable_name]).includes(name)
       )
       const page = Number(url.searchParams.get('page') ?? '1')
       const next = new URL(url)
