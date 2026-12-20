@@ -37,7 +37,7 @@ const dayOfMonth = (day: string) => {
 }
 
 /** When the Coach can answer again, said beside the button it holds back. */
-const whenAsking = (status: CoachStatus): string | undefined =>
+export const whenAsking = (status: CoachStatus): string | undefined =>
   status.kind === 'off'
     ? 'Turn the Coach on in Privacy to ask it.'
     : status.kind === 'offline'
@@ -47,19 +47,25 @@ const whenAsking = (status: CoachStatus): string | undefined =>
         : undefined
 
 // An outline button that cannot be pressed yet, so the way to ask stays where it will be.
-function AskLater({ when }: { readonly when: string }) {
+export function AskLater({
+  when,
+  label = 'Ask the Coach about it',
+}: {
+  readonly when: string
+  readonly label?: string
+}) {
   return (
     <View className="gap-1">
       <View
         accessible
         accessibilityRole="button"
-        accessibilityLabel="Ask the Coach about it"
+        accessibilityLabel={label}
         accessibilityState={{ disabled: true }}
         accessibilityHint={when}
         className="min-h-11 items-center justify-center rounded-lg border border-border px-4 py-2"
       >
         <NativeText className="text-center font-sans text-md font-medium text-muted">
-          Ask the Coach about it
+          {label}
         </NativeText>
       </View>
       <Text variant="caption">{when}</Text>

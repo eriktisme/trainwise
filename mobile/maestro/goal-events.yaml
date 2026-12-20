@@ -9,20 +9,24 @@ appId: dev.trainwise.app
     env:
       NAME: Maestro half marathon
 # A new one is added from the + in the bar.
+# At the largest text size its form is many screens long, so each scroll may take a while.
 - runFlow: subflows/add-goal-event.yaml
 - takeScreenshot: goal-event-empty-form
 # Saving an empty form says what is missing, beside each field.
 - scrollUntilVisible:
+    timeout: 90000
     element:
       id: save-goal-event
 - tapOn:
     id: save-goal-event
 - scrollUntilVisible:
+    timeout: 90000
     element: Give the event a name.
     direction: UP
 - assertVisible: Give the event a name.
 - assertVisible: Choose the day it is held.
 - scrollUntilVisible:
+    timeout: 90000
     element:
       id: goal-event-name
     direction: UP
@@ -33,11 +37,12 @@ appId: dev.trainwise.app
 - assertVisible:
     id: goal-event-name
     text: Maestro half marathon
-- tapOn:
-    id: goal-event-date
-- tapOn: Next Month
-- tapOn: '15'
+- runFlow:
+    file: subflows/goal-event-day.yaml
+    env:
+      DAY: '15'
 - scrollUntilVisible:
+    timeout: 90000
     element:
       id: goal-event-distance
 - tapOn:
@@ -53,10 +58,12 @@ appId: dev.trainwise.app
     text: '21.0975'
 - takeScreenshot: goal-event-distance-presets-${THEME || 'default'}
 - scrollUntilVisible:
+    timeout: 90000
     element: A · the main goal.*
     centerElement: true
 - tapOn: A · the main goal.*
 - scrollUntilVisible:
+    timeout: 90000
     element:
       id: goal-event-stretch
 - tapOn:
@@ -65,22 +72,33 @@ appId: dev.trainwise.app
 - tapOn:
     id: goal-event-stretch
 - inputText: '1:50'
-- tapOn: Stretch
+# Its keyboard's return key puts it away; at the largest text size the field's label may be under it.
+- pressKey: Enter
 - scrollUntilVisible:
+    timeout: 90000
     element:
       id: save-goal-event
 - tapOn:
     id: save-goal-event
 # A stretch time slower than the minimum is refused before it is saved.
 - scrollUntilVisible:
+    timeout: 90000
     element: Your stretch time needs to be faster.*
     direction: UP
+# The field sits just above its problem; at the largest text size it may still be under the bar at the top, where a tap scrolls the form back to its top.
+- swipe:
+    start: 10%, 40%
+    end: 10%, 70%
 - tapOn:
     id: goal-event-stretch
 - eraseText: 10
 - inputText: '1:40'
-- tapOn: Stretch
+- assertVisible:
+    id: goal-event-stretch
+    text: '1:40'
+- pressKey: Enter
 - scrollUntilVisible:
+    timeout: 90000
     element:
       id: save-goal-event
 - tapOn:
@@ -101,16 +119,22 @@ appId: dev.trainwise.app
     timeout: 15000
 - takeScreenshot: forecast-none-${THEME || 'default'}
 # Changing it opens the same form with what was saved, one tap further.
+- scrollUntilVisible:
+    timeout: 90000
+    element:
+      id: change-goal-event
 - tapOn:
     id: change-goal-event
 - extendedWaitUntil:
     visible: Change goal event
     timeout: 15000
 - scrollUntilVisible:
+    timeout: 90000
     element: C · for fun or practice.*
     centerElement: true
 - tapOn: C · for fun or practice.*
 - scrollUntilVisible:
+    timeout: 90000
     element:
       id: save-goal-event
 - tapOn:
@@ -120,12 +144,17 @@ appId: dev.trainwise.app
     visible:
       id: forecast-none
     timeout: 15000
+- scrollUntilVisible:
+    timeout: 90000
+    element:
+      id: change-goal-event
 - tapOn:
     id: change-goal-event
 - extendedWaitUntil:
     visible: Change goal event
     timeout: 15000
 - scrollUntilVisible:
+    timeout: 90000
     element:
       id: remove-goal-event
 - tapOn:

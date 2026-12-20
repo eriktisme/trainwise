@@ -69,6 +69,7 @@ import {
   activityMeasures,
   comparisonShown,
   condition as conditionShown,
+  factorsShown,
   fuellingShown,
   goalEventShown,
   historyShown,
@@ -84,6 +85,7 @@ import {
   targetTimes,
   trainingLoad,
   workoutShown,
+  whatToWorkOnShown,
   workoutStatus,
   type WorkoutStatus,
 } from '../domain/display'
@@ -391,7 +393,7 @@ const outlookOf = (
           })),
         }
       : {}),
-    factors: forecast.factors,
+    factors: factorsShown(forecast.factors),
     gaps: forecast.gaps,
     improvements: forecast.improvements,
   },
@@ -760,7 +762,7 @@ export const coachTools = (
   betaZodTool({
     name: 'forecast',
     description:
-      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it stood at the end of each of the last 12 weeks. Use these numbers; never work out a forecast of your own.',
+      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it stood at the end of each of the last 12 weeks. Its whatToWorkOn is the Training Engine’s judgement, as the app’s What to work on shows it: strongPoint, what most helps towards the Goal Event (“Going well”), limiter, the one thing holding its Forecast back most (“Holds you back most”), each a code with its numbers or null, and whatWouldHelp the limiter; or, with judged false, waitingFor: the weeks of the plan judged so far against weeksNeeded, whether a long session has heart rate, and whether the Forecast has a range. Name the Limiter first when asked what holds a Goal Event back, and call it what holds it back most, never a weakness. Use these numbers; never work out a forecast of your own.',
     inputSchema: z.object({
       goalEventId: z
         .uuid()
@@ -830,7 +832,7 @@ export const coachTools = (
                         })),
                     }
                   : {}),
-                factors: forecast.factors,
+                factors: factorsShown(forecast.factors),
                 gaps: forecast.gaps,
                 improvements: forecast.improvements.map((each) => {
                   const proposal =
@@ -839,6 +841,7 @@ export const coachTools = (
                       : undefined
                   return proposal === undefined ? each : { ...each, proposal }
                 }),
+                whatToWorkOn: whatToWorkOnShown(forecast.judgement, today),
                 history: historyShown(history, today, HISTORY_WEEKS),
               }
             }

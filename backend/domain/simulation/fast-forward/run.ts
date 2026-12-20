@@ -68,7 +68,6 @@ import {
   type Measure,
 } from '@/domain/contexts/wellness/domain/wellness'
 import {
-  BANDS,
   BESTS_DAYS,
   conditionOn,
   DONE_DAYS,
@@ -80,7 +79,6 @@ import {
   type Readiness,
   type Reason,
   type SeasonPlan,
-  type Workout,
 } from '@/domain/engine'
 import { dayIn, todayFor } from '@/domain/platform/time-zone'
 
@@ -91,6 +89,7 @@ import {
   raced,
   recorded,
   simulateSeason,
+  stepsOf,
   wellnessRandom,
 } from '../season'
 import { syntheticThresholds } from '../thresholds'
@@ -208,28 +207,6 @@ const keyed = (plan: SeasonPlan): KeyedWorkout[] => {
   return made
 }
 
-// The steps of a planned run or ride, as a watch tells them apart.
-const stepsOf = (workout: Workout) => {
-  if (
-    workout.kind === 'goal-event' ||
-    workout.kind === 'strength' ||
-    workout.kind === 'mobility'
-  )
-    return undefined
-  const { warmUp, main, coolDown } = workout
-  const set =
-    'repeats' in main
-      ? Array.from({ length: main.repeats }, () =>
-          main.recovery === null ? [main.work] : [main.work, main.recovery]
-        ).flat()
-      : [main]
-  return [warmUp, ...set, coolDown].flatMap((step) =>
-    step === null
-      ? []
-      : [{ minutes: step.minutes, intensity: BANDS[step.intensity].factor }]
-  )
-}
-
 const loadOf = (workout: { readonly kind: string }) =>
   'trainingLoad' in workout && typeof workout.trainingLoad === 'number'
     ? workout.trainingLoad
@@ -319,6 +296,8 @@ export const fastForward = async (
   const forecasts = inMemoryForecasts()
   const insights = inMemoryInsights()
   const keptWeeks = inMemoryKeptWeeks()
+  // Every Week judged so far, which a Forecast judges its Goal Event's Limiter by.
+  const judgedWeeks: { readonly weekOf: string; readonly kept: boolean }[] = []
 
   // History by each Activity's own day where the athlete is, as planInputOf reads it.
   const inputFor = async (first: string): Promise<PlanInput> => {
@@ -510,8 +489,10 @@ export const fastForward = async (
       forecastsNow: async () => [],
       announce: async () => {},
       interruptions: async () => [],
-    }))
+    })) {
+      judgedWeeks.push({ weekOf: week.weekOf, kept: week.kept })
       observe({ kind: 'kept week', day: today(), week })
+    }
     // Matching marks them all in one transaction; the jobs Worker then answers each message.
     const announced = matching.takeAnnounced()
     for (const { missed, workout } of announced)
@@ -550,6 +531,7 @@ export const fastForward = async (
             trainingLoad: activity.trainingLoad,
             best20MinutePower: activity.best20MinutePower ?? null,
             paceByHeartRate: activity.paceByHeartRate ?? null,
+            heartRateDrift: activity.heartRateDrift ?? null,
             elevationGainMeters: activity.elevationGainMeters ?? null,
             race: activity.race === true,
           })),
@@ -566,6 +548,7 @@ export const fastForward = async (
               .map(({ id }) => id),
           })),
           done: matching.doneBetween(followedFrom, yesterday),
+          judgedWeeks,
         }
       },
     })

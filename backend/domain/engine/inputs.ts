@@ -155,6 +155,15 @@ export interface ForecastActivity {
   readonly elevationGainMeters?: number | null
   /** Whether the Athlete raced it: it carried out a Goal Event, or the Provider marks it a race. Absent is not. */
   readonly race?: boolean
+  /** How far heart rate drifted over its second half against its first, for the same pace or power, as a share such as 0.03; null or absent when it was not measured. */
+  readonly heartRateDrift?: number | null
+}
+
+/** One Week of the approved Season Plan, judged once it closed: kept or not. */
+export interface JudgedWeek {
+  /** Its Monday. */
+  readonly weekOf: Day
+  readonly kept: boolean
 }
 
 export interface ForecastInput {
@@ -175,6 +184,8 @@ export interface ForecastInput {
   readonly planFollowed: { readonly due: number; readonly done: number } | null
   /** The Athlete's own weight in kilograms, as the Provider holds it; null or absent when it does not say. */
   readonly weightKilograms?: number | null
+  /** The Weeks of the approved Season Plan judged before today, oldest first; absent from an input stored before engine 1.33.0, which judges nothing. */
+  readonly judgedWeeks?: readonly JudgedWeek[]
 }
 
 /** One set the Athlete lifted, from their strength history: the heaviest recent set of an exercise is enough. */

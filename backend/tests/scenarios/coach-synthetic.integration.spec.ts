@@ -73,7 +73,7 @@ describe('the Coach, for each Synthetic Athlete', () => {
   )
 
   it.each(Object.entries(USERS))(
-    'reads the stored range and how sure it is of each Goal Event ahead, for %s',
+    'reads the stored range, how sure it is and what holds it back most of each Goal Event ahead, for %s',
     async (_key, userId) => {
       const { answer } = await askCoach(
         environment,
@@ -104,12 +104,18 @@ describe('the Coach, for each Synthetic Athlete', () => {
           confidence: string
           today?: Seconds | null
           onTheDay?: Seconds | null
+          whatToWorkOn: {
+            judged: boolean
+            limiter?: { code: string } | null
+          } | null
         }[]
-      ).map(({ goalEvent, confidence, today, onTheDay }) => ({
+      ).map(({ goalEvent, confidence, today, onTheDay, whatToWorkOn }) => ({
         id: goalEvent.id,
         confidence,
         today: range(today),
         onTheDay: range(onTheDay),
+        judged: whatToWorkOn?.judged,
+        limiter: whatToWorkOn?.limiter?.code ?? null,
       }))
       expect(stored.length).toBeGreaterThan(0)
       expect(read.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual(
@@ -118,6 +124,8 @@ describe('the Coach, for each Synthetic Athlete', () => {
           confidence: forecast.confidence,
           today: forecast.today,
           onTheDay: forecast.onTheDay,
+          judged: forecast.judgement.kind === 'judged',
+          limiter: forecast.judgement.limiter?.code ?? null,
         }))
       )
     }

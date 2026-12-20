@@ -21,12 +21,12 @@ appId: dev.trainwise.app
     file: subflows/gallery-pages.yaml
     env:
       THEME: light
-# Back to the theme switch at the top; at the largest text size the gallery is over 90 screens long.
+# Back to the theme switch at the top; at the largest text size the gallery is over 250 screens long.
 - scrollUntilVisible:
     element: Dark
     direction: UP
     speed: 100
-    timeout: 300000
+    timeout: 1800000
 - tapOn: Dark
 - runFlow:
     file: subflows/gallery-pages.yaml

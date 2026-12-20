@@ -6,6 +6,7 @@ export const FLAGS = {
   'progress-bests': 'The Bests section of Progress',
   'progress-getting-fitter': 'The Getting fitter section of Progress',
   'progress-easy-and-hard': 'The Easy and hard section of Progress',
+  'progress-what-to-work-on': 'The What to work on section of Progress',
 } as const
 
 export type Flag = keyof typeof FLAGS

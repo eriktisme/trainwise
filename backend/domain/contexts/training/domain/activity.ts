@@ -48,6 +48,8 @@ export interface HeartRatePace {
 export interface ActivityMeasures {
   readonly best20MinutePower: number | null
   readonly paceByHeartRate: readonly HeartRatePace[] | null
+  /** How far heart rate drifted over its second half for the same pace or power, as a share; null for one too short, without heart rate, or not measured, and absent where it is not read, as on the phone. */
+  readonly heartRateDrift?: number | null
 }
 
 /** The distances a run's Best Efforts are kept for, in metres: 400 m, 1 km, 5 km, 10 km, the half and the marathon. */
@@ -112,6 +114,7 @@ export interface ActivityToMeasure {
   readonly providerActivityId: string
   readonly sport: Sport
   readonly startedAt: Date
+  readonly durationSeconds: number
   // The Athlete's own day it started on, which a Provider's lists are asked by.
   readonly day: string
   readonly averageHeartRate: number | null

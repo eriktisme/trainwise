@@ -27,6 +27,7 @@ import {
   workoutIdOf,
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
+import { planInputOf } from '@/domain/contexts/planning/adapters/plan-input'
 import { postgresAthletesSeasonPlans } from '@/domain/contexts/planning/adapters/season-plans-postgres'
 import {
   type AthleteScope,
@@ -496,7 +497,11 @@ const seedRoster = async (
         const current = await currentSeasonPlanOf(athlete)
         if (current === null)
           throw new Error(`The ${key} Synthetic Athlete has no Season Plan.`)
-        const input = { ...current.input, startsOn }
+        // From their history as it stands today, not as it stood when the seeded plan started Weeks back.
+        const today = await planInputOf(athlete)(await todayOf(athlete))
+        if (today === null)
+          throw new Error(`The ${key} Synthetic Athlete has no Availability.`)
+        const input = { ...today, startsOn }
         const plan = planSeason(input)
         const plans = postgresAthletesSeasonPlans(athlete)
         const id = uuidv7()

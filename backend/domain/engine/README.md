@@ -734,6 +734,26 @@ It plans nothing and stores nothing; the planning context stores each Forecast w
 Every number here is a documented default, our choice within what the sources give, or unsourced where it says so, and lives in `forecast.ts` rather than `rules.ts`, since it changes no plan.
 The weather, the course's exact profile and the gain a taper itself brings are left out; a ride with no course given names it as a gap instead, with adding it as an improvement.
 
+### Strong Point and Limiter
+
+An Athlete wants to know what to work on for a Goal Event, not only how it will likely go.
+From engine 1.33.0 each Forecast also carries its `judgement`: the Goal Event's Strong Point, what most helps the Athlete towards it, and its Limiter, what holds its Forecast back most, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them, each with its numbers, and for the Limiter what would help.
+The engine judges them, so the Coach explains them rather than inventing them, and the app's What to work on and the Forecast's Holding it back read the same judgement, so the two never disagree.
+
+- **The candidates.** Each is set against what the Goal Event needs, as a margin: the share it is above that, or below when negative.
+  - `long-session`: the longest session in the Sport over the last 42 days against the `neededMinutes` of `long-session-short` above, its longest over what it needs.
+  - `threshold`: the Threshold's own time for the Goal Event, scaled as the Forecast scales it, against the Target's time, the minimum Target first and only a Target with a time; it names the pace or power the Target needs, Riegel's formula turned round for a run and the power that rides the course in that time for a ride.
+  - `durability`: heart-rate drift over the latest 4 long sessions in the Sport of the last 42 days, a run of at least 60 minutes or a ride of at least 90, as [measuring](../contexts/providers/README.md#measuring-activities) finds it: how much heart rate rose over the second half for the same pace or power, against 5%, Friel's bar for aerobic decoupling, so its margin is 5% less the drift.
+  - `consistency`: the share of the current Phase's judged Weeks that were [Kept Weeks](../contexts/planning/README.md#kept-weeks), against 80%, as for following the plan.
+- **One of each.** The Limiter is the candidate furthest below what the Goal Event needs, the one that moves the Forecast most, and the Strong Point the one furthest above it, on equal margins in the order above; a candidate with no evidence, such as no time Target, no Threshold or no judged Week in the Phase, is left out.
+  With every candidate met there is no Limiter, and with none met no Strong Point.
+  Setting the margins side by side as shares is our choice, unsourced: a long run 20% short outweighs a drift 3% over its bar.
+- **What would help.** The Limiter says what would, from the approved Season Plan's Workouts between today and the Goal Event: the first long session that reaches what is needed (`plan-reaches`), or else the plan's longest (`plan-longest`), the next hard session in the Sport (`next-hard-session`), the next long session (`next-long-session`), or the Weeks left in the current Phase (`keep-weeks`); with nothing in the plan, the general advice (`build-long-session`, `hard-sessions`, `steady-long-sessions`).
+- **Waiting.** Nothing is judged until 3 Weeks of the plan have been judged, a long session in the Sport has its drift, and the Forecast has a range; until then the judgement is `waiting`, with the Weeks so far and what is missing, so the app says what it waits for rather than guessing.
+
+Its input adds the Weeks of the approved Season Plan judged before today, `judgedWeeks`, and each Activity's `heartRateDrift`; an input stored before 1.33.0 has neither, and waits.
+`golden/forecasts.ts` renders, after the Forecasts, each Synthetic Athlete's judgement at its fifth checkpoint with three Weeks kept and every session drifting 3%, then 8%, then with one Week behind it and no heart rate, so a reviewer sees each Strong Point and Limiter, and the waiting.
+
 ## Readiness
 
 Each morning an Athlete wants to know whether today is a day to push or to ease off, and why.
