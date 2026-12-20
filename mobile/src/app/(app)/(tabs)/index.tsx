@@ -119,7 +119,7 @@ export default function Home() {
           {/* Asked only on a morning its answer can change today, so it sits above today's Workout. */}
           <TodayCheckIn today={day} />
           <TodayPlan plan={plan} today={day} trained={rows} />
-          <NextDays days={plan.next} today={day} />
+          <NextDays days={plan.next} today={day} movable />
           {plan.glance === undefined ? null : <WeekLine glance={plan.glance} />}
         </ScrollView>
       </View>
