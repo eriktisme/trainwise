@@ -148,11 +148,12 @@ export interface MonitorProps {
   /** The name Better Stack's emails and the status page's editor show. */
   readonly name: string
   readonly url: string
+  /** Seconds between checks. */
+  readonly checkFrequency: number
 }
 
 export interface MonitorAttributes extends MonitorProps {
   readonly monitorId: string
-  readonly checkFrequency: number
   readonly email: boolean
 }
 
@@ -162,7 +163,7 @@ export type Monitor = Resource<
   MonitorAttributes
 >
 
-/** A check from outside, every three minutes, that a page answers, emailing the owner when it stops. */
+/** A check from outside that a page answers, emailing the owner when it stops. */
 export const Monitor = Resource<Monitor>('BetterStack.Monitor')
 
 interface StoredMonitor {
@@ -221,7 +222,7 @@ export const monitorProvider = (
           pronounceable_name: news.name,
           url: news.url,
           monitor_type: 'status',
-          check_frequency: 180,
+          check_frequency: news.checkFrequency,
           ...EMAIL_ONLY,
         }
       )

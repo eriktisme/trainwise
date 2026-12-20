@@ -81,6 +81,7 @@ const run = Effect.runPromise
 const API_MONITOR = {
   name: 'TrainWise API',
   url: 'https://api.trainwise.dev/health',
+  checkFrequency: 600,
 }
 
 describe("the deploy's Better Stack", () => {
@@ -104,7 +105,7 @@ describe("the deploy's Better Stack", () => {
     ]).toEqual([true, true, false, false])
   })
 
-  it('makes a monitor emailing the owner every three minutes, changes it in place, takes it over by name, and deletes it', async () => {
+  it('makes a monitor emailing the owner at its frequency, changes it in place, takes it over by name, and deletes it', async () => {
     const betterStack = fakeBetterStack()
     const provider = monitorProvider(SETTINGS, betterStack.fetcher)
     const monitors = betterStack.at('/api/v6/monitors')
@@ -118,7 +119,7 @@ describe("the deploy's Better Stack", () => {
       provider.read({ olds: moved, output: undefined })
     )
 
-    expect(made).toMatchObject({ checkFrequency: 180, email: true })
+    expect(made).toMatchObject({ checkFrequency: 600, email: true })
     expect(changed).toEqual({ ...made, url: moved.url })
     expect(lostState).toEqual(changed)
     expect(monitors.size).toBe(1)

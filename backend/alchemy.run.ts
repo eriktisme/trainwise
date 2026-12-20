@@ -624,14 +624,18 @@ export default Alchemy.Stack(
       const apiMonitor = yield* Monitor('api-monitor', {
         name: 'TrainWise API',
         url: `https://${API_HOST}/health`,
+        // /health asks Postgres, and Neon sleeps after 5 idle minutes, so a 3-minute check would keep it awake all day.
+        checkFrequency: 600,
       })
       yield* Monitor('site-monitor', {
         name: 'trainwise.dev',
         url: `https://${SITE_HOST}/`,
+        checkFrequency: 180,
       })
       yield* Monitor('docs-monitor', {
         name: 'TrainWise docs',
         url: 'https://docs.trainwise.dev/',
+        checkFrequency: 180,
       })
       yield* StatusPage('status-page', {
         companyName: 'TrainWise',

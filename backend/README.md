@@ -33,7 +33,7 @@ flowchart LR
   jobs -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
-  betterstack[Better Stack] -.->|checks every 3 minutes| api
+  betterstack[Better Stack] -.->|checks every 10 minutes| api
   jobs -->|each run that completed| betterstack
   betterstack --> status[status.trainwise.dev]
 ```
@@ -352,7 +352,8 @@ So Better Stack, on its free plan, watches from outside, emails the owner within
 The deploy makes all of it, the `status` CNAME included, only in `prod`, through the custom Alchemy resources in [`deploy/better-stack.ts`](deploy/better-stack.ts), which call Better Stack's Uptime API.
 A `prod` deploy fails without `BETTER_STACK_API_TOKEN`, a secret of the production Environment alone; another stage needs no token, makes nothing in Better Stack, and its jobs Worker pings nothing.
 
-- **Monitors** request `https://api.trainwise.dev/health`, which answers only once the database does, `https://trainwise.dev/` and the docs website every 3 minutes.
+- **Monitors** request `https://trainwise.dev/` and the docs website every 3 minutes, and `https://api.trainwise.dev/health`, which answers only once the database does, every 10 minutes.
+  A 3-minute check of `/health` would keep Neon's compute, which sleeps after 5 idle minutes, awake all day.
 - **Heartbeats** listen for the hourly Cron Trigger and the [nightly run](#the-nightly-run), which ping theirs only once they completed, so a run that fails or never starts goes quiet.
   The hourly one allows 15 minutes past the hour, the longest Cloudflare lets a scheduled run last; the nightly one allows 3 hours, since its steps retry on their own.
   Each address is a secret, since anyone holding it could keep its heartbeat green: the deploy hands both to the jobs Worker as secrets, and locally there are none, so nothing is pinged, except in a test, which pings the fake Better Stack.
