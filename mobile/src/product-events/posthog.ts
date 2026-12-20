@@ -7,6 +7,8 @@ import PostHog from 'posthog-react-native'
 import { callApi } from '@/api/client'
 
 import { type Build, sendsProductEvents } from './gate'
+import type { WidgetSize } from '@/widgets/installs'
+
 import type { ScreenFrom } from './screens'
 
 /**
@@ -24,6 +26,7 @@ export interface ProductEvents {
   readonly proposal_declined: { readonly kind: 'plan' | 'threshold' }
   readonly coach_asked: undefined
   readonly opened_on_workout_day: undefined
+  readonly widget_installed: { readonly sizes: WidgetSize[] }
 }
 
 export type ProductEvent = keyof ProductEvents

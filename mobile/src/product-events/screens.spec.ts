@@ -53,6 +53,10 @@ describe('how a screen was reached', () => {
     expect(fromOf(opened({ from: 'bell' }))).toBe('bell')
   })
 
+  it('is the Today widget for the Workout or Home its link opened', () => {
+    expect(fromOf(opened({ id: 'a-workout', from: 'widget' }))).toBe('widget')
+  })
+
   it('never carries any other word a link holds, such as a screen title', () => {
     expect(fromOf(opened({ from: 'Progress', id: 'a-goal-event' }))).toBe(
       undefined

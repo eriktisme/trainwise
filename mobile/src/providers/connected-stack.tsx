@@ -77,6 +77,8 @@ export function ConnectedStack() {
                       <Stack.Screen name="time-off/add" />
                       <Stack.Screen name="time-off/[id]" />
                       <Stack.Screen name="workout/[id]" />
+                      {/* The Today widget's way in, which gives way to today's Workout or Home at once. */}
+                      <Stack.Screen name="today" />
                       <Stack.Screen
                         name="exercise/[workoutId]/[at]"
                         options={{
