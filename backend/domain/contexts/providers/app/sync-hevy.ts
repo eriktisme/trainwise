@@ -3,10 +3,8 @@ import type { ProviderActivity } from '@/domain/contexts/training'
 import { changesFromHevy, type HevyWorkoutEvent } from '../domain/hevy'
 import {
   type AskHevyPorts,
-  askHevy,
-  type HevyAnswer,
   type HevyApi,
-  type HevyKey,
+  type HevyFailure,
   hevyKey,
 } from './ask-hevy'
 
@@ -36,10 +34,7 @@ const MOST_PAGES = 20
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** What a read came to; only `synced` changed anything, and only `unavailable` is worth trying again. */
-export type SyncingHevy =
-  | { readonly outcome: 'synced' }
-  | Exclude<HevyKey, { outcome: 'opened' }>
-  | Exclude<HevyAnswer<unknown>, { outcome: 'answered' | 'missing' }>
+export type SyncingHevy = { readonly outcome: 'synced' } | HevyFailure
 
 /*
  * Brings the Athlete's Hevy workouts of the last fortnight into TrainWise as
@@ -59,9 +54,8 @@ export const syncHevyWorkouts = async (
     .replace(/\.\d{3}Z$/, 'Z')
   const events: HevyWorkoutEvent[] = []
   for (let page = 1; page <= MOST_PAGES; page += 1) {
-    const answer = await askHevy(
-      key,
-      ports.hevy.workoutEvents(key.accessToken, since, page)
+    const answer = await key.ask((accessToken) =>
+      ports.hevy.workoutEvents(accessToken, since, page)
     )
     if (answer.outcome === 'missing') break
     if (answer.outcome !== 'answered') return answer

@@ -279,6 +279,19 @@ const exerciseTemplates = [
   },
 ]
 
+// Hevy's OAuth scopes that TrainWise could use, each modify scope holding its read scope, as Hevy's developer dashboard lists them.
+const SCOPES = [
+  'read-workout',
+  'modify-workout',
+  'read-routine',
+  'modify-routine',
+  'read-exercise',
+  'modify-exercise',
+  'read-profile',
+] as const
+
+type Scope = (typeof SCOPES)[number]
+
 // A free account's limit, from the spec's 403 on POST /v1/routines.
 const FREE_ROUTINES = 4
 
@@ -321,9 +334,10 @@ type Event =
  * token endpoint sit under /hevy, with single-use codes and single-use
  * refresh tokens; it lists the same exercise templates to every account, one
  * of them custom, and keeps routine folders, routines and workouts per account,
- * ten to a page as Hevy pages them, and its `/_fake/hevy` paths let a test
- * finish a workout, send a signed webhook, take TrainWise's access away or
- * fail the next requests.
+ * ten to a page as Hevy pages them, refuses a request outside the scopes of
+ * TrainWise's OAuth app, and its `/_fake/hevy` paths let a test finish a
+ * workout, send a signed webhook, take TrainWise's access away, narrow the
+ * app's scopes or fail the next requests.
  */
 export const addFakeHevy = (app: Hono): void => {
   const codes = new Map<
@@ -348,6 +362,9 @@ export const addFakeHevy = (app: Hono): void => {
   const workouts: Workout[] = []
   const events: Event[] = []
   const failing: number[] = []
+  // TrainWise's OAuth app, which asks for every scope it uses unless a test says otherwise.
+  let scopes: ReadonlySet<Scope> = new Set(SCOPES)
+  let outOfScope = 403
   let nextFolderId = 1000
   let counter = 0
 
@@ -370,12 +387,15 @@ export const addFakeHevy = (app: Hono): void => {
     return working(held) ? held?.user : undefined
   }
 
-  // Answers as Hevy would before doing anything: a failure a test asked for, or 401 for a token it does not take.
-  const refusal = (c: Context): Response | undefined => {
+  // Answers as Hevy would before doing anything: a failure a test asked for, 401 for a token it does not take, or a refusal outside the app's scopes.
+  const refusal = (c: Context, scope: Scope): Response | undefined => {
     const status = failing.shift()
     if (status !== undefined) return c.json({ error: 'failing' }, status as 500)
     if (userOf(c) === undefined)
       return c.json({ error: 'Invalid access token' }, 401)
+    const modify = scope.replace(/^read-/, 'modify-') as Scope
+    if (!scopes.has(scope) && !scopes.has(modify))
+      return c.json({ error: 'Insufficient scope' }, outOfScope as 403)
     return undefined
   }
 
@@ -548,7 +568,7 @@ export const addFakeHevy = (app: Hono): void => {
   }: T) => rest
 
   app.get('/v1/user/info', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-profile')
     if (refused !== undefined) return refused
     const user = userOf(c) ?? ''
     return c.json({
@@ -565,13 +585,13 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.get('/v1/exercise_templates', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-exercise')
     if (refused !== undefined) return refused
     return paged(c, exerciseTemplates, 'exercise_templates', 100)
   })
 
   app.get('/v1/routine_folders', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-routine')
     if (refused !== undefined) return refused
     return paged(
       c,
@@ -581,7 +601,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.post('/v1/routine_folders', async (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'modify-routine')
     if (refused !== undefined) return refused
     const user = userOf(c) ?? ''
     const body = await c.req.json<{ routine_folder?: { title?: string } }>()
@@ -603,7 +623,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.get('/v1/routines', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-routine')
     if (refused !== undefined) return refused
     return paged(c, own(routines, userOf(c) ?? '').map(withoutUser), 'routines')
   })
@@ -618,7 +638,7 @@ export const addFakeHevy = (app: Hono): void => {
   }
 
   app.post('/v1/routines', async (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'modify-routine')
     if (refused !== undefined) return refused
     const user = userOf(c) ?? ''
     const { routine } = await c.req.json<RoutineBody>()
@@ -647,7 +667,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.get('/v1/routines/:id', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-routine')
     if (refused !== undefined) return refused
     const found = own(routines, userOf(c) ?? '').find(
       (each) => each.id === c.req.param('id')
@@ -657,7 +677,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.put('/v1/routines/:id', async (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'modify-routine')
     if (refused !== undefined) return refused
     const found = own(routines, userOf(c) ?? '').find(
       (each) => each.id === c.req.param('id')
@@ -679,7 +699,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.get('/v1/workouts/events', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-workout')
     if (refused !== undefined) return refused
     const user = userOf(c) ?? ''
     const since = c.req.query('since') ?? '1970-01-01T00:00:00Z'
@@ -796,6 +816,17 @@ export const addFakeHevy = (app: Hono): void => {
       body,
     })
     return c.json({ status: response.status })
+  })
+
+  /*
+   * For tests: the scopes TrainWise's OAuth app holds from now on, and the
+   * status a request outside them gets, since Hevy does not document it.
+   */
+  app.post('/_fake/hevy/scopes', async (c) => {
+    const body = await c.req.json<{ scopes: Scope[]; status?: number }>()
+    scopes = new Set(body.scopes)
+    outOfScope = body.status ?? 403
+    return c.json({ scopes: [...scopes], status: outOfScope })
   })
 
   // For tests: the next `times` requests fail with `status`, such as 503 or 429.

@@ -7,8 +7,8 @@ export const INTERVALS: Provider = 'intervals.icu'
 
 export const HEVY: Provider = 'hevy'
 
-// Fixed on Hevy's OAuth app when it was made, so each Connection holds what the app asked for: read workouts back, keep routines.
-export const HEVY_SCOPE = 'read-workout,modify-routine'
+// Fixed on Hevy's OAuth app when it was made, so each Connection holds what the app asks for: read workouts back, keep routines, read the exercise list.
+export const HEVY_SCOPE = 'read-workout,modify-routine,read-exercise'
 
 // Reads Activities, wellness and the settings that hold the Thresholds; writes only the calendar, for planned Workouts.
 export const INTERVALS_SCOPE =

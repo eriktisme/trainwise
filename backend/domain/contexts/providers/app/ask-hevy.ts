@@ -6,8 +6,10 @@ import type { AthletesConnections, Secrets } from './ports'
 /** How Hevy answered one request sent with the Athlete's access token. */
 export type HevyAnswer<T> =
   | { readonly outcome: 'answered'; readonly value: T }
-  /** The token no longer works, such as after the Athlete removed TrainWise in Hevy. */
+  /** Hevy did not take the token, as a 401 says; renewing it tells whether it was the token or the request. */
   | { readonly outcome: 'refused' }
+  /** Hevy took the token but refused this one request, with this status, such as one outside the scopes of TrainWise's OAuth app. */
+  | { readonly outcome: 'forbidden'; readonly status: number }
   /** A free account already holds the 4 routines Hevy allows it. */
   | { readonly outcome: 'routine limit' }
   /** Not there, such as a routine the Athlete deleted in Hevy. */
@@ -125,18 +127,29 @@ export interface AskHevyPorts {
   readonly now: () => number
 }
 
+/** Why there is no answer from Hevy: no token to send, or Hevy's own reason. */
+export type HevyFailure =
+  | { readonly outcome: 'not connected' | 'lost' | 'unopenable' }
+  /** Hevy did not renew the token, or another job is renewing it: try again shortly. */
+  | { readonly outcome: 'unavailable'; readonly retryAfterSeconds?: number }
+  | Extract<HevyAnswer<never>, { outcome: 'forbidden' | 'routine limit' }>
+
+/** How asking Hevy came to an end: its answer, or why there is none. */
+export type HevyAsked<T> =
+  | Extract<HevyAnswer<T>, { outcome: 'answered' | 'missing' }>
+  | HevyFailure
+
 /** The Athlete's working Hevy access token, opened, or why there is none to use. */
 export type HevyKey =
   | {
       readonly outcome: 'opened'
-      readonly accessToken: string
       readonly connection: Connection
-      /** Marks this Connection lost, once Hevy refused its token. */
-      readonly lose: () => Promise<void>
+      /** Sends one request with the access token, renewing it once if Hevy refuses it. */
+      readonly ask: <T>(
+        request: (accessToken: string) => Promise<HevyAnswer<T>>
+      ) => Promise<HevyAsked<T>>
     }
-  | { readonly outcome: 'not connected' | 'lost' | 'unopenable' }
-  /** Hevy did not renew the token, or another job is renewing it: try again shortly. */
-  | { readonly outcome: 'unavailable'; readonly retryAfterSeconds?: number }
+  | Exclude<HevyFailure, { outcome: 'forbidden' | 'routine limit' }>
 
 // Renewed this long before it runs out, so a token never expires halfway through a run.
 const RENEW_BEFORE_MS = 5 * 60 * 1000
@@ -144,87 +157,123 @@ const RENEW_BEFORE_MS = 5 * 60 * 1000
 // Longer than one request to Hevy can take, so a claim outlives the renewal it guards.
 const REFRESH_CLAIM_MS = 30 * 1000
 
+type NoKey = Exclude<HevyKey, { outcome: 'opened' }>
+
 /**
  * Opens the Athlete's access token, renewed first when it is about to run
- * out; a Connection already lost is never used again until they connect again.
+ * out; a Connection already lost is never used again until they connect
+ * again. Only a refresh Hevy refuses marks it lost: a request Hevy refuses
+ * gets a renewed token once, and one refused even then was refused alone,
+ * such as one outside the scopes of TrainWise's OAuth app.
  */
 export const hevyKey = async (ports: AskHevyPorts): Promise<HevyKey> => {
   const found = await ports.connections.find(HEVY)
   if (found === undefined) return { outcome: 'not connected' }
   if (found.lostAt !== null) return { outcome: 'lost' }
+  const {
+    sealedAccessToken,
+    sealedRefreshToken: _refreshToken,
+    expiresAt,
+    ...connection
+  } = found
   const open = (sealed: string) =>
     ports.secrets.openToken(sealed, ports.athleteId).catch(() => undefined)
-  const { sealedAccessToken, sealedRefreshToken, expiresAt, ...connection } =
-    found
-  const lose = () =>
-    ports.connections.markLost(
-      HEVY,
-      connection.connectedAt,
-      new Date(ports.now())
-    )
-  const opened = (accessToken: string): HevyKey => ({
-    outcome: 'opened',
-    accessToken,
-    connection,
-    lose,
-  })
-  if (
-    expiresAt == null ||
-    expiresAt.getTime() - RENEW_BEFORE_MS > ports.now()
-  ) {
-    const accessToken = await open(sealedAccessToken)
-    return accessToken === undefined
-      ? { outcome: 'unopenable' }
-      : opened(accessToken)
+  const release = () => ports.tokens.releaseRefresh(connection.connectedAt)
+  let sealed = sealedAccessToken
+  let accessToken = ''
+
+  const use = async (sealedToken: string): Promise<NoKey | undefined> => {
+    const opened = await open(sealedToken)
+    if (opened === undefined) return { outcome: 'unopenable' }
+    sealed = sealedToken
+    accessToken = opened
+    return undefined
   }
 
-  const now = new Date(ports.now())
-  const claimed = await ports.tokens.claimRefresh(
-    connection.connectedAt,
-    now,
-    new Date(now.getTime() + REFRESH_CLAIM_MS)
-  )
-  if (!claimed)
-    return {
-      outcome: 'unavailable',
-      retryAfterSeconds: REFRESH_CLAIM_MS / 1000,
+  const renew = async (): Promise<NoKey | undefined> => {
+    const now = new Date(ports.now())
+    const claimed = await ports.tokens.claimRefresh(
+      connection.connectedAt,
+      now,
+      new Date(now.getTime() + REFRESH_CLAIM_MS)
+    )
+    if (!claimed)
+      return {
+        outcome: 'unavailable',
+        retryAfterSeconds: REFRESH_CLAIM_MS / 1000,
+      }
+    // Read again under the claim, since another job may have renewed it since, spending the refresh token read before.
+    const latest = await ports.connections.find(HEVY)
+    if (latest?.connectedAt.getTime() !== connection.connectedAt.getTime()) {
+      await release()
+      return { outcome: 'not connected' }
     }
-  const refreshToken =
-    sealedRefreshToken == null ? undefined : await open(sealedRefreshToken)
-  if (refreshToken === undefined) {
-    await ports.tokens.releaseRefresh(connection.connectedAt)
-    return { outcome: 'unopenable' }
-  }
-  const grant = await ports.auth.refresh(refreshToken)
-  if (grant.outcome === 'refused') {
-    await lose()
-    return { outcome: 'lost' }
-  }
-  if (grant.outcome !== 'granted') {
-    await ports.tokens.releaseRefresh(connection.connectedAt)
-    return { outcome: 'unavailable' }
-  }
-  // Saved before the new access token is used, since the old refresh token no longer works.
-  await ports.tokens.saveRefreshed(connection.connectedAt, {
-    sealedAccessToken: await ports.secrets.sealToken(
+    if (latest.lostAt !== null) {
+      await release()
+      return { outcome: 'lost' }
+    }
+    if (latest.sealedAccessToken !== sealed) {
+      await release()
+      return use(latest.sealedAccessToken)
+    }
+    const refreshToken =
+      latest.sealedRefreshToken == null
+        ? undefined
+        : await open(latest.sealedRefreshToken)
+    if (refreshToken === undefined) {
+      await release()
+      return { outcome: 'unopenable' }
+    }
+    const grant = await ports.auth.refresh(refreshToken)
+    if (grant.outcome === 'refused') {
+      await ports.connections.markLost(
+        HEVY,
+        connection.connectedAt,
+        new Date(ports.now())
+      )
+      return { outcome: 'lost' }
+    }
+    if (grant.outcome !== 'granted') {
+      await release()
+      return { outcome: 'unavailable' }
+    }
+    const renewed = await ports.secrets.sealToken(
       grant.accessToken,
       ports.athleteId
-    ),
-    sealedRefreshToken: await ports.secrets.sealToken(
-      grant.refreshToken,
-      ports.athleteId
-    ),
-    expiresAt: new Date(ports.now() + grant.expiresInSeconds * 1000),
-  })
-  return opened(grant.accessToken)
-}
+    )
+    // Saved before the new access token is used, since the old refresh token no longer works.
+    await ports.tokens.saveRefreshed(connection.connectedAt, {
+      sealedAccessToken: renewed,
+      sealedRefreshToken: await ports.secrets.sealToken(
+        grant.refreshToken,
+        ports.athleteId
+      ),
+      expiresAt: new Date(ports.now() + grant.expiresInSeconds * 1000),
+    })
+    sealed = renewed
+    accessToken = grant.accessToken
+    return undefined
+  }
 
-/** Asks Hevy, and marks the Connection lost once Hevy refuses its token. */
-export const askHevy = async <T>(
-  key: Extract<HevyKey, { outcome: 'opened' }>,
-  asked: Promise<HevyAnswer<T>>
-): Promise<HevyAnswer<T>> => {
-  const answer = await asked
-  if (answer.outcome === 'refused') await key.lose()
-  return answer
+  const runsOut =
+    expiresAt != null && expiresAt.getTime() - RENEW_BEFORE_MS <= ports.now()
+  const failed = runsOut ? await renew() : await use(sealedAccessToken)
+  if (failed !== undefined) return failed
+  return {
+    outcome: 'opened',
+    connection,
+    ask: async <T>(
+      request: (token: string) => Promise<HevyAnswer<T>>
+    ): Promise<HevyAsked<T>> => {
+      const answer = await request(accessToken)
+      if (answer.outcome !== 'refused') return answer
+      const renewing = await renew()
+      if (renewing !== undefined) return renewing
+      const again = await request(accessToken)
+      // Hevy took the token to renew it, so refusing it again is about this request alone.
+      return again.outcome === 'refused'
+        ? { outcome: 'forbidden', status: 401 }
+        : again
+    },
+  }
 }

@@ -8,7 +8,6 @@ import {
 import { LEFT_ROUTINE, type HevySlot } from '../domain/hevy'
 import {
   type AskHevyPorts,
-  askHevy,
   type HevyApi,
   type HevyAuth,
   hevyKey,
@@ -151,16 +150,16 @@ export const clearHevyRoutines = async (
   const key = await hevyKey(ports)
   if (key.outcome !== 'opened') return key
   for (const slot of await ports.slots()) {
-    const answer = await askHevy(
-      key,
+    const answer = await key.ask((accessToken) =>
       ports.hevy.updateRoutine(
-        key.accessToken,
+        accessToken,
         slot.routineId,
         slot.folderId,
         LEFT_ROUTINE
       )
     )
-    if (answer.outcome === 'refused') return { outcome: 'refused' }
+    if (answer.outcome === 'lost' || answer.outcome === 'forbidden')
+      return { outcome: 'refused' }
     if (answer.outcome !== 'answered' && answer.outcome !== 'missing')
       return { outcome: 'unavailable' }
   }

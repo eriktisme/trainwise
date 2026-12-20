@@ -18,6 +18,7 @@ import {
 } from '@/domain/outbox'
 import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 
+import { hevyOutcomeOf } from './hevy'
 import { RetryLater } from './retry'
 
 const noWork = async () => {}
@@ -71,7 +72,7 @@ export const deliverWorkoutsMessage = async (
     throw new RetryLater('DeliveryBusy')
   return {
     delivered: await handleOnce(connection, message, noWork),
-    outcome: `${delivering.outcome}, hevy ${toHevy.outcome}`,
+    outcome: `${delivering.outcome}, hevy ${hevyOutcomeOf(toHevy)}`,
   }
 }
 

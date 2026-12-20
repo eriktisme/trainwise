@@ -190,10 +190,10 @@ export const httpHevy = (
       const body = (await response.json().catch(() => null)) as {
         error?: unknown
       } | null
-      // Free accounts hold 4 routines; any other 403 means the token may not do it.
+      // Free accounts hold 4 routines; any other 403 refuses this request, such as one outside the app's scopes, not the token.
       return body?.error === 'routine-limit-exceeded'
         ? { outcome: 'routine limit' }
-        : { outcome: 'refused' }
+        : { outcome: 'forbidden', status: 403 }
     }
     if (response.status === 404) return { outcome: 'missing' }
     if (!response.ok) return { outcome: 'unavailable' }

@@ -428,12 +428,15 @@ Its public API is described by its [OpenAPI document](https://developers.hevy.co
   The API exchanges the code at `https://hevy.com/api/token` with the client secret, form-encoded; Hevy takes no PKCE, so the sealed state alone ties the return to the Athlete who started it.
   The answer carries an access token that lasts an hour, a refresh token, and the account's `user_id`, kept as `provider_athlete_id`, which Hevy's webhook names.
   Both tokens are sealed as a [token is sealed](#sealing-tokens); a code Hevy refuses answers 409 `refused`, a state too old or someone else's 409 `expired`, and Hevy not answering 502 `unavailable`, and neither token reaches a log line or a refusal, which `no-token-leaks.spec.ts` proves.
-  The scopes, `read-workout` and `modify-routine`, are fixed on the OAuth app, so the Connection's `scope` says what the app asks for.
+  The scopes, `read-workout`, `modify-routine` and `read-exercise`, are fixed on the OAuth app, so the Connection's `scope` says what the app asks for.
   Connecting a different Hevy account removes the Activities and routine IDs of the one before; its Activities go even when the Athlete disconnected in between, as with [Intervals.icu](#connecting).
   A Connection made before OAuth, with a pasted API key, was marked lost and its key forgotten by the `hevy_oauth` migration, so its Athlete connects again.
 - **Renewing.** Each job opens the access token, and one that runs out within 5 minutes is renewed first, with the refresh token at the same endpoint.
   Each refresh token works once and the answer brings the next, so only the job that claims the Connection, by setting `refreshing_until` 30 seconds ahead, renews it, and saves the new pair before using it; a job that finds it claimed tries again later, and a claim a crashed job left runs out by itself.
-  A refresh Hevy refuses marks the Connection [lost](#a-lost-connection), as does any request Hevy answers 401.
+  Only a refresh Hevy refuses marks the Connection [lost](#a-lost-connection).
+  A request Hevy answers 401 is sent once more with a token renewed then, though it had not run out, and one refused even then was refused alone, as a 403 other than the routine limit is: Hevy does not say which a request outside the OAuth app's scopes gets.
+  Such a request fails as `forbidden`, with Hevy's status in the jobs Worker's log line, such as `forbidden 403`, and the Connection, the routines and the reading of workouts go on.
+  A renewal reads the Connection again once it holds the claim, so a job never spends a refresh token another job has already used.
   A job that crashes after Hevy renewed but before saving loses the only working refresh token, so that Connection is lost at the next renewal and the Athlete connects again.
 - **What is sent.** The next two strength Workouts of the approved Season Plan, from the same first day as [Sending Workouts to the watch](#sending-workouts-to-the-watch), each as a routine in a folder named `TrainWise`.
   Two, because a free Hevy account holds 4 routines in all, and the Athlete may keep their own.
@@ -458,6 +461,7 @@ Its public API is described by its [OpenAPI document](https://developers.hevy.co
 
 An Athlete who connected Hevy can have the Coach put any exercise from their Hevy exercise list into a strength session, their own custom exercises included, not only the twenty or so of the [engine's catalogue](../../engine/README.md#strength-exercises).
 The list, the Exercise List in [`GLOSSARY.md`](../../../../GLOSSARY.md), comes from `GET /v1/exercise_templates` with the Athlete's own access token, a hundred to a page, and TrainWise keeps a copy of it, so a search never waits on Hevy.
+Hevy answers it only for an OAuth app with the `read-exercise` scope; for one without, the read fails as `forbidden`, the Athlete has no copy, and the Coach keeps to the catalogue.
 
 - **The copy.** `providers.hevy_exercises` holds one row per exercise: Hevy's ID, title, type, primary and secondary muscle groups, equipment and whether it is custom, each as Hevy says it, since its list uses types such as `bodyweight_weighted` that its spec does not name.
   Each read replaces the copy whole, so an exercise deleted in Hevy goes too, and only while the Connection it read with still stands; a read that fails partway keeps the copy as it was.
