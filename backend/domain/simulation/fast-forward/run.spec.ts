@@ -1,5 +1,3 @@
-import { availableParallelism, loadavg } from 'node:os'
-
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { ROSTER, syntheticAthlete, type SyntheticAthlete } from '../roster'
@@ -23,27 +21,27 @@ const seasons = new Map<
   { readonly run: Simulation; readonly ms: number }
 >()
 
-beforeAll(async () => {
-  for (const athlete of ROSTER) {
-    const started = performance.now()
-    const run = await fastForward(athlete, { seed: '1', weeks: WEEKS })
-    seasons.set(athlete.key, { run, ms: performance.now() - started })
-  }
-}, 120_000)
-
 const BUDGET_MS = 10_000
 
-// As tests/scenarios/budget.ts does: on a machine busy with other work, only CI's time decides.
-const withinBudget = (key: string, ms: number) => {
-  const load = (loadavg()[0] ?? 0) / availableParallelism()
-  if (ms >= BUDGET_MS && process.env.CI !== 'true' && load > 1) {
-    process.stdout.write(
-      `${key}'s season took ${(ms / 1000).toFixed(1)} s, over its ${BUDGET_MS / 1000} s budget. Not failed: the machine ran ${load.toFixed(1)} tasks per core, so CI decides.\n`
-    )
-    return
-  }
-  expect(ms).toBeLessThan(BUDGET_MS)
+// CPU time, not time passed: CI shares its cores with other tests, which once stretched a 3 s season past 10 s.
+const cpuMsOf = async <T>(work: () => Promise<T>) => {
+  const started = process.cpuUsage()
+  const result = await work()
+  const { user, system } = process.cpuUsage(started)
+  return { result, ms: (user + system) / 1000 }
 }
+
+beforeAll(async () => {
+  for (const athlete of ROSTER) {
+    const { result: run, ms } = await cpuMsOf(() =>
+      fastForward(athlete, { seed: '1', weeks: WEEKS })
+    )
+    seasons.set(athlete.key, { run, ms })
+    process.stdout.write(
+      `${athlete.key}'s season: ${(ms / 1000).toFixed(1)} s of CPU of its ${BUDGET_MS / 1000} s budget.\n`
+    )
+  }
+}, 120_000)
 
 const seasonOf = (key: SyntheticAthlete['key']) => {
   const season = seasons.get(key)
@@ -53,7 +51,7 @@ const seasonOf = (key: SyntheticAthlete['key']) => {
 
 describe('a fast-forwarded season', () => {
   it.each(ROSTER.map(({ key }) => key))(
-    'takes %s through 24 weeks to their first Goal Event and on to their last, racing each, in under 10 seconds',
+    'takes %s through 24 weeks to their first Goal Event and on to their last, racing each, in under 10 seconds of CPU',
     (key) => {
       const { run, ms } = seasonOf(key)
       const raced = run.observations.flatMap((each) =>
@@ -64,7 +62,7 @@ describe('a fast-forwarded season', () => {
           : []
       )
 
-      withinBudget(key, ms)
+      expect(ms).toBeLessThan(BUDGET_MS)
       expect(raced.toSorted()).toEqual(
         run.goalEvents.map(({ id, date }) => `${id} ${date}`).toSorted()
       )
