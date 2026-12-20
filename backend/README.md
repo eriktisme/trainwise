@@ -33,6 +33,9 @@ flowchart LR
   jobs -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
+  betterstack[Better Stack] -.->|checks every 3 minutes| api
+  jobs -->|each run that completed| betterstack
+  betterstack --> status[status.trainwise.dev]
 ```
 
 ## Running it
@@ -329,7 +332,7 @@ What the deploy makes, through the custom Alchemy resource in [`deploy/grafana-o
 - **Two alert rules each**, both email: a fast burn, the 28 days' error budget spent 14 times too fast, gone in about two days, over 6 hours, labelled `P1`; and a slow burn, 3 times too fast, over 3 days, labelled `P2`.
   TrainWise sees few events, 63 Intervals.icu webhooks in a week, so one failure can be 1.6% of a week, and a burn rate alone would email about one blip.
   So each alert also needs at least 3 bad events from at least 2 Athletes in its window; a bad event with no Athlete, such as a request that failed before it signed one in, counts as an Athlete of its own, so an outage before sign-in still alerts.
-  A quiet window has no events and raises nothing; the quiet hours are for Better Stack's probes and heartbeats, issue #519.
+  A quiet window has no events and raises nothing; the quiet hours are for Better Stack's checks and heartbeats, under [Watching from outside](#watching-from-outside).
 - **The whole notification policy**, sending every alert to one email contact point, so an alert made by hand still reaches the owner, and a policy changed by hand is put back by the next deploy with drift repair.
   The `severity` label stays on every alert, so paging `P1` can be added later without touching the rules.
 
@@ -341,6 +344,20 @@ Then each target is set just under what those weeks showed and `ALERTS_ON` turns
 
 Cloudflare's export puts each line the code writes in the body of a Loki log line, which the queries read with `| json`, from every stream, `{service_name=~".+"}`.
 Each objective's queries are checked against real lines: the integration test of each path sends the lines its test made to a local Loki, which `dev-env` runs once for the machine, and asserts the good and bad events Grafana would count, through `countedBy` in `tests/objectives.ts`.
+
+### Watching from outside
+
+Grafana and Sentry see only what the Workers do and log, so an API no one can reach, or a scheduled run that never starts, looks like a quiet hour.
+So Better Stack, on its free plan, watches from outside, emails the owner within minutes, and shows athletes a public status page at `status.trainwise.dev`.
+The deploy makes all of it in `prod`, through the custom Alchemy resources in [`deploy/better-stack.ts`](deploy/better-stack.ts), which call Better Stack's Uptime API, and fails without `BETTER_STACK_API_TOKEN`.
+
+- **Monitors** request `https://api.trainwise.dev/health`, which answers only once the database does, `https://trainwise.dev/` and the docs website every 3 minutes.
+- **Heartbeats** listen for the hourly Cron Trigger and the [nightly run](#the-nightly-run), which ping theirs only once they completed, so a run that fails or never starts goes quiet.
+  The hourly one allows 15 minutes past the hour, the longest Cloudflare lets a scheduled run last; the nightly one allows 3 hours, since its steps retry on their own.
+  Each address is a secret, since anyone holding it could keep its heartbeat green: the deploy hands both to the jobs Worker as secrets, and locally there are none, so nothing is pinged, except in a test, which pings the fake Better Stack.
+- **The status page** has three parts: the API, from its monitor; Sync, from the hourly heartbeat, since that run relays the outbox every Sync waits in; and the nightly run, from its heartbeat.
+  Only these turn it red, never a Grafana alert, which is meant for the owner alone.
+  Its address is a CNAME to Better Stack, DNS only, so Better Stack can issue its certificate.
 
 ## Background work
 
@@ -448,7 +465,7 @@ The site's Worker gets no secret, only the binding to the API's `Waitlist` entry
 Switching the production Clerk instance to waitlist mode, so the app accepts only invited people, is done by hand in Clerk's dashboard at launch.
 Two deploys never run at once, and only the `prod` stage is deployed; any other stage gets its own copy of every resource.
 
-- **Drift.** A deploy first puts back anything changed in Cloudflare, Neon or Grafana's notification policy by hand since the last one, to the last deploy's config, not the new one.
+- **Drift.** A deploy first puts back anything changed in Cloudflare, Neon, Grafana's notification policy or Better Stack by hand since the last one, to the last deploy's config, not the new one.
   When a hand change has to stay, such as the Secrets Store that adding the Coach's Anthropic key attaches to its gateway, change the config to match and deploy once with Repair drift turned off.
 - **Approval.** The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to.
   The repository's plan does not allow required reviewers, so starting the workflow is the approval.

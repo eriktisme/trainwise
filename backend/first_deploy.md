@@ -14,6 +14,7 @@ You need:
 - Owner access to the Cloudflare account that holds the `trainwise.dev` zone.
 - A Neon account.
 - A Grafana Cloud account; see steps 8d and 8e.
+- A Better Stack account; see step 8f.
 - The Clerk application TrainWise signs in with.
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
 - The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
@@ -405,6 +406,22 @@ It calls the stack's API with a service account token, so a deploy fails without
 
 The deploy reads the logs from the stack's own Loki data source, `grafanacloud-logs`, and writes the counts to its own Prometheus, `grafanacloud-prom`, which every Grafana Cloud stack has under those names; it stops and says so if either is missing.
 
+## 8f. Better Stack: watching TrainWise from outside
+
+Grafana and Sentry only see what the Workers log, so Better Stack checks the API, trainwise.dev and the docs website from outside, listens for the hourly and nightly runs, and shows them on the status page at `status.trainwise.dev`, as [Watching from outside](README.md#watching-from-outside) describes.
+The deploy makes all of it with an API token, so a deploy fails without one.
+
+1. Sign up at `https://betterstack.com` with the address the alerts should reach, on the free plan.
+   Its emails go to the account's members, and you are the only one.
+2. Go to API tokens, Team-based tokens, choose the team, and create a token with Incidents selected, named `trainwise-deploy`.
+3. Copy it and keep it:
+
+   ```bash
+   pbpaste | tw_keep 'Better Stack' 'api token'
+   ```
+
+The status page asks Better Stack for the subdomain `trainwise`, which must be free across all of Better Stack; if the deploy says it is taken, change `subdomain` in `alchemy.run.ts`.
+
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
@@ -427,6 +444,7 @@ op read -n 'op://TrainWise/PostHog/personal api key' | gh secret set POSTHOG_PER
 op read -n 'op://TrainWise/Grafana/otlp token' | gh secret set GRAFANA_OTLP_TOKEN --env production
 op read -n 'op://TrainWise/Grafana/api token' | gh secret set GRAFANA_API_TOKEN --env production
 op read -n 'op://TrainWise/Grafana/alert email' | gh secret set GRAFANA_ALERT_EMAIL --env production
+op read -n 'op://TrainWise/Better Stack/api token' | gh secret set BETTER_STACK_API_TOKEN --env production
 
 op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -446,7 +464,7 @@ With no value on the command line, [`gh secret set`](https://cli.github.com/manu
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 13 secrets
+gh secret list --env production     # 14 secrets
 gh variable list --env production   # 11 variables, or 12 after step 12
 ```
 
@@ -495,6 +513,8 @@ Then:
    Once the app has been used for a few minutes, the dashboard shows events; in Explore, the `trainwise_slo_` metrics are in `grafanacloud-prom`.
    Under Alerting, Alert rules, every `fast burn` and `slow burn` rule is paused, for the four weeks of shadow, and the notification policy sends to `TrainWise owner`.
    If the dashboard stays empty while Loki holds `request answered` lines, check in Explore that `{service_name=~".+"} | json` reads their fields, since the queries in `deploy/objectives.ts` rely on it.
+6. In Better Stack, the three monitors are up, and after the next hour's Cron Trigger and the next 03:30 UTC run, both heartbeats are up too.
+   Open `https://status.trainwise.dev`: once Better Stack has issued its certificate, the page shows the API, Sync and the nightly run, all green.
 
 ## 12. Cloudflare: the Anthropic key on the gateway
 
