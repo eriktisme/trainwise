@@ -224,24 +224,19 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
           'muted'
         )
 
-  // The next Workout, on the right of the medium size.
-  const nextColumn =
+  // The next Workout, one row along the bottom of the medium size.
+  const nextRow =
     props.next === undefined ? null : (
-      <VStack
-        alignment="leading"
-        spacing={2}
-        modifiers={[frame({ width: 96, alignment: 'leading' })]}
-      >
-        {words(
-          props.next.when === 'Tomorrow' ? 'Tomorrow' : props.next.when,
-          12,
-          'muted',
-          'semibold'
-        )}
-        {words(props.next.title, 13, 'foreground', 'semibold', 2)}
-        {props.next.minutes === undefined
-          ? null
-          : words(props.next.minutes, 12, 'muted')}
+      <VStack alignment="leading" spacing={6}>
+        <Divider modifiers={[foregroundStyle(ink.border)]} />
+        <HStack spacing={4}>
+          {words(props.next.when, 13, 'muted', 'semibold')}
+          {words(`· ${props.next.title}`, 13, 'foreground', 'semibold')}
+          <Spacer />
+          {props.next.minutes === undefined
+            ? null
+            : words(props.next.minutes, 13, 'muted')}
+        </HStack>
       </VStack>
     )
 
@@ -299,14 +294,15 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
       : medium && props.target !== undefined
         ? `${props.line} · ${props.target}`
         : props.line
+  const watch =
+    props.watch === undefined ? null : (
+      <HStack spacing={4}>
+        <Image systemName="applewatch" size={12} color={ink.positive} />
+        {words(props.watch, 12, 'positive', 'semibold')}
+      </HStack>
+    )
   const today = (
-    <VStack
-      alignment="leading"
-      spacing={3}
-      modifiers={[
-        frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }),
-      ]}
-    >
+    <VStack alignment="leading" spacing={3}>
       {eyebrow(13)}
       {words(props.title, 17, 'foreground', 'bold', medium ? 1 : 2)}
       {result(13)}
@@ -317,31 +313,26 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
       {medium && props.kind === 'planned' && props.bars.length > 0
         ? strip(160)
         : null}
-      <Spacer />
-      {props.watch === undefined ? null : (
-        <HStack spacing={4}>
-          <Image systemName="applewatch" size={12} color={ink.positive} />
-          {words(props.watch, 12, 'positive', 'semibold')}
-        </HStack>
-      )}
-      {asOf}
     </VStack>
   )
 
   if (!medium)
     return (
-      <VStack alignment="leading" modifiers={background}>
+      <VStack alignment="leading" spacing={3} modifiers={background}>
         {today}
+        <Spacer />
+        {watch}
+        {asOf}
       </VStack>
     )
+  // Medium has room for one line under today's block: how old a day is matters more than the watch.
   return (
-    <HStack alignment="top" spacing={12} modifiers={background}>
+    <VStack alignment="leading" spacing={4} modifiers={background}>
       {today}
-      {nextColumn === null ? null : (
-        <Divider modifiers={[foregroundStyle(ink.border)]} />
-      )}
-      {nextColumn}
-    </HStack>
+      {asOf ?? watch}
+      <Spacer />
+      {nextRow}
+    </VStack>
   )
 }
 
