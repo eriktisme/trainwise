@@ -163,6 +163,21 @@ const EVAL_USERS = syntheticUsers(
 const userOf = (athlete: Situation['athlete']): string =>
   athlete === NEW_ATHLETE ? 'user_coach_eval_new' : EVAL_USERS[athlete]
 
+// Who the steps no situation takes ask as, after every situation.
+const REST_ATHLETE = 'rising'
+
+// The Synthetic Athletes the situations and the rest ask as, so a rehearsal of a few seeds only theirs; each season comes from its own User, so leaving one out changes no other.
+const usersOf = (
+  situations: readonly Situation[]
+): Partial<typeof EVAL_USERS> =>
+  Object.fromEntries(
+    Object.entries(EVAL_USERS).filter(
+      ([key]) =>
+        key === REST_ATHLETE ||
+        situations.some(({ athlete }) => athlete === key)
+    )
+  )
+
 // A tool call's ID from the Messages API, or any UUID TrainWise made.
 const MADE_ID =
   /toolu_[0-9a-z-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
@@ -327,10 +342,10 @@ export const rehearse = async (
       })
     )
     const each: unknown[] = asked.flat()
-    const { steps, refused } = reachesTheRest(seededOf(seeded, 'rising'))
+    const { steps, refused } = reachesTheRest(seededOf(seeded, REST_ATHLETE))
     const rest = await sendTurn(
       `call ${JSON.stringify(steps)}`,
-      asAthleteOf('rising'),
+      asAthleteOf(REST_ATHLETE),
       database,
       claude,
       budget,
@@ -448,7 +463,7 @@ const seed = async (
   database: LocalDatabase,
   situations: readonly Situation[]
 ): Promise<Record<string, SeededAthlete>> => {
-  const seeded = await seedRoster(database, EVAL_USERS)
+  const seeded = await seedRoster(database, usersOf(situations))
   const newcomer = await asUserOn(
     database,
     userOf(NEW_ATHLETE),
@@ -474,7 +489,7 @@ const seed = async (
 
 const seedRoster = async (
   database: LocalDatabase,
-  users: ReturnType<typeof syntheticUsers>
+  users: Partial<typeof EVAL_USERS>
 ): Promise<Record<string, SeededAthlete>> => {
   const endsOn = new Date(Date.now() - PLAN_DAYS_AGO * DAY_MS)
   const startsOn = endsOn.toISOString().slice(0, 10)
