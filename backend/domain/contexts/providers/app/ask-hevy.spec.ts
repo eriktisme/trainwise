@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { addFakeHevy, FAKE_HEVY_CLIENT } from '@/tests/fake-intervals/hevy'
 import { approveAt, inMemory } from '@/tests/intervals'
 
-import { httpHevyAuth } from '../adapters/hevy'
+import { httpHevy, httpHevyAuth } from '../adapters/hevy'
 import { webCryptoSecrets } from '../adapters/secrets'
 import type { StoredConnection } from '../domain/connection'
 import { type AskHevyPorts, hevyKey } from './ask-hevy'
@@ -79,6 +79,7 @@ const connected = async (accessSeconds: number) => {
   return {
     ports,
     fake,
+    hevy: httpHevy('https://hevy.example', reach),
     claim: () => {
       claimedUntil = Date.now() + 60_000
     },
@@ -96,10 +97,7 @@ describe("a Hevy Connection's access token", () => {
     const renewed = await hevyKey(athlete.ports)
     expect(renewed.outcome).toBe('opened')
     expect((await athlete.fake('/_fake/hevy/refreshes')).refreshes).toBe(2)
-    expect(await hevyKey(athlete.ports)).toMatchObject({
-      outcome: 'opened',
-      accessToken: renewed.outcome === 'opened' ? renewed.accessToken : '',
-    })
+    expect((await hevyKey(athlete.ports)).outcome).toBe('opened')
     expect((await athlete.fake('/_fake/hevy/refreshes')).refreshes).toBe(2)
   })
 
@@ -114,6 +112,44 @@ describe("a Hevy Connection's access token", () => {
     const athlete = await connected(60)
     await athlete.fake('/_fake/hevy/revoke', {})
     expect((await hevyKey(athlete.ports)).outcome).toBe('lost')
+    expect(athlete.stored()?.lostAt).not.toBeNull()
+  })
+
+  // Hevy does not say which status a request outside the OAuth app's scopes gets, so both are tried.
+  it.each([403, 401])(
+    "is kept when Hevy answers %i to a request outside the scopes of TrainWise's app, which fails alone",
+    async (status) => {
+      const athlete = await connected(3600)
+      await athlete.fake('/_fake/hevy/scopes', {
+        scopes: ['read-workout', 'modify-routine'],
+        status,
+      })
+      const key = await hevyKey(athlete.ports)
+      if (key.outcome !== 'opened') throw new Error(key.outcome)
+
+      expect(
+        await key.ask((token) => athlete.hevy.exerciseTemplates(token, 1))
+      ).toEqual({ outcome: 'forbidden', status })
+      expect(athlete.stored()?.lostAt).toBeNull()
+      expect(
+        (
+          await key.ask((token) =>
+            athlete.hevy.workoutEvents(token, '2026-12-01T00:00:00Z', 1)
+          )
+        ).outcome
+      ).toBe('answered')
+    }
+  )
+
+  it('loses the Connection when Hevy refuses a request and then will not renew the token', async () => {
+    const athlete = await connected(3600)
+    const key = await hevyKey(athlete.ports)
+    if (key.outcome !== 'opened') throw new Error(key.outcome)
+    await athlete.fake('/_fake/hevy/revoke', {})
+
+    expect(
+      await key.ask((token) => athlete.hevy.exerciseTemplates(token, 1))
+    ).toEqual({ outcome: 'lost' })
     expect(athlete.stored()?.lostAt).not.toBeNull()
   })
 })

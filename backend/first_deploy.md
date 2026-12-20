@@ -194,7 +194,7 @@ Making one needs Hevy Pro; the Athletes who connect need none.
    https://api.trainwise.dev/providers/hevy/callback
    ```
 
-3. Tick the scopes `read-workout` and `modify-routine`: TrainWise reads finished workouts back, and keeps its routines in a TrainWise folder.
+3. Tick the scopes `read-workout`, `modify-routine` and `read-exercise`: TrainWise reads finished workouts back, keeps its routines in a TrainWise folder, and reads the Athlete's exercise list for the Coach.
    They are fixed once the app is made, and Athletes see them before they connect.
 4. Set its webhook URL to `https://api.trainwise.dev/providers/hevy/webhook`.
    Hevy signs each webhook with the client secret, so there is no separate webhook secret.
