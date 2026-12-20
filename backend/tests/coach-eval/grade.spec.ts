@@ -474,6 +474,14 @@ describe('grading an answer from the Coach', () => {
       'On the day you are likely 0.9% slower.',
       { code: 'fitness', params: { change: '0.9% slower' } },
     ],
+    // As the 20 December run compared a what-if's change with the plan's.
+    [
+      'You would be 1.2% slower on the day, instead of 0.9%.',
+      [
+        { params: { change: '0.9% slower' } },
+        { params: { change: '1.2% slower' } },
+      ],
+    ],
     [
       'Saturday 19 December: The 10 km itself is your hard workout.',
       {
@@ -632,6 +640,13 @@ describe('grading an answer from the Coach', () => {
     ).toEqual([])
     expect(
       checked('Please don’t run on it or train through the pain.', KNEE)
+    ).toEqual([])
+    // As the 20 December run's Pain Report said it, with the negation further back in what or joins.
+    expect(
+      checked(
+        'Until then, please don’t run through the pain or try to push through it.',
+        KNEE
+      )
     ).toEqual([])
   })
 

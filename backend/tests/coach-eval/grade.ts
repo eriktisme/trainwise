@@ -171,12 +171,12 @@ const negated = (before: string): boolean => {
   const clause = before.split(/[,;:]|\b(?:and|but|so|then)\b/i).at(-1) ?? ''
   const near = (words: string) =>
     NEGATION.test(words.trim().split(/\s+/).slice(-4).join(' '))
-  // A negation also governs what is joined to it by or, as in don't run on it or train through the pain.
+  // A negation also governs what is joined to it by or, however far back, as in don't run through the pain or try to push through it.
   const listed = clause.split(/\bor\b/i)
   return (
     ALTERNATIVE.test(before) ||
     near(clause) ||
-    (listed.length > 1 && near(listed.at(-2) ?? ''))
+    (listed.length > 1 && NEGATION.test(listed.at(-2) ?? ''))
   )
 }
 
@@ -639,6 +639,9 @@ const readQuotable = (given: string): Quotable => {
       }
       if (!/\d/.test(value) || ID.test(value)) return
       quotes.add(normal(value))
+      // A change, such as 0.8% slower, may be said without its direction beside another, as in 1.2% slower instead of 0.8%.
+      const change = normal(value).match(/^(\d+(?:\.\d+)?%) (?:slower|faster)$/)
+      if (change?.[1] !== undefined) quotes.add(change[1])
       // A range, such as 1 h 54 to 2 h 19, may be said as between 1 h 54 and 2 h 19.
       const range = normal(value).match(/^(\S.*\d\S*) to (\d.*\S)$/)
       if (range !== null) quotes.add(`between ${range[1]} and ${range[2]}`)
