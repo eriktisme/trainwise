@@ -440,6 +440,7 @@ export const forecastRowOf = (card: ForecastCard) => ({
   improvements: [],
   history: [],
   phase: null,
+  judgement: null,
 })
 
 /** What the phone holds now of what a card drew, enough to tell whether it moved since. */

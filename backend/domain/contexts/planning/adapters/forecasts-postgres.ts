@@ -19,6 +19,7 @@ import type { AthletesForecasts } from '../app/forecasts'
 import { type ForecastSources, PLAN_FOLLOWED_DAYS } from '../domain/forecast'
 import { daysBefore } from '../domain/season-plan'
 import { workoutsPlannedBetween } from '../queries/workouts'
+import { keptWeeksOf } from '../queries/kept-weeks'
 import { currentSeasonPlanOf } from '../queries/season-plans'
 import type { GoalEvent } from '../domain/goal-event'
 import { toGoalEvent } from './rows'
@@ -169,6 +170,7 @@ export const forecastSourcesOf =
         trainingLoad: activity.trainingLoad,
         best20MinutePower: measured.get(activity.id)?.best20MinutePower ?? null,
         paceByHeartRate: measured.get(activity.id)?.paceByHeartRate ?? null,
+        heartRateDrift: measured.get(activity.id)?.heartRateDrift ?? null,
         elevationGainMeters: activity.elevationGainMeters ?? null,
         race: raced(activity),
       })),
@@ -184,5 +186,9 @@ export const forecastSourcesOf =
           .map(({ id }) => id),
       })),
       done: await workoutsDoneBetween(athlete, followedFrom, yesterday),
+      judgedWeeks: (await keptWeeksOf(athlete)).map(({ weekOf, kept }) => ({
+        weekOf,
+        kept,
+      })),
     }
   }

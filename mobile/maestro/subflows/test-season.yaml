@@ -1,0 +1,22 @@
+# Signs in as an Athlete of its own, named by PREFIX, and gives it the two-event Synthetic Athlete's season with a month of its plan behind it, through the development build's /changes screen and the local API's seedTestSeason Command, so a flow sees training, Forecasts and a judged Strong Point and Limiter with no User named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      EMAIL: ${'maestro-' + PREFIX + '+clerk_test@trainwise.dev'}
+- runFlow: open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: seed-test-season
+    timeout: 90000
+# One User a flow, not one a run, since Clerk's development instance holds at most 100; the API gives a season only to an Athlete with no plan, so a later run keeps the first one's, and `pnpm env:reset backend` starts it again.
+- tapOn:
+    id: seed-test-season
+# The button is busy until the Update it starts has finished.
+- extendedWaitUntil:
+    visible:
+      id: seed-test-season
+      enabled: true
+    timeout: 60000
+- tapOn: Back to Home

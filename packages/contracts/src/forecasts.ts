@@ -64,6 +64,28 @@ export const PhaseForecast = z.object({
 export type PhaseForecast = z.infer<typeof PhaseForecast>
 
 /**
+ * A Goal Event's Strong Point, what most helps the Athlete towards it, and
+ * its Limiter, what holds its Forecast back most, each a code such as
+ * `long-session` or `durability` with its numbers, with what would help the
+ * Limiter; or, `waiting`, what judging still waits for in its `params`. The
+ * phone words each, and skips a code it has no words for.
+ */
+export const LimiterJudgement = z.object({
+  /** `judged` or `waiting`. */
+  kind: EngineWord,
+  /** Null when nothing meets what the Goal Event needs. */
+  strongPoint: ForecastReason.nullable().optional(),
+  /** Null when everything does. */
+  limiter: ForecastReason.nullable().optional(),
+  /** What would help the Limiter; null without one. */
+  help: ForecastReason.nullable().optional(),
+  /** While `waiting`: the Weeks of the plan judged so far, `weeksNeeded`, and whether a long session has heart rate and the Forecast a range. */
+  params: ForecastReason.shape.params.optional(),
+})
+
+export type LimiterJudgement = z.infer<typeof LimiterJudgement>
+
+/**
  * A Goal Event's Forecast: what the Athlete could likely do today and on its
  * day if the Season Plan goes as planned, each always a range, how sure
  * TrainWise is, how likely each Target is, what it rests on, what holds it
@@ -92,6 +114,8 @@ export const Forecast = z.object({
   history: z.array(ForecastWeek).max(MOST_FORECAST_WEEKS),
   /** Null outside every Phase of the current Season Plan; absent from an older API. */
   phase: PhaseForecast.nullable().optional(),
+  /** Its Strong Point and Limiter; null for one worked out before they were judged, and absent from an older API. */
+  judgement: LimiterJudgement.nullable().optional(),
 })
 
 export type Forecast = z.infer<typeof Forecast>

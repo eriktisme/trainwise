@@ -1,0 +1,21 @@
+# Moves on from the Goal Event's name with the keyboard's Next key, which opens the calendar, and chooses a day next month: DAY on the calendar, or at the largest text sizes, where the date wheels show instead, today.
+appId: dev.trainwise.app
+---
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: goal-event-date-calendar
+    timeout: 10000
+- runFlow:
+    when:
+      visible: Next Month
+    commands:
+      - tapOn: Next Month
+      - tapOn: ${DAY}
+# Maestro cannot turn iOS's date wheels, so there the day they open on, today, stays chosen; closing them lets a later swipe scroll the form rather than land on a wheel.
+- runFlow:
+    when:
+      notVisible: Next Month
+    commands:
+      - tapOn:
+          id: goal-event-date

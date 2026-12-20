@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   condition,
+  factorsShown,
   goalEventShown,
   historyShown,
   paceBand,
@@ -16,6 +17,19 @@ import {
 describe('what the Coach is given to quote', () => {
   it('words a pace as the app does, in plain spaces a model writes back as they are', () => {
     expect(paceBand({ low: 269, high: 277 }).display).toBe('4:29–4:37 /km')
+  })
+
+  it('says what Fitness does to the time on the day as a change, never a signed share', () => {
+    const change = (move: number) =>
+      factorsShown([
+        { code: 'fitness', params: { today: 26.4, onTheDay: 24.9, move } },
+      ])[0]?.params
+    expect(change(-0.006)).toEqual({
+      today: 26.4,
+      onTheDay: 24.9,
+      change: '0.6% slower',
+    })
+    expect(change(0.012)?.change).toBe('1.2% faster')
   })
 
   it('writes Form with a plain minus', () => {

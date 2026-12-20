@@ -30,6 +30,7 @@ export const replaceForecasts = (
         improvements: forecast.improvements,
         history: forecast.history,
         phase: forecast.phase ?? null,
+        judgement: forecast.judgement ?? null,
       })
       .run()
 }

@@ -7,6 +7,9 @@ appId: dev.trainwise.app
 - tapOn:
     id: tab-plan
 # A notice or a Proposal waiting above the switch can push it below the fold at the largest text size.
+# Centred, so the tap lands clear of the tab bar.
 - scrollUntilVisible:
     element: ${VIEW}
+    centerElement: true
+    timeout: 90000
 - tapOn: ${VIEW}

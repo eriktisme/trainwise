@@ -2,7 +2,14 @@ import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import { UpdatePage } from '@repo/contracts'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
+import { signIn } from '@/domain/contexts/athletes'
+import { recordActivities } from '@/domain/contexts/training'
+import { syntheticAthlete } from '@/domain/simulation/roster'
+import {
+  seasonFor,
+  seedSyntheticAthletes,
+  syntheticUsers,
+} from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
 import { command, sendCommands } from '@/tests/season-plans'
@@ -19,13 +26,27 @@ beforeAll(async () => {
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
-  await withSeedConnections(database, (connections) =>
-    seedSyntheticAthletes(
+  const season = { seed: 'threshold-proposals', endsOn: new Date() }
+  await withSeedConnections(database, async (connections) => {
+    await seedSyntheticAthletes(
       connections,
       syntheticUsers(`rising=${RISING},two-event=${STEADY}`),
-      { seed: 'threshold-proposals', endsOn: new Date() }
+      season
     )
-  )
+    // Seeding has them follow a first plan of easy Weeks, so their own hard sessions of those Weeks come on top, as a club's would.
+    const hard = seasonFor(
+      syntheticAthlete('rising'),
+      RISING,
+      season
+    ).activities.filter(
+      ({ name, startedAt }) =>
+        (name === 'Threshold run' || name === 'Hard ride') &&
+        startedAt.getTime() > Date.now() - 35 * 24 * 60 * 60 * 1000
+    )
+    await connections.worker.asUser(RISING, async (user) =>
+      recordActivities(await signIn(user), hard)
+    )
+  })
 })
 
 const update = async (userId: string) => {

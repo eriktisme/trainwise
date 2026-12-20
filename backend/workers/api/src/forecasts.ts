@@ -20,6 +20,7 @@ export const forecastsForPhone = (
       improvements: forecast.improvements,
       history,
       phase,
+      judgement: forecast.judgement ?? null,
     })
     if (parsed.success) return [parsed.data]
     // One the phone could not read would stop every Update it is in, so it is never sent.

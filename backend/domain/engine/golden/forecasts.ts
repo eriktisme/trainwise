@@ -5,6 +5,7 @@ import {
   type ForecastReason,
   forecastGoalEvent,
   type GoalEvent,
+  type LimiterJudgement,
   planSeason,
   type ResultRange,
   type SportThresholds,
@@ -190,6 +191,69 @@ const reasons = (label: string, list: readonly ForecastReason[]): string[] =>
           .join(', ')}`,
       ]
 
+const params = (each: {
+  readonly params: Readonly<Record<string, string | number>>
+}) =>
+  Object.entries(each.params)
+    .map(([key, value]) => `${key}=${value}`)
+    .join(' ')
+
+const judgementLine = (judgement: LimiterJudgement | undefined): string[] => {
+  if (judgement === undefined) return []
+  if (judgement.kind === 'waiting') return [`    waiting: ${params(judgement)}`]
+  const { strongPoint, limiter, help } = judgement
+  return [
+    `    strong point: ${strongPoint === null ? 'none' : `${strongPoint.code} ${params(strongPoint)}`}`,
+    `    limiter: ${limiter === null ? 'none' : `${limiter.code} ${params(limiter)}`}${help === null ? '' : `, help ${help.code} ${params(help)}`}`,
+  ]
+}
+
+/** A Goal Event's Strong Point and Limiter as the golden file writes them, after the Forecast's head. */
+const renderJudgement = (input: ForecastInput): string[] => {
+  const forecast = forecastGoalEvent(input)
+  return [
+    `  ${input.today}, ${input.goalEvent.name}`,
+    ...judgementLine(forecast.judgement),
+  ]
+}
+
+const weeksBefore = (today: string, count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    weekOf: daysAfter(today, -7 * (count - i)),
+    kept: true,
+  }))
+
+/*
+ * Each Synthetic Athlete at its last checkpoint, three Weeks of its plan
+ * kept, with every session's heart rate drifting 3%, then 8%, over its
+ * second half, then with a single Week behind it and no heart rate, so a
+ * reviewer sees each Strong Point and Limiter, and what judging waits for.
+ */
+const judgedSeasons = (season: Season): string[] => {
+  const today = checkpointsOf(season).at(-2) ?? season.thresholdsSetOn
+  const inputs = inputOn(season, today)
+  return [0.03, 0.08]
+    .flatMap((drift) => [
+      `  heart rate drifting ${Math.round(drift * 100)}%`,
+      ...inputs.flatMap((input) =>
+        renderJudgement({
+          ...input,
+          judgedWeeks: weeksBefore(today, 3),
+          activities: input.activities.map((activity) => ({
+            ...activity,
+            heartRateDrift: drift,
+          })),
+        })
+      ),
+    ])
+    .concat([
+      '  one Week in, no heart rate',
+      ...inputs.flatMap((input) =>
+        renderJudgement({ ...input, judgedWeeks: weeksBefore(today, 1) })
+      ),
+    ])
+}
+
 /** One Forecast as the golden file writes it: the head, the ranges, the Targets and its reasons. */
 export const render = (input: ForecastInput): string[] => {
   const forecast = forecastGoalEvent(input)
@@ -261,5 +325,8 @@ export const renderForecasts = (): string => {
             ...afterARace(timeCrunched).flatMap(render),
           ].join('\n'),
         ]
-  return [...seasons, ...beyond, ...raced].join('\n\n') + '\n'
+  const judged = Object.entries(SEASONS).map(([key, season]) =>
+    [`what to work on, for ${key}`, ...judgedSeasons(season)].join('\n')
+  )
+  return [...seasons, ...beyond, ...raced, ...judged].join('\n\n') + '\n'
 }

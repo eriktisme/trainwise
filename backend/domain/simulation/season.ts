@@ -6,7 +6,7 @@ import {
   POWER_CURVE_SECONDS,
 } from '@/domain/contexts/training'
 import type { ProviderWellnessDay } from '@/domain/contexts/wellness'
-import { RIEGEL_EXPONENT } from '@/domain/engine'
+import { BANDS, RIEGEL_EXPONENT, type Workout } from '@/domain/engine'
 import { dayIn } from '@/domain/platform/time-zone'
 
 import { addDays, momentAt, mondayOf, wallClockOf } from './fast-forward/clock'
@@ -48,6 +48,23 @@ const DRIFT_FROM_HOURS = 20 / 60
 const SAMPLE_SECONDS = 60
 
 type Bands = Map<number, { seconds: number; meters: number }>
+
+/*
+ * A run's or ride's heart-rate drift as measuring finds it, for an effort
+ * held even after a 10-minute warm-up while heart rate creeps up as above:
+ * each half's heart rate is its middle's, so the drift is how far the first
+ * half's falls below the second's. Null with either half under 20 minutes,
+ * as measuring leaves it.
+ */
+const heartRateDriftOf = (durationSeconds: number): number | null => {
+  const counted = durationSeconds - 600
+  if (counted / 2 < 20 * 60) return null
+  const at = (seconds: number) =>
+    1 + DRIFT_PER_HOUR * (seconds / 3600 - DRIFT_FROM_HOURS)
+  const first = at(600 + counted / 4)
+  const second = at(600 + (3 * counted) / 4)
+  return Math.round((1 - first / second) * 1000) / 1000
+}
 
 // Adds a stretch run at one pace and effort, from `from` seconds into the run, to the band each minute of it falls in, as a watch groups heart rate, by 5 beats a minute.
 const addStretch = (
@@ -235,6 +252,10 @@ const measured = (
         ? // Worked out from the totals, with no draw of their own, so the same seed still gives the same season.
           paceBands(bands, body, durationSeconds, distanceMeters, intensity)
         : null,
+    heartRateDrift:
+      session.sport === 'running' || session.sport === 'cycling'
+        ? heartRateDriftOf(durationSeconds)
+        : null,
     // Empty for a run or ride with none, as measuring leaves it.
     bestEfforts:
       session.sport !== 'running'
@@ -322,6 +343,108 @@ export const bodyIn = (
     thresholdPaceSecondsPerKm: athlete.body.thresholdPaceSecondsPerKm / gained,
     thresholdPowerWatts: athlete.body.thresholdPowerWatts * gained,
   }
+}
+
+// The steps of a planned run or ride, as a watch tells them apart.
+export const stepsOf = (workout: Workout) => {
+  if (
+    workout.kind === 'goal-event' ||
+    workout.kind === 'strength' ||
+    workout.kind === 'mobility'
+  )
+    return undefined
+  const { warmUp, main, coolDown } = workout
+  const set =
+    'repeats' in main
+      ? Array.from({ length: main.repeats }, () =>
+          main.recovery === null ? [main.work] : [main.work, main.recovery]
+        ).flat()
+      : [main]
+  return [warmUp, ...set, coolDown].flatMap((step) =>
+    step === null
+      ? []
+      : [{ minutes: step.minutes, intensity: BANDS[step.intensity].factor }]
+  )
+}
+
+const STARTS: Readonly<Record<string, number>> = {
+  morning: 7 * 60 + 30,
+  midday: 12 * 60,
+  evening: 18 * 60,
+}
+
+const WEEKDAYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+] as const
+
+/**
+ * The plan's Workouts before `today`, each done as reliably as the roster
+ * says and recorded as the athlete's watch would, at the time of day their
+ * Availability gives it, with the body of its week of a `weeks`-long season
+ * that ends in the week of `today`. The same seed gives the same Activities.
+ */
+export const carriedOut = (
+  athlete: SyntheticAthlete,
+  workouts: readonly Workout[],
+  {
+    seed,
+    today,
+    weeks,
+  }: { readonly seed: string; readonly today: string; readonly weeks: number }
+): NewActivity[] => {
+  const random = seededRandom(`${seed}:${athlete.key}:plan`)
+  const lastMonday = Date.parse(`${mondayOf(today)}T00:00:00Z`)
+  const slots = new Map<string, number>()
+  const done: NewActivity[] = []
+  for (const workout of workouts) {
+    if (workout.date >= today || workout.kind === 'goal-event') continue
+    const slot = slots.get(workout.date) ?? 0
+    slots.set(workout.date, slot + 1)
+    if (random() >= athlete.reliability) continue
+    const weeksBack = Math.round(
+      (lastMonday - Date.parse(`${mondayOf(workout.date)}T00:00:00Z`)) /
+        (7 * 24 * 60 * 60 * 1000)
+    )
+    const weekday = WEEKDAYS[new Date(`${workout.date}T00:00:00Z`).getUTCDay()]
+    const times =
+      athlete.availability.preferredDays.find(({ day }) => day === weekday)
+        ?.times ?? []
+    const time = times[slot] ?? times.at(-1) ?? 'evening'
+    const later = Math.max(0, slot - Math.max(0, times.length - 1))
+    const startedAt = momentAt(
+      workout.date,
+      STARTS[time]! + 90 * later + Math.floor(random() * 30),
+      athlete.timeZone
+    )
+    done.push(
+      recorded(
+        {
+          day: 0,
+          startHour: 0,
+          sport: workout.sport,
+          // As a watch names it, such as Tempo run.
+          name: workout.template
+            .replace(/-/gu, ' ')
+            .replace(/^./u, (first) => first.toUpperCase()),
+          minutes: workout.minutes,
+          intensity: Math.sqrt(
+            workout.trainingLoad / ((workout.minutes / 60) * 100)
+          ),
+          steps: stepsOf(workout),
+        },
+        bodyIn(athlete, weeks - 1 - weeksBack, weeks),
+        startedAt,
+        random
+      )
+    )
+  }
+  return done
 }
 
 export interface Season {
