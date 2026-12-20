@@ -195,6 +195,8 @@ type V1 = {
     session: Session
     // Set once a request signs in its Athlete, for what it logs.
     athlete: { readonly id: string; readonly synthetic: boolean } | undefined
+    // The statements the request sent to Postgres so far, for what it logs.
+    statements: number | undefined
   }
 }
 
@@ -221,6 +223,7 @@ v1.use(async (c, next) => {
     route: routePath(c, -1),
     status: c.res.status,
     ms: Date.now() - started,
+    statements: c.get('statements') ?? 0,
     ...athleteFieldsOf(c),
   })
 })
@@ -350,6 +353,7 @@ const withConnection = async <T>(
 ): Promise<T> => {
   const connection = await connect(databaseUrlOf(c.env), {
     relay: () => nudgeRelay(c),
+    onStatement: () => c.set('statements', (c.get('statements') ?? 0) + 1),
   })
   try {
     return await work(connection)
