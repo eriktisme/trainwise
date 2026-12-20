@@ -5,9 +5,9 @@ import * as Redacted from 'effect/Redacted'
 import { describe, expect, it } from 'vitest'
 
 import {
-  betterStackSettings,
   heartbeatProvider,
   monitorProvider,
+  requireBetterStackToken,
   statusPageProvider,
 } from './better-stack'
 
@@ -84,11 +84,11 @@ const API_MONITOR = {
 }
 
 describe("the deploy's Better Stack", () => {
-  it('fails the deploy without the API token', async () => {
-    const fails = async (env: Record<string, string>) =>
+  it('fails a prod deploy without the API token, and needs none in another stage', async () => {
+    const fails = async (stage: string, env: Record<string, string>) =>
       Exit.isFailure(
         await Effect.runPromiseExit(
-          betterStackSettings.pipe(
+          requireBetterStackToken(stage).pipe(
             Effect.provide(
               ConfigProvider.layer(ConfigProvider.fromEnv({ env }))
             )
@@ -97,10 +97,11 @@ describe("the deploy's Better Stack", () => {
       )
 
     expect([
-      await fails({}),
-      await fails({ BETTER_STACK_API_TOKEN: '' }),
-      await fails({ BETTER_STACK_API_TOKEN: 'uptime_deploy' }),
-    ]).toEqual([true, true, false])
+      await fails('prod', {}),
+      await fails('prod', { BETTER_STACK_API_TOKEN: '' }),
+      await fails('prod', { BETTER_STACK_API_TOKEN: 'uptime_deploy' }),
+      await fails('dev', {}),
+    ]).toEqual([true, true, false, false])
   })
 
   it('makes a monitor emailing the owner every three minutes, changes it in place, takes it over by name, and deletes it', async () => {

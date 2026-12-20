@@ -30,15 +30,20 @@ export interface BetterStackSettings {
   readonly token: Redacted.Redacted
 }
 
-/** Required, so a deploy without the token fails rather than leave TrainWise unwatched from outside. */
-export const betterStackSettings = Effect.gen(function* () {
-  return {
+/** Only prod is watched from outside, so only its deploy fails without the token; another stage needs none. */
+export const requireBetterStackToken = (stage: string) =>
+  stage === 'prod'
+    ? Config.NonEmptyString('BETTER_STACK_API_TOKEN').pipe(Effect.asVoid)
+    : Effect.void
+
+// Empty outside prod, which never calls Better Stack, as requireBetterStackToken holds it to.
+const betterStackSettings = Config.String('BETTER_STACK_API_TOKEN').pipe(
+  Config.withDefault(''),
+  Effect.map((token): BetterStackSettings => ({
     apiUrl: 'https://incidents.betterstack.com',
-    token: Redacted.make(
-      yield* Config.NonEmptyString('BETTER_STACK_API_TOKEN')
-    ),
-  } satisfies BetterStackSettings
-})
+    token: Redacted.make(token),
+  }))
+)
 
 interface Item<A> {
   readonly id: string

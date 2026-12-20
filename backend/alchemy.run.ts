@@ -15,6 +15,7 @@ import {
   BetterStackProviders,
   Heartbeat,
   Monitor,
+  requireBetterStackToken,
   StatusPage,
 } from './deploy/better-stack'
 import {
@@ -178,8 +179,12 @@ export default Alchemy.Stack(
     // Required: without Sentry a dead message, a lost one or silent webhooks alert no one. A deploy with drift repair on repairs drift before this program reads it.
     const sentryDsn = yield* Config.NonEmptyString('SENTRY_DSN')
 
+    const stage = yield* Alchemy.Stage
+    // Required in prod: without Better Stack no one hears that the API cannot be reached or a scheduled run stopped.
+    yield* requireBetterStackToken(stage)
+
     // Destinations are the account's, not the stage's, so only prod exports; another stage's Workers keep their telemetry in Cloudflare.
-    const isProd = (yield* Alchemy.Stage) === 'prod'
+    const isProd = stage === 'prod'
     const telemetry = isProd
       ? yield* Effect.gen(function* () {
           const grafana = yield* grafanaDestinations
@@ -524,7 +529,12 @@ export default Alchemy.Stack(
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
 
     // DNS only: Clerk verifies each record by looking it up, and a proxied one answers with Cloudflare's addresses.
-    for (const record of [...CLERK_DNS, ...MINTLIFY_DNS, ...BETTER_STACK_DNS])
+    // The status page's record only in prod, the one stage with a status page.
+    for (const record of [
+      ...CLERK_DNS,
+      ...MINTLIFY_DNS,
+      ...(isProd ? BETTER_STACK_DNS : []),
+    ])
       yield* Cloudflare.DNS.Record(record.id, {
         zoneId: zone.zoneId,
         type: record.type,

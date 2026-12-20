@@ -349,7 +349,8 @@ Each objective's queries are checked against real lines: the integration test of
 
 Grafana and Sentry see only what the Workers do and log, so an API no one can reach, or a scheduled run that never starts, looks like a quiet hour.
 So Better Stack, on its free plan, watches from outside, emails the owner within minutes, and shows athletes a public status page at `status.trainwise.dev`.
-The deploy makes all of it in `prod`, through the custom Alchemy resources in [`deploy/better-stack.ts`](deploy/better-stack.ts), which call Better Stack's Uptime API, and fails without `BETTER_STACK_API_TOKEN`.
+The deploy makes all of it, the `status` CNAME included, only in `prod`, through the custom Alchemy resources in [`deploy/better-stack.ts`](deploy/better-stack.ts), which call Better Stack's Uptime API.
+A `prod` deploy fails without `BETTER_STACK_API_TOKEN`, a secret of the production Environment alone; another stage needs no token, makes nothing in Better Stack, and its jobs Worker pings nothing.
 
 - **Monitors** request `https://api.trainwise.dev/health`, which answers only once the database does, `https://trainwise.dev/` and the docs website every 3 minutes.
 - **Heartbeats** listen for the hourly Cron Trigger and the [nightly run](#the-nightly-run), which ping theirs only once they completed, so a run that fails or never starts goes quiet.
