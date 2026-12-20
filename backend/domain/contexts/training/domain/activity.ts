@@ -87,6 +87,27 @@ export interface ActivityInterval {
   readonly trainingLoad: number | null
 }
 
+/** What a set done counted as: a warm-up, a working set, one taken to failure, or a drop set. */
+export type ActivitySetKind = 'warm-up' | 'working' | 'failure' | 'drop'
+
+/** One set of an Exercise as the Athlete did it; a measure the Provider did not record is null. */
+export interface ActivitySet {
+  readonly kind: ActivitySetKind
+  readonly reps: number | null
+  readonly kilograms: number | null
+  readonly seconds: number | null
+  readonly meters: number | null
+}
+
+/** One Exercise of a strength Activity, in the order the Athlete did them, with its sets. */
+export interface ActivityExercise {
+  /** Its title at the Provider, such as "Squat (Barbell)". */
+  readonly name: string
+  /** The Hevy exercise template it was, as a planned Exercise names it; null when the Provider did not say. */
+  readonly hevyTemplateId: string | null
+  readonly sets: readonly ActivitySet[]
+}
+
 // A Synthetic Athlete's come measured already, since no Provider holds anything to measure them from.
 export type NewActivity = Omit<Activity, 'athleteId'> &
   Partial<ActivityMeasures> &
@@ -95,6 +116,8 @@ export type NewActivity = Omit<Activity, 'athleteId'> &
     readonly startedOn?: string | null
     /** Its parts in order, when the Provider sent them; absent or null when it did not. */
     readonly intervals?: readonly ActivityInterval[] | null
+    /** A strength session's Exercises in order, when the Provider sent them; absent or null when it did not. */
+    readonly exercises?: readonly ActivityExercise[] | null
   }
 
 /** Which Provider, and which account there, sent an Activity. */

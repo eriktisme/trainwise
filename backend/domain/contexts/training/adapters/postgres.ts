@@ -194,6 +194,8 @@ export const postgresAthletesActivities = (
           or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
           or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals}))`
       const zonesChanged = sql`(excluded.time_in_zones is not null and excluded.time_in_zones is distinct from ${activities.timeInZones})`
+      // Exercises arriving changes nothing measured, but the phone is sent them, as for a workout stored before they were kept.
+      const exercisesChanged = sql`(excluded.exercises is not null and excluded.exercises is distinct from ${activities.exercises})`
       const stored = await tx
         .insert(activities)
         .values(
@@ -231,11 +233,12 @@ export const postgresAthletesActivities = (
             startedOn: sql`coalesce(excluded.started_on, ${activities.startedOn})`,
             // A list of Activities carries no intervals, so it never clears those a single fetch brought.
             intervals: sql`coalesce(excluded.intervals, ${activities.intervals})`,
+            exercises: sql`coalesce(excluded.exercises, ${activities.exercises})`,
             // Numbered again, so the phone is sent the change.
             storedSeq: null,
           },
           // An unchanged Activity keeps its place, so fetching it again sends the phone nothing.
-          setWhere: sql`${otherChanges} or ${zonesChanged}`,
+          setWhere: sql`${otherChanges} or ${zonesChanged} or ${exercisesChanged}`,
         })
         .returning({ id: activities.id, day: DAY })
       if (stored.length === 0) return 0

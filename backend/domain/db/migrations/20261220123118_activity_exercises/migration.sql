@@ -1,0 +1,1 @@
+ALTER TABLE "training"."activities" ADD COLUMN "exercises" jsonb;

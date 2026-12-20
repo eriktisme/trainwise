@@ -43,7 +43,10 @@ import { outboxWorkoutReviews } from './adapters/reviews-outbox'
 export type {
   Activity,
   ActivityBests,
+  ActivityExercise,
   ActivityInterval,
+  ActivitySet,
+  ActivitySetKind,
   ActivityMeasures,
   ActivitySource,
   ActivityToMeasure,

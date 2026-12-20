@@ -98,7 +98,13 @@ describe("Hevy's workout events as Activities", () => {
   it('keeps the newest change of each workout and removes one deleted or never finished', () => {
     const at = (start: string, end: string | null, title = 'Legs') => ({
       type: 'updated' as const,
-      workout: { id: 'a', title, start_time: start, end_time: end },
+      workout: {
+        id: 'a',
+        title,
+        start_time: start,
+        end_time: end,
+        exercises: [],
+      },
     })
     const { store, remove } = changesFromHevy(
       [
@@ -107,7 +113,13 @@ describe("Hevy's workout events as Activities", () => {
         { type: 'deleted', id: 'b' },
         {
           ...at('2026-12-16T07:00:00Z', null),
-          workout: { id: 'c', title: null, start_time: null, end_time: null },
+          workout: {
+            id: 'c',
+            title: null,
+            start_time: null,
+            end_time: null,
+            exercises: [],
+          },
         },
       ],
       'Pacific/Auckland'
@@ -122,5 +134,85 @@ describe("Hevy's workout events as Activities", () => {
       },
     ])
     expect(remove).toEqual(['b', 'c'])
+  })
+
+  it("keeps each exercise's sets with the reps and weight done, warm-ups told apart", () => {
+    const set = (
+      type: string,
+      weight_kg: number | null,
+      reps: number | null
+    ) => ({
+      type,
+      weight_kg,
+      reps,
+      duration_seconds: null,
+      distance_meters: null,
+    })
+    const { store } = changesFromHevy(
+      [
+        {
+          type: 'updated',
+          workout: {
+            id: 'a',
+            title: 'Legs',
+            start_time: '2026-12-15T17:00:00Z',
+            end_time: '2026-12-15T17:40:00Z',
+            exercises: [
+              {
+                title: 'Squat (Barbell)',
+                exercise_template_id: 'D04AC939',
+                sets: [
+                  set('warmup', 40, 10),
+                  set('normal', 80, 5),
+                  set('dropset', 60, 8),
+                ],
+              },
+              {
+                title: 'Plank',
+                exercise_template_id: null,
+                sets: [{ ...set('normal', null, null), duration_seconds: 60 }],
+              },
+            ],
+          },
+        },
+      ],
+      null
+    )
+    expect(store[0]?.exercises).toEqual([
+      {
+        name: 'Squat (Barbell)',
+        hevyTemplateId: 'D04AC939',
+        sets: [
+          {
+            kind: 'warm-up',
+            reps: 10,
+            kilograms: 40,
+            seconds: null,
+            meters: null,
+          },
+          {
+            kind: 'working',
+            reps: 5,
+            kilograms: 80,
+            seconds: null,
+            meters: null,
+          },
+          { kind: 'drop', reps: 8, kilograms: 60, seconds: null, meters: null },
+        ],
+      },
+      {
+        name: 'Plank',
+        hevyTemplateId: null,
+        sets: [
+          {
+            kind: 'working',
+            reps: null,
+            kilograms: null,
+            seconds: 60,
+            meters: null,
+          },
+        ],
+      },
+    ])
   })
 })

@@ -5,6 +5,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 import type {
   Activity,
   ActivityBests,
+  ActivityExercise,
   ActivityMeasures,
   BestEffort,
   HeartRatePace,
@@ -212,6 +213,8 @@ export type ChangedActivity = Activity &
     readonly bestsHidden: boolean
     readonly hiddenEfforts: readonly number[]
     readonly question: ActivityQuestion | null
+    /** A strength session's Exercises and sets, or null when its Provider sent none. */
+    readonly exercises: readonly ActivityExercise[] | null
   }
 
 export interface ActivityChanges {
@@ -245,6 +248,7 @@ interface ChangeRow extends Record<string, unknown> {
   readonly power_curve: readonly PowerCurvePoint[] | null
   readonly bests_hidden: boolean | null
   readonly hidden_efforts: readonly number[] | null
+  readonly exercises: readonly ActivityExercise[] | null
   readonly effort: number | null
   readonly stored_seq: string | number
   readonly status: MatchStatus | null
@@ -277,6 +281,7 @@ const changedOf = (row: ChangeRow, athleteId: string): ChangedActivity => ({
   powerCurve: row.power_curve,
   bestsHidden: row.bests_hidden ?? false,
   hiddenEfforts: row.hidden_efforts ?? [],
+  exercises: row.exercises,
   effort: row.effort,
   match: toMatch({
     status: row.status,
@@ -316,7 +321,7 @@ export const activityChangesAfter = async (
       select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
         a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
         a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
-        a.time_in_zones, a.best_efforts, a.power_curve, a.bests_hidden, a.hidden_efforts, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
+        a.time_in_zones, a.best_efforts, a.power_curve, a.bests_hidden, a.hidden_efforts, a.exercises, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
         ${QUESTION_COLUMNS}
       from ${activities} a
       left join ${activityMatches} m on m.activity_id = a.id
@@ -325,7 +330,7 @@ export const activityChangesAfter = async (
       where a.athlete_id = ${athleteId} and a.stored_seq > ${from}
       union all
       select id, true, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null, null, null, null, stored_seq, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null, null, null, stored_seq, null, null, null, null,
         null, null, null
       from ${removedActivities}
       where athlete_id = ${athleteId} and stored_seq > ${from}
@@ -357,7 +362,7 @@ export const activitiesWithMatchesBetween = async (
     select a.id, false as removed, a.sport, a.name, a.started_at, a.started_on::text, a.duration_seconds,
       a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
       a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
-      a.time_in_zones, a.best_efforts, a.power_curve, a.bests_hidden, a.hidden_efforts, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
+      a.time_in_zones, a.best_efforts, a.power_curve, a.bests_hidden, a.hidden_efforts, a.exercises, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
       ${QUESTION_COLUMNS}
     from ${activities} a
     left join ${activityMatches} m on m.activity_id = a.id

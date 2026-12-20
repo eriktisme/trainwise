@@ -728,6 +728,7 @@ v1.get('/updates', updatesBudget, async (c) => {
           powerCurve: activity.powerCurve,
           bestsHidden: activity.bestsHidden,
           hiddenEfforts: activity.hiddenEfforts,
+          exercises: activity.exercises,
           effort: activity.effort,
           match: activity.match,
           question: activity.question,

@@ -1,5 +1,7 @@
 export {
   Activity,
+  ActivityExercise,
+  ActivitySet,
   BestEffort,
   Effort,
   EffortRefusal,

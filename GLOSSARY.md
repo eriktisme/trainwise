@@ -197,6 +197,7 @@ _Avoid_: planned workout, session, training
 
 **Exercise**:
 One movement of a strength or mobility **Workout**, such as a back squat, a plank or a hamstring stretch, with its sets, the reps or time of each, the rest between them and the weight to lift, if it takes one.
+A strength **Activity** keeps its **Exercises** too, as the **Athlete** did them: each set's reps or time and the weight lifted, warm-ups told apart.
 _Avoid_: movement, lift, drill
 
 **Exercise List**:
