@@ -127,7 +127,8 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: plan-today
-    visibilityPercentage: 30
+    # A double day with extra training, as on Saturday after planned-vs-done.yaml, is taller than the screen at the largest text size.
+    visibilityPercentage: 10
     timeout: 30000
 # From the top and centred, so the tap lands under neither the top bar nor the tab bar.
 - tapOn:
@@ -136,7 +137,7 @@ appId: dev.trainwise.app
     element:
       id: next-week
     centerElement: true
-    # Centring takes small swipes, many at the largest text size.
+    # Centring takes small swipes, many at the largest text size; under a Proposal it is several swipes down, each a few seconds on a busy machine.
     timeout: 60000
 - tapOn:
     id: next-week
@@ -153,6 +154,7 @@ appId: dev.trainwise.app
     file: subflows/plan-view.yaml
     env:
       VIEW: Season
+# Under a Proposal at the largest text size, several slow swipes down.
 - scrollUntilVisible:
     element:
       id: plan-season

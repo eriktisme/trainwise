@@ -723,6 +723,7 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
 - **The bundler** is this checkout's own: `pnpm --filter mobile e2e` asks each running one which project it serves and passes its port as `BUNDLER_PORT`, and stops when none serves this checkout.
   A flow run without it opens the bundler on 8081, which may be another checkout's, so the app runs that checkout's code and its settings, such as which Clerk instance it signs in to.
   Pass `--device <udid>` to run on this checkout's simulator rather than whichever booted first.
+  With it, the script passes the simulator's appearance as `THEME`, so screenshots are named `-light` or `-dark`; `-e THEME=<name>` overrides it.
 - **Flows share one Athlete**, the usual test address, on one local backend, so a flow must leave nothing that changes what a later flow sees.
   Pain is the case that bites: a Pain Report's Restriction takes the coming days' running or training out of every plan drafted after it, so the flows that report pain, `pain.yaml` and `coach-pain.yaml`, sign up an Athlete of their own.
 - **A session synced today makes today's Workout done**, and every Athlete connected to the fake Intervals.icu gets it, as does each new one through its history.
