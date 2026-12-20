@@ -579,6 +579,7 @@ pnpm tests:integration            # every spec
   The budget covers what the spec decides, its import, hooks and tests, not starting or resetting its environment.
   When a file goes over, make it faster, split it, or move what it checks into a unit test; raising the budget only hides the cost from the next person.
   On a laptop running more than its cores carry, the overrun is printed and left to CI, where it always fails.
+  A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary, so the margin is seen before a busy runner fails it.
 - **Wait for a signal, never a time.** A test waits for a row or the end of an Import, up to 30 seconds, and stops the moment it comes.
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
 
