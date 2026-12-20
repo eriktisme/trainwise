@@ -63,9 +63,8 @@ export function WhatYouLifted({
               <Text className="font-semibold tabular-nums">{row.sets}</Text>
             )}
             {row.warmUp === null ? null : (
-              <Text variant="caption" className="tabular-nums">
-                {row.warmUp}
-              </Text>
+              // Tabular figures would widen the hyphen in "Warm-up".
+              <Text variant="caption">{row.warmUp}</Text>
             )}
           </View>
         ))}

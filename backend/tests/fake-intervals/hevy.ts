@@ -793,7 +793,7 @@ export const addFakeHevy = (app: Hono): void => {
     return paged(c, mine, 'events')
   })
 
-  // For tests and the simulator: finishes a workout in `user`'s account, from a routine of its TrainWise folder, the first unless named.
+  // For tests and the simulator: finishes a workout in `user`'s account, from a routine of its TrainWise folder, the first unless named, or from `exercises` when given.
   app.post('/_fake/hevy/workouts', async (c) => {
     const body = await c.req.json<{
       user?: string
@@ -801,6 +801,8 @@ export const addFakeHevy = (app: Hono): void => {
       title?: string
       startTime?: string
       minutes?: number
+      // Routine-shaped exercises to follow in place of the routine's, as for a session the Athlete planned themselves.
+      exercises?: unknown[]
     }>()
     const user = body.user ?? FAKE_HEVY_USER
     const trainWise = own(folders, user).find(
@@ -821,7 +823,7 @@ export const addFakeHevy = (app: Hono): void => {
       routine_id: routine?.id ?? null,
       start_time: new Date(end - minutes * 60_000).toISOString(),
       end_time: new Date(end).toISOString(),
-      exercises: doneAsPlanned(routine?.exercises ?? []),
+      exercises: doneAsPlanned(body.exercises ?? routine?.exercises ?? []),
       updated_at: now(),
       created_at: now(),
     }

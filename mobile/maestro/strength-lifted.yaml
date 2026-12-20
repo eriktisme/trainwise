@@ -2,25 +2,42 @@
 # Run it with `pnpm --filter mobile e2e maestro/strength-lifted.yaml`, which passes the local API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
 ---
-- runFlow: subflows/strength-with-hevy.yaml
-# TrainWise fills its Hevy routines just after the plan is approved, so the workout waits until one holds exercises.
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- tapOn:
+    id: open-connections
+- scrollUntilVisible:
+    element:
+      id: open-hevy
+- tapOn:
+    id: open-hevy
+- extendedWaitUntil:
+    visible:
+      id: hevy
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: connect-hevy
+    commands:
+      - tapOn:
+          id: connect-hevy
+      - runFlow: subflows/at-hevy.yaml
+      - tapOn: Allow
+      - extendedWaitUntil:
+          visible:
+            id: disconnect-hevy
+          timeout: 15000
 - runScript:
     file: scripts/hevy-workout.js
-- repeat:
-    times: 15
-    while:
-      true: ${output.done !== true}
-    commands:
-      - extendedWaitUntil:
-          visible: A screen that never shows
-          timeout: 1000
-          optional: true
-      - runScript:
-          file: scripts/hevy-workout.js
-- assertTrue: ${output.done === true}
 # The webhook starts the read on the server, and the Update after it brings the session.
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://
 - tapOn:
-    id: tab-home
+    id: tab-activities
 - repeat:
     times: 10
     while:
@@ -31,7 +48,7 @@ appId: dev.trainwise.app
           end: 50%, 80%
       - waitForAnimationToEnd
 - tapOn: .*${output.name}.*
-# Done on a day its Workout is not, so the Athlete first says it was extra.
+# With no strength session planned that day, the Athlete first says it was extra.
 - runFlow:
     when:
       visible:
@@ -45,6 +62,7 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: save-answer
+          centerElement: true
       - tapOn:
           id: save-answer
       - extendedWaitUntil:
@@ -57,8 +75,8 @@ appId: dev.trainwise.app
     direction: UP
     centerElement: true
 - assertVisible: What you lifted
-- assertVisible: '\d+ exercises? · \d+ working sets?'
+- assertVisible: 4 exercises · 11 working sets
 - assertVisible:
     id: lifted-exercise
-    text: '.*kg times \d+.*'
+    text: 'Squat \(Barbell\), 80.kg times 5, 5, 5, Warm-up 40.kg times 5'
 - takeScreenshot: strength-lifted-${THEME || 'default'}
