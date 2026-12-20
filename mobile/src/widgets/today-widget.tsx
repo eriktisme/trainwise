@@ -15,6 +15,7 @@ import {
   frame,
   lineLimit,
   opacity,
+  padding,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers'
 import { createWidget, type WidgetEnvironment } from 'expo-widgets'
@@ -48,7 +49,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
   // Always the same link: the app opens today's Workout, or Home without one.
   const link = 'trainwise://today?from=widget'
   const family = env.widgetFamily ?? 'systemSmall'
-  const sportInk = props.sport === null ? ink.muted : ink[props.sport]
+  const sportInk = props.sport === undefined ? ink.muted : ink[props.sport]
 
   const words = (
     text: string,
@@ -90,7 +91,11 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
     const gap = 2
     const room = width - gap * (props.bars.length - 1)
     return (
-      <HStack alignment="bottom" spacing={gap}>
+      <HStack
+        alignment="bottom"
+        spacing={gap}
+        modifiers={[padding({ top: 4 })]}
+      >
         {props.bars.map((bar, at) => (
           <RoundedRectangle
             key={at}
@@ -121,7 +126,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
       </HStack>
     ) : (
       <HStack spacing={6}>
-        {props.sport === null ? null : (
+        {props.sport === undefined ? null : (
           <Circle
             modifiers={[
               foregroundStyle(sportInk),
@@ -134,7 +139,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
     )
 
   const result = (size: number) =>
-    props.result === null ? null : (
+    props.result === undefined ? null : (
       <HStack spacing={4}>
         <Image
           systemName={
@@ -168,7 +173,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
         : props.kind === 'done'
           ? (props.result?.headline ?? props.line)
           : props.kind === 'rest'
-            ? props.next === null
+            ? props.next === undefined
               ? props.line
               : `${props.next.when}: ${props.next.title}`
             : props.line
@@ -177,8 +182,8 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
       (props.kind === 'planned'
         ? props.watch
         : props.kind === 'done'
-          ? (props.result?.time ?? null)
-          : null)
+          ? props.result?.time
+          : undefined)
     return (
       <VStack
         alignment="leading"
@@ -200,7 +205,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
         >
           {second}
         </Text>
-        {third === null ? null : (
+        {third === undefined ? null : (
           <Text modifiers={[font({ size: 13 }), opacity(0.7), lineLimit(1)]}>
             {third}
           </Text>
@@ -211,7 +216,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
 
   const medium = family === 'systemMedium'
   const asOf =
-    props.asOf === null
+    props.asOf === undefined
       ? null
       : words(
           medium ? `${props.asOf}, open to refresh` : props.asOf,
@@ -221,7 +226,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
 
   // The next Workout, on the right of the medium size.
   const nextColumn =
-    props.next === null ? null : (
+    props.next === undefined ? null : (
       <VStack
         alignment="leading"
         spacing={2}
@@ -234,7 +239,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
           'semibold'
         )}
         {words(props.next.title, 13, 'foreground', 'semibold', 2)}
-        {props.next.minutes === null
+        {props.next.minutes === undefined
           ? null
           : words(props.next.minutes, 12, 'muted')}
       </VStack>
@@ -257,7 +262,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
         {words(props.title, 17, 'foreground', 'bold')}
         {words(props.line, 13, 'muted', 'regular', medium ? 1 : 3)}
         <Spacer />
-        {props.next === null ? null : medium ? (
+        {props.next === undefined ? null : medium ? (
           <VStack alignment="leading" spacing={3}>
             <Divider modifiers={[foregroundStyle(ink.border)]} />
             {words(
@@ -268,7 +273,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
             )}
             {words(
               [props.next.title, props.next.minutes]
-                .filter((part) => part !== null)
+                .filter((part) => part !== undefined)
                 .join(' · '),
               13,
               'foreground',
@@ -291,11 +296,17 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
   const time =
     props.kind === 'done'
       ? (props.result?.time ?? props.line)
-      : medium && props.target !== null
+      : medium && props.target !== undefined
         ? `${props.line} · ${props.target}`
         : props.line
   const today = (
-    <VStack alignment="leading" spacing={3}>
+    <VStack
+      alignment="leading"
+      spacing={3}
+      modifiers={[
+        frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }),
+      ]}
+    >
       {eyebrow(13)}
       {words(props.title, 17, 'foreground', 'bold', medium ? 1 : 2)}
       {result(13)}
@@ -304,10 +315,10 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
         ? words(props.result.compare, 12, 'muted')
         : null}
       {medium && props.kind === 'planned' && props.bars.length > 0
-        ? strip(180)
+        ? strip(160)
         : null}
       <Spacer />
-      {props.watch === null ? null : (
+      {props.watch === undefined ? null : (
         <HStack spacing={4}>
           <Image systemName="applewatch" size={12} color={ink.positive} />
           {words(props.watch, 12, 'positive', 'semibold')}
@@ -326,7 +337,6 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
   return (
     <HStack alignment="top" spacing={12} modifiers={background}>
       {today}
-      <Spacer />
       {nextColumn === null ? null : (
         <Divider modifiers={[foregroundStyle(ink.border)]} />
       )}

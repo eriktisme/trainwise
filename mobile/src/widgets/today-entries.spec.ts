@@ -115,9 +115,9 @@ describe("the Today widget's timeline", () => {
 
     expect(today?.props).toMatchObject({
       kind: 'done',
-      watch: null,
       result: { positive: true, compare: 'load 68 of 65' },
     })
+    expect(today?.props.watch).toBeUndefined()
     expect(today?.props.result?.time).toMatch(/^56 min of 55 min$/)
   })
 
@@ -143,19 +143,25 @@ describe("the Today widget's timeline", () => {
     expect(today?.props).toMatchObject({ kind: 'planned', sport: 'strength' })
   })
 
+  it('holds no null anywhere, which the widget would refuse', () => {
+    const entries = widgetTimeline(facts({ deliveries: [sent] }), WRITTEN)
+
+    expect(JSON.stringify(entries)).not.toContain('null')
+  })
+
   it('says there is no plan yet on every day, with no age', () => {
     const entries = widgetTimeline(facts({ plan: undefined }), WRITTEN)
 
     expect(new Set(entries.map(({ props }) => props.kind))).toEqual(
       new Set(['note'])
     )
-    expect(entries.every(({ props }) => props.asOf === null)).toBe(true)
+    expect(entries.every(({ props }) => props.asOf === undefined)).toBe(true)
   })
 
   it('says how old a day is once it is later than the day it was written', () => {
     const entries = widgetTimeline(facts(), WRITTEN)
 
-    expect(entries[0]?.props.asOf).toBeNull()
+    expect(entries[0]?.props.asOf).toBeUndefined()
     expect(entries.slice(1).map(({ props }) => props.asOf)).toEqual(
       Array.from({ length: WIDGET_DAYS - 1 }, () => 'As of Mon')
     )

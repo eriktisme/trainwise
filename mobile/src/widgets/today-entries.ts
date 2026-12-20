@@ -70,11 +70,11 @@ const nextAfter = (
   plan: Plan,
   names: ReadonlyMap<string, string>,
   day: string
-): WidgetNext | null => {
+): WidgetNext | undefined => {
   const next = weeksOf(plan.phases, plan.exerciseLists)
     .flatMap((week) => week.workouts)
     .find((workout) => workout.date > day)
-  if (next === undefined) return null
+  if (next === undefined) return undefined
   return {
     when: next.date === addDays(day, 1) ? 'Tomorrow' : short(next.date),
     sport: sportLabel[next.sport],
@@ -82,10 +82,9 @@ const nextAfter = (
       next,
       next.goalEventId === null ? undefined : names.get(next.goalEventId)
     ),
-    minutes:
-      next.kind === 'goal-event' || next.minutes === null
-        ? null
-        : formatDuration(next.minutes * 60),
+    ...(next.kind === 'goal-event' || next.minutes === null
+      ? {}
+      : { minutes: formatDuration(next.minutes * 60) }),
   }
 }
 
@@ -93,19 +92,19 @@ const nextAfter = (
 const timeAndTarget = (
   workout: PlannedWorkout,
   priority: string | undefined
-): { line: string; target: string | null } => {
+): { line: string; target?: string } => {
   const detail = workoutDetail(workout, priority)
   const target = workout.zone === null ? undefined : `Z${workout.zone}`
   return target !== undefined && detail.endsWith(` · ${target}`)
     ? { line: detail.slice(0, -` · ${target}`.length), target }
-    : { line: detail, target: null }
+    : { line: detail }
 }
 
 const dayProps = (
   facts: WidgetFacts & { readonly plan: Plan },
   day: string,
   done: ReadonlySet<string>
-): Omit<TodayProps, 'asOf'> => {
+): TodayProps => {
   const { plan, goalEvents, missed, timeOff } = facts
   const names = new Map(goalEvents.map((event) => [event.id, event.name]))
   const today = todayOf(plan, goalEvents, day, { done, missed })
@@ -136,7 +135,7 @@ const dayProps = (
       eyebrow: 'Today',
       title: away === undefined ? 'Rest day' : TYPE_NAMES[away.type],
       line: away === undefined ? REST_WHY : TIME_OFF_WHY[away.type],
-      next,
+      ...(next === undefined ? {} : { next }),
     }
   }
   const { planned } = workout
@@ -147,7 +146,7 @@ const dayProps = (
   const priority = goalEvents.find(
     ({ id }) => id === planned.goalEventId
   )?.priority
-  const { line, target } = timeAndTarget(planned, priority)
+  const detail = timeAndTarget(planned, priority)
   const steps = stepsOf(planned, plan)
   const watch = watchLine(
     planned,
@@ -159,9 +158,7 @@ const dayProps = (
     sport: planned.sport,
     eyebrow: `Today · ${sportLabel[planned.sport]}${count}`,
     title: workout.title,
-    line,
-    target,
-    watch: watch?.tone === 'positive' ? watch.text : null,
+    ...detail,
     bars:
       steps === undefined
         ? []
@@ -170,27 +167,34 @@ const dayProps = (
             level,
             work,
           })),
-    next,
+    ...(next === undefined ? {} : { next }),
   }
   const activity =
     workout.status === 'done'
       ? facts.activities.find(({ workoutId }) => workoutId === planned.id)
       : undefined
-  if (activity === undefined) return { ...shown, kind: 'planned', result: null }
+  if (activity === undefined)
+    return {
+      ...shown,
+      kind: 'planned',
+      ...(watch?.tone === 'positive' ? { watch: watch.text } : {}),
+    }
   // Home's own result row, cut where the sizes need it: "Done as planned · 4 of 4 blocks on pace" and "56 min of 55 · load 68 of 65 · felt 4".
   const result = workoutResult(activity)
   const [headline = result.status, ...blocks] = result.status.split(' · ')
   const [time = '', ...rest] = result.facts.split(' · ')
-  const load = rest.filter((part) => part.startsWith('load '))
+  const compare = [
+    ...blocks,
+    ...rest.filter((part) => part.startsWith('load ')),
+  ].join(' · ')
   return {
     ...shown,
     kind: 'done',
-    watch: null,
     result: {
       headline,
       positive: result.tone === 'positive',
       time,
-      compare: [...blocks, ...load].join(' · ') || null,
+      ...(compare === '' ? {} : { compare }),
     },
   }
 }
@@ -216,10 +220,10 @@ export const widgetTimeline = (
       plan === undefined ? NO_PLAN : dayProps({ ...facts, plan }, day, done)
     return {
       date: dateOf(day),
-      props: {
-        ...props,
-        asOf: at === 0 || props === NO_PLAN ? null : `As of ${short(written)}`,
-      },
+      props:
+        at === 0 || props === NO_PLAN
+          ? props
+          : { ...props, asOf: `As of ${short(written)}` },
     }
   })
 }
