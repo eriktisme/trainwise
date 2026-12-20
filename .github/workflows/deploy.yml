@@ -62,7 +62,7 @@ jobs:
           BETTER_STACK_API_TOKEN: ${{ secrets.BETTER_STACK_API_TOKEN }}
         run: |
           if [ -z "$BETTER_STACK_API_TOKEN" ]; then
-            echo "::error::The production environment has no BETTER_STACK_API_TOKEN secret; backend/first_deploy.md, step 8f, says how to set it."
+            echo "::error::The repository has no BETTER_STACK_API_TOKEN secret; backend/first_deploy.md, step 8f, says how to set it."
             exit 1
           fi
       - name: Deploy

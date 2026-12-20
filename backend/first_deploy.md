@@ -414,11 +414,14 @@ The deploy makes all of it with an API token, so a deploy fails without one.
 1. Sign up at `https://betterstack.com` with the address the alerts should reach, on the free plan.
    Its emails go to the account's members, and you are the only one.
 2. Go to API tokens, Team-based tokens, choose the team, and create a token with Incidents selected, named `trainwise-deploy`.
-3. Copy it and keep it:
+3. Copy it, keep it, and store it as the repository secret `BETTER_STACK_API_TOKEN`, which the Deploy workflow passes to the deploy:
 
    ```bash
    pbpaste | tw_keep 'Better Stack' 'api token'
+   op read -n 'op://TrainWise/Better Stack/api token' | gh secret set BETTER_STACK_API_TOKEN
    ```
+
+   A local deploy reads it from `backend/.envrc`, as `backend/.envrc.example` shows.
 
 The status page asks Better Stack for the subdomain `trainwise`, which must be free across all of Better Stack; if the deploy says it is taken, change `subdomain` in `alchemy.run.ts`.
 
@@ -444,7 +447,6 @@ op read -n 'op://TrainWise/PostHog/personal api key' | gh secret set POSTHOG_PER
 op read -n 'op://TrainWise/Grafana/otlp token' | gh secret set GRAFANA_OTLP_TOKEN --env production
 op read -n 'op://TrainWise/Grafana/api token' | gh secret set GRAFANA_API_TOKEN --env production
 op read -n 'op://TrainWise/Grafana/alert email' | gh secret set GRAFANA_ALERT_EMAIL --env production
-op read -n 'op://TrainWise/Better Stack/api token' | gh secret set BETTER_STACK_API_TOKEN --env production
 
 op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -464,7 +466,7 @@ With no value on the command line, [`gh secret set`](https://cli.github.com/manu
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 14 secrets
+gh secret list --env production     # 13 secrets
 gh variable list --env production   # 11 variables, or 12 after step 12
 ```
 
