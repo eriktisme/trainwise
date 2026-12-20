@@ -1,0 +1,82 @@
+# An Athlete with Hevy finishes a strength session there, and sees on its Activity each exercise's sets, reps and weights.
+# Run it with `pnpm --filter mobile e2e maestro/strength-lifted.yaml`, which passes the local API_URL and INTERVALS_URL.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- tapOn:
+    id: open-connections
+- scrollUntilVisible:
+    element:
+      id: open-hevy
+- tapOn:
+    id: open-hevy
+- extendedWaitUntil:
+    visible:
+      id: hevy
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: connect-hevy
+    commands:
+      - tapOn:
+          id: connect-hevy
+      - runFlow: subflows/at-hevy.yaml
+      - tapOn: Allow
+      - extendedWaitUntil:
+          visible:
+            id: disconnect-hevy
+          timeout: 15000
+- runScript:
+    file: scripts/hevy-workout.js
+# The webhook starts the read on the server, and the Update after it brings the session.
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://
+- tapOn:
+    id: tab-activities
+- repeat:
+    times: 10
+    while:
+      notVisible: .*${output.name}.*
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- tapOn: .*${output.name}.*
+# With no strength session planned that day, the Athlete first says it was extra.
+- runFlow:
+    when:
+      visible:
+        id: answer-form
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: answer-extra
+      - tapOn:
+          id: answer-extra
+      - scrollUntilVisible:
+          element:
+            id: save-answer
+          centerElement: true
+      - tapOn:
+          id: save-answer
+      - extendedWaitUntil:
+          visible:
+            id: activity-answer
+          timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: lifted
+    direction: UP
+    centerElement: true
+- assertVisible: What you lifted
+- assertVisible: 4 exercises · 11 working sets
+- assertVisible:
+    id: lifted-exercise
+    text: 'Squat \(Barbell\), 80.kg times 5, 5, 5, Warm-up 40.kg times 5'
+- takeScreenshot: strength-lifted-${THEME || 'default'}

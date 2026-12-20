@@ -44,9 +44,11 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: sport-running
+# Centred, since on a small phone the button sits under the fold and a tap at its middle would land past the list.
 - scrollUntilVisible:
     element:
       id: save-sports
+    centerElement: true
 - tapOn:
     id: save-sports
 # The fake history holds strength, so Hevy is offered next unless it is connected; setup-hevy.yaml covers that step.

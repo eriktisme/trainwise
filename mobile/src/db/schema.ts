@@ -3,6 +3,7 @@ import type {
   ExerciseMarkKind,
   ListedExercise,
   CoachCard,
+  ActivityExercise,
   ActivityMatch,
   ActivityQuestion,
   CheckIn,
@@ -123,6 +124,10 @@ const activityColumns = () => ({
   /** A ride's most power for each duration it lasted, shortest first; null without power or until measured. */
   powerCurve: text('power_curve', { mode: 'json' }).$type<
     readonly PowerCurvePoint[]
+  >(),
+  /** A strength session's Exercises as done, each with its sets; null when its Provider sent none. */
+  exercises: text('exercises', { mode: 'json' }).$type<
+    readonly ActivityExercise[]
   >(),
   /** How hard the Athlete said it felt, 1 to 10. */
   effort: integer('effort'),
