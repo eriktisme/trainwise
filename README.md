@@ -115,6 +115,8 @@ The athlete can pin a Conversation to the top of the Coach tab with a swipe righ
 
 Someone who has not signed up can read on trainwise.dev how TrainWise forecasts a race, plans race week and sizes recovery, and join the waitlist for an invite, which Clerk keeps once Cloudflare Turnstile has checked a person sent it; joining needs JavaScript.
 
+Anyone can see on status.trainwise.dev whether the API, Sync and the nightly run are working, from Better Stack, which checks TrainWise from outside and emails the owner within minutes when one of them stops.
+
 Not built yet: Notifications sent from the server rather than posted by the phone, Health Connect, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 Each arrives with the first feature that needs it.
 TrainWise serves individual people: each person owns their own data, and there are no organizations.

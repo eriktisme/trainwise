@@ -1,3 +1,4 @@
+import { addFakeBetterStack } from './better-stack'
 import { addFakeClaude } from './claude'
 import { addFakeClerk } from './clerk'
 import { fakeIntervals } from './app'
@@ -12,5 +13,6 @@ addFakeHevy(app)
 addFakeClaude(app)
 addFakePostHog(app)
 addFakeTurnstile(app)
+addFakeBetterStack(app)
 
 export default app

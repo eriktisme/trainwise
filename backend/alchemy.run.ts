@@ -12,6 +12,13 @@ import * as Redacted from 'effect/Redacted'
 import { Client } from 'pg'
 
 import {
+  BetterStackProviders,
+  Heartbeat,
+  Monitor,
+  requireBetterStackToken,
+  StatusPage,
+} from './deploy/better-stack'
+import {
   apiObservability,
   grafanaDestinations,
   jobsObservability,
@@ -104,6 +111,19 @@ const MINTLIFY_DNS = [
   },
 ] as const
 
+// Better Stack's status page, which Better Stack serves itself, so DNS only, and it can issue its certificate.
+const STATUS_HOST = 'status.trainwise.dev'
+const BETTER_STACK_DNS = [
+  {
+    id: 'better-stack-status-page',
+    type: 'CNAME',
+    name: 'status',
+    content: 'statuspage.betteruptime.com',
+  },
+] as const
+
+const HOUR_S = 3600
+
 // PostHog EU's private API, for erasing a person and for the app's feature flags.
 const POSTHOG_API_URL = 'https://eu.posthog.com'
 
@@ -147,7 +167,8 @@ export default Alchemy.Stack(
       Cloudflare.providers(),
       Neon.providers(),
       FeatureFlagProvider(POSTHOG_API_URL),
-      GrafanaObjectivesProvider()
+      GrafanaObjectivesProvider(),
+      BetterStackProviders()
     ),
     state: Cloudflare.state().pipe(
       Layer.provide(passphraseEncryption()),
@@ -158,8 +179,12 @@ export default Alchemy.Stack(
     // Required: without Sentry a dead message, a lost one or silent webhooks alert no one. A deploy with drift repair on repairs drift before this program reads it.
     const sentryDsn = yield* Config.NonEmptyString('SENTRY_DSN')
 
+    const stage = yield* Alchemy.Stage
+    // Required in prod: without Better Stack no one hears that the API cannot be reached or a scheduled run stopped.
+    yield* requireBetterStackToken(stage)
+
     // Destinations are the account's, not the stage's, so only prod exports; another stage's Workers keep their telemetry in Cloudflare.
-    const isProd = (yield* Alchemy.Stage) === 'prod'
+    const isProd = stage === 'prod'
     const telemetry = isProd
       ? yield* Effect.gen(function* () {
           const grafana = yield* grafanaDestinations
@@ -280,6 +305,27 @@ export default Alchemy.Stack(
     // The gateway's Anthropic endpoint, which the API's Coach and the jobs Worker's both reach.
     const claudeUrl = Output.interpolate`https://gateway.ai.cloudflare.com/v1/${coachGateway.accountId}/${coachGateway.gatewayId}/anthropic`
 
+    /*
+     * Each run pings its heartbeat once it completed, so one that fails or never starts goes quiet and Better Stack emails the owner.
+     * Every stage would share the one Better Stack account, so only prod has them; elsewhere the address is empty and nothing is pinged.
+     */
+    const heartbeats = isProd
+      ? {
+          // Cloudflare stops a scheduled run after 15 minutes, so that is the latest its ping can come.
+          hourly: yield* Heartbeat('hourly-heartbeat', {
+            name: 'TrainWise hourly run',
+            period: HOUR_S,
+            grace: HOUR_S / 4,
+          }),
+          // Started at 03:30 UTC; its steps retry on their own, so it may take hours on a bad night.
+          nightly: yield* Heartbeat('nightly-heartbeat', {
+            name: 'TrainWise nightly run',
+            period: 24 * HOUR_S,
+            grace: 3 * HOUR_S,
+          }),
+        }
+      : undefined
+
     const jobs = yield* Cloudflare.Worker('jobs', {
       main: `./workers/jobs/${jobsWrangler.main}`,
       compatibility: {
@@ -343,6 +389,9 @@ export default Alchemy.Stack(
         BATCH_POLL_MS: '60000',
         // How many times its per-second limits the Intervals.icu budget allows; locally a spec against the fake Intervals.icu may raise it.
         INTERVALS_PACE_FACTOR: '1',
+        // Secrets, since anyone holding one could keep its heartbeat green.
+        HOURLY_HEARTBEAT_URL: heartbeats?.hourly.url ?? '',
+        NIGHTLY_HEARTBEAT_URL: heartbeats?.nightly.url ?? '',
       },
     })
 
@@ -480,7 +529,12 @@ export default Alchemy.Stack(
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
 
     // DNS only: Clerk verifies each record by looking it up, and a proxied one answers with Cloudflare's addresses.
-    for (const record of [...CLERK_DNS, ...MINTLIFY_DNS])
+    // The status page's record only in prod, the one stage with a status page.
+    for (const record of [
+      ...CLERK_DNS,
+      ...MINTLIFY_DNS,
+      ...(isProd ? BETTER_STACK_DNS : []),
+    ])
       yield* Cloudflare.DNS.Record(record.id, {
         zoneId: zone.zoneId,
         type: record.type,
@@ -561,6 +615,50 @@ export default Alchemy.Stack(
 
     // The service level objectives read prod's exported lines, so only prod has them; backend/README.md, under Service level objectives, has what each counts.
     if (isProd) yield* GrafanaObjectives('objectives', grafanaObjectives())
+
+    /*
+     * Watched from outside, since an API no one can reach logs nothing; only prod, as Better Stack is one account.
+     * The status page shows only these, so no alert meant for the owner alone turns it red.
+     */
+    if (heartbeats !== undefined) {
+      const apiMonitor = yield* Monitor('api-monitor', {
+        name: 'TrainWise API',
+        url: `https://${API_HOST}/health`,
+        // /health asks Postgres, and Neon sleeps after 5 idle minutes, so a 3-minute check would keep it awake all day.
+        checkFrequency: 600,
+      })
+      yield* Monitor('site-monitor', {
+        name: 'trainwise.dev',
+        url: `https://${SITE_HOST}/`,
+        checkFrequency: 180,
+      })
+      yield* Monitor('docs-monitor', {
+        name: 'TrainWise docs',
+        url: 'https://docs.trainwise.dev/',
+        checkFrequency: 180,
+      })
+      yield* StatusPage('status-page', {
+        companyName: 'TrainWise',
+        companyUrl: `https://${SITE_HOST}`,
+        subdomain: 'trainwise',
+        customDomain: STATUS_HOST,
+        timezone: 'UTC',
+        parts: [
+          { name: 'API', type: 'Monitor', id: apiMonitor.monitorId },
+          // The hourly run relays the outbox every Sync waits in, so its silence says Syncs have stopped.
+          {
+            name: 'Sync',
+            type: 'Heartbeat',
+            id: heartbeats.hourly.heartbeatId,
+          },
+          {
+            name: 'Nightly run',
+            type: 'Heartbeat',
+            id: heartbeats.nightly.heartbeatId,
+          },
+        ],
+      })
+    }
 
     return { apiUrl: api.url, siteUrl: site.url }
   })
