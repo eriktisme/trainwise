@@ -613,6 +613,20 @@ An athlete can erase everything TrainWise keeps about them, as [erasing an accou
   If the answer never arrives, because the app was killed after the server finished, a note kept outside the person's file finishes the job at the next launch.
 - **Signed out counts as erased only when Clerk itself says the User is gone**; otherwise the phone keeps its file and says it is not finished.
 
+## The Today widget
+
+The Today widget shows today's Workout on the iPhone's home screen, small and medium, and on the Lock Screen, so the athlete sees what to train without opening the app.
+It is a smaller Home: it shows nothing Home does not, and nothing more.
+
+- **The app writes, the widget draws.** `expo-widgets` builds the widget from `src/widgets/today-widget.tsx`, which runs in the widget's own runtime, with no imports and no module scope, and only puts the words it is given on screen.
+  Every word and number comes from the same functions as Home, in `src/widgets/today-entries.ts`, which has the spec.
+  Its colours are the Quiet tokens written out, since it can import nothing, and a spec keeps them equal to `quiet.css`.
+- **A week ahead.** On opening the database, each time the app comes to the front, and after each Update, including one the system wakes the app for, the app writes one entry for each of the next 7 days from local midnight, so the day turns over with the app closed.
+  An entry for a day after the one it was written on says how old it is, "As of Mon", since a Workout done that day shows as done only after an Update.
+- **Signing out**, or deleting the account, closes the database, which leaves the widget showing a sign-in line and nothing about the person.
+- **Its link** is always `trainwise://today?from=widget`, which opens the Workout the widget shows for today, or Home on a rest day or without a plan, worked out as it opens, so an entry written days ago still opens today.
+- **Native setup** is the `expo-widgets` plugin in `app.config.ts`, with the App Group `group.dev.trainwise.app` the two share, and `modules/widget-families`, a local Expo module that asks WidgetKit which sizes are added, for the `widget_installed` product event; `expo-widgets` cannot say.
+
 ## Product events and feature flags
 
 TrainWise counts how athletes use the app, so activation and retention can be measured, and turns a new feature on for one athlete before everyone, without a new build.
@@ -645,9 +659,12 @@ PostHog adds the app's version and the phone's system, language and time zone; G
 | `proposal_declined`     | The athlete declines one, with the same `kind`                                        |
 | `coach_asked`           | The athlete sends the Coach a message; not Try again                                  |
 | `opened_on_workout_day` | The app comes to the front on a day the Season Plan holds a Workout, once a day       |
+| `widget_installed`      | The app comes to the front with a Today widget added, once a day, with its `sizes`    |
 | `$screen`               | A screen opens, named by its route pattern, such as `/conversation/[id]`, never an ID |
 
 A Progress section's `$screen` also carries `from`, `progress` or `bell`, so the index can be told from a Win as the way in: a Win about a Forecast opens the Forecasts section from its sheet with `from` `bell`, and a Win about a new best opens Bests the same way.
+Today's Workout or Home opened from the Today widget carries `from` `widget`, and `widget_installed` lists the sizes added, `small`, `medium` and `lock`, and is sent only while one is.
+The widget earns its place when athletes who add it keep it, still sending `widget_installed` 8 weeks later, and tap through on days with a Workout; if fewer than 1 in 5 who added it still have it after 8 weeks, it is removed or rethought.
 How often athletes open a section, and open it again, says whether it earns its place: one that fewer than 1 in 5 of the athletes who opened it open again within 8 weeks is merged into another or removed.
 Opening it again means opening it on a later day, so the count is of distinct days, never of events: coming back to a section from a screen it opened, such as a Forecast, sends its `$screen` again on the same day.
 
