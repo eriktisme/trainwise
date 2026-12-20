@@ -130,6 +130,11 @@ describe('the checks of an answer with a card', () => {
       'more than one next step',
       'Your week is on track.\n\nRest tomorrow. Then ask me about Friday.',
     ],
+    // As the 20 December run answered why a Week felt hard: its verdict went beside the tool call, which never reaches the phone.
+    [
+      'a question with no verdict before it',
+      'Would you like me to check your Readiness today?',
+    ],
     [
       'a third paragraph',
       'Your week is on track.\n\nRest tomorrow.\n\nAsk me about Friday.',
