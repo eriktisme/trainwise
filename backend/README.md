@@ -447,6 +447,9 @@ A new role, grant or membership needs its guard in the roles spec, which fails u
 3. For a new schema or table, `pnpm --filter backend exec drizzle-kit generate --custom --name <name>_access` makes an empty migration; write its grants, policies and `FORCE` there, as [the pattern](#the-pattern-a-new-context-copies) shows, since drizzle-kit writes none of them.
 4. Read the SQL, and commit it with the schema.
 
+A deploy refuses a migration that sorts before one the database already holds, so a new migration must sort after the newest on `master`, which CI checks on every pull request.
+If `master` gained a later one while your branch was open, rename yours to a later timestamp, keeping their order.
+
 `pnpm env:start backend` applies it locally, and a deploy applies it to Neon before the Workers are updated.
 
 A migration must work with the code that is live when it runs, because the old Workers keep serving until the new ones go live, and phones keep old app versions for weeks.
