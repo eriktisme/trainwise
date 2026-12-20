@@ -2,9 +2,10 @@ import * as Sentry from '@sentry/cloudflare'
 
 import { scrubEvent } from '@/domain/platform/sentry'
 
-import { type ApiEnv, app } from './app'
+import { app } from './app'
+import type { ApiEnv } from './requests'
 
-export type { ApiEnv } from './app'
+export type { ApiEnv } from './requests'
 
 export default Sentry.withSentry(
   (env: ApiEnv) => ({

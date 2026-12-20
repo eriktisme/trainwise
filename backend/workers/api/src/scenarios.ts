@@ -1,10 +1,18 @@
-import { Scenario, WEEK_REASONS_FOR_PHONE } from '@repo/contracts'
+import {
+  ExploreScenario,
+  Scenario,
+  WEEK_REASONS_FOR_PHONE,
+} from '@repo/contracts'
+import type { Context } from 'hono'
 
-import type {
-  GoalEventOutlook,
-  ScenarioExplored,
-  ScenarioRefused,
+import {
+  exploreScenario,
+  type GoalEventOutlook,
+  type ScenarioExplored,
+  type ScenarioRefused,
 } from '@/domain/contexts/planning'
+
+import { asSignedInAthlete, type V1 } from './requests'
 
 const WEEK_REASONS: ReadonlySet<string> = new Set(WEEK_REASONS_FOR_PHONE)
 
@@ -52,3 +60,17 @@ export const scenarioForPhone = (
                 },
         }
   )
+
+/*
+ * Explores a what-if on a copy of the signed-in Athlete's Season Plan and
+ * compares it with the plan as it is. It only reads, so the Season Plan and
+ * the watch stay as they were; `proposeScenario` makes one a Proposal.
+ */
+export const answerScenario = async (c: Context<V1>) => {
+  const body = ExploreScenario.safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'invalid scenario' }, 400)
+  const explored = await asSignedInAthlete(c, (athlete) =>
+    exploreScenario(athlete, body.data.change)
+  )
+  return c.json(scenarioForPhone(explored))
+}

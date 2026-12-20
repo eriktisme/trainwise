@@ -27,7 +27,7 @@ import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { objectiveLine } from '@/tests/logs'
-import { longRunOn, today } from '@/tests/season-plans'
+import { longRunOn } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -416,7 +416,7 @@ describe('a foreground Update', () => {
     const athleteId = await connection
       .asUser(user, async (signedIn) => {
         const athlete = await signIn(signedIn)
-        await longRunOn(athlete, today())
+        await longRunOn(athlete, new Date().toISOString().slice(0, 10))
         return athlete.athleteId
       })
       .finally(() => connection.close())
