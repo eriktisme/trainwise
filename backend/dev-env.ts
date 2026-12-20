@@ -15,6 +15,7 @@ import {
   LOCAL_WEBHOOK_SECRET,
   localClaudeBindings,
   localClerkBindings,
+  localHeartbeatBindings,
   localHevyBindings,
   localIntervalsBindings,
   localPostHogBindings,
@@ -215,6 +216,10 @@ export default defineManifest({
         // The Coach prepares Proposals here on its own, reaching the same Claude as the API.
         ...(await claudeBindings(settings, addressOf)),
         ...(await posthogBindings(settings, addressOf)),
+        ...(await localHeartbeatBindings(
+          settings,
+          async () => `http://${await addressOf('backend', 'intervals')}`
+        )),
       }),
     },
     api: {

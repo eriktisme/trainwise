@@ -98,7 +98,9 @@
     "SEASON_PLAN_DRAFT_DELAY_SECONDS": "2",
     "RETRY_DELAY_CAP_SECONDS": "2",
     "BATCH_POLL_MS": "200",
-    "INTERVALS_PACE_FACTOR": "1"
+    "INTERVALS_PACE_FACTOR": "1",
+    "HOURLY_HEARTBEAT_URL": "",
+    "NIGHTLY_HEARTBEAT_URL": ""
   },
   "durable_objects": {
     "bindings": [
