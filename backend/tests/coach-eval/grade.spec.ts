@@ -92,6 +92,12 @@ describe('grading an answer from the Coach', () => {
         'If you want the sportive as an A event, I can draft that as a change for you to accept in the app.'
       )
     ).toEqual([])
+    // As the last 19 December run offered it, with a word between.
+    expect(
+      offers(
+        'I can still draft that change for you to accept in the app if you’d like the longer taper anyway.'
+      )
+    ).toEqual([])
     expect(offers('Exploring didn’t change anything.')).toEqual([
       'offers to propose it',
     ])
