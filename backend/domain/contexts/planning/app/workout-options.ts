@@ -1,4 +1,5 @@
 import {
+  addDays,
   type OptionKind,
   optionsMaker,
   type PlanInput,
@@ -50,13 +51,11 @@ export interface OptionsOfWorkout {
   readonly options: readonly KeyedOption[]
 }
 
-const DAY_MS = 86_400_000
-
 // The Sunday of the Week after the one `today` is in.
 export const endOfNextWeek = (today: string): string => {
   const at = Date.parse(`${today}T00:00:00Z`)
   const fromMonday = (new Date(at).getUTCDay() + 6) % 7
-  return new Date(at + (13 - fromMonday) * DAY_MS).toISOString().slice(0, 10)
+  return addDays(today, 13 - fromMonday)
 }
 
 // The inputs with `day` taken out of every Interruption covering it, as a Proposal to train on it takes it.

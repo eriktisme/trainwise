@@ -1,4 +1,5 @@
 import {
+  addDays,
   buildBackGradually,
   checkChange,
   ENGINE_VERSION,
@@ -191,8 +192,7 @@ export const draftTestProposal = async (
 }
 
 // The day before `date`, so a change may reach `date` itself.
-const dayBefore = (date: string): string =>
-  new Date(Date.parse(`${date}T00:00:00Z`) - 864e5).toISOString().slice(0, 10)
+const dayBefore = (date: string): string => addDays(date, -1)
 
 const isRunOrRide = ({ workout }: KeyedWorkout): boolean =>
   workout.kind !== 'goal-event' &&

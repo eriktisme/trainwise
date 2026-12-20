@@ -6,6 +6,7 @@ import type {
   PlannedWorkout,
 } from '@/domain/contexts/training'
 import {
+  addDays,
   BANDS,
   type Intensity,
   loadOf,
@@ -203,10 +204,7 @@ export const plannedDaysOf = (
   return days
 }
 
-const nextDay = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10)
+const nextDay = (day: string): string => addDays(day, 1)
 
 /** An approved Version's first day and, when it has Weeks, its last. */
 export interface ApprovedSpan {
@@ -245,7 +243,4 @@ export const daysDecidedBy = (
   return decided
 }
 
-const dayBefore = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10)
+const dayBefore = (day: string): string => addDays(day, -1)

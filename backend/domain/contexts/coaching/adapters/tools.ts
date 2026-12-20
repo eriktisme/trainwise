@@ -61,7 +61,12 @@ import {
   type Workout,
   workoutFuelling,
 } from '@/domain/engine'
-import { clockIn, dayIn, todayFor } from '@/domain/platform/time-zone'
+import {
+  clockIn,
+  dayIn,
+  recordedZone,
+  todayFor,
+} from '@/domain/platform/time-zone'
 
 import { cardFrom, READ_FIRST } from '../domain/card'
 import { conditionAt } from '../domain/condition'
@@ -209,7 +214,7 @@ export const breaksShown = (violations: readonly Violation[], today: string) =>
 
 // Where the Provider gave no day, an Activity's day in the Athlete's zone, or in UTC without one.
 const activityZoneOf = async (athlete: AthleteScope) =>
-  (await timeZoneOf(athlete)) ?? 'UTC'
+  recordedZone(await timeZoneOf(athlete))
 
 const addDays = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
@@ -747,7 +752,7 @@ export const coachTools = (
             timeZone: kept,
             loads,
           })
-          const condition = conditionAt(loads, today, kept ?? 'UTC')
+          const condition = conditionAt(loads, today, recordedZone(kept))
           return {
             today: shownDay(today, today),
             condition: condition === null ? null : conditionShown(condition),

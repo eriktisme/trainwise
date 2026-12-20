@@ -7,6 +7,7 @@ import {
   REVIEW_QUESTION,
   workoutReviewIdsOf,
 } from './workout-review'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 /** One tool the Coach called in a turn, as the turn keeps it. */
 export interface CalledTool {
@@ -43,7 +44,7 @@ export const turnForPhone = (turn: {
 }): CoachTurn => ({
   id: turn.id,
   conversationId: turn.conversationId,
-  askedAt: turn.askedAt.toISOString(),
+  askedAt: isoInstant(turn.askedAt),
   // The message the model read for a turn TrainWise asked for stays on the server, as its thinking does.
   question:
     turn.insightId !== null

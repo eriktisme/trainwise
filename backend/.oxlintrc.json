@@ -1,0 +1,32 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../.oxlintrc.json"],
+  "plugins": ["eslint", "typescript", "import", "react", "jsx-a11y"],
+  "overrides": [
+    {
+      // An instant cut into a date is a day in UTC, which is the Athlete's day only by luck, as five fixes in three days found.
+      "files": [
+        "domain/contexts/*/domain/**",
+        "domain/contexts/*/app/**",
+        "domain/engine/**",
+        "workers/jobs/**"
+      ],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "toISOString",
+            "message": "Take the Athlete's day from dayIn or todayFor, and a date in UTC or an instant as text from utcDayOf or isoInstant, in domain/platform/time-zone.ts; add days with addDays from @/domain/engine."
+          }
+        ]
+      }
+    },
+    {
+      // The one place a Day is cut at UTC midnight, as day arithmetic; tests build their own instants.
+      "files": ["domain/engine/days.ts", "**/*.spec.ts"],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    }
+  ]
+}

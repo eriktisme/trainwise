@@ -4,7 +4,7 @@ import type {
   CheckInQuestion,
   DoubtfulPart,
 } from '@/domain/engine'
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, FURTHEST_WEST, isoInstant } from '@/domain/platform/time-zone'
 
 /** An answer with when the Athlete made it, so an older one arriving from another phone never replaces it. */
 export interface StoredAnswer extends CheckInAnswered {
@@ -67,14 +67,9 @@ export interface CheckInGiven<Pain> {
   readonly pain?: Pain
 }
 
-// Twelve hours behind UTC is the last place a day ends.
-const BEHIND_MS = 12 * 60 * 60 * 1000
-
 // With no time zone, the earliest day anywhere, so a Check-in never closes before the Athlete's day ends.
 const dayWhere = (at: Date, timeZone: string | null): string =>
-  timeZone === null
-    ? new Date(at.getTime() - BEHIND_MS).toISOString().slice(0, 10)
-    : dayIn(at, timeZone)
+  dayIn(at, timeZone ?? FURTHEST_WEST)
 
 const refused = (reason: CheckInRefusal): CheckInRecorded => ({
   status: 'refused',
@@ -110,7 +105,7 @@ export const recordCheckIn = async <Pain extends { readonly id: string }>(
     return given.pain === undefined
       ? refused(why ?? 'check-in not found')
       : { status: 'accepted' }
-  const answeredAt = madeAt.toISOString()
+  const answeredAt = isoInstant(madeAt)
   // In the order asked, each the answer made last, wherever it was made.
   const answers = stored.questions.flatMap((question): StoredAnswer[] => {
     const kept = stored.answers.find((each) => each.question === question)

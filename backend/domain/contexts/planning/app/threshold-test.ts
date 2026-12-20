@@ -16,6 +16,7 @@ import { keyedWorkoutsOf } from '../domain/workouts'
 import type { EasierDayPorts } from './ports'
 import { draftProposal, type ProposalDrafted } from './proposals'
 import { inputAt } from './season-plans'
+import { utcDayOf } from '@/domain/platform/time-zone'
 
 export interface ThresholdTestPorts extends EasierDayPorts {
   /** What the Training Engine spots a moved Threshold from, matched Threshold Tests included; null before the Thresholds were first copied. */
@@ -110,7 +111,7 @@ export const offerThresholdTests = async (
     answered,
     offered: standing.map((proposal) => ({
       sport: sportOf(proposal) as EnduranceSport,
-      on: proposal.draftedAt.toISOString().slice(0, 10),
+      on: utcDayOf(proposal.draftedAt),
     })),
   })
   const offered: {

@@ -1,12 +1,19 @@
 import { v5 as uuidv5 } from 'uuid'
 
 import {
+  addDays,
   type PlanInput,
   type SeasonPlan,
   weekReasonsAfterChange,
   type Workout,
 } from '@/domain/engine'
 import { canonical } from '@/domain/platform/canonical'
+import {
+  dayIn,
+  FURTHEST_EAST,
+  FURTHEST_WEST,
+  utcDayOf,
+} from '@/domain/platform/time-zone'
 
 import { furthestDate } from './goal-event'
 import { type KeyedWorkout, keyedWorkoutsOf } from './workouts'
@@ -185,28 +192,19 @@ const withoutCourses = (input: PlanInput): PlanInput => ({
   ),
 })
 
-const DAY_MS = 24 * 60 * 60 * 1000
-// Every time zone is within 12 hours behind and 14 hours ahead of UTC.
-const BEHIND_MS = 12 * 60 * 60 * 1000
-const AHEAD_MS = 14 * 60 * 60 * 1000
-
 /**
  * The first day a Draft plans, from the phone's today: never before it is
  * today anywhere, since a Draft made offline days ago must not plan the
  * past, and never after.
  */
 export const firstDayOf = (phoneToday: string, now: Date): string => {
-  const earliest = new Date(now.getTime() - BEHIND_MS)
-    .toISOString()
-    .slice(0, 10)
-  const latest = new Date(now.getTime() + AHEAD_MS).toISOString().slice(0, 10)
+  const earliest = dayIn(now, FURTHEST_WEST)
+  const latest = dayIn(now, FURTHEST_EAST)
   // ISO calendar dates order as text.
   if (phoneToday < earliest) return earliest
   if (phoneToday > latest) return latest
   return phoneToday
 }
-
-const utcToday = (now: Date): string => now.toISOString().slice(0, 10)
 
 /*
  * The first day of a Draft made after a change, which no phone names. The
@@ -221,15 +219,13 @@ export const redraftFirstDay = (
   newest !== null &&
   firstDayOf(newest.input.startsOn, now) === newest.input.startsOn
     ? newest.input.startsOn
-    : utcToday(now)
+    : utcDayOf(now)
 
 /** The days of Activities a Draft reads before its first day: the engine's four Weeks before the first day's Week. */
 export const RECENT_DAYS = 35
 
 export const daysBefore = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - days * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+  addDays(day, -days)
 
 export { todayFor } from '@/domain/platform/time-zone'
 
