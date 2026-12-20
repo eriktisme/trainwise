@@ -7,6 +7,15 @@ appId: dev.trainwise.app
     env:
       EMAIL: ${'maestro-move-' + Date.now() + '+clerk_test@trainwise.dev'}
 - runFlow: subflows/next-week.yaml
+# A new Athlete's Workouts move once an Update has checked their days, which can come some seconds after the plan, and a hold before then does nothing; the sheet shows those days as they come.
+- runFlow: subflows/open-move-sheet.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'move-day-allowed-.*'
+    timeout: 30000
+- swipe:
+    direction: DOWN
+- tapOn: Back to .*
 # Dragged, the list opens out to every day to the end of next week and the drop applies there.
 # Swipes by place, since Maestro cannot drop on an element, from the plan the flows' Athlete gets: a tempo run next Tuesday, and a long and an easy run next Saturday, either of which may swap with it.
 # Scrolled to the foot of the Week, which is too short to centre a row, so its rows sit at the same place each run.

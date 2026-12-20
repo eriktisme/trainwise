@@ -51,7 +51,7 @@ appId: dev.trainwise.app
             text: 'Accepted \d+ .*'
           direction: UP
           timeout: 30000
-# Below the status and Explore a what-if at the largest text size.
+# Below the status and Explore a what-if at the largest text size, and under a new Athlete's first Proposal, several slow swipes down.
 - scrollUntilVisible:
     element:
       id: plan-season
