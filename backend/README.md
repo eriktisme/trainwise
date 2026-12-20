@@ -548,6 +548,7 @@ Each costly operation has a budget per signed-in athlete, keyed by their Clerk u
 Unit tests, `*.spec.ts`, run in plain Node with no Docker, so `pnpm --filter backend tests` runs every one in seconds.
 Integration tests, `*.integration.spec.ts`, start a real Postgres, and Loki, in Docker and the Workers in Miniflare, Cloudflare's local runtime, through [dev-env](https://github.com/eriktisme/dev-env#readme), and drive them as the app would.
 They take seconds each, so they are kept for what only the real thing can prove.
+Each night the Seasons workflow fast-forwards every Synthetic Athlete's season over ten seeds and every policy, more than a pull request should wait for, as [Checking a season](domain/simulation/README.md#checking-a-season) describes.
 
 ### What becomes an integration test
 
