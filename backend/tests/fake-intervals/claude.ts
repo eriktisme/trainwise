@@ -48,13 +48,18 @@ const resultText = (block: Block): string =>
       : ''
 
 const SLOWLY = /^slowly (\d+) /
+const THINKING = 'thinking '
 
-// A script, and how long to wait before each answer to it.
+// A script, how long to wait before each answer to it, and whether each answer starts with a thinking block.
 const scriptOf = (asked: string) => {
   const slowly = SLOWLY.exec(asked)
-  return slowly === null
-    ? { script: asked, waitMs: 0 }
-    : { script: asked.slice(slowly[0].length), waitMs: Number(slowly[1]) }
+  const rest = slowly === null ? asked : asked.slice(slowly[0].length)
+  const thinks = rest.startsWith(THINKING)
+  return {
+    script: thinks ? rest.slice(THINKING.length) : rest,
+    waitMs: slowly === null ? 0 : Number(slowly[1]),
+    thinks,
+  }
 }
 
 const lastAskedOf = (messages: readonly Message[]): string =>
@@ -218,7 +223,8 @@ const reviewing = (
  * `invalid` is refused before any answer starts,
  * a message TrainWise sends to prepare a Proposal is answered as `preparing`
  * does, one asking for a Workout Review as `reviewing` does, and anything else is answered in a sentence. `slowly <ms> ` before
- * any of these waits that long before each answer.
+ * any of these waits that long before each answer, and `thinking ` after it
+ * starts each streamed answer with a thinking block.
  */
 export const replyTo = (messages: readonly Message[]): Reply => {
   const lastAsked = messages.findLastIndex(
@@ -300,8 +306,12 @@ const textBlock = (index: number, text: string) =>
 
 const textDelta = (text: string) => ({ type: 'text_delta', text })
 
-/** The stream the Messages API would send for the reply. */
-export const streamOf = (model: string, reply: Reply): string => {
+/** The stream the Messages API would send for the reply, starting with a thinking block signed with `thinking` when given. */
+export const streamOf = (
+  model: string,
+  reply: Reply,
+  thinking?: string
+): string => {
   if (reply.kind === 'fail')
     return [
       messageStart(model),
@@ -318,8 +328,21 @@ export const streamOf = (model: string, reply: Reply): string => {
     reply.kind === 'tools' && reply.before !== undefined
       ? [{ start: { type: 'text', text: '' }, delta: textDelta(reply.before) }]
       : []
+  const thought =
+    thinking === undefined
+      ? []
+      : [
+          {
+            start: { type: 'thinking', thinking: '', signature: '' },
+            deltas: [
+              { type: 'thinking_delta', thinking: 'What do they need?' },
+              { type: 'signature_delta', signature: thinking },
+            ],
+          },
+        ]
   const blocks = [
-    ...said,
+    ...thought,
+    ...said.map(({ start, delta }) => ({ start, deltas: [delta] })),
     ...(reply.kind === 'tools'
       ? reply.calls.map(({ name, input }) => ({
           start: {
@@ -328,21 +351,25 @@ export const streamOf = (model: string, reply: Reply): string => {
             name,
             input: {},
           },
-          delta: {
-            type: 'input_json_delta',
-            partial_json: JSON.stringify(input),
-          },
+          deltas: [
+            {
+              type: 'input_json_delta',
+              partial_json: JSON.stringify(input),
+            },
+          ],
         }))
       : [
           {
             start: { type: 'text', text: '' },
-            delta: textDelta(
-              reply.kind === 'text'
-                ? reply.text
-                : reply.kind === 'cached'
-                  ? 'Tuesday is easy.'
-                  : ''
-            ),
+            deltas: [
+              textDelta(
+                reply.kind === 'text'
+                  ? reply.text
+                  : reply.kind === 'cached'
+                    ? 'Tuesday is easy.'
+                    : ''
+              ),
+            ],
           },
         ]),
   ]
@@ -356,7 +383,9 @@ export const streamOf = (model: string, reply: Reply): string => {
     messageStart(model, reply.kind === 'cached' ? FAKE_CACHE_USAGE : {}),
     ...blocks.flatMap((block, index) => [
       event({ type: 'content_block_start', index, content_block: block.start }),
-      event({ type: 'content_block_delta', index, delta: block.delta }),
+      ...block.deltas.map((delta) =>
+        event({ type: 'content_block_delta', index, delta })
+      ),
       event({ type: 'content_block_stop', index }),
     ]),
     event({
@@ -429,6 +458,42 @@ const answerTo = ({ messages, tool_choice }: Params): Reply => {
     ? { kind: 'text', text: 'From what I have read so far.' }
     : reply
 }
+
+/*
+ * What a thinking block is bound to: the start of the request it came from,
+ * its instructions and tools, as Opus 5.5 binds one. Any short digest does,
+ * since only the fake reads it back.
+ */
+const boundTo = (body: { system?: unknown; tools?: unknown }): string => {
+  let hash = 5381
+  for (const char of JSON.stringify([body.system, body.tools]))
+    hash = ((hash * 33) ^ char.charCodeAt(0)) >>> 0
+  return `sig_${hash.toString(16)}`
+}
+
+// Where each thinking block bound to another request sits, as the API names it.
+const mismatchedThinking = (
+  messages: readonly Message[],
+  signature: string
+): string[] =>
+  messages.flatMap((message, m) =>
+    message.role !== 'assistant' || typeof message.content === 'string'
+      ? []
+      : message.content.flatMap((block, b) =>
+          block.type === 'thinking' &&
+          (block as { signature?: string }).signature !== signature
+            ? [`messages.${m}.content.${b}`]
+            : []
+        )
+  )
+
+const THINKING_BINDING_BETA = 'thinking-binding-controls-2026-08-01'
+
+const invalidRequest = (message: string) =>
+  ({
+    type: 'error',
+    error: { type: 'invalid_request_error', message },
+  }) as const
 
 const unauthorized = (header: string | undefined) =>
   header !== `Bearer ${FAKE_GATEWAY_TOKEN}`
@@ -598,9 +663,37 @@ export const addFakeClaude = (app: Hono): void => {
     const body = await c.req.json<{
       model: string
       messages: Message[]
+      system?: unknown
+      tools?: unknown
       tool_choice?: { type: string }
       context_management?: unknown
+      thinking?: {
+        block_binding?: { prefix_mismatch_behavior?: string }
+      }
     }>()
+    const betas = c.req.header('anthropic-beta') ?? ''
+    const binding = body.thinking?.block_binding
+    // As the Messages API answers the binding control sent without its beta.
+    if (binding !== undefined && !betas.includes(THINKING_BINDING_BETA))
+      return c.json(
+        invalidRequest(
+          'thinking.block_binding: Extra inputs are not permitted'
+        ),
+        400
+      )
+    // As Opus 5.5 refuses a thinking block from a request that began otherwise, such as before a deploy changed the tools, unless asked to drop it.
+    const signature = boundTo(body)
+    const [mismatched] = mismatchedThinking(body.messages, signature)
+    if (
+      mismatched !== undefined &&
+      binding?.prefix_mismatch_behavior !== 'drop_block'
+    )
+      return c.json(
+        invalidRequest(
+          `${mismatched}: Invalid signature in thinking block. The block is bound to a different conversation.`
+        ),
+        400
+      )
     // As the Messages API answers clearing sent without its beta.
     if (
       body.context_management !== undefined &&
@@ -618,7 +711,7 @@ export const addFakeClaude = (app: Hono): void => {
         },
         400
       )
-    const { script, waitMs } = scriptOf(lastAskedOf(body.messages))
+    const { script, waitMs, thinks } = scriptOf(lastAskedOf(body.messages))
     if (script === 'invalid')
       return c.json(
         {
@@ -628,8 +721,10 @@ export const addFakeClaude = (app: Hono): void => {
         400
       )
     if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
-    return c.body(streamOf(body.model, answerTo(body)), 200, {
-      'Content-Type': 'text/event-stream',
-    })
+    return c.body(
+      streamOf(body.model, answerTo(body), thinks ? signature : undefined),
+      200,
+      { 'Content-Type': 'text/event-stream' }
+    )
   })
 }
