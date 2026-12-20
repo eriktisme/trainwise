@@ -704,6 +704,36 @@ describe('grading an answer from the Coach', () => {
     ).toEqual(['quotes what the tools returned'])
   })
 
+  it('passes the day a Week a tool gave ends on, and a day however it is written, and fails a day no tool gave or in another year', () => {
+    const given =
+      '[{"startsOn":{"date":"2027-05-24","display":"Monday 24 May 2027"}},{"startsOn":{"date":"2027-07-26","display":"Monday 26 July 2027"}}]'
+    // As the 19 December run's answer about both Goal Events ended the Weeks that would change.
+    for (const answer of [
+      'The Weeks from Monday 24 May 2027 to Sunday 1 August 2027 would change slightly.',
+      'The last of them ends on August 1st, and the first starts on the 24th of May.',
+      'Did you mean 2027?',
+    ])
+      expect(failed(answer, { given })).toEqual([])
+    for (const answer of [
+      'The Weeks up to Sunday 15 August 2027 would change.',
+      'The first of them changes from Tuesday 25 May 2027.',
+      'The Weeks up to 1 August 2028 would change.',
+      'Did you mean 2029?',
+    ])
+      expect(failed(answer, { given })).toEqual([
+        'quotes what the tools returned',
+      ])
+    // A day the athlete asked about, in their own year, though a Week a tool gave ends on it in another.
+    expect(
+      failed('Nothing is planned for 1 August 2029 yet.', {
+        given: JSON.stringify([
+          { role: 'user', content: 'What’s planned for 1 August 2029?' },
+          { role: 'user', content: [{ type: 'tool_result', content: given }] },
+        ]),
+      })
+    ).toEqual([])
+  })
+
   it('grounds nothing in what the Coach wrote itself earlier in the turn', () => {
     const given = JSON.stringify([
       { role: 'user', content: 'What is my target?' },

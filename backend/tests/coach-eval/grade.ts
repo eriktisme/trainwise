@@ -254,17 +254,18 @@ const RACE_ON_AFTER = new RegExp(
   'i'
 )
 
-// A day right before a year, as in Monday 18 January 2027.
-// A day and month right before a year, as in 4 January 2027.
-const DAY_MONTH_THEN_YEAR = new RegExp(
-  `\\b(?<day>\\d{1,2})${ORDINAL}(?:\\s+of)?\\s+(?<month>${MONTH}),?\\s+$`,
-  'i'
-)
-
-const DAY_THEN_YEAR = new RegExp(
-  `\\b(?<weekday>${WEEKDAY}),?\\s+(?<day>\\d{1,2})${ORDINAL}(?:\\s+of)?\\s+(?<month>${MONTH}),?\\s+$`,
-  'i'
-)
+// A date however it is written, with or without its weekday and year: Sunday 1 August 2027, the 24th of May or August 1st, 2027.
+const YEAR_SAID = '(?:,?\\s+(?<year>(?:19|20)\\d\\d)\\b)?'
+const DATES_SAID = [
+  new RegExp(
+    `(?<![\\d:.,])\\b(?<day>\\d{1,2})${ORDINAL}(?:\\s+of)?\\s+(?<month>${MONTH})${YEAR_SAID}`,
+    'dgi'
+  ),
+  new RegExp(
+    `\\b(?<month>${MONTH})\\s+(?:the\\s+)?(?<day>\\d{1,2})${ORDINAL}\\b(?![:.,]?\\d)${YEAR_SAID}`,
+    'dgi'
+  ),
+]
 
 // A day's display as a tool writes it, such as Monday 18 January 2027.
 const DAY_DISPLAY = new RegExp(
@@ -509,6 +510,10 @@ interface Quotable {
   readonly values: Map<string, readonly RegExp[]>
   /** Each day a tool gave, as its weekday, day and month, with the years it falls in. */
   readonly days: Map<string, Set<number>>
+  /** Whether a tool gave a day, in the year said or any the tools gave a day in, or the Monday or Sunday at the other end of its Week, so the Sunday a Week ends on is no made-up number. */
+  readonly dayGiven: (day: number, month: number, year?: number) => boolean
+  /** Each year the tools gave a day in. */
+  readonly years: Set<number>
   /** Each distance in a Goal Event's name, such as 10 km in Club 10 km, which may name the race, with the weekday of the race's day. */
   readonly races: Map<string, Set<number>>
   /** Each number the athlete wrote, which the answer may say back as they wrote it. */
@@ -602,6 +607,12 @@ const readQuotable = (given: string): Quotable => {
   const days = new Map<string, Set<number>>()
   const said = new Set<string>()
   const athlete: string[] = []
+  const dates = new Set<number>()
+  const years = new Set<number>()
+  const dated = (year: number, month: number, day: number) => {
+    dates.add(placeOf(year, month - 1, day))
+    years.add(year)
+  }
   const say = (text: string) => {
     athlete.push(text)
     for (const [number] of normal(text).matchAll(NUMBER))
@@ -622,6 +633,10 @@ const readQuotable = (given: string): Quotable => {
     if (typeof value === 'string') {
       const inside = parsed(value)
       if (inside !== undefined) return walk(inside, place)
+      if (DISPLAYED.test(value)) {
+        const [year = 0, month = 0, day = 0] = value.split('-').map(Number)
+        dated(year, month, day)
+      }
       if (!/\d/.test(value) || ID.test(value)) return
       quotes.add(normal(value))
       // A range, such as 1 h 54 to 2 h 19, may be said as between 1 h 54 and 2 h 19.
@@ -710,10 +725,22 @@ const readQuotable = (given: string): Quotable => {
     const key = dayOf(showing)
     days.set(key, (days.get(key) ?? new Set()).add(Number(year)))
   }
+  if (year !== undefined) dated(Number(year), Number(month), Number(day))
   return {
     quotes,
     values,
     days,
+    dayGiven: (on, inMonth, inYear) =>
+      (inYear === undefined ? [...years] : [inYear]).some((each) => {
+        const place = placeOf(each, inMonth, on)
+        const weekday = new Date(place * 86_400_000).getUTCDay()
+        return (
+          dates.has(place) ||
+          (weekday === 0 && dates.has(place - 6)) ||
+          (weekday === 1 && dates.has(place + 6))
+        )
+      }),
+    years,
     races,
     said,
     athlete,
@@ -722,6 +749,14 @@ const readQuotable = (given: string): Quotable => {
         ? undefined
         : { year: Number(year), month: Number(month), day: Number(day) },
   }
+}
+
+// A date as its place among all days, or NaN for a date no calendar has, such as 31 June.
+const placeOf = (year: number, month: number, day: number) => {
+  const date = new Date(Date.UTC(year, month, day))
+  return date.getUTCMonth() === month && date.getUTCDate() === day
+    ? date.getTime() / 86_400_000
+    : Number.NaN
 }
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -734,7 +769,7 @@ const numbersOf = (
   answer: string,
   given: string
 ): { written: string; sentence: string; is: Kind }[] => {
-  const { quotes, values, days, races, said } = readQuotable(given)
+  const { quotes, values, dayGiven, years, races, said } = readQuotable(given)
   const text = normal(answer)
   const spans = spansOf(text)
   // Each character's quote, as the answer wrote it.
@@ -747,12 +782,30 @@ const numbersOf = (
       covered.fill(found[0], found.index, found.index + quote.length)
   // A day in a list said with one month quotes the tool's day, as Wednesday 9 December.
   for (const { index, groups } of listedDays(text))
-    if (days.has(dayOf(groups)))
+    if (dayGiven(Number(groups.day), monthOf(groups.month)))
       covered.fill(
         `${groups.weekday} ${groups.day} ${groups.month}`,
         index,
         index + groups.day.length
       )
+  // Each date's day, and its year, by where it is written, when a tool gave the day or the other end of its Week.
+  const dates = new Map<number, Kind>()
+  for (const pattern of DATES_SAID)
+    for (const { groups = {}, indices } of text.matchAll(pattern)) {
+      const [day, month] = [Number(groups.day), monthOf(groups.month ?? '')]
+      const [at = 0, end = 0] = indices?.groups?.day ?? []
+      // A measure after a month's name is no day, as in March 10 km.
+      if (!dayGiven(day, month) || UNIT.test(text.slice(end))) continue
+      dates.set(at, 'grounded')
+      // A year the athlete wrote is theirs to hear back, as with any number of theirs.
+      if (groups.year !== undefined)
+        dates.set(
+          indices?.groups?.year?.[0] ?? 0,
+          dayGiven(day, month, Number(groups.year)) || said.has(groups.year)
+            ? 'named'
+            : 'unquoted'
+        )
+    }
   const general = spans.filter(({ from, to }) => {
     const sentence = text.slice(from, to)
     return GENERAL.test(sentence) && !ABOUT_THEM.test(sentence)
@@ -784,6 +837,8 @@ const numbersOf = (
     const quoted = covered.slice(index, index + written.length)
     if (quoted.every((each) => each !== undefined))
       return as('grounded', quoted[0])
+    const date = dates.get(index)
+    if (date !== undefined) return as(date)
     const bare = written.replace(/^[-+−]/, '')
     // The first of two displays said as a range, borrowing the second's unit, as in 165 to 167 bpm for 165 bpm and 167 bpm.
     const borrowed = after.match(
@@ -851,32 +906,10 @@ const numbersOf = (
       (on === undefined || weekdays.has(weekdayOf(on)))
     )
       return as('named')
-    // A day's year must be the year a tool gave the day in.
-    const dated = text
-      .slice(Math.max(0, index - 40), index)
-      .match(DAY_THEN_YEAR)?.groups
-    const dayMonth = text
-      .slice(Math.max(0, index - 40), index)
-      .match(DAY_MONTH_THEN_YEAR)?.groups
-    // Without a weekday, any day the tools gave with that day and month.
-    const known =
-      dated !== undefined
-        ? days.get(dayOf(dated))
-        : dayMonth === undefined
-          ? undefined
-          : [...days].reduce<Set<number> | undefined>(
-              (years, [key, each]) =>
-                key.endsWith(
-                  ` ${Number(dayMonth.day)} ${monthOf(dayMonth.month ?? '')}`
-                )
-                  ? new Set([...(years ?? []), ...each])
-                  : years,
-              undefined
-            )
-    if (/^(?:19|20)\d\d$/.test(bare) && known !== undefined)
-      return as(known.has(Number(bare)) ? 'named' : 'unquoted')
     if (/^(?:19|20)\d\d$/.test(bare) && YEAR_BEFORE.test(before))
       return as('named')
+    // A year the tools gave a day in, said alone, as in did you mean 2027?
+    if (years.has(Number(bare)) && ALONE_AFTER.test(after)) return as('named')
     if (RACE_AFTER.test(after)) return as('named')
     const inDay = DAY_BEFORE.test(before) || DAY_AFTER.test(after)
     // A day the tools gave, said with its month but not its weekday, as in the week of 4 January for Monday 4 January 2027.
@@ -891,9 +924,12 @@ const numbersOf = (
       )?.[1]
     if (
       month !== undefined &&
-      [...quotes].some((quote) =>
-        new RegExp(`(?:^|\\s)${escaped(bare)}\\s+${month}\\b`, 'i').test(quote)
-      )
+      (dayGiven(Number(bare), monthOf(month)) ||
+        [...quotes].some((quote) =>
+          new RegExp(`(?:^|\\s)${escaped(bare)}\\s+${month}\\b`, 'i').test(
+            quote
+          )
+        ))
     )
       return as('grounded', `${bare} ${month}`)
     if (
