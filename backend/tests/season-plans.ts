@@ -164,6 +164,8 @@ const weekdayOf = (day: string, later: number) =>
 /**
  * An approved Season Plan starting on `day` whose only training day is
  * that weekday, after four weeks of running, so `day` holds its long run.
+ * The runs are hard enough that a first Week of one day, as on a Sunday,
+ * still has room for one: the engine scales that Week to the days it has.
  */
 export const longRunOn = async (
   athlete: AthleteScope,
@@ -191,7 +193,7 @@ export const longRunOn = async (
       distanceMeters: null,
       averageHeartRate: null,
       averagePower: null,
-      trainingLoad: 30,
+      trainingLoad: 60,
     }))
   )
   const plan = uuidv7()
@@ -208,7 +210,8 @@ export const longRunOn = async (
  * An approved Season Plan from `day`, with four weeks of running and `day`
  * and every second day after it to train on, so `day` holds a hard or long
  * run, and three weeks of steady mornings before one with a resting heart
- * rate far above usual, which Readiness says to go easier on.
+ * rate far above usual, which Readiness says to go easier on. The runs are
+ * hard enough that a first Week of one day, as on a Sunday, still holds one.
  */
 export const goEasierOn = async (
   athlete: AthleteScope,
@@ -238,7 +241,7 @@ export const goEasierOn = async (
       distanceMeters: 11_000,
       averageHeartRate: 145,
       averagePower: null,
-      trainingLoad: 85,
+      trainingLoad: 120,
     }))
   )
   await recordWellnessFrom(
