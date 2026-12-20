@@ -47,6 +47,8 @@ import {
   SAMPLE_RACE_SLOWER,
 } from '@/race-recap/samples'
 import { shareCardOf } from '@/race-recap/share'
+import { limiterFirst, workOnOf } from '@/progress/what-to-work-on'
+import { GoalEventWorkView } from '@/progress/what-to-work-on-view'
 import { ShareCard } from '@/race-recap/share-card'
 import {
   CLOSE_HALF,
@@ -1026,6 +1028,27 @@ function RaceSamples() {
     )
   })
 }
+
+const GALLERY_WORK = [
+  {
+    id: 'half',
+    name: 'Utrecht Half',
+    when: 'Sun 31 Jan · A race · 6 weeks',
+    work: workOnOf(HALF_MARATHON.judgement),
+  },
+  {
+    id: 'ride',
+    name: 'Ronde van Drenthe',
+    when: 'Sat 22 May · B race · 22 weeks',
+    work: workOnOf(RIDE_NO_POWER.judgement),
+  },
+  {
+    id: 'ten',
+    name: 'Zevenheuvelenloop',
+    when: 'Sun 21 Nov · B race · 11 months',
+    work: workOnOf(THIN_TEN_K.judgement),
+  },
+] as const
 
 function Section({
   title,
@@ -2543,7 +2566,7 @@ export default function Gallery() {
                   <ForecastTargets targets={described.targets} />
                   <ForecastReasons
                     title="Holding it back"
-                    items={described.reasons.gaps}
+                    items={limiterFirst(forecast.gaps, forecast.judgement)}
                     sport={sport}
                   />
                 </View>
@@ -2579,6 +2602,27 @@ export default function Gallery() {
               onOpen={nothing}
             />
             <RaceForecastCard forecast="changed" onOpen={nothing} />
+          </Section>
+
+          <Section title="What to work on">
+            {GALLERY_WORK.map((event) => (
+              <GoalEventWorkView
+                key={event.id}
+                event={event}
+                askLater={undefined}
+                onAsk={
+                  event.work?.kind === 'judged' &&
+                  event.work.limiter !== undefined
+                    ? nothing
+                    : undefined
+                }
+              />
+            ))}
+            <GoalEventWorkView
+              event={GALLERY_WORK[0]}
+              askLater="Turn the Coach on in Privacy to ask it."
+              onAsk={nothing}
+            />
           </Section>
 
           <Section title="A Workout's goal event">

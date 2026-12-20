@@ -8,6 +8,7 @@ import {
   planningCommands,
   planTestRace,
   reportPain,
+  todayOf,
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
 import {
@@ -28,6 +29,7 @@ import {
   syncCommands,
 } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
+import { seedTestSeason } from '@/domain/simulation/seed'
 import { type MessageType, recordMessage } from '@/domain/outbox'
 
 const announcing =
@@ -124,6 +126,18 @@ const HANDLERS = {
         })
       },
     }),
+  seedTestSeason: async (athlete) =>
+    (await seedTestSeason(
+      athlete,
+      await todayOf(athlete),
+      await timeZoneOf(athlete)
+    ))
+      ? { status: 'accepted' }
+      : {
+          status: 'refused',
+          reason: 'test season not seeded',
+          message: 'You have a plan already, so no season was added.',
+        },
   // Races the Goal Event as the watch would sync it, then asks matching for today, which works the Forecasts out and offers recovery.
   raceTestGoalEvent: async (athlete, { id, slower }) => {
     const planned = await planTestRace(athlete, id)
@@ -217,6 +231,7 @@ const LOCAL_ONLY: ReadonlySet<CommandName> = new Set([
   'planTestWorkoutToday',
   'judgeTestWeek',
   'raceTestGoalEvent',
+  'seedTestSeason',
 ])
 
 /**

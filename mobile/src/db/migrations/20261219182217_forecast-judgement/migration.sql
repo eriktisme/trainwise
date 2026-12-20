@@ -1,0 +1,1 @@
+ALTER TABLE `forecasts` ADD `judgement` text;

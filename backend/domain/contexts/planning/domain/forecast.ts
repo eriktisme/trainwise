@@ -5,6 +5,7 @@ import {
   type ForecastActivity,
   type ForecastInput,
   type GoalEvent,
+  type JudgedWeek,
   type SeasonPlan,
 } from '@/domain/engine'
 
@@ -34,6 +35,8 @@ export interface ForecastSources {
   }[]
   /** The Workouts an Activity carried out or stood in for. */
   readonly done: ReadonlySet<string>
+  /** Every Week of an approved Season Plan judged so far, oldest first. */
+  readonly judgedWeeks: readonly JudgedWeek[]
 }
 
 /** The Monday of the week holding `day`, which a Forecast is kept for. */
@@ -117,10 +120,19 @@ export const forecastInputOf = (
     activities: counted.map((activity) =>
       measured(activity.on)
         ? activity
-        : { ...activity, best20MinutePower: null, paceByHeartRate: null }
+        : {
+            ...activity,
+            best20MinutePower: null,
+            paceByHeartRate: null,
+            heartRateDrift: null,
+          }
     ),
     plan: sources.plan?.plan ?? null,
     planFollowed: planFollowedOf(sources, today),
     weightKilograms: sources.weightKilograms,
+    // A Week closes on the Monday after it, so only those before today's count, as seeding a past week finds.
+    judgedWeeks: sources.judgedWeeks.filter(
+      (week) => week.weekOf < weekOf(today)
+    ),
   }
 }

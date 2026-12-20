@@ -62,6 +62,7 @@ const athlete = (
       plan: null,
       planned: [],
       done: new Set(),
+      judgedWeeks: [],
       ...sources,
     }),
   }

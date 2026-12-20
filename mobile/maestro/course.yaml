@@ -12,11 +12,17 @@ appId: dev.trainwise.app
 - tapOn:
     id: goal-event-name
 - inputText: Maestro sportive
-- tapOn:
-    id: goal-event-date
-- tapOn: Next Month
-- tapOn: '20'
+- runFlow:
+    file: subflows/goal-event-day.yaml
+    env:
+      DAY: '20'
 - tapOn: Ride
+# At the largest text size the form is many screens long, so each scroll may take a while.
+- scrollUntilVisible:
+    element:
+      id: goal-event-distance
+    centerElement: true
+    timeout: 90000
 - tapOn:
     id: goal-event-distance
 - inputText: '100'
@@ -25,13 +31,19 @@ appId: dev.trainwise.app
 # The course type is the quick answer; tapped, it shows as chosen.
 - scrollUntilVisible:
     element:
-      id: goal-event-climbing
+      id: goal-event-course-hilly
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: goal-event-course-hilly
 - assertVisible:
     id: goal-event-course-hilly
     selected: true
+- scrollUntilVisible:
+    element:
+      id: goal-event-climbing
+    centerElement: true
+    timeout: 90000
 - tapOn:
     id: goal-event-climbing
 - inputText: '1.2'
@@ -39,32 +51,36 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: save-goal-event
+    timeout: 90000
 - tapOn:
     id: save-goal-event
 # Climbing that is not whole metres is refused before it is saved.
 - scrollUntilVisible:
     element: Write the climbing in whole metres.*
     direction: UP
+    timeout: 90000
 - takeScreenshot: course-problem-${THEME || 'default'}
 - tapOn:
     id: goal-event-climbing
 - eraseText: 5
 - inputText: '1,200'
-# A number pad has no return key; a tap on the heading below puts it away.
-- tapOn: How much does it matter?
+# A number pad has no return key; a tap on the field's label puts it away, since at the largest text size the keyboard covers what is below.
+- tapOn: Total climbing in m
 - takeScreenshot: course-${THEME || 'default'}
 - scrollUntilVisible:
     element:
       id: save-goal-event
+    timeout: 90000
 - tapOn:
     id: save-goal-event
 - runFlow: subflows/open-goal-events.yaml
 - tapOn:
     id: goal-event-Maestro sportive
-- extendedWaitUntil:
-    visible:
+# Under its Forecast, many screens long at the largest text size.
+- scrollUntilVisible:
+    element:
       id: change-goal-event
-    timeout: 15000
+    timeout: 90000
 # Changing it opens the form with the course as saved: its type chosen, its climbing in whole metres.
 - tapOn:
     id: change-goal-event
@@ -74,6 +90,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: goal-event-climbing
+    timeout: 90000
 - assertVisible:
     id: goal-event-climbing
     text: '1200'
@@ -84,6 +101,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: remove-goal-event
+    timeout: 90000
 - tapOn:
     id: remove-goal-event
 - tapOn: Remove
