@@ -166,10 +166,10 @@ export default function WorkoutScreen() {
   } = useLocalSearchParams<{
     id: string
     version?: string
-    /** The screen it was opened from, such as Home, for the link back. */
+    /** The screen it was opened from, such as Home, for the link back; `widget` from the Today widget, which opens it over Home. */
     from?: string
   }>()
-  const back = opener ?? 'Week'
+  const back = opener === 'widget' ? 'Home' : (opener ?? 'Week')
   const db = useDatabase()
   const today = useToday()
   const { current, draft } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)

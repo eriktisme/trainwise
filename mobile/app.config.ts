@@ -149,6 +149,28 @@ const config = (): ExpoConfig => ({
         background: process.env.EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY === '1',
       },
     ],
+    // The Today widget, on the home screen and the Lock Screen; the app writes its timeline into an App Group the widget reads.
+    [
+      'expo-widgets',
+      {
+        groupIdentifier: `group.${BUNDLE_ID}`,
+        widgets: [
+          {
+            name: 'TodayWidget',
+            displayName: 'Today',
+            description: "Today's workout at a glance.",
+            ios: {
+              supportedFamilies: [
+                'systemSmall',
+                'systemMedium',
+                'accessoryRectangular',
+              ],
+              initialLayout: './src/widgets/today-widget.tsx',
+            },
+          },
+        ],
+      },
+    ],
     // Uploads source maps only with SENTRY_AUTH_TOKEN, which only EAS has, so a local Release build still succeeds.
     [
       '@sentry/react-native/expo',

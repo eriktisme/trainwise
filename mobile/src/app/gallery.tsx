@@ -167,6 +167,7 @@ import { SwitchRow } from '@/ui/switch-row'
 import { TimeRow } from '@/ui/time-row'
 import { Chip } from '@/ui/chip'
 import { type Tab, TabBar } from '@/ui/tab-bar'
+import { WidgetSamples } from '@/widgets/widget-samples'
 import { Text } from '@/ui/text'
 import { ToastNote } from '@/ui/toast'
 import { TextField } from '@/ui/text-field'
@@ -2121,6 +2122,10 @@ export default function Gallery() {
               </View>
             ))}
           </Section>
+          <Section title="Today widget">
+            <WidgetSamples />
+          </Section>
+
           <Section title="Empty, loading and error">
             <EmptyState
               title="No plan yet"

@@ -9,6 +9,7 @@ import { followProductEvents } from '@/product-events/follow'
 import { ConnectedStack } from '@/providers/connected-stack'
 import { ErrorState } from '@/ui/states'
 import { syncInBackground } from '@/update/sync'
+import { followWidget } from '@/widgets/write'
 
 // Every screen here is for a signed-in person; the root layout keeps everyone else out.
 export default function SignedInLayout() {
@@ -27,6 +28,7 @@ function WithDatabase({ userId }: { readonly userId: string }) {
     phoneDatabase(userId, (opened: Database) => {
       syncInBackground(opened)
       followProductEvents(opened, userId)
+      followWidget(opened)
     })
   )
 

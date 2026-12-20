@@ -19,6 +19,7 @@ import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
 import * as haptics from '@/ui/haptics'
 import { afterUpdate } from '@/product-events/follow'
+import { writeWidget } from '@/widgets/write'
 
 import { coalesced, nextFollow, type Seen } from './follow'
 import { land, newlyDone } from './landed'
@@ -105,6 +106,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   if (updated.ok) {
     forgetClosedAnswers(db, dayOf(new Date()))
     afterUpdate(db)
+    writeWidget(db)
     // A Workout done while the Athlete has the app open lands with one tap; one the phone held already stays quiet.
     const landed = newlyDone(before, doneToday(db))
     if (landed.length > 0 && AppState.currentState === 'active') {
