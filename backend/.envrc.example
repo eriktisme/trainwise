@@ -49,3 +49,6 @@ export GRAFANA_OTLP_TOKEN="$(op read 'op://TrainWise/Grafana/otlp token')"
 export GRAFANA_URL="$(op read 'op://TrainWise/Grafana/url')"
 export GRAFANA_API_TOKEN="$(op read 'op://TrainWise/Grafana/api token')"
 export GRAFANA_ALERT_EMAIL="$(op read 'op://TrainWise/Grafana/alert email')"
+
+# Better Stack (step 8f): the Uptime API token the deploy makes the monitors, heartbeats and status page with; required to deploy.
+export BETTER_STACK_API_TOKEN="$(op read 'op://TrainWise/Better Stack/api token')"
