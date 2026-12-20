@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3413d004-f8a9-441e-8a29-e4de4b23e7e3",
+  "prevIds": [
+    "691a3972-83ac-4590-bc3f-9c311388db59",
+    "1b519bb1-d3bb-4358-b9f9-40c08c1d0ac0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "exercises"
+      ],
+      "writes": [
+        "s|col|training.activities.exercises",
+        "n|col|training.activities.exercises",
+        "e|col|training.activities.exercises"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "exercises",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -313,9 +313,80 @@ interface Workout {
   routine_id: string | null
   start_time: string
   end_time: string
+  exercises: WorkoutExercise[]
   updated_at: string
   readonly created_at: string
 }
+
+interface WorkoutSet {
+  readonly index: number
+  readonly type: 'warmup' | 'normal' | 'failure' | 'dropset'
+  readonly weight_kg: number | null
+  readonly reps: number | null
+  readonly distance_meters: number | null
+  readonly duration_seconds: number | null
+  readonly rpe: number | null
+  readonly custom_metric: number | null
+}
+
+interface WorkoutExercise {
+  readonly index: number
+  readonly title: string
+  readonly notes: string | null
+  readonly exercise_template_id: string
+  readonly superset_id: number | null
+  readonly sets: WorkoutSet[]
+}
+
+interface RoutineSet {
+  readonly weight_kg?: number | null
+  readonly reps?: number | null
+  readonly duration_seconds?: number | null
+}
+
+interface RoutineExercise {
+  readonly exercise_template_id?: string
+  readonly sets?: RoutineSet[]
+}
+
+// Each planned set done as planned, after one warm-up set at half the weight, as an Athlete following the routine would.
+const doneAsPlanned = (exercises: unknown[]): WorkoutExercise[] =>
+  (exercises as RoutineExercise[]).map((exercise, index) => {
+    const planned = exercise.sets ?? []
+    const first = planned[0]
+    const set = (
+      at: number,
+      type: WorkoutSet['type'],
+      from: RoutineSet,
+      share = 1
+    ): WorkoutSet => ({
+      index: at,
+      type,
+      weight_kg:
+        from.weight_kg === null || from.weight_kg === undefined
+          ? null
+          : from.weight_kg * share,
+      reps: from.reps ?? null,
+      distance_meters: null,
+      duration_seconds: from.duration_seconds ?? null,
+      rpe: null,
+      custom_metric: null,
+    })
+    const id = exercise.exercise_template_id ?? ''
+    return {
+      index,
+      title:
+        exerciseTemplates.find((template) => template.id === id)?.title ??
+        'Exercise',
+      notes: null,
+      exercise_template_id: id,
+      superset_id: null,
+      sets: [
+        ...(first === undefined ? [] : [set(0, 'warmup', first, 0.5)]),
+        ...planned.map((each, at) => set(at + 1, 'normal', each)),
+      ],
+    }
+  })
 
 type Event =
   | { readonly at: string; readonly type: 'updated'; readonly workout: Workout }
@@ -747,6 +818,7 @@ export const addFakeHevy = (app: Hono): void => {
       routine_id: routine?.id ?? null,
       start_time: new Date(end - minutes * 60_000).toISOString(),
       end_time: new Date(end).toISOString(),
+      exercises: doneAsPlanned(routine?.exercises ?? []),
       updated_at: now(),
       created_at: now(),
     }

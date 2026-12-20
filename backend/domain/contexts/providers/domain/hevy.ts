@@ -1,5 +1,10 @@
 import { keyedWorkoutsOf } from '@/domain/contexts/planning'
-import type { ProviderActivity } from '@/domain/contexts/training'
+import type {
+  ActivityExercise,
+  ActivitySet,
+  ActivitySetKind,
+  ProviderActivity,
+} from '@/domain/contexts/training'
 import {
   type Exercise,
   exercisesOf,
@@ -187,6 +192,23 @@ export interface HevyWorkout {
   readonly title: string | null
   readonly start_time: string | null
   readonly end_time: string | null
+  readonly exercises: readonly HevyWorkoutExercise[]
+}
+
+/** One exercise of a finished workout, as Hevy's workout events carry it; a field Hevy left out is null. */
+export interface HevyWorkoutExercise {
+  readonly title: string | null
+  readonly exercise_template_id: string | null
+  readonly sets: readonly HevyWorkoutSet[]
+}
+
+/** One set of a finished workout's exercise. Hevy names its kind `warmup`, `normal`, `failure` or `dropset`. */
+export interface HevyWorkoutSet {
+  readonly type: string | null
+  readonly weight_kg: number | null
+  readonly reps: number | null
+  readonly duration_seconds: number | null
+  readonly distance_meters: number | null
 }
 
 /** One of Hevy's workout events: a workout logged or changed, or deleted. */
@@ -195,6 +217,43 @@ export type HevyWorkoutEvent =
   | { readonly type: 'deleted'; readonly id: string }
 
 const MOST_NAME_LENGTH = 200
+
+// As many as the API sends the phone, far past any real session.
+const MOST_EXERCISES = 50
+const MOST_SETS = 100
+
+const SET_KINDS: Readonly<Record<string, ActivitySetKind>> = {
+  warmup: 'warm-up',
+  normal: 'working',
+  failure: 'failure',
+  dropset: 'drop',
+}
+
+// A measure Hevy left out, or one no person could have done, is not recorded.
+const measure = (value: number | null): number | null =>
+  value === null || !Number.isFinite(value) || value < 0 ? null : value
+
+const setOf = (set: HevyWorkoutSet): ActivitySet => {
+  const reps = measure(set.reps)
+  return {
+    // A kind Hevy adds later counts as a working set.
+    kind: SET_KINDS[set.type ?? ''] ?? 'working',
+    reps: reps === null ? null : Math.round(reps),
+    kilograms: measure(set.weight_kg),
+    seconds: measure(set.duration_seconds),
+    meters: measure(set.distance_meters),
+  }
+}
+
+/** A finished Hevy workout's exercises, in the order done, as an Activity keeps them. */
+export const exercisesFromHevy = (
+  exercises: readonly HevyWorkoutExercise[]
+): ActivityExercise[] =>
+  exercises.slice(0, MOST_EXERCISES).map((exercise) => ({
+    name: exercise.title?.trim().slice(0, MOST_NAME_LENGTH) || 'Exercise',
+    hevyTemplateId: exercise.exercise_template_id,
+    sets: exercise.sets.slice(0, MOST_SETS).map(setOf),
+  }))
 
 /**
  * A finished Hevy workout as a strength Activity. Hevy measures no effort a
@@ -224,6 +283,7 @@ export const activityFromHevy = (
     trainingLoad: Math.round(loadOf(seconds / 60, STRENGTH_FACTOR)),
     startedOn: timeZone === null ? null : dayIn(startedAt, timeZone),
     intervals: null,
+    exercises: exercisesFromHevy(workout.exercises),
   }
 }
 

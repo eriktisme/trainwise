@@ -450,6 +450,9 @@ Its public API is described by its [OpenAPI document](https://developers.hevy.co
 - **Reading back.** A `sync hevy workouts` message reads `GET /v1/workouts/events?since=` for the last 14 days.
   It is recorded when Hevy's webhook says a workout was saved, every night, and when the phone asks for an [Update](../../../README.md), at most once each 5 minutes, since the webhook says nothing of a workout changed or deleted.
   Each finished workout becomes a strength Activity, its load from its minutes at the strength factor of the [engine](../../engine/README.md), and a deleted one is removed, so reading again changes nothing; [matching](../training/README.md#matching-activities-to-workouts) then pairs it with its Workout.
+  The Activity keeps the workout's exercises in the order done, each with its Hevy exercise template and every set's kind, reps, kilograms, seconds and metres, so the phone can show what was lifted.
+  A field in a shape Hevy's spec does not give reads as not recorded rather than failing the read, and a set kind Hevy adds later counts as a working set.
+  A workout stored before exercises were kept gets them the next time it is read, which the 14 days of each read reach.
 - **Disconnecting.** `DELETE /v1/providers/hevy` renames each routine `TrainWise: disconnected` and empties it, best effort, then forgets both tokens, the Deliveries and the routine IDs; Hevy documents no way to revoke a token, so the Athlete removes TrainWise and the routines in Hevy.
 - **The webhook.** Hevy sends `POST /providers/hevy/webhook` with `{"type": "workout.created", "workoutId", "userId"}` whenever a connected account saves a new workout, signed in `Hevy-Signature` as `sha256=` and the hex HMAC-SHA256 of the raw body, keyed with the client secret.
   The API checks the signature over the body as it arrived, in constant time, and refuses anything else with a 401; with no client secret set, every webhook is refused.

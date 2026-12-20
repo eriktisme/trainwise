@@ -66,6 +66,32 @@ export const PowerCurvePoint = z.object({
 
 export type PowerCurvePoint = z.infer<typeof PowerCurvePoint>
 
+/** One set of an Exercise as the Athlete did it; a measure the Provider did not record is null. */
+export const ActivitySet = z.object({
+  /** A warm-up, a working set, one taken to failure, or a drop set. */
+  kind: z.enum(['warm-up', 'working', 'failure', 'drop']),
+  reps: z.int().nonnegative().nullable(),
+  /** The weight lifted, in kilograms; null for one without weight, such as a plank. */
+  kilograms: z.number().nonnegative().nullable(),
+  /** How long it was held, for a timed set. */
+  seconds: z.number().nonnegative().nullable(),
+  /** How far it went, for a set measured in distance. */
+  meters: z.number().nonnegative().nullable(),
+})
+
+export type ActivitySet = z.infer<typeof ActivitySet>
+
+/** One Exercise of a strength Activity, as the Athlete did it. */
+export const ActivityExercise = z.object({
+  /** Its title at the Provider, such as "Squat (Barbell)". */
+  name: z.string(),
+  /** The Hevy exercise template it was, as a planned Exercise's `hevyTemplateId` names it; null when the Provider did not say. */
+  hevyTemplateId: z.string().nullable(),
+  sets: z.array(ActivitySet).max(100),
+})
+
+export type ActivityExercise = z.infer<typeof ActivityExercise>
+
 /** How hard the Athlete says an Activity felt, from 1, very easy, to 10, the hardest they could. */
 export const Effort = z.int().min(1).max(10)
 
@@ -115,6 +141,8 @@ export const Activity = z.object({
   bestEfforts: z.array(BestEffort).nullable().optional(),
   /** A ride's most power for 5 seconds, 1, 5 and 20 minutes and an hour it lasted, shortest first; empty for a ride without power, and null for any other Sport or a ride not worked out yet. */
   powerCurve: z.array(PowerCurvePoint).nullable().optional(),
+  /** A strength session's Exercises in the order they were done, each with its sets; null when its Provider sent none, as Intervals.icu never does, and absent from an older API. */
+  exercises: z.array(ActivityExercise).max(50).nullable().optional(),
   /** How hard the Athlete said it felt, kept as their own view apart from what was measured; null until they say. */
   effort: Effort.nullable().optional(),
   /** The Athlete hid its Best Efforts from their bests, such as for a GPS glitch; absent from an older API, meaning not hidden. */

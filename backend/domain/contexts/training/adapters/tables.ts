@@ -18,6 +18,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import {
+  type ActivityExercise,
   type ActivityInterval,
   type BestEffort,
   type HeartRatePace,
@@ -54,6 +55,8 @@ export const activities = trainingSchema
       startedOn: date('started_on'),
       // Null when the Provider sent no intervals, as a list of Activities never does.
       intervals: jsonb('intervals').$type<readonly ActivityInterval[]>(),
+      // A strength session's Exercises and sets; null when the Provider sent none, as Intervals.icu never does.
+      exercises: jsonb('exercises').$type<readonly ActivityExercise[]>(),
       // Null for an Activity no Provider sent, such as a Synthetic Athlete's.
       provider: text('provider'),
       providerActivityId: text('provider_activity_id'),

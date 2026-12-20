@@ -1,5 +1,10 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { Athlete, HevyAuthorization, HevyConnection } from '@repo/contracts'
+import {
+  Athlete,
+  HevyAuthorization,
+  HevyConnection,
+  UpdatePage,
+} from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -188,6 +193,39 @@ describe('strength sessions in Hevy', () => {
       status: 'matched',
       workout_date: date,
     })
+    // The phone is sent what was lifted: each exercise's warm-up, then the sets the routine planned.
+    const page = UpdatePage.parse(
+      await (await athletes.as(USER, '/v1/updates')).json()
+    )
+    const done = page.activities.changed.find(
+      (activity) => activity.provider === 'hevy'
+    )
+    expect(done?.exercises?.length).toBeGreaterThan(0)
+    for (const exercise of done?.exercises ?? []) {
+      expect(exercise.hevyTemplateId).not.toBeNull()
+      expect(exercise.sets[0]?.kind).toBe('warm-up')
+      expect(
+        exercise.sets
+          .slice(1)
+          .every(
+            (set) =>
+              set.kind === 'working' && (set.reps ?? set.seconds) !== null
+          )
+      ).toBe(true)
+    }
+
+    // One stored before exercises were kept gets them the next time Hevy is read.
+    await asOwner(
+      ownerUrl,
+      `update training.activities set exercises = null where athlete_id = $1 and provider = 'hevy'`,
+      [athleteId]
+    )
+    await sendWebhook()
+    await waitForRows(
+      ownerUrl,
+      `select exercises from training.activities where athlete_id = '${athleteId}' and provider = 'hevy'`,
+      (rows) => rows[0]?.exercises !== null
+    )
   })
 
   it('disconnecting empties its routines and leaves no token or routine ID behind', async () => {
