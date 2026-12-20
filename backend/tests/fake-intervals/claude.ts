@@ -671,23 +671,14 @@ export const addFakeClaude = (app: Hono): void => {
         block_binding?: { prefix_mismatch_behavior?: string }
       }
     }>()
-    const betas = c.req.header('anthropic-beta') ?? ''
-    const binding = body.thinking?.block_binding
-    // As the Messages API answers the binding control sent without its beta.
-    if (binding !== undefined && !betas.includes(THINKING_BINDING_BETA))
-      return c.json(
-        invalidRequest(
-          'thinking.block_binding: Extra inputs are not permitted'
-        ),
-        400
-      )
+    // Only with its beta does the binding control count; what the API does with it sent alone is left unfaked.
+    const dropping =
+      (c.req.header('anthropic-beta') ?? '').includes(THINKING_BINDING_BETA) &&
+      body.thinking?.block_binding?.prefix_mismatch_behavior === 'drop_block'
     // As Opus 5.5 refuses a thinking block from a request that began otherwise, such as before a deploy changed the tools, unless asked to drop it.
     const signature = boundTo(body)
     const [mismatched] = mismatchedThinking(body.messages, signature)
-    if (
-      mismatched !== undefined &&
-      binding?.prefix_mismatch_behavior !== 'drop_block'
-    )
+    if (mismatched !== undefined && !dropping)
       return c.json(
         invalidRequest(
           `${mismatched}: Invalid signature in thinking block. The block is bound to a different conversation.`
