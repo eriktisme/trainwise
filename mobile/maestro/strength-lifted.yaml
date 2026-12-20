@@ -1,0 +1,64 @@
+# An Athlete with Hevy finishes a strength session there, and sees on its Activity each exercise's sets, reps and weights.
+# Run it with `pnpm --filter mobile e2e maestro/strength-lifted.yaml`, which passes the local API_URL and INTERVALS_URL.
+appId: dev.trainwise.app
+---
+- runFlow: subflows/strength-with-hevy.yaml
+# TrainWise fills its Hevy routines just after the plan is approved, so the workout waits until one holds exercises.
+- runScript:
+    file: scripts/hevy-workout.js
+- repeat:
+    times: 15
+    while:
+      true: ${output.done !== true}
+    commands:
+      - extendedWaitUntil:
+          visible: A screen that never shows
+          timeout: 1000
+          optional: true
+      - runScript:
+          file: scripts/hevy-workout.js
+- assertTrue: ${output.done === true}
+# The webhook starts the read on the server, and the Update after it brings the session.
+- tapOn:
+    id: tab-home
+- repeat:
+    times: 10
+    while:
+      notVisible: .*${output.name}.*
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- tapOn: .*${output.name}.*
+# Done on a day its Workout is not, so the Athlete first says it was extra.
+- runFlow:
+    when:
+      visible:
+        id: answer-form
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: answer-extra
+      - tapOn:
+          id: answer-extra
+      - scrollUntilVisible:
+          element:
+            id: save-answer
+      - tapOn:
+          id: save-answer
+      - extendedWaitUntil:
+          visible:
+            id: activity-answer
+          timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: lifted
+    direction: UP
+    centerElement: true
+- assertVisible: What you lifted
+- assertVisible: '\d+ exercises? · \d+ working sets?'
+- assertVisible:
+    id: lifted-exercise
+    text: '.*kg times \d+.*'
+- takeScreenshot: strength-lifted-${THEME || 'default'}

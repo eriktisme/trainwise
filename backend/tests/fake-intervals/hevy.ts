@@ -362,9 +362,12 @@ const doneAsPlanned = (exercises: unknown[]): WorkoutExercise[] =>
     ): WorkoutSet => ({
       index: at,
       type,
+      // A set planned by reps in reserve names no weight, so the Athlete picks one, 20 kg here.
       weight_kg:
         from.weight_kg === null || from.weight_kg === undefined
-          ? null
+          ? from.reps === null || from.reps === undefined
+            ? null
+            : 20 * share
           : from.weight_kg * share,
       reps: from.reps ?? null,
       distance_meters: null,

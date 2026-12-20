@@ -15,6 +15,7 @@ import {
 } from '@/activities/detail'
 import { EffortForm } from '@/activities/effort-form'
 import { QuestionOnActivity } from '@/activities/question-card'
+import { WhatYouLifted } from '@/activities/lifted-view'
 import { ComparisonHeadline, StepByStep } from '@/activities/planned-vs-done'
 import {
   answeredAs,
@@ -260,6 +261,8 @@ export default function ActivityScreen() {
           </StatGrid>
         </View>
       )}
+
+      {asking ? null : <WhatYouLifted activity={activity} />}
 
       {comparison === null || asking ? null : (
         <StepByStep comparison={comparison} sport={activity.sport} />
