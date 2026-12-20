@@ -1,5 +1,6 @@
 // Runs Maestro with this checkout's local API, fake Intervals.icu and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync.
 import { execFileSync, spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 
 import { deleteUser, developmentKey, testUsers } from './clerk-test-users.mjs'
@@ -62,7 +63,8 @@ if (!portGiven && port === undefined) {
 }
 const bundler = port === undefined ? [] : ['-e', `BUNDLER_PORT=${port}`]
 
-const startedAt = Date.now()
+// Names this run in the address of each User a flow signs up, through maestro/scripts/test-address.js, so the run deletes only its own.
+const runTag = `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`
 // Stopping the run stops Maestro, but this script carries on, to delete the run's test Users below.
 process.on('SIGINT', () => {})
 process.on('SIGTERM', () => {})
@@ -74,6 +76,8 @@ const { status } = spawnSync(
     `API_URL=${services.api.url}`,
     '-e',
     `INTERVALS_URL=${services.intervals.url}`,
+    '-e',
+    `RUN_TAG=${runTag}`,
     ...bundler,
     ...(args.length === 0 ? ['maestro'] : args),
   ],
@@ -81,15 +85,14 @@ const { status } = spawnSync(
 )
 
 // Clerk's development instance holds at most 100 Users, so the test Users this run signed up go once it is over, pass or fail.
-// Only those made since it started, so another checkout's run keeps the Users it signed up before.
 const { key, refused } = developmentKey()
 if (key === undefined) {
   process.stderr.write(
     `Left this run's test Users in Clerk, since ${refused}; pnpm --filter mobile e2e:clean-users deletes them later.\n`
   )
 } else {
-  const ours = (await testUsers(key)).filter(
-    (user) => user.createdAt >= startedAt
+  const ours = (await testUsers(key)).filter((user) =>
+    user.address.includes(`-${runTag}-`)
   )
   for (const user of ours) {
     await deleteUser(key, user)

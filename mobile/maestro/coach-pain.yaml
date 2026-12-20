@@ -4,10 +4,14 @@
 appId: dev.trainwise.app
 ---
 # Leaves the Athlete with an approved Season Plan, on the Plan tab.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: pain
 - runFlow:
     file: plan.yaml
     env:
-      EMAIL: ${'maestro-pain-' + Date.now() + '+clerk_test@trainwise.dev'}
+      EMAIL: ${output.email}
 - tapOn:
     id: tab-coach
 - runFlow: subflows/coach-on.yaml

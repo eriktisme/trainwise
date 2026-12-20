@@ -3,10 +3,14 @@
 # So it signs up a test address of its own on each run, and the flows after it sign the usual address in as before.
 appId: dev.trainwise.app
 ---
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: erased
 - runFlow:
     file: sign-in.yaml
     env:
-      EMAIL: ${'maestro-erased-' + Date.now() + '+clerk_test@trainwise.dev'}
+      EMAIL: ${output.email}
 - tapOn:
     id: account
 - extendedWaitUntil:

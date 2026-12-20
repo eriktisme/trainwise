@@ -711,10 +711,13 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
   So `workout-review.yaml` and `activity-question.yaml`, which need today's run or ride still to do, first delete from the fake the sessions earlier runs synced today, and sign up an Athlete of their own, whose day starts clean even after a restart has made the fake forget them.
 - **TrainWise asks what is next once for each race**, and `race-recap.yaml` races the same Goal Event all day, so it signs up an Athlete of its own too.
 - **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account, ask for consent, report pain, add mobility, review today's session or race sign up a new `maestro-` test address each run.
-  It holds at most 100 Users, so once Maestro exits, pass or fail, `pnpm --filter mobile e2e` deletes the test Users, those with a `+clerk_test` address, made since its run started, through Clerk's Backend API, never the shared `maestro+clerk_test@trainwise.dev`, one a Synthetic Athlete belongs to in `backend/.env`, or an address without `+clerk_test`.
+  Each makes its address with `maestro/scripts/test-address.js`, such as `maestro-pain-<run tag>-<time>+clerk_test@trainwise.dev`, where the run tag is one `pnpm --filter mobile e2e` makes for each run and passes as `RUN_TAG`.
+  The instance holds at most 100 Users, so once Maestro exits, pass or fail, the runner deletes through Clerk's Backend API the Users whose address holds its own run tag, and no other, so another checkout's run keeps its Users.
   The local API cannot do it when a flow deletes its account, since it deletes Users at the fake Clerk.
-  Both read the development instance's `CLERK_SECRET_KEY` from `backend/.env` and refuse a key that does not start with `sk_test_`, so they never reach production; without one, the run leaves its Users behind.
-  A run that is killed leaves them too, as does trying something by hand, so `pnpm --filter mobile e2e:clean-users` deletes every such User made more than 15 minutes ago, leaving those another checkout's run may still be using, and `--list` only counts them.
+  The runner and the script below read the development instance's `CLERK_SECRET_KEY` from `backend/.env` and refuse a key that does not start with `sk_test_`, so they never reach production; without one, the run leaves its Users behind.
+  A run that is killed leaves them too, as do a bare `maestro test`, which passes no run tag, and trying something by hand.
+  So `pnpm --filter mobile e2e:clean-users` deletes every test User, one with a `+clerk_test` address, made more than 15 minutes ago, leaving those another checkout's run may still be using, and `--list` only counts them.
+  Neither ever deletes the shared `maestro+clerk_test@trainwise.dev`, a User a Synthetic Athlete belongs to in `backend/.env`, or an address without `+clerk_test`.
 - **A day's Check-in is decided once**, so the Check-in flow runs on a backend reset with `pnpm env:reset backend`.
 - **How a screen looks** is checked by eye: `pnpm --filter mobile e2e:gallery` photographs the gallery in both themes, at the default text size and at iOS's largest, into `mobile/screenshots`.
   It changes the text size of the booted simulator, so run it with only one booted, and look at every picture.

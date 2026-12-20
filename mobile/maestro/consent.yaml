@@ -3,7 +3,10 @@
 # It signs up a test address of its own on each run, since each answer is asked only once.
 appId: dev.trainwise.app
 ---
-- evalScript: ${output.email = 'maestro-consent-' + Date.now() + '+clerk_test@trainwise.dev'}
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: consent
 - runFlow:
     file: subflows/enter-code.yaml
     env:

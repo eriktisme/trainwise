@@ -3,10 +3,14 @@
 appId: dev.trainwise.app
 ---
 # A new Athlete goes through setup, which asks what to train and when, and lands on Home.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: mobility
 - runFlow:
     file: sign-in.yaml
     env:
-      EMAIL: ${'maestro-mobility-' + Date.now() + '+clerk_test@trainwise.dev'}
+      EMAIL: ${output.email}
 # Setup trains one evening a week, which a long run fills, so the Athlete gives the week more days for mobility to find room in.
 - tapOn:
     id: account
