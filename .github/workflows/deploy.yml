@@ -99,6 +99,7 @@ jobs:
           BETTER_STACK_API_TOKEN: ${{ secrets.BETTER_STACK_API_TOKEN }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           BREVO_LIST_ID: ${{ vars.BREVO_LIST_ID }}
+          BREVO_DOI_TEMPLATE_ID: ${{ vars.BREVO_DOI_TEMPLATE_ID }}
           BREVO_WEBHOOK_SECRET: ${{ secrets.BREVO_WEBHOOK_SECRET }}
       - name: Check the API answers
         run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors https://api.trainwise.dev/health

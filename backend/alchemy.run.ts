@@ -519,11 +519,14 @@ export default Alchemy.Stack(
         AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
         TURNSTILE_URL: 'https://challenges.cloudflare.com',
         TURNSTILE_SECRET_KEY: turnstile.secret,
-        // Brevo, in the EU, sends the season log to the waitlist addresses that asked for it; the API only adds an address to its list.
+        // Brevo, in the EU, sends the season log to the waitlist addresses that confirmed they want it; the API only asks it to send the double opt-in link.
         BREVO_URL: 'https://api.brevo.com',
         BREVO_API_KEY: Config.Redacted('BREVO_API_KEY'),
         BREVO_LIST_ID: Config.String('BREVO_LIST_ID'),
-        // The bearer token set on Brevo's webhook, which removes an address that unsubscribed; empty refuses every call.
+        BREVO_DOI_TEMPLATE_ID: Config.String('BREVO_DOI_TEMPLATE_ID'),
+        // Where the double opt-in link lands once followed, the site's page saying they're subscribed.
+        SEASON_LOG_CONFIRMED_URL: `https://${SITE_HOST}/season-log/confirmed`,
+        // The bearer token set on Brevo's webhook, which keeps a confirmed address and removes one that unsubscribed; empty refuses every call.
         BREVO_WEBHOOK_SECRET: Config.Redacted('BREVO_WEBHOOK_SECRET'),
         ...rateLimits,
       },

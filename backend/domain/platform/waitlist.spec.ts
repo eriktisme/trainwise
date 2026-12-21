@@ -5,7 +5,13 @@ import { joinWaitlist } from './waitlist'
 const SETTINGS = {
   clerk: { apiUrl: 'https://clerk.test', secretKey: 'sk_test' },
   turnstile: { url: 'https://turnstile.test', secretKey: 'turnstile_secret' },
-  brevo: { url: 'https://brevo.test', apiKey: 'brevo_key', listId: '7' },
+  brevo: {
+    url: 'https://brevo.test',
+    apiKey: 'brevo_key',
+    listId: '7',
+    doiTemplateId: '12',
+    confirmedUrl: 'https://trainwise.dev/season-log/confirmed',
+  },
 }
 
 const REQUEST = {
@@ -19,7 +25,6 @@ const outside = (
   answers: { turnstile?: Response; clerk?: Response; brevo?: Response } = {}
 ) => {
   const sent: { url: string; body: unknown }[] = []
-  const kept: string[] = []
   const fetcher: typeof fetch = async (input, init) => {
     const address = new URL(input instanceof Request ? input.url : input)
     const url = address.href
@@ -39,10 +44,7 @@ const outside = (
       return answers.brevo ?? Response.json({ id: 1 }, { status: 201 })
     return answers.clerk ?? Response.json({ id: 'wle_1' })
   }
-  const subscribe = async (email: string) => {
-    kept.push(email)
-  }
-  return { sent, kept, fetcher, subscribe }
+  return { sent, fetcher }
 }
 
 describe('joining the waitlist', () => {
@@ -50,7 +52,7 @@ describe('joining the waitlist', () => {
     const world = outside()
     const { sent } = world
 
-    expect(await joinWaitlist(REQUEST, SETTINGS, world)).toBe('joined')
+    expect(await joinWaitlist(REQUEST, SETTINGS, world.fetcher)).toBe('joined')
     expect(sent).toEqual([
       {
         url: 'https://turnstile.test/turnstile/v0/siteverify',
@@ -65,7 +67,6 @@ describe('joining the waitlist', () => {
         body: { email_address: 'runner@example.com', notify: false },
       },
     ])
-    expect(world.kept).toEqual([])
   })
 
   it('refuses an address that is not a full email or is too long, asking no one', async () => {
@@ -73,9 +74,9 @@ describe('joining the waitlist', () => {
     const { sent } = world
 
     for (const email of ['runner@gmail', `${'a'.repeat(300)}@example.com`])
-      expect(await joinWaitlist({ ...REQUEST, email }, SETTINGS, world)).toBe(
-        'invalid'
-      )
+      expect(
+        await joinWaitlist({ ...REQUEST, email }, SETTINGS, world.fetcher)
+      ).toBe('invalid')
     expect(sent).toEqual([])
   })
 
@@ -87,10 +88,12 @@ describe('joining the waitlist', () => {
       }),
     })
 
-    expect(await joinWaitlist(REQUEST, SETTINGS, world)).toBe('unverified')
-    expect(await joinWaitlist({ ...REQUEST, token: '' }, SETTINGS, world)).toBe(
+    expect(await joinWaitlist(REQUEST, SETTINGS, world.fetcher)).toBe(
       'unverified'
     )
+    expect(
+      await joinWaitlist({ ...REQUEST, token: '' }, SETTINGS, world.fetcher)
+    ).toBe('unverified')
     expect(world.sent.map(({ url }) => url)).toEqual([
       'https://turnstile.test/turnstile/v0/siteverify',
     ])
@@ -101,73 +104,59 @@ describe('joining the waitlist', () => {
       await joinWaitlist(
         REQUEST,
         SETTINGS,
-        outside({ turnstile: new Response(null, { status: 503 }) })
+        outside({ turnstile: new Response(null, { status: 503 }) }).fetcher
       )
     ).toBe('failed')
     expect(
       await joinWaitlist(
         REQUEST,
         SETTINGS,
-        outside({ clerk: new Response(null, { status: 503 }) })
+        outside({ clerk: new Response(null, { status: 503 }) }).fetcher
       )
     ).toBe('failed')
   })
 })
 
 describe('asking for the season log', () => {
-  it('keeps the address in our database, then adds it to the season log list at Brevo, only once Clerk has it', async () => {
+  it('asks Brevo to send its double opt-in link for the season log list, only once Clerk has the address', async () => {
     const world = outside()
 
     expect(
-      await joinWaitlist({ ...REQUEST, seasonLog: true }, SETTINGS, world)
+      await joinWaitlist(
+        { ...REQUEST, seasonLog: true },
+        SETTINGS,
+        world.fetcher
+      )
     ).toBe('joined')
-    expect(world.kept).toEqual(['runner@example.com'])
     expect(world.sent.slice(1)).toEqual([
       {
         url: 'https://clerk.test/v1/waitlist_entries',
         body: { email_address: 'runner@example.com', notify: false },
       },
       {
-        url: 'https://brevo.test/v3/contacts',
+        url: 'https://brevo.test/v3/contacts/doubleOptinConfirmation',
         body: {
           email: 'runner@example.com',
-          listIds: [7],
-          updateEnabled: true,
-          emailBlacklisted: false,
+          includeListIds: [7],
+          templateId: 12,
+          redirectionUrl: 'https://trainwise.dev/season-log/confirmed',
         },
       },
     ])
   })
 
-  it('fails, so the visitor tries again, when Brevo or our database is failing or Brevo is not set up', async () => {
+  it('fails, so the visitor tries again, when Brevo is failing or not set up, while a join without it still works', async () => {
     const opted = { ...REQUEST, seasonLog: true }
     const brevoDown = outside({ brevo: new Response(null, { status: 503 }) })
-    expect(await joinWaitlist(opted, SETTINGS, brevoDown)).toBe('failed')
-
-    const databaseDown = outside()
-    const refused = {
-      ...databaseDown,
-      subscribe: () => Promise.reject(new Error('Postgres is down.')),
-    }
-    expect(await joinWaitlist(opted, SETTINGS, refused)).toBe('failed')
-    expect(databaseDown.sent.map(({ url }) => url)).not.toContain(
-      'https://brevo.test/v3/contacts'
+    expect(await joinWaitlist(opted, SETTINGS, brevoDown.fetcher)).toBe(
+      'failed'
     )
 
-    const unset = outside()
-    expect(
-      await joinWaitlist(
-        opted,
-        { ...SETTINGS, brevo: { ...SETTINGS.brevo, apiKey: '' } },
-        unset
-      )
-    ).toBe('failed')
-    expect(
-      await joinWaitlist(
-        REQUEST,
-        { ...SETTINGS, brevo: { url: '', apiKey: '', listId: '' } },
-        unset
-      )
-    ).toBe('joined')
+    const unset = {
+      ...SETTINGS,
+      brevo: { ...SETTINGS.brevo, doiTemplateId: '' },
+    }
+    expect(await joinWaitlist(opted, unset, outside().fetcher)).toBe('failed')
+    expect(await joinWaitlist(REQUEST, unset, outside().fetcher)).toBe('joined')
   })
 })

@@ -32,7 +32,9 @@
     "BREVO_URL": "",
     "BREVO_API_KEY": "",
     "BREVO_LIST_ID": "",
-    "BREVO_WEBHOOK_SECRET": ""
+    "BREVO_WEBHOOK_SECRET": "",
+    "BREVO_DOI_TEMPLATE_ID": "",
+    "SEASON_LOG_CONFIRMED_URL": ""
   },
   "services": [
     {

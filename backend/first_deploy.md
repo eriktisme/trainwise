@@ -438,8 +438,8 @@ The status page asks Better Stack for the subdomain `trainwise`, which must be f
 
 ## 8g. Brevo: the season log's list
 
-Brevo, a newsletter service in the EU, sends the season log to the waitlist addresses that asked for it, and keeps every email's unsubscribe link, as [`backend/README.md`](README.md#brevo) describes.
-The API adds an address to one list, and Brevo's webhook tells it when someone leaves, so a deploy fails without the three values below.
+Brevo, a newsletter service in the EU, sends the season log to the waitlist addresses that confirmed they want it, and keeps every email's unsubscribe link, as [`backend/README.md`](README.md#brevo) describes.
+The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it when someone confirms or leaves, so a deploy fails without the four values below.
 
 1. Sign up at `https://www.brevo.com` on the free plan.
 2. Under Senders, Domains, add `trainwise.dev`, and add the DNS records Brevo shows to the zone in Cloudflare, as DNS only, then let Brevo verify them.
@@ -450,28 +450,39 @@ The API adds an address to one list, and Brevo's webhook tells it when someone l
    printf '%s' 3 | tw_keep Brevo 'list id'   # with the list's own number for 3
    ```
 
-4. Under SMTP and API, API keys, create one named `trainwise-api`, copy it and keep it:
+4. Under Campaigns, Templates, create the double opt-in template: the confirmation email someone gets after ticking the box.
+   From the sender above, with the subject `Confirm the TrainWise season log`, a line saying they asked for it on trainwise.dev and that nothing is sent until they confirm, and one button whose link is `{{ doubleoptin }}`, which Brevo needs to call it a double opt-in template.
+   Activate it, and keep its ID:
+
+   ```bash
+   printf '%s' 12 | tw_keep Brevo 'doi template id'   # with the template's own number for 12
+   ```
+
+5. Under SMTP and API, API keys, create one named `trainwise-api`, copy it and keep it:
 
    ```bash
    pbpaste | tw_keep Brevo 'api key'
    ```
 
-5. Make a long random token for the webhook, and keep it:
+6. Make a long random token for the webhook, and keep it:
 
    ```bash
    openssl rand -hex 32 | tw_keep Brevo 'webhook secret'
    ```
 
-6. Create the marketing webhook through Brevo's API, so it carries the token as a bearer token:
+7. Create the marketing webhook through Brevo's API, so it carries the token as a bearer token:
 
    ```bash
    curl --fail -X POST https://api.brevo.com/v3/webhooks \
      -H "api-key: $(op read -n 'op://TrainWise/Brevo/api key')" \
      -H 'Content-Type: application/json' \
-     -d "{\"type\": \"marketing\", \"url\": \"https://api.trainwise.dev/webhooks/brevo\", \"description\": \"TrainWise season log\", \"events\": [\"unsubscribed\", \"spam\", \"hardBounce\", \"contactDeleted\"], \"auth\": {\"type\": \"bearer\", \"token\": \"$(op read -n 'op://TrainWise/Brevo/webhook secret')\"}}"
+     -d "{\"type\": \"marketing\", \"url\": \"https://api.trainwise.dev/webhooks/brevo\", \"description\": \"TrainWise season log\", \"events\": [\"listAddition\", \"unsubscribed\", \"spam\", \"hardBounce\", \"contactDeleted\"], \"auth\": {\"type\": \"bearer\", \"token\": \"$(op read -n 'op://TrainWise/Brevo/webhook secret')\"}}"
    ```
 
-7. After the deploy, ask for the season log on trainwise.dev with an address you read, send a test campaign to the list, and click its unsubscribe link: the address leaves the list in Brevo and in `season_log.subscribers`.
+8. After the deploy, ask for the season log on trainwise.dev with an address you read.
+   The confirmation email arrives, and nothing is in `season_log.subscribers` yet; follow its link, which lands on `trainwise.dev/season-log/confirmed`, and the address is there.
+   Send a test campaign to the list and click its unsubscribe link: the address leaves the list in Brevo and `season_log.subscribers`.
+   If the address never reaches `season_log.subscribers`, Brevo sent no `listAddition` for a confirmed contact; its documentation does not say it does, so this step is the check.
 
 ## 9. GitHub: fill in the production Environment
 
@@ -512,6 +523,7 @@ op read -n 'op://TrainWise/Grafana/otlp endpoint' | gh variable set GRAFANA_OTLP
 op read -n 'op://TrainWise/Grafana/instance id' | gh variable set GRAFANA_INSTANCE_ID --env production
 op read -n 'op://TrainWise/Grafana/url' | gh variable set GRAFANA_URL --env production
 op read -n 'op://TrainWise/Brevo/list id' | gh variable set BREVO_LIST_ID --env production
+op read -n 'op://TrainWise/Brevo/doi template id' | gh variable set BREVO_DOI_TEMPLATE_ID --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
@@ -519,7 +531,7 @@ Then check that all of them are there:
 
 ```bash
 gh secret list --env production     # 16 secrets
-gh variable list --env production   # 12 variables, or 13 after step 12
+gh variable list --env production   # 13 variables, or 14 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.

@@ -1,11 +1,13 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
-import { connect, type Connection } from '@/domain/db/connection'
-import { subscribe } from '@/domain/platform/season-log'
 import { joinWaitlist } from '@/domain/platform/waitlist'
 import { migratedDatabase } from '@/tests/database'
-import { FAKE_BREVO_KEY, FAKE_BREVO_LIST } from '@/tests/fake-intervals/brevo'
+import {
+  FAKE_BREVO_DOI_TEMPLATE,
+  FAKE_BREVO_KEY,
+  FAKE_BREVO_LIST,
+} from '@/tests/fake-intervals/brevo'
 import { FAKE_CLERK_SECRET } from '@/tests/fake-intervals/clerk'
 import { LOCAL_BREVO_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import {
@@ -16,17 +18,10 @@ import { asOwner } from '@/tests/jobs'
 
 let environment: TestEnvironment
 let ownerUrl: string
-let connection: Connection
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', { without: ['jobs'] })
-  const database = await migratedDatabase(environment)
-  ownerUrl = database.ownerUrl
-  connection = await connect(database.workerUrl)
-})
-
-afterAll(async () => {
-  await connection.close()
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
 })
 
 const fakeUrl = (): string => {
@@ -35,10 +30,17 @@ const fakeUrl = (): string => {
   return url
 }
 
-// What the API's Waitlist entrypoint does, with the API's own login and the fakes it reaches locally.
-const join = (email: string, seasonLog: boolean) =>
+const LIST = Number(FAKE_BREVO_LIST)
+
+// What the API's Waitlist entrypoint does, with the fakes it reaches locally.
+const join = (email: string) =>
   joinWaitlist(
-    { email, token: TURNSTILE_DUMMY_TOKEN, ip: '203.0.113.7', seasonLog },
+    {
+      email,
+      token: TURNSTILE_DUMMY_TOKEN,
+      ip: '203.0.113.7',
+      seasonLog: true,
+    },
     {
       clerk: { apiUrl: fakeUrl(), secretKey: FAKE_CLERK_SECRET },
       turnstile: { url: fakeUrl(), secretKey: TURNSTILE_PASSING_SECRET },
@@ -46,27 +48,26 @@ const join = (email: string, seasonLog: boolean) =>
         url: fakeUrl(),
         apiKey: FAKE_BREVO_KEY,
         listId: FAKE_BREVO_LIST,
+        doiTemplateId: FAKE_BREVO_DOI_TEMPLATE,
+        confirmedUrl: 'https://trainwise.dev/season-log/confirmed',
       },
-    },
-    {
-      subscribe: (address) =>
-        connection.asSeasonLog((tx) => subscribe(tx, address)),
     }
   )
 
 const subscribers = () =>
   asOwner(
     ownerUrl,
-    'select email, subscribed_at from season_log.subscribers order by email'
+    'select email, confirmed_at from season_log.subscribers order by email'
   )
 
-const brevoContacts = async () =>
+const confirmationsSent = async () =>
   (
-    (await (await fetch(`${fakeUrl()}/_fake/brevo/contacts`)).json()) as {
-      contacts: { email: string; listIds: number[] }[]
+    (await (await fetch(`${fakeUrl()}/_fake/brevo/confirmations`)).json()) as {
+      confirmations: { email: string }[]
     }
-  ).contacts.map(({ email, listIds }) => ({ email, listIds }))
+  ).confirmations.map(({ email }) => email)
 
+// What Brevo sends once something happens on the list.
 const brevoWebhook = (body: unknown, token = LOCAL_BREVO_WEBHOOK_SECRET) =>
   fetch(`${environment.services.api?.url}/webhooks/brevo`, {
     method: 'POST',
@@ -77,38 +78,47 @@ const brevoWebhook = (body: unknown, token = LOCAL_BREVO_WEBHOOK_SECRET) =>
     body: JSON.stringify(body),
   })
 
-describe('the season log list', () => {
-  it('keeps an address that asked, once, with when it first asked, and lets it go when Brevo says it unsubscribed', async () => {
-    expect(await join('Runner@Example.com', true)).toBe('joined')
-    const [first] = await subscribers()
-    expect(await join('runner@example.com', true)).toBe('joined')
-    expect(await join('quiet@example.com', false)).toBe('joined')
+const confirmed = (email: string) =>
+  brevoWebhook({ event: 'list_addition', email, list_id: [LIST] })
 
-    expect(await subscribers()).toEqual([first])
+describe('the season log list', () => {
+  it('keeps an address only once its owner confirms, keeps when they first did, and lets it go when Brevo says it unsubscribed', async () => {
+    expect(await join('Runner@Example.com')).toBe('joined')
+    expect(await confirmationsSent()).toContain('runner@example.com')
+    expect(await subscribers()).toEqual([])
+
+    expect((await confirmed('runner@example.com')).status).toBe(200)
+    const [first] = await subscribers()
     expect(first?.email).toBe('runner@example.com')
-    expect(await brevoContacts()).toEqual([
-      { email: 'runner@example.com', listIds: [Number(FAKE_BREVO_LIST)] },
-    ])
+    await confirmed('runner@example.com')
+    expect(await subscribers()).toEqual([first])
 
     const response = await brevoWebhook({
       event: 'unsubscribe',
       email: 'runner@example.com',
-      list_id: [Number(FAKE_BREVO_LIST)],
+      list_id: [LIST],
     })
 
     expect(response.status).toBe(200)
     expect(await subscribers()).toEqual([])
   })
 
-  it("refuses a webhook without Brevo's token, removing no one", async () => {
-    expect(await join('kept@example.com', true)).toBe('joined')
+  it("refuses a webhook without Brevo's token, keeping and removing no one", async () => {
+    await confirmed('kept@example.com')
 
-    const response = await brevoWebhook(
-      { event: 'unsubscribe', email: 'kept@example.com' },
-      'a-guess'
-    )
+    const refused = await Promise.all([
+      brevoWebhook(
+        {
+          event: 'list_addition',
+          email: 'forged@example.com',
+          list_id: [LIST],
+        },
+        'a-guess'
+      ),
+      brevoWebhook({ event: 'unsubscribe', email: 'kept@example.com' }, ''),
+    ])
 
-    expect(response.status).toBe(401)
+    expect(refused.map(({ status }) => status)).toEqual([401, 401])
     expect((await subscribers()).map(({ email }) => email)).toEqual([
       'kept@example.com',
     ])

@@ -58,6 +58,8 @@ export const brevoOf = (env: ApiEnv): BrevoSettings => ({
   url: env.BREVO_URL,
   apiKey: env.BREVO_API_KEY,
   listId: env.BREVO_LIST_ID,
+  doiTemplateId: env.BREVO_DOI_TEMPLATE_ID,
+  confirmedUrl: env.SEASON_LOG_CONFIRMED_URL,
 })
 
 export type V1 = {

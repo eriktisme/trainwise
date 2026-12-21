@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "44c8f447-e0be-492b-a05f-324e98ff0fe2",
+  "id": "0b7ae114-8c60-410d-9ee7-40c9d8463bdb",
   "prevIds": [
     "1b9b8b84-2d5c-4296-bb95-60ada96acc22"
   ],
@@ -77,7 +77,7 @@
       "row": {
         "schema": "season_log",
         "table": "subscribers",
-        "name": "subscribed_at",
+        "name": "confirmed_at",
         "type": "timestamp with time zone",
         "typeSchema": null,
         "notNull": true,

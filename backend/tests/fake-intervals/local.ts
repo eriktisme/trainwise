@@ -1,6 +1,10 @@
 import { FAKE_CLIENT } from './app'
 import { FAKE_HEARTBEATS } from './better-stack'
-import { FAKE_BREVO_KEY, FAKE_BREVO_LIST } from './brevo'
+import {
+  FAKE_BREVO_DOI_TEMPLATE,
+  FAKE_BREVO_KEY,
+  FAKE_BREVO_LIST,
+} from './brevo'
 import { FAKE_GATEWAY_TOKEN } from './claude'
 import { FAKE_CLERK_SECRET } from './clerk'
 import { FAKE_HEVY_CLIENT } from './hevy'
@@ -69,6 +73,9 @@ export const localBrevoBindings = async (
   BREVO_URL: await fakeUrl(),
   BREVO_API_KEY: FAKE_BREVO_KEY,
   BREVO_LIST_ID: FAKE_BREVO_LIST,
+  BREVO_DOI_TEMPLATE_ID: FAKE_BREVO_DOI_TEMPLATE,
+  // Nothing follows it locally: the fake Brevo sends no email.
+  SEASON_LOG_CONFIRMED_URL: 'https://trainwise.dev/season-log/confirmed',
   BREVO_WEBHOOK_SECRET: LOCAL_BREVO_WEBHOOK_SECRET,
 })
 

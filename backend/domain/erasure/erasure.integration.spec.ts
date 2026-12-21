@@ -37,7 +37,7 @@ const KEPT: Readonly<Record<string, string>> = {
     'a send to Anthropic whose answer was lost, by its IDs, which name no one once the rest is erased, kept until the hourly sweep deletes the batch it made',
   'drizzle.__drizzle_migrations': 'the record of applied migrations',
   'season_log.subscribers':
-    'a waitlist address that asked for the season log, tied to no account, which leaves when its owner unsubscribes from any season log email',
+    'a waitlist address that confirmed it wants the season log, tied to no account, which leaves when its owner unsubscribes from any season log email',
 }
 
 const APP_TABLES = `

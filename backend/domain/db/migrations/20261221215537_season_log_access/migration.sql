@@ -12,7 +12,7 @@ GRANT trainwise_season_log TO trainwise_worker WITH INHERIT FALSE, SET TRUE;
 --> statement-breakpoint
 GRANT USAGE ON SCHEMA season_log TO trainwise_season_log;
 --> statement-breakpoint
--- Adds an address and removes one, reading no more than the address a delete is filtered by, never when it was given.
+-- Adds an address and removes one, reading no more than the address a delete is filtered by, never when it was confirmed.
 GRANT INSERT (email), SELECT (email), DELETE ON season_log.subscribers TO trainwise_season_log;
 --> statement-breakpoint
 CREATE POLICY subscribers_insert ON season_log.subscribers FOR INSERT TO trainwise_season_log
