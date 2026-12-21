@@ -72,3 +72,7 @@ minimumReleaseAgeExclude:
 
 patchedDependencies:
   '@alchemy.run/neon@2.0.0-beta.88': patches/@alchemy.run__neon@2.0.0-beta.88.patch
+
+overrides:
+  # Expo's prebuild reads Xcode projects through simple-plist, whose plist 3 has a high advisory (GHSA-rwwr-mcmf-whxp) fixed only in 5; simple-plist's require() loads plist 5's ESM build.
+  simple-plist>plist: ^5.0.1
