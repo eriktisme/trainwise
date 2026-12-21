@@ -215,15 +215,21 @@ describe('strength sessions in Hevy', () => {
     }
 
     // One stored before exercises were kept gets them the next time Hevy is read.
-    await asOwner(
+    // That read comes from the next workout saved: the same workout's webhook again asks for none, by design.
+    const [stored] = await asOwner(
       ownerUrl,
-      `update training.activities set exercises = null where athlete_id = $1 and provider = 'hevy'`,
+      `update training.activities set exercises = null where athlete_id = $1 and provider = 'hevy' returning id`,
       [athleteId]
     )
-    await sendWebhook()
+    await athletes.fake('/_fake/hevy/workouts', {
+      title: 'Evening core',
+      minutes: 20,
+      exercises: [],
+    })
+    expect(await sendWebhook()).toEqual({ status: 200 })
     await waitForRows(
       ownerUrl,
-      `select exercises from training.activities where athlete_id = '${athleteId}' and provider = 'hevy'`,
+      `select exercises from training.activities where athlete_id = '${athleteId}' and id = '${stored?.id}'`,
       (rows) => rows[0]?.exercises !== null
     )
   })
