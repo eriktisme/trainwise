@@ -52,6 +52,203 @@ const Terms = ({
   </dl>
 )
 
+type Sport = 'run' | 'ride' | 'strength'
+
+const SPORT_FILLS: Readonly<Record<Sport, string>> = {
+  run: 'bg-run',
+  ride: 'bg-ride',
+  strength: 'bg-strength',
+}
+
+const SPORT_NAMES: Readonly<Record<Sport, string>> = {
+  run: 'Run',
+  ride: 'Ride',
+  strength: 'Strength',
+}
+
+interface WeekWorkout {
+  readonly sport: Sport
+  readonly title: string
+  readonly minutes: number
+  readonly load: number
+  /** Why it is on its day, in the words the app's Why this workout uses. */
+  readonly why?: string
+}
+
+// A Week of Build, as the app's Week view draws it; the reason is one the Training Engine gives.
+const WEEK: readonly {
+  readonly day: string
+  readonly today?: boolean
+  readonly workouts: readonly WeekWorkout[]
+}[] = [
+  { day: 'Mon', workouts: [] },
+  {
+    day: 'Tue',
+    workouts: [
+      {
+        sport: 'run',
+        title: 'Threshold intervals',
+        minutes: 55,
+        load: 70,
+      },
+    ],
+  },
+  {
+    day: 'Wed',
+    workouts: [
+      {
+        sport: 'ride',
+        title: 'Endurance ride',
+        minutes: 75,
+        load: 55,
+      },
+    ],
+  },
+  {
+    day: 'Thu',
+    today: true,
+    workouts: [
+      { sport: 'run', title: 'Easy run', minutes: 45, load: 35 },
+      {
+        sport: 'strength',
+        title: 'Strength',
+        minutes: 45,
+        load: 30,
+        why: 'Strength goes on an easy day with no hard or long workout the day after, so it does not spoil them.',
+      },
+    ],
+  },
+  { day: 'Fri', workouts: [] },
+  {
+    day: 'Sat',
+    workouts: [
+      {
+        sport: 'ride',
+        title: 'Long ride',
+        minutes: 150,
+        load: 120,
+      },
+    ],
+  },
+  {
+    day: 'Sun',
+    workouts: [
+      {
+        sport: 'run',
+        title: 'Long run',
+        minutes: 100,
+        load: 95,
+      },
+    ],
+  },
+]
+
+const duration = (minutes: number): string =>
+  minutes < 60
+    ? `${minutes}\u00a0min`
+    : `${Math.floor(minutes / 60)}${H}${pad(minutes % 60)}`
+
+const WORKOUTS = WEEK.flatMap(({ workouts }) => workouts)
+const WEEK_LOAD = WORKOUTS.reduce((sum, { load }) => sum + load, 0)
+const WEEK_MINUTES = WORKOUTS.reduce((sum, { minutes }) => sum + minutes, 0)
+
+// Each Sport's share of the Week's load in whole percent, largest remainder first so they add up to 100, as the app rounds them.
+const SHARES = (() => {
+  const exact = (['run', 'ride', 'strength'] as const).map((sport) => {
+    const share =
+      (100 *
+        WORKOUTS.filter((each) => each.sport === sport).reduce(
+          (sum, { load }) => sum + load,
+          0
+        )) /
+      WEEK_LOAD
+    return { sport, percent: Math.floor(share), rest: share % 1 }
+  })
+  let left = 100 - exact.reduce((sum, { percent }) => sum + percent, 0)
+  for (const each of [...exact].sort((a, b) => b.rest - a.rest)) {
+    if (left === 0) break
+    each.percent += 1
+    left -= 1
+  }
+  return exact
+})()
+
+const SHARE_WORDS = `${SHARES.map(({ sport, percent }) => `${SPORT_NAMES[sport]} ${percent}%`).join(' · ')} of the week's load.`
+
+export const WeekCard = () => (
+  <figure className="m-0 flex min-w-0 flex-[1_1_400px] flex-col gap-4 rounded-3xl border border-border p-7 max-sm:p-5">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-sm text-muted">Build · week 2 of 4</span>
+        <span className="text-[18px] leading-6 font-bold">
+          {`${duration(WEEK_MINUTES)} planned · load ${WEEK_LOAD}`}
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        className="flex h-2 gap-0.5 overflow-hidden rounded-full"
+      >
+        {SHARES.map(({ sport, percent }) => (
+          <div
+            key={sport}
+            className={SPORT_FILLS[sport]}
+            style={{ flex: percent }}
+          />
+        ))}
+      </div>
+      <span className="text-sm text-muted">{SHARE_WORDS}</span>
+    </div>
+    <ol className="m-0 flex list-none flex-col p-0">
+      {WEEK.map(({ day, today, workouts }) => (
+        <li
+          key={day}
+          className="flex gap-3 border-t border-border py-2 text-md leading-[1.5]"
+        >
+          <span
+            className={`w-10 shrink-0 font-bold ${today ? 'text-accent' : ''}`}
+          >
+            {day}
+          </span>
+          {workouts.length === 0 ? (
+            <span className="flex items-center gap-2 font-medium text-muted">
+              <span className="size-2 rounded-full bg-border" />
+              Rest
+            </span>
+          ) : (
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              {workouts.map((workout) => (
+                <div key={workout.title} className="flex flex-col gap-0.5">
+                  {/* The dot holds to the title's first line, however it wraps. */}
+                  <div className="flex items-start gap-2">
+                    <span className="flex h-lh shrink-0 items-center">
+                      <span
+                        className={`size-2 rounded-full ${SPORT_FILLS[workout.sport]}`}
+                      />
+                    </span>
+                    <span className="flex-1 font-medium">{workout.title}</span>
+                    <span className="text-muted">
+                      {duration(workout.minutes)}
+                    </span>
+                  </div>
+                  {workout.why === undefined ? null : (
+                    <div className="mt-1.5 ml-4 flex flex-col gap-0.5 rounded-xl bg-surface px-3.5 py-3">
+                      <span className="text-sm font-semibold">
+                        Why this workout
+                      </span>
+                      <span className="text-sm text-muted">{workout.why}</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+    <Caption>An example Week, as Plan shows it.</Caption>
+  </figure>
+)
+
 export const ForecastCard = () => (
   <figure className="m-0 flex min-w-0 flex-[1_1_400px] flex-col gap-4 rounded-3xl border border-border p-7 max-sm:p-5">
     <div className="flex flex-col gap-1">
