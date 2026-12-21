@@ -9,7 +9,8 @@
         "domain/contexts/*/domain/**",
         "domain/contexts/*/app/**",
         "domain/engine/**",
-        "workers/jobs/**"
+        "workers/jobs/**",
+        "workers/api/**"
       ],
       "rules": {
         "no-restricted-properties": [

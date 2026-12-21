@@ -43,6 +43,7 @@ import {
   SERVICE,
   type V1,
 } from './requests'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 /**
  * Connecting, checking and disconnecting Intervals.icu and Hevy for the
@@ -85,10 +86,10 @@ const hevyRedirectUriOf = (c: Context): string =>
 
 const statusOf = (connection: Connection | undefined): IntervalsConnection => {
   if (connection === undefined) return { status: 'not connected' }
-  const connectedAt = connection.connectedAt.toISOString()
+  const connectedAt = isoInstant(connection.connectedAt)
   return connection.lostAt === null
     ? { status: 'connected', connectedAt }
-    : { status: 'lost', connectedAt, lostAt: connection.lostAt.toISOString() }
+    : { status: 'lost', connectedAt, lostAt: isoInstant(connection.lostAt) }
 }
 
 providers.get('/intervals', async (c) =>

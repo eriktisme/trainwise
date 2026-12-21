@@ -24,6 +24,7 @@ import {
   type V1,
   withConnection,
 } from './requests'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 export const answerMe = async (c: Context<V1>) => {
   const athlete = await asSignedInAthlete(c, currentAthlete)
@@ -31,7 +32,7 @@ export const answerMe = async (c: Context<V1>) => {
     Athlete.parse({
       id: athlete.id,
       synthetic: athlete.synthetic,
-      createdAt: athlete.createdAt.toISOString(),
+      createdAt: isoInstant(athlete.createdAt),
     })
   )
 }

@@ -25,16 +25,17 @@ import { thresholdProposalsForPhone } from './threshold-proposals'
 import { encodeCursor, type UpdatePlace } from './update-cursor'
 import type { GatheredUpdatePage } from './updates'
 import { workoutOptionsForPhone } from './workout-options'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 const thresholdsForPhone = (thresholds: MirroredThresholds | undefined) =>
   thresholds === undefined
     ? null
     : {
         restingHeartRate: thresholds.restingHeartRate,
-        mirroredAt: thresholds.mirroredAt.toISOString(),
+        mirroredAt: isoInstant(thresholds.mirroredAt),
         sports: thresholds.sports.map((sport) => ({
           ...sport,
-          setAt: sport.setAt?.toISOString() ?? null,
+          setAt: sport.setAt == null ? null : isoInstant(sport.setAt),
         })),
       }
 
@@ -44,8 +45,9 @@ const progressOf = (imported: Import | undefined): ImportProgress | null =>
     : {
         status: imported.status,
         activities: imported.activities,
-        startedAt: imported.connectedAt.toISOString(),
-        finishedAt: imported.finishedAt?.toISOString() ?? null,
+        startedAt: isoInstant(imported.connectedAt),
+        finishedAt:
+          imported.finishedAt == null ? null : isoInstant(imported.finishedAt),
       }
 
 // A stored value the contract would refuse goes as unknown, so one odd row never stops every Update.
@@ -101,7 +103,7 @@ export const updatePageForPhone = (
         id: activity.id,
         sport: activity.sport,
         name: activity.name,
-        startedAt: activity.startedAt.toISOString(),
+        startedAt: isoInstant(activity.startedAt),
         durationSeconds: activity.durationSeconds,
         distanceMeters: atLeast(0, activity.distanceMeters),
         trainingLoad: atLeast(0, activity.trainingLoad),
@@ -159,7 +161,7 @@ export const updatePageForPhone = (
     notPlanned: notPlannedForPhone(notPlanned),
     deliveries: deliveries.map((delivery) => ({
       ...delivery,
-      updatedAt: delivery.updatedAt.toISOString(),
+      updatedAt: isoInstant(delivery.updatedAt),
     })),
     missedWorkouts: missedWorkouts.map(({ workoutId, date, reasons }) => ({
       workoutId,
@@ -191,7 +193,7 @@ export const updatePageForPhone = (
       : {
           thresholdHistory: thresholdHistory.map((change) => ({
             ...change,
-            setAt: change.setAt.toISOString(),
+            setAt: isoInstant(change.setAt),
           })),
         }),
     ...(insights === null ? {} : { insights: insightsForPhone(insights) }),
@@ -210,7 +212,7 @@ export const updatePageForPhone = (
       : {
           readiness: {
             ...readiness.stored.readiness,
-            workedOutAt: readiness.stored.workedOutAt.toISOString(),
+            workedOutAt: isoInstant(readiness.stored.workedOutAt),
           },
           wellness: readiness.week.map(({ day, values }) => ({
             day,
@@ -245,19 +247,19 @@ export const updatePageForPhone = (
           title: title.slice(0, 200),
           primaryMuscleGroup,
           equipment,
-          markedAt: markedAt.toISOString(),
+          markedAt: isoInstant(markedAt),
         })
       ),
     ...(exerciseList === undefined ||
     (exerciseList !== null &&
-      query[EXERCISE_LIST_PARAMETER] === exerciseList.readAt.toISOString())
+      query[EXERCISE_LIST_PARAMETER] === isoInstant(exerciseList.readAt))
       ? {}
       : {
           exerciseList:
             exerciseList === null
               ? null
               : {
-                  readAt: exerciseList.readAt.toISOString(),
+                  readAt: isoInstant(exerciseList.readAt),
                   exercises: exerciseList.exercises.slice(
                     0,
                     MOST_LISTED_EXERCISES
@@ -271,9 +273,9 @@ export const updatePageForPhone = (
           conversations: conversations.map(
             ({ id, pinnedAt, archivedAt, deletedAt }) => ({
               id,
-              pinnedAt: pinnedAt?.toISOString() ?? null,
-              archivedAt: archivedAt?.toISOString() ?? null,
-              deletedAt: deletedAt?.toISOString() ?? null,
+              pinnedAt: pinnedAt == null ? null : isoInstant(pinnedAt),
+              archivedAt: archivedAt == null ? null : isoInstant(archivedAt),
+              deletedAt: deletedAt == null ? null : isoInstant(deletedAt),
             })
           ),
         }),
@@ -283,8 +285,8 @@ export const updatePageForPhone = (
           workoutReviews: workoutReviews.map(
             ({ activityId, readAt, dismissedAt }) => ({
               activityId,
-              readAt: readAt?.toISOString() ?? null,
-              dismissedAt: dismissedAt?.toISOString() ?? null,
+              readAt: readAt == null ? null : isoInstant(readAt),
+              dismissedAt: dismissedAt == null ? null : isoInstant(dismissedAt),
             })
           ),
         }),
