@@ -550,6 +550,7 @@ Each costly operation has a budget per signed-in athlete, keyed by their Clerk u
 Unit tests, `*.spec.ts`, run in plain Node with no Docker, so `pnpm --filter backend tests` runs every one in seconds.
 Integration tests, `*.integration.spec.ts`, start a real Postgres, and Loki, in Docker and the Workers in Miniflare, Cloudflare's local runtime, through [dev-env](https://github.com/eriktisme/dev-env#readme), and drive them as the app would.
 They take seconds each, so they are kept for what only the real thing can prove.
+Each night the Seasons workflow fast-forwards every Synthetic Athlete's season over ten seeds and every policy, more than a pull request should wait for, as [Checking a season](domain/simulation/README.md#checking-a-season) describes.
 
 ### What becomes an integration test
 
@@ -581,6 +582,7 @@ pnpm tests:integration            # every spec
   The budget covers what the spec decides, its import, hooks and tests, not starting or resetting its environment.
   When a file goes over, make it faster, split it, or move what it checks into a unit test; raising the budget only hides the cost from the next person.
   On a laptop running more than its cores carry, the overrun is printed and left to CI, where it always fails.
+  A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary, so the margin is seen before a busy runner fails it.
 - **Wait for a signal, never a time.** A test waits for a row or the end of an Import, up to 30 seconds, and stops the moment it comes.
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
 

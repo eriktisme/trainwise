@@ -437,6 +437,62 @@ describe('the Coach', () => {
     expect(coachTurns).toMatchObject([{ id, card }])
   })
 
+  it('answers a Conversation whose last turn thought under the tools before a deploy', async () => {
+    const userId = 'user_coach_deployed'
+    const asAthlete: AsAthlete = (work) =>
+      worker.asUser(userId, async (user) => work(await signIn(user)))
+    const sent: string[] = []
+    // Before the deploy the Worker sent one tool fewer, as before #346 added one.
+    let deployed = false
+    const claude = claudeClient(
+      {
+        url: 'http://gateway.test/anthropic',
+        gatewayToken: FAKE_GATEWAY_TOKEN,
+      },
+      async (url, init) => {
+        const body = JSON.parse(init?.body as string) as { tools: unknown[] }
+        const request = JSON.stringify(
+          deployed ? body : { ...body, tools: body.tools.slice(0, -1) }
+        )
+        sent.push(request)
+        return fakeClaude.request(
+          (url as string).replace('http://gateway.test', ''),
+          { ...init, body: request }
+        )
+      }
+    )
+    const ignore = () => {}
+    const services = {
+      claude,
+      nearCap: ignore,
+      rejected: ignore,
+      used: ignore,
+      failed: ignore,
+    }
+    const conversationId = uuidv7()
+    const turn = async (text: string) => {
+      let answer = ''
+      await coachAnswering(
+        asAthlete,
+        services,
+        { id: uuidv7(), conversationId, text },
+        (event) => {
+          if (event.type === 'text') answer += event.text
+        }
+      )
+      return answer
+    }
+
+    const before = await turn('thinking How is my week?')
+    deployed = true
+    const after = await turn('And tomorrow?')
+
+    expect(before).toBe('You asked: How is my week?')
+    // The turn kept from before the deploy, thinking included, is sent again.
+    expect(sent.at(-1)).toContain('"type":"thinking"')
+    expect(after).toBe('You asked: And tomorrow?')
+  })
+
   it('drafts a Pain Report that changes nothing until the Athlete confirms it with a tap', async () => {
     await withSeasonPlan('user_coach_pain')
     const id = uuidv7()
