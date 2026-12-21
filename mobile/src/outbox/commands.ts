@@ -4,6 +4,7 @@ import type {
   Interruption,
   ReportPain,
   SetCoachSettings,
+  StillPossibleSport,
 } from '@repo/contracts'
 import { eq } from 'drizzle-orm'
 
@@ -38,7 +39,11 @@ import {
 } from '@/thresholds/proposals'
 import { whyRefused as whyAvailabilityRefused } from '@/availability/rules'
 import { inSportOrder, whyRefused as whySportsRefused } from '@/sports/rules'
-import { endedOn, whyRefused as whyTimeOffRefused } from '@/time-off/rules'
+import {
+  endedOn,
+  STILL_POSSIBLE_SPORTS,
+  whyRefused as whyTimeOffRefused,
+} from '@/time-off/rules'
 import type { PhoneDatabase } from '@/update/update'
 import {
   applyDismissWorkoutReview,
@@ -100,8 +105,15 @@ const valid = (interruption: Interruption) =>
   whyTimeOffRefused({
     ...interruption,
     easeBack: interruption.easeBack ?? false,
+    stillPossible: interruption.stillPossible ?? [],
     tried: true,
   }) === undefined
+
+// Once each, in one order, as TrainWise keeps them.
+const stillPossibleOf = (
+  sports: readonly StillPossibleSport[] | undefined
+): StillPossibleSport[] =>
+  STILL_POSSIBLE_SPORTS.filter((sport) => sports?.includes(sport) === true)
 
 const findInterruption = (tx: PhoneDatabase, id: string) =>
   tx
@@ -145,17 +157,24 @@ export const COMMAND_APPLIES = {
   addInterruption: (tx, interruption) => {
     if (!valid(interruption)) return
     tx.insert(schema.interruptions)
-      .values(interruption)
+      .values({
+        ...interruption,
+        stillPossible: stillPossibleOf(interruption.stillPossible),
+      })
       .onConflictDoNothing()
       .run()
   },
-  // One that leaves out easeBack keeps the stored value, as TrainWise does.
+  // One that leaves out easeBack or stillPossible keeps the stored value, as TrainWise does.
   changeInterruption: (tx, change) => {
     const current = findInterruption(tx, change.id)
     if (current === undefined) return
     const changed = {
       ...change,
       easeBack: change.easeBack ?? current.easeBack,
+      stillPossible:
+        change.stillPossible === undefined
+          ? current.stillPossible
+          : stillPossibleOf(change.stillPossible),
     }
     if (valid(changed)) replaceInterruption(tx, changed)
   },

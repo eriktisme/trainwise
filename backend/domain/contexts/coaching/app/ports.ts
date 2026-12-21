@@ -178,5 +178,5 @@ export type Emit = (event: CoachEvent) => void
 /** What a tool drafted for the Athlete to answer, or a card it showed, told to the phone as it streams. */
 export type CoachDrafted = Extract<
   CoachEvent,
-  { type: 'proposal' | 'pain' | 'card' }
+  { type: 'proposal' | 'pain' | 'timeOff' | 'card' }
 >

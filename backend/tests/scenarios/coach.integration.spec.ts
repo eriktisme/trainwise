@@ -522,4 +522,46 @@ describe('the Coach', () => {
     expect(after.painReports?.map((report) => report.id)).toEqual([draft.id])
     expect(after.proposals).toHaveLength(1)
   })
+
+  it('drafts time off that is added only once the Athlete taps, and never a Sport they do not train', async () => {
+    await withSeasonPlan('user_coach_time_off')
+    await sendCommands(environment, clerk, 'user_coach_time_off', [
+      command('chooseSports', {
+        sports: ['running', 'strength'],
+        strengthFocus: 'lower body',
+      }),
+    ])
+    const id = uuidv7()
+    const gear = {
+      type: 'gear',
+      startsOn: today(),
+      // A week out, so it is not over wherever today already is.
+      endsOn: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+      stillPossible: ['running'],
+    }
+
+    const asked = await ask(
+      'user_coach_time_off',
+      calling({ name: 'draft_time_off', input: gear }),
+      { id }
+    )
+    const drafted = asked.events.find((event) => event.type === 'timeOff')
+    if (drafted?.type !== 'timeOff')
+      throw new Error('The Coach drafted no time off')
+    const { draft } = drafted
+    const before = await updateOf('user_coach_time_off')
+
+    expect(draft).toMatchObject(gear)
+    expect(before.interruptions).toEqual([])
+    expect(before.coachTurns).toMatchObject([{ id, timeOffDrafts: [draft] }])
+
+    const cycling = await ask(
+      'user_coach_time_off',
+      calling({
+        name: 'draft_time_off',
+        input: { ...gear, stillPossible: ['cycling'] },
+      })
+    )
+    expect(cycling.events.some((event) => event.type === 'timeOff')).toBe(false)
+  })
 })

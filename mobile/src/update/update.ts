@@ -181,8 +181,11 @@ const replaceInterruptions = (
   tx: PhoneDatabase,
   interruptions: readonly Interruption[]
 ): void => {
-  // Hermes has no toSorted, so a copy is sorted in place.
-  const rows = [...interruptions]
+  // Hermes has no toSorted, so a copy is sorted in place; an API older than Sports Still Possible sends none.
+  const rows = interruptions.map((each) => ({
+    ...each,
+    stillPossible: each.stillPossible ?? [],
+  }))
   rows.sort((a, b) => (a.id < b.id ? -1 : 1))
   const held = tx
     .select()

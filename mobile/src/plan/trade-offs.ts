@@ -36,6 +36,7 @@ const TIME_OFF_WORDS: Readonly<Record<InterruptionType, string>> = {
   holiday: 'holiday',
   travel: 'travel',
   busy: 'busy time',
+  gear: 'time without your gear',
   illness: 'illness',
   injury: 'injury',
   surgery: 'surgery',

@@ -2,8 +2,10 @@ import {
   EXERCISE_LIST_PARAMETER,
   heldSeasonPlans,
   type ImportProgress,
+  type Interruption as PhoneInterruption,
   MOST_EXERCISE_MARKS,
   MOST_LISTED_EXERCISES,
+  STILL_POSSIBLE_PARAMETER,
   UpdatePage,
 } from '@repo/contracts'
 
@@ -138,16 +140,33 @@ export const updatePageForPhone = (
           },
     coachSettings: coachSettings ?? null,
     consents,
-    // Field by field, so nothing but type, dates, restriction and easing back in leaves for the phone.
-    interruptions: interruptions.map(
-      ({ id, type, startsOn, endsOn, restriction, easeBack }) => ({
+    // Field by field, so nothing but type, dates, restriction, easing back in and the Sports Still Possible leaves for the phone.
+    interruptions: interruptions.flatMap(
+      ({
         id,
         type,
         startsOn,
         endsOn,
         restriction,
         easeBack,
-      })
+        stillPossible,
+      }): PhoneInterruption[] =>
+        query[STILL_POSSIBLE_PARAMETER] === '1'
+          ? [
+              {
+                id,
+                type,
+                startsOn,
+                endsOn,
+                restriction,
+                easeBack,
+                stillPossible: [...stillPossible],
+              },
+            ]
+          : // A phone older than gear time off would refuse the whole page for one, so it gets none, and its plan still shows what replaced the rides.
+            type === 'gear'
+            ? []
+            : [{ id, type, startsOn, endsOn, restriction, easeBack }]
     ),
     // Left out while the phone holds these Versions in the newest format both know, so an Import's quick Updates stay small.
     seasonPlans:

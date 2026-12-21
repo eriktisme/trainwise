@@ -18,7 +18,11 @@ import {
 
 import type { PreferredDay, Weekday } from '../domain/availability'
 import type { ChosenSport, StrengthFocus } from '../domain/chosen-sports'
-import { INTERRUPTION_TYPES, RESTRICTIONS } from '../domain/interruption'
+import {
+  INTERRUPTION_TYPES,
+  RESTRICTIONS,
+  type StillPossibleSport,
+} from '../domain/interruption'
 
 import {
   type ThresholdMeasure,
@@ -207,6 +211,12 @@ export const interruptions = athletesSchema
       endsOn: date('ends_on', { mode: 'string' }),
       restriction: restriction('restriction'),
       easeBack: boolean('ease_back').notNull().default(false),
+      // Sports Still Possible, from STILL_POSSIBLE_SPORTS; empty plans nothing on its days.
+      stillPossible: text('still_possible')
+        .$type<StillPossibleSport>()
+        .array()
+        .notNull()
+        .default(sql`'{}'::text[]`),
     },
     (table) => [
       index('interruptions_athlete_starts_on').on(
@@ -226,6 +236,15 @@ export const interruptions = athletesSchema
       check(
         'interruptions_ease_back_busy',
         sql`${table.type}::text = 'busy' or not ${table.easeBack}`
+      ),
+      check(
+        'interruptions_still_possible_sports',
+        sql`${table.stillPossible} <@ array['running', 'cycling']::text[]`
+      ),
+      // As text, like the check above; the list mirrors MEDICAL_TYPES.
+      check(
+        'interruptions_still_possible_not_medical',
+        sql`${table.type}::text not in ('illness', 'injury', 'surgery') or cardinality(${table.stillPossible}) = 0`
       ),
     ]
   )

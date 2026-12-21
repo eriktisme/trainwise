@@ -18,6 +18,7 @@ import type {
   HeartRatePace,
   Insight,
   InputChange,
+  Interruption,
   InterruptionType,
   LimiterJudgement,
   Pacing,
@@ -37,6 +38,7 @@ import type {
   ReadinessPart,
   ReportPain,
   Restriction,
+  StillPossibleSport,
   ResultRange,
   Sport,
   StepTargets,
@@ -76,6 +78,11 @@ export type PainDraftAnswer =
   | {
       readonly sent: Pick<ReportPain, 'area' | 'severity' | 'changesMovement'>
     }
+
+/** How the Athlete answered time off the Coach drafted: Not now, or added, with the Draft of their plan it asked for. */
+export type TimeOffDraftAnswer =
+  | 'declined'
+  | { readonly added: { readonly draftId: string } }
 
 export type CoachTurnOutcome =
   | CoachOutcome
@@ -434,7 +441,7 @@ export const confirmedConsents = sqliteTable(
   (table) => [check('confirmed_consents_one_row', sql`${table.id} = 1`)]
 )
 
-// Only type, dates and restriction: an illness, injury or surgery is health data.
+// Only type, dates, restriction and what is still possible: an illness, injury or surgery is health data.
 const interruptionColumns = () => ({
   id: text('id').primaryKey(),
   type: text('type').$type<InterruptionType>().notNull(),
@@ -445,6 +452,11 @@ const interruptionColumns = () => ({
   restriction: text('restriction').$type<Restriction>(),
   /** A busy period only: whether training eases back in once it ends. */
   easeBack: integer('ease_back', { mode: 'boolean' }).notNull().default(false),
+  /** Not medical only: the Sports Still Possible on its days; empty plans nothing. */
+  stillPossible: text('still_possible', { mode: 'json' })
+    .$type<StillPossibleSport[]>()
+    .notNull()
+    .default(sql`'[]'`),
 })
 
 /** The Athlete's time off, Interruptions in code, with their unsent changes on top. */
@@ -778,6 +790,16 @@ export const coachTurns = sqliteTable(
     /** How the Athlete answered each draft on this phone, by its ID; only the phone writes it. */
     painAnswers: text('pain_answers', { mode: 'json' })
       .$type<Record<string, PainDraftAnswer>>()
+      .notNull()
+      .default({}),
+    /** The time off the Coach drafted, kept only once the Athlete adds it with `addInterruption` and its ID. */
+    timeOffDrafts: text('time_off_drafts', { mode: 'json' })
+      .$type<Interruption[]>()
+      .notNull()
+      .default([]),
+    /** How the Athlete answered each time off drafted, by its ID; only the phone writes it. */
+    timeOffAnswers: text('time_off_answers', { mode: 'json' })
+      .$type<Record<string, TimeOffDraftAnswer>>()
       .notNull()
       .default({}),
     /** The card the Coach showed beside its answer, as it was then; null for none. */

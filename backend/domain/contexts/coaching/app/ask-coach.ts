@@ -44,6 +44,7 @@ export const DRAFTING: ReadonlySet<string> = new Set<CoachTool>([
   'propose_exercise_change',
   'propose_scenario',
   'report_pain',
+  'draft_time_off',
 ])
 
 // A chat answer fits well inside it, and it bounds what one call can cost.

@@ -1,0 +1,4 @@
+ALTER TYPE "athletes"."interruption_type" ADD VALUE 'gear' BEFORE 'illness';--> statement-breakpoint
+ALTER TABLE "athletes"."interruptions" ADD COLUMN "still_possible" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "athletes"."interruptions" ADD CONSTRAINT "interruptions_still_possible_sports" CHECK ("still_possible" <@ array['running', 'cycling']::text[]);--> statement-breakpoint
+ALTER TABLE "athletes"."interruptions" ADD CONSTRAINT "interruptions_still_possible_not_medical" CHECK ("type"::text not in ('illness', 'injury', 'surgery') or cardinality("still_possible") = 0);

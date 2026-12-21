@@ -1,14 +1,17 @@
 import type {
+  ChosenSport,
   Interruption,
   InterruptionRefusal,
   InterruptionType,
   Restriction,
+  StillPossibleSport,
 } from '@repo/contracts'
 
 export const TYPES: readonly InterruptionType[] = [
   'holiday',
   'travel',
   'busy',
+  'gear',
   'illness',
   'injury',
   'surgery',
@@ -18,6 +21,7 @@ export const TYPE_NAMES: Readonly<Record<InterruptionType, string>> = {
   holiday: 'Holiday',
   travel: 'Travel',
   busy: 'Busy',
+  gear: 'Gear',
   illness: 'Illness',
   injury: 'Injury',
   surgery: 'Surgery',
@@ -71,8 +75,36 @@ export interface TimeOffDraft {
   /** Null for none, and undefined until one is picked for an illness, injury or surgery. */
   readonly restriction: Restriction | null | undefined
   readonly easeBack: boolean
+  /** Not medical only: the Sports Still Possible on its days, none for no training. */
+  readonly stillPossible: readonly StillPossibleSport[]
   readonly tried: boolean
 }
+
+/** The Sports Still Possible in the order the form lists them and TrainWise keeps them. */
+export const STILL_POSSIBLE_SPORTS: readonly StillPossibleSport[] = [
+  'running',
+  'cycling',
+]
+
+export const SPORT_NAMES: Readonly<Record<StillPossibleSport, string>> = {
+  running: 'Running',
+  cycling: 'Cycling',
+}
+
+/**
+ * The Sports the form offers as still possible: the Athlete's own running
+ * and cycling, both before they first chose, and any the time off already
+ * names, so nothing saved is hidden. TrainWise never plans a Sport they do
+ * not train during time off that is not medical.
+ */
+export const sportsToOffer = (
+  chosen: readonly ChosenSport[] | undefined,
+  named: readonly StillPossibleSport[]
+): StillPossibleSport[] =>
+  STILL_POSSIBLE_SPORTS.filter(
+    (sport) =>
+      chosen === undefined || chosen.includes(sport) || named.includes(sport)
+  )
 
 /** A new piece of time off, starting today, until a type is picked. */
 export const newDraft = (today: string): TimeOffDraft => ({
@@ -81,6 +113,7 @@ export const newDraft = (today: string): TimeOffDraft => ({
   endsOn: today,
   restriction: undefined,
   easeBack: false,
+  stillPossible: [],
   tried: false,
 })
 
@@ -90,6 +123,7 @@ export const draftOf = (interruption: Interruption): TimeOffDraft => ({
   endsOn: interruption.endsOn,
   restriction: interruption.restriction,
   easeBack: interruption.easeBack ?? false,
+  stillPossible: interruption.stillPossible ?? [],
   tried: false,
 })
 
@@ -100,6 +134,11 @@ export type TimeOffEdit =
   | { readonly kind: 'until cleared'; readonly on: boolean }
   | { readonly kind: 'restriction'; readonly restriction: Restriction | null }
   | { readonly kind: 'ease back'; readonly on: boolean }
+  | {
+      readonly kind: 'still possible'
+      readonly sport: StillPossibleSport
+      readonly on: boolean
+    }
   | { readonly kind: 'tried' }
 
 /**
@@ -123,6 +162,7 @@ export const editTimeOff = (
                 ? draft.restriction
                 : undefined,
             easeBack: false,
+            stillPossible: [],
           }
         : {
             ...draft,
@@ -151,6 +191,14 @@ export const editTimeOff = (
     case 'ease back':
       if (draft.type !== 'busy') return draft
       return { ...draft, easeBack: edit.on }
+    case 'still possible':
+      if (draft.type === null || isMedical(draft.type)) return draft
+      return {
+        ...draft,
+        stillPossible: STILL_POSSIBLE_SPORTS.filter((sport) =>
+          sport === edit.sport ? edit.on : draft.stillPossible.includes(sport)
+        ),
+      }
   }
   return { ...draft, tried: true }
 }
@@ -165,7 +213,7 @@ const inRange = (day: string) => day >= EARLIEST_DAY && day <= LATEST_DAY
 
 /** Why this time off cannot be saved, as the athletes context's rules say, or undefined. */
 export const whyRefused = (draft: TimeOffDraft): DraftProblem | undefined => {
-  const { type, startsOn, endsOn, restriction, easeBack } = draft
+  const { type, startsOn, endsOn, restriction, easeBack, stillPossible } = draft
   if (type === null) return 'no type'
   if (restriction === undefined && isMedical(type)) return 'no limits chosen'
   if (!inRange(startsOn) || (endsOn !== null && !inRange(endsOn)))
@@ -176,6 +224,8 @@ export const whyRefused = (draft: TimeOffDraft): DraftProblem | undefined => {
   if (endsOn === null && !isMedical(type))
     return 'until cleared needs medical type'
   if (easeBack && type !== 'busy') return 'ease back in needs busy'
+  if (stillPossible.length > 0 && isMedical(type))
+    return 'still possible needs non-medical type'
   return undefined
 }
 
@@ -190,6 +240,8 @@ export const PROBLEM_WORDS: Readonly<Record<DraftProblem, string>> = {
   'until cleared needs medical type':
     'Only an illness, injury or surgery can run until you are cleared.',
   'ease back in needs busy': 'Only a busy period can ease back in afterwards.',
+  'still possible needs non-medical type':
+    'An illness, injury or surgery says what you can do through its limits.',
   'ends later': 'Ending can only make time off shorter.',
   'not found': 'This time off is no longer on this phone.',
   'already exists': 'This time off is already saved.',
@@ -206,6 +258,7 @@ export const interruptionOf = (
   endsOn: draft.endsOn,
   restriction: draft.restriction ?? null,
   easeBack: draft.easeBack,
+  stillPossible: [...draft.stillPossible],
 })
 
 /**

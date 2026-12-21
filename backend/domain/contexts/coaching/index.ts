@@ -444,7 +444,7 @@ const preparingPorts = (
   insightId: string
 ) => {
   const { id } = preparedIdsOf(insightId)
-  // Nobody reads a prepared turn as it is answered, and its explanation is about the change, so it shows no card.
+  // Nobody reads a prepared turn as it is answered, and its explanation is about the change, so it shows no card; time off is the Athlete's own word, so it drafts none.
   return {
     id,
     ports: coachPortsOf(
@@ -452,7 +452,7 @@ const preparingPorts = (
       services,
       id,
       new Date(),
-      (tool) => tool !== 'show_card'
+      (tool) => tool !== 'show_card' && tool !== 'draft_time_off'
     ),
   }
 }
@@ -683,9 +683,10 @@ export const writeWorkoutReview = async (
     return 'written already'
   const first = found.written === 'not yet'
   const id = first ? ids.id : ids.againId
-  // The review shows the Workout's planned against done itself, so the turn shows no card of its own.
+  // The review shows the Workout's planned against done itself, so the turn shows no card of its own; time off is the Athlete's own word, so it drafts none.
   const uses = (tool: string) =>
     tool !== 'report_pain' &&
+    tool !== 'draft_time_off' &&
     tool !== 'show_card' &&
     (first && found.mayPropose ? true : !PROPOSING.has(tool))
   return ask(

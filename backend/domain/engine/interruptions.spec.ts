@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { dayNumber, dayOf } from './days'
 import {
   codesOf,
   goalEvent,
+  weeksOf,
   history,
   input,
   interruption,
   trainingOf,
   workoutsOf,
 } from './examples'
+import { checkPlan } from './check'
 import { planSeason } from './plan-season'
 
 const between = (from: string, to: string) => (w: { date: string }) =>
@@ -66,6 +69,72 @@ describe('Interruptions', () => {
       expect(codesOf(workout.reasons)).toContain('restriction')
     }
   })
+
+  it('plans only the Sports Still Possible during time off, each growing at most 10% over its busiest Week, and breaks no rule', () => {
+    const travel = input({
+      interruptions: [
+        interruption({ type: 'travel', stillPossible: ['running'] }),
+      ],
+    })
+    const plan = planSeason(travel)
+    const runningIn = (from: string) =>
+      trainingOf(plan)
+        .filter(between(from, dayOf(dayNumber(from) + 6)))
+        .reduce(
+          (sum, w) => (w.sport === 'running' ? sum + w.trainingLoad : sum),
+          0
+        )
+    const during = trainingOf(plan).filter(between('2027-02-08', '2027-02-14'))
+    const busiest = Math.max(
+      ...['2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01'].map(
+        runningIn
+      ),
+      ...history(300)
+        .filter((each) => each.sport === 'running')
+        .map((each) => each.trainingLoad)
+    )
+
+    expect(
+      trainingOf(planSeason(input()))
+        .filter(between('2027-02-08', '2027-02-14'))
+        .some((w) => w.sport === 'cycling')
+    ).toBe(true)
+    expect(during.some((w) => w.sport === 'running')).toBe(true)
+    expect(during.filter((w) => w.sport === 'cycling')).toEqual([])
+    expect(runningIn('2027-02-08')).toBeLessThanOrEqual(1.1 * busiest)
+    expect(checkPlan(travel, plan)).toEqual([])
+  })
+
+  it.each([
+    ['in the middle of the plan', {}],
+    // The first Week sets the level the Weeks after it plan from.
+    [
+      'over its first Week',
+      {
+        startsOn: '2027-02-08',
+        recentActivities: history(600, ['running', 'cycling'], '2027-02-08'),
+      },
+    ],
+  ])(
+    'plans every Week after time off with Sports Still Possible as without it, %s',
+    (_, start) => {
+      const without = planSeason(input(start))
+      const withGear = planSeason(
+        input({
+          ...start,
+          interruptions: [
+            interruption({ type: 'gear', stillPossible: ['running'] }),
+          ],
+        })
+      )
+      const after = (plan: typeof without) =>
+        weeksOf(plan)
+          .filter((week) => week.startsOn > '2027-02-14')
+          .map((week) => week.workouts)
+
+      expect(after(withGear)).toEqual(after(without))
+    }
+  )
 
   it('follows the strictest of two Restrictions that overlap', () => {
     const plan = planSeason(

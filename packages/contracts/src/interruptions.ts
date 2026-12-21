@@ -4,6 +4,8 @@ export const InterruptionType = z.enum([
   'holiday',
   'travel',
   'busy',
+  // Gear out of use, such as a bike in for repair; an Update sends it only to a phone that asks for Sports Still Possible.
+  'gear',
   'illness',
   'injury',
   'surgery',
@@ -20,6 +22,14 @@ export const Restriction = z.enum([
 ])
 
 export type Restriction = z.infer<typeof Restriction>
+
+/** A Sport time off that is not medical may still allow, as `GLOSSARY.md` names Sports Still Possible. */
+export const StillPossibleSport = z.enum(['running', 'cycling'])
+
+export type StillPossibleSport = z.infer<typeof StillPossibleSport>
+
+/** The query parameter a phone that knows gear time off and Sports Still Possible sends with an Update. */
+export const STILL_POSSIBLE_PARAMETER = 'stillPossible'
 
 // Bounds no real Interruption reaches, so whatever passes them the database can store.
 const EARLIEST_DATE = '2000-01-01'
@@ -50,6 +60,13 @@ export const Interruption = z.object({
    * change; an Update always sends it.
    */
   easeBack: z.boolean().optional(),
+  /**
+   * Not medical only: the Sports Still Possible on its days, such as running
+   * while travelling; empty plans nothing. A payload that leaves it out adds
+   * none, or keeps the stored ones on a change; an Update sends it only to a
+   * phone that asks for it.
+   */
+  stillPossible: z.array(StillPossibleSport).max(2).optional(),
 })
 
 export type Interruption = z.infer<typeof Interruption>
@@ -82,6 +99,7 @@ export const InterruptionRefusal = z.enum([
   'restriction needs medical type',
   'until cleared needs medical type',
   'ease back in needs busy',
+  'still possible needs non-medical type',
   'ends later',
   'not found',
   'already exists',

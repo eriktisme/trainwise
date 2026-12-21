@@ -54,6 +54,8 @@ const MESSAGES: Record<Refusal, string> = {
   'ends later':
     'Ending time off cannot make it last longer; change its dates instead.',
   'ease back in needs busy': 'Only a busy period can ease back in afterwards.',
+  'still possible needs non-medical type':
+    'Illness, injury or surgery says what you may do through its limits instead.',
   'not found':
     "This time off isn't saved, so it can't be changed, ended or removed.",
   'already exists': 'This time off already exists.',
@@ -97,6 +99,7 @@ export const athletesCommandsWith = <Scope>(
         await addInterruption(ports.interruptions(athlete), {
           ...payload,
           easeBack: payload.easeBack ?? false,
+          stillPossible: payload.stillPossible ?? [],
         })
       ),
     changeInterruption: async (athlete, payload) =>
