@@ -444,16 +444,16 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     const sportMostLoad = limited
       ? Object.fromEntries(
           sports.map((sport) => {
-            const busiest = Math.max(
+            const sportBusiest = Math.max(
               0,
               ...sportLoads[sport].slice(-RAMP_WINDOW_WEEKS)
             )
             const most = Math.max(
               0,
-              Math.max(Math.floor(RAMP_CAP * busiest), SPORT_FLOOR_LOAD) -
+              Math.max(Math.floor(RAMP_CAP * sportBusiest), SPORT_FLOOR_LOAD) -
                 doneIn(sport)
             )
-            return [sport, { most, busiest }]
+            return [sport, { most, busiest: sportBusiest }]
           })
         )
       : undefined
@@ -474,19 +474,19 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       hardSessionsWanted(frame.phase, kind, hours) - racesInWeek
     )
     const request = (
-      days: readonly DayRule[],
-      sportMostLoad: WeekRequest['sportMostLoad']
+      weekDays: readonly DayRule[],
+      limits: WeekRequest['sportMostLoad']
     ): WeekRequest => ({
-      days: [...days],
+      days: [...weekDays],
       anchorSport,
       shares:
         moved === undefined
-          ? sharesFor(anchorSport, sports, input, days)
+          ? sharesFor(anchorSport, sports, input, weekDays)
           : shiftedShares(
               // A Sport the hours bring in starts from none of the time, not from the share the engine would give it.
               Object.fromEntries(
                 Object.entries(
-                  sharesFor(anchorSport, sports, input, days)
+                  sharesFor(anchorSport, sports, input, weekDays)
                 ).filter(
                   ([sport]) => sport !== moved.sport || own.includes(sport)
                 )
@@ -515,7 +515,10 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         (volume *
           hours *
           60 *
-          Math.min(days.filter((d) => d.slots > 0).length, preferredCount)) /
+          Math.min(
+            weekDays.filter((d) => d.slots > 0).length,
+            preferredCount
+          )) /
           Math.max(1, preferredCount)
       ),
       keyDayBefore,
@@ -536,7 +539,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       gymAccess: input.availability.gymAccess,
       purpose: purposeOf(timeline.weeks, index, kind),
       share: level > 0 ? Math.round((target / level) * 100) / 100 : 0,
-      ...(sportMostLoad === undefined ? {} : { sportMostLoad }),
+      ...(limits === undefined ? {} : { sportMostLoad: limits }),
     })
     const filled = fillWeek(request(days, sportMostLoad))
     // What the Week would have held without its Sports Still Possible, which the level follows, so time off that limits a Week never moves the Weeks after it.

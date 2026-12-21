@@ -1211,19 +1211,19 @@ const fillWithout = (
     EnduranceSport,
     { most: number; busiest: number },
   ][]) {
-    const loadOf = () =>
+    const sportLoad = () =>
       workouts.reduce(
         (sum, w) => (w.sport === sport ? sum + w.trainingLoad : sum),
         0
       )
-    const from = Math.max(sportCapped[sport] ?? 0, loadOf())
+    const from = Math.max(sportCapped[sport] ?? 0, sportLoad())
     if (sportCapped[sport] === undefined && from <= cap.most) continue
-    while (loadOf() > cap.most && trim(drafts, sport)) workouts = build()
+    while (sportLoad() > cap.most && trim(drafts, sport)) workouts = build()
     reasons.push(
       reason('sport-capped', {
         sport,
         from,
-        to: loadOf(),
+        to: sportLoad(),
         busiest: cap.busiest,
       })
     )

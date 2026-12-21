@@ -58,7 +58,6 @@ import type {
   StrengthFocus,
 } from './domain/chosen-sports'
 import type {
-  Interruption,
   InterruptionChange,
   InterruptionEnd,
   InterruptionRefusal,
