@@ -29,7 +29,7 @@ describe('what the plan will do with time off with Sports Still Possible', () =>
     const said = previewOf(travel, today, ['running', 'cycling']).join(' ')
 
     expect(said).toContain('Only running, one session a day,')
-    expect(said).toContain('Your rides are left out, not moved')
+    expect(said).toContain('Your rides are left out')
     expect(said).not.toContain('No training')
     expect(easyDaysBack(travel)).toBe(0)
   })

@@ -57,8 +57,8 @@ export default function TimeOffScreen() {
   return (
     <Screen title="Time off" back="Home">
       <Text variant="caption">
-        Holidays, travel, busy weeks, illness and injuries. Your plan fits
-        around each one.
+        Holidays, travel, busy weeks, a bike in for repair, illness and
+        injuries. Your plan fits around each one.
       </Text>
       <AfterFirstUpdate what="the time off you saved before">
         {all.length === 0 ? (

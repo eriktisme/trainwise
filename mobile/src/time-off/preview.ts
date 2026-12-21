@@ -117,7 +117,7 @@ const stillWords = (
     ...(left.length === 0
       ? []
       : [
-          `Your ${listed(left.map((sport) => SESSION_WORDS[sport]))} are left out, not moved, and ${kept} grows at most 10% over your busiest recent week.`,
+          `Your ${listed(left.map((sport) => SESSION_WORDS[sport]))} are left out, and ${kept} grows at most 10% over your busiest recent week.`,
         ]),
   ]
 }
