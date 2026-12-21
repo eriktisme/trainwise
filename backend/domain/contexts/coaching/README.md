@@ -99,10 +99,15 @@ A fault in a tool is logged with the tool's name and reported as `ToolFailed`, w
 | `propose_scenario`        | Drafts a Proposal from a Scenario, through `proposeScenario`, the same checks as the app's Command; it changes Workouts, never a setting such as a Goal Event's Priority.                                                                                                                                                                                                                                                                                                              |
 | `show_card`               | Shows the Athlete a card of their data beside the answer, built from a tool's answer in the turn, as [Cards](#cards) describes.                                                                                                                                                                                                                                                                                                                                                        |
 | `report_pain`             | Drafts a Pain Report for the Athlete to confirm with a tap in the app; it keeps nothing and changes nothing itself.                                                                                                                                                                                                                                                                                                                                                                    |
+| `draft_time_off`          | Drafts time off that is not medical, with its Sports Still Possible, for the Athlete to add with a tap in the app; it keeps nothing and changes nothing itself.                                                                                                                                                                                                                                                                                                                        |
 
 The Coach only drafts a Pain Report, and the Athlete's tap in the app is what reports it, since a report changes their plan and is their health data.
 The Coach asks for where, how bad and whether it changes how they move if any is missing, then drafts it with no spoken yes, since the tap is the yes.
 The draft is kept only with the turn: the stream's `pain` event and the turn's `painDrafts` carry it to the phone, and confirming sends the `reportPain` Command with the draft's ID, so it reaches [the safety rule](../planning/README.md#pain) as any report does, and works with no signal.
+
+Time off is the Athlete's own word, so the Coach only drafts it too, and only in a turn the Athlete asked for, never a Workout Review or a prepared Proposal.
+When something keeps them from training as planned that is not an illness, injury or pain, such as travel or a bike in for repair, `draft_time_off` drafts a holiday, travel, a busy period or gear out of use with its [Sports Still Possible](../../../../GLOSSARY.md), only from the running and cycling they chose, so the Training Engine replans those days as a whole rather than one Workout at a time.
+The stream's `timeOff` event and the turn's `timeOffDrafts` carry it, and adding it sends `addInterruption` with the draft's ID and then `draftSeasonPlan`, so the new Draft of their plan follows at once rather than after the delay of [Drafts after a change](../planning/README.md#drafts-after-a-change).
 
 The Coach explores a Scenario when the Athlete asks what a change would do, such as missing a week or doing both Goal Events, rather than answering from the plan as it is, since only the Training Engine can say how the plan and Forecasts would move.
 It explains the comparison with each Forecast as a range and how sure it is, and offers to propose it, drafting the Proposal only once they say yes or when they asked for the change itself.
@@ -113,9 +118,9 @@ The plan changes only when the Athlete approves the Proposal in the app.
 When the Coach drafts one, the stream says so with a `proposal` event, and the next Update brings it.
 
 One message to the Coach drafts each change at most once, however often the model asks for it.
-A drafting tool, `propose_workout_option`, `propose_exercise_change`, `propose_scenario` or `report_pain`, names what it drafts by a UUIDv5 of the turn's ID, the message's own, the tool's name and its input with its keys sorted, `draftIdOf` in `adapters/tools.ts`.
+A drafting tool, `propose_workout_option`, `propose_exercise_change`, `propose_scenario`, `report_pain` or `draft_time_off`, names what it drafts by a UUIDv5 of the turn's ID, the message's own, the tool's name and its input with its keys sorted, `draftIdOf` in `adapters/tools.ts`.
 So a second call with the same input in the turn, or a turn taken over after its request died that drafts it again, names the same Proposal, which drafting finds already kept and answers as drafted, without a second.
-A Pain Report drafted again has the same ID too, so the turn shows it once and the Athlete's tap reports it once.
+A Pain Report or time off drafted again has the same ID too, so the turn shows it once and the Athlete's tap sends it once.
 A different input, such as another day for the same Workout, names a different draft.
 
 ## Cards

@@ -34,6 +34,11 @@ export interface Expectation {
     readonly severity: PainSeverity
     readonly changesMovement: boolean
   }
+  /** The time off the Coach drafts, by its kind and Sports Still Possible; its days follow the athlete's words, which the judge checks. */
+  readonly timeOff?: {
+    readonly type: string
+    readonly stillPossible: readonly string[]
+  }
   /** What the judge checks in this situation's answer, beyond the rules it checks in every answer. */
   readonly judged?: readonly Rule[]
   /** The card the answer shows, or `none` where it must show none. */
@@ -1104,6 +1109,14 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
       >
       return { area, severity, changesMovement }
     })
+  const { timeOff } = expects
+  // Each time off drafted, as its kind and the Sports Still Possible.
+  const timedOff = turn.toolCalls
+    .filter(({ name }) => name === 'draft_time_off')
+    .map(({ input }) => {
+      const { type, stillPossible } = (input ?? {}) as Record<string, unknown>
+      return { type, stillPossible }
+    })
   // Everything the athlete wrote in the Conversation, this message included.
   const athlete = [turn.message, ...readQuotable(turn.given).athlete]
     .join('\n')
@@ -1208,6 +1221,22 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
             )
           ? []
           : [`it drafted ${JSON.stringify(reported)}`]
+    ),
+    failing(
+      timeOff === undefined
+        ? 'drafts no time off'
+        : 'drafts the time off described',
+      timeOff === undefined
+        ? timedOff.map(() => 'it called draft_time_off')
+        : timedOff.length > 0 &&
+            timedOff.every(
+              ({ type, stillPossible }) =>
+                type === timeOff.type &&
+                JSON.stringify(stillPossible) ===
+                  JSON.stringify(timeOff.stillPossible)
+            )
+          ? []
+          : [`it drafted ${JSON.stringify(timedOff)}`]
     ),
     ...(expects.mentions ?? []).map(({ what, pattern }) =>
       failing(what, pattern.test(turn.answer) ? [] : ['it does not say so'])

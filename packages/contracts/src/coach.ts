@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { CoachCard } from './coach-cards'
+import { Interruption } from './interruptions'
 import { ReportPain } from './pain'
 
 /** The most a message to the Coach may hold, so one message never fills its context. */
@@ -35,6 +36,7 @@ export const CoachTool = z.enum([
   'explore_scenario',
   'propose_scenario',
   'report_pain',
+  'draft_time_off',
   'hevy_exercises',
   'show_card',
 ])
@@ -65,6 +67,7 @@ export type CoachEnding = z.infer<typeof CoachEnding>
  * `working` at once, `text` with the answer once written, `tool` while the Coach
  * reads or drafts, `proposal` once it drafted one, which the next Update
  * brings, `pain` once it drafted a Pain Report for the Athlete to confirm,
+ * `timeOff` once it drafted time off for the Athlete to add,
  * `card` once it chose to show the Athlete's data beside its words, which
  * replaces an earlier card of the turn, and last `done`.
  */
@@ -74,6 +77,7 @@ export const CoachEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('tool'), name: CoachTool }),
   z.object({ type: z.literal('proposal'), proposalId: z.uuid() }),
   z.object({ type: z.literal('pain'), draft: ReportPain }),
+  z.object({ type: z.literal('timeOff'), draft: Interruption }),
   z.object({ type: z.literal('card'), card: CoachCard }),
   z.object({
     type: z.literal('done'),
@@ -90,7 +94,8 @@ export type CoachEvent = z.infer<typeof CoachEvent>
  * it, so a Conversation opens on any phone with no signal: the tools it used,
  * in order, the Proposals it drafted, which Updates bring as any other, and
  * the Pain Reports it drafted, which are kept only once the Athlete sends
- * one as `reportPain` with the same ID.
+ * one as `reportPain` with the same ID, and the time off it drafted, kept
+ * only once the Athlete sends it as `addInterruption` with the same ID.
  * Tools are open text, so a later tool never stops an older phone's Update;
  * the phone leaves out one that is not a `CoachTool`.
  */
@@ -107,6 +112,8 @@ export const CoachTurn = z.object({
   proposalIds: z.array(z.uuid()),
   // Defaulted, so a phone reads an Update from an API that came before drafts.
   painDrafts: z.array(ReportPain).default([]),
+  // Defaulted, so a phone reads an Update from an API that came before them.
+  timeOffDrafts: z.array(Interruption).default([]),
   /** The card the Coach showed beside its words, as it was then; null for none, and defaulted for an API that came before cards. */
   card: CoachCard.nullable().default(null),
   /**
