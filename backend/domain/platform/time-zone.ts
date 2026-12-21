@@ -57,6 +57,25 @@ export const knownTimeZone = (value: string): string | undefined => {
 /** UTC+14, Kiritimati's offset, where a day begins first: the zone TrainWise counts in for an Athlete whose phone never sent one. */
 export const FURTHEST_EAST = 'Etc/GMT-14'
 
+/** UTC-12, where a day ends last: the zone of the earliest day it is anywhere. */
+export const FURTHEST_WEST = 'Etc/GMT+12'
+
 /** The Athlete's today in their time zone, or with none, the day it is furthest east, so no change reaches a day begun anywhere. */
 export const todayFor = (now: Date, timeZone: string | null): string =>
   dayIn(now, timeZone ?? FURTHEST_EAST)
+
+/**
+ * The zone the days of what an Athlete recorded are counted in, such as the
+ * day an Activity started or a night ended: theirs, or with none, UTC, whose
+ * date never falls after their today furthest east.
+ */
+export const recordedZone = (timeZone: string | null | undefined): string =>
+  timeZone ?? 'UTC'
+
+/** The date in UTC, for what is counted the same for every Athlete, such as a nightly run, a month of the Spend Cap or a window with a day to spare either side. */
+export const utcDayOf = (at: Date | number): string =>
+  new Date(at).toISOString().slice(0, 10)
+
+/** An instant as ISO 8601 text in UTC, for storing or sending it; never cut it into a day, which dayIn does. */
+export const isoInstant = (at: Date | number): string =>
+  new Date(at).toISOString()

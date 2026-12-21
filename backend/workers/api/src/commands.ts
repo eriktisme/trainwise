@@ -1,4 +1,13 @@
-import type { CommandName } from '@repo/contracts'
+import {
+  type Command,
+  COMMAND_PAYLOADS,
+  CommandAnswers,
+  CommandBatch,
+  type CommandName,
+  errorIdentity,
+} from '@repo/contracts'
+import * as Sentry from '@sentry/cloudflare'
+import type { Context } from 'hono'
 
 import { v5 as uuidv5 } from 'uuid'
 
@@ -25,12 +34,24 @@ import { recordCheckIn, wellnessCommands } from '@/domain/contexts/wellness'
 import {
   type CommandHandler,
   type CommandHandlers,
+  handleCommands,
   refusedForNow,
   syncCommands,
 } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { seedTestSeason } from '@/domain/simulation/seed'
 import { type MessageType, recordMessage } from '@/domain/outbox'
+import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
+import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
+
+import {
+  athleteFieldsOf,
+  draftsBudgetOf,
+  inAthleteTransaction,
+  SERVICE,
+  type V1,
+  withConnection,
+} from './requests'
 
 const announcing =
   (types: readonly MessageType[]) =>
@@ -253,4 +274,53 @@ export const commandHandlersFor = (
           ([name]) => !LOCAL_ONLY.has(name as CommandName)
         )
       )
+}
+
+// The signed-in Athlete's Commands, in order, each in its own transaction, as @repo/contracts describes.
+export const answerCommands = async (c: Context<V1>) => {
+  const batch = CommandBatch.safeParse(await c.req.json().catch(() => null))
+  if (!batch.success) return c.json({ error: 'invalid commands' }, 400)
+  const { commands } = batch.data
+  // Only a name the contract lists, never whatever a request sent.
+  const nameOf = (command: Command) =>
+    Object.hasOwn(COMMAND_PAYLOADS, command.name) ? command.name : 'unknown'
+  // One line per Command, since a request can succeed while one of its Commands fails.
+  const answered = (
+    command: Command,
+    outcome: 'applied' | 'refused' | 'failed',
+    reason?: string
+  ) =>
+    log({
+      service: SERVICE,
+      event: OBJECTIVE_EVENTS.commandAnswered,
+      command: nameOf(command),
+      outcome,
+      ...(reason === undefined ? {} : { reason }),
+      count: commands.length,
+      ...athleteFieldsOf(c),
+    })
+  const answers = await withConnection(c, (connection) =>
+    handleCommands({
+      commands,
+      // The app asks for a Draft only with a tap, and never while one is on its way, so 3 a minute leaves room after a refusal.
+      handlers: commandHandlersFor(c.env.ENVIRONMENT, draftsBudgetOf(c)),
+      asAthlete: (work) => inAthleteTransaction(c, connection, work),
+      onError: (error, command) => {
+        answered(command, 'failed', errorIdentity(error))
+        Sentry.captureException(error, {
+          contexts: {
+            [ROUTE_CONTEXT]: { pattern: `command ${nameOf(command)}` },
+          },
+        })
+      },
+    })
+  )
+  // Answers come in the order of the Commands, and stop at the first that failed.
+  answers.forEach((answer, at) => {
+    const command = commands[at]
+    if (command === undefined) return
+    if (answer.status === 'accepted') answered(command, 'applied')
+    else answered(command, 'refused', answer.reason)
+  })
+  return c.json(CommandAnswers.parse({ answers }))
 }

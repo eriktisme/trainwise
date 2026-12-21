@@ -85,6 +85,7 @@ const twoWeeksOverPlan = (userId: string) =>
     await draftSeasonPlan(athlete, { id: plan, startsOn: today() })
     await approveSeasonPlan(athlete, { id: plan })
     const weekday = (new Date(`${today()}T00:00:00Z`).getUTCDay() + 6) % 7
+    // Today itself on a Monday, whose Week the plan starts whole.
     const first = daysFrom(today(), (7 - weekday) % 7)
     for (const monday of [first, daysFrom(first, 7)]) {
       const load = (

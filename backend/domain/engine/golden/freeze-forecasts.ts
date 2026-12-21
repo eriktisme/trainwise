@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from 'node:fs'
 
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, utcDayOf } from '@/domain/platform/time-zone'
 import {
   addDays,
   momentAt,
@@ -29,14 +29,12 @@ const FOLLOWED = {
   rising: { due: 16, done: 16 },
 } as const
 
-const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10)
-
 const frozen = Object.fromEntries(
   ROSTER.map((athlete, k) => {
     const goalEvents = athlete.goalEvents.map(({ inDays, ...event }, i) => ({
       id: `0193a5d0-0000-7000-8000-${String((k + 1) * 100 + i + 1).padStart(12, '0')}`,
       ...event,
-      date: dayOf(FIRST_DAY + inDays * DAY_MS),
+      date: utcDayOf(FIRST_DAY + inDays * DAY_MS),
     }))
     const first = goalEvents[0]
     if (first === undefined)

@@ -293,7 +293,7 @@ Each line has the one log shape of `domain/platform/log.ts`, with IDs, reasons, 
 
 | Line                            | Worker | Written                                                                                                    | Carries                                                                                                                           |
 | ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `request answered`              | API    | For every request under `/v1/`, refusals and faults included                                               | `route`, the route's pattern, `status`, `ms`, and `athleteId` and `synthetic` once the request signed its Athlete in              |
+| `request answered`              | API    | For every request under `/v1/`, refusals and faults included                                               | `route`, the route's pattern, `status`, `ms`, `statements`, `athleteId` and `synthetic` once the request signed its Athlete in    |
 | `command answered`              | API    | For each Command a request answered, and the one that failed                                               | `command`, its name, `outcome`: `applied`, `refused` or `failed`, `reason` for the last two, `count`, the Commands in the request |
 | `activity synced`               | jobs   | When a webhook's `sync activity` ends, once per message, not for one a later message covers                | `outcome`, `synced` or why not, `delayMs` from the webhook's `timestamp`, kept as `happenedAt`, to the commit, `athleteId`        |
 | `activities missed by webhooks` | jobs   | When the [nightly catch-up](domain/contexts/providers/README.md#noticing-silent-webhooks) found any        | `count`, each one late by definition, `athleteId`                                                                                 |
@@ -308,6 +308,8 @@ A `sync activity` message recorded before it carried its webhook's `happenedAt` 
 An alert reads a line by its exact name, so a renamed line would silently stop its objective and start its 28 days again.
 So the names are listed once, in `OBJECTIVE_EVENTS` in `domain/platform/log.ts`, every line is written through it, and `log.spec.ts` pins each name.
 Each line is also checked where its path is tested end to end, through `objectiveLine` in `tests/logs.ts`, so a Worker that stops writing one fails its integration test.
+`statements` counts every statement a request sent to Postgres, `begin` and `commit` included, each a round trip to Neon.
+The Update the app waits on every time it opens has a ceiling, in `tests/scenarios/updates.integration.spec.ts`, so a pull request that adds a round trip to it raises that number in its diff.
 
 #### The objectives in Grafana
 
@@ -583,6 +585,9 @@ pnpm tests:integration            # every spec
   A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary, so the margin is seen before a busy runner fails it.
 - **Wait for a signal, never a time.** A test waits for a row or the end of an Import, up to 30 seconds, and stops the moment it comes.
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
+- **Every weekday, in every run.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day, so a spec that sets up today would pass six days a week.
+  `onEveryWeekday`, in `tests/weekdays.ts`, runs a check once for each of the seven weekdays, with the clock that many days ahead in the test and, through the `Test-Clock-Days-Ahead` header, in the API Worker for that request.
+  The Worker honours the header only when it runs locally, as `domain/platform/test-clock.ts` describes; the jobs Worker and Postgres keep the real clock, so a check that needs either still runs on today's weekday alone.
 
 ## Where to start
 

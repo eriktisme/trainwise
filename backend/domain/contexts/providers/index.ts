@@ -30,7 +30,7 @@ import {
   hasMeasure,
   type WellnessWindow,
 } from '@/domain/contexts/wellness'
-import { dayIn, knownTimeZone } from '@/domain/platform/time-zone'
+import { dayIn, knownTimeZone, recordedZone } from '@/domain/platform/time-zone'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { lastRecordedOf, messageIdFor, recordMessage } from '@/domain/outbox'
 import { eraserOf } from '@/domain/db/eraser'
@@ -301,7 +301,7 @@ export const askForMorningWellness = async (
   const zone =
     (sentZone === undefined ? undefined : knownTimeZone(sentZone)) ??
     (await timeZoneOf(athlete))
-  const today = dayIn(now, zone ?? 'UTC')
+  const today = dayIn(now, recordedZone(zone))
   const sleep = (from: string) =>
     hasMeasure(athlete, {
       provider: INTERVALS,

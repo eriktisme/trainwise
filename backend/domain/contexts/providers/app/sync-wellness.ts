@@ -15,6 +15,7 @@ import {
   askIntervals,
   type IntervalsAnswer,
 } from './ask-intervals'
+import { utcDayOf } from '@/domain/platform/time-zone'
 
 export interface IntervalsWellnessApi {
   /** Every day of wellness from `oldest` to `newest`, both the Athlete's local dates and both included, in one request. */
@@ -47,8 +48,6 @@ export type SyncingWellness =
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const dateOf = (at: number) => new Date(at).toISOString().slice(0, 10)
-
 /** How far back a webhook and the nightly pass read, in days: past any webhook Intervals.icu gave up retrying, and any day the Athlete corrected by hand. */
 export const RECENT_WELLNESS_DAYS = 14
 
@@ -57,8 +56,8 @@ export const MORNING_WELLNESS_DAYS = 3
 
 /** The last `days` days up to today, a day wider at each end, since Intervals.icu reads both as the Athlete's local dates. */
 export const recentWindow = (now: number, days: number): WellnessWindow => ({
-  oldest: dateOf(now - (days + 1) * DAY_MS),
-  newest: dateOf(now + DAY_MS),
+  oldest: utcDayOf(now - (days + 1) * DAY_MS),
+  newest: utcDayOf(now + DAY_MS),
 })
 
 /** How far back the Import reads wellness at most, in years, a year a request so no one answer is large. */
@@ -68,14 +67,14 @@ const YEAR_MS = 365 * DAY_MS
 
 /** The Import's first window: the year up to today, a day wider at the end. */
 export const newestHistoryWindow = (now: number): WellnessWindow => ({
-  oldest: dateOf(now + DAY_MS - YEAR_MS),
-  newest: dateOf(now + DAY_MS),
+  oldest: utcDayOf(now + DAY_MS - YEAR_MS),
+  newest: utcDayOf(now + DAY_MS),
 })
 
 /** The year before `window`, touching it but never overlapping. */
 export const olderWindow = ({ oldest }: WellnessWindow): WellnessWindow => {
   const newest = Date.parse(oldest) - DAY_MS
-  return { oldest: dateOf(newest - YEAR_MS), newest: dateOf(newest) }
+  return { oldest: utcDayOf(newest - YEAR_MS), newest: utcDayOf(newest) }
 }
 
 /**
@@ -87,7 +86,7 @@ export const reachesBack = (
   window: WellnessWindow,
   days: readonly ProviderWellnessDay[]
 ): boolean => {
-  const firstMonthEnds = dateOf(Date.parse(window.oldest) + 31 * DAY_MS)
+  const firstMonthEnds = utcDayOf(Date.parse(window.oldest) + 31 * DAY_MS)
   return days.some(
     ({ day, measures }) =>
       day <= firstMonthEnds && Object.keys(measures).length > 0

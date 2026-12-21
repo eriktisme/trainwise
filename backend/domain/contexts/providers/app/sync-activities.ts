@@ -13,6 +13,7 @@ import {
 } from './ask-intervals'
 import { missedByWebhooks } from '../domain/webhook'
 import type { IntervalsActivitiesApi } from './import'
+import { utcDayOf } from '@/domain/platform/time-zone'
 
 export interface SyncActivitiesPorts extends AskIntervalsPorts {
   readonly intervals: IntervalsActivitiesApi
@@ -139,9 +140,7 @@ export const catchUpActivities = async (
   ports: CatchUpPorts
 ): Promise<CatchingUp> => {
   // A day early, since Intervals.icu reads it as the Athlete's local date.
-  const oldest = new Date(ports.now() - (CATCH_UP_DAYS + 1) * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+  const oldest = utcDayOf(ports.now() - (CATCH_UP_DAYS + 1) * DAY_MS)
   const notRemovedAfter = await ports.position()
   const asked = await askIntervals(
     ports,
