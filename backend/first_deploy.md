@@ -404,6 +404,18 @@ It calls the stack's API with a service account token, so a deploy fails without
    pbpaste | tw_keep Grafana 'alert email'
    ```
 
+4. So Claude Code can read the same logs, traces and alerts, give it a service account of its own that can only look.
+   Add another service account, name it `trainwise-claude` and give it the Viewer role, then add a token to it named `trainwise-claude`, and copy it.
+   A token of its own can be revoked without breaking a deploy, and Viewer keeps it read-only even if a tool that writes slips past `--disable-write`.
+
+   ```bash
+   pbpaste | tw_keep Grafana 'mcp token'
+   ```
+
+   Then install the server Claude Code runs, `brew install mcp-grafana`, and keep the 1Password CLI signed in.
+   The repository's `.mcp.json` starts it through `op run`, which reads `url` and `mcp token` from this entry each time Claude Code starts, so the token is never written to disk.
+   Run `/mcp` in Claude Code and check that `grafana` shows as connected.
+
 The deploy reads the logs from the stack's own Loki data source, `grafanacloud-logs`, and writes the counts to its own Prometheus, `grafanacloud-prom`, which every Grafana Cloud stack has under those names; it stops and says so if either is missing.
 
 ## 8f. Better Stack: watching TrainWise from outside

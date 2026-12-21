@@ -11,6 +11,15 @@
     "sentry": {
       "type": "http",
       "url": "https://mcp.sentry.dev/mcp"
+    },
+    "grafana": {
+      "type": "stdio",
+      "command": "op",
+      "args": ["run", "--", "mcp-grafana", "--disable-write"],
+      "env": {
+        "GRAFANA_URL": "op://TrainWise/Grafana/url",
+        "GRAFANA_SERVICE_ACCOUNT_TOKEN": "op://TrainWise/Grafana/mcp token"
+      }
     }
   }
 }
