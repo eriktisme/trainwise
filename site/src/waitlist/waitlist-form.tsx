@@ -209,9 +209,9 @@ export const WaitlistForm = ({
           >
             You&apos;re on the list
           </p>
-          <p className="m-0 text-md leading-[1.5] wrap-anywhere text-muted">
+          <p className="m-0 text-md leading-[1.5] wrap-anywhere text-pretty text-muted">
             {askedForLog
-              ? `We'll email ${email === '' ? 'you' : email} when your invite is ready, and send you the season log each week.`
+              ? `We'll email ${email === '' ? 'you' : email} when your invite is ready. For the season log, confirm with the link we've just sent.`
               : `We'll email ${email === '' ? 'you' : email} when your invite is ready. Nothing else.`}
           </p>
           {/* A link, so without JavaScript it still leads back to an empty form. */}
@@ -236,7 +236,7 @@ export const WaitlistForm = ({
       : isSubmitting
         ? 'Adding you to the list…'
         : askingForLog
-          ? 'We only use your email to send your invite and the season log.'
+          ? 'We only use your email to send your invite and, once you confirm, the season log.'
           : 'We only use your email to send your invite.'
   const email = register('email', { onChange: () => clearErrors() })
   const seasonLog = register('seasonLog')
@@ -312,8 +312,8 @@ export const WaitlistForm = ({
             Send me the season log
           </span>
           <span className="block text-muted">
-            A weekly account of one real season coached by TrainWise.
-            Unsubscribe from any email.
+            A weekly account of one real season coached by TrainWise. You
+            confirm by email, and can unsubscribe from any issue.
           </span>
         </span>
       </label>
@@ -324,7 +324,7 @@ export const WaitlistForm = ({
         className={`mt-2.5 flex min-h-5 items-start gap-2 text-sm leading-[1.5] ${invalid || failed ? 'text-danger' : 'text-muted'}`}
       >
         {invalid || failed ? <AlertIcon /> : null}
-        <span>{note}</span>
+        <span className="text-pretty">{note}</span>
       </div>
     </form>
   )

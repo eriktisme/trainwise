@@ -29,3 +29,16 @@ describe('the answer page without JavaScript', () => {
     expect(input(unticked, 'season-log-hero')).not.toContain('checked')
   })
 })
+
+describe("the page Brevo's confirmation link lands on", () => {
+  it('says they are subscribed, and keeps out of search', async () => {
+    const response = await fetch(`${siteUrl}/season-log/confirmed`)
+    const html = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(html).toMatch(
+      /<h1[^>]*>You(&#x27;|')re subscribed to the season log<\/h1>/
+    )
+    expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/)
+  })
+})
