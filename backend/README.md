@@ -285,6 +285,9 @@ Cloudflare sends what it records as it is, and cannot remove a field first, so w
 
 An exception that escapes a Worker is recorded with its message, so code catches what it can and logs it by `errorIdentity`, as the API's error handler does.
 
+To read these logs, traces and alerts, the repository's `.mcp.json` gives Claude Code a Grafana connection, `grafana`, which only reads.
+It runs `mcp-grafana` through `op run`, with a Viewer service account's token read from 1Password each time it starts; [`first_deploy.md`](first_deploy.md#8e-grafana-cloud-the-service-level-objectives-and-their-alerts), step 8e, says how to set it up.
+
 ### Service level objectives
 
 Sentry reports one error at a time, but not whether TrainWise keeps its promises to athletes overall, such as a share of failed syncs or Workouts that quietly reach the watch too late.
