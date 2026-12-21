@@ -1,0 +1,105 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "44c8f447-e0be-492b-a05f-324e98ff0fe2",
+  "prevIds": [
+    "1b9b8b84-2d5c-4296-bb95-60ada96acc22"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "season_log"
+      ],
+      "writes": [
+        "s|sch|season_log",
+        "n|sch|season_log",
+        "e|sch|season_log"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "season_log",
+        "subscribers"
+      ],
+      "writes": [
+        "s|tbl|season_log.subscribers",
+        "n|tbl|season_log.subscribers",
+        "e|tbl|season_log.subscribers",
+        "n|rel|season_log.subscribers",
+        "n|type|season_log.subscribers",
+        "n|rel|season_log.subscribers_pkey"
+      ],
+      "reads": [
+        "n|sch|season_log"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "name": "season_log",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "season_log",
+        "name": "subscribers",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "season_log",
+        "table": "subscribers",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "season_log",
+        "table": "subscribers",
+        "name": "subscribed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "season_log",
+        "table": "subscribers",
+        "name": "subscribers_pkey",
+        "columns": [
+          "email"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

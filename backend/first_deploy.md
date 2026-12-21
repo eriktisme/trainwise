@@ -436,6 +436,43 @@ Only the `prod` stage is watched, so only its deploy needs the token, which step
 
 The status page asks Better Stack for the subdomain `trainwise`, which must be free across all of Better Stack; if the deploy says it is taken, change `subdomain` in `alchemy.run.ts`.
 
+## 8g. Brevo: the season log's list
+
+Brevo, a newsletter service in the EU, sends the season log to the waitlist addresses that asked for it, and keeps every email's unsubscribe link, as [`backend/README.md`](README.md#brevo) describes.
+The API adds an address to one list, and Brevo's webhook tells it when someone leaves, so a deploy fails without the three values below.
+
+1. Sign up at `https://www.brevo.com` on the free plan.
+2. Under Senders, Domains, add `trainwise.dev`, and add the DNS records Brevo shows to the zone in Cloudflare, as DNS only, then let Brevo verify them.
+   Then add the sender `season-log@trainwise.dev`, named TrainWise.
+3. Under Contacts, Lists, create the list `Season log`, and keep its ID, the number Brevo shows beside it:
+
+   ```bash
+   printf '%s' 3 | tw_keep Brevo 'list id'   # with the list's own number for 3
+   ```
+
+4. Under SMTP and API, API keys, create one named `trainwise-api`, copy it and keep it:
+
+   ```bash
+   pbpaste | tw_keep Brevo 'api key'
+   ```
+
+5. Make a long random token for the webhook, and keep it:
+
+   ```bash
+   openssl rand -hex 32 | tw_keep Brevo 'webhook secret'
+   ```
+
+6. Create the marketing webhook through Brevo's API, so it carries the token as a bearer token:
+
+   ```bash
+   curl --fail -X POST https://api.brevo.com/v3/webhooks \
+     -H "api-key: $(op read -n 'op://TrainWise/Brevo/api key')" \
+     -H 'Content-Type: application/json' \
+     -d "{\"type\": \"marketing\", \"url\": \"https://api.trainwise.dev/webhooks/brevo\", \"description\": \"TrainWise season log\", \"events\": [\"unsubscribed\", \"spam\", \"hardBounce\", \"contactDeleted\"], \"auth\": {\"type\": \"bearer\", \"token\": \"$(op read -n 'op://TrainWise/Brevo/webhook secret')\"}}"
+   ```
+
+7. After the deploy, ask for the season log on trainwise.dev with an address you read, send a test campaign to the list, and click its unsubscribe link: the address leaves the list in Brevo and in `season_log.subscribers`.
+
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
@@ -459,6 +496,8 @@ op read -n 'op://TrainWise/Grafana/otlp token' | gh secret set GRAFANA_OTLP_TOKE
 op read -n 'op://TrainWise/Grafana/api token' | gh secret set GRAFANA_API_TOKEN --env production
 op read -n 'op://TrainWise/Grafana/alert email' | gh secret set GRAFANA_ALERT_EMAIL --env production
 op read -n 'op://TrainWise/Better Stack/api token' | gh secret set BETTER_STACK_API_TOKEN --env production
+op read -n 'op://TrainWise/Brevo/api key' | gh secret set BREVO_API_KEY --env production
+op read -n 'op://TrainWise/Brevo/webhook secret' | gh secret set BREVO_WEBHOOK_SECRET --env production
 
 op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -472,14 +511,15 @@ op read -n 'op://TrainWise/PostHog/project key' | gh variable set POSTHOG_PROJEC
 op read -n 'op://TrainWise/Grafana/otlp endpoint' | gh variable set GRAFANA_OTLP_ENDPOINT --env production
 op read -n 'op://TrainWise/Grafana/instance id' | gh variable set GRAFANA_INSTANCE_ID --env production
 op read -n 'op://TrainWise/Grafana/url' | gh variable set GRAFANA_URL --env production
+op read -n 'op://TrainWise/Brevo/list id' | gh variable set BREVO_LIST_ID --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 14 secrets
-gh variable list --env production   # 11 variables, or 12 after step 12
+gh secret list --env production     # 16 secrets
+gh variable list --env production   # 12 variables, or 13 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.

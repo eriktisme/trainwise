@@ -15,6 +15,7 @@ import {
 } from '@/domain/db/connection'
 import type { Erasure } from '@/domain/erasure'
 import { log } from '@/domain/platform/log'
+import type { BrevoSettings } from '@/domain/platform/season-log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 import type { Session } from '@/domain/platform/session'
 import { errorIdentity } from '@repo/contracts'
@@ -52,6 +53,12 @@ export const databaseUrlOf = (env: ApiEnv): string => {
   if (url === '') throw new Error('The API has no database to reach.')
   return url
 }
+
+export const brevoOf = (env: ApiEnv): BrevoSettings => ({
+  url: env.BREVO_URL,
+  apiKey: env.BREVO_API_KEY,
+  listId: env.BREVO_LIST_ID,
+})
 
 export type V1 = {
   Bindings: ApiEnv

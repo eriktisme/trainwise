@@ -13,6 +13,7 @@ import {
 import {
   LOCAL_CLERK_WEBHOOK_SECRET,
   LOCAL_WEBHOOK_SECRET,
+  localBrevoBindings,
   localClaudeBindings,
   localClerkBindings,
   localHeartbeatBindings,
@@ -243,6 +244,12 @@ export default defineManifest({
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await localTurnstileBindings(() =>
+          addressOf('backend', 'intervals').then(
+            (address) => `http://${address}`,
+            () => ''
+          )
+        )),
+        ...(await localBrevoBindings(() =>
           addressOf('backend', 'intervals').then(
             (address) => `http://${address}`,
             () => ''

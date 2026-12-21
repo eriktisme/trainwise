@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { ClerkSettings } from './clerk'
 import { errorIdentity } from '@repo/contracts'
 import { log } from './log'
+import { addToBrevo, type BrevoSettings, isConfigured } from './season-log'
 
 export interface TurnstileSettings {
   readonly url: string
@@ -56,27 +57,40 @@ const verified = async (
   return 'failed'
 }
 
-// Clerk returns the existing entry for an address it already has, so joining never reveals who is on the list.
+/*
+ * Clerk returns the existing entry for an address it already has, and the
+ * season log list keeps one, so joining never reveals who is on either, and
+ * joining again after a failure finishes what the first try started.
+ */
 export const joinWaitlist = async (
   request: {
     readonly email: string
     readonly token: string
     readonly ip: string
+    /** Whether they ticked "Send me the season log", a choice of its own. */
+    readonly seasonLog: boolean
   },
   settings: {
     readonly clerk: ClerkSettings
     readonly turnstile: TurnstileSettings
+    readonly brevo: BrevoSettings
   },
-  fetcher: typeof fetch = fetch
+  outside: {
+    /** Keeps the address and when it asked, in TrainWise's own database. */
+    readonly subscribe: (email: string) => Promise<void>
+    readonly fetcher?: typeof fetch
+  }
 ): Promise<WaitlistJoin> => {
+  const { subscribe, fetcher = fetch } = outside
   const email = Email.safeParse(request.email)
   if (!email.success) return 'invalid'
-  const { clerk, turnstile } = settings
+  const { clerk, turnstile, brevo } = settings
   if (
     clerk.apiUrl === '' ||
     clerk.secretKey === '' ||
     turnstile.url === '' ||
-    turnstile.secretKey === ''
+    turnstile.secretKey === '' ||
+    (request.seasonLog && !isConfigured(brevo))
   ) {
     log({ service: SERVICE, event: 'waitlist unconfigured' })
     return 'failed'
@@ -110,7 +124,23 @@ export const joinWaitlist = async (
   const entry = ClerkWaitlistEntry.safeParse(
     response.ok ? await response.json().catch(() => undefined) : undefined
   )
-  if (entry.success) return 'joined'
-  log({ service: SERVICE, event: 'clerk refused', status: response.status })
-  return 'failed'
+  if (!entry.success) {
+    log({ service: SERVICE, event: 'clerk refused', status: response.status })
+    return 'failed'
+  }
+  if (!request.seasonLog) return 'joined'
+  // Kept first, so Brevo never holds an address whose consent TrainWise has no record of.
+  const kept = await subscribe(email.data).then(
+    () => true,
+    (error: unknown) => {
+      log({
+        service: SERVICE,
+        event: 'season log not kept',
+        reason: errorIdentity(error),
+      })
+      return false
+    }
+  )
+  if (!kept) return 'failed'
+  return (await addToBrevo(email.data, brevo, fetcher)) ? 'joined' : 'failed'
 }

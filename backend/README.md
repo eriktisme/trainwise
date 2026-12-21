@@ -33,6 +33,8 @@ flowchart LR
   jobs -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
+  api -->|the season log's list| brevo[Brevo]
+  brevo -.->|unsubscribes| api
   betterstack[Better Stack] -.->|checks every 10 minutes| api
   jobs -->|each run that completed| betterstack
   betterstack --> status[status.trainwise.dev]
@@ -70,13 +72,14 @@ To reach the real one locally, add its switch and its values to `backend/.env`, 
 A test environment always uses the fakes.
 Where each deployed value comes from is in [`first_deploy.md`](first_deploy.md).
 
-| Service       | What it is for                                   | Switch           | Values                                                                              |
-| ------------- | ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------- |
-| Clerk         | Sign-in, deleting an erased User, the waitlist   | `CLERK=real`     | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
-| Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real` | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_WEBHOOK_SECRET`        |
-| Hevy          | Strength sessions                                | `HEVY=real`      | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                              |
-| PostHog       | One product event, and deleting an erased person | `POSTHOG=real`   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY`             |
-| Claude        | The Coach                                        | `CLAUDE=real`    | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                                    |
+| Service       | What it is for                                   | Switch            | Values                                                                              |
+| ------------- | ------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------- |
+| Clerk         | Sign-in, deleting an erased User, the waitlist   | `CLERK=real`      | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
+| Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real`  | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_WEBHOOK_SECRET`        |
+| Hevy          | Strength sessions                                | `HEVY=real`       | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                              |
+| PostHog       | One product event, and deleting an erased person | `POSTHOG=real`    | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY`             |
+| Claude        | The Coach                                        | `CLAUDE=real`     | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                                    |
+| Brevo         | The season log's list, for the waitlist          | none, always fake | `BREVO_API_KEY`, `BREVO_LIST_ID`, `BREVO_WEBHOOK_SECRET`                            |
 
 ### Sessions
 
@@ -90,6 +93,20 @@ The API also adds an address to Clerk's waitlist for the trainwise.dev site, in 
 The site calls the API's `Waitlist` entrypoint through a service binding, which adds no public route to `api.trainwise.dev`.
 The API first asks Cloudflare Turnstile whether a person sent the form, with the token the page got and the visitor's IP, and only then calls Clerk.
 Locally the fake Intervals.icu's Worker answers both: its fake Turnstile takes Cloudflare's always-passing testing secret and the dummy token a testing site key makes, `POST {"times": 1}` to `/_fake/turnstile/fail` fails the next check, and `POST {"status": 503, "times": 1}` to `/_fake/clerk/waitlist/fail` fails the next join.
+
+### Brevo
+
+Someone joining the waitlist can also tick "Send me the season log", a separate choice, since consent to email must be its own under the GDPR.
+Brevo, a newsletter service in the EU, sends the season log and keeps the list it sends to, with a one-click unsubscribe in every email that needs no sign-in.
+Cloudflare's Email Service, which the rest of TrainWise would have suggested, is for transactional email only: its FAQ answers "Can I use Email Service for marketing emails?" with no.
+
+- **TrainWise keeps the consent.** The `Waitlist` entrypoint first writes the address to `season_log.subscribers`, with when it first asked, then adds it to Brevo's list; either failing fails the join, and joining again finishes it.
+- **Its own role.** The list belongs to no Athlete, so the API's login takes `trainwise_season_log` only for that transaction, a role that may add an address and remove one, and reach nothing else.
+- **Unsubscribing reaches both.** Brevo's marketing webhook, with a bearer token, calls `/webhooks/brevo` when someone unsubscribes, marks an email as spam, hard-bounces or is deleted in Brevo, and the address leaves `season_log.subscribers` too.
+- **Erasing an account does not touch it**, since the list is tied to no account; its owner leaves from any season log email.
+
+The owner writes and sends each season log in Brevo.
+Locally the fake Intervals.icu's Worker answers as Brevo, `GET /_fake/brevo/contacts` shows what it holds, and `POST {"status": 503, "times": 1}` to `/_fake/brevo/fail` fails the next add.
 
 To look at TrainWise's Clerk instance, its Users and its logs, the repository's `.mcp.json` gives Claude Code a Clerk connection, `clerk`.
 The first time, run `/mcp`, choose it, choose Authenticate, and select only TrainWise's workspace.

@@ -71,6 +71,8 @@ export interface AnyConnection {
 /** The API's login, which acts for the signed-in User. */
 export interface Connection extends AnyConnection {
   readonly asUser: AsUser
+  /** For the waitlist: adds and removes season log addresses as trainwise_season_log, which reaches no Athlete's data. */
+  readonly asSeasonLog: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>
 }
 
 /** The jobs Worker's login. */
@@ -187,5 +189,10 @@ export async function connect(
   }
   return options.login === 'jobs'
     ? { ...shared, [actForUser]: asUser }
-    : { ...shared, asUser: (userId, work) => asUser(userId, work) }
+    : {
+        ...shared,
+        asUser: (userId, work) => asUser(userId, work),
+        asSeasonLog: (work) =>
+          inTransaction([sql`set local role trainwise_season_log`], work),
+      }
 }

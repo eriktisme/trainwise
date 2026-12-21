@@ -28,7 +28,11 @@
     "CLAUDE_URL": "",
     "AI_GATEWAY_TOKEN": "",
     "TURNSTILE_URL": "",
-    "TURNSTILE_SECRET_KEY": ""
+    "TURNSTILE_SECRET_KEY": "",
+    "BREVO_URL": "",
+    "BREVO_API_KEY": "",
+    "BREVO_LIST_ID": "",
+    "BREVO_WEBHOOK_SECRET": ""
   },
   "services": [
     {

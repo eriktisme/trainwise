@@ -1,5 +1,6 @@
 import { FAKE_CLIENT } from './app'
 import { FAKE_HEARTBEATS } from './better-stack'
+import { FAKE_BREVO_KEY, FAKE_BREVO_LIST } from './brevo'
 import { FAKE_GATEWAY_TOKEN } from './claude'
 import { FAKE_CLERK_SECRET } from './clerk'
 import { FAKE_HEVY_CLIENT } from './hevy'
@@ -56,6 +57,19 @@ export const localTurnstileBindings = async (
 ): Promise<Record<string, string>> => ({
   TURNSTILE_URL: await fakeUrl(),
   TURNSTILE_SECRET_KEY: TURNSTILE_PASSING_SECRET,
+})
+
+/** The bearer token the season log's Brevo webhook carries locally and in every test; deployed, the owner sets a long random one. */
+export const LOCAL_BREVO_WEBHOOK_SECRET = 'local-only-brevo-webhook-secret'
+
+// Always the fake, like Turnstile: a local join must never add a real address to the list the season log is sent to.
+export const localBrevoBindings = async (
+  fakeUrl: () => Promise<string>
+): Promise<Record<string, string>> => ({
+  BREVO_URL: await fakeUrl(),
+  BREVO_API_KEY: FAKE_BREVO_KEY,
+  BREVO_LIST_ID: FAKE_BREVO_LIST,
+  BREVO_WEBHOOK_SECRET: LOCAL_BREVO_WEBHOOK_SECRET,
 })
 
 // Like Intervals.icu: backend/.env may hold the deploy's Hevy client, so only HEVY=real outside a test reaches the real Hevy.
