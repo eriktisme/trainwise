@@ -81,7 +81,7 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
       ...(twoEvent as PlanInput).interruptions,
       {
         id: '0193a5d0-0000-7000-8000-000000000021',
-        type: 'equipment',
+        type: 'gear',
         startsOn: '2027-02-06',
         endsOn: '2027-02-14',
         restriction: null,

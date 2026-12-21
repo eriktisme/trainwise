@@ -121,8 +121,8 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
             sports: allowed.join(','),
           })
         )
-      // Away from home a day holds one session; equipment out of use leaves the Athlete's days as they are.
-      if (limiting.some((each) => each.type !== 'equipment'))
+      // Away from home a day holds one session; gear out of use leaves the Athlete's days as they are.
+      if (limiting.some((each) => each.type !== 'gear'))
         slots = Math.min(slots, 1)
     } else {
       let only: readonly EnduranceSport[] = ENDURANCE_SPORTS.filter(possible)

@@ -124,7 +124,7 @@ const availabilityViolations = (
       weekday !== undefined &&
       doubleDays.includes(weekday) &&
       !input.interruptions.some(
-        (each) => covers(each, date) && each.type !== 'equipment'
+        (each) => covers(each, date) && each.type !== 'gear'
       )
     if (count > (double ? 2 : 1)) found.push({ code: 'too-many-on-day', date })
   }

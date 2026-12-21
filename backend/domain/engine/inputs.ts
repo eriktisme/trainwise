@@ -62,8 +62,8 @@ export type InterruptionType =
   | 'surgery'
   /** Busy with work or life: never a Restriction, never until cleared. */
   | 'busy'
-  /** Equipment out of use, such as a bike in for repair: never a Restriction, never until cleared. */
-  | 'equipment'
+  /** Gear out of use, such as a bike in for repair: never a Restriction, never until cleared. */
+  | 'gear'
   /** Made by the engine from a Pain Report's Restriction; never sent in an input. */
   | 'pain'
 

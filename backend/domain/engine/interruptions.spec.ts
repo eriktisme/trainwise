@@ -110,7 +110,7 @@ describe('Interruptions', () => {
     const withTravel = planSeason(
       input({
         interruptions: [
-          interruption({ type: 'equipment', stillPossible: ['running'] }),
+          interruption({ type: 'gear', stillPossible: ['running'] }),
         ],
       })
     )

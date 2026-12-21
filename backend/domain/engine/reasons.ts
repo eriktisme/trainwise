@@ -130,7 +130,7 @@ export const WORKOUT_REASONS = {
   },
   'sports-still-possible': {
     params: ['interruption', 'kind', 'sports'],
-    says: 'The day falls in time off, `interruption`, of that `kind`, that leaves the Athlete only these `sports`, a comma-separated list that may be empty, so only those are planned, one session a day unless only equipment is out',
+    says: 'The day falls in time off, `interruption`, of that `kind`, that leaves the Athlete only these `sports`, a comma-separated list that may be empty, so only those are planned, one session a day unless only gear is out',
   },
   'no-threshold': {
     params: ['sport'],
