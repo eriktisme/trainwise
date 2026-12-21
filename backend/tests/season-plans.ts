@@ -21,6 +21,7 @@ import {
 } from '@/domain/contexts/training'
 import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import { type AthleteScope, connect } from '@/domain/db/connection'
+import { testClockHeaders } from '@/domain/platform/test-clock'
 import type { PlanInput } from '@/domain/engine'
 import type { localClerk } from '@/tests/clerk'
 import { asOwner, waitForRows } from '@/tests/jobs'
@@ -51,6 +52,7 @@ export const sendCommands = async (
     headers: {
       Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
       'Content-Type': 'application/json',
+      ...testClockHeaders(),
     },
     body: JSON.stringify({ commands }),
   })

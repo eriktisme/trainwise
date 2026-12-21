@@ -9,6 +9,7 @@ import {
   type OptionsOfWorkout,
   optionsOfPlan,
 } from './workout-options'
+import { utcDayOf } from '@/domain/platform/time-zone'
 
 /** A Race Week with its Taper's Workouts named by their keys. */
 export interface KeyedRaceWeek extends Omit<RaceWeek, 'taper'> {
@@ -26,10 +27,8 @@ export const raceWeekNear = (
   goalEvents: readonly Pick<GoalEvent, 'date' | 'priority'>[],
   now: Date
 ): boolean => {
-  const from = new Date(now.getTime() - DAY_MS).toISOString().slice(0, 10)
-  const until = new Date(now.getTime() + (RACE_WEEK_DAYS + 1) * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+  const from = utcDayOf(now.getTime() - DAY_MS)
+  const until = utcDayOf(now.getTime() + (RACE_WEEK_DAYS + 1) * DAY_MS)
   return goalEvents.some(
     ({ date, priority }) => priority !== 'C' && date >= from && date <= until
   )

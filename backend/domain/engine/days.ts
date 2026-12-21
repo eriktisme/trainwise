@@ -34,8 +34,16 @@ export const dayNumber = (day: Day): number => {
   return n
 }
 
+/*
+ * The one place a Day is cut from an instant at UTC midnight, which is day
+ * arithmetic rather than a time zone; the lint keeps every other one out.
+ */
 export const dayOf = (n: number): Day =>
   new Date(n * DAY_MS).toISOString().slice(0, 10)
+
+/** The day `days` after `day`, or before it when negative. */
+export const addDays = (day: Day, days: number): Day =>
+  dayOf(dayNumber(day) + days)
 
 /** Orders text by its code points, the same on every machine, unlike localeCompare. */
 export const byText = (a: string, b: string): number =>

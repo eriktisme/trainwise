@@ -1,6 +1,11 @@
 import { v5 as uuidv5 } from 'uuid'
 
 import type { RaceDone } from '@/domain/engine'
+import {
+  dayIn,
+  FURTHEST_EAST,
+  FURTHEST_WEST,
+} from '@/domain/platform/time-zone'
 
 export const PRIORITIES = ['A', 'B', 'C'] as const
 
@@ -118,7 +123,7 @@ const madeWhen = (madeAt: Date, now: Date): number =>
 
 /** The earliest calendar date it could be anywhere on Earth when the change was made, twelve hours behind UTC. */
 const earliestToday = (madeAt: Date, now: Date): string =>
-  new Date(madeWhen(madeAt, now) - 12 * HOUR).toISOString().slice(0, 10)
+  dayIn(new Date(madeWhen(madeAt, now)), FURTHEST_WEST)
 
 // Adds to the year as text, which ISO dates order by, so 29 February needs no twin.
 const yearsAfter = (day: string, years: number): string =>
@@ -131,7 +136,7 @@ const yearsAfter = (day: string, years: number): string =>
  */
 export const furthestDate = (madeAt: Date, now: Date): string =>
   yearsAfter(
-    new Date(madeWhen(madeAt, now) + 14 * HOUR).toISOString().slice(0, 10),
+    dayIn(new Date(madeWhen(madeAt, now)), FURTHEST_EAST),
     FURTHEST_YEARS
   )
 

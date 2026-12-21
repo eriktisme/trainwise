@@ -41,6 +41,7 @@ import {
 } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
+import { utcDayOf } from '@/domain/platform/time-zone'
 
 import { beat } from './heartbeat'
 import { importInstanceId } from './import-instance'
@@ -586,7 +587,7 @@ const handler = {
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.
-    const id = `nightly-${new Date(controller.scheduledTime).toISOString().slice(0, 10)}`
+    const id = `nightly-${utcDayOf(controller.scheduledTime)}`
     try {
       await env.NIGHTLY_RUN.create({ id })
     } catch (error) {
@@ -735,7 +736,7 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       return types.length
     })
     log({ service: SERVICE, event: 'lost messages sent again', count: lost })
-    const day = event.timestamp.toISOString().slice(0, 10)
+    const day = utcDayOf(event.timestamp)
     const asked = await step.do('ask for every Sync of Thresholds', () =>
       withConnection(this.env, (connection) =>
         askForThresholds(connection, day)

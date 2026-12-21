@@ -2,6 +2,7 @@ import { v5 as uuidv5 } from 'uuid'
 
 import { withoutDay } from '@/domain/contexts/athletes'
 import {
+  addDays,
   keepsTodayNoHarder,
   type PlanInput,
   type Reason,
@@ -141,8 +142,7 @@ export type UnfitChange =
   | 'day begun'
 
 const inWeek = (week: Week, date: string): boolean => {
-  const last = new Date(Date.parse(`${week.startsOn}T00:00:00Z`) + 6 * 864e5)
-  return week.startsOn <= date && date <= last.toISOString().slice(0, 10)
+  return week.startsOn <= date && date <= addDays(week.startsOn, 6)
 }
 
 // A Week's own Training Load leaves Goal Events and mobility out.

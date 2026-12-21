@@ -13,7 +13,7 @@ import {
   FITNESS_HISTORY_DAYS,
   thresholdsConfirmed,
 } from '@/domain/engine'
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, recordedZone } from '@/domain/platform/time-zone'
 
 import type { AthletesForecasts } from '../app/forecasts'
 import { type ForecastSources, PLAN_FOLLOWED_DAYS } from '../domain/forecast'
@@ -108,7 +108,7 @@ export const forecastSourcesOf =
   (athlete: AthleteScope) =>
   async (from: string, until: string): Promise<ForecastSources> => {
     const after = daysBefore(until, -2)
-    const zone = (await timeZoneOf(athlete)) ?? 'UTC'
+    const zone = recordedZone(await timeZoneOf(athlete))
     const historyFrom = daysBefore(from, FITNESS_HISTORY_DAYS + 1)
     const all = await activitiesStartedBetween(
       athlete,

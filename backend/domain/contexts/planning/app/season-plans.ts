@@ -173,7 +173,7 @@ export const redraftSeasonPlan = async (
   const approved = (await seasonPlans.current())?.id === newest.id
   if (!inputsMoved(newest, since, { history: approved })) return 'unchanged'
   if (await nothingNewSinceDecline(ports)) return 'unchanged'
-  const firstDay = redraftFirstDay(newest, now())
+  const firstDay = redraftFirstDay(newest, now(), await ports.today())
   const input =
     firstDay === newest.input.startsOn ? since : await inputAt(ports, firstDay)
   if (input === null) return refused('no availability')
@@ -270,7 +270,7 @@ export const approveSeasonPlan = async (
   // Read on the Draft's own first day, so only a change to the inputs counts, never the days passing.
   const again = await inputAt(ports, draft.input.startsOn)
   if (again === null) return ACCEPTED
-  const firstDay = redraftFirstDay(draft, now())
+  const firstDay = redraftFirstDay(draft, now(), await ports.today())
   const fresh = await inputAt(ports, firstDay)
   if (fresh === null) return ACCEPTED
   if (

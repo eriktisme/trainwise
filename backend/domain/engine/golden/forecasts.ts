@@ -1,4 +1,5 @@
 import {
+  addDays,
   type Availability,
   type ForecastActivity,
   type ForecastInput,
@@ -35,12 +36,7 @@ interface Season {
 
 export const SEASONS = frozen as unknown as Readonly<Record<string, Season>>
 
-const DAY_MS = 86_400_000
-
-const daysAfter = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+const daysAfter = (day: string, days: number): string => addDays(day, days)
 
 /** Every fourth Monday of the 24 weeks before the first Goal Event, and three days before it, in its race week. */
 const checkpointsOf = (season: Season): string[] => [

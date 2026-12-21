@@ -23,6 +23,7 @@ const inMemory = () => {
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
   // The running Threshold was set in November, the cycling one last week.
   let now = SUNDAY
+  let draftedAt = new Date(`${SUNDAY}T07:00:00Z`)
   const ports: ThresholdTestPorts = {
     inputFor: async () => input(),
     now: () => new Date(`${SUNDAY}T07:00:00Z`),
@@ -45,7 +46,7 @@ const inMemory = () => {
       add: async (proposal) => {
         proposals.push({
           ...proposal,
-          draftedAt: new Date(`${SUNDAY}T07:00:00Z`),
+          draftedAt,
           answer: null,
         })
       },
@@ -65,9 +66,15 @@ const inMemory = () => {
       activities: [],
     }),
     thresholdAnswers: async () => [],
+    timeZone: async () => 'Pacific/Auckland',
     idOf: (sport, versionId, day) => `${sport}-${versionId}-${day}`,
   }
-  return { ports, proposals, setToday: (to: string) => (now = to) }
+  return {
+    ports,
+    proposals,
+    setToday: (to: string) => (now = to),
+    setDraftedAt: (to: Date) => (draftedAt = to),
+  }
 }
 
 describe('offering a Threshold Test', () => {
@@ -97,5 +104,26 @@ describe('offering a Threshold Test', () => {
 
     expect(after).toEqual({ withdrawn: 1, offered: [] })
     expect(proposals.map(({ answer }) => answer)).toEqual(['withdrawn'])
+  })
+
+  it('offers a test again only once six weeks of the Athlete’s own days have passed, though UTC’s date of the offer is a day earlier', async () => {
+    const { ports, proposals, setToday, setDraftedAt } = inMemory()
+    // 09:00 on Sunday in Auckland, where the Athlete is, still Saturday in UTC.
+    setDraftedAt(new Date('2027-01-09T20:00:00Z'))
+    await offerThresholdTests(ports, 'ready')
+    await ports.proposals.answer(proposals[0]?.id ?? '', 'declined', null)
+
+    setToday('2027-02-20')
+    const dayShort = await offerThresholdTests(ports, 'ready')
+    setToday('2027-02-21')
+    const sixWeeksOn = await offerThresholdTests(ports, 'ready')
+
+    // Cycling's Threshold has gone stale by then too, and was never offered.
+    const running = ({ offered }: typeof dayShort) =>
+      offered.filter(({ sport }) => sport === 'running')
+    expect(running(dayShort)).toEqual([])
+    expect(running(sixWeeksOn)).toEqual([
+      { sport: 'running', proposal: { status: 'drafted' } },
+    ])
   })
 })

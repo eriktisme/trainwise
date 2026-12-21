@@ -14,7 +14,7 @@ import {
   THRESHOLD_WINDOW_DAYS,
   type ThresholdsInput,
 } from '@/domain/engine'
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, recordedZone } from '@/domain/platform/time-zone'
 
 import { daysBefore } from './season-plan'
 import { keyedWorkoutsOf } from './workouts'
@@ -149,7 +149,7 @@ export const thresholdTestOf = (
 
 /** The day an Activity counts on: where the Athlete is, or with no time zone, its UTC date. */
 const dayWhere = (at: Date, timeZone: string | null): Day =>
-  dayIn(at, timeZone ?? 'UTC')
+  dayIn(at, recordedZone(timeZone))
 
 /**
  * The engine's input: the Thresholds and the runs and rides of the six weeks

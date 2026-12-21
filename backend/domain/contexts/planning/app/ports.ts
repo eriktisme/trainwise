@@ -68,11 +68,11 @@ export interface SeasonPlanPorts {
   /** What the Training Engine plans from, starting on a day; null while the Athlete has no Availability. */
   readonly inputFor: (startsOn: string) => Promise<PlanInput | null>
   readonly now: () => Date
+  /** The Athlete's today, in their time zone: a redraft starts on it, and approving a Draft keeps every day up to it as it was. */
+  readonly today: () => Promise<string>
 }
 
 export interface ApprovalPorts extends SeasonPlanPorts {
-  /** The Athlete's today, up to which approving a Draft keeps every day as it was. */
-  readonly today: () => Promise<string>
   /** Each day from `from` to `until`, both included, that an approved Version decides, with its Workouts. */
   readonly daysPlanned: (from: string, until: string) => Promise<DayPlanned[]>
   /** The days after `today`, as far as an Activity may stand in for a Workout, that an approved Version decides and that hold a Workout an Activity carried out. */

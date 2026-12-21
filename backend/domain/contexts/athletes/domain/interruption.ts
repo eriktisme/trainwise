@@ -1,3 +1,4 @@
+import { addDays } from '@/domain/engine'
 export const INTERRUPTION_TYPES = [
   'holiday',
   'travel',
@@ -79,13 +80,6 @@ export const ended = (
   return { ...current, endsOn }
 }
 
-const DAY_MS = 86_400_000
-
-const dayAfter = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
-
 /**
  * The Interruption with one day taken out, as the Athlete may train on it
  * after all: shortened at either end, split in two around a day in its
@@ -102,14 +96,14 @@ export const withoutDay = <
   const { startsOn, endsOn } = interruption
   if (day < startsOn || (endsOn !== null && day > endsOn)) return [interruption]
   const before =
-    startsOn < day ? [{ ...interruption, endsOn: dayAfter(day, -1) }] : []
+    startsOn < day ? [{ ...interruption, endsOn: addDays(day, -1) }] : []
   const after =
     endsOn === null || day < endsOn
       ? [
           {
             ...interruption,
             id: before.length === 0 ? interruption.id : splitId,
-            startsOn: dayAfter(day, 1),
+            startsOn: addDays(day, 1),
           },
         ]
       : []

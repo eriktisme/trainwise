@@ -7,6 +7,7 @@ import {
   type HevyFailure,
   hevyKey,
 } from './ask-hevy'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 export interface SyncHevyPorts extends AskHevyPorts {
   readonly hevy: Pick<HevyApi, 'workoutEvents'>
@@ -49,9 +50,10 @@ export const syncHevyWorkouts = async (
   const timeZone = await ports.timeZone()
   const key = await hevyKey(ports)
   if (key.outcome !== 'opened') return key
-  const since = new Date(ports.now() - HEVY_LOOKS_BACK_DAYS * DAY_MS)
-    .toISOString()
-    .replace(/\.\d{3}Z$/, 'Z')
+  const since = isoInstant(ports.now() - HEVY_LOOKS_BACK_DAYS * DAY_MS).replace(
+    /\.\d{3}Z$/,
+    'Z'
+  )
   const events: HevyWorkoutEvent[] = []
   for (let page = 1; page <= MOST_PAGES; page += 1) {
     const answer = await key.ask((accessToken) =>
