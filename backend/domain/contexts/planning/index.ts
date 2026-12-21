@@ -719,6 +719,7 @@ const thresholdTestPortsFor = (athlete: AthleteScope, at?: Date) => {
     thresholdsInput: async (today: string) =>
       inputOf(today, await thresholdsOf(athlete)),
     thresholdAnswers: () => postgresAthletesThresholdAnswers(athlete).all(),
+    timeZone: () => timeZoneOf(athlete),
     idOf: (sport: string, versionId: string, day: string) =>
       thresholdTestIdOf(athlete.athleteId, sport, versionId, day),
   }
