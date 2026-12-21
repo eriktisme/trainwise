@@ -367,15 +367,20 @@ export interface SeedConnections {
   readonly jobs: JobsConnection
 }
 
-// Through the Workers' logins, so row-level security holds as it does for a request and a job.
+/*
+ * Through the Workers' logins, so row-level security holds as it does for a
+ * request and a job. Only the Synthetic Athletes given a User, so a spec that
+ * needs one does not wait for every season.
+ */
 export const seedSyntheticAthletes = async (
   connections: SeedConnections,
-  users: Readonly<Record<Key, string>>,
+  users: Readonly<Partial<Record<Key, string>>>,
   options: { readonly seed: string; readonly endsOn: Date }
-): Promise<Record<Key, Seeded>> => {
-  const outcomes = {} as Record<Key, Seeded>
+): Promise<Partial<Record<Key, Seeded>>> => {
+  const outcomes: Partial<Record<Key, Seeded>> = {}
   for (const athlete of ROSTER) {
     const userId = users[athlete.key]
+    if (userId === undefined) continue
     // From the real today when the season ended earlier, as a spec's fixed day does, so a Goal Event is always ahead; their own day, as their phone counts it.
     const today = dayIn(
       new Date(Math.max(options.endsOn.getTime(), Date.now())),
