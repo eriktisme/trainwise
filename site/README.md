@@ -20,7 +20,7 @@ To see the form's other answers, `POST {"status": 503, "times": 1}` to the fake 
 
 ```bash
 pnpm --filter site tests               # the waitlist route's answers: a good address, a bad one, the API failing, a refused post, a browser without JavaScript
-pnpm --filter site tests:integration   # the page's title, description, canonical address and Open Graph tags, from its running dev server
+pnpm --filter site tests:integration   # the page's title, description, canonical address, Open Graph tags and share image, from its running dev server
 pnpm --filter site build               # vinext's production build, into dist/, without the prerender Website.Vinext adds
 ```
 
@@ -77,6 +77,9 @@ Nothing deploys it from here.
 - **Every response carries security headers.**
   The list is in `security-headers.json`: a Content Security Policy that allows only the site itself and Turnstile, HSTS, and no framing, sniffing or sensors.
   vinext's `headers()` sets them on pages and routes, and a zone rule in `backend/alchemy.run.ts` on the static files too.
+- **The share image changes name when it changes.**
+  Reddit and X keep the first image they saw at an address, so a new picture in `public/` gets a new file name, which `layout.tsx` names for Open Graph and X.
+  It is a 1200 by 630 PNG of the hero's headline beside its example Week, in the light theme.
 - **The colours are the app's.**
   `globals.css` imports `packages/brand/src/quiet.css`, maps its `light` and `dark` themes to the visitor's own setting, and names the tokens the page uses so Tailwind knows them.
   The lockups and favicon are imported from `packages/brand/src/logo` at build time, not copied.

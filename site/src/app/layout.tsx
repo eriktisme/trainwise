@@ -5,9 +5,17 @@ import { preload } from 'react-dom'
 
 import './globals.css'
 
-const TITLE = 'TrainWise - See your likely race time, months before race day'
+const TITLE =
+  "TrainWise - Running, riding and strength, planned as one body's training"
 const DESCRIPTION =
-  'TrainWise forecasts each race as a range, says how sure it is and what would help, and plans the weeks between here and there. Join the beta for an invite.'
+  'TrainWise plans your running, riding and strength from one Training Load, says why each Workout is on its day, and changes nothing until you accept it.'
+// The hero's headline beside its example Week. Reddit and X keep the first image they saw at an address, so a new picture gets a new file name.
+const SHARE_IMAGE = {
+  url: '/share-one-plan.png',
+  width: 1200,
+  height: 630,
+  alt: "Running, riding and strength, planned as one body's training, beside an example Week of TrainWise's plan.",
+}
 
 export const metadata = {
   metadataBase: new URL('https://trainwise.dev'),
@@ -29,8 +37,14 @@ export const metadata = {
     title: TITLE,
     description: DESCRIPTION,
     locale: 'en_US',
+    images: [SHARE_IMAGE],
   },
-  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION },
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [SHARE_IMAGE],
+  },
 }
 
 const RootLayout = ({ children }: { readonly children: ReactNode }) => {

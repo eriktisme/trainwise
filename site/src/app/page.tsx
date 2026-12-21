@@ -7,6 +7,7 @@ import {
   PacingPlan,
   RaceResult,
   SeasonChart,
+  WeekCard,
 } from '../home/figures'
 import { Lockup } from '../home/lockup'
 import { SiteHeader } from '../home/site-header'
@@ -38,17 +39,18 @@ const Home = () => (
       >
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-[18px]">
           <h1 className="m-0 text-[48px] leading-[1.12] font-bold tracking-[-0.025em] max-sm:text-[36px]">
-            See your likely race time, months before race day.
+            Running, riding and strength, planned as one body&apos;s training.
           </h1>
           <p className="m-0 text-[18px] leading-[1.6] text-muted">
-            TrainWise forecasts each race as a range, says how sure it is and
-            what would help, and plans the weeks between here and there.
+            TrainWise builds each week across all three from one Training Load,
+            says why each Workout is on its day, and changes nothing until you
+            accept it.
           </p>
           <div className="pt-2">
             <WaitlistForm place="hero" />
           </div>
         </div>
-        <ForecastCard />
+        <WeekCard />
       </section>
 
       <Section>
@@ -57,14 +59,27 @@ const Home = () => (
             <div className="flex flex-[1_1_420px] flex-col gap-3">
               <h2 className={HEADING}>Fitter, without digging a hole</h2>
               <p className={`${LEAD} max-w-[560px]`}>
-                Running, riding and strength all count toward one Fitness and
-                one Fatigue. TrainWise builds the first and lets the second fall
-                before each race.
+                Every Sport you train adds to one Fitness and one Fatigue.
+                TrainWise builds the first and lets the second fall before each
+                race.
               </p>
             </div>
             <LineKey />
           </div>
           <SeasonChart />
+        </div>
+      </Section>
+
+      <Section>
+        <div className={`${SECTION} flex flex-wrap items-start gap-12`}>
+          <div className="flex flex-[1_1_320px] flex-col gap-3">
+            <h2 className={HEADING}>Your likely race time, months ahead</h2>
+            <p className={LEAD}>
+              TrainWise forecasts each race as a range, says how sure it is and
+              what would help, and plans the weeks between here and there.
+            </p>
+          </div>
+          <ForecastCard />
         </div>
       </Section>
 
