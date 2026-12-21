@@ -384,7 +384,10 @@ export const approveProposal = async (
     return ACCEPTED
   // A declined Draft waited for nothing, and its changes come back only with one of the Athlete's own.
   if (await nothingNewSinceDecline(ports)) return ACCEPTED
-  const fresh = await inputAt(ports, redraftFirstDay(newest, now()))
+  const fresh = await inputAt(
+    ports,
+    redraftFirstDay(newest, now(), await ports.today())
+  )
   if (fresh === null) return ACCEPTED
   const plan = planSeason(fresh)
   await seasonPlans.add({

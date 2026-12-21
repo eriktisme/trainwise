@@ -349,12 +349,13 @@ describe('drafting a Season Plan again after a change', () => {
     expect(versions).toHaveLength(1)
   })
 
-  it("keeps the newest Version's first day while it is still today somewhere, then plans from today in UTC", async () => {
+  it("keeps the newest Version's first day while it is still today somewhere, then plans from the Athlete's own today, a day behind UTC's", async () => {
     const { ports, versions, setHours, advanceDays } = inMemory()
     // The Athlete's own today, a day behind UTC's.
     await draftSeasonPlan(ports, draft('2027-01-03'))
     setHours(8)
     await redraftSeasonPlan(ports, redraft())
+    // 09:00 on 6 January in UTC, still the evening of the 5th in Honolulu, where the Athlete is.
     advanceDays(2)
     setHours(9)
     await redraftSeasonPlan(ports, redraft())
@@ -362,7 +363,7 @@ describe('drafting a Season Plan again after a change', () => {
     expect(versions.map(({ input }) => input.startsOn)).toEqual([
       '2027-01-03',
       '2027-01-03',
-      '2027-01-06',
+      '2027-01-05',
     ])
   })
 })

@@ -12,7 +12,6 @@ import {
   dayIn,
   FURTHEST_EAST,
   FURTHEST_WEST,
-  utcDayOf,
 } from '@/domain/platform/time-zone'
 
 import { furthestDate } from './goal-event'
@@ -209,17 +208,19 @@ export const firstDayOf = (phoneToday: string, now: Date): string => {
 /*
  * The first day of a Draft made after a change, which no phone names. The
  * newest Version's first day was the Athlete's own today, so it is kept
- * while it is still today somewhere; TrainWise does not know their time zone
- * otherwise, so an older one gives way to today in UTC.
+ * while it is still today somewhere; an older one gives way to their today
+ * now, in their time zone, so a redraft never plans a day already past for
+ * them nor leaves out the one they are in.
  */
 export const redraftFirstDay = (
   newest: SeasonPlanVersion | null,
-  now: Date
+  now: Date,
+  today: string
 ): string =>
   newest !== null &&
   firstDayOf(newest.input.startsOn, now) === newest.input.startsOn
     ? newest.input.startsOn
-    : utcDayOf(now)
+    : today
 
 /** The days of Activities a Draft reads before its first day: the engine's four Weeks before the first day's Week. */
 export const RECENT_DAYS = 35

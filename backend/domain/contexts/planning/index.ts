@@ -499,11 +499,11 @@ const seasonPlanPortsFor = (athlete: AthleteScope): SeasonPlanPorts => ({
   seasonPlans: approvingSeasonPlans(athlete),
   inputFor: planInputOf(athlete),
   now: () => new Date(),
+  today: () => todayOf(athlete),
 })
 
 const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
   ...seasonPlanPortsFor(athlete),
-  today: () => todayOf(athlete),
   daysPlanned: (from, until) => daysPlannedBetween(athlete, from, until),
   daysDoneAfter: async (today) => {
     const [from, until] = [
