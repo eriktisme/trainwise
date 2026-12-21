@@ -35,6 +35,43 @@ export const workoutDoneOn = async (
   return done !== undefined
 }
 
+/**
+ * Whether the Athlete trained on `day`: an Activity carried out one of its
+ * Workouts, or one recorded there, matched or not yet, that is training.
+ * An Activity waits a moment for matching, so `workoutDoneOn` alone misses it.
+ */
+export const trainedOn = async (
+  athlete: AthleteScope,
+  day: string
+): Promise<boolean> => {
+  if (await workoutDoneOn(athlete, day)) return true
+  const [recorded] = await athlete.tx
+    .select({ id: activities.id })
+    .from(activities)
+    .leftJoin(
+      activityMatches,
+      and(
+        eq(activityMatches.athleteId, athlete.athleteId),
+        eq(activityMatches.activityId, activities.id)
+      )
+    )
+    .where(
+      and(
+        eq(activities.athleteId, athlete.athleteId),
+        // A day where the Athlete was starts at most 14 hours before, and ends 12 after, the same day in UTC.
+        gte(activities.startedAt, sql`(${day}::date - 1)::timestamptz`),
+        sql`${activities.startedAt} < (${day}::date + 2)::timestamptz`,
+        sql`${dayOfActivity} = ${day}`,
+        or(
+          isNull(activityMatches.status),
+          ne(activityMatches.status, 'not-training')
+        )
+      )
+    )
+    .limit(1)
+  return recorded !== undefined
+}
+
 /** The Workouts from `from` to `until`, both included, that an Activity carried out or stood in for, by their IDs. */
 export const workoutsDoneBetween = async (
   { tx, athleteId }: AthleteScope,

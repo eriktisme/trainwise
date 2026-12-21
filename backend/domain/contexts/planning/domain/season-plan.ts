@@ -2,6 +2,7 @@ import { v5 as uuidv5 } from 'uuid'
 
 import {
   addDays,
+  noHeavier,
   type PlanInput,
   type SeasonPlan,
   weekReasonsAfterChange,
@@ -335,6 +336,52 @@ export interface PlanDeciding {
 
 type Phase = SeasonPlan['phases'][number]
 type Week = Phase['weeks'][number]
+
+/**
+ * Today as approving a Draft leaves it while nothing today is done, from
+ * the Workouts approved Versions plan on it: so time off from today, or a
+ * Sport it rules out, reaches today, yet today never gets harder, as for a
+ * Proposal. A Workout the Draft leaves out of today leaves, one it plans in
+ * place no heavier takes the Draft's form, and any other keeps its own; of
+ * the Draft's new Workouts, only easy ones arrive, while today's Training
+ * Load and minutes stay within what it held. A Goal Event stays as it is.
+ */
+export const todayAsDrafted = (
+  planned: DayPlanned,
+  draft: SeasonPlan
+): DayPlanned => {
+  const drafted = keyedWorkoutsOf(draft).filter(
+    ({ workout }) => workout.date === planned.date
+  )
+  const draftedAs = new Map(drafted.map((each) => [each.key, each]))
+  const stays = planned.workouts.flatMap((each) => {
+    if (each.workout.kind === 'goal-event') return [each]
+    const as = draftedAs.get(each.key)
+    if (as === undefined) return []
+    return [noHeavier(each.workout, as.workout) ? as : each]
+  })
+  const size = (workouts: readonly KeyedWorkout[]) => ({
+    load: sum(
+      workouts.map(({ workout }) => workout),
+      loadOf
+    ),
+    minutes: sum(
+      workouts.map(({ workout }) => workout),
+      minutesOf
+    ),
+  })
+  const most = size(planned.workouts)
+  const held = new Set(planned.workouts.map(({ key }) => key))
+  const workouts = drafted
+    .filter(({ key, workout }) => !held.has(key) && workout.kind === 'easy')
+    .reduce((day, each) => {
+      const next = size([...day, each])
+      return next.load <= most.load && next.minutes <= most.minutes
+        ? [...day, each]
+        : day
+    }, stays)
+  return { date: planned.date, workouts }
+}
 
 /**
  * The Season Plan as the Athlete has it: the current Version's plan, with

@@ -75,8 +75,9 @@ const inMemory = () => {
   const proposals: (Proposal & { answer: ProposalAnswer | null })[] = []
   const byProposal = new Set<string>()
   const declines = declinesInMemory(versions, byProposal)
+  let trained = false
   const ports: ApprovalPorts & ProposalPorts = {
-    todayDone: async () => false,
+    todayDone: async () => trained,
     setHoursPerWeek: async () => {},
     takeDayOutOfInterruption: async () => {},
     proposals: {
@@ -135,6 +136,9 @@ const inMemory = () => {
         { on: '2026-12-29', sport: 'running', trainingLoad: 60 },
         { on: '2027-01-03', sport: 'cycling', trainingLoad: 80 },
       ]
+    },
+    trainToday: () => {
+      trained = true
     },
     setToday: (to: string) => {
       today = to
@@ -395,6 +399,8 @@ describe('approving a Season Plan', () => {
     const [first, second] = [draft(), draft()]
     await draftSeasonPlan(memory.ports, first)
     await approveSeasonPlan(memory.ports, first.id)
+    // Today begun, so approving keeps it, whatever the Draft makes of it.
+    memory.trainToday()
     memory.setHours(1)
     await draftSeasonPlan(memory.ports, second)
     meanwhile(memory)

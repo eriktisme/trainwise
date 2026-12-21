@@ -12,6 +12,7 @@ import {
   refused,
   type SeasonPlanAnswer,
   type SeasonPlanVersion,
+  todayAsDrafted,
   whyNotApprovable,
   withinReach,
 } from '../domain/season-plan'
@@ -222,7 +223,9 @@ const rhythmMoved = async (
 /**
  * Makes a Draft the current Season Plan; the Version it replaces stays as it
  * was. A day already planned, up to the Athlete's today, keeps its Workouts,
- * since one may be done or matched: when the Draft plans one differently, the
+ * since one may be done or matched, except that today, while nothing on it
+ * is done, takes as much of the Draft's today as `todayAsDrafted` allows, so
+ * time off from today reaches it: when the Draft plans one differently, the
  * Version approved is the Draft with those days kept, under its own ID, and
  * so is a later day holding a Workout an Activity carried out. The Version
  * approved holds the Draft's input, so when the inputs moved on since the
@@ -237,7 +240,8 @@ export const approveSeasonPlan = async (
   ports: ApprovalPorts,
   id: string
 ): Promise<SeasonPlanAnswer> => {
-  const { seasonPlans, today, daysPlanned, daysDoneAfter, now } = ports
+  const { seasonPlans, today, todayDone, daysPlanned, daysDoneAfter, now } =
+    ports
   await seasonPlans.lock()
   const draft = await seasonPlans.find(id)
   if (draft === null) return refused('season plan not found')
@@ -250,8 +254,11 @@ export const approveSeasonPlan = async (
   const refusal = whyNotApprovable(draft, current?.id ?? null, newest?.id ?? id)
   if (refusal !== null) return refused(refusal)
   const until = await today()
+  const begun = await todayDone()
   const plan = keepingDaysPlanned(draft.plan, [
-    ...(await daysPlanned(draft.plan.startsOn, until)),
+    ...(await daysPlanned(draft.plan.startsOn, until)).map((day) =>
+      day.date === until && !begun ? todayAsDrafted(day, draft.plan) : day
+    ),
     ...(await daysDoneAfter(until)),
   ])
   if (plan === draft.plan) await seasonPlans.approve(id)
