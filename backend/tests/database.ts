@@ -1,5 +1,7 @@
 import type { TestEnvironment } from '@evandam93/dev-env'
 
+import { Client } from 'pg'
+
 import { connect } from '@/domain/db/connection'
 
 import {
@@ -28,6 +30,41 @@ export const migratedDatabase = async (
     ownerUrl,
     workerUrl: localWorkerUrl(address),
     jobsUrl: localJobsUrl(address),
+  }
+}
+
+const withDatabase = (url: string, name: string): string => {
+  const moved = new URL(url)
+  moved.pathname = `/${name}`
+  return moved.toString()
+}
+
+/*
+ * A second empty database beside the first, copied from it while it holds
+ * only its migrations, so a spec that needs two migrates once. Asked for
+ * from template1, since Postgres copies only a database nobody is connected
+ * to, and dropped with the rest when the lane is next emptied.
+ */
+export const copiedDatabase = async (
+  database: LocalDatabase,
+  name: string
+): Promise<LocalDatabase> => {
+  const template = new URL(database.ownerUrl).pathname.slice(1)
+  const owner = new Client({
+    connectionString: withDatabase(database.ownerUrl, 'template1'),
+  })
+  await owner.connect()
+  try {
+    await owner.query(
+      `CREATE DATABASE ${owner.escapeIdentifier(name)} TEMPLATE ${owner.escapeIdentifier(template)}`
+    )
+  } finally {
+    await owner.end()
+  }
+  return {
+    ownerUrl: withDatabase(database.ownerUrl, name),
+    workerUrl: withDatabase(database.workerUrl, name),
+    jobsUrl: withDatabase(database.jobsUrl, name),
   }
 }
 
