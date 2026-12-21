@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "05110413-d779-4519-92a3-99d5fc79e78c",
+  "prevIds": [
+    "3413d004-f8a9-441e-8a29-e4de4b23e7e3"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "athletes",
+        "interruption_type"
+      ],
+      "writes": [
+        "s|enum|athletes.interruption_type"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "interruptions",
+        "still_possible"
+      ],
+      "writes": [
+        "s|col|athletes.interruptions.still_possible",
+        "n|col|athletes.interruptions.still_possible",
+        "e|col|athletes.interruptions.still_possible"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "interruptions"
+      ],
+      "writes": [
+        "s|ck|athletes.interruptions.interruptions_still_possible_sports",
+        "n|ck|athletes.interruptions.interruptions_still_possible_sports",
+        "e|ck|athletes.interruptions.interruptions_still_possible_sports",
+        "n|con|athletes.interruptions.interruptions_still_possible_sports"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes",
+        "n|col|athletes.interruptions.still_possible"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "interruptions"
+      ],
+      "writes": [
+        "s|ck|athletes.interruptions.interruptions_still_possible_not_medical",
+        "n|ck|athletes.interruptions.interruptions_still_possible_not_medical",
+        "e|ck|athletes.interruptions.interruptions_still_possible_not_medical",
+        "n|con|athletes.interruptions.interruptions_still_possible_not_medical"
+      ],
+      "reads": [
+        "n|tbl|athletes.interruptions",
+        "n|sch|athletes",
+        "n|col|athletes.interruptions.type",
+        "n|col|athletes.interruptions.still_possible"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "still_possible",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "interruptions_still_possible_sports",
+        "value": "\"still_possible\" <@ array['running', 'cycling']::text[]",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "interruptions",
+        "name": "interruptions_still_possible_not_medical",
+        "value": "\"type\"::text not in ('illness', 'injury', 'surgery') or cardinality(\"still_possible\") = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"athletes\",\"interruption_type\"]",
+      "set": {
+        "values": [
+          "holiday",
+          "travel",
+          "busy",
+          "gear",
+          "illness",
+          "injury",
+          "surgery"
+        ]
+      }
+    }
+  ]
+}

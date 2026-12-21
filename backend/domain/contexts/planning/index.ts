@@ -915,6 +915,7 @@ const draftTestTimeOffMove = async (
     endsOn: daysBefore(move.date, -1),
     restriction: null,
     easeBack: false,
+    stillPossible: [],
   })
   await approveTestTimeOff(athlete, id)
   const answer = await chooseWorkoutOptionAt(athlete, {

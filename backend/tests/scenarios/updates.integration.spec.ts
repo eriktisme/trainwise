@@ -9,6 +9,7 @@ import {
   SEASON_PLAN_FORMAT,
   SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
   SEASON_PLAN_FORMAT_PARAMETER,
+  STILL_POSSIBLE_PARAMETER,
   TIME_ZONE_HEADER,
   UpdatePage,
 } from '@repo/contracts'
@@ -242,6 +243,52 @@ describe('an Update to a phone with nothing on it', () => {
     expect(first?.interruptions).toEqual([{ ...timeOff, endsOn: '2026-03-20' }])
     expect(someoneElse?.availability).toBeNull()
     expect(someoneElse?.interruptions).toEqual([])
+  })
+})
+
+describe('time off with Sports Still Possible', () => {
+  it('reaches a phone that asks for it, and an older phone gets what it can read', async () => {
+    const travel: Interruption = {
+      id: uuidv7(),
+      type: 'travel',
+      startsOn: '2026-12-08',
+      endsOn: '2026-12-12',
+      restriction: null,
+      easeBack: false,
+      stillPossible: ['running'],
+    }
+    const gear: Interruption = {
+      id: uuidv7(),
+      type: 'gear',
+      startsOn: '2026-12-19',
+      endsOn: '2026-12-27',
+      restriction: null,
+      easeBack: false,
+      stillPossible: ['running'],
+    }
+    await send(
+      'user_updates_still_possible',
+      { name: 'addInterruption', payload: travel },
+      { name: 'addInterruption', payload: gear }
+    )
+    const asked = async (query: Record<string, string>) => {
+      const response = await fetch(
+        `${apiUrl()}/v1/updates?${new URLSearchParams(query).toString()}`,
+        {
+          headers: {
+            Authorization: `Bearer ${await clerk.sessionToken('user_updates_still_possible')}`,
+          },
+        }
+      )
+      return UpdatePage.parse(await response.json()).interruptions
+    }
+
+    expect(await asked({ [STILL_POSSIBLE_PARAMETER]: '1' })).toEqual([
+      travel,
+      gear,
+    ])
+    const { stillPossible: _, ...travelAsBefore } = travel
+    expect(await asked({})).toEqual([travelAsBefore])
   })
 })
 

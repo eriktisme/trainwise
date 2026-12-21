@@ -43,8 +43,14 @@ Nothing here rebuilds a plan; the Training Engine reads these when it plans.
   Refusing the overlap would make the Athlete cut one Interruption in two to describe what happened.
 - **Restrictions are a closed list**, so the Training Engine can honour every one: `no-training`, `no-running`, `easy-only` and `easy-cycling-only`.
   Only an illness, injury or surgery may carry one, and it may carry none; no Goal Event or Target overrides it.
-- **Types are a closed list too**: `holiday`, `travel`, `busy`, `illness`, `injury` and `surgery`.
+- **Types are a closed list too**: `holiday`, `travel`, `busy`, `gear`, `illness`, `injury` and `surgery`.
   A busy period is time that work, family or the rest of life takes; like a holiday or travel, it has dates and never a restriction.
+  Gear is gear out of use, such as a bike in for repair; it has dates and never a restriction either.
+- **Time off that is not medical may name Sports Still Possible**, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them: `running`, `cycling` or both, such as running while travelling or while the bike is in for repair.
+  None, the default, means no training, as before; the Training Engine plans only those Sports on its days, as its [README](../../engine/README.md#interruptions-and-restrictions) describes.
+  They are kept once each, in that order, so the same choice never counts as a change; a change that leaves them out keeps the stored ones, as phones older than them send none.
+  An illness, injury or surgery says what is allowed through its Restriction instead, so it is refused one, and the check `interruptions_still_possible_not_medical` refuses it too.
+  The Update sends them, and gear time off at all, only to a phone that asks with `stillPossible=1`, since an older phone would refuse the whole page for a type it does not know; it still gets the plan they shaped.
 - **Only a busy period may ease back in afterwards.** The Athlete chooses it, off by default, and the Training Engine then keeps the first days back easy, as it always does after an illness, injury or surgery, or a holiday or travel of 3 days or more.
   A change that leaves the choice out keeps the stored one, and the check `interruptions_ease_back_busy` refuses it on any other type.
 - **Only an illness, injury or surgery may run until cleared.** It has no last day until the Athlete ends it, however much time passes; a holiday, travel or a busy period always has dates.

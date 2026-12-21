@@ -59,8 +59,10 @@ import type {
 } from './domain/chosen-sports'
 import type {
   Interruption,
+  InterruptionChange,
   InterruptionEnd,
   InterruptionRefusal,
+  InterruptionToAdd,
 } from './domain/interruption'
 
 export type { Athlete, AthleteProfile } from './domain/athlete'
@@ -87,6 +89,7 @@ export type {
   InterruptionRefusal,
   InterruptionType,
   Restriction,
+  StillPossibleSport,
 } from './domain/interruption'
 export { AccountErased }
 export { athleteOfUser, currentAthlete } from './queries/athlete'
@@ -165,13 +168,13 @@ export const chooseSports = (
 
 export const addInterruption = (
   athlete: AthleteScope,
-  interruption: Interruption
+  interruption: InterruptionToAdd
 ): Promise<Outcome<InterruptionRefusal>> =>
   addInterruptionWith(postgresAthletesInterruptions(athlete), interruption)
 
 export const changeInterruption = (
   athlete: AthleteScope,
-  interruption: Interruption
+  interruption: InterruptionChange
 ): Promise<Outcome<InterruptionRefusal>> =>
   changeInterruptionWith(postgresAthletesInterruptions(athlete), interruption)
 

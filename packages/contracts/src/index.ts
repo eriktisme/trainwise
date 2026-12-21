@@ -139,6 +139,8 @@ export {
   InterruptionType,
   RemoveInterruption,
   Restriction,
+  STILL_POSSIBLE_PARAMETER,
+  StillPossibleSport,
 } from './interruptions'
 export {
   ActivityMatch,

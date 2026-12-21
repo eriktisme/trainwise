@@ -59,6 +59,7 @@ const injury = (): Interruption => ({
   endsOn: null,
   restriction: 'easy-cycling-only',
   easeBack: false,
+  stillPossible: [],
 })
 
 describe('Availability and Interruptions in Postgres', () => {
@@ -157,6 +158,7 @@ describe('a busy period', () => {
     endsOn: '2026-05-15',
     restriction: null,
     easeBack: true,
+    stillPossible: [],
   })
 
   it('is stored with whether training eases back in afterwards', async () => {
@@ -197,6 +199,42 @@ describe('a busy period', () => {
         await scope.tx.execute(
           sql`insert into athletes.interruptions (id, athlete_id, type, starts_on, ends_on, ease_back)
               values (${uuidv7()}, athletes.current_athlete_id(), 'holiday', '2026-05-04', '2026-05-15', true)`
+        )
+      })
+      .then(() => 'stored', postgresCode)
+
+    expect(code).toBe('23514')
+  })
+})
+
+describe('gear time off', () => {
+  it('is stored with the Sports Still Possible', async () => {
+    const added: Interruption = {
+      id: uuidv7(),
+      type: 'gear',
+      startsOn: '2026-12-19',
+      endsOn: '2026-12-27',
+      restriction: null,
+      easeBack: false,
+      stillPossible: ['running'],
+    }
+
+    const stored = await as('user_gear', async (athlete) => {
+      await addInterruption(athlete, added)
+      return interruptionsOf(athlete)
+    })
+
+    expect(stored).toEqual([added])
+  })
+
+  // The domain refuses this first; the check holds even for a write that skips it.
+  it('keeps Sports Still Possible off an illness in Postgres', async () => {
+    const code = await connection
+      .asUser('user_ill_still_possible', async (scope) => {
+        await signIn(scope)
+        await scope.tx.execute(
+          sql`insert into athletes.interruptions (id, athlete_id, type, starts_on, ends_on, still_possible)
+              values (${uuidv7()}, athletes.current_athlete_id(), 'illness', '2026-05-04', '2026-05-15', array['running'])`
         )
       })
       .then(() => 'stored', postgresCode)

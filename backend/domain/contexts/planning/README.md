@@ -574,7 +574,7 @@ For now TrainWise assumes one phone per Athlete, whose outbox sends its Commands
   An approval's foreign key names the Version and its Athlete together, since a foreign key check reads past row-level security.
   A job reads neither across athletes; it drafts as the Athlete, so `trainwise_jobs` holds nothing on them.
   Erasing an account deletes the Athlete's rows from both as `trainwise_erasure`, approvals first because of that foreign key.
-  `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates and Restriction, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
+  `engine_input` copies personal data, Goal Events, Availability, Interruptions with their type, dates, Restriction and Sports Still Possible, Thresholds and Zones and daily Training Load, so these rows hold it even once the records they copied are gone.
 - **Forecast table.** `planning.forecasts`, one row per Goal Event per week, keyed by the Athlete, the Goal Event and the week's Monday, with the day it was worked out for, the engine version, the input, the Version it read and the Forecast; a check keeps the day in its week.
   The API may read, add and delete one, and replace a week's Forecast, its day, input and Version, but never change its Athlete, Goal Event or week.
   Its Goal Event is a plain ID with no foreign key, so deleting one deletes its Forecasts in the open, under the same grants.

@@ -511,7 +511,7 @@ describe('the API', () => {
       {
         table: 'athletes.interruptions',
         privilege: 'UPDATE',
-        columns: 'ease_back, ends_on, restriction, starts_on, type',
+        columns: 'ease_back, ends_on, restriction, starts_on, still_possible, type',
       },
     ])
   })
