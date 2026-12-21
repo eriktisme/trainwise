@@ -2,7 +2,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers'
 
 import { joinWaitlist, type WaitlistJoin } from '@/domain/platform/waitlist'
 
-import type { ApiEnv } from './app'
+import type { ApiEnv } from './requests'
 
 // Reachable only through the site Worker's service binding, so it adds no public route to the API.
 export class Waitlist extends WorkerEntrypoint<ApiEnv> {

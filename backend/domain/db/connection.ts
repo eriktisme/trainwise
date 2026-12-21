@@ -27,6 +27,8 @@ export interface ConnectOptions {
    * a User takes the API's role for its one transaction.
    */
   readonly login?: 'api' | 'jobs'
+  /** Called for every statement sent to Postgres, so a request can say how many round trips it took. */
+  readonly onStatement?: () => void
 }
 
 type AsUser = <T>(
@@ -116,6 +118,15 @@ export async function connect(
 ): Promise<Connection | JobsConnection> {
   const client = new Client({ connectionString: url })
   await client.connect()
+  // Every statement, Drizzle's and the transaction's own begin and commit, goes through the client's query.
+  const { onStatement } = options
+  if (onStatement !== undefined) {
+    const query = client.query.bind(client)
+    client.query = ((...args: Parameters<typeof query>) => {
+      onStatement()
+      return query(...args)
+    }) as typeof client.query
+  }
   const db = drizzle({ client })
   let busy = false
   const inTransaction = async <T>(

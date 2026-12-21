@@ -3,11 +3,13 @@ import {
   type Availability,
   type Command,
   CommandAnswers,
+  FOREGROUND_PARAMETER,
   heldSeasonPlans,
   type Interruption,
   SEASON_PLAN_FORMAT,
   SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
   SEASON_PLAN_FORMAT_PARAMETER,
+  TIME_ZONE_HEADER,
   UpdatePage,
 } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
@@ -24,10 +26,13 @@ import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { objectiveLine } from '@/tests/logs'
+import { longRunOn } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
+let workerUrl: string
 // What seeding gave the Athlete, before the import.
 let season: Activity[] = []
 
@@ -47,6 +52,7 @@ beforeAll(async () => {
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
+  workerUrl = database.workerUrl
   await withSeedConnections(database, (connections) =>
     seedSyntheticAthletes(
       connections,
@@ -397,5 +403,42 @@ describe('an Update with Missed Workouts', () => {
     expect(first?.missedWorkouts).toEqual([
       { workoutId: workout.id, date: workout.date },
     ])
+  })
+})
+
+// Each statement is a round trip to Postgres every time the app opens, so raising this is a line a pull request shows.
+const FOREGROUND_UPDATE_STATEMENTS = 79
+
+describe('a foreground Update', () => {
+  it('sends Postgres no more statements than the ceiling', async () => {
+    const user = 'user_updates_statements'
+    const connection = await connect(workerUrl)
+    const athleteId = await connection
+      .asUser(user, async (signedIn) => {
+        const athlete = await signIn(signedIn)
+        await longRunOn(athlete, new Date().toISOString().slice(0, 10))
+        return athlete.athleteId
+      })
+      .finally(() => connection.close())
+
+    const response = await fetch(
+      `${apiUrl()}/v1/updates?${FOREGROUND_PARAMETER}=1`,
+      {
+        headers: {
+          Authorization: `Bearer ${await clerk.sessionToken(user)}`,
+          [TIME_ZONE_HEADER]: 'UTC',
+        },
+      }
+    )
+
+    expect(response.status).toBe(200)
+    const answered = await objectiveLine(
+      'api',
+      'request answered',
+      (line) => line.athleteId === athleteId && line.route === '/v1/updates'
+    )
+    expect(answered.statements).toBeLessThanOrEqual(
+      FOREGROUND_UPDATE_STATEMENTS
+    )
   })
 })
