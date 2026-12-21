@@ -16,11 +16,14 @@ import { keyedWorkoutsOf } from '../domain/workouts'
 import type { EasierDayPorts } from './ports'
 import { draftProposal, type ProposalDrafted } from './proposals'
 import { inputAt } from './season-plans'
+import { todayFor } from '@/domain/platform/time-zone'
 
 export interface ThresholdTestPorts extends EasierDayPorts {
   /** What the Training Engine spots a moved Threshold from, matched Threshold Tests included; null before the Thresholds were first copied. */
   readonly thresholdsInput: (today: string) => Promise<ThresholdsInput | null>
   readonly thresholdAnswers: () => Promise<readonly ThresholdAnswer[]>
+  /** The Athlete's time zone, or null while their phone has sent none, in which the day of each earlier offer is counted. */
+  readonly timeZone: () => Promise<string | null>
   /** The ID of a test of the Sport offered on the day against that Version. */
   readonly idOf: (
     sport: EnduranceSport,
@@ -104,13 +107,14 @@ export const offerThresholdTests = async (
       dayOf(proposal) <= today ||
       (proposal.answer !== 'withdrawn' && !withdrawing.includes(proposal))
   )
+  const timeZone = await ports.timeZone()
   const offers = thresholdTests(input, current.plan, {
     thresholds,
     readiness,
     answered,
     offered: standing.map((proposal) => ({
       sport: sportOf(proposal) as EnduranceSport,
-      on: proposal.draftedAt.toISOString().slice(0, 10),
+      on: todayFor(proposal.draftedAt, timeZone),
     })),
   })
   const offered: {

@@ -41,6 +41,7 @@ import {
   type Workout,
   workoutFuelling,
 } from '@/domain/engine'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 const reasonForPhone = ({ code, params }: Reason): PlannedReason => ({
   code,
@@ -338,8 +339,8 @@ const versionForPhone = (
   return {
     id: version.id,
     basedOnId: version.basedOnId,
-    draftedAt: version.draftedAt.toISOString(),
-    approvedAt: approvedAt?.toISOString() ?? null,
+    draftedAt: isoInstant(version.draftedAt),
+    approvedAt: approvedAt == null ? null : isoInstant(approvedAt),
     startsOn: version.plan.startsOn,
     phases,
     ...shared.parts(),
@@ -374,7 +375,7 @@ export const exerciseChangesForPhone = (
       exercises: [...edits],
       changed: changed.map(exerciseForPhone),
       trainingLoad,
-      changedAt: changedAt.toISOString(),
+      changedAt: isoInstant(changedAt),
     })
   )
 
@@ -415,7 +416,7 @@ export const notPlannedForPhone = (
     ? null
     : {
         draftId: notPlanned.draftId,
-        declinedAt: notPlanned.declinedAt.toISOString(),
+        declinedAt: isoInstant(notPlanned.declinedAt),
         changes: notPlanned.changes.map(changeForPhone),
       }
 
@@ -431,7 +432,7 @@ export const proposalsForPhone = (
     const sent = {
       id: proposal.id,
       seasonPlanId: proposal.draftedAgainstId,
-      draftedAt: proposal.draftedAt.toISOString(),
+      draftedAt: isoInstant(proposal.draftedAt),
       reasons: proposal.reasons.map(reasonForPhone),
       changes: changes.map(({ before, after }) => ({
         before: before === null ? null : workoutIdOf(athleteId, before),

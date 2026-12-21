@@ -42,7 +42,7 @@ import {
 } from '@/domain/engine'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
-import { dayIn, todayFor } from '@/domain/platform/time-zone'
+import { dayIn, recordedZone, todayFor } from '@/domain/platform/time-zone'
 
 import { askCoach as ask, type Asked, startsAnew } from './app/ask-coach'
 import {
@@ -352,7 +352,7 @@ export const noticeInsights = async (
   try {
     return await athlete.tx.transaction(async (tx) => {
       const inner = { ...athlete, tx }
-      const zone = (await timeZoneOf(inner)) ?? 'UTC'
+      const zone = recordedZone(await timeZoneOf(inner))
       const changes = await noticeInsightsToday({
         insights: postgresInsights(inner),
         today: () => todayOf(inner, at),

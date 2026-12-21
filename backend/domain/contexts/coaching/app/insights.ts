@@ -1,4 +1,9 @@
-import { type Day, type InsightInput, noticeInsights } from '@/domain/engine'
+import {
+  addDays,
+  type Day,
+  type InsightInput,
+  noticeInsights,
+} from '@/domain/engine'
 
 import {
   GRACE_DAYS,
@@ -25,8 +30,6 @@ export interface InsightPorts {
   readonly idOf: Parameters<typeof insightChanges>[4]
 }
 
-const DAY_MS = 86_400_000
-
 /**
  * Asks the Training Engine what it notices today and keeps each Insight
  * raised once: a new one is raised, one no longer noticed passes, and one
@@ -42,9 +45,7 @@ export const noticeInsightsToday = async (
     ...each,
     suggests: suggestionFor(each, waiting),
   }))
-  const since = new Date(Date.parse(`${today}T00:00:00Z`) - GRACE_DAYS * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+  const since = addDays(today, -GRACE_DAYS)
   const changes = insightChanges(
     today,
     noticed,

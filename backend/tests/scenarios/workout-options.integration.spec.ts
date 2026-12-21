@@ -18,6 +18,7 @@ import {
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
 import { connect, type Connection } from '@/domain/db/connection'
+import { testClockHeaders } from '@/domain/platform/test-clock'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import {
@@ -28,6 +29,7 @@ import {
   sendCommands,
   today,
 } from '@/tests/season-plans'
+import { onEveryWeekday } from '@/tests/weekdays'
 
 const WEEKDAYS = [
   'monday',
@@ -41,6 +43,7 @@ const WEEKDAYS = [
 
 const clerk = await localClerk()
 let environment: TestEnvironment
+let workerUrl: string
 let worker: Connection
 
 beforeAll(async () => {
@@ -49,15 +52,16 @@ beforeAll(async () => {
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
-  worker = await connect(database.workerUrl)
+  workerUrl = database.workerUrl
+  worker = await connect(workerUrl)
 })
 
 afterAll(async () => {
   await worker.close()
 })
 
-const withSeasonPlan = (userId: string) =>
-  worker.asUser(userId, async (user) => {
+const withSeasonPlan = (userId: string, connection = worker) =>
+  connection.asUser(userId, async (user) => {
     const athlete = await signIn(user)
     const plan = uuidv7()
     await setAvailability(athlete, AVAILABILITY)
@@ -71,7 +75,10 @@ const withSeasonPlan = (userId: string) =>
 
 const updateOf = async (userId: string) => {
   const response = await fetch(`${environment.services.api?.url}/v1/updates`, {
-    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+    headers: {
+      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      ...testClockHeaders(),
+    },
   })
   return UpdatePage.parse(await response.json())
 }
@@ -213,6 +220,28 @@ describe('a Workout Option', () => {
     expect(answer).toMatchObject({
       status: 'refused',
       reason: 'workout not found',
+    })
+  })
+
+  it('reaches the phone with a swap that breaks no rule on every weekday, a Season Plan started on a Sunday included', async () => {
+    await onEveryWeekday(async (days) => {
+      const userId = `user_sees_options_in_${days}_days`
+      // One connection each, since a connection holds one transaction at a time.
+      const connection = await connect(workerUrl)
+      try {
+        await withSeasonPlan(userId, connection)
+      } finally {
+        await connection.close()
+      }
+
+      const { workoutOptions = [] } = await updateOf(userId)
+      expect(
+        workoutOptions.flatMap(({ options }) =>
+          options.filter(
+            ({ kind, breaks }) => kind === 'swap' && breaks.length === 0
+          )
+        )
+      ).not.toEqual([])
     })
   })
 })
