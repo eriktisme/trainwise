@@ -69,6 +69,7 @@ export type WeekReasonCode =
   | 'no-long-before-b-race'
   | 'trimmed-to-ceiling'
   | 'trimmed-to-availability'
+  | 'sport-capped'
   | 'no-session-fits'
   | 'mobility-no-room'
 
@@ -134,6 +135,7 @@ export type WorkoutReasonCode =
   | 'work-capped'
   | 'hard-shortened'
   | 'restriction'
+  | 'sports-still-possible'
   | 'no-threshold'
   // A Workout: changed by hand, through a Workout Option
   | 'moved'

@@ -225,8 +225,15 @@ It is the common "10% rule", whose evidence is weaker than its fame; we use it a
 
 No Goal Event or Target overrides an Interruption or its Restriction: a Goal Event inside one is left out of the plan, as [The season](#the-season) says, unless only pain covers it.
 
-- **No Workouts in the period.** A holiday, travel, busy time off, or an illness, injury or surgery without a Restriction, or with `no-training`, gets nothing at all.
-  Busy time off never carries a Restriction and is never until cleared.
+- **No Workouts in the period.** A holiday, travel, busy time off, equipment out of use, or an illness, injury or surgery without a Restriction, or with `no-training`, gets nothing at all, unless it names Sports Still Possible.
+  Busy time off and equipment out of use never carry a Restriction and are never until cleared.
+- **Sports Still Possible.** Time off that is not medical may name the Sports the Athlete can still do on its days, `stillPossible`, such as running while travelling or while their bike is in for repair, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them.
+  The Athlete is healthy and keeps training, so those days plan only those of their own Sports, never one they do not train, and keep hard sessions, long sessions and strength (`sports-still-possible`).
+  Away from home a day holds one session, even a double day; equipment out of use leaves the Athlete's days as they are.
+  The days do not count as time off: the training level does not drop, nothing restarts after them, and a Week holding them never sets the level the Weeks after grow from, so those Weeks plan as without it.
+  In such a Week each Sport holds at most 10% more Training Load than its busiest of the four Weeks before, the same step that caps a whole Week, or an hour of easy training if that is more, since a Sport's load that jumps at once, running above all, is what injures people (Gabbett, 2016, on spikes in load against what was done in the weeks before).
+  Its easy minutes stop there, so its long and hard sessions keep their shape, and the load of the Sport left out is dropped rather than piled onto the others (`sport-capped`).
+  The scenarios `bike-out` and `travel-running` show both.
 - **Until cleared** means nothing is planned from its first day to the end of the plan, whatever it allows, until the Athlete ends it.
 - **A Restriction limits what is planned**, to easy sessions only, one a day even on a double day, with no long session and no strength, since the engine cannot know which part of the body is hurt.
   - `easy-only` plans easy running or cycling at their usual lengths.

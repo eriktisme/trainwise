@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { dayNumber, dayOf } from './days'
 import {
   codesOf,
   goalEvent,
+  weeksOf,
   history,
   input,
   interruption,
   trainingOf,
   workoutsOf,
 } from './examples'
+import { checkPlan } from './check'
 import { planSeason } from './plan-season'
 
 const between = (from: string, to: string) => (w: { date: string }) =>
@@ -65,6 +68,58 @@ describe('Interruptions', () => {
       expect(workout.minutes).toBeLessThanOrEqual(45)
       expect(codesOf(workout.reasons)).toContain('restriction')
     }
+  })
+
+  it('plans only the Sports Still Possible during time off, each growing at most 10% over its busiest Week, and breaks no rule', () => {
+    const travel = input({
+      interruptions: [
+        interruption({ type: 'travel', stillPossible: ['running'] }),
+      ],
+    })
+    const plan = planSeason(travel)
+    const runningIn = (from: string) =>
+      trainingOf(plan)
+        .filter(between(from, dayOf(dayNumber(from) + 6)))
+        .reduce(
+          (sum, w) => (w.sport === 'running' ? sum + w.trainingLoad : sum),
+          0
+        )
+    const during = trainingOf(plan).filter(between('2027-02-08', '2027-02-14'))
+    const busiest = Math.max(
+      ...['2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01'].map(
+        runningIn
+      ),
+      ...history(300)
+        .filter((each) => each.sport === 'running')
+        .map((each) => each.trainingLoad)
+    )
+
+    expect(
+      trainingOf(planSeason(input()))
+        .filter(between('2027-02-08', '2027-02-14'))
+        .some((w) => w.sport === 'cycling')
+    ).toBe(true)
+    expect(during.some((w) => w.sport === 'running')).toBe(true)
+    expect(during.filter((w) => w.sport === 'cycling')).toEqual([])
+    expect(runningIn('2027-02-08')).toBeLessThanOrEqual(1.1 * busiest)
+    expect(checkPlan(travel, plan)).toEqual([])
+  })
+
+  it('keeps the training level through time off with Sports Still Possible, so the Week after plans as without it', () => {
+    const without = planSeason(input())
+    const withTravel = planSeason(
+      input({
+        interruptions: [
+          interruption({ type: 'equipment', stillPossible: ['running'] }),
+        ],
+      })
+    )
+    const weekAfter = (plan: typeof without) =>
+      weeksOf(plan).find((week) => week.startsOn === '2027-02-15')
+
+    expect(weekAfter(withTravel)?.workouts).toEqual(
+      weekAfter(without)?.workouts
+    )
   })
 
   it('follows the strictest of two Restrictions that overlap', () => {

@@ -15,6 +15,8 @@ import {
   RAMP_CAP,
   RAMP_WINDOW_WEEKS,
   restartFactor,
+  SPORT_FLOOR_LOAD,
+  stillTrains,
   strengthFor,
   WEEK_SHARE,
 } from './rules'
@@ -23,8 +25,11 @@ import type { TemplateName } from './templates'
 import { ENGINE_VERSION } from './version'
 import { fillWeek } from './week'
 
-/** The Training Load of each of the four Weeks before the plan, oldest first. */
-export const historyLoads = (input: PlanInput): number[] => {
+/** The Training Load of each of the four Weeks before the plan, oldest first, in one Sport when one is named. */
+export const historyLoads = (
+  input: PlanInput,
+  sport?: EnduranceSport
+): number[] => {
   const start = mondayOf(dayNumber(input.startsOn))
   return Array.from({ length: RAMP_WINDOW_WEEKS }, (_, i) => {
     const monday = start - 7 * (RAMP_WINDOW_WEEKS - i)
@@ -32,7 +37,11 @@ export const historyLoads = (input: PlanInput): number[] => {
       input.recentActivities
         .filter((each) => {
           const n = dayNumber(each.on)
-          return n >= monday && n < monday + 7
+          return (
+            n >= monday &&
+            n < monday + 7 &&
+            (sport === undefined || each.sport === sport)
+          )
         })
         .reduce((sum, each) => sum + each.trainingLoad, 0)
     )
@@ -318,6 +327,10 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
 
   const history = historyLoads(input)
   const loads = [...history]
+  // Each Sport's own Weeks, so one that time off leaves alone grows only from its own load.
+  const sportLoads = Object.fromEntries(
+    ENDURANCE_SPORTS.map((sport) => [sport, historyLoads(input, sport)])
+  ) as Record<EnduranceSport, number[]>
   const historyAverage = Math.round(
     history.reduce((sum, load) => sum + load, 0) / history.length
   )
@@ -325,7 +338,11 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
   let preLevel = level
   // Time off that runs up to the start counts in full towards the restart.
   let daysOff = 0
-  while (interruptions.some((each) => covers(each, startDay - 1 - daysOff)))
+  while (
+    interruptions.some(
+      (each) => !stillTrains(each) && covers(each, startDay - 1 - daysOff)
+    )
+  )
     daysOff += 1
   let busiestBefore = Math.max(0, ...history)
   let keyDayBefore = false
@@ -405,6 +422,36 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         .reduce((sum, each) => sum + each.trainingLoad, 0)
     )
     if (done > 0) reasons.push(reason('already-done', { trainingLoad: done }))
+    const doneIn = (sport: EnduranceSport) =>
+      Math.round(
+        input.recentActivities
+          .filter((each) => {
+            const n = dayNumber(each.on)
+            return each.sport === sport && n >= frame.monday && n < startDay
+          })
+          .reduce((sum, each) => sum + each.trainingLoad, 0)
+      )
+    const limited = days.some(
+      (d) =>
+        d.n >= startDay &&
+        d.reasons.some((each) => each.code === 'sports-still-possible')
+    )
+    const sportMostLoad = limited
+      ? Object.fromEntries(
+          sports.map((sport) => {
+            const busiest = Math.max(
+              0,
+              ...sportLoads[sport].slice(-RAMP_WINDOW_WEEKS)
+            )
+            const most = Math.max(
+              0,
+              Math.max(Math.floor(RAMP_CAP * busiest), SPORT_FLOOR_LOAD) -
+                doneIn(sport)
+            )
+            return [sport, { most, busiest }]
+          })
+        )
+      : undefined
     const room = Math.max(0, ceiling - done)
     const usable = days.filter((d) => d.n >= startDay && !d.off).length / 7
     const volume = whatIf.volume ?? 1
@@ -479,6 +526,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       gymAccess: input.availability.gymAccess,
       purpose: purposeOf(timeline.weeks, index, kind),
       share: level > 0 ? Math.round((target / level) * 100) / 100 : 0,
+      ...(sportMostLoad === undefined ? {} : { sportMostLoad }),
     })
 
     const lastDay = dayOf(frame.monday + 6)
@@ -497,12 +545,24 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     if (
       kind === 'loading' &&
       interrupted.length === 0 &&
+      // A Week time off left only some Sports holds less than the usual level, which the Weeks after it come back to.
+      !limited &&
       days.every((d) => d.n >= startDay)
     )
       // The level stays the usual one, so less volume never compounds from one Week to the next.
       level = Math.max(filled.trainingLoad / volume, FLOOR_LOAD)
     // The load limit counts what was done before the plan; the Week's own load is its Workouts'.
     loads.push(filled.trainingLoad + done)
+    for (const sport of ENDURANCE_SPORTS)
+      sportLoads[sport].push(
+        filled.workouts.reduce(
+          (sum, w) =>
+            w.kind !== 'goal-event' && w.sport === sport
+              ? sum + w.trainingLoad
+              : sum,
+          doneIn(sport)
+        )
+      )
 
     weeks.push({
       frame,

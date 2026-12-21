@@ -62,6 +62,8 @@ export type InterruptionType =
   | 'surgery'
   /** Busy with work or life: never a Restriction, never until cleared. */
   | 'busy'
+  /** Equipment out of use, such as a bike in for repair: never a Restriction, never until cleared. */
+  | 'equipment'
   /** Made by the engine from a Pain Report's Restriction; never sent in an input. */
   | 'pain'
 
@@ -80,6 +82,11 @@ export interface Interruption {
   readonly restriction: Restriction | null
   /** For busy time off: whether the Athlete asked to ease back in afterwards. */
   readonly easeBack?: boolean
+  /**
+   * Non-medical time off only: the Sports Still Possible on its days, such as
+   * running while travelling without a bike. Absent or empty plans nothing.
+   */
+  readonly stillPossible?: readonly EnduranceSport[]
 }
 
 /** One Zone, by the top of its band: a percent of the Threshold, or beats per minute for heart rate; the top Zone may have none. */

@@ -28,6 +28,9 @@ export const GROWTH = 1.07
 /** Any Week may hold two hours of easy training, so a restart from nothing is never stuck at zero. */
 export const FLOOR_LOAD = Math.round(120 * ENDURANCE_LOAD_PER_MINUTE)
 
+/** While time off leaves only some Sports, any one may still hold an hour of easy training, so a Sport the Athlete barely did lately is never stuck at zero. */
+export const SPORT_FLOOR_LOAD = Math.round(60 * ENDURANCE_LOAD_PER_MINUTE)
+
 /** Three loading Weeks, then one recovery Week. */
 export const RECOVERY_WEEK_EVERY = 4
 
@@ -100,12 +103,20 @@ export const isMedical = (interruption: Interruption): boolean =>
   (MEDICAL as readonly string[]).includes(interruption.type) ||
   (interruption.type === 'pain' && interruption.restriction === 'no-training')
 
+/** Time off that names Sports Still Possible, so the Athlete keeps training through it, only in those Sports. */
+export const stillTrains = (interruption: Interruption): boolean =>
+  interruption.restriction === null &&
+  interruption.endsOn !== null &&
+  (interruption.stillPossible?.length ?? 0) > 0
+
 /** Easy days after an Interruption ends, before hard training comes back. */
 export const restartDays = (
   interruption: Interruption,
   length: number
 ): number => {
   if (isMedical(interruption)) return 7
+  // The Athlete kept training through it, so there is nothing to restart from.
+  if (stillTrains(interruption)) return 0
   if (interruption.type === 'busy' && interruption.easeBack !== true) return 0
   return length >= 3 ? 3 : 0
 }

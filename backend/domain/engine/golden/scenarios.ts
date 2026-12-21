@@ -74,6 +74,36 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
       ],
     },
   },
+  // The two-event athlete's bike in for repair from a Saturday to the Sunday a week later, running still possible: no rides, running grows only 10% over its busiest Week, hard and long runs and strength stay, and Wednesday is still a double day.
+  'bike-out': {
+    ...(twoEvent as PlanInput),
+    interruptions: [
+      ...(twoEvent as PlanInput).interruptions,
+      {
+        id: '0193a5d0-0000-7000-8000-000000000021',
+        type: 'equipment',
+        startsOn: '2027-02-06',
+        endsOn: '2027-02-14',
+        restriction: null,
+        stillPossible: ['running'],
+      },
+    ],
+  },
+  // The two-event athlete travelling for a Week in Build with their running shoes: running only, one session a day, and no restart after it.
+  'travel-running': {
+    ...(twoEvent as PlanInput),
+    interruptions: [
+      ...(twoEvent as PlanInput).interruptions,
+      {
+        id: '0193a5d0-0000-7000-8000-000000000022',
+        type: 'travel',
+        startsOn: '2027-04-19',
+        endsOn: '2027-04-25',
+        restriction: null,
+        stillPossible: ['running'],
+      },
+    ],
+  },
   // The chosen-sports athlete, with no gym, choosing full body: bodyweight full-body strength.
   'bodyweight-full-body': {
     ...(chosenSports as PlanInput),
