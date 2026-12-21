@@ -21,7 +21,8 @@ const outside = (
   const sent: { url: string; body: unknown }[] = []
   const kept: string[] = []
   const fetcher: typeof fetch = async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : input).href
+    const address = new URL(input instanceof Request ? input.url : input)
+    const url = address.href
     const body = init?.body
     sent.push({
       url,
@@ -32,9 +33,9 @@ const outside = (
             ? JSON.parse(body)
             : body,
     })
-    if (url.startsWith('https://turnstile.test'))
+    if (address.host === 'turnstile.test')
       return answers.turnstile ?? Response.json({ success: true })
-    if (url.startsWith('https://brevo.test'))
+    if (address.host === 'brevo.test')
       return answers.brevo ?? Response.json({ id: 1 }, { status: 201 })
     return answers.clerk ?? Response.json({ id: 'wle_1' })
   }
