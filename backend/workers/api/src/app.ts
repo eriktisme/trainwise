@@ -121,11 +121,11 @@ app.onError((error, c) => {
   log({
     service: SERVICE,
     event: 'request failed',
-    route: c.req.routePath,
+    route: routePath(c),
     reason: errorIdentity(error),
   })
   Sentry.captureException(error, {
-    contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+    contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
   })
   return c.json({ error: 'internal' }, 500)
 })

@@ -1,3 +1,4 @@
+import { routePath } from 'hono/route'
 import {
   ConnectHevy,
   ConnectIntervals,
@@ -142,7 +143,7 @@ providers.delete('/intervals', intervalsBudget, async (c) => {
       service: SERVICE,
       event: 'intervals calendar not cleared',
       reason: clearing.outcome,
-      route: c.req.routePath,
+      route: routePath(c),
     })
   const disconnecting = await disconnectIntervals(
     (work) => asSignedInAthlete(c, work),
@@ -159,7 +160,7 @@ providers.delete('/intervals', intervalsBudget, async (c) => {
         disconnecting.revocation === 'unopenable'
           ? 'token did not open'
           : 'intervals unavailable',
-      route: c.req.routePath,
+      route: routePath(c),
     })
   return c.json(statusOf(undefined))
 })
@@ -202,7 +203,7 @@ providers.put('/hevy', intervalsBudget, async (c) => {
     service: SERVICE,
     event: 'hevy not connected',
     reason: connecting.outcome,
-    route: c.req.routePath,
+    route: routePath(c),
   })
   return c.json(
     HevyRefusal.parse({ error: connecting.outcome }),
@@ -224,7 +225,7 @@ providers.delete('/hevy', intervalsBudget, async (c) => {
       service: SERVICE,
       event: 'hevy routines not cleared',
       reason: disconnecting.clearing.outcome,
-      route: c.req.routePath,
+      route: routePath(c),
     })
   return c.json(statusOf(undefined))
 })
@@ -256,7 +257,7 @@ providerCallbacks.post('/providers/hevy/webhook', async (c) => {
       c.env.HEVY_CLIENT_SECRET
     ))
   ) {
-    log({ service: SERVICE, event: 'webhook refused', route: c.req.routePath })
+    log({ service: SERVICE, event: 'webhook refused', route: routePath(c) })
     return c.json({ error: 'unauthorized' }, 401)
   }
   const body = HevyWebhookBody.safeParse(
@@ -294,7 +295,7 @@ providerCallbacks.post('/providers/intervals/webhook', async (c) => {
     isSharedSecret(c.req.header('Authorization'), secret),
   ])
   if (!inBody && !inHeader) {
-    log({ service: SERVICE, event: 'webhook refused', route: c.req.routePath })
+    log({ service: SERVICE, event: 'webhook refused', route: routePath(c) })
     return c.json({ error: 'unauthorized' }, 401)
   }
   const body = IntervalsWebhookBody.safeParse(sent)
@@ -325,7 +326,7 @@ const receiveTwice = (
     log({
       service: SERVICE,
       event: 'webhook not recorded, trying again',
-      route: c.req.routePath,
+      route: routePath(c),
       reason: errorIdentity(error),
     })
     Sentry.captureException(error, {

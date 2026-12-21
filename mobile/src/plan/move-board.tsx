@@ -109,13 +109,19 @@ const applyRow = (db: Database, row: DayRow, choice: 'move' | 'swap'): void => {
 /** What a drop on a day does: applies it, asks to swap or keep both, or puts the Workout back. */
 const drop = (db: Database, view: MoveView, day: string | undefined) => {
   const row = view.days.find((each) => each.day === day)
-  if (row === undefined || row.state === 'from') return set(undefined)
+  if (row === undefined || row.state === 'from') {
+    set(undefined)
+    return
+  }
   if (row.state === 'refused' || row.state === 'waiting') {
     refused()
-    return set(undefined)
+    set(undefined)
+    return
   }
-  if (row.state === 'allowed' && row.holds.length > 0)
-    return set({ workoutId: view.workoutId, over: row.day, asking: row.day })
+  if (row.state === 'allowed' && row.holds.length > 0) {
+    set({ workoutId: view.workoutId, over: row.day, asking: row.day })
+    return
+  }
   set(undefined)
   applyRow(db, row, 'move')
 }
@@ -142,7 +148,10 @@ const openMenu = (
       : [{ label: 'Make it easier', run: () => applyAction(db, view.ease) }]),
     { label: 'Move to another day', run: () => openSheet(workoutId, from) },
   ]
-  if (Platform.OS !== 'ios') return openSheet(workoutId, from)
+  if (Platform.OS !== 'ios') {
+    openSheet(workoutId, from)
+    return
+  }
   ActionSheetIOS.showActionSheetWithOptions(
     {
       title: view.title,
@@ -229,13 +238,22 @@ function Held({
     onDeactivate: (event) => {
       held = RELEASED
       if (view === undefined) return
-      if (large) return openSheet(workoutId, from)
+      if (large) {
+        openSheet(workoutId, from)
+        return
+      }
       // Allowed days from an earlier day, or a change that could affect it, leave nothing to drag to.
-      if (!movable) return refused()
+      if (!movable) {
+        refused()
+        return
+      }
       // Read from the gesture itself, as its last update may reach the screen after it ends.
       const dragged =
         Math.hypot(event.translationX, event.translationY) > DRAG_AFTER
-      if (dragged) return drop(db, view, dayAt(event.absoluteY))
+      if (dragged) {
+        drop(db, view, dayAt(event.absoluteY))
+        return
+      }
       set(undefined)
       if (!event.canceled) openMenu(db, view, workoutId, from)
     },

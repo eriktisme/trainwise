@@ -104,8 +104,8 @@ function DayChoice({
       : row.holds.map(({ line }) => line).join(' · ')
   const press = () => {
     if (!bright) return
-    if (asks) return onOpen()
-    if (row.move !== undefined) onApply(row.move, false)
+    if (asks) onOpen()
+    else if (row.move !== undefined) onApply(row.move, false)
   }
   return (
     <View

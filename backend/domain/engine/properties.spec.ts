@@ -213,8 +213,8 @@ afterEach(() => {
 
 // Vitest cannot interrupt a synchronous property, only fail one that ran longer, so this is set past any load and leaves the budget to CPU time.
 describe('whatever the inputs', { timeout: 120_000 }, () => {
-  it('plans nothing inside an Interruption that stops training, no Goal Event inside any, and only easy, allowed Workouts under a Restriction', () => {
-    fc.assert(
+  it('plans nothing inside an Interruption that stops training, no Goal Event inside any, and only easy, allowed Workouts under a Restriction', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         for (const workout of workoutsOf(planSeason(input))) {
           const covering = input.interruptions.filter((each) =>
@@ -244,8 +244,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('never lets a Week rise more than 10% over the busiest of the four before it, nor its limit below two easy hours', () => {
-    fc.assert(
+  it('never lets a Week rise more than 10% over the busiest of the four before it, nor its limit below two easy hours', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const weeks = weeksOf(planSeason(input))
         const loads = [...historyLoads(input), ...weeks.map(countedLoad)]
@@ -261,8 +261,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('keeps hard days, long days and Goal Events apart, and the opener before its Goal Event', () => {
-    fc.assert(
+  it('keeps hard days, long days and Goal Events apart, and the opener before its Goal Event', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const plan = planSeason(input)
         const workouts = workoutsOf(plan)
@@ -295,7 +295,7 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('plans no running in the days after a running Goal Event', () => {
+  it('plans no running in the days after a running Goal Event', async () => {
     const restAfter = (event: GoalEvent) =>
       event.priority === 'C'
         ? 1
@@ -304,7 +304,7 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           : event.distanceMeters >= 21_000
             ? 4
             : 2
-    fc.assert(
+    await fc.assert(
       fc.property(inputs, (input) => {
         const plan = planSeason(input)
         const races = plannedEvents(input, plan).filter(
@@ -322,8 +322,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('restarts easy: nothing hard after time off, and nothing long or strength after an illness, injury or surgery', () => {
-    fc.assert(
+  it('restarts easy: nothing hard after time off, and nothing long or strength after an illness, injury or surgery', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const workouts = trainingOf(planSeason(input))
         for (const each of input.interruptions) {
@@ -348,8 +348,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('plans no long session before a B race in its Week', () => {
-    fc.assert(
+  it('plans no long session before a B race in its Week', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const plan = planSeason(input)
         const races = plannedEvents(input, plan).filter(
@@ -368,8 +368,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('gives a Week the Training Load and minutes of its own Workouts, never what was done before the plan', () => {
-    fc.assert(
+  it('gives a Week the Training Load and minutes of its own Workouts, never what was done before the plan', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         for (const week of weeksOf(planSeason(input))) {
           const training = week.workouts.filter((w) => w.kind !== 'goal-event')
@@ -385,8 +385,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('stays within the Athlete’s days, double days, hours and gym', () => {
-    fc.assert(
+  it('stays within the Athlete’s days, double days, hours and gym', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const { availability } = input
         const plan = planSeason(input)
@@ -420,8 +420,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('says a long session was too short with the easy time the Week holds for its Sport, which is under its least', () => {
-    fc.assert(
+  it('says a long session was too short with the easy time the Week holds for its Sport, which is under its least', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         for (const week of weeksOf(planSeason(input)))
           for (const { code, params } of week.reasons)
@@ -442,8 +442,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('calls a long session the long session of its Week only at its least, and counts the hard sessions its Week holds in day order', () => {
-    fc.assert(
+  it('calls a long session the long session of its Week only at its least, and counts the hard sessions its Week holds in day order', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         for (const week of weeksOf(planSeason(input))) {
           const hard = week.workouts.filter((w) => w.kind === 'hard')
@@ -470,8 +470,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('gives strength the reason its day has as the Week ends', () => {
-    fc.assert(
+  it('gives strength the reason its day has as the Week ends', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const workouts = workoutsOf(planSeason(input))
         const daysOf = (kind: string) =>
@@ -502,8 +502,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('keeps a Workout in a Week with a day the Athlete trains, or says why it holds none', () => {
-    fc.assert(
+  it('keeps a Workout in a Week with a day the Athlete trains, or says why it holds none', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const plan = planSeason(input)
         // With no Sport known the season says so once, and holds nothing.
@@ -532,8 +532,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('never leaves a Week with strength alone, or empty, where riding or running could have had its time', () => {
-    fc.assert(
+  it('never leaves a Week with strength alone, or empty, where riding or running could have had its time', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const weeks = weeksOf(planSeason(input))
         const bare = weeks.filter(({ workouts }) =>
@@ -590,8 +590,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('keeps strength off the day before a hard session or a Goal Event, across the end of a Week too', () => {
-    fc.assert(
+  it('keeps strength off the day before a hard session or a Goal Event, across the end of a Week too', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const workouts = workoutsOf(planSeason(input))
         const key = new Set(
@@ -611,7 +611,7 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('says why a Week that would hold strength has none, with one reason that is true, unless it is fully off', () => {
+  it('says why a Week that would hold strength has none, with one reason that is true, unless it is fully off', async () => {
     // Bodyweight strength the Athlete chose as well as strength a gym brings, and pain as well as time off.
     const chosen = inputs.chain((input) =>
       fc
@@ -638,7 +638,7 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           ),
         }))
     )
-    fc.assert(
+    await fc.assert(
       fc.property(chosen, (input) => {
         const plansStrength =
           input.sports === undefined
@@ -782,8 +782,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('never makes more than three loading Weeks in a row with the Weeks lived before a Draft started on any day', () => {
-    fc.assert(
+  it('never makes more than three loading Weeks in a row with the Weeks lived before a Draft started on any day', async () => {
+    await fc.assert(
       fc.property(
         inputs,
         fc.integer({ min: 0, max: 3 }),
@@ -820,11 +820,11 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('plans mobility only into what a Week leaves, keeping every other Workout as without it, and says why a Week has none', () => {
+  it('plans mobility only into what a Week leaves, keeping every other Workout as without it, and says why a Week has none', async () => {
     const chosen = fc.subarray(['running', 'cycling', 'strength'] as const, {
       minLength: 1,
     })
-    fc.assert(
+    await fc.assert(
       fc.property(inputs, chosen, (input, sports) => {
         const without = planSeason({ ...input, sports })
         const plan = planSeason({ ...input, sports: [...sports, 'mobility'] })
@@ -858,8 +858,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('makes a plan its own checks find nothing wrong with, so a change is judged only by what it breaks', () => {
-    fc.assert(
+  it('makes a plan its own checks find nothing wrong with, so a change is judged only by what it breaks', async () => {
+    await fc.assert(
       fc.property(inputs, (input) => {
         const plan = planSeason(input)
         expect(checkChange(input, { ...plan, phases: [] }, plan)).toEqual([])
@@ -868,8 +868,8 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
     )
   })
 
-  it('gives the same plan for the same inputs, in whatever order the lists arrive', () => {
-    fc.assert(
+  it('gives the same plan for the same inputs, in whatever order the lists arrive', async () => {
+    await fc.assert(
       fc.property(reordered, ([input, again]) => {
         const plan = planSeason(input)
         const replanned = planSeason(again)

@@ -95,7 +95,7 @@ export const updatePageForPhone = (
     athleteId,
   }: GatheredUpdatePage,
   after: UpdatePlace,
-  query: Record<string, string>
+  query: Record<string, string | undefined>
 ): UpdatePage =>
   UpdatePage.parse({
     activities: {
