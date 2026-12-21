@@ -66,6 +66,7 @@ import m0062 from './20261219095315_exercise_marks/migration.sql';
 import m0063 from './20261219131245_coach-cards/migration.sql';
 import m0064 from './20261219182217_forecast-judgement/migration.sql';
 import m0065 from './20261220124027_activity-exercises/migration.sql';
+import m0066 from './20261221105508_still-possible/migration.sql';
 
   export default {
     migrations: {
@@ -134,7 +135,8 @@ import m0065 from './20261220124027_activity-exercises/migration.sql';
 "20261219095315_exercise_marks": m0062,
 "20261219131245_coach-cards": m0063,
 "20261219182217_forecast-judgement": m0064,
-"20261220124027_activity-exercises": m0065
+"20261220124027_activity-exercises": m0065,
+"20261221105508_still-possible": m0066
 }
   }
   

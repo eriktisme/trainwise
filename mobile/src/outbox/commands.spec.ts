@@ -106,6 +106,7 @@ const injury: Interruption = {
   endsOn: null,
   restriction: 'no-running',
   easeBack: false,
+  stillPossible: [],
 }
 
 const holiday: Interruption = {
@@ -115,6 +116,7 @@ const holiday: Interruption = {
   endsOn: '2027-08-14',
   restriction: null,
   easeBack: false,
+  stillPossible: [],
 }
 
 describe('setting when the Athlete can train', () => {
@@ -325,6 +327,38 @@ describe('easing back in after a busy period', () => {
     const db = openDatabase()
 
     save(db, 'addInterruption', { ...holiday, easeBack: true })
+
+    expect(timeOffShown(db)).toEqual([])
+  })
+})
+
+describe('time off with Sports Still Possible', () => {
+  const gear: Interruption = {
+    ...holiday,
+    type: 'gear',
+    stillPossible: ['cycling', 'running'],
+  }
+
+  it('keeps each Sport once, in one order, through a change that leaves them out, as TrainWise does', () => {
+    const db = openDatabase()
+    save(db, 'addInterruption', gear)
+
+    const { stillPossible: _, ...withoutThem } = gear
+    save(db, 'changeInterruption', { ...withoutThem, endsOn: '2027-08-10' })
+
+    expect(timeOffShown(db)).toEqual([
+      { ...gear, endsOn: '2027-08-10', stillPossible: ['running', 'cycling'] },
+    ])
+  })
+
+  it('is never shown on an injury, which TrainWise refuses', () => {
+    const db = openDatabase()
+
+    save(db, 'addInterruption', {
+      ...injury,
+      restriction: null,
+      stillPossible: ['running'],
+    })
 
     expect(timeOffShown(db)).toEqual([])
   })

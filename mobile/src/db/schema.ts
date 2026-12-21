@@ -37,6 +37,7 @@ import type {
   ReadinessPart,
   ReportPain,
   Restriction,
+  StillPossibleSport,
   ResultRange,
   Sport,
   StepTargets,
@@ -434,7 +435,7 @@ export const confirmedConsents = sqliteTable(
   (table) => [check('confirmed_consents_one_row', sql`${table.id} = 1`)]
 )
 
-// Only type, dates and restriction: an illness, injury or surgery is health data.
+// Only type, dates, restriction and what is still possible: an illness, injury or surgery is health data.
 const interruptionColumns = () => ({
   id: text('id').primaryKey(),
   type: text('type').$type<InterruptionType>().notNull(),
@@ -445,6 +446,11 @@ const interruptionColumns = () => ({
   restriction: text('restriction').$type<Restriction>(),
   /** A busy period only: whether training eases back in once it ends. */
   easeBack: integer('ease_back', { mode: 'boolean' }).notNull().default(false),
+  /** Not medical only: the Sports Still Possible on its days; empty plans nothing. */
+  stillPossible: text('still_possible', { mode: 'json' })
+    .$type<StillPossibleSport[]>()
+    .notNull()
+    .default(sql`'[]'`),
 })
 
 /** The Athlete's time off, Interruptions in code, with their unsent changes on top. */

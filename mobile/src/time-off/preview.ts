@@ -1,4 +1,8 @@
-import type { InterruptionType, Restriction } from '@repo/contracts'
+import type {
+  InterruptionType,
+  Restriction,
+  StillPossibleSport,
+} from '@repo/contracts'
 
 import { formatDayOfYear, formatDays } from '@/format/format'
 
@@ -40,6 +44,7 @@ export interface TimeOffShape {
   readonly endsOn: string | null
   readonly restriction: Restriction | null
   readonly easeBack: boolean
+  readonly stillPossible: readonly StillPossibleSport[]
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -50,8 +55,10 @@ const daysLong = (startsOn: string, endsOn: string) =>
 
 /** How many days back are easy once this time off ends, by the Training Engine's approved rules. */
 export const easyDaysBack = (timeOff: TimeOffShape): number => {
-  const { type, startsOn, endsOn, easeBack } = timeOff
+  const { type, startsOn, endsOn, easeBack, stillPossible } = timeOff
   if (isMedical(type)) return EASY_DAYS_AFTER_MEDICAL
+  // Training went on through it, so there is nothing to ease back from.
+  if (stillPossible.length > 0) return 0
   const eased = type === 'holiday' || type === 'travel' || easeBack
   if (!eased || endsOn === null) return 0
   return daysLong(startsOn, endsOn) >= SHORTEST_BREAK_EASED
@@ -80,6 +87,41 @@ const limitWords = (restriction: Restriction, span: string): string => {
   return `Only easy running or cycling ${span}.`
 }
 
+const SPORT_WORDS: Readonly<Record<StillPossibleSport, string>> = {
+  running: 'running',
+  cycling: 'cycling',
+}
+
+const SESSION_WORDS: Readonly<Record<StillPossibleSport, string>> = {
+  running: 'runs',
+  cycling: 'rides',
+}
+
+const listed = (words: readonly string[]) =>
+  words.length < 2
+    ? words.join('')
+    : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1] ?? ''}`
+
+/** The Sports Still Possible, and the Athlete's own Sports that time off leaves out, by the Training Engine's rules. */
+const stillWords = (
+  timeOff: TimeOffShape,
+  span: string,
+  own: readonly StillPossibleSport[]
+): string[] => {
+  const kept = listed(timeOff.stillPossible.map((sport) => SPORT_WORDS[sport]))
+  const left = own.filter((sport) => !timeOff.stillPossible.includes(sport))
+  // Away from home a day holds one session; gear out of use leaves the Athlete's days as they are.
+  const perDay = timeOff.type === 'gear' ? '' : ', one session a day,'
+  return [
+    `Only ${kept}${perDay} ${span}.`,
+    ...(left.length === 0
+      ? []
+      : [
+          `Your ${listed(left.map((sport) => SESSION_WORDS[sport]))} are left out, not moved, and ${kept} grows at most 10% over your busiest recent week.`,
+        ]),
+  ]
+}
+
 /**
  * What the plan will do with this time off, in plain words, by the rules in
  * backend/domain/engine/README.md, which LIMIT_RULES and easyDaysBack hold:
@@ -87,14 +129,23 @@ const limitWords = (restriction: Restriction, span: string): string => {
  * Restriction is never broken, nothing missed is made up afterwards, and the
  * first days back are easy.
  */
-export const previewOf = (timeOff: TimeOffShape, today: Date): string[] => {
-  const { startsOn, endsOn, restriction } = timeOff
+export const previewOf = (
+  timeOff: TimeOffShape,
+  today: Date,
+  /** The Athlete's own running and cycling, which Sports Still Possible may leave out. */
+  own: readonly StillPossibleSport[] = []
+): string[] => {
+  const { startsOn, endsOn, restriction, stillPossible } = timeOff
   const span = when(startsOn, endsOn, today)
   const easy = easyDaysBack(timeOff)
   return [
-    restriction === null || endsOn === null
-      ? `No training ${span}.`
-      : limitWords(restriction, span),
+    ...(stillPossible.length > 0 && endsOn !== null
+      ? stillWords(timeOff, span, own)
+      : [
+          restriction === null || endsOn === null
+            ? `No training ${span}.`
+            : limitWords(restriction, span),
+        ]),
     'Nothing you miss is made up afterwards.',
     ...(easy > 0 ? [`Your first ${easy} days back are easy.`] : []),
   ]
