@@ -18,6 +18,10 @@ export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
     return turn.painDrafts.some(({ id }) => id === event.draft.id)
       ? turn
       : { ...turn, painDrafts: [...turn.painDrafts, event.draft] }
+  if (event.type === 'timeOff')
+    return turn.timeOffDrafts.some(({ id }) => id === event.draft.id)
+      ? turn
+      : { ...turn, timeOffDrafts: [...turn.timeOffDrafts, event.draft] }
   // An answer holds one card, so a later one replaces it.
   if (event.type === 'card') return { ...turn, card: event.card }
   if (event.type === 'done' && event.outcome !== 'answering')
@@ -85,6 +89,10 @@ const TOOL_WORDS: Readonly<
   report_pain: {
     now: 'Drafting a pain report',
     done: 'Drafted a pain report',
+  },
+  draft_time_off: {
+    now: 'Drafting time off',
+    done: 'Drafted time off',
   },
   hevy_exercises: {
     now: 'Searching your Hevy exercises',

@@ -18,6 +18,7 @@ import type {
   HeartRatePace,
   Insight,
   InputChange,
+  Interruption,
   InterruptionType,
   LimiterJudgement,
   Pacing,
@@ -77,6 +78,11 @@ export type PainDraftAnswer =
   | {
       readonly sent: Pick<ReportPain, 'area' | 'severity' | 'changesMovement'>
     }
+
+/** How the Athlete answered time off the Coach drafted: Not now, or added, with the Draft of their plan it asked for. */
+export type TimeOffDraftAnswer =
+  | 'declined'
+  | { readonly added: { readonly draftId: string } }
 
 export type CoachTurnOutcome =
   | CoachOutcome
@@ -784,6 +790,16 @@ export const coachTurns = sqliteTable(
     /** How the Athlete answered each draft on this phone, by its ID; only the phone writes it. */
     painAnswers: text('pain_answers', { mode: 'json' })
       .$type<Record<string, PainDraftAnswer>>()
+      .notNull()
+      .default({}),
+    /** The time off the Coach drafted, kept only once the Athlete adds it with `addInterruption` and its ID. */
+    timeOffDrafts: text('time_off_drafts', { mode: 'json' })
+      .$type<Interruption[]>()
+      .notNull()
+      .default([]),
+    /** How the Athlete answered each time off drafted, by its ID; only the phone writes it. */
+    timeOffAnswers: text('time_off_answers', { mode: 'json' })
+      .$type<Record<string, TimeOffDraftAnswer>>()
       .notNull()
       .default({}),
     /** The card the Coach showed beside its answer, as it was then; null for none. */

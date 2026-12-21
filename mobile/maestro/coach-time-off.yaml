@@ -1,0 +1,68 @@
+# The Coach drafts gear time off with running still possible, and nothing changes until the Athlete taps: Not now, then Add it after all, which brings a new Draft of their plan to answer in place; then one changed in the time off form first.
+# The local API answers through the fake Claude, which calls draft_time_off as the message scripts, so no model is called.
+# It signs up a test address of its own on each run, since the time off it adds changes the coming days, which the flows after it need; delete the old `maestro-time-off-` Users in Clerk's dashboard now and then.
+appId: dev.trainwise.app
+---
+# Leaves the Athlete with an approved Season Plan, on the Plan tab.
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${'maestro-time-off-' + Date.now() + '+clerk_test@trainwise.dev'}
+- tapOn:
+    id: tab-coach
+- runFlow: subflows/coach-on.yaml
+- tapOn:
+    id: coach-composer
+- inputText: ${'call [{"name":"draft_time_off","input":{"type":"gear","startsOn":"' + new Date().toISOString().slice(0, 10) + '","endsOn":"' + new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10) + '","stillPossible":["running"]}}]'}
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    visible:
+      id: time-off-draft
+    timeout: 30000
+- assertVisible: Add this time off?
+- assertVisible: .*Only running.*
+- takeScreenshot: coach-time-off-drafted-${THEME || 'default'}
+- tapOn:
+    id: time-off-draft-decline
+- assertVisible:
+    id: time-off-draft-declined
+# The card fades into place, and a tap while it moves can miss.
+- waitForAnimationToEnd
+- tapOn:
+    id: time-off-draft-undo
+- extendedWaitUntil:
+    visible:
+      id: time-off-draft-added
+    timeout: 10000
+# The new Draft arrives with an Update, under the card, to answer in place.
+- extendedWaitUntil:
+    visible: A new draft of your plan
+    timeout: 30000
+- takeScreenshot: coach-time-off-redrafted-${THEME || 'default'}
+# Changed first: the form opens on the draft, and saving adds it as changed.
+- tapOn:
+    id: coach-composer
+- inputText: ${'call [{"name":"draft_time_off","input":{"type":"travel","startsOn":"' + new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) + '","endsOn":"' + new Date(Date.now() + 16 * 86400000).toISOString().slice(0, 10) + '","stillPossible":[]}}]'}
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    visible:
+      id: time-off-draft-change
+    timeout: 30000
+- tapOn:
+    id: time-off-draft-change
+- scrollUntilVisible:
+    element:
+      id: still-possible-running
+- tapOn:
+    id: still-possible-running
+- scrollUntilVisible:
+    element:
+      id: save-time-off
+- tapOn:
+    id: save-time-off
+- extendedWaitUntil:
+    visible:
+      id: time-off-draft-added
+    timeout: 10000

@@ -31,6 +31,7 @@ export const storeCoachTurns = (
       tools: turn.tools,
       proposalIds: turn.proposalIds,
       painDrafts: turn.painDrafts,
+      timeOffDrafts: turn.timeOffDrafts,
       card: turn.card,
       insightId: turn.insightId,
       activityId: turn.activityId,
@@ -61,6 +62,8 @@ export const startTurn = (
       proposalIds: [],
       painDrafts: [],
       painAnswers: {},
+      timeOffDrafts: [],
+      timeOffAnswers: {},
       card: null,
     })
     .onConflictDoUpdate({ target: schema.coachTurns.id, set: restart })
@@ -77,11 +80,21 @@ export const writeTurn = (db: PhoneDatabase, turn: TurnRow): void => {
     tools,
     proposalIds,
     painDrafts,
+    timeOffDrafts,
     card,
     resumesOn,
   } = turn
   db.update(schema.coachTurns)
-    .set({ answer, outcome, tools, proposalIds, painDrafts, card, resumesOn })
+    .set({
+      answer,
+      outcome,
+      tools,
+      proposalIds,
+      painDrafts,
+      timeOffDrafts,
+      card,
+      resumesOn,
+    })
     .where(and(eq(schema.coachTurns.id, id), isNull(schema.coachTurns.outcome)))
     .run()
 }
@@ -143,6 +156,25 @@ export const answerPainDraft = (
   if (turn === undefined) return
   db.update(schema.coachTurns)
     .set({ painAnswers: { ...turn.painAnswers, [painId]: answer } })
+    .where(eq(schema.coachTurns.id, turnId))
+    .run()
+}
+
+/** Keeps how the Athlete answered time off the Coach drafted, on this phone. */
+export const answerTimeOffDraft = (
+  db: PhoneDatabase,
+  turnId: string,
+  timeOffId: string,
+  answer: schema.TimeOffDraftAnswer
+): void => {
+  const turn = db
+    .select({ timeOffAnswers: schema.coachTurns.timeOffAnswers })
+    .from(schema.coachTurns)
+    .where(eq(schema.coachTurns.id, turnId))
+    .get()
+  if (turn === undefined) return
+  db.update(schema.coachTurns)
+    .set({ timeOffAnswers: { ...turn.timeOffAnswers, [timeOffId]: answer } })
     .where(eq(schema.coachTurns.id, turnId))
     .run()
 }

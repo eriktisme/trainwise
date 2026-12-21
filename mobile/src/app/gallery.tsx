@@ -135,6 +135,7 @@ import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
+import { DraftedTimeOff } from '@/coach/time-off-draft-card'
 import { DraftCard as PlanDraftCard } from '@/plan/draft-card'
 import { NotPlannedNote } from '@/plan/not-planned-note'
 import {
@@ -1071,6 +1072,16 @@ const SAMPLE_PAIN_DRAFT = {
   area: 'knee',
   severity: 'moderate',
   changesMovement: false,
+} as const
+
+const SAMPLE_TIME_OFF_DRAFT = {
+  id: '0193a1b2-0000-7000-8000-0000000000c2',
+  type: 'gear',
+  startsOn: '2026-12-21',
+  endsOn: '2026-12-27',
+  restriction: null,
+  easeBack: false,
+  stillPossible: ['running'],
 } as const
 
 const SAMPLE_CHANGES: ProposalView['changes'] = [
@@ -2407,6 +2418,16 @@ export default function Gallery() {
             <StaleDraft
               draftedAt={new Date(2026, 11, 14)}
               onTellAgain={nothing}
+            />
+          </Section>
+
+          <Section title="Time off the Coach drafted">
+            <DraftedTimeOff
+              draft={{ ...SAMPLE_TIME_OFF_DRAFT, stillPossible: ['running'] }}
+              today="2026-12-21"
+              onAdd={nothing}
+              onChange={nothing}
+              onDecline={nothing}
             />
           </Section>
 

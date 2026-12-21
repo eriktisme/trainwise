@@ -31,6 +31,7 @@ import {
 import { changedSince } from './cards/view'
 
 import { PainDrafts } from './pain-draft-card'
+import { TimeOffDrafts } from './time-off-draft-card'
 import { resumesOnOf, stepsOf, toolsInBrief, type TurnRow } from './turn'
 
 const readUpdatedAt = (db: Database) =>
@@ -341,6 +342,7 @@ export function TurnView({
       {turn.card === null ? null : <TurnCard card={turn.card} />}
       {turn.card === null ? null : <Answer paragraphs={paragraphs.slice(1)} />}
       <PainDrafts turn={turn} superseded={superseded} />
+      <TimeOffDrafts turn={turn} />
       <Drafted turn={turn} />
       <Ending turn={turn} onRetry={onRetry} />
     </Animated.View>
