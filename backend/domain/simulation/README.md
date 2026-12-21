@@ -171,6 +171,10 @@ Each limit is written out in `checks.ts` rather than imported from the engine, s
 The scorecard also lists each Goal Event's Forecast on the first and last day it was forecast, reported and not judged, since the simulation tests coaching decisions, not physiology.
 
 `fast-forward/run.spec.ts` checks every Synthetic Athlete's season, and `fast-forward/checks.spec.ts` breaks each rule in a season made to break it.
+The unit tests run seed 1 only, the default policy plus one season declining everything, while a Plan Version bug can show only in another season, after several approvals over weeks.
+So the Seasons workflow, `.github/workflows/seasons.yml`, runs `sim:season` each night on `master` for every Synthetic Athlete, seeds 1 to 10, under every policy, and fails naming the athlete, seed and policy of each season that broke a rule, with its scorecard, on the run's page.
+It needs no Docker and calls no paid service, and it is not a pull request check.
+Run the same seasons locally with `.github/scripts/simulated-seasons.sh`, from the repository's root.
 The two Insight rules live in `fast-forward/insight-checks.ts`, and the seasons raise each kind: `two-event` and `time-crunched` low mornings, `time-crunched` a weekday's Missed Workouts, `rising` a moved Threshold and a drifting Forecast, and `two-event` doing a block ever longer than planned rising Fatigue, which a healthy season following its plan never does.
 Every season reaches its longest long session and completes Phases, and `rising` also raises a Threshold up and reaches a Forecast's Target, so each of those Wins is raised once there.
 Every season but `novice` also sets a new best, from the Best Efforts its Activities come measured with, so that Win is raised once there too.
