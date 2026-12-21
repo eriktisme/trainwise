@@ -105,22 +105,36 @@ describe('Interruptions', () => {
     expect(checkPlan(travel, plan)).toEqual([])
   })
 
-  it('keeps the training level through time off with Sports Still Possible, so the Week after plans as without it', () => {
-    const without = planSeason(input())
-    const withTravel = planSeason(
-      input({
-        interruptions: [
-          interruption({ type: 'gear', stillPossible: ['running'] }),
-        ],
-      })
-    )
-    const weekAfter = (plan: typeof without) =>
-      weeksOf(plan).find((week) => week.startsOn === '2027-02-15')
+  it.each([
+    ['in the middle of the plan', {}],
+    // The first Week sets the level the Weeks after it plan from.
+    [
+      'over its first Week',
+      {
+        startsOn: '2027-02-08',
+        recentActivities: history(600, ['running', 'cycling'], '2027-02-08'),
+      },
+    ],
+  ])(
+    'plans every Week after time off with Sports Still Possible as without it, %s',
+    (_, start) => {
+      const without = planSeason(input(start))
+      const withGear = planSeason(
+        input({
+          ...start,
+          interruptions: [
+            interruption({ type: 'gear', stillPossible: ['running'] }),
+          ],
+        })
+      )
+      const after = (plan: typeof without) =>
+        weeksOf(plan)
+          .filter((week) => week.startsOn > '2027-02-14')
+          .map((week) => week.workouts)
 
-    expect(weekAfter(withTravel)?.workouts).toEqual(
-      weekAfter(without)?.workouts
-    )
-  })
+      expect(after(withGear)).toEqual(after(without))
+    }
+  )
 
   it('follows the strictest of two Restrictions that overlap', () => {
     const plan = planSeason(

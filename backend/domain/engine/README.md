@@ -230,7 +230,9 @@ No Goal Event or Target overrides an Interruption or its Restriction: a Goal Eve
 - **Sports Still Possible.** Time off that is not medical may name the Sports the Athlete can still do on its days, `stillPossible`, such as running while travelling or while their bike is in for repair, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them.
   The Athlete is healthy and keeps training, so those days plan only those of their own Sports, never one they do not train, and keep hard sessions, long sessions and strength (`sports-still-possible`).
   Away from home a day holds one session, even a double day; gear out of use leaves the Athlete's days as they are.
-  The days do not count as time off: the training level does not drop, nothing restarts after them, and a Week holding them never sets the level the Weeks after grow from, so those Weeks plan as without it.
+  The days do not count as time off: the training level does not drop and nothing restarts after them.
+  A Week holding them sets the level the Weeks after grow from as the same Week without them would, which the engine plans a second time to know, so the level follows the Athlete's availability as in any Week, never the Sports the time off left out.
+  The 10% step from the busiest recent Week still counts the load the Athlete really did, so the Weeks after a lighter Week grow from it and nothing missed is made up.
   In such a Week each Sport holds at most 10% more Training Load than its busiest of the four Weeks before, the same step that caps a whole Week, or an hour of easy training if that is more, since a Sport's load that jumps at once, running above all, is what injures people (Gabbett, 2016, on spikes in load against what was done in the weeks before).
   Its easy minutes stop there, so its long and hard sessions keep their shape, and the load of the Sport left out is dropped rather than piled onto the others (`sport-capped`).
   The scenarios `bike-out` and `travel-running` show both.

@@ -23,7 +23,7 @@ import {
 import { inSeasonOrder, timelineOf, type WeekFrame } from './season'
 import type { TemplateName } from './templates'
 import { ENGINE_VERSION } from './version'
-import { fillWeek } from './week'
+import { fillWeek, type WeekRequest } from './week'
 
 /** The Training Load of each of the four Weeks before the plan, oldest first, in one Sport when one is named. */
 export const historyLoads = (
@@ -322,6 +322,11 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     sports,
     strength,
   }
+  // The same days without the Sports Still Possible, to know what a Week they limit would have held.
+  const unlimitedCalendar = {
+    ...calendar,
+    interruptions: interruptions.filter((each) => !stillTrains(each)),
+  }
   const hours = input.availability.hoursPerWeek
   const preferredCount = input.availability.preferredDays.length
 
@@ -468,9 +473,11 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       0,
       hardSessionsWanted(frame.phase, kind, hours) - racesInWeek
     )
-    const usablePreferred = days.filter((d) => d.slots > 0).length
-    const filled = fillWeek({
-      days,
+    const request = (
+      days: readonly DayRule[],
+      sportMostLoad: WeekRequest['sportMostLoad']
+    ): WeekRequest => ({
+      days: [...days],
       anchorSport,
       shares:
         moved === undefined
@@ -505,7 +512,10 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       ceiling: room,
       // Less volume takes its share of the time too, or a Week the Athlete's hours already cap would not change.
       mostMinutes: Math.floor(
-        (volume * hours * 60 * Math.min(usablePreferred, preferredCount)) /
+        (volume *
+          hours *
+          60 *
+          Math.min(days.filter((d) => d.slots > 0).length, preferredCount)) /
           Math.max(1, preferredCount)
       ),
       keyDayBefore,
@@ -528,6 +538,18 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       share: level > 0 ? Math.round((target / level) * 100) / 100 : 0,
       ...(sportMostLoad === undefined ? {} : { sportMostLoad }),
     })
+    const filled = fillWeek(request(days, sportMostLoad))
+    // What the Week would have held without its Sports Still Possible, which the level follows, so time off that limits a Week never moves the Weeks after it.
+    const usualLoad = limited
+      ? fillWeek(
+          request(
+            Array.from({ length: 7 }, (_, i) =>
+              dayRule(unlimitedCalendar, frame.monday + i)
+            ),
+            undefined
+          )
+        ).trainingLoad
+      : filled.trainingLoad
 
     const lastDay = dayOf(frame.monday + 6)
     keyDayBefore = filled.workouts.some(
@@ -545,12 +567,10 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     if (
       kind === 'loading' &&
       interrupted.length === 0 &&
-      // A Week time off left only some Sports holds less than the usual level, which the Weeks after it come back to.
-      !limited &&
       days.every((d) => d.n >= startDay)
     )
       // The level stays the usual one, so less volume never compounds from one Week to the next.
-      level = Math.max(filled.trainingLoad / volume, FLOOR_LOAD)
+      level = Math.max(usualLoad / volume, FLOOR_LOAD)
     // The load limit counts what was done before the plan; the Week's own load is its Workouts'.
     loads.push(filled.trainingLoad + done)
     for (const sport of ENDURANCE_SPORTS)
