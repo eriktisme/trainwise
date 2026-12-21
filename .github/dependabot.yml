@@ -1,6 +1,6 @@
-# The workflow pins every action to a commit, so this keeps the pins current, once a month in one pull request.
 version: 2
 updates:
+  # The workflow pins every action to a commit, so this keeps the pins current, once a month in one pull request.
   - package-ecosystem: github-actions
     directories: ['/', '/.github/actions/*']
     schedule:
@@ -8,3 +8,27 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  # pnpm's one lockfile at the root covers every workspace, so one entry watches every npm dependency.
+  # Weekly and in one pull request, so the npm dependencies stay current without a pull request per package.
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ['*']
+    # The app's Expo SDK fixes the versions of expo, its packages, react and react-native.
+    # Those move together in an SDK upgrade, so here they take only the updates that SDK allows.
+    ignore:
+      - dependency-name: 'expo'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'expo-*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@expo/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react'
+        update-types:
+          ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'react-native'
+        update-types:
+          ['version-update:semver-major', 'version-update:semver-minor']

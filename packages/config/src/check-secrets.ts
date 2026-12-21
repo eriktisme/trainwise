@@ -14,6 +14,8 @@ const KEYS: readonly RegExp[] = [
   /\bnapi_[a-z0-9]{40,}/,
   // Cloudflare API tokens are 40 characters and named in the same line.
   /CLOUDFLARE_API_TOKEN\s*[=:]\s*['"]?[A-Za-z0-9_-]{40}/,
+  // Anthropic API and admin keys, which the Coach spends money with.
+  /\bsk-ant-[a-z]+\d{2}-[A-Za-z0-9_-]{32,}/,
 ]
 
 const leaksIn = (text: string): boolean => KEYS.some((key) => key.test(text))
