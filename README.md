@@ -115,7 +115,7 @@ Its tab in the app shows for everyone, and its scores against the Synthetic Athl
 When the athlete tells it something hurts, the Coach drafts a pain report in the Conversation, and nothing is reported or eased until the athlete taps Report it there, which works with no signal.
 The athlete can pin a Conversation to the top of the Coach tab with a swipe right, and archive or delete one with a swipe left, or a long press; an archived one comes back when they ask it something new, and a deleted one is erased from every device.
 
-Someone who has not signed up can read on trainwise.dev how TrainWise forecasts a race, plans race week and sizes recovery, and join the waitlist for an invite, which Clerk keeps once Cloudflare Turnstile has checked a person sent it; joining needs JavaScript.
+Someone who has not signed up can read on trainwise.dev how TrainWise plans running, riding and strength as one body's training, forecasts a race, plans race week and sizes recovery, and join the waitlist for an invite, which Clerk keeps once Cloudflare Turnstile has checked a person sent it; joining needs JavaScript.
 
 Anyone can see on status.trainwise.dev whether the API, Sync and the nightly run are working, from Better Stack, which checks TrainWise from outside and emails the owner within minutes when one of them stops.
 
