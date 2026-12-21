@@ -19,8 +19,8 @@ To see the form's other answers, `POST {"status": 503, "times": 1}` to the fake 
 ## Checking it
 
 ```bash
-pnpm --filter site tests               # the waitlist route's answers: a good address, a bad one, the API failing, a refused post, a browser without JavaScript
-pnpm --filter site tests:integration   # the page's title, description, canonical address, Open Graph tags and share image, from its running dev server
+pnpm --filter site tests               # the waitlist route's answers: a good address, with and without the season log, a bad one, the API failing, a refused post, a browser without JavaScript
+pnpm --filter site tests:integration   # the page's title, description, canonical address, Open Graph tags and share image, and the answer page keeping the address and the season log box, from its running dev server
 pnpm --filter site build               # vinext's production build, into dist/, without the prerender Website.Vinext adds
 ```
 
@@ -71,6 +71,11 @@ Nothing deploys it from here.
 - **Joining twice looks the same as joining once.**
   The API calls Clerk's Backend API, `POST /v1/waitlist_entries`, with `notify: false`, since the form promises only the invite.
   Clerk returns the existing entry for an address it already has, so the form never reveals who is on the list.
+- **The season log is a choice of its own.**
+  "Send me the season log" is a checkbox, unticked unless the visitor ticks it, since consent to email must be its own choice under the GDPR, and joining alone still sends nothing but the invite.
+  A ticked box sends `seasonLog=on`, and the route hands the API `true`; the API keeps the address and sends it to Brevo, as [`backend/README.md`](../backend/README.md#brevo) describes.
+  Without JavaScript the answer page's address carries `seasonLog=on`, a choice that is no one's data, so the box comes back as it was sent.
+  Locally the fake Brevo's `/_fake/brevo/contacts` shows who asked.
 - **The route refuses what no form sends.**
   A post from another site's page, by its `Origin`, or larger than 4 KB is refused before it is read, and an address longer than 254 characters is not one.
   The answer page shows the address from its cookie only if it is one, since anyone can set the cookie.
