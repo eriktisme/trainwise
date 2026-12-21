@@ -157,11 +157,17 @@ The **Training Engine** builds every strength **Workout** for it, keeping the sa
 _Avoid_: strength type, strength goal, split, program
 
 **Interruption**:
-A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, an illness, an injury or surgery.
-An illness, injury or surgery may carry a **Restriction**.
+A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, equipment out of use such as a bike in for repair, an illness, an injury or surgery.
+An illness, injury or surgery may carry a **Restriction**; any other kind may name **Sports Still Possible**.
 On screen it is called time off, a plainer word for the person reading it; code and the Coach's tools say Interruption.
 The **Athlete** changes one themselves, or by accepting a **Proposal** the **Coach** drafted after they said they can train on one of its days after all, which takes that day out of it.
 _Avoid_: absence, break, exception
+
+**Sports Still Possible**:
+The **Athlete**'s **Chosen Sports** they can still do during a holiday, travel, a busy period or equipment out of use, such as running while away from their bike.
+The **Training Engine** plans only those **Sports** on its days, one session a day except when only equipment is out, keeps hard sessions, long sessions and strength, and lets each **Sport** grow only as far as is safe from one **Week** to the next, dropping what does not fit.
+When it names none, nothing is planned on those days.
+_Avoid_: open sports, allowed sports, remaining sports
 
 **Restriction**:
 What the **Athlete** may still do during an illness, injury or surgery **Interruption**, or in the days after a **Pain Report**, from one closed list: no training, no running, easy only, or easy cycling only.
