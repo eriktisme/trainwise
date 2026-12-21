@@ -79,7 +79,10 @@ export const takeDayOut = async (
   const current = await interruptions.find(id)
   if (current === undefined) return
   const [first, second] = withoutDay(current, day, splitId)
-  if (first === undefined) return interruptions.remove(id)
+  if (first === undefined) {
+    await interruptions.remove(id)
+    return
+  }
   if (!sameInterruption(current, first)) await interruptions.replace(first)
   if (second !== undefined) await interruptions.add(second)
 }

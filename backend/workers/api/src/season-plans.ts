@@ -355,7 +355,9 @@ const versionForPhone = (
  * matched by IDs alone; one older than `seasonPlanFormatKnown` keeps this
  * API's. Any other format, newer after a rollback too, sends them again.
  */
-export const holdsFormat = (query: Record<string, string>): boolean => {
+export const holdsFormat = (
+  query: Record<string, string | undefined>
+): boolean => {
   const held = query[SEASON_PLAN_FORMAT_PARAMETER]
   if (held === undefined) return true
   const known = Number(

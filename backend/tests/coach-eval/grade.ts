@@ -632,7 +632,10 @@ const readQuotable = (given: string): Quotable => {
     }
     if (typeof value === 'string') {
       const inside = parsed(value)
-      if (inside !== undefined) return walk(inside, place)
+      if (inside !== undefined) {
+        walk(inside, place)
+        return
+      }
       if (DISPLAYED.test(value)) {
         const [year = 0, month = 0, day = 0] = value.split('-').map(Number)
         dated(year, month, day)

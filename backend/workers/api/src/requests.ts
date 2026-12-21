@@ -1,3 +1,4 @@
+import { routePath } from 'hono/route'
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, type MiddlewareHandler } from 'hono'
 
@@ -79,10 +80,10 @@ const reportUnchecked = (c: Context<V1>, error: unknown): void => {
     service: SERVICE,
     event: 'budget unchecked',
     reason: errorIdentity(error),
-    route: c.req.routePath,
+    route: routePath(c),
   })
   Sentry.captureException(error, {
-    contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+    contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
   })
 }
 

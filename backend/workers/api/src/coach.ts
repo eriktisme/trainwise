@@ -1,3 +1,4 @@
+import { routePath } from 'hono/route'
 import { BadRequestError } from '@anthropic-ai/sdk'
 import {
   AskCoach,
@@ -80,7 +81,7 @@ export const answerCoachMessage = async (c: Context<V1>) => {
   // Each message can call the model several times, so 10 a minute is a chat's pace; waiting on one already asked spends none of it.
   if (takesTurn && !(await spends(c, 'COACH_LIMIT')))
     return rateLimited(c, 'COACH_LIMIT')
-  const pattern = c.req.routePath
+  const pattern = routePath(c)
   // Faults are caught inside, since streamSSE's own handler would send the error's message to the phone.
   return streamSSE(c, async (stream) => {
     let written = Promise.resolve()

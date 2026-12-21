@@ -1,3 +1,4 @@
+import { routePath } from 'hono/route'
 import { Athlete, ErasedAccount, ErasureRefusal } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import type { Context } from 'hono'
@@ -76,7 +77,7 @@ export const eraseAccount = async (c: Context<V1>) => {
           reason: `anthropic refused ${erasure.refused}`,
         })
         Sentry.captureException(new ClaudeRefused(erasure.refused), {
-          contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+          contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
         })
       }
       return unavailable(c, erasure.retryAfterSeconds)
@@ -107,7 +108,7 @@ export const eraseAccount = async (c: Context<V1>) => {
       reason: `clerk refused ${clerk.status}`,
     })
     Sentry.captureException(new ClerkRefused(clerk.status), {
-      contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+      contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
     })
     return unavailable(c, CLERK_RETRY_AFTER_SECONDS)
   }
@@ -163,12 +164,12 @@ export const clerkWebhook = async (c: Context<{ Bindings: ApiEnv }>) => {
       reason: 'secret malformed',
     })
     Sentry.captureException(new ClerkWebhookSecretMalformed(), {
-      contexts: { [ROUTE_CONTEXT]: { pattern: c.req.routePath } },
+      contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
     })
     return c.json({ error: 'internal' }, 500)
   }
   if (webhook.outcome === 'refused') {
-    log({ service: SERVICE, event: 'webhook refused', route: c.req.routePath })
+    log({ service: SERVICE, event: 'webhook refused', route: routePath(c) })
     return c.json({ error: 'unauthorized' }, 401)
   }
   if (webhook.outcome === 'ignored') return c.json({ received: true })

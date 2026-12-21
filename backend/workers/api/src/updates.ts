@@ -1,3 +1,4 @@
+import { routePath } from 'hono/route'
 import {
   COACH_TURNS_PER_PAGE,
   FOREGROUND_PARAMETER,
@@ -268,7 +269,7 @@ export const answerUpdate = async (c: Context<V1>) => {
     log({
       service: SERVICE,
       event: 'time zone refused',
-      route: c.req.routePath,
+      route: routePath(c),
     })
   return c.json(updatePageForPhone(gathered, after, c.req.query()))
 }
