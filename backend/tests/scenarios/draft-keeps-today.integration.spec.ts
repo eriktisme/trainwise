@@ -20,6 +20,7 @@ import { migratedDatabase } from '@/tests/database'
 import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 import {
   command,
+  daysFrom,
   longRunOn,
   planInputsSettled,
   seasonPlanVersionsOf,
@@ -194,6 +195,31 @@ describe('approving a Draft on a day that has begun', () => {
       today: [done.workoutId],
       match: [{ status: 'matched', workout_id: done.workoutId }],
     })
+  })
+
+  it('takes an unstarted run off today for time off from today, as soon as its Draft is approved', async () => {
+    const userId = 'user_time_off_from_today'
+    const today = await atNoon(userId)
+    await as(userId, (athlete) => longRunOn(athlete, today))
+    await sendCommands(environment, clerk, userId, [
+      command('addInterruption', {
+        id: uuidv7(),
+        type: 'holiday',
+        startsOn: today,
+        endsOn: daysFrom(today, 6),
+        restriction: null,
+        easeBack: false,
+        stillPossible: [],
+      }),
+    ])
+    await planInputsSettled(ownerUrl, userId, 1)
+    const draft = (await seasonPlanVersionsOf(ownerUrl, userId)).at(-1)?.id
+
+    await sendCommands(environment, clerk, userId, [
+      command('approveSeasonPlan', { id: draft ?? '' }),
+    ])
+
+    expect(await workoutIdsOn(userId, today)).toEqual([])
   })
 
   it('offers to take an unstarted run off today for pain, still once a Draft keeping today is approved', async () => {

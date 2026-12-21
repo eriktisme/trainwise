@@ -9,7 +9,7 @@ export {
   type ViolationCode,
 } from './check'
 export { type EasierDay, easierDay } from './easier-day'
-export { type ChangeOfWorkout, keepsTodayNoHarder } from './today'
+export { type ChangeOfWorkout, keepsTodayNoHarder, noHeavier } from './today'
 export {
   catalogueKeyOf,
   closestExercise,

@@ -69,10 +69,12 @@ Each Version holds the [Training Engine](../../engine/README.md)'s version, the 
   Approving the current one again, as a repeated Command does, changes nothing.
   A real Athlete's approval records a `deliver workouts` message in the same transaction, so the new plan's next seven days reach their watch, as [`providers`](../providers/README.md#sending-workouts-to-the-watch) describes.
   It records a `match activities` message too, so their Activities are [matched](../training/README.md#matching-activities-to-workouts) to the new plan's Workouts.
-- **A begun day stays.** Approving a Draft never changes a day an approved Version already plans, from the Draft's first day up to the Athlete's today.
+- **A begun day stays.** Approving a Draft never changes a day an approved Version already plans, from the Draft's first day up to the day before the Athlete's today, nor today once they trained on it.
   Today is in the time zone their phone last sent, or with none the day it is furthest east, as for Proposals.
   A Workout there may already be done, matched or not yet synced from the watch, so taking it away would leave the Athlete's session unmatched, asked "What was it?", and their Home empty.
-  This holds for a Workout not yet started too, since TrainWise cannot tell it from one done and not yet synced.
+  Today counts as trained on once an Activity carried out one of its Workouts, or any Activity that is training was recorded on it, matched or not yet.
+  Until then, `todayAsDrafted` in `domain/season-plan.ts` lets the Draft reach today as a Proposal may, so time off from today, or a Sport it rules out, takes effect at once: a Workout the Draft leaves out of today leaves, one it eases in place takes the Draft's form, and only an easy one arrives, within what today held.
+  A session done and not yet synced from the watch is the one case it cannot see, as for a Proposal.
   A later day, up to the 7 days an Activity may stand in for a Workout across, stays whole too when it holds a Workout an Activity carried out, such as one moved off today by a Workout Option or for Readiness, or one an Athlete's `replaced` answer names.
   Its Activity is matched to it there, so the Draft's own session on that day would be one the Athlete is asked to do twice.
   When the Draft plans any of these differently, `keepingDaysPlanned` in `domain/season-plan.ts` makes the Draft's plan with them as the Athlete has them, each Workout under the key it had, so under its ID, and each Week's Training Load and minutes moved by what it lost and kept.

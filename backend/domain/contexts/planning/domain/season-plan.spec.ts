@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { SeasonPlan, Workout } from '@/domain/engine'
 
-import { daysBefore, withPastDays } from './season-plan'
-import { plannedDaysOf } from './workouts'
+import { daysBefore, todayAsDrafted, withPastDays } from './season-plan'
+import { keyedWorkoutsOf, plannedDaysOf } from './workouts'
 
 const ATHLETE = '0196a7a4-0000-7000-8000-000000000001'
 
@@ -105,5 +105,25 @@ describe('the Season Plan with its past days', () => {
     ])
 
     expect(plan).toEqual(after)
+  })
+})
+
+describe('today as approving a Draft leaves it, while nothing on it is done', () => {
+  const today = '2026-12-22'
+  const planned = {
+    date: today,
+    workouts: keyedWorkoutsOf(before).filter(
+      ({ workout }) => workout.date === today
+    ),
+  }
+  const minutesOn = (plan: SeasonPlan) =>
+    todayAsDrafted(planned, plan).workouts.map(({ workout }) =>
+      workout.kind === 'goal-event' ? 0 : workout.minutes
+    )
+
+  it('takes a Draft that leaves today out or eases it, and never one that makes it harder', () => {
+    expect(minutesOn(basePlan('2026-12-23', ['2026-12-21'], 40))).toEqual([])
+    expect(minutesOn(basePlan(today, ['2026-12-21'], 30))).toEqual([30])
+    expect(minutesOn(basePlan(today, ['2026-12-21'], 60))).toEqual([40])
   })
 })

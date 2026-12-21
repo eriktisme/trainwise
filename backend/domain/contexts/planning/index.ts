@@ -17,6 +17,7 @@ import {
 import {
   missedWorkoutsOf,
   noteMissedWorkout,
+  trainedOn,
   trainingLoadDoneBetween,
   workoutDoneOn,
   workoutsDoneBetween,
@@ -505,6 +506,7 @@ const seasonPlanPortsFor = (athlete: AthleteScope): SeasonPlanPorts => ({
 const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
   ...seasonPlanPortsFor(athlete),
   daysPlanned: (from, until) => daysPlannedBetween(athlete, from, until),
+  todayDone: async () => trainedOn(athlete, await todayOf(athlete)),
   daysDoneAfter: async (today) => {
     const [from, until] = [
       daysBefore(today, -1),
