@@ -1,0 +1,42 @@
+name: Seasons
+
+# Every Synthetic Athlete's season over seeds 1 to 10 under every policy, each night on master.
+# CI checks seed 1 only; Plan Version bugs that show only after several approvals over weeks need more seasons than a pull request should wait for.
+# Not a pull request check: decide that once its run time is known, as #550 asks.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  seasons:
+    name: simulated seasons
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # No Docker and no paid service: each season runs in memory.
+      - shell: bash
+        run: |
+          set -o pipefail
+          .github/scripts/simulated-seasons.sh 10 | tee seasons.txt
+      # The athlete, seed and policy of each season that broke a rule, with its scorecard, on the run's page.
+      - if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          {
+            echo '## Simulated seasons'
+            echo
+            echo '```'
+            cat seasons.txt 2>/dev/null || echo 'The run ended before it checked a season; its log says why.'
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
