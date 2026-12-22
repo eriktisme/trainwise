@@ -187,6 +187,27 @@ describe('the Coach', () => {
     expect(turn?.cost_micros).toBeGreaterThan(0)
   })
 
+  it('gives the phone, live and in its next Update, no words of an answer that was refused or cut off part-way', async () => {
+    const userId = 'user_cut_off'
+    await worker.asUser(userId, (user) => signIn(user))
+
+    const refused = await ask(userId, 'stop refusal Run through it, and')
+    const cutOff = await ask(userId, 'stop max_tokens Run through it, and')
+
+    expect(refused.events).toEqual([
+      { type: 'working' },
+      { type: 'done', outcome: 'declined' },
+    ])
+    expect(cutOff.events).toEqual([
+      { type: 'working' },
+      { type: 'done', outcome: 'failed' },
+    ])
+    expect((await updateOf(userId)).coachTurns).toMatchObject([
+      { outcome: 'declined', answer: '' },
+      { outcome: 'failed', answer: '' },
+    ])
+  })
+
   it('cannot read another Athlete’s Workout or turn, whatever its message names', async () => {
     await withSeasonPlan('user_coach_owner')
     await withSeasonPlan('user_coach_other')

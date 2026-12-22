@@ -519,11 +519,15 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
 - **A message TrainWise refused says why**, never that the connection dropped.
   With no agreement to the Coach, such as from a build that never asked, it says the Coach is off, with Turn the Coach on, and runs an Update, so the tab asks again.
   A fault on TrainWise's side says Something went wrong.
+- **No answer still says what to do in pain.** The athlete may have asked about chest pain, so under every turn that ended without an answer, and wherever no signal or this month's limit keeps them from asking, the app shows fixed words of its own with Something hurts to tap.
+  They are always there rather than guessed from what the athlete wrote, share the Pain Report's emergency words from `src/pain/advice.ts`, and show once after several unanswered turns in a row.
+  A declined turn shows none of what the Coach had written.
 - **The message box grows as the athlete types**, a line at a time up to five, or two at the accessibility text sizes, then scrolls and keeps the line being typed in view.
   At rest it is a pill with Send inside; once there is text, the words take the box's full width and Send sits on a row of its own below them.
   The box is given its text on every keystroke, outside a transition: iOS grows a field only from the text it is given, and text that lags the keyboard drops letters.
   The field spans the box in both shapes and only Send moves, since React Native kept the open shape's layout after sending when the field switched between sharing a wrapping row with Send and taking the full width, and the sent message was drawn over the end of the answer before it.
 - **No signal** is said in the composer, and nothing is kept as if sent.
+  That notice takes at most a third of the screen and scrolls within it, since at the largest text size it once covered the whole Coach tab, Something hurts included.
   "Why today's workout?" then opens the Workout, whose reasons are on the phone, and Something hurts opens the pain sheet, which works offline.
 - **This month's limit.** Once the Spend Cap is reached, the composer says the day the Coach answers again, and never what it costs.
 - **A Proposal the Coach drafts** is the same card as everywhere else, approved the same way.
@@ -758,8 +762,14 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
 - **A session synced today makes today's Workout done**, and every Athlete connected to the fake Intervals.icu gets it, as does each new one through its history.
   So `workout-review.yaml` and `activity-question.yaml`, which need today's run or ride still to do, first delete from the fake the sessions earlier runs synced today, and sign up an Athlete of their own, whose day starts clean even after a restart has made the fake forget them.
 - **TrainWise asks what is next once for each race**, and `race-recap.yaml` races the same Goal Event all day, so it signs up an Athlete of its own too.
-- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account, ask for consent, report pain, review today's session or race sign up a new address each run.
-  It holds at most 100 Users, so delete the old `maestro-erased-`, `maestro-consent-`, `maestro-pain-`, `maestro-review-`, `maestro-question-`, `maestro-race-`, `maestro-mobility-` and `maestro-move-` ones in Clerk's dashboard now and then.
+- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account, ask for consent, report pain, add time off or mobility, move a Workout, review today's session or race sign up a new `maestro-` test address each run.
+  Each makes its address with `maestro/scripts/test-address.js`, such as `maestro-pain-<run tag>-<time>+clerk_test@trainwise.dev`, where the run tag is one `pnpm --filter mobile e2e` makes for each run and passes as `RUN_TAG`.
+  The instance holds at most 100 Users, so once Maestro exits, pass or fail, the runner deletes through Clerk's Backend API the Users whose address holds its own run tag, and no other, so another checkout's run keeps its Users.
+  The local API cannot do it when a flow deletes its account, since it deletes Users at the fake Clerk.
+  The runner and the script below read the development instance's `CLERK_SECRET_KEY` from `backend/.env` and refuse a key that does not start with `sk_test_`, so they never reach production; without one, the run leaves its Users behind.
+  A run that is killed leaves them too, as do a bare `maestro test`, which passes no run tag, and trying something by hand.
+  So `pnpm --filter mobile e2e:clean-users` deletes every test User, one with a `+clerk_test` address, made more than 15 minutes ago, leaving those another checkout's run may still be using, and `--list` only counts them.
+  Neither ever deletes the shared `maestro+clerk_test@trainwise.dev`, a User a Synthetic Athlete belongs to in `backend/.env`, or an address without `+clerk_test`.
 - **A day's Check-in is decided once**, so the Check-in flow runs on a backend reset with `pnpm env:reset backend`.
 - **How a screen looks** is checked by eye: `pnpm --filter mobile e2e:gallery` photographs the gallery in both themes, at the default text size and at iOS's largest, into `mobile/screenshots`.
   It changes the text size of the booted simulator, so run it with only one booted, and look at every picture.

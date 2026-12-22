@@ -198,7 +198,7 @@ Without that setting, a gateway with no key bills Cloudflare's own credits, and 
 CI's real run of the Coach eval reaches Anthropic directly, not through the gateway, with a key of its own from a Console workspace with a monthly spend limit: a gateway token works on every gateway in the account, so a leaked one could spend production's key, while a leaked eval key spends at most its workspace's limit.
 
 Locally the fake Claude follows a script in the message, so a test can call each tool and read what it returned, and nothing spends; with `CLAUDE=real`, every message spends.
-A change to what the Coach is given, such as its instructions, tools or model, is rehearsed for free with `pnpm --filter backend coach:eval`, and CI scores it against the real Claude before it merges, as [Scoring the Coach](domain/contexts/coaching/README.md#scoring-the-coach) describes.
+A change to what the Coach is given, such as its instructions, tools or model, is rehearsed for free with `pnpm --filter backend coach:eval`, and CI scores it against the real Claude before it merges, grading the same answers again when only a check changed, as [Scoring the Coach](domain/contexts/coaching/README.md#scoring-the-coach) describes.
 
 ## Contexts
 

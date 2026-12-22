@@ -535,6 +535,25 @@ describe('asking the Coach', () => {
     expect(turn?.messages).toEqual([{ role: 'user', content: 'refuse' }])
   })
 
+  it.each([
+    { reason: 'refusal', ends: 'declined' },
+    { reason: 'max_tokens', ends: 'failed' },
+    { reason: 'model_context_window_exceeded', ends: 'failed' },
+  ])(
+    'sends and keeps none of an answer that stopped part-way, by $reason, and ends $ends',
+    async ({ reason, ends }) => {
+      const { ask } = coach()
+      const question = `stop ${reason} Run through it, and`
+
+      const { outcome, events, turn } = await ask(question)
+
+      expect(outcome).toBe(ends)
+      expect(textOf(events)).toBe('')
+      expect(turn?.answer).toBe('')
+      expect(turn?.messages).toEqual([{ role: 'user', content: question }])
+    }
+  )
+
   it('remembers what a turn drafted even when it ends unanswered', async () => {
     const { ask } = coach()
 

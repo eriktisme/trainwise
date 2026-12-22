@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  adviceAfter,
   conversationsOf,
   pausedUntil,
   shownTurn,
@@ -113,6 +114,52 @@ describe('the list of Conversations', () => {
 
     expect(idsOf(earlier)).toEqual(['a', 'c', 'b'])
     expect(archived).toEqual([])
+  })
+})
+
+const ended = (id: string, outcome: TurnRow['outcome']): TurnRow => ({
+  ...turn,
+  id,
+  outcome,
+})
+
+describe('an Athlete left without an answer', () => {
+  it.each([
+    'declined',
+    'failed',
+    'dropped',
+    'still answering',
+    'rate limited',
+    'signed out',
+    'over cap',
+    'coach off',
+  ] as const)('is told what to do in pain after a turn %s', (outcome) => {
+    expect(adviceAfter([ended('t1', outcome)])).toEqual(new Set(['t1']))
+  })
+
+  it('is told once after a run of them, and not after an answer, one still coming or a turn they never asked for', () => {
+    expect(
+      adviceAfter([
+        ended('t1', 'failed'),
+        ended('t2', 'answered'),
+        ended('t3', 'failed'),
+        ended('t4', 'dropped'),
+        ended('t5', null),
+        { ...ended('t6', 'failed'), insightId: 'i1' },
+      ])
+    ).toEqual(new Set(['t1', 't4']))
+  })
+
+  it('sees none of what a declined turn had already written, such as one kept before TrainWise held it back', () => {
+    const declined = {
+      ...ended('t1', 'declined'),
+      answer: 'Run through it, and',
+    }
+
+    expect(shownTurn(declined, new Set())).toMatchObject({
+      outcome: 'declined',
+      answer: '',
+    })
   })
 })
 
