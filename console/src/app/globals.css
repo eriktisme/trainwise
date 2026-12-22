@@ -11,16 +11,8 @@
   --color-border: currentColor;
   --color-foreground: currentColor;
   --color-muted: currentColor;
-  --color-accent: currentColor;
-  --color-accent-soft: currentColor;
 }
 
 @theme {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
-}
-
-body {
-  background: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-sans);
 }

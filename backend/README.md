@@ -472,7 +472,7 @@ The workflow migrates the database, updates the Workers, and waits for `https://
 It also builds the trainwise.dev home page in [`site/`](../site/README.md) with vinext and deploys it as its own Worker on `trainwise.dev`, through Alchemy's `Website.Vinext`, which also makes a KV namespace for vinext's cache.
 The deploy makes the waitlist form's Turnstile widget, a managed one shown only when Cloudflare needs the visitor to act; its site key is built into the page, and its secret goes only to the API.
 The site's Worker gets no secret, only the binding to the API's `Waitlist` entrypoint.
-The support console in [`console/`](../console/README.md) deploys as its own Worker too, through `Website.Vite`, on a route at `console.trainwise.dev` with no DNS record, behind the account's Zero Trust team, its Access applications and a Gateway DNS rule that only the owner's enrolled device resolves; it needs the owner's email in `CONSOLE_OWNER_EMAIL`.
+The support console in [`console/`](../console/README.md) deploys as its own Worker too, built with vinext through `Website.Vinext`, on a route at `console.trainwise.dev` with no DNS record, behind the account's Zero Trust team, its Access applications and a Gateway DNS rule that only the owner's enrolled device resolves; it needs the owner's email in `CONSOLE_OWNER_EMAIL`.
 Switching the production Clerk instance to waitlist mode, so the app accepts only invited people, is done by hand in Clerk's dashboard at launch.
 Two deploys never run at once, and only the `prod` stage is deployed; any other stage gets its own copy of every resource.
 

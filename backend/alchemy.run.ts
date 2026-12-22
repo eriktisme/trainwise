@@ -579,14 +579,10 @@ export default Alchemy.Stack(
       sessionDuration: '8h',
       policies: [ownerOnEnrolledDevice.policyId],
     })
-    yield* Cloudflare.Website.Vite('console', {
+    yield* Cloudflare.Website.Vinext('console', {
       rootDir: '../console',
-      main: 'worker/index.ts',
-      // The Worker checks Access's token before any file is served, and the page's own router takes every path.
-      assets: {
-        runWorkerFirst: true,
-        notFoundHandling: 'single-page-application',
-      },
+      // worker/index.ts checks Access's token before vinext renders a page or any file is served.
+      assets: { runWorkerFirst: true },
       env: {
         ACCESS_TEAM_DOMAIN: team.authDomain,
         ACCESS_AUD: consoleAccess.aud,

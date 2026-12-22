@@ -8,18 +8,18 @@ Today it is the shell every Stage 13 page fills: the top bar and its pages, each
 ## Running it
 
 From the repository root: `pnpm env:start console`, then `pnpm env:info --json` for the `console` service's address.
-Locally Vite serves the page alone, with no Worker and no Access in front, so it shows nothing private and needs no login.
+Locally vinext's dev server serves the pages alone, with no Worker and no Access in front, so it shows nothing private and needs no login.
 
 ## Checking it
 
 ```bash
 pnpm --filter console tests   # the Worker's check of Access's token: a good one, none, another application's, another team's, a forged one, an expired one
-pnpm --filter console build   # the page, into dist/
+pnpm --filter console build   # vinext's production build, into dist/
 ```
 
 ## Deploying
 
-The Deploy workflow deploys it as its own Worker, through `Website.Vite` in [`backend/alchemy.run.ts`](../backend/alchemy.run.ts), with the Zero Trust pieces below.
+The Deploy workflow deploys it as its own Worker, through `Website.Vinext` in [`backend/alchemy.run.ts`](../backend/alchemy.run.ts), with the Zero Trust pieces below.
 Step 8g of [`backend/first_deploy.md`](../backend/first_deploy.md) is the owner's part: the email, and enrolling the Mac.
 
 ## Only on the owner's device
@@ -42,6 +42,9 @@ The Zero Trust team, `eriktisme`, is the account's only one: TrainWise's deploy 
 It was Casefile's until 22 December 2026, when Casefile left the account.
 
 ## What a newcomer cannot read from the files
+
+- **Next.js on vinext, like the site.**
+  The pages are written against Next.js's App Router and built by [vinext](https://github.com/cloudflare/vinext), as [site/README.md](../site/README.md) explains; `worker/index.ts` wraps vinext's handler, so the Access check runs first.
 
 - **Owner only, with no roles.**
   The console is built for one operator; a second person, and a Support role, is a decision still to make.

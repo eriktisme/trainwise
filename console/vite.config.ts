@@ -1,5 +1,5 @@
-import react from '@vitejs/plugin-react'
+import vinext from 'vinext'
 import { defineConfig } from 'vite'
 
-// Website.Vite in backend/alchemy.run.ts adds Cloudflare's plugin and deploys worker/index.ts in front of the built page.
-export default defineConfig({ plugins: [react()] })
+// Website.Vinext in backend/alchemy.run.ts adds Alchemy's Cloudflare plugin and deploys worker/index.ts, which checks Access before vinext renders.
+export default defineConfig({ plugins: [vinext()] })
