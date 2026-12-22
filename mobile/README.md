@@ -316,7 +316,7 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   An effort past what any person has done, such as a 10 km under 25:00 or more than 650 W for 20 minutes, never counts, so a GPS jump or a power spike never sets a best or hides a real one; `PLAUSIBLE` holds those limits, a few percent past the world records for a run and about 20 to 40% past world-class power for a ride, the same as the server's, and never the athlete's own Threshold, so a real breakthrough always counts.
   Any other false best the athlete hides from the Activity, at the foot of its screen: each of its bests, standing or new, is a row with a quiet Hide, which turns into Show in the same place, and Hide all from Bests, which Show in Bests undoes, takes every effort of it at once.
   A hidden effort leaves the Bests screen, the index row, its New best card and the Win, and the next best takes over, while the plan and the Coach still count the Activity.
-  It is the `hideBests` Command, so it shows at once, offline too, and reaches every phone and the server's Win, as [hidden bests](../backend/domain/contexts/training/README.md#hidden-bests) describes.
+  It is the [`hideBests`](../backend/domain/contexts/training/README.md#hidden-bests) Command, so it shows at once, offline too, and reaches every phone and the server's Win.
   The index row reads the newest new best, such as "New: 10 km in 46:12", or the newest best when nothing is new.
   The Bests screen picks the sport with a segmented control when both have bests, then shows a green card for the newest new best, such as "10 km in 46:12" and "38 s faster than your best from October", a ride's curve against the 12 months before as a dashed line, and a row for each distance or duration with its value, the month it was set and a green New pill, or "Not yet"; each row opens the Activity it came from.
   An Activity that set a best carries the same green card while the best is still new, the same four weeks as the pill, so a beginner's early Activities do not all say New best.
@@ -552,7 +552,7 @@ They apply only while the Coach is on.
 
 Fitness, Fatigue and Form, as [`GLOSSARY.md`](../GLOSSARY.md) defines them, are worked out on the phone from the Training Load of the Activities it holds.
 On the phone rather than in the API, because then they open with no signal, move the moment an Update brings an Activity, and are a pure function checked against numbers worked by hand.
-The model, and Form's zones, are Intervals.icu's, which the [training context](../backend/domain/contexts/training/README.md) states.
+The model, and Form's zones, are Intervals.icu's; `src/condition/describe.ts` cites the zones.
 
 - **The three numbers always add up**: Form on screen is the Fitness shown minus the Fatigue shown.
 - **Form counts what is done today**, as Intervals.icu does, so a morning session shows at once rather than tomorrow.

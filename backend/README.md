@@ -691,12 +691,13 @@ pnpm tests:integration            # every spec
 
 - **One run per checkout.** A second run in the same checkout waits for the first; a run in another worktree never waits.
 - **CI** runs the affected specs on a pull request and every spec on `master`, across 4 runners, each stopped after 10 minutes.
-  Each runs one environment at a time, because two side by side on its 2 cores slowed every file: the health spec took 11.3 seconds against 9.1.
+  Each runs one environment at a time, because two side by side on its 2 cores slowed every file.
 - **10 seconds a file.** A spec file that takes longer fails, even when every test in it passed.
   The budget covers what the spec decides, its import, hooks and tests, not starting or resetting its environment.
+  Each file prints that as its lane reset, longest for a runner's first file, which starts the containers too.
   When a file goes over, make it faster, split it, or move what it checks into a unit test; raising the budget only hides the cost from the next person.
   On a laptop running more than its cores carry, the overrun is printed and left to CI, where it always fails.
-  A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary, so the margin is seen before a busy runner fails it.
+  A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary.
 - **Wait for a signal, never a time.** A test waits for a row or the end of an Import, up to 30 seconds, and stops the moment it comes.
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
 - **Every weekday, in every run.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day, so a spec that sets up today would pass six days a week.

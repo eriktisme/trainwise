@@ -105,6 +105,17 @@ jobs:
         run: |
           tasks=$(.github/scripts/affected-tasks.sh tests:integration:affected)
           echo "tasks=$(echo "$tasks" | xargs)" >> "$GITHUB_OUTPUT"
+      # A runner starts without the images, so they are fetched while the workspace installs, rather than inside the first file's lane reset.
+      # In the background and allowed to fail: starting the lane fetches whatever is still missing.
+      - if: steps.affected.outputs.tasks != ''
+        run: |
+          nohup sh -c 'docker compose pull --quiet postgres & docker compose build --quiet loki & wait' \
+            > "$RUNNER_TEMP/images.log" 2>&1 &
+        working-directory: backend
+        env:
+          # The compose file asks for ports, which nothing here opens.
+          POSTGRES_PORT: '0'
+          LOKI_PORT: '0'
       - if: steps.affected.outputs.tasks != ''
         uses: ./.github/actions/setup
       - if: github.event_name == 'pull_request' && steps.affected.outputs.tasks != ''
