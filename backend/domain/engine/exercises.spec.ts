@@ -69,7 +69,7 @@ describe('strength exercises', () => {
   })
 
   it('sets the weight from the best set the Athlete lifted, leaving two reps in reserve, to the plate below', () => {
-    // 100 kg for 5 is about 117 kg once; 6 reps with 2 in reserve is 92 kg of that, so 90.
+    // 100 kg for 5 with 2 in reserve is about 123 kg once; 6 reps with 2 in reserve is 97 kg of that, so 95.
     expect(
       squatWeight([
         ...squats([
@@ -78,7 +78,7 @@ describe('strength exercises', () => {
         ]),
         { exercise: 'leg-press', kilograms: 200, reps: 10 },
       ])
-    ).toEqual({ kind: 'kilograms', kilograms: 90 })
+    ).toEqual({ kind: 'kilograms', kilograms: 95 })
     expect(
       strengthOf(squats([[100, 5]]))
         .flat()
@@ -100,12 +100,35 @@ describe('strength exercises', () => {
           [60, 25],
         ])
       )
-    ).toEqual({ kind: 'kilograms', kilograms: 67.5 })
+    ).toEqual({ kind: 'kilograms', kilograms: 72.5 })
     // 100 kg for 10 estimates 105 kg for 6, more than was ever lifted.
     expect(squatWeight(squats([[100, 10]]))).toEqual({
       kind: 'kilograms',
       kilograms: 100,
     })
+  })
+
+  it('never plans a lighter weight after a set done as planned, on any plates', () => {
+    const planned = ['back-squat', 'split-squat', 'calf-raise'] as const
+    for (const exercise of planned)
+      for (const kilograms of [9.0718, 20, 81, 97.5, 100, 102.3])
+        for (const plannedNow of strengthOf()
+          .flat()
+          .filter((each) => each.exercise === exercise)) {
+          const { reps } = plannedNow.sets[0]!
+          const next = strengthOf([
+            { exercise, kilograms, reps: reps! },
+            // A lighter set of fewer reps, such as a drop, changes nothing.
+            { exercise, kilograms: kilograms / 2, reps: 4 },
+          ])
+            .flat()
+            .filter(
+              (each) =>
+                each.exercise === exercise && each.sets[0]?.reps === reps
+            )
+          for (const { weight } of next)
+            expect(weight).toEqual({ kind: 'kilograms', kilograms })
+        }
   })
 
   it('falls back to the cue when no set says anything: no weight, a negative one, no reps or too many', () => {
