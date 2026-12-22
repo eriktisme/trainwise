@@ -38,7 +38,14 @@ export const recordAudit = async (
   `)
 }
 
-/** Looks at one Athlete and writes the line that says so, in one transaction; null, and no line, when there is no such Athlete. */
+/** The longest any one query of a look may take, waiting for a lock included; each takes milliseconds. */
+export const QUERY_TIMEOUT_MS = 1000
+
+/**
+ * Looks at one Athlete and writes the line that says so, in one transaction;
+ * null, and no line, when there is no such Athlete. The look shares the
+ * User's lock, which an erasure waits for, so a query that stalls is stopped.
+ */
 export const lookAt = async <T>(
   connection: ConsoleConnection,
   entry: AuditEntry & { readonly athleteId: string },
@@ -50,6 +57,10 @@ export const lookAt = async <T>(
     { athleteId: entry.athleteId },
     async (scope) => {
       await recordAudit(scope.tx, entry)
+      // Until the transaction ends, so it never reaches the next one on a pooled connection.
+      await scope.tx.execute(
+        sql`select set_config('statement_timeout', ${String(QUERY_TIMEOUT_MS)}, true)`
+      )
       return read(scope)
     }
   )

@@ -345,6 +345,18 @@ Some things are never granted, because they are health data, can show it, or ope
 - **The athlete's own words:** Conversations, and the `name` of an Activity or a Goal Event, which may say what hurts.
 - **Keys:** Export Tokens and a Connection's sealed tokens.
 
+#### What still shows through
+
+Three things the role may read say more than they seem to, and each is accepted for a reason:
+
+- **The IDs of Versions and Proposals.** Some are made from what they came from, so an ID can give away what its columns hide.
+  The role still reads them in the database, because joining a Version to its answers needs them, so its login must be guarded as if it could read health data.
+  The console API answers none of them, so they never reach the console or a browser, which `domain/console/plan.integration.spec.ts` checks.
+- **Which coming days hold a Workout.** Deliveries name the days something was sent for, so the plan's shape over the next week shows, and a gap in it may be time off.
+  It is accepted because "my Workout never reached my watch" cannot be answered without the day, and a Delivery never says what the Workout is or why a day is empty.
+- **Each Activity's Training Load.** The Season Plan tab shows only the Week's sum, but the role can read every one, so a quiet spell shows.
+  It is accepted because the sum needs it, and it says how much an athlete trained, never why they trained less.
+
 ### Behind Hyperdrive
 
 Hyperdrive pools by transaction: a client keeps one connection for the length of a transaction, and it is reset when it goes back, according to [Cloudflare's documentation](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/).

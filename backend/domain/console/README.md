@@ -26,6 +26,10 @@ There is no free text, ever, since free text gathers personal data: a search rec
   The line and the read share one transaction, and the line goes first.
   If it cannot be written, the read never runs; if the read fails, the line goes with it.
   If the answer is lost on its way back, the line stays though nothing was shown, so the log can say too much but never too little.
+- **No page or tab stalls an erasure.**
+  A look shares the User's lock, which erasing their account waits for, so once its line is written, each query of a page or a tab may take at most a second, `QUERY_TIMEOUT_MS`, waiting for a lock included.
+  A search has no such limit, since after its line it only reads again the one row it found.
+  A tab whose query is stopped shows nothing and leaves no line, as when its read fails.
 - **No line is changed.**
   `trainwise_console` may add a line and read them all, and holds no `UPDATE`, `DELETE` or `TRUNCATE`.
   A line names the Athlete the same transaction looks at, or no one, so it cannot be about somebody else.
@@ -51,8 +55,8 @@ Most support questions come down to a handful of failures, so opening an Athlete
 
 - **Never a guess.** A check that cannot be answered says "Could not check" and why, never pass or fail.
 - **One cannot spoil another.** All run in the look's own transaction, so no read comes without its Audit Line, and Postgres refuses everything after a failed query.
-  So each check has a savepoint, rolled back when it fails, and each of its queries at most a second, `QUERY_TIMEOUT_MS`, waiting for a lock included.
-  They run one after another, so a stalled one holds the page up by about that second.
+  So each check has a savepoint, rolled back when it fails.
+  They run one after another, so a stalled one holds the page up by about the second [each query may take](#what-is-guaranteed).
 - **A fault is reported.** One that breaks is logged as `<name> check failed` and sent to Sentry; one that only took too long is not.
 - **No line of their own.** They are part of opening the page, `opened_athlete`; anything read later, such as a tab, is another look.
 - **Two are missing.** Whether the Athlete has access and whether their app is current wait until TrainWise stores a subscription and an app version.
