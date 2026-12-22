@@ -77,3 +77,5 @@ patchedDependencies:
 overrides:
   # Expo's prebuild reads Xcode projects through simple-plist, whose plist 3 has a high advisory (GHSA-rwwr-mcmf-whxp) fixed only in 5; simple-plist's require() loads plist 5's ESM build.
   simple-plist>plist: ^5.0.1
+  # react-native-svg's css-select 5 brings a domutils with a high advisory (GHSA-42h4-gpjh-8xhf); css-select 7 takes the fixed one. Only its react-native-svg/css entry, which the app never imports, uses it.
+  react-native-svg>css-select: ^7.0.0

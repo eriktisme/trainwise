@@ -13,4 +13,7 @@ export const ACTION_WORDS: Readonly<Record<AuditAction, string>> = {
   opened_audit_tab: 'Opened the Audit tab',
   opened_delivery_tab: 'Opened the Activities and Delivery tab',
   opened_plan_tab: 'Opened the Season Plan tab',
+  opened_health_data: 'Opened health data for 15 minutes',
+  read_health_data: 'Read health data',
+  closed_health_data: 'Closed health data early',
 }

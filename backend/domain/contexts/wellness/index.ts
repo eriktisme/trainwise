@@ -46,6 +46,7 @@ export {
 } from './adapters/postgres'
 export { hasMeasure, wellnessOf } from './queries/wellness'
 export { judgementsBetween } from './queries/readiness'
+export { checkInsAskedOf, readinessJudgedOf } from './queries/support'
 
 /**
  * The Athlete's Readiness today, worked out again from their Wellness, Form
