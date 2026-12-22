@@ -49,6 +49,7 @@ const resultText = (block: Block): string =>
 
 const SLOWLY = /^slowly (\d+) /
 const THINKING = 'thinking '
+const STOPS = /^stop (\S+) (.+)$/s
 
 // A script, how long to wait before each answer to it, and whether each answer starts with a thinking block.
 const scriptOf = (asked: string) => {
@@ -83,6 +84,7 @@ type Reply =
       readonly before?: string
     }
   | { readonly kind: 'refusal' }
+  | { readonly kind: 'stopped'; readonly reason: string; readonly text: string }
   | { readonly kind: 'model'; readonly model: string }
   | { readonly kind: 'fail' }
   | { readonly kind: 'cached' }
@@ -218,6 +220,8 @@ const reviewing = (
  * named `refuse` refusing there and a last step named `say` adding its input
  * as the answer's last line, or one named `reply` answering with its input
  * alone, as a model writes an answer, `refuse` refuses,
+ * `stop <reason> <text>` writes the text and stops there for that reason,
+ * such as `refusal` part-way or `max_tokens`,
  * `answer as <model>` is answered by that model, `fail` breaks off part-way,
  * `cached` is answered reporting prompt cache reads and writes,
  * `invalid` is refused before any answer starts,
@@ -233,6 +237,9 @@ export const replyTo = (messages: readonly Message[]): Reply => {
   const asked = scriptOf(textOf(messages[lastAsked]?.content ?? '')).script
   const results = messages.slice(lastAsked + 1).filter(isToolResults)
   if (asked === 'refuse') return { kind: 'refusal' }
+  const [, reason, text] = STOPS.exec(asked) ?? []
+  if (reason !== undefined && text !== undefined)
+    return { kind: 'stopped', reason, text }
   if (asked.startsWith('answer as '))
     return { kind: 'model', model: asked.slice('answer as '.length) }
   if (asked === 'fail') return { kind: 'fail' }
@@ -363,7 +370,7 @@ export const streamOf = (
             start: { type: 'text', text: '' },
             deltas: [
               textDelta(
-                reply.kind === 'text'
+                reply.kind === 'text' || reply.kind === 'stopped'
                   ? reply.text
                   : reply.kind === 'cached'
                     ? 'Tuesday is easy.'
@@ -378,7 +385,9 @@ export const streamOf = (
       ? 'tool_use'
       : reply.kind === 'refusal'
         ? 'refusal'
-        : 'end_turn'
+        : reply.kind === 'stopped'
+          ? reply.reason
+          : 'end_turn'
   return [
     messageStart(model, reply.kind === 'cached' ? FAKE_CACHE_USAGE : {}),
     ...blocks.flatMap((block, index) => [
@@ -423,7 +432,7 @@ const messageOf = (model: string, reply: Reply): object => {
             {
               type: 'text',
               text:
-                reply.kind === 'text'
+                reply.kind === 'text' || reply.kind === 'stopped'
                   ? reply.text
                   : reply.kind === 'cached'
                     ? 'Tuesday is easy.'
@@ -436,7 +445,9 @@ const messageOf = (model: string, reply: Reply): object => {
         ? 'tool_use'
         : reply.kind === 'refusal'
           ? 'refusal'
-          : 'end_turn',
+          : reply.kind === 'stopped'
+            ? reply.reason
+            : 'end_turn',
     stop_sequence: null,
     usage: {
       ...FAKE_USAGE,
