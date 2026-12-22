@@ -362,7 +362,7 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
               long > all / 2 - 10 ||
                 codes.includes('run-capped') ||
                 easy.every((minutes) => minutes < 40),
-              `a long run of ${long} beside ${easy} of ${all}, before ${before}`
+              `a long run of ${long} beside ${easy.join(' ')} of ${all}, before ${before}`
             ).toBe(true)
         }
         // The Taper eases: no longer than a run of the weeks before it, a hard one of 80 minutes at most.

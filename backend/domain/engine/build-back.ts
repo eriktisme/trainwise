@@ -205,16 +205,16 @@ export const buildBackGradually = (
           return same === undefined ? [] : [[index, same] as const]
         })
       )
-      const put = (index: number, to: Workout) => {
-        load += sizeOf(to) - sizeOf(workouts[index] ?? to)
-        workouts[index] = to
+      const trimmable = new Set(kept.keys())
+      let step =
+        addsLoad || overBefore[i] === true
+          ? null
+          : nextTrim(workouts, trimmable, ceiling)
+      while (step !== null && load > ceiling) {
+        load += sizeOf(step.to) - sizeOf(workouts[step.index] ?? step.to)
+        workouts[step.index] = step.to
+        step = nextTrim(workouts, trimmable, ceiling)
       }
-      if (!addsLoad && overBefore[i] !== true)
-        while (load > ceiling) {
-          const step = nextTrim(workouts, new Set(kept.keys()), ceiling)
-          if (step === null) break
-          put(step.index, step.to)
-        }
       const mayShorten = [...kept.keys()].toSorted((a, b) =>
         byDay(workouts[a] as Workout, workouts[b] as Workout)
       )
@@ -223,7 +223,9 @@ export const buildBackGradually = (
         const same = kept.get(index)
         if (same !== undefined && tooLongBefore.has(same)) continue
         const to = heldRun(input, [...done, ...workouts], w)
-        if (to !== null) put(index, to)
+        if (to === null) continue
+        load += sizeOf(to) - sizeOf(w)
+        workouts[index] = to
       }
       week.workouts.forEach((from, index) => {
         const to = workouts[index]
