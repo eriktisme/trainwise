@@ -2,22 +2,31 @@
 
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
-import { startTransition, useActionState } from 'react'
+import { startTransition, useActionState, useRef, useState } from 'react'
 
 import { ReasonPicker } from '../audit/reason-picker'
 import { search, type SearchAnswer } from './actions'
 import { SearchResult } from './search-result'
 
 interface Searched {
+  readonly query: FormDataEntryValue | null
   readonly answer: SearchAnswer | { readonly outcome: 'failed' }
 }
 
 /** The top bar's search. Focus in the field opens the panel that asks why and shows the answer; leaving it or Escape closes it. */
 export const FindAthlete = () => {
+  const [query, setQuery] = useState('')
+  // A ref, since a second submit can come before React renders the first.
+  const asking = useRef<string>(undefined)
   const [searched, find, finding] = useActionState(
-    async (_before: Searched | null, form: FormData): Promise<Searched> => ({
-      answer: await search(form).catch(() => ({ outcome: 'failed' as const })),
-    }),
+    async (_before: Searched | null, form: FormData): Promise<Searched> => {
+      const asked = form.get('query')
+      const answer = await search(form).catch(() => ({
+        outcome: 'failed' as const,
+      }))
+      if (asking.current === asked) asking.current = undefined
+      return { query: asked, answer }
+    },
     null
   )
   return (
@@ -31,7 +40,8 @@ export const FindAthlete = () => {
       className="group relative ml-auto outline-none"
       onSubmit={(event) => {
         event.preventDefault()
-        if (finding) return
+        if (asking.current === query) return
+        asking.current = query
         const form = new FormData(event.currentTarget)
         startTransition(() => find(form))
       }}
@@ -46,6 +56,8 @@ export const FindAthlete = () => {
       <Input
         type="search"
         name="query"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
         required
         maxLength={320}
         autoComplete="off"
@@ -63,7 +75,10 @@ export const FindAthlete = () => {
           role="status"
           className="mt-4 border-t border-border pt-4 empty:hidden"
         >
-          {searched !== null && !finding && <SearchResult {...searched} />}
+          {/* Only beside the query it answers, so nobody opens the person searched for before. */}
+          {searched?.query === query && !finding && (
+            <SearchResult answer={searched.answer} />
+          )}
         </div>
       </div>
     </form>

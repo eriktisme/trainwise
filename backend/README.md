@@ -323,7 +323,9 @@ Each must be whole: there is no search by name or by part of an email, so the co
 - **An email is asked of Clerk,** since TrainWise's database holds none, and only an address its owner has confirmed counts, primary or secondary, in any case.
   Anyone can add an address they do not own without confirming it, and matching one would open the wrong person's account.
 - **Clerk not answering is its own outcome,** never "no Athlete", and Clerk refusing the key is also reported to Sentry.
-- **Every search writes one line,** an [Audit Line](domain/console/README.md), in the transaction that reads the Athlete, or with no Athlete when it found no one or Clerk did not answer.
+  So is one confirmed address on two Users at Clerk, a fault that opens neither, since either would be a guess.
+- **Every search that looks someone up writes one line,** an [Audit Line](domain/console/README.md), in the transaction that reads the Athlete, or with no Athlete when it found no one, Clerk did not answer or two Users share the address.
+  Text that is none of the three, such as a name, looks no one up and is not sent to Clerk, so it writes no line, and the console asks for the whole email, id or number.
 - **The email is kept nowhere.** It reaches the console in the body of a form and the console API as an argument, which neither Worker's logs record.
   Clerk takes it only in a query string, which `redactQueryString` in [`deploy/grafana.ts`](deploy/grafana.ts) cuts from the trace of that call.
 

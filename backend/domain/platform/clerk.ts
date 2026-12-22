@@ -27,6 +27,14 @@ export class ClerkRefused extends Error {
   }
 }
 
+/** Opening either User would be a guess, so it is a fault for someone to look into at Clerk. */
+export class ClerkEmailShared extends Error {
+  constructor() {
+    super('Clerk has more than one User with one verified address.')
+    this.name = 'ClerkEmailShared'
+  }
+}
+
 const retryAfterOf = (response: Response): number | undefined => {
   const seconds = Number(response.headers.get('Retry-After'))
   return Number.isInteger(seconds) && seconds > 0 ? seconds : undefined
@@ -113,8 +121,7 @@ export const findClerkUserByEmail = async (
         address.verification?.status === 'verified'
     )
   )
-  if (owners.length > 1)
-    throw new Error('Clerk has more than one User with one verified address.')
+  if (owners.length > 1) throw new ClerkEmailShared()
   const [owner] = owners
   return owner === undefined
     ? { outcome: 'no user' }

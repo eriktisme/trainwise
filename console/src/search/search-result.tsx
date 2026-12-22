@@ -57,6 +57,13 @@ export const SearchResult = ({
           This email was not looked up. Try again, or search by Athlete id.
         </Nothing>
       )
+    case 'not a query':
+      return (
+        <Nothing title="That is not a whole email, id or ticket">
+          Type the whole email, Athlete id or ticket number. A name or part of
+          one finds no one.
+        </Nothing>
+      )
     case 'no reason':
       return <Nothing title="Choose a reason first">Nothing was read.</Nothing>
   }

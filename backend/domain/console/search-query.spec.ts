@@ -7,6 +7,9 @@ describe('what the operator typed into the search', () => {
     for (const typed of [
       ' Runner+tri@example.com ',
       'A Runner <Runner+tri@example.com>',
+      'mailto:Runner+tri@example.com',
+      '<Runner+tri@example.com>;',
+      'Runner+tri@example.com.,',
     ])
       expect(readSearchQuery(typed)).toEqual({
         kind: 'email',

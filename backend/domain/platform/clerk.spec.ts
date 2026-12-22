@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LOCAL_CLERK_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { signedClerkWebhook } from '@/tests/clerk'
 
-import { clerkWebhookOf, deleteClerkUser, findClerkUserByEmail } from './clerk'
+import {
+  ClerkEmailShared,
+  clerkWebhookOf,
+  deleteClerkUser,
+  findClerkUserByEmail,
+} from './clerk'
 
 const SETTINGS = { apiUrl: 'https://clerk.test', secretKey: 'sk_test' }
 
@@ -71,7 +76,7 @@ describe('finding a User at Clerk by email', () => {
       user('user_a', 'runner@example.com'),
       user('user_b', 'RUNNER@example.com'),
     ])
-    await expect(found).rejects.toThrow('more than one User')
+    await expect(found).rejects.toThrow(ClerkEmailShared)
     await expect(found).rejects.not.toThrow('runner')
   })
 

@@ -80,6 +80,8 @@ export type ConsoleSearch =
   | { readonly outcome: 'found'; readonly athlete: ConsoleAthlete }
   | { readonly outcome: 'not found' }
   | { readonly outcome: 'unavailable' }
+  /** A name, half an id or nothing at all, so no one was looked up. */
+  | { readonly outcome: 'not a query' }
 
 /** What the console's Worker may ask the backend over its service binding; `operator` is the email Access verified, never one the browser sent. */
 export interface ConsoleBackend {
@@ -90,7 +92,8 @@ export interface ConsoleBackend {
     athleteId: string
   ): Promise<ConsoleAthlete | null>
   /**
-   * Finds one Athlete by their exact email, their id or a ticket number, writing one audit line whoever it finds.
+   * Finds one Athlete by their exact email, their id or a ticket number, writing one audit line whether or not it finds them.
+   * Text that is none of those looks no one up and writes no line.
    * `query` may be an email, so it goes in no log, line or error.
    */
   search(operator: string, why: AuditWhy, query: string): Promise<ConsoleSearch>
