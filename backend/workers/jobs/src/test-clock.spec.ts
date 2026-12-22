@@ -6,6 +6,9 @@ import { TEST_CLOCK_KEY } from '@/domain/platform/test-clock'
 import wrangler from '../wrangler.json' with { type: 'json' }
 import worker, { type JobsEnv } from './index'
 
+// Its inferred type drops the context, which Sentry's wrapper needs.
+const handler: ExportedHandler<JobsEnv, QueuedMessage> = worker
+
 const DAY_MS = 86_400_000
 const DAYS_AHEAD = 3
 
@@ -37,7 +40,7 @@ const daysAheadIn = async (environment: string): Promise<number> => {
     ack,
     retry: () => {},
   }
-  await worker.queue?.(
+  await handler.queue?.(
     {
       queue: 'trainwise-messages',
       messages: [message],
@@ -46,7 +49,8 @@ const daysAheadIn = async (environment: string): Promise<number> => {
       ...wrangler.vars,
       ENVIRONMENT: environment,
       DATABASE_URL: 'postgres://unreached',
-    } as unknown as JobsEnv
+    } as unknown as JobsEnv,
+    { waitUntil: () => {} } as unknown as ExecutionContext
   )
   expect(ack).toHaveBeenCalledOnce()
   return ((readAt[0] ?? Number.NaN) - Date.now()) / DAY_MS
