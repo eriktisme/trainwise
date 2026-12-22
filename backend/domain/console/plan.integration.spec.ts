@@ -1,4 +1,5 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
+import { Client } from 'pg'
 import { v5 as uuidv5, v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -12,6 +13,7 @@ import {
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
+import { MOST_ROWS } from './bounded'
 import { openSeasonPlanTab } from './plan'
 
 // Sunday in UTC, and already Monday 28 December where the Athlete is.
@@ -102,8 +104,9 @@ const seasonOf = (athleteId: string) => ({
     hour: number,
     against: string,
     answer?: 'approved' | 'declined' | 'withdrawn',
-    made: string | null = null
-  ): Promise<void> => {
+    made: string | null = null,
+    reasons = '[]'
+  ): Promise<string> => {
     const id = uuidv7()
     await insert('proposals', {
       id,
@@ -112,7 +115,7 @@ const seasonOf = (athleteId: string) => ({
       engine_version: '1.0.0',
       engine_input: '{}',
       changes: '[]',
-      reasons: '[]',
+      reasons,
       drafted_at: at(hour),
     })
     if (answer !== undefined)
@@ -123,6 +126,7 @@ const seasonOf = (athleteId: string) => ({
         version_id: made,
         answered_at: at(hour + 1),
       })
+    return id
   },
 })
 
@@ -148,7 +152,7 @@ describe('the Season Plan tab', () => {
     const { versions, proposals } = await planOf(athleteId)
 
     expect(
-      versions.map((each) => [
+      versions.rows.map((each) => [
         each.engineVersion,
         each.madeBy,
         each.standing,
@@ -164,14 +168,96 @@ describe('the Season Plan tab', () => {
       ['1.1.0', 'first plan', 'accepted', at(2)],
     ])
     expect(
-      proposals.map((each) => [each.draftedAt, each.standing, each.answeredAt])
+      proposals.rows.map((each) => [
+        each.draftedAt,
+        each.standing,
+        each.answeredAt,
+      ])
     ).toEqual([
       [at(13), 'waiting', null],
       [at(11), 'declined', at(12)],
-      [at(9), 'withdrawn', at(10)],
+      // Neither its standing nor a time tells it from one replaced.
+      [at(9), 'replaced or withdrawn', null],
       [at(4), 'accepted', at(5)],
-      [at(3), 'replaced', null],
+      [at(3), 'replaced or withdrawn', null],
     ])
+  })
+
+  it('gives no ID of a Proposal or a Version, which can tell what it came from', async () => {
+    const athleteId = await signUp('user_ids')
+    const { version, proposal } = seasonOf(athleteId)
+    const first = await version(1, null, { approved: 1 })
+    const eased = await version(3, first, { approved: 3 })
+    const easierDay = await proposal(
+      2,
+      first,
+      'approved',
+      eased,
+      '[{"code": "readiness", "params": {"judgement": "easy-only"}}]'
+    )
+
+    const unanswered = await proposal(4, eased)
+
+    const tab = await planOf(athleteId)
+
+    expect(tab.versions.rows.map(({ madeBy }) => madeBy)).toEqual([
+      'proposal',
+      'first plan',
+    ])
+    expect(tab.proposals.rows).toHaveLength(2)
+    const answer = JSON.stringify(tab)
+    expect(
+      [first, eased, easierDay, unanswered].filter((id) => answer.includes(id))
+    ).toEqual([])
+  })
+
+  it('lists the newest of a long history, says more exist, and still knows a plan was accepted', async () => {
+    const athleteId = await signUp('user_long')
+    const { version, proposal } = seasonOf(athleteId)
+    const first = await version(1, null, { approved: 1 })
+    for (let drafted = 0; drafted < MOST_ROWS; drafted++) {
+      await version(2, first)
+      await proposal(2, first)
+    }
+    const whole = await planOf(athleteId)
+    await proposal(3, first, 'declined')
+    const cut = await planOf(athleteId)
+
+    expect(whole.versions).toMatchObject({ more: true })
+    expect(whole.versions.rows).toHaveLength(MOST_ROWS)
+    expect(whole.planAccepted).toBe(true)
+    expect(whole.proposals.more).toBe(false)
+    expect(cut.proposals.more).toBe(true)
+    expect(cut.proposals.rows).toHaveLength(MOST_ROWS)
+    expect(cut.proposals.rows[0]?.standing).toBe('declined')
+  })
+
+  it('gives up on a query that stalls, so it never holds up an erasure, and leaves no line for a look that showed nothing', async () => {
+    const athleteId = await signUp('user_stalled')
+    const blocking = new Client({ connectionString: ownerUrl })
+    blocking.on('error', () => {})
+    await blocking.connect()
+    try {
+      // Lets go by itself, so a look with no limit answers late and fails the test rather than hanging it.
+      await blocking.query("set idle_in_transaction_session_timeout = '3s'")
+      await blocking.query('begin')
+      await blocking.query(
+        'lock table planning.proposals in access exclusive mode'
+      )
+
+      await expect(planOf(athleteId)).rejects.toMatchObject({
+        cause: { code: '57014' },
+      })
+    } finally {
+      await blocking.end()
+    }
+    expect(
+      await asOwner(
+        ownerUrl,
+        'select action from console.audit_lines where athlete_id = $1',
+        [athleteId]
+      )
+    ).toEqual([])
   })
 
   it("counts the Week in the Athlete's time zone, without what they said was not training", async () => {
@@ -244,7 +330,7 @@ describe('the Season Plan tab', () => {
     const tab = await planOf(athleteId)
 
     expect(tab.goalEvents).toEqual([shown(sooner), shown(later)])
-    expect(tab.versions).toEqual([])
+    expect(tab.versions).toEqual({ rows: [], more: false })
     expect(
       await asOwner(
         ownerUrl,
