@@ -33,129 +33,68 @@ The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `re
 
 ## Season Plans
 
-The Season Plan is the promise that the Athlete stays in control: it changes only when they approve it.
-So it is kept as Versions, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them, which never change once stored.
-Each Version holds the [Training Engine](../../engine/README.md)'s version, the whole input the engine planned from and the plan it made, with every reason and trade-off, so `planSeason(input)` under that engine version gives the same plan again and any decision can be replayed.
+The Season Plan is the promise that the Athlete stays in control: it changes only when they accept a change.
+So it is kept as Versions, and the current Season Plan is the Version approved last.
 
-- **Drafting.** A Draft is a new Version, made from the Athlete's Goal Events, Availability, Chosen Sports once they chose, Interruptions, Thresholds and Zones, and the Training Load of their Activities in the five weeks before its first day.
-  Its strength history is empty until a Provider brings one (#84), so every strength Exercise asks for a weight that leaves two reps in reserve.
-  It also counts the loading Weeks in a row the current Season Plan held right before its first Week, with `loadingWeeksUpTo`, so a Draft made mid-season carries on the recovery Week rhythm the Athlete trained by, as [The season](../../engine/README.md#the-season) describes; at none, the input leaves the count out, and a change to it alone never drafts again.
-  A Version approving a Draft after the Draft's first Week holds the Draft's Weeks before the one it was approved in, but the Athlete trained those by the Version before it, so the count reads them from that Version.
-  The app asks for one with `draftSeasonPlan`, naming the Draft's ID, a UUIDv7 made on the phone, and the phone's today as its first day.
-  A first day already past everywhere, from a Command made offline days ago, becomes the earliest today anywhere, so a Draft never plans the past, and one not yet today anywhere, from a phone clock set ahead, becomes the latest.
-  Without Availability there is nothing to plan, and the Command is refused as `no availability`.
-  Each Draft runs the Training Engine and stores a whole Season Plan, so the API allows an Athlete 3 a minute and refuses any more as `too many drafts`, as [Budgets in the Worker](../../../README.md#budgets-in-the-worker) describes.
-  A Draft nobody approved is kept like any other Version, since a Version never changes once stored and the Athlete may look at it again; with the budget, one Athlete's Drafts grow by at most a few a minute.
-- **Drafting after a change.** Each accepted Command that changes what the engine reads, a Goal Event, the Availability, the Chosen Sports or an Interruption, records a `season plan inputs changed` message, and so does a Sync of Thresholds that finds them changed; the jobs Worker then drafts again, as [Drafts after a change](#drafts-after-a-change) describes.
-  Matching records one too when it was asked for Activities stored or removed on or before the newest Version's first day while that Version is approved, as [A late Activity](#a-late-activity) describes.
-- **Approving.** `approveSeasonPlan` makes a Draft the current Season Plan by adding an approval; the Version it replaces stays as it was.
-  Approving changes the plan from the Draft's first day on and never takes the plan's past away: each earlier day is still the one the Version current then planned, as `daysDecidedBy` reads it.
-  The current Season Plan is the Version approved last.
-  Approving the current one again, as a repeated Command does, changes nothing.
-  A real Athlete's approval records a `deliver workouts` message in the same transaction, so the new plan's next seven days reach their watch, as [`providers`](../providers/README.md#sending-workouts-to-the-watch) describes.
-  It records a `match activities` message too, so their Activities are [matched](../training/README.md#matching-activities-to-workouts) to the new plan's Workouts.
-- **A begun day stays.** Approving a Draft never changes a day an approved Version already plans, from the Draft's first day up to the day before the Athlete's today, nor today once they trained on it.
-  Today is in the time zone their phone last sent, or with none the day it is furthest east, as for Proposals.
-  A Workout there may already be done, matched or not yet synced from the watch, so taking it away would leave the Athlete's session unmatched, asked "What was it?", and their Home empty.
-  Today counts as trained on once an Activity carried out one of its Workouts, or any Activity that is training was recorded on it, matched or not yet.
-  Until then, `todayAsDrafted` in `domain/season-plan.ts` lets the Draft reach today as a Proposal may, so time off from today, or a Sport it rules out, takes effect at once: a Workout the Draft leaves out of today leaves, one it eases in place takes the Draft's form, and only an easy one arrives, within what today held.
-  A session done and not yet synced from the watch is the one case it cannot see, as for a Proposal.
-  A later day, up to the 7 days an Activity may stand in for a Workout across, stays whole too when it holds a Workout an Activity carried out, such as one moved off today by a Workout Option or for Readiness, or one an Athlete's `replaced` answer names.
-  Its Activity is matched to it there, so the Draft's own session on that day would be one the Athlete is asked to do twice.
-  When the Draft plans any of these differently, `keepingDaysPlanned` in `domain/season-plan.ts` makes the Draft's plan with them as the Athlete has them, each Workout under the key it had, so under its ID, and each Week's Training Load and minutes moved by what it lost and kept.
-  That plan is stored as a Version of its own, `keptIdOf` the Draft's ID, and approved in its place, so the Draft's own plan takes effect from tomorrow; approving the Draft again finds it current and changes nothing.
-  It is not what the engine made of its input: it holds the Draft's input and engine version, and `kept_until` names the today up to which its days are the Athlete's, which may come from several earlier Versions.
-  A kept day may push its Week past the ceiling the engine set, and the approval is not refused for it, since that load is planned or done already; a later Proposal is checked against this Version, so it may make that Week no heavier.
-  It holds the Draft's input, so when the inputs moved on since the Draft, such as pain reported meanwhile, the change's own redraft would draft on top of it too.
-  Approving drafts again on top of the Version it approved at once instead, kept or not, as approving a Proposal does, so the Athlete does not wait out the redraft's delay.
-  It counts an Activity synced while the Draft waited too, since no redraft was asked for it then, as [A late Activity](#a-late-activity) describes.
-  Whether the inputs moved is decided as the jobs Worker decides it, under [Drafts after a change](#drafts-after-a-change), so a Draft approved days after it was made is not drafted again for the days passing alone.
-  A Draft approved after its first Week carries on the rhythm of the Weeks it planned there, not of the Weeks the Athlete trained, such as when a Goal Event it brought earlier made those Weeks a taper and a race while the Athlete kept loading.
-  So approving also drafts again when the loading Weeks trained before today's Week differ from those the Draft planned and the difference changes the kind of a Week the engine plans from today, so the next recovery Week comes when the Athlete needs it; in Peak, Taper and the recovery after a race the count changes nothing, so nothing is drafted.
-  A kept today with no Activity matched to any of its Workouts can still be eased, until one is matched, in two ways.
-  Approving a Draft offers again, against this Version, each [pain](#pain) Proposal of the last seven days the Athlete has not answered, since the one drafted against the replaced Version is stale, and a pain Proposal eases or drops today's Workout.
-  A report is never offered again once the Athlete approved or declined any of its Proposals, and each offer's ID names the one before it, so the newest is found by following them.
-  This runs in a savepoint and only logs `pain not eased again` on a failure, so it never undoes the approval.
-  An [easier day](#easier-days) for Readiness is offered against whichever Version is current at the next Update.
-  A day no approved Version plans, such as every day of a first Season Plan, is the Draft's.
-  The phone, approving offline, keeps the same days by the same rule from the current Version it holds, as [the app's README](../../../../mobile/README.md#the-season-plan) describes.
-- **The plan with its past.** A Draft starts on today, so the Version approving it plans nothing before.
-  What shows the Athlete their plan, the Update the phone reads, the Forecasts' Phase and the Coach's `week` and `workout` tools, reads `seasonPlanWithPastOf` or `seasonPlansOf`, which put the days before the current Version's first back with `withPastDays` in `domain/season-plan.ts`.
-  Each earlier day comes from the Version that decided it, each Workout under its key, so its ID and its match hold, and the Week split by the approval holds the earlier Version's days before it and the Draft's after.
-  A Phase the Draft carries on, such as Base approved in its middle, stays one, so its Weeks count on, rather than starting again at week 1.
-  Only Versions reaching the current one's first day without a gap count, since one before a gap is an earlier season.
-  It is read, never stored: a Version stays what the engine planned, and a change to the plan is still made to the current Version itself, as a Proposal is.
-  So a Version approved before this rule shows its past at once, with nothing to change in the data.
-- **Stale Drafts.** A Draft is refused as `season plan moved on` when another Version was approved after it was drafted, since it was made against a plan that is no longer the Athlete's, and as `newer draft` when a later Draft holds later changes.
-  A Version the Athlete does not have, another Athlete's included, is `season plan not found`.
-  Each refusal carries one sentence the app shows.
-- **Declining.** `declineSeasonPlan` keeps the Season Plan as it is and stops offering the Draft, by adding a row to `planning.season_plan_declines`; the Version stays, as every Version does.
-  What the Draft was made from stays saved, such as the Goal Event the Athlete added, but the plan does not train for it until a later Draft holds it.
-  An Update never sends a declined Draft, so the card leaves every phone, and approving one afterwards is refused as `season plan declined`.
-  Declining the current Season Plan is refused as `season plan approved`, and declining before any plan is approved as `no season plan to keep`, since there is nothing to keep; the app offers no Decline on a first plan.
-  Declining a stale Draft is accepted, so the Athlete can always clear what their phone shows, and so is declining again.
-- **A decline stands** until a Draft is drafted after it: a Version a Proposal's approval made is no Draft, so it never ends one.
-  While it stands only a change of the Athlete's own drafts again, and that Draft holds the declined change too, since it reads every input as it is now.
-  So neither a synced Activity, through [A late Activity](#a-late-activity), nor an approved Proposal, which drafts again when the inputs moved, offers the declined change again: `nothingNewSinceDecline` in `app/season-plans.ts` draws nothing when the inputs hold no more than the declined Draft's.
-  Nor does undoing the declined change draft anything, such as removing the race again, since the inputs then hold no more than the plan the Athlete kept.
-  The Athlete can still ask for a Draft themselves at any time, with `draftSeasonPlan`, as the app's "Draft a plan with them" does.
-- **What a Draft was made from.** An Update gives each Draft its `changes`: what the Athlete changed since the Version it was drafted on, each Goal Event and time off by name and day, and the rest, Availability, Chosen Sports, Thresholds and a new Pain Report, as a line each, from `inputChanges` in `domain/input-changes.ts`.
-  Activities never count, since they are what the Athlete did, not a change, and neither does a course, which shapes only the Forecast.
-  A change the Athlete declined in the Draft just before it is marked `declinedBefore`, so the card can say this Draft brings it back.
-  While a decline stands, every page also carries `notPlanned`: how the inputs now differ from the current Version's, which the Plan tab shows as "Not in your plan" and the Coach's `week` tool gives, so it can say why a race is not in the plan; it is null once nothing is left out.
-- **One at a time.** Drafting and approving take a lock on the Athlete for their transaction, so a Draft the jobs Worker makes and an approval the Athlete sends never interleave.
+- **A Version is never changed or deleted**, one nobody approved included.
+  It holds the engine's version, the whole input and the plan, so any decision can be replayed.
+- **What a Version holds outlives its source.** The stored inputs of Versions, Proposals, Forecasts and Threshold Proposal answers copy personal data, such as Interruptions and Thresholds, and keep it after the record they copied is gone.
+  Only [erasing the account](../../erasure/README.md) deletes it.
+- **A begun day stays.** Accepting a Draft never changes a day before the Athlete's today, nor today once they trained on it, since the Workout there may be done and not yet matched.
+  Test: `keeps today's Workout and the Activity matched to it`.
+- **Until they trained, today only gets easier.** The Draft reaches today as a Proposal may, so time off from today takes effect at once, and today never holds more than it did.
+  A session done but not yet synced from the watch is the one case it cannot see.
+  Test: `takes a Draft that leaves today out or eases it, and never one that makes it harder`.
+- **A later Workout already done stays too**, such as one moved off today, or the Athlete would be asked to do it twice.
+  Test: `keeps a later day whole when a Workout on it was done, as one an Activity replaced`.
+- **A kept day makes a Version of its own.** When the Draft planned a kept day differently, the Version approved is the Draft with those days put back, and `kept_until` says up to which day they are the Athlete's.
+- **Pain can still ease a kept today.** Accepting a Draft leaves a waiting pain Proposal stale, so it is offered again against the new Version, as [Pain](#pain) describes.
+- **The phone keeps the same days by the same rule** when the Athlete accepts offline, as [the app's README](../../../../mobile/README.md#the-season-plan) describes, so a change to the rule changes both.
+- **The plan keeps its past.** A Draft starts on today, so what shows the Athlete their plan reads `seasonPlanWithPastOf` or `seasonPlansOf`, which put the earlier days back.
+  A change to the plan is still made to the Version itself.
+- **Accepting catches up.** When the inputs moved on while the Draft waited, or the Athlete's recovery Week rhythm did, accepting drafts again on top at once.
+  Test: `keeps the recovery Week rhythm of the Weeks trained when a Draft bringing a race earlier is approved weeks late`.
+- **A stale Draft is refused**, never applied: one drafted before another Version was approved, or before a newer Draft.
+- **Declining keeps the plan and what was entered.** A Goal Event the Athlete added stays saved, and "Not in your plan" lists it, so nothing is left out without them seeing it.
+- **A decline stands until a change of the Athlete's own.** Neither a synced Activity nor an accepted Proposal offers the declined change again; their next change does, with the declined one in it.
+  Test: `offers nothing again for a synced Activity or an undone change, and drafts it with the next change`.
+- **A first plan has no Decline**, since there is no plan to keep.
+- **A Workout is named by its day and place on it**, so a new Version that plans the same place keeps its ID, and with it the watch event, the Hevy routine and the match.
+  One moved to another day gets a new ID, and no change renumbers the rest.
+  Test: `keep their ID in a new Version that plans the same day and place, the one Intervals.icu is sent`.
+- **An accepted plan reaches the watch.** Approving any Version of a real Athlete asks, in its own transaction, for their Workouts to be [sent](../providers/README.md#sending-workouts-to-the-watch), matched and any Missed Workouts answered again.
 
 ### Drafts after a change
 
 The Athlete often changes several things at once, such as their time off and then its last day, and each change should not leave a Draft of its own.
-So a change waits before it drafts: the jobs Worker relays a `season plan inputs changed` message with a delay, `SEASON_PLAN_DRAFT_DELAY_SECONDS`, 120 seconds deployed and 2 locally, and when it arrives:
 
-1. If a later message of the same kind for the same Athlete was recorded, it does nothing, since that one drafts with every change so far.
-   So a burst of changes, each within the delay of the one before, makes one Draft, from the last change, however long the burst lasts.
-   A later message that died does not count, since it will never be handled; if it dies after this one was handled, the burst makes no Draft, the dead letter is reported to Sentry, and the next change drafts.
-2. Otherwise it acts as the Athlete, through `asRealAthlete`, so it never drafts for a Synthetic Athlete.
-3. It drafts nothing for an Athlete without any Version, who asks for their first themselves.
-4. It drafts nothing when the newest Version was drafted from the inputs as they are now, since that Version already holds the change.
-   So when the phone sets the Availability and asks for a Draft at once, as setting up does, the change's own Draft never pushes the Athlete's aside, which approving would then refuse as `newer draft`.
-   Nor does a Goal Event changed and changed back within the delay draft anything.
-5. It drafts nothing while a declined Draft stands and the inputs hold no more than it or the plan the Athlete kept, as [Declining](#season-plans) describes.
+- **What drafts again.** A change to a Goal Event, the Availability, the Chosen Sports, an Interruption or a liked or avoided exercise, a Pain Report, and a Sync that finds the Thresholds changed.
+  Each records a `season plan inputs changed` message.
+- **A burst makes one Draft.** The jobs Worker waits `SEASON_PLAN_DRAFT_DELAY_SECONDS` before it handles the message, 120 seconds deployed and 2 locally, and does nothing when a later one was recorded.
+  Test: `makes one Draft, from the last of them, even when it lasts longer than the wait`.
+- **When the last message of a burst dies** after the ones before it were handled, the burst makes no Draft.
+  The dead letter is reported to Sentry, and the next change drafts.
+- **Never the first plan.** An Athlete without any Version asks for their first themselves.
+- **A waiting Draft is not pushed aside for nothing.** It drafts only when the inputs differ from those the newest Version was drafted from, so the Draft the phone asks for right after a change stays the one to accept.
+- **Inputs are compared, never times**, so a change committed while an approval was under way is still drafted.
+  Test: `is still drafted, though the approved Version is stored after it`.
+- **Neither the days passing nor a new engine version drafts.** The next Draft a change makes is drafted by the new engine.
+- **Each Activity counts on its own day where the Athlete was**, not its UTC day.
 
-An integration spec that never sends a burst can set the delay to 0 with the `seasonPlanDraftDelaySeconds` setting of `startTestEnvironment`, rather than wait 2 seconds for each Draft.
-
-`inputsMoved` in `domain/season-plan.ts` decides step 4, and approving a Draft or a Proposal asks it too.
-Each reads the inputs on the Version's own first day, so the days passing alone never draft.
-It compares them with the Version's input, never when each was written: an approval reads the inputs and stores its Version a moment later, so a change committed in between is older than that Version yet missing from it, and is still drafted.
-While a Draft waits, it leaves the Activities out of the comparison, so an Activity imported while a change waits never pushes the Athlete's Draft aside.
-Once the newest Version is approved, so no Draft waits, the Activities before its first day count too, as [A late Activity](#a-late-activity) describes.
-It leaves the engine version out too, so a new engine version alone drafts nothing; the next Draft a change makes is drafted by it.
-
-The Draft and the record that the message was handled commit in one transaction, the Athlete's, which takes the relay's role for the record, so a message delivered twice drafts once.
-A Draft made after a change starts on the newest Version's first day while that is still today somewhere, since it was the Athlete's own today; once it is not, it starts on today in UTC, because TrainWise does not know the Athlete's time zone yet.
-An Activity in the history counts on its own day, where the Athlete was, as matching dates it, so an evening run west of UTC on the day before the first day is history and a morning run east of UTC on the first day is not.
-A Version stored before [#420](https://github.com/eriktisme/trainwise/issues/420) dated its history in UTC, a day off each Activity's own day, in one direction for one Athlete: a day later west of UTC and a day earlier east of it.
-So the comparison also takes the history as unchanged when it matches once every stored day moves one day the same way, leaving out the Activities on the window's opening day, which may sit either side of it in the two readings.
-Dating alone then never drafts, while an Activity added, removed or moved by itself still does.
-The rule holds for every Version, since one stored since matches its own reading exactly, and a real change seldom moves every Activity by one day.
-The approved Season Plan stays as it is until the Athlete approves the new Draft.
+An integration spec that never sends a burst can set the delay to 0 with the `seasonPlanDraftDelaySeconds` setting of `startTestEnvironment`.
 
 ### A late Activity
 
-A watch may sync a run after the plan it belongs before was drafted, such as Tuesday's run synced on Wednesday after a Draft starting Wednesday was made.
-The engine reads the Activities of the five weeks before a plan's first day, so that run's load belongs in the plan's history, and it reaches it through a Draft the Athlete approves, never by pushing aside one they have not answered.
+A watch may sync a run after a plan starting later was drafted, such as Tuesday's run on Wednesday.
+Its load belongs in that plan's history, and reaches it only through a Draft the Athlete accepts.
 
-- **Approved, no Draft waiting.** When matching, in the jobs Worker, was asked for by storing or removing Activities, which marks its message `stored`, it asks `redraftForHistory` about the first of their days, where the Athlete was.
-  When that day is before the newest Version's first day and that Version is approved, it records a `season plan inputs changed` message in matching's own transaction, so a repeated matching message rolls it back with the rest.
-  It takes the Athlete's Season Plan lock first, so an approval in flight either reads the Activities or is seen approved; a redraft that finds the history unchanged drafts nothing.
-  Matching asked for without storing anything, as the nightly run, an approval or explaining an Activity again ask, asks for no redraft.
-  The message waits and drafts as any change does, under [Drafts after a change](#drafts-after-a-change), and its ID is a UUIDv7 like theirs, since a burst is drafted by its last message in ID order.
-- **A Draft waiting.** Matching asks for nothing, and the redraft of any other change leaves the Activities out of its comparison.
-  Approving that Draft then finds the history moved since it was drafted and drafts on top of the Version it approved at once, as [Approving](#season-plans) describes.
-- **A first plan approved before the history import ends** is the first case: each page the Import stores is matched, and asks for a redraft.
-
-A Draft is no Notification, so a redraft sends the Athlete nothing; the phone receives the new Draft through its next Update, as any Draft.
-Kept Weeks, and the [Weekly Review](#weekly-review) read from them, stay as they were judged, as [Kept Weeks](#kept-weeks) describes, and a Workout marked missed is no longer missed once its late Activity is matched, as [Missed Workouts](#missed-workouts) describes.
-
-A Synthetic Athlete gets their Availability and an approved Season Plan from seeding instead, as [the simulation](../../simulation/README.md#in-the-local-environment) describes.
+- **With no Draft waiting**, matching asks for a redraft when it stored or removed an Activity from before the newest Version's first day.
+  Test: `brings an Activity synced late into an approved Version, with no Draft waiting`.
+- **With a Draft waiting**, nothing is asked, so the Draft the Athlete has not answered is never pushed aside; accepting it drafts again on top.
+  Test: `drafts on top of the Draft approved when an Activity synced late while it waited`.
+- **A first plan accepted before the history import ends** catches up the same way, with each page imported.
+- **It sends no Notification**, since a Draft is none.
+- **Kept Weeks stay as judged**, while a Missed Workout is no longer missed once its Activity is matched.
 
 ## Proposals
 
