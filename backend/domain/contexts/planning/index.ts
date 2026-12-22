@@ -257,7 +257,7 @@ export {
 } from './domain/workouts'
 
 /**
- * Works out each Goal Event's Forecast today and keeps it as today's, and
+ * Works out each Goal Event's Forecast today and keeps it as this week's, and
  * deletes those of any Goal Event past; given `weeksBefore`, also on the
  * same weekday of as many weeks before, as seeding does for a history.
  */

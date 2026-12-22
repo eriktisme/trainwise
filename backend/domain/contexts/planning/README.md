@@ -270,117 +270,75 @@ Test: `of the %s season, every fourth one missed, never adds load or time to the
 
 ## Forecasts
 
-Each Goal Event's Forecast, how it will likely go today and on its day, which the [Training Engine](../../engine/README.md#forecasting-a-goal-event) works out, is kept current so the phone shows it with no signal and the Coach explains it from the same numbers.
+Each Goal Event's Forecast, how it will likely go today and on its day, is kept current, so the phone shows it with no signal and the Coach explains it from the same numbers.
+The [engine](../../engine/README.md#forecasting-a-goal-event) works it out.
 
-- **Worked out off the request.** `updateForecasts` works out the Forecast of each Goal Event not yet past on the Athlete's today, from their Thresholds and weight, their Activities of the last 252 days, the approved Season Plan and how closely they followed it, and keeps it as that week's.
-  The jobs Worker runs it for an `update forecasts` message, as the Athlete through `asRealAthlete`, recording the message handled in the same transaction.
-  Matching records one after every run, so a new Activity, a removed one and an approved Version, which matching always follows, each move it; so does measuring once it finds something new, since an easy run is told from a hard one, and a ride's power read, only then; so do a Goal Event added or changed and a Sync that finds the Thresholds changed.
-  The hourly run asks for one where the Athlete's day reached 04:00, as for matching, so a new day's is there by their morning, and the nightly run for every real Athlete with a Goal Event from two days before on, so it moves with the days to go even with no time zone.
-  Both ask only for an Athlete with no approved Season Plan, since they ask for matching for the others first, and matching asks for the Forecasts.
-  A message with a later one for the same Athlete still waiting does nothing, so a burst of Activities, an Import or a night's asks work them out once.
-  Working it out is a few reads and the engine, so it never runs on an Update or a Command.
-- **A course.** A Goal Event holds its course type, `courseType`, and its total climbing, `climbingMeters`, which with its distance are its course, for a run as for a ride; each is null while the Athlete has not given it, and the climbing outweighs the type in the Forecast.
-  A change from a phone that predates it leaves it out, which keeps the course stored, so an older app never forgets one.
-  The course shapes only the Forecast, so a Season Plan never redrafts for it: the redraft's comparison of inputs leaves it out, as does every Version stored before it.
-- **Races.** An Activity raced counts for every later Forecast, as the [engine](../../engine/README.md#forecasting-a-goal-event) describes: one that carried out a Goal Event's Workout of an approved Season Plan, through the training context's `activitiesDoing`, or one that Intervals.icu marks a race.
-  The Activities of the 42 days before each race keep what measuring found in them in the stored input, as recent ones do, since the race is set against them.
-- **How closely the plan was followed.** The Workouts the approved Season Plan held in the four weeks before today, a Goal Event's race left out, as [`workoutsPlannedBetween`](#where-things-are) decides them day by day, and how many of them an Activity carried out or stood in for, through the training context's `workoutsDoneBetween`; none due leaves it out.
-- **One a week.** Working it out again in the same Monday-to-Sunday week replaces that week's, so the history keeps the last of each week and a Goal Event keeps one row for each week it was forecast, never one for each day.
-  Today is the Athlete's own, in the time zone their phone last sent, as for [Proposals](#proposals), and an Activity counts on the day it started there; with no time zone, on its UTC date, which a today furthest east never falls behind.
-  A Threshold set after the day, as seeding a past week finds, is left out of that day's.
-  A hard [Threshold Test](#threshold-tests) that showed a Threshold where it is counts as setting it that day, so the Forecast no longer calls it old; one after the day is left out the same way.
-- **Replayable.** Each keeps the engine version and the input it was worked out from, field by field, with its Season Plan named by the Version, which never changes, so `forecastGoalEvent` gives the same Forecast again.
-  Only the Activities the engine counts are copied, and only those of the last 42 days and of the 42 days before a race keep what measuring found, the only ones whose measures it reads, so the input stays small and still gives the same Forecast.
-  Each week's row copies its own input, tens of kilobytes for a year of Activities; one input shared by the Athlete's Goal Events would save a row's worth only for an Athlete with several, at the cost of a second table to keep, grant and erase.
-- **Its own day.** An Activity on a Goal Event's own day never counts for its own Forecast, so working it out again after the race, as matching asks, keeps the Forecast it was raced against rather than one its own result moved; later Goal Events' Forecasts count the race.
-- **Past or deleted.** A Goal Event whose day has passed keeps its last Forecast for `RECAP_DAYS`, a week, so its race is recapped against it, as the [Training Engine](../../engine/README.md#noticing-what-the-athlete-should-know) describes, and then none: the next run after that deletes them.
-  Deleting a Goal Event deletes its Forecasts in the same transaction, and a run working them out holds the Goal Events until it commits, so one deleted meanwhile leaves none behind.
-- **In the Update.** `forecastsOf` answers each Goal Event's latest Forecast and how it stood at the end of each of the last 104 weeks, read without the inputs.
-  The API sends them on an Update's real last page only, as it does Race Weeks, each checked against the contract first.
-- **Over the current Phase.** Each also says how the Phase of the current Season Plan holding the Athlete's today moved it, so a Workout's reason can point at what the work so far has bought towards its Goal Event.
-  `phaseForecastOf`, in `domain/phase-forecast.ts`, sets the latest week beside the last week kept before the week the Phase began in, since a Phase of a Draft approved mid-week begins mid-week, or the first kept in it for an Athlete who joined during it, whose `day` then says so, and says whether the Phase is built towards that Goal Event, its Anchor, as the Phase's `worked-back-from` or `after-goal-event` reason names it.
-  Each range, today and on the day, has `improved` or `slipped` only when each likely time falls outside the other's range, and `held` for any smaller move, since a change inside a Forecast's own uncertainty is no gain or loss it can show.
-  It reads only the stored weekly history, so it needs no table of its own, and is null outside every Phase, with nothing to compare in the first week a Forecast is kept.
-  Which Goal Event a Workout serves the phone already reads from the Goal Event its `purpose` reason names, the Anchor of its Week.
-- **What to work on.** Each also carries its Goal Event's Strong Point and Limiter, which the [Training Engine](../../engine/README.md#strong-point-and-limiter) judges from the same input, with the Weeks of the plan judged before today as [Kept Weeks](#kept-weeks) and each recent Activity's heart-rate drift, which [measuring](../providers/README.md#measuring-activities) finds.
-  A Week judged later moves the next Forecast's judgement, as matching asks for the Forecasts after closing it.
-- **For the Coach.** Its `forecast` tool reads the same, with only how sure it was and the range on the day for each of the last 12 weeks, so it quotes the stored range rather than working one out, as [`coaching`](../coaching/README.md#tools) describes.
-- **Sent to PostHog.** Each Week judged as it closed records a `week closed` message, in the matching's transaction, which the jobs Worker turns into one `week_closed` event carrying only `kept`, as [PostHog](../../../README.md#posthog) describes.
-  The Weeks of the Athlete's history that a first judgement reads are never sent, only the Week that just ended, so retention is not skewed by the past.
-- **Synthetic Athletes.** No job acts for one, so [seeding](../../simulation/README.md#in-the-local-environment) works theirs out on each start, today and on the same weekday of each of the 23 weeks before, from the season as stored then, so a screen has a history to draw.
-  A Goal Event one adds from the phone gets its Forecast at the next seeding.
+- **Never on an Update or a Command.** The jobs Worker works it out, after an `update forecasts` message.
+- **What asks for one.** Matching, after every run, so a new Activity and an approved Version both move it; measuring, when it finds something new; a Goal Event added or changed; and a Sync that finds the Thresholds changed.
+- **Time passing asks too**, since a Forecast moves with the days to go: at 04:00 where the Athlete is, and in the nightly run, which also covers those whose time zone is unknown.
+  Both ask for matching first when there is an approved plan, and matching asks for the Forecasts.
+- **One is kept for each week**, the last worked out in it, with its engine version and input, so it can be replayed.
+- **A race never counts for its own Forecast**, so its recap compares the result with what was forecast before it.
+  Test: `works one out for each Goal Event ahead, keeps the last of one raced this week, and never counts its own day`.
+- **Deleting a Goal Event deletes its Forecasts**, and one being worked out meanwhile leaves none behind.
+- **The course shapes only the Forecast**, never the plan, so changing it drafts nothing.
+- **A small move is no move.** Over a Phase and in the Weekly Review, a Forecast improved or slipped only when each likely time falls outside the other's range, since anything smaller is inside its own uncertainty.
+  Test: `says a move inside either range held, never a gain it cannot show`.
+- **What to work on.** Each carries the Goal Event's [Strong Point and Limiter](../../engine/README.md#strong-point-and-limiter), judged from the same input.
+
+No job acts for a Synthetic Athlete, so [seeding](../../simulation/README.md#in-the-local-environment) works out their Forecasts and closes their Weeks on each start.
+A Goal Event added to one from the phone gets its Forecast at the next seeding.
 
 ## Recovery after a race
 
-The day after a goal race is when an Athlete is most likely to stop, so TrainWise has something to say then: a recap of the race, which the [coaching](../coaching/README.md#insights) context raises as an Insight, and recovery sized to the race, as a Proposal the Athlete accepts or declines.
+The day after a goal race is when an Athlete is most likely to stop, so TrainWise has something to say then: a recap, which [coaching](../coaching/README.md#insights) raises as an Insight, and recovery sized to how long the race took, as a Proposal.
+The [engine](../../engine/README.md#recovering-from-a-race) works the recovery out.
 
-- **Which races.** `racesOf` in `queries/races.ts` finds the Goal Events of the last six weeks whose Workout in an approved Season Plan an Activity carried out, as [matching](../training/README.md#matching-activities-to-workouts) decides, each with how long that Activity took and its last Forecast; a Goal Event raced off the plan, or not raced, has none.
-  Only A and B Goal Events get recovery or a recap; a C one is trained through, as the [Training Engine](../../engine/README.md#the-season) plans it.
-- **When.** `offerRaceRecovery` runs after the Forecasts are worked out again, in the jobs Worker's `update forecasts` handler, which every matching asks for, so the Proposal is there the day the watch syncs the race.
-  It runs in a savepoint and only logs `race recovery not offered` on a failure, so it never undoes the Forecasts.
-- **What.** The [Training Engine](../../engine/README.md#recovering-from-a-race)'s `recoverFromRace` makes the days after the race recover from it, sized to how long it took, and the Proposal is drafted with `draftProposal`, so it is checked and built back like any other.
-  A later Goal Event and its Taper stay as the Season Plan weighed them, so two close Goal Events keep the Priorities the plan already gave them.
-  When the plan already recovers enough, nothing is drafted, since a Proposal always changes the plan.
-- **Once.** Its ID comes from the Goal Event's, so the same race offers one Proposal however often matching runs.
-  When an approval leaves it stale before the Athlete answered it, it is offered again against the new Version, under an ID naming the one before, as [pain](#pain) is; once the Athlete approved or declined one, it is never offered again.
-- **Coach Settings.** With preparing Proposals turned off in the Athlete's [Coach Settings](../athletes/README.md#coach-settings), none is drafted, as for Missed Workouts.
+- **A and B Goal Events only**, raced as the plan held them; a C one is trained through.
+- **The same day the watch syncs the race**, since matching leads to it.
+- **A later Goal Event keeps its Taper**, so two close ones keep the Priorities the plan gave them.
+- **Offered once.** One an approval left stale is offered again, and one the Athlete answered never is.
+  Test: `offers it once, again only when it went stale unanswered, and never once declined`.
+- **With preparing Proposals off**, none is drafted.
 
 ## Kept Weeks
 
 TrainWise measures whether the Athlete keeps training to the plan, not whether they open the app, so each Week is judged once it ends: a [Kept Week](../../../../GLOSSARY.md) or not.
-The [Weekly Review](#weekly-review), the retention numbers and the offer of more Availability all read that judgement; nothing else shows it.
+The [Weekly Review](#weekly-review), the offer of [more Availability](#more-availability), each Goal Event's Limiter and the retention numbers read it.
 
-- **Kept.** A Week is kept when the Athlete did at least 80% of the Training Load the approved Season Plan held for it, `KEPT_SHARE` in `domain/kept-week.ts`.
-  The plan is the one `workoutsPlannedBetween` reads, so the Week as accepted Proposals changed it, not as first planned.
-  Only that floor counts: a Week that skips its long run and still reaches 85% is kept, since the Missed Workout's own Proposal answers the skip, and a Week done far over plan is kept too.
-  A Goal Event's Workout carries no planned load, so its race counts only in what was done.
-- **What counts.** Only the days an approved Season Plan covered, so a plan starting on a Wednesday is judged on its first Week from Wednesday on.
-  A day inside an Interruption counts as kept, as a rest day does: neither its plan nor what was done on it counts, so a Week wholly inside one, or with nothing planned, is kept.
-  What was done is the Training Load of every Activity on the day it started where the Athlete was, through the training context's `trainingLoadDoneBetween`, but for one the Athlete said was not training.
-- **When.** A Week closes at 04:00 on the Monday after it, in the Athlete's [time zone](../athletes/README.md#time-zone), as a Workout is marked missed, so a Sunday-evening session whose watch syncs after midnight still counts.
-  With no time zone it closes once its Sunday has ended everywhere, at 16:00 UTC on the Monday.
-  The jobs Worker's matching closes them, in the matching's own transaction, so the hourly run at the Athlete's 04:00 closes Sunday's Week, and the nightly run closes it for an Athlete with no time zone.
-- **Once.** `closeWeeks` judges every Week closed since the last one judged, and the judgement is kept for good: an Activity that arrives after its Week closed never changes it.
-  The first time, it judges every Week an approved Season Plan covered.
-- **The Forecasts.** Each judgement also keeps every Goal Event's latest range of today as it stood then, for the [Weekly Review](#weekly-review).
-- **The share.** Each judgement keeps the Training Load planned and done it rests on, and `shareDone` divides them, for the offer of [more Availability](#more-availability) after Weeks far above plan; it never leaves TrainWise.
-- **Synthetic Athletes.** No job acts for one, so [seeding](../../simulation/README.md#in-the-local-environment) closes theirs on each start, and a [fast-forwarded season](../../simulation/README.md#reading-the-report) closes each Week as matching would.
+- **Only the floor counts.** A Week that skips its long run and still reaches enough of its Training Load is kept, since the Missed Workout's own Proposal answers the skip; one far over plan is kept too.
+  Test: `is kept at 85% of its planned load, inside an Interruption and far over plan, and not at 70%`.
+- **Against the plan as accepted**, so changes the Athlete accepted count, and only on the days a plan covered.
+- **Time off is never held against them.** A day inside an Interruption counts as kept, whatever was done on it.
+- **A race counts only in what was done**, since a Goal Event's Workout has no planned load.
+- **Judged once, for good.** An Activity that arrives after the Week closed never changes it.
+  Test: `stays as it was judged when an Activity of it arrives after it closed`.
+- **The numbers stay here.** [PostHog](../../../README.md#posthog) learns only whether the Week was kept, and never of the history a first judgement reads.
 
 ## Weekly Review
 
-Once a Week is judged, early on Monday, the Athlete gets one look back on it and one look ahead, the [Weekly Review](../../../../GLOSSARY.md), so the habit that brings them back is weekly and needs no nagging.
-It is worked out from what is already kept, so it has no table of its own: `weeklyReviewOf` in `domain/weekly-review.ts` reads the Kept Weeks, the stored Forecasts, the current Season Plan and the waiting Proposals that an Update's last page has read anyway.
+Early on Monday, once a Week is judged, the Athlete gets one look back on it and one look ahead, so the habit that brings them back is weekly and needs no nagging.
 
-- **When.** From the moment the Week before this one is judged until the next is, so on Monday before 04:00 there is none, rather than a provisional one that Sunday's Activities could still change.
-  A Week no approved Season Plan covered is never judged, so it has no Weekly Review.
-- **Looking back.** Whether it was a Kept Week, the Training Load planned and done it was judged on, and how many of the Weeks of the Phase holding it were kept, this one included, counting only Weeks judged.
-  How it moved each Goal Event's Forecast compares the range of today as it stood when the Week was judged with the end of the Week before, by the rule [a Phase's move](#forecasts) uses: improved or slipped only when each likely time falls outside the other's range, held otherwise.
-  `closeWeeks` keeps each Goal Event's latest range of today on the Kept Week as it judges it, so a Sunday Activity that syncs after midnight but before 04:00 counts, and a Forecast worked out later in the new Week never changes the review once made.
-  A Week judged before those ranges were kept falls back to the Forecast stored for the Week itself.
-  The range on the day is left out, since it already assumes the plan is followed and so mostly reads held.
-  The smaller Wins raised in it, which notified no one, come from the coaching context's `smallerWinsOfWeek`, passed ones too, since a Win holds only a week, but none the Athlete dismissed.
-- **Looking ahead.** The Workouts the current Season Plan holds for the Week just begun, and its hardest day, the one with the most planned Training Load.
-- **It asks for nothing.** It drafts no Proposal of its own: it names the waiting Proposals that change a day of the Week ahead, which their own reasons drafted, so an unchanged Week asks for no tap.
-- **Once.** Its ID comes from the Athlete and the Week, so every Update of that Week carries the same one and the phone notifies of it once, on Monday morning, unless the Athlete turns its switch off in [Coach Settings](../athletes/README.md#coach-settings).
+- **None before the Week is judged**, rather than a provisional one that Sunday's Activities could still change.
+  Test: `waits until the Week before this one is judged`.
+- **It asks for nothing.** It names the waiting Proposals that change a day ahead, and never drafts one of its own.
+- **Made once.** It compares the Forecasts as they stood when each Week was judged, so one worked out later never changes the review, and the phone notifies of it once.
+- **Looking back**, it says whether the Week was kept, how many of its Phase's Weeks were, how each Forecast moved, and the smaller Wins that notified no one.
+  **Looking ahead**, it names the Week's Workouts and its hardest day.
+- **It has no table of its own**: it is worked out from what is already kept.
 
 ## More Availability
 
-A Week done far over plan still counts as kept, since it can mean two things and neither is the Athlete's fault: they had more time than TrainWise knew, so the plan is wrong, or they overdid it, which the [Fatigue Insight](../../engine/README.md#noticing-what-the-athlete-should-know) watches.
-This answers the first: after two Weeks in a row well over plan, TrainWise asks whether they have more time, with a Proposal that raises their Availability to fit what they did.
+A Week done far over plan can mean two things, and neither is the Athlete's fault: they had more time than TrainWise knew, or they overdid it.
+The [Fatigue Insight](../../engine/README.md#noticing-what-the-athlete-should-know) watches the second.
+This answers the first: after two such Weeks in a row, TrainWise asks whether they have more time, with a Proposal that raises their hours to fit what they did.
 
-- **When.** The jobs Worker's matching calls `offerMoreAvailability` right after [closing Weeks](#kept-weeks), in a savepoint that only logs `more availability not offered` on a failure.
-  It reads the two Weeks judged last, and only when the newer one is the Week that just ended, so the first look back over history never offers anything for Weeks long gone.
-- **The rule.** The [Training Engine](../../engine/README.md#noticing-what-the-athlete-should-know)'s `moreAvailabilityFor` decides: both Weeks, one after the other, done above 120% of their planned Training Load, and Fatigue not rising faster than planned, the Fatigue Insight's own rule, since then the answer is rest, not more time.
-  The hours are the time the plan held for each Week scaled by the share of its Training Load done, the smaller of the two, down to the half hour, at most 40; nothing is offered when that is no more than the Athlete's hours now.
-- **The Proposal.** Its changes are what the engine plans differently with the raised hours than without them, over the next 4 Weeks, from tomorrow, or from next Monday when the rest of this Week would break a rule, made as a [Scenario's](#scenarios) are, and drafted through `draftProposal`.
-  Its reason is `more-availability`, with the hours `from` and `to`, `weekOf`, the newer Week's Monday, and `share`, the smaller share done.
-  It is checked under the Athlete's inputs with the raised hours, `inputUnder` in `domain/proposal.ts`, since approving sets them, and stored with them; once the Athlete's own hours move from `from`, it is no longer offered, and approving it is refused as `proposal moved on`.
-  An offer that changes nothing, as when the engine's load limit rather than the hours holds the plan back, is never made.
-  Preparing Proposals turned off in [Coach Settings](../athletes/README.md#coach-settings) offers none.
-- **Once.** Its ID comes from the Athlete and the newer Week's Monday, so two Weeks are offered for at most once, and none is offered while an earlier offer rested on either Week, answered or not, so a declined offer is not made again for the same Weeks.
-- **Accepting it** makes the next Version as any Proposal does, and sets the Availability's hours to `to`; since the inputs moved, approving then drafts the whole plan again on top of it, as [After a Proposal](#proposals) describes, so the Training Engine plans the rest of the season for the new hours in a Draft for the Athlete to accept.
-- **Declining it** leaves the plan and the hours as they are.
-- **The Insight.** While the offer waits, the [`coaching`](../coaching/README.md#insights) context's Update notices a `more-availability` Insight that points at it, unless Fatigue is rising; once it is answered, the Insight passes.
+- **Never while Fatigue rises faster than planned**, since then the answer is rest.
+- **Accepting it raises their hours**, changes the next Weeks, and drafts the rest of the season for the new hours.
+  It is the one Proposal that changes a setting of theirs besides a day of time off.
+- **Once for the same Weeks**, whatever the answer.
+  Test: `leaves the plan and hours as they are once declined, and is not offered again for the same Weeks`.
+- **With preparing Proposals off**, none is offered.
 
 ## Sending a Command twice
 

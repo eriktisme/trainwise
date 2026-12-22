@@ -32,9 +32,9 @@ export interface KeptWeekPorts {
     from: string,
     until: string
   ) => Promise<ReadonlyMap<string, number>>
-  /** The days each Interruption runs, `endsOn` null while it runs until cleared. */
   /** Each Goal Event's latest stored Forecast of today, which the Weekly Review compares with. */
   readonly forecastsNow: () => Promise<readonly ForecastAtJudgement[]>
+  /** The days each Interruption runs, `endsOn` null while it runs until cleared. */
   readonly interruptions: () => Promise<
     readonly { readonly startsOn: string; readonly endsOn: string | null }[]
   >
