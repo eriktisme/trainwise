@@ -1,4 +1,5 @@
 import { verifyWebhook } from '@clerk/backend/webhooks'
+import { z } from 'zod'
 
 export interface ClerkSettings {
   /** https://api.clerk.com deployed; a fake one in every test and, by default, locally. */
@@ -20,7 +21,7 @@ export class ClerkRefused extends Error {
   readonly status: number
 
   constructor(status: number) {
-    super('Clerk refused to delete a User.')
+    super('Clerk refused TrainWise.')
     this.name = 'ClerkRefused'
     this.status = status
   }
@@ -56,6 +57,68 @@ export const deleteClerkUser = async (
   if (response.status === 429 || response.status >= 500)
     return { outcome: 'unavailable', retryAfterSeconds: retryAfterOf(response) }
   return { outcome: 'refused', status: response.status }
+}
+
+export type ClerkLookup =
+  | { readonly outcome: 'found'; readonly userId: string }
+  | { readonly outcome: 'no user' }
+  | { readonly outcome: 'unavailable' }
+  /** Clerk refused TrainWise itself, such as a revoked key; it says nothing about whether the User exists. */
+  | { readonly outcome: 'refused'; readonly status: number }
+
+const Users = z.array(
+  z.object({
+    id: z.string(),
+    email_addresses: z.array(
+      z.object({
+        email_address: z.string(),
+        verification: z.object({ status: z.string() }).nullish(),
+      })
+    ),
+  })
+)
+
+/**
+ * The User who has proved this address theirs, primary or secondary, in any
+ * case. An unverified address finds no one: anyone can add one they do not
+ * own, and it would open their account in the real owner's name.
+ */
+export const findClerkUserByEmail = async (
+  settings: ClerkSettings,
+  email: string,
+  fetcher: typeof fetch = fetch
+): Promise<ClerkLookup> => {
+  if (settings.apiUrl === '' || settings.secretKey === '')
+    throw new Error('Clerk is not configured for this Worker.')
+  const wanted = email.toLowerCase()
+  const url = new URL('/v1/users', settings.apiUrl)
+  // Clerk does not say whether its exact match minds case, so it gets the address both ways.
+  for (const address of new Set([email, wanted]))
+    url.searchParams.append('email_address', address)
+  const response = await fetcher(url, {
+    headers: { Authorization: `Bearer ${settings.secretKey}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => undefined)
+  if (response === undefined) return { outcome: 'unavailable' }
+  if (!response.ok)
+    return response.status === 429 || response.status >= 500
+      ? { outcome: 'unavailable' }
+      : { outcome: 'refused', status: response.status }
+  const users = Users.safeParse(await response.json().catch(() => undefined))
+  if (!users.success) return { outcome: 'unavailable' }
+  const owners = users.data.filter((user) =>
+    user.email_addresses.some(
+      (address) =>
+        address.email_address.toLowerCase() === wanted &&
+        address.verification?.status === 'verified'
+    )
+  )
+  if (owners.length > 1)
+    throw new Error('Clerk has more than one User with one verified address.')
+  const [owner] = owners
+  return owner === undefined
+    ? { outcome: 'no user' }
+    : { outcome: 'found', userId: owner.id }
 }
 
 export type ClerkWebhook =
