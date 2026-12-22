@@ -552,7 +552,7 @@ They apply only while the Coach is on.
 
 Fitness, Fatigue and Form, as [`GLOSSARY.md`](../GLOSSARY.md) defines them, are worked out on the phone from the Training Load of the Activities it holds.
 On the phone rather than in the API, because then they open with no signal, move the moment an Update brings an Activity, and are a pure function checked against numbers worked by hand.
-The model, and Form's zones, are Intervals.icu's, which the [training context](../backend/domain/contexts/training/README.md) states.
+The model, and Form's zones, are Intervals.icu's; `src/condition/describe.ts` cites the zones.
 
 - **The three numbers always add up**: Form on screen is the Fitness shown minus the Fatigue shown.
 - **Form counts what is done today**, as Intervals.icu does, so a morning session shows at once rather than tomorrow.
