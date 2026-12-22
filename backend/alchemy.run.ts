@@ -122,6 +122,23 @@ const BETTER_STACK_DNS = [
   },
 ] as const
 
+// marketing.trainwise.dev is delegated to Brevo, which sends the season log from it and keeps its own records for it.
+// Marketing email gets its own subdomain so its reputation with inbox providers stays apart from trainwise.dev, which sends the app's own email.
+const BREVO_DNS = [
+  {
+    id: 'brevo-ns-1',
+    type: 'NS',
+    name: 'marketing',
+    content: 'ns1.sendinblue.com',
+  },
+  {
+    id: 'brevo-ns-2',
+    type: 'NS',
+    name: 'marketing',
+    content: 'ns2.sendinblue.com',
+  },
+] as const
+
 const HOUR_S = 3600
 
 // PostHog EU's private API, for erasing a person and for the app's feature flags.
@@ -529,11 +546,11 @@ export default Alchemy.Stack(
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
 
     // DNS only: Clerk verifies each record by looking it up, and a proxied one answers with Cloudflare's addresses.
-    // The status page's record only in prod, the one stage with a status page.
+    // The status page's and Brevo's records only in prod, the one stage with a status page and a season log.
     for (const record of [
       ...CLERK_DNS,
       ...MINTLIFY_DNS,
-      ...(isProd ? BETTER_STACK_DNS : []),
+      ...(isProd ? [...BETTER_STACK_DNS, ...BREVO_DNS] : []),
     ])
       yield* Cloudflare.DNS.Record(record.id, {
         zoneId: zone.zoneId,
