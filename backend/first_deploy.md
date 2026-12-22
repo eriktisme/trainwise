@@ -442,9 +442,11 @@ Brevo, a newsletter service in the EU, sends the season log to the waitlist addr
 The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it when someone confirms or leaves, so a deploy fails without the four values below.
 
 1. Sign up at `https://www.brevo.com` on the free plan.
-2. Under Senders, Domains, add `marketing.trainwise.dev`, and add the DNS records Brevo shows to the trainwise.dev zone in Cloudflare, as DNS only, then let Brevo verify them.
+2. Under Senders, Domains, add `marketing.trainwise.dev`, and let Brevo verify it.
+   A deploy has already delegated that subdomain to Brevo with two NS records in `alchemy.run.ts`, so Brevo keeps its own email records there; never add them by hand in Cloudflare, since a deploy puts the zone back.
    Marketing email sends from its own subdomain so that its reputation with inbox providers stays apart from `trainwise.dev`, which sends the app's own email, such as sign-in codes.
    Then add the sender `season-log@marketing.trainwise.dev`, named TrainWise.
+   Leave Authorized IPs off for API keys: the API runs on Workers, which call out from no fixed address.
 3. Under Contacts, Lists, create the list `Season log`, and keep its ID, the number Brevo shows beside it:
 
    ```bash
@@ -459,7 +461,7 @@ The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it
    printf '%s' 12 | tw_keep Brevo 'doi template id'   # with the template's own number for 12
    ```
 
-5. Under SMTP and API, API keys, create one named `trainwise-api`, copy it and keep it:
+5. Under SMTP and API, API keys, create one named `trainwise-api`, with access to contacts only, since the API only ever asks Brevo to send its confirmation email; copy it and keep it:
 
    ```bash
    pbpaste | tw_keep Brevo 'api key'
@@ -471,7 +473,8 @@ The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it
    openssl rand -hex 32 | tw_keep Brevo 'webhook secret'
    ```
 
-7. Create the marketing webhook through Brevo's API, so it carries the token as a bearer token:
+7. Create the marketing webhook through Brevo's API, so it carries the token as a bearer token.
+   It needs a key with access to webhooks, which `trainwise-api` lacks, so it answers 403 with that one: give the key webhook access for this one call and take it away after, or use a temporary key and delete it.
 
    ```bash
    curl --fail -X POST https://api.brevo.com/v3/webhooks \

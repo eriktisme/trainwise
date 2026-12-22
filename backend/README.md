@@ -111,6 +111,7 @@ Cloudflare's Email Service, which the rest of TrainWise would have suggested, is
 - **Unsubscribing reaches both.** The same webhook says when someone unsubscribes, marks an email as spam, hard-bounces or is deleted in Brevo, and the address leaves `season_log.subscribers` too.
 - **Its own role.** The list belongs to no Athlete, so the API's login takes `trainwise_season_log` only for that transaction, a role that may add an address and remove one, and reach nothing else.
 - **Erasing an account does not touch it**, since the list is tied to no account; its owner leaves from any season log email.
+- **Its own subdomain.** The log sends from `marketing.trainwise.dev`, which two NS records in `alchemy.run.ts` hand to Brevo, so a complaint about marketing email never harms `trainwise.dev`, which sends the app's own email.
 
 The owner writes and sends each season log in Brevo.
 Locally the fake Intervals.icu's Worker answers as Brevo and sends no email: `GET /_fake/brevo/confirmations` shows the confirmation emails it would have sent, `POST {"status": 503, "times": 1}` to `/_fake/brevo/fail` fails the next ask, and a test confirms an address by posting Brevo's `list_addition` event to the webhook itself.
