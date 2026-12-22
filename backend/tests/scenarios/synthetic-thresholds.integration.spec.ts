@@ -35,7 +35,7 @@ const storedThresholds = () =>
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   database = await migratedDatabase(environment)
   await withSeedConnections(database, (connections) =>

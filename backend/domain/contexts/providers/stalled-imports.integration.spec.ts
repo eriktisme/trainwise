@@ -47,7 +47,7 @@ const statusOf = async (athleteId: string) =>
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl

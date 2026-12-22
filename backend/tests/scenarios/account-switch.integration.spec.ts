@@ -23,7 +23,7 @@ const storedBeforeAccounts = (athleteId: string) =>
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: [],
+    without: ['console'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

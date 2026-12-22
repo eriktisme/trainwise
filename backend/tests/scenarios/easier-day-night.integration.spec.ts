@@ -20,7 +20,7 @@ let worker: Connection
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: [],
+    without: ['console'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
