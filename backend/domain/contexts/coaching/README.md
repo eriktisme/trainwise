@@ -249,6 +249,8 @@ When a finished Workout stands out, the Coach writes a short Workout Review of i
 - **It may draft one Proposal, only while preparing Proposals is on**, since the drafting tools are left out otherwise.
   It never drafts a Pain Report, since pain the Athlete answered has reached the pain rule already, nor time off.
 - **Once, then once more.** A rating that changes the story adds one turn to the same Conversation, only after the review answered, and that turn drafts nothing.
+  A message delivered again never writes a second one: it waits while a try may still run, and takes over one that died.
+  Test: `writes a review, and adds to it, whose first try stopped part-way, but only once that try can no longer be running`.
   Test: `writes a Workout Review once the question about it is answered, with one Proposal waiting, and adds to it once after a rating that changes it`.
 - **As any turn the Coach takes on its own**, it stops at 80% of [the Spend Cap](#the-spend-cap) and never runs for a Synthetic Athlete.
   Unlike a prepared Proposal, it is a live call.

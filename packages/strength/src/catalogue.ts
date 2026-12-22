@@ -17,10 +17,14 @@ export interface CatalogueExercise {
 
 /*
  * The exercises the strength Workout Templates use, keyed by a TrainWise key
- * that never changes. Hevy's IDs come from its own exercise list in
- * github.com/hevyapp/hevy-gpt, and two exports of GET /v1/exercise_templates,
- * in github.com/johnson4601/AI_Fitness and
- * github.com/SleepyPlaytapus/hevy-custom-routines; the README says which.
+ * that never changes. Hevy's API spec lists no built-in exercises, and asking
+ * for them needs an Athlete's key, so the IDs come from public copies: Hevy's
+ * own exercise list in github.com/hevyapp/hevy-gpt, and two exports of
+ * GET /v1/exercise_templates, in github.com/johnson4601/AI_Fitness and
+ * github.com/SleepyPlaytapus/hevy-custom-routines. Both exports hold every ID.
+ * Hevy's own list lacks the split squat, calf raise and inverted row, and the
+ * bodyweight ones but the push-up, plank and pike push-up, so the first call
+ * with a real key should check those.
  * Each one's muscle, equipment and type are as the first export gives them.
  */
 export const EXERCISES = {
@@ -65,6 +69,7 @@ export const EXERCISES = {
     type: 'duration',
   },
   'bulgarian-split-squat': {
+    // Hevy logs it with a dumbbell; with no weight sent, the Athlete logs body weight.
     name: 'Bulgarian split squat',
     hevyTemplateId: 'B5D3A742',
     weighted: false,
@@ -120,7 +125,7 @@ export const EXERCISES = {
     equipment: 'none',
     type: 'duration',
   },
-  // For the full-body Templates; each ID is in hevy-gpt's list and both exports, except Inverted Row, which is in the two exports only.
+  // For the full-body Templates.
   'dumbbell-bench-press': {
     name: 'Dumbbell bench press',
     hevyTemplateId: '3601968B',
@@ -145,6 +150,7 @@ export const EXERCISES = {
     equipment: 'dumbbell',
     type: 'weight_reps',
   },
+  // It needs a bar or a sturdy table at hip height, which most homes have.
   'inverted-row': {
     name: 'Inverted row',
     hevyTemplateId: '425805F4',
@@ -265,7 +271,8 @@ export const isStrength = (
  * one: of those counted the same way, in reps or held for time, those of the
  * same muscle group first, then of the same part of the body, then lifted
  * with a weight or not alike, then of the same equipment, the catalogue's
- * order breaking a tie. None for a cardio exercise or one counted in
+ * order breaking a tie. That order is our choice: the muscle group says most
+ * about how hard a set is, the weight and equipment what the gym needs. None for a cardio exercise or one counted in
  * distance, which no strength session holds.
  */
 export const closestExercises = (listed: ListedExercise): ExerciseKey[] => {

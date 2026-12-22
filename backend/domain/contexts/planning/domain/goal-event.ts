@@ -11,6 +11,7 @@ export const PRIORITIES = ['A', 'B', 'C'] as const
 
 export type Priority = (typeof PRIORITIES)[number]
 
+/** The endurance Sports only: strength and mobility have no Goal Events to train towards. */
 export const GOAL_EVENT_SPORTS = ['running', 'cycling'] as const
 
 export type GoalEventSport = (typeof GOAL_EVENT_SPORTS)[number]
@@ -70,7 +71,7 @@ export const goalEventOf = (
       : details.courseType,
 })
 
-/** The most Goal Events an Athlete may have at once, which keeps every Update small enough to carry them all. */
+/** The most Goal Events an Athlete may have at once, which keeps every Update small enough to carry them all; no real season has that many. */
 export const MOST_GOAL_EVENTS = 100
 
 // Each reason is stable, for code; each message is the one sentence the app shows the Athlete.
@@ -107,7 +108,12 @@ const HOUR = 60 * 60 * 1000
 /** The longest a phone may hold a change offline before its own clock stops counting. */
 export const LONGEST_OFFLINE_DAYS = 90
 
-/** How many years ahead a Goal Event may be, so no Season Plan grows too large to draft, store and sync. */
+/**
+ * How many years ahead a Goal Event may be: the furthest season anyone plans
+ * for. The engine plans every Week up to it, so on 2026-12-08 a race in 2099
+ * made each Version about 428 KB and took seconds to draft, far more than an
+ * Update can carry. To repeat it, raise this locally and draft such a race.
+ */
 export const FURTHEST_YEARS = 2
 
 /*
@@ -121,7 +127,7 @@ const madeWhen = (madeAt: Date, now: Date): number =>
     now.getTime() - LONGEST_OFFLINE_DAYS * 24 * HOUR
   )
 
-/** The earliest calendar date it could be anywhere on Earth when the change was made, twelve hours behind UTC. */
+/** The earliest calendar date it could be anywhere on Earth when the change was made, twelve hours behind UTC. No training leads to one before it, which is most likely a slip of the year. */
 const earliestToday = (madeAt: Date, now: Date): string =>
   dayIn(new Date(madeWhen(madeAt, now)), FURTHEST_WEST)
 

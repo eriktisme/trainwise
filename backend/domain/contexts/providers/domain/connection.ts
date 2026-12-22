@@ -22,7 +22,7 @@ export interface Connection {
   /** What the Athlete granted, as the Provider wrote it. */
   readonly scope: string
   readonly connectedAt: Date
-  /** When the Provider refused its token or key, or null while it works; a lost Connection is never called again. */
+  /** When the Provider refused its token, or null while it works; a lost Connection is never called again. */
   readonly lostAt: Date | null
 }
 

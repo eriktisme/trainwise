@@ -105,7 +105,7 @@ const HANDLERS = {
         ),
       hevyConnected: () => hevyInUse(athlete),
     }),
-  // Drafts nothing: the app asks for one Draft once the Athlete is done marking.
+  // Drafts nothing itself: each mark is announced below, so one Draft follows once they settle.
   markExercise: (athlete, payload, { createdAt }) =>
     markExerciseAt(athlete, payload, createdAt, {
       listed: async (id) => {
