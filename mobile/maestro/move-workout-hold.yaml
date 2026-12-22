@@ -1,11 +1,15 @@
 # An Athlete holds a Workout in the Week: held still, it offers to shorten it, make it easier or move it; dragged, the list opens out to every day to the end of next week, and a drop on a day with a Workout asks to swap them or keep both.
 appId: dev.trainwise.app
 ---
-# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week; delete the old `maestro-move-` Users in Clerk's dashboard now and then.
+# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: move
 - runFlow:
     file: plan.yaml
     env:
-      EMAIL: ${'maestro-move-' + Date.now() + '+clerk_test@trainwise.dev'}
+      EMAIL: ${output.email}
 - runFlow: subflows/next-week.yaml
 # A new Athlete's Workouts move once an Update has checked their days, which can come some seconds after the plan, and a hold before then does nothing; the sheet shows those days as they come.
 - runFlow: subflows/open-move-sheet.yaml

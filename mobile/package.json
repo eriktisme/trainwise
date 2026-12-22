@@ -9,6 +9,7 @@
     "android": "expo prebuild --platform android && expo run:android",
     "doctor": "npx -y expo-doctor@latest",
     "e2e": "node scripts/e2e.mjs",
+    "e2e:clean-users": "node scripts/clean-users.mjs",
     "e2e:gallery": "maestro test --test-output-dir screenshots/default maestro/gallery.yaml && xcrun simctl ui booted content_size accessibility-extra-extra-extra-large && maestro test --test-output-dir screenshots/largest -e SIZE=largest maestro/gallery.yaml; status=$?; xcrun simctl ui booted content_size large; exit $status",
     "icons": "node scripts/icons.mjs",
     "lint": "oxlint .",

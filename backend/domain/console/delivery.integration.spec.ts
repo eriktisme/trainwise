@@ -9,7 +9,7 @@ import { consoleBinding } from '@/tests/console'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
-import { MOST_ROWS } from './delivery'
+import { MOST_ROWS } from './bounded'
 
 const OPERATOR = 'owner@example.com'
 const WHY: AuditWhy = { reason: 'answering_ticket', ticketNumber: 7 }

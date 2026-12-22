@@ -5,10 +5,14 @@ appId: dev.trainwise.app
 ---
 # TrainWise asks what is next once for each race, and the race is the same all day, so each run signs up an Athlete of its own.
 # Leaves the Athlete with an approved Season Plan, on the Plan tab.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: race
 - runFlow:
     file: plan.yaml
     env:
-      EMAIL: ${'maestro-race-' + Date.now() + '+clerk_test@trainwise.dev'}
+      EMAIL: ${output.email}
 - runFlow: subflows/open-changes.yaml
 - tapOn:
     id: race-test-goal-event

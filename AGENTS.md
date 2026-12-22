@@ -44,6 +44,7 @@ Use these rather than composing your own shell.
 | A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
 | Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
 | A page of the docs website        | `docs/AGENTS.md` and `.claude/skills/writing-athlete-docs/SKILL.md`          |
+| A season log entry                | `.claude/skills/writing-season-log/SKILL.md`                                 |
 | The trainwise.dev home page       | `site/README.md` and `site/AGENTS.md`                                        |
 | Naming a domain idea              | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
 | Filing an issue                   | `.github/ISSUE_TEMPLATE/`, then `gh issue create --label` with its labels    |
