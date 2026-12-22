@@ -3,7 +3,7 @@
 The public docs website, where an athlete learns what TrainWise does and how to use it, before and after they sign up.
 
 It exists so that an athlete has one place to look, written in the words they know from other training apps, and so that the Coach and a support reply have a page to link to.
-It covers only what "What works today" in the root [`README.md`](../README.md) says is built.
+It covers only what the app does today, never what is planned or behind a flag.
 Developer docs stay in the READMEs.
 
 The site is built with [Mintlify](https://www.mintlify.com/docs), which hosts it at docs.trainwise.dev.

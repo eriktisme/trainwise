@@ -61,7 +61,8 @@ It starts no simulator, so the Maestro flows below are on you.
 3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
    If a page in `docs/` describes it, that page changes in the same pull request.
 4. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
-   If the change alters what TrainWise does for the athlete, or what is not built yet, the root `README.md` says so under "What works today" in the same pull request.
+   If the change alters what TrainWise does for the athlete, the README of the area it changes says how it works, in the same pull request.
+   The root `README.md` changes only when a line under its "Features" stops being true, or for a whole new thing an athlete would choose TrainWise for; it never lists what a feature does in detail.
 5. Push. The pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint in the files your branch changed, and type-checks what they reach.
 6. Open a pull request, ready for review rather than a draft, so CI runs, with a description that follows `.github/pull_request_template.md`.
    Keep it under 250 words, in one-line bullets, so the owner can read it at a glance; write it to a file and pass it with `gh pr create --body-file`.
