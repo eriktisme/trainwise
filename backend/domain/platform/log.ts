@@ -7,6 +7,8 @@ export interface LogEntry {
   readonly route?: string
   readonly status?: number
   readonly ms?: number
+  /** The app's version and build number, such as `1.4.0+12`, only when the request named one. */
+  readonly appVersion?: string
   /** The SQL statements a request sent to Postgres, each a round trip. */
   readonly statements?: number
   readonly messageId?: string
