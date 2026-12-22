@@ -5,7 +5,7 @@ An athlete with Hevy can swap an exercise, change its sets and reps, and reorder
 
 It holds the Training Engine's strength catalogue and what each strength Workout Template prescribes, the search of the Athlete's Exercise List, how an exercise from that list is sized from its closest catalogue Exercise, each Exercise's range of sets and reps, and the load rule a changed Workout must keep.
 The engine plans from the same catalogue and templates, so a swap in the app and one through the Coach give the same sets, reps and rest.
-Why each range and rule is what it is lives in the [engine's README](../../backend/domain/engine/README.md#changing-a-strength-workout-by-hand).
+Why each range is what it is stands beside it in `ranges.ts`, and the rules a change keeps are in the [engine's README](../../backend/domain/engine/README.md#changing-a-strength-workout-by-hand).
 
 ## What you will find
 

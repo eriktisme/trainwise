@@ -22,7 +22,7 @@ const athletesConnectedTo = async (
 export const athletesConnectedToIntervals = (tx: Transaction) =>
   athletesConnectedTo(tx, INTERVALS)
 
-/** Every real Athlete connected to Hevy whose Connection still works; run as trainwise_jobs, which reads no key. */
+/** Every real Athlete connected to Hevy whose Connection still works; run as trainwise_jobs, which reads no token. */
 export const athletesConnectedToHevy = (tx: Transaction) =>
   athletesConnectedTo(tx, HEVY)
 

@@ -27,8 +27,8 @@ import { noHeavier } from './today'
 
 /*
  * A Pain Report becomes a Restriction on the coming days by a fixed rule, so
- * no model decides what is safe. Its numbers live here rather than in
- * rules.ts; the README gives the basis of each.
+ * no model decides what is safe. The places, severities and days are our
+ * conservative defaults, from no single source, until the owner revisits them.
  */
 
 /** Where running loads what hurts, so moderate pain there rules running out. */
