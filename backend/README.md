@@ -370,6 +370,7 @@ Then each target is set just under what those weeks showed and `ALERTS_ON` turns
 
 Cloudflare's export puts each line the code writes in the body of a Loki log line, which the queries read with `| json`, from every stream, `{service_name=~".+"}`.
 Each objective's queries are checked against real lines: the integration test of each path sends the lines its test made to a local Loki, which `dev-env` runs once for the machine, and asserts the good and bad events Grafana would count, through `countedBy` in `tests/objectives.ts`.
+Every LogQL query the deploy puts in Grafana also runs on that Loki in `tests/scenarios/objective-queries.integration.spec.ts`, since a rule Loki cannot parse records nothing and reports it only in Grafana.
 
 ### Watching from outside
 

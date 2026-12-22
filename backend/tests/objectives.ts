@@ -8,8 +8,9 @@ import type { LogLine } from '@/tests/logs'
 
 // Wide enough for every line a spec file writes, so a query counts all it was given.
 const RANGE = '1h'
+const WINDOW = { range: RANGE }
 
-const lokiOf = (environment: TestEnvironment): string => {
+export const lokiOf = (environment: TestEnvironment): string => {
   const address = environment.services.loki?.address
   if (address === undefined) throw new Error('Loki is not running.')
   return `http://${address}`
@@ -72,7 +73,7 @@ export const countedBy = async (
   }
   const queries = queriesOf(objective, stream)
   return {
-    good: await valueOf(loki, queries.good(RANGE)),
-    bad: await valueOf(loki, queries.bad(RANGE)),
+    good: await valueOf(loki, queries.good(WINDOW)),
+    bad: await valueOf(loki, queries.bad(WINDOW)),
   }
 }
