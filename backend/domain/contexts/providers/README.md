@@ -65,27 +65,34 @@ Intervals.icu limits the requests one app sends, across all its Athletes, accord
 
 ## Disconnecting
 
-`DELETE /v1/providers/intervals` first deletes TrainWise's events still to come from the Athlete's calendar, best effort, as [Sending Workouts to the watch](#sending-workouts-to-the-watch) describes, then deletes the Connection, the Import's progress and the Deliveries, then revokes the token at Intervals.icu with `DELETE /api/v1/disconnect-app`, which also stops its webhooks for the Athlete, and answers `not connected`.
-The delete commits first, so a slow Intervals.icu never holds a database transaction open.
-If Intervals.icu does not answer, or the token does not open, such as one sealed before `PROVIDER_TOKEN_KEY` changed, the Connection is deleted all the same and the API logs `intervals revocation skipped` with the reason: TrainWise held the only copy of the token, so nobody can use it once it is gone.
+An Athlete can always leave, whatever Intervals.icu or Hevy answers.
+
+- **What is still to come goes first, best effort**: TrainWise's events on the calendar, or its routines in Hevy.
+  An event left behind is only a planned workout the Athlete can delete.
+- **Then the Connection is deleted, and only then is the token revoked**, so a slow Intervals.icu holds no transaction open and the token is gone either way.
+  Test: `still deletes the token when Intervals.icu does not answer`.
+- **Activities already brought in stay.**
+- **Hevy documents no way to revoke a token**, so TrainWise forgets it, and the Athlete removes TrainWise in Hevy.
 
 ## Erasing an account
 
-Before an Athlete's account is erased, `revokeIntervalsBeforeErasure` deletes TrainWise's events still to come from their calendar, then revokes their token at Intervals.icu, as [erasing an account](../../erasure/README.md) describes; `providersEraser` then deletes the Connection and the Import's progress with everything else.
-Unlike a disconnect, it revokes first and deletes after, since nothing could revoke the token once it is gone.
-It runs in the jobs Worker, which holds `IntervalsBudget`, and reserves its time there like every Import and Sync.
-A token Intervals.icu refuses counts as revoked, and one that does not open stops nothing, for the deletion as for revoking; if Intervals.icu does not answer either request, a run is sending, or the budget would make the Athlete wait more than 5 seconds, nothing is erased yet and the Athlete tries again, so the retry deletes what is left and still has the token to do it with.
-Revoking needs no OAuth client, so the jobs Worker still holds neither the client ID nor its secret.
+[Erasing](../../erasure/README.md) runs the other way round: the events still to come and the token at Intervals.icu go first, and the rows after, since nothing could revoke the token once it is gone.
+
+- **If Intervals.icu does not answer, nothing is erased yet**, so the Athlete's retry still has the token.
+  A Workout being sent, or a budget more than 5 seconds away, counts the same.
+  Test: `deletes nothing while Intervals.icu cannot revoke, so a retry still holds the token to revoke`.
+- **A token that is refused or does not open stops nothing**, since nobody can use it.
+- **Hevy's routines are emptied best effort**, as for a disconnect.
 
 ## Sealing tokens
 
-A token is sealed with AES-256-GCM, with a key derived by HKDF from the Worker's `PROVIDER_TOKEN_KEY`, and bound to the Athlete's ID, so a sealed token copied into another Athlete's row does not open.
-The state gets its own key derived from the same secret, so a sealed token can never pass as a state.
-A sealed value starts `v1.`, so a later key can be told apart from this one.
-
-Deployed, Alchemy makes the key once and keeps it, encrypted, in its record of what is deployed; replacing it means every Athlete connects again.
-No log line, Sentry event or response carries a token: log lines take only the fields `LogEntry` names, `scrubEvent` keeps only an allowlist, and `no-token-leaks.spec.ts` checks both while saving, revoking and a Sync of Thresholds fail.
-The token leaves the Worker only in the `Authorization` header of a request to Intervals.icu or Hevy, and a Hevy refresh token only in the body of a request to Hevy's token endpoint.
+- **A token is useless to anyone holding only the database.** It is sealed with the Worker's `PROVIDER_TOKEN_KEY` and bound to its Athlete, so one copied into another Athlete's row does not open.
+  Test: `opens only for the Athlete it was sealed for`.
+- **Replacing that key means every Athlete connects again.** Alchemy makes it once and keeps it, encrypted, in its record of what is deployed.
+- **The app never gets a token**, only whether the Athlete is connected and since when.
+- **No log line, Sentry event or response carries one**, and no Workflow step keeps one.
+  A log line takes only the fields `LogEntry` names, and `scrubEvent` keeps only an allowlist; `no-token-leaks.spec.ts` checks both.
+- **A token leaves the Worker only for its own Provider**: in the `Authorization` header, and a Hevy refresh token only in the body of a request to Hevy's token endpoint.
 
 ## Thresholds and Zones
 
