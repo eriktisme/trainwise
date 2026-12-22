@@ -261,8 +261,7 @@ function Exercises({
             const how = [row.load, row.rest].filter((part) => part !== null)
             const note = changing?.notes[index] ?? null
             const cue = cues[index] ?? null
-            // A no-break space keeps each weight whole when a narrow line wraps.
-            const last = lastTimes[index]?.replaceAll(' kg', '\u00a0kg') ?? null
+            const last = lastTimes[index] ?? null
             const spoken = spokenDetail(
               [
                 row.name,
@@ -298,8 +297,15 @@ function Exercises({
                     </Text>
                   )}
                   {last === null ? null : (
-                    <Text testID={`exercise-${index}-last`} variant="caption">
-                      {last}
+                    <Text
+                      testID={`exercise-${index}-last`}
+                      variant="caption"
+                      tone="foreground"
+                    >
+                      {/* No-break spaces keep each weight whole, and a dot off the start of a wrapped line. */}
+                      {last
+                        .replaceAll(' kg', '\u00a0kg')
+                        .replaceAll(' · ', '\u00a0· ')}
                     </Text>
                   )}
                   {cue === null ? null : <Text variant="caption">{cue}</Text>}
