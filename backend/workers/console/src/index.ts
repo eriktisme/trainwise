@@ -5,13 +5,15 @@ import {
   type AuditWhy,
   type ConsoleAthlete,
   type ConsoleBackend,
+  type ConsoleSearch,
   errorIdentity,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { WorkerEntrypoint } from 'cloudflare:workers'
 
-import { auditLog, openAthlete, openAuditTab } from '@/domain/console'
+import { auditLog, openAthlete, openAuditTab, search } from '@/domain/console'
 import { connect, type ConsoleConnection } from '@/domain/db/connection'
+import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 
@@ -58,6 +60,25 @@ const answering = async <T>(
   }
 }
 
+// A refusal is TrainWise's own fault, such as a revoked key, so it is reported; the operator learns only that Clerk gave no answer.
+const userByEmail = async (env: ConsoleEnv, email: string) => {
+  const found = await findClerkUserByEmail(
+    { apiUrl: env.CLERK_API_URL, secretKey: env.CLERK_SECRET_KEY },
+    email
+  )
+  if (found.outcome !== 'refused') return found
+  const refused = new ClerkRefused(found.status)
+  log({
+    service: SERVICE,
+    event: 'search refused by Clerk',
+    status: found.status,
+  })
+  Sentry.captureException(refused, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: 'console search' } },
+  })
+  return { outcome: 'unavailable' } as const
+}
+
 const sentryOptions = (env: ConsoleEnv) => ({
   // Empty locally, so nothing local reaches Sentry unless a test gives it a stand-in.
   dsn: env.SENTRY_DSN,
@@ -91,6 +112,24 @@ class ConsoleApi
     return answering('athlete', () =>
       withConnection(this.env, (connection) =>
         openAthlete(connection, operator, why, athleteId)
+      )
+    )
+  }
+
+  async search(
+    operator: string,
+    why: AuditWhy,
+    query: string
+  ): Promise<ConsoleSearch> {
+    return answering('search', () =>
+      withConnection(this.env, (connection) =>
+        search(
+          connection,
+          (email) => userByEmail(this.env, email),
+          operator,
+          why,
+          query
+        )
       )
     )
   }

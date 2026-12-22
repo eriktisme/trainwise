@@ -314,7 +314,7 @@ export {
   type MeasuredPart,
   MINUS,
 } from './format'
-export type { ConsoleAthlete, ConsoleBackend } from './console'
+export type { ConsoleAthlete, ConsoleBackend, ConsoleSearch } from './console'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'

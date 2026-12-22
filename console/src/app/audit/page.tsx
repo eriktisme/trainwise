@@ -61,7 +61,10 @@ const Page = async ({
     await operator(),
     filter
   )
-  const filtered = Object.values(filter).some((value) => value !== undefined)
+  // `before` only turns the page.
+  const filtered = Object.entries(filter).some(
+    ([name, value]) => name !== 'before' && value !== undefined
+  )
   return (
     <>
       <TopBar current="/audit" />
@@ -102,7 +105,7 @@ const Page = async ({
               ))}
             </NativeSelect>
           </Field>
-          <Field id="from" label="From">
+          <Field id="from" label="From (UTC)">
             <Input
               id="from"
               name="from"
@@ -111,7 +114,7 @@ const Page = async ({
               className="w-40"
             />
           </Field>
-          <Field id="until" label="Until">
+          <Field id="until" label="Until (UTC)">
             <Input
               id="until"
               name="until"

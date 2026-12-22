@@ -75,6 +75,14 @@ export interface AuditPage extends AuditTab {
   readonly operators: readonly string[]
 }
 
+/** What a search answers; `unavailable` means Clerk did not answer, which says nothing about whether the Athlete exists. */
+export type ConsoleSearch =
+  | { readonly outcome: 'found'; readonly athlete: ConsoleAthlete }
+  | { readonly outcome: 'not found' }
+  | { readonly outcome: 'unavailable' }
+  /** A name, half an id or nothing at all, so no one was looked up. */
+  | { readonly outcome: 'not a query' }
+
 /** What the console's Worker may ask the backend over its service binding; `operator` is the email Access verified, never one the browser sent. */
 export interface ConsoleBackend {
   /** Writes an audit line with the look; null, and no line, when there is no such Athlete. */
@@ -83,6 +91,12 @@ export interface ConsoleBackend {
     why: AuditWhy,
     athleteId: string
   ): Promise<ConsoleAthlete | null>
+  /**
+   * Finds one Athlete by their exact email, their id or a ticket number, writing one audit line whether or not it finds them.
+   * Text that is none of those looks no one up and writes no line.
+   * `query` may be an email, so it goes in no log, line or error.
+   */
+  search(operator: string, why: AuditWhy, query: string): Promise<ConsoleSearch>
   /** One Athlete's lines, newest first, from `before` on when given; reading them writes a line of its own. */
   auditLinesOf(
     operator: string,
