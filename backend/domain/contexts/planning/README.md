@@ -332,7 +332,7 @@ Early on Monday, once a Week is judged, the Athlete gets one look back on it and
 - **None before the Week is judged**, rather than a provisional one that Sunday's Activities could still change.
   Test: `waits until the Week before this one is judged`.
 - **It asks for nothing.** It names the waiting Proposals that change a day ahead, and never drafts one of its own.
-- **Made once.** It compares the Forecasts as they stood when each Week was judged, so one worked out later never changes the review, and the phone notifies of it once.
+- **Made once.** It compares the Forecasts as they stood when each Week was judged, so one worked out later never changes the review, and the phone notifies of it once, unless the Athlete turned that off in [Coach Settings](../athletes/README.md#coach-settings).
 - **Looking back**, it says whether the Week was kept, how many of its Phase's Weeks were, how each Forecast moved, and the smaller Wins that notified no one.
   **Looking ahead**, it names the Week's Workouts and its hardest day.
 - **It has no table of its own**: it is worked out from what is already kept.
@@ -353,7 +353,7 @@ This answers the first: after two such Weeks in a row, TrainWise asks whether th
 ## Limits
 
 The numbers an athlete notices, each changed only together with its constant.
-All of them are defaults: no record says the owner decided one.
+They are defaults, with no record that the owner decided them, except the three days that show a moved Threshold: those are [the owner's](../../engine/README.md#owner-choices).
 
 | What                                                        | Limit                                              | Held by                                       |
 | ----------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------- |
@@ -383,5 +383,5 @@ All of them are defaults: no record says the owner decided one.
 - A new Threshold value is a kind of Proposal, so it never changes without the Athlete (`approveThresholdProposal`). #142
 - A change is drafted by comparing inputs, not times, so none is missed around an approval (`inputsMoved`). #235
 - The Weekly Review never drafts a Proposal of its own, so an unchanged Week asks for no tap (`previews the Week begun with its hardest day and only the Proposals changing it`). #407
-- The Weekly Review compares Forecasts as they stood when the Week was judged, so a Sunday Activity synced late still counts (`compares the Forecast as it stood when the Week was judged, not as it moves after`). #407
+- The Weekly Review compares Forecasts as they stood when the Week was judged, so a Sunday Activity synced before 04:00 on Monday counts and nothing later changes it (`compares the Forecast as it stood when the Week was judged, not as it moves after`). #407
 - A Scenario too large for a Proposal is to become a Draft of the whole plan; until that is built, `tooLarge` refuses it. #289
