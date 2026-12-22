@@ -596,15 +596,18 @@ export default Alchemy.Stack(
         require: [{ devicePosture: enrolledDevice.postureRuleId }],
       }
     )
-    const consoleAccess = yield* Cloudflare.Access.Application('console', {
-      type: 'self_hosted',
-      name: 'TrainWise console',
-      allowedIdps: [oneTimePin.identityProviderId],
-      autoRedirectToIdentity: true,
-      appLauncherVisible: false,
-      sessionDuration: '8h',
-      policies: [ownerOnEnrolledDevice.policyId],
-    })
+    const consoleAccess = yield* Cloudflare.Access.Application(
+      'console-access',
+      {
+        type: 'self_hosted',
+        name: 'TrainWise console',
+        allowedIdps: [oneTimePin.identityProviderId],
+        autoRedirectToIdentity: true,
+        appLauncherVisible: false,
+        sessionDuration: '8h',
+        policies: [ownerOnEnrolledDevice.policyId],
+      }
+    )
     yield* Cloudflare.Website.Vinext('console', {
       rootDir: '../console',
       // worker/index.ts checks Access's token before vinext renders a page or any file is served.
