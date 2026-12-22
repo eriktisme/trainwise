@@ -661,7 +661,13 @@ const chosenFill = (request: WeekRequest): FilledWeek => {
   }
 }
 
-/** Placed before the hard-share cap, strength can find no day and see the cap free one; placed after it, it can cost the Week the easy time that day would have held. */
+/**
+ * Placed before the hard-share cap, strength can find no day and see the cap
+ * free one; placed after it, it can cost the Week the easy time that day would
+ * have held. Over 10,000 random seasons in issue #249, looking after the cap
+ * too gave 2,902 more Weeks strength than looking before it alone, and against
+ * engine 1.20.0 cost 2,132 easy, 51 long and 43 hard sessions.
+ */
 export const withStrength = (request: WeekRequest): FilledWeek => {
   const before = inOrder(request, false)
   if (request.strength === null) return before

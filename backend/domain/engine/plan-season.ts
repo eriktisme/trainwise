@@ -350,6 +350,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
   )
     daysOff += 1
   let busiestBefore = Math.max(0, ...history)
+  // A known gap: a session done the day before the plan starts is not looked at, so its first Monday may follow a hard one or strength.
   let keyDayBefore = false
   let strengthDayBefore = false
   let lastDaysOff = daysOff

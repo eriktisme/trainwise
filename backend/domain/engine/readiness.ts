@@ -14,7 +14,7 @@ import type {
  * own rolling range as Plews and others (2013) read HRV.
  */
 
-/** How many days before today make a part's usual range, as many as Fitness counts. */
+/** How many days before today make a part's usual range, as many as Fitness counts; the range is the default issue #170 recommended. */
 export const USUAL_RANGE_DAYS = 42
 /** How many of those days need a value before a usual range is shown. */
 export const LEAST_USUAL_DAYS = 14
@@ -25,7 +25,7 @@ const HIGH_SHARE = 0.9
 export const EARLIER_DAYS = 7
 /** How many days in a row a resting heart rate or HRV off its usual range counts as held. */
 export const HELD_DAYS = 3
-/** The Provider a part reads first when another has a value of the same day, as the product brief trusts it most. */
+/** The Provider a part reads first when another has a value of the same day, as the product brief trusts it most; the default issue #178 recommended. */
 const FIRST_PROVIDER = 'intervals.icu'
 /**
  * How far apart two Providers' values of one day may be before they truly

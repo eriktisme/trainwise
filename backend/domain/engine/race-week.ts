@@ -18,8 +18,8 @@ import { zoneAt } from './targets'
 /*
  * Race Week: the pacing, the rest of the Taper and the fuelling for an A or B
  * Goal Event. Its numbers live here, and the fuelling's in fuelling.ts,
- * rather than in rules.ts, since no plan uses them; the README gives the
- * basis of each.
+ * rather than in rules.ts, since no plan uses them; each says its basis
+ * beside it.
  */
 
 /** Days before a Goal Event its Race Week starts; the day itself is in it too. */

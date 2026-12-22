@@ -316,7 +316,7 @@ export const moreAvailabilityFor = ({
     : null
 }
 
-// Only while its Proposal waits and Fatigue is not rising, so declining it, or overdoing it, ends it.
+// A Week far over plan is still kept, so the plan may hold less time than the Athlete has. Only while its Proposal waits and Fatigue is not rising, so declining it, or overdoing it, ends it.
 const moreAvailability = (input: InsightInput): Noticed[] =>
   fatigueRising(input).length > 0
     ? []
@@ -398,6 +398,7 @@ const forecastDrifting = ({ today, forecasts }: InsightInput): Noticed[] => {
   })
 }
 
+// A weekday missed again and again says the plan and the Athlete's week disagree.
 const missedPattern = ({ today, missed }: InsightInput): Noticed[] => {
   const end = dayNumber(today)
   const days = missed
@@ -517,6 +518,7 @@ const raceRecaps = ({ today, races }: InsightInput): Noticed[] =>
       }
     })
 
+// The season they came for is over; with another Goal Event ahead, the plan simply carries on to it.
 const nextGoalEvent = ({
   today,
   races,
@@ -542,6 +544,7 @@ const nextGoalEvent = ({
 const withinWin = (today: Day, day: Day): boolean =>
   day <= today && dayNumber(day) > dayNumber(today) - WIN_DAYS
 
+// A faster threshold pace or a higher threshold power is the plainest sign the training worked.
 const thresholdUp = ({ today, approved }: InsightInput): Noticed[] =>
   approved
     // A higher threshold heart rate is no sign of more fitness.
