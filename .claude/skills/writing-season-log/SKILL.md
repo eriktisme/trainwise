@@ -52,7 +52,7 @@ Save the data, his lines and every draft in the week's folder.
    A missing number stays in place as `[missing: last week's Forecast range]`.
 4. **A Forecast always carries its range and how sure TrainWise was.**
 5. **Honest when it goes wrong.** A missed week, a declined Proposal, a worse Forecast or a time TrainWise got it wrong is the story, not a footnote.
-6. **Never a sales pitch.** Only what the root `README.md` lists under "What works today", in its screens' words, nothing about price or what is coming. The Coach is an AI, and the entry says so once.
+6. **Never a sales pitch.** Only what the docs website in `docs/` says TrainWise does, in its screens' words, nothing about price or what is coming. The Coach is an AI, and the entry says so once.
 7. **One real image**, an app screenshot or a chart from real data, introduced in the sentence before it, with a short caption on what to notice.
 8. **Close with next week** in two or three sentences: what is planned and what Erik is watching for, within the privacy rules.
 
@@ -86,7 +86,7 @@ Erik has chosen to be open about his own medical events, surgery and recovery in
    - Every number in the data, written as the source shows it, and every Forecast with its range?
    - Every feeling, motive or sensation traceable to Erik's lines?
    - Does it sound like `~/.agents/VOICE.md` as changed above, and break nothing in "Never sound like"?
-   - Any pitch, promise, price or claim beyond "What works today"? Anything that breaks "Privacy and health"?
+   - Any pitch, promise, price or claim beyond what the docs website says? Anything that breaks "Privacy and health"?
 5. Fix what it finds, then give Erik the draft, its Sources and the findings. If he wants posts for X or the Strava Activity, the same rules apply, in one or two sentences with the link.
 6. Once he has published, compare his version with the draft. For each edit with a reason that would recur, propose an addition through the question prompt: to this skill for a rule, or to `~/.agents/VOICE.md` for how he sounds.
 
