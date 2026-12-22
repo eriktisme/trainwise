@@ -365,7 +365,7 @@ export const approveProposal = async (
     plan: changed.plan,
     ...keptFrom(current),
   })
-  await seasonPlans.approve(versionId)
+  // Answered, with all it changes, before its Version becomes current, since approving offers unanswered pain again under the inputs as they are then.
   await proposals.answer(id, 'approved', versionId)
   const raised = hoursRaised(proposal.reasons)
   if (raised !== null) await ports.setHoursPerWeek(raised.to)
@@ -375,6 +375,7 @@ export const approveProposal = async (
       day,
       splitId: splitIdOf(id, interruption),
     })
+  await seasonPlans.approve(versionId)
   // Approving makes a waiting Draft stale, and the change it held may have no redraft still to come.
   const draftWaited =
     newest !== null &&
