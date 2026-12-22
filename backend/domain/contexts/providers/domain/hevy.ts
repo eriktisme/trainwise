@@ -94,6 +94,7 @@ const effortNote = ({ exercise, sets, weight }: Exercise): string | null => {
 
 const exerciseNotes = (exercise: Exercise, minutes: number): string | null =>
   [
+    // Hevy has no field for it.
     exercise.eachSide ? 'Each side.' : null,
     effortNote(exercise),
     cueOf(strengthExerciseOf(exercise), minutes),

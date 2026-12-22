@@ -5,9 +5,9 @@ import { STRENGTH_SESSIONS } from './sessions'
 
 /**
  * How to move, for each catalogue Exercise it suits: a full range and a fast
- * lift (Currier and others, 2026). A plank does not move and a jump is fast
- * already. A row or a press overhead leaves the speed out, our choice, since
- * a jerk there costs control.
+ * lift (Currier and others, 2026, mostly on people new to lifting). A plank
+ * does not move and a jump is fast already. A row or a press overhead leaves
+ * the speed out, our choice, since a jerk there costs control.
  */
 const TECHNIQUE: Readonly<Partial<Record<ExerciseKey, string>>> = {
   'back-squat': 'Squat deep, stand up fast.',
