@@ -4,7 +4,7 @@ A router, not a manual. Find your task and follow the pointer.
 
 ## What this is
 
-TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, the public docs website for athletes in `docs/`, the trainwise.dev home page with its waitlist in `site/`, and shared configuration and the app-to-API contract in `packages/`.
+TrainWise, a personal multi-sport endurance training coach: an Expo app in `mobile/`, an API on Cloudflare Workers with Postgres on Neon in `backend/`, the public docs website for athletes in `docs/`, the trainwise.dev home page with its waitlist in `site/`, the owner's support console in `console/`, and shared configuration and the app-to-API contract in `packages/`.
 Turborepo, pnpm, TypeScript, oxlint and oxfmt, Vitest, Maestro, Docker Compose, Alchemy.
 What it is for, who it serves first and what it must never do are in [`PRODUCT.md`](PRODUCT.md): read it before deciding what a feature does.
 The default branch is `master`.
@@ -61,7 +61,10 @@ It starts no simulator, so the Maestro flows below are on you.
 3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
    If a page in `docs/` describes it, that page changes in the same pull request.
 4. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
-   If the change alters what TrainWise does for the athlete, or what is not built yet, the root `README.md` says so under "What works today" in the same pull request.
+   If the change alters what TrainWise does for the athlete, the README of the area it changes says how it works, in the same pull request.
+   What is not built yet is listed in `mobile/README.md`.
+   The root `README.md` changes only when one of its own sentences stops being true, or for a whole new thing an athlete would choose TrainWise for.
+   Its "Features" stays at about eight lines, so a new one replaces or joins another, and never says how a feature works.
 5. Push. The pre-push hook, which `pnpm install` turns on, checks formatting, keys and lint in the files your branch changed, and type-checks what they reach.
 6. Open a pull request, ready for review rather than a draft, so CI runs, with a description that follows `.github/pull_request_template.md`.
    Keep it under 250 words, in one-line bullets, so the owner can read it at a glance; write it to a file and pass it with `gh pr create --body-file`.

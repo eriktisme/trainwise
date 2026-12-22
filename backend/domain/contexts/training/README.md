@@ -54,8 +54,8 @@ A run or ride keeps its time in each of the Athlete's Zones, each counted easy, 
 
 ## Time in zones
 
-The Easy and hard screen in Progress will show how each week's time split between easy, steady and hard against the plan's intended split, so the Athlete sees whether their easy training was really easy.
-This context keeps what that needs on each Activity; the screen is still to come.
+The Easy and hard screen in Progress, still behind a flag, shows how each week's time split between easy, steady and hard against the plan's intended split, so the Athlete sees whether their easy training was really easy.
+This context keeps what that needs on each Activity.
 
 - **Where it comes from.** Intervals.icu works out the seconds an Activity spent in each of the Athlete's Zones, and sends them on the list of Activities at no extra request, as [the Import](../providers/README.md#importing-history) asks for them.
   Heart rate comes first, since the Zones the plan sets are felt that way too; a run without it goes by pace, and a ride by power.
