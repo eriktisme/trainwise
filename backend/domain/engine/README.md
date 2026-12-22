@@ -199,7 +199,7 @@ Strength is planned for economy and durability: in the meta-analysis by Lauersen
 The Exercises live in [`@repo/strength`](../../../packages/strength/README.md), since the phone changes them by the same rules.
 Each has a key that never changes and its Hevy ID.
 
-- **A weight comes only from what the Athlete lifted**, leaving two reps in reserve and never more than their heaviest set, and no planned weight reaches an Athlete yet: the app and Hevy show what they lifted last time instead.
+- **A weight comes only from what the Athlete lifted**, leaving two reps in reserve and never more than their heaviest set.
   Without history the Workout gives a cue rather than a number, since an invented weight could be far too heavy.
 - **A dumbbell's weight is for each dumbbell**, as Hevy records it.
 - **Versions stored before engine 1.3.0 hold Exercises as text**, so read them through `exercisesOf`.

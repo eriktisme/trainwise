@@ -228,8 +228,6 @@ Hevy's [OpenAPI document](https://developers.hevy.com/openapi.json) describes it
 - **TrainWise keeps two routines and reuses them**, in a `TrainWise` folder.
   A free Hevy account holds only 4, and Hevy's API cannot delete one, so a routine with no Workout is emptied.
   Test: `puts the next two in the TrainWise folder once, even when sent again after TrainWise lost their IDs`.
-- **A routine is not sent again for its notes alone**, since that would undo what the Athlete changed on it in Hevy, so what they lifted last time is as of when its session last changed.
-  Test: `is left as it is, so nothing the Athlete changed on it in Hevy is undone`.
 - **Hevy's webhook speaks only of new workouts**, so TrainWise also reads the last 14 days every night and when the phone asks for an Update, which finds what was changed or deleted.
 - **Hevy removes the webhook URL after its retries fail**, 1, 5 and 15 minutes later, and emails the app's owner, who adds it again on [the app's page](../../../first_deploy.md#5b-hevy-the-oauth-app).
 
