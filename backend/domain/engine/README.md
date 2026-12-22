@@ -571,6 +571,7 @@ The golden scenarios test the software, not physiology, as section 15 of the bri
 - Bompa and Haff, _Periodization: Theory and Methodology of Training_.
 - Bosquet, Montpetit, Arvisais and Mujika (2007), "Effects of tapering on performance: a meta-analysis", _Medicine and Science in Sports and Exercise_.
 - Coggan and Allen, _Training and Racing with a Power Meter_.
+- Currier and others (2026), "American College of Sports Medicine position stand: resistance training prescription for muscle function, hypertrophy, and physical performance in healthy adults: an overview of reviews", _Medicine and Science in Sports and Exercise_, whose evidence is mostly from people new to lifting, not endurance athletes.
 - Daniels, _Daniels' Running Formula_.
 - Epley (1985), _Boyd Epley Workout_, the source of the one-repetition maximum estimate.
 - Friel, _The Cyclist's Training Bible_.
