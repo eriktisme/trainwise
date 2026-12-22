@@ -47,6 +47,9 @@ export const FOREGROUND_PARAMETER = 'foreground'
 /** The header each Update carries the phone's IANA time zone in, such as `Europe/Amsterdam`. */
 export const TIME_ZONE_HEADER = 'Time-Zone'
 
+/** The header every request from the app names its version and build number in, such as `1.4.0+12`, for the API's log only: no answer may depend on it. */
+export const APP_VERSION_HEADER = 'App-Version'
+
 /** The header a development build's Update carries to have the local API notice Insights that many days ahead, for the end-to-end flows; every other API ignores it. */
 export const TEST_DAYS_AHEAD_HEADER = 'Test-Days-Ahead'
 

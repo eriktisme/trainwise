@@ -4,6 +4,7 @@ import { defineManifest } from '@evandam93/dev-env'
 
 import { connect } from './domain/db/connection'
 import {
+  localConsoleHealthUrl,
   localConsoleUrl,
   localJobsUrl,
   localOwnerUrl,
@@ -236,6 +237,9 @@ export default defineManifest({
       bindings: async ({ addressOf, settings }) => ({
         ENVIRONMENT: 'local',
         DATABASE_URL: localConsoleUrl(await addressOf('backend', 'postgres')),
+        HEALTH_DATABASE_URL: localConsoleHealthUrl(
+          await addressOf('backend', 'postgres')
+        ),
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),

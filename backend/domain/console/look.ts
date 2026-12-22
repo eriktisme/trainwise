@@ -41,6 +41,13 @@ export const recordAudit = async (
 /** The longest any one query of a look may take, waiting for a lock included; each takes milliseconds. */
 export const QUERY_TIMEOUT_MS = 1000
 
+/** Stops any later query of this transaction that takes longer; until the transaction ends, so it never reaches the next one on a pooled connection. */
+export const limitQueries = async (tx: Transaction): Promise<void> => {
+  await tx.execute(
+    sql`select set_config('statement_timeout', ${String(QUERY_TIMEOUT_MS)}, true)`
+  )
+}
+
 /**
  * Looks at one Athlete and writes the line that says so, in one transaction;
  * null, and no line, when there is no such Athlete. The look shares the
@@ -57,10 +64,7 @@ export const lookAt = async <T>(
     { athleteId: entry.athleteId },
     async (scope) => {
       await recordAudit(scope.tx, entry)
-      // Until the transaction ends, so it never reaches the next one on a pooled connection.
-      await scope.tx.execute(
-        sql`select set_config('statement_timeout', ${String(QUERY_TIMEOUT_MS)}, true)`
-      )
+      await limitQueries(scope.tx)
       return read(scope)
     }
   )

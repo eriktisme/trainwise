@@ -243,6 +243,7 @@ export {
   WeekTotals,
 } from './scenarios'
 export {
+  APP_VERSION_HEADER,
   FOREGROUND_PARAMETER,
   TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
@@ -339,6 +340,13 @@ export type {
   DeliveryTab,
 } from './console-delivery'
 export type {
+  ConsoleCheckIn,
+  ConsoleReadiness,
+  ConsoleReasoned,
+  ConsoleTimeOff,
+  HealthData,
+} from './console-health'
+export type {
   ConsoleGoalEvent,
   ConsoleProposal,
   ConsoleVersion,
@@ -363,4 +371,5 @@ export {
   type AuditReason,
   type AuditTab,
   AuditWhy,
+  HealthWhy,
 } from './console'

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import type { Command, CommandAnswer, CommandAnswers } from '@repo/contracts'
 import Database from 'better-sqlite3'
+import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
@@ -155,6 +156,24 @@ describe('the outbox', () => {
     ).toEqual([
       { reason: 'asked to refuse', message: 'TrainWise refused this change.' },
     ])
+  })
+
+  it('sends again later, and never calls it stuck, when the phone cannot store the answers', async () => {
+    const { db } = openDatabase()
+    add(db, 1)
+    const { post, sent } = api()
+    db.run(
+      sql`create trigger full before update on outbox begin select raise(abort, 'full'); end`
+    )
+    expect(await sendWaiting({ db, post })).toEqual({
+      ok: false,
+      reason: 'failed',
+    })
+    db.run(sql`drop trigger full`)
+
+    expect(await sendWaiting({ db, post })).toEqual({ ok: true })
+    expect(sent).toEqual([[commandId(1)], [commandId(1)]])
+    expect(left(db)).toEqual([{ id: commandId(1), status: 'accepted' }])
   })
 
   it('shows the first Command as stuck after 5 failed sends, never counting no signal', async () => {

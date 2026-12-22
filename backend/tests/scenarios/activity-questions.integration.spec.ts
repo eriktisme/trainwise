@@ -27,6 +27,7 @@ import {
   sendCommands,
   today,
 } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const USER = 'user_answers_a_question'
 const clerk = await localClerk()
@@ -57,6 +58,8 @@ const update = async () => {
   })
   return UpdatePage.parse(await response.json())
 }
+
+onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {

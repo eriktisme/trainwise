@@ -31,11 +31,14 @@ import {
   sendCommands,
   today,
 } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
 let worker: Connection
+
+onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
@@ -175,9 +178,18 @@ describe('the Coach, after a finished Workout stands out', () => {
       const keepTurn = (turn: string, outcome: string | null, micros: number) =>
         asOwner(
           ownerUrl,
-          `insert into coaching.turns (id, athlete_id, conversation_id, question, activity_id, outcome, held_micros)
-           values ($1, $2, $3, 'Asked before', $4, $5, $6)`,
-          [turn, athleteId, conversationId, activityId, outcome, micros]
+          `insert into coaching.turns (id, athlete_id, conversation_id, question, activity_id, outcome, held_micros, asked_at, started_at)
+           values ($1, $2, $3, 'Asked before', $4, $5, $6, $7, $7)`,
+          [
+            turn,
+            athleteId,
+            conversationId,
+            activityId,
+            outcome,
+            micros,
+            // The test's clock, as the jobs Worker reads it, never Postgres's.
+            new Date(),
+          ]
         )
       if (part === 'review-again') await keepTurn(id, 'answered', 0)
       // As a try that has just begun leaves it, one call to the model under way.
@@ -199,8 +211,8 @@ describe('the Coach, after a finished Workout stands out', () => {
       const running = await asOwner(ownerUrl, turn)
       await asOwner(
         ownerUrl,
-        `update coaching.turns set started_at = now() - interval '11 minutes' where id = $1`,
-        [turnId]
+        'update coaching.turns set started_at = $2 where id = $1',
+        [turnId, new Date(Date.now() - 11 * 60_000)]
       )
       const [settled] = await waitForRows(
         ownerUrl,
@@ -234,9 +246,9 @@ describe('the Coach, after a finished Workout stands out', () => {
     const { athleteId, activityId } = await cutShort(user)
     await asOwner(
       ownerUrl,
-      `insert into coaching.turns (id, athlete_id, conversation_id, question, outcome, cost_micros)
-       values ($1, $2, $3, 'Why?', 'answered', 8000000)`,
-      [uuidv7(), athleteId, uuidv7()]
+      `insert into coaching.turns (id, athlete_id, conversation_id, question, outcome, cost_micros, asked_at, started_at)
+       values ($1, $2, $3, 'Why?', 'answered', 8000000, $4, $4)`,
+      [uuidv7(), athleteId, uuidv7(), new Date()]
     )
 
     await sendCommands(environment, clerk, user, [
