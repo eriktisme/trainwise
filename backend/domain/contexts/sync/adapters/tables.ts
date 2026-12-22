@@ -8,7 +8,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-// Grants, policies and FORCE are in 0014_sync_access.sql, which drizzle-kit cannot write.
+// Grants, policies and FORCE are in the sync_access migration, which drizzle-kit cannot write.
 export const syncSchema = pgSchema('sync')
 
 /** The ledger: every Command handled for an Athlete, with the answer it got. */

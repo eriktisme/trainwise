@@ -172,6 +172,13 @@ describe("an approved Season Plan on the Athlete's watch", () => {
   })
 
   it('takes its events still to come off the calendar when the Athlete disconnects', async () => {
+    // The queue retries the first test's failed run about two seconds later, and disconnecting while it holds the lease leaves the events.
+    await waitForRows(
+      ownerUrl,
+      `select id from outbox.messages where athlete_id = '${athleteId}' and type = 'deliver workouts'
+       and id not in (select message_id from outbox.handled_messages)`,
+      (rows) => rows.length === 0
+    )
     expect(await watch.eventsOf(athleteId)).not.toEqual([])
 
     const response = await athletes.as(USER, '/v1/providers/intervals', {
