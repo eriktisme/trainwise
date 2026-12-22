@@ -18,6 +18,8 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/consents.ts`: `Consent`, what the Athlete is asked to agree to, `health data`, `coach` and `app use`, and `CONSENT_WORDING`, the version of the words each is asked in, raised when a change of words needs asking again.
   `AnswerConsent` is the payload of `answerConsent`, which agrees or says no to one; `ConsentRefusal` names why one was refused; and `Consents`, each a `ConsentAnswer` or null, is what the Update carries as `consents`.
   The rules are in [the `athletes` context's README](../../backend/domain/contexts/athletes/README.md#consents).
+- `src/console.ts`: `ConsoleBackend`, what the support console's Worker may ask the backend over its service binding, and `ConsoleAthlete`, an Athlete as the console shows them, as [the backend's README](../../backend/README.md#the-console-one-athlete-at-a-time) describes.
+  Both sides ship in one deploy and no phone reads it, so it is plain types, and may change freely.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it, with its Training Load, from which the app works out Fitness and Fatigue, and its `match`, null on a day no approved Season Plan covers and absent from an older API.
   It also carries what the Activity screen and the Progress tab show beyond the totals: its climb, the Provider and device it came from, its best 20-minute power and its `HeartRatePace`, the pace it held at each heart rate, each null when there is none and absent from an older API.
   Its `timeInZones` is a run's or ride's `ZoneTime` in each of the Athlete's Zones, lowest first, each with its `ZoneKind`, easy, steady or hard: empty when none was recorded, and null until the API has asked.

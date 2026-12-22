@@ -59,7 +59,7 @@ const afterWeek = (monday: string) =>
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   connection = await connect((await migratedDatabase(environment)).workerUrl)
   const today = new Date().toISOString().slice(0, 10)

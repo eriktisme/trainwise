@@ -5,7 +5,7 @@ let environment: TestEnvironment
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'intervals'],
+    without: ['jobs', 'intervals', 'console'],
   })
 })
 

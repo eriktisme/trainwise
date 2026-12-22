@@ -1,0 +1,106 @@
+import {
+  type ConsoleAthlete,
+  type ConsoleBackend,
+  errorIdentity,
+} from '@repo/contracts'
+import * as Sentry from '@sentry/cloudflare'
+import { WorkerEntrypoint } from 'cloudflare:workers'
+import { z } from 'zod'
+
+import { currentAthlete } from '@/domain/contexts/athletes'
+import { connect, type ConsoleConnection } from '@/domain/db/connection'
+import { log } from '@/domain/platform/log'
+import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
+import { isoInstant } from '@/domain/platform/time-zone'
+
+const SERVICE = 'console'
+
+// Deployed, HYPERDRIVE logs in as trainwise_console; locally DATABASE_URL is the same login.
+type ConsoleEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
+
+const withConnection = async <T>(
+  env: ConsoleEnv,
+  use: (connection: ConsoleConnection) => Promise<T>
+): Promise<T> => {
+  const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL
+  if (url === '') throw new Error('The console API has no database to reach.')
+  const connection = await connect(url, { login: 'console' })
+  try {
+    return await use(connection)
+  } finally {
+    await connection.close()
+  }
+}
+
+/** All the console's Worker learns of a fault, already reported here, since a database error's message holds its parameters. */
+class ConsoleFault extends Error {
+  override readonly name = 'ConsoleFault'
+}
+
+const answering = async <T>(
+  method: keyof ConsoleBackend,
+  answer: () => Promise<T>
+): Promise<T> => {
+  try {
+    return await answer()
+  } catch (error) {
+    log({
+      service: SERVICE,
+      event: `${method} failed`,
+      reason: errorIdentity(error),
+    })
+    Sentry.captureException(error, {
+      contexts: { [ROUTE_CONTEXT]: { pattern: `console ${method}` } },
+    })
+    throw new ConsoleFault(`The console API could not answer ${method}.`)
+  }
+}
+
+const sentryOptions = (env: ConsoleEnv) => ({
+  // Empty locally, so nothing local reaches Sentry unless a test gives it a stand-in.
+  dsn: env.SENTRY_DSN,
+  environment: env.ENVIRONMENT,
+  beforeSend: (event: Sentry.ErrorEvent, hint: Sentry.EventHint) =>
+    hint.originalException instanceof ConsoleFault
+      ? null
+      : scrubEvent(event, hint.originalException),
+})
+
+export default {
+  // For the local environment's readiness check; deployed, the Worker has no URL.
+  fetch: async (request, env) => {
+    if (new URL(request.url).pathname !== '/health')
+      return new Response(null, { status: 404 })
+    await withConnection(env, (connection) => connection.ping())
+    return Response.json({ status: 'ok' })
+  },
+} satisfies ExportedHandler<ConsoleEnv>
+
+const AthleteId = z.uuid()
+
+// The console Worker's service binding, and the only way in; that Worker has checked the operator's Access token.
+class ConsoleApi
+  extends WorkerEntrypoint<ConsoleEnv>
+  implements ConsoleBackend
+{
+  async athlete(
+    _operator: string,
+    athleteId: string
+  ): Promise<ConsoleAthlete | null> {
+    return answering('athlete', async () => {
+      if (!AthleteId.safeParse(athleteId).success) return null
+      const athlete = await withConnection(this.env, (connection) =>
+        connection.lookAt({ athleteId }, currentAthlete)
+      )
+      return athlete === undefined
+        ? null
+        : {
+            id: athlete.id,
+            signedUpAt: isoInstant(athlete.createdAt),
+            synthetic: athlete.synthetic,
+          }
+    })
+  }
+}
+
+export const Console = Sentry.withSentry(sentryOptions, ConsoleApi)

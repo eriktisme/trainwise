@@ -13,7 +13,7 @@ let jobs: JobsConnection
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
   jobs = await connect(

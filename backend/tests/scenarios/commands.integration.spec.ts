@@ -24,7 +24,7 @@ let workerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'intervals'],
+    without: ['jobs', 'intervals', 'console'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)

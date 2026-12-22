@@ -20,7 +20,9 @@ let environment: TestEnvironment
 let ownerUrl: string
 
 beforeAll(async () => {
-  environment = await startTestEnvironment('backend', { without: ['jobs'] })
+  environment = await startTestEnvironment('backend', {
+    without: ['jobs', 'console'],
+  })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
 })
 

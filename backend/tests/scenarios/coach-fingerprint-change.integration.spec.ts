@@ -9,7 +9,7 @@ import { migratedDatabase } from '@/tests/database'
 const emptyDatabase = async () =>
   migratedDatabase(
     await startTestEnvironment('backend', {
-      without: ['api', 'jobs', 'intervals'],
+      without: ['api', 'jobs', 'intervals', 'console'],
     })
   )
 

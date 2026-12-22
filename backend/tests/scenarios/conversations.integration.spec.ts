@@ -13,7 +13,7 @@ let environment: TestEnvironment
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs'],
+    without: ['jobs', 'console'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   await migratedDatabase(environment)

@@ -43,7 +43,7 @@ const night = (day: string, restingHR = 47): ProviderWellnessDay => ({
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   connection = await connect((await migratedDatabase(environment)).workerUrl)
 })
