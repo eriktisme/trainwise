@@ -26,6 +26,7 @@ The guide was written for his engineering blog, whose reader is a technical deci
 For the season log:
 
 - **Unchanged:** the conversational register, opening on something that happened; the calm, candid, curious tone; humour kept to headings, captions and asides; the language rules, including American spelling and no em dash; and the whole "Never sound like" list.
+  The rest of trainwise.dev and the repo spell the British way; the season log keeps Erik's American spelling on purpose, so don't change one to match the other.
 - **The test changes.** Not "I can use this on Monday" but "I believe this happened, and I can see how TrainWise behaved".
   Something an athlete can take away is welcome, never required.
 - **The sport analogy rule does not apply.** The whole log is sport, so there is no analogy budget; if an analogy helps, it comes from outside sport.
