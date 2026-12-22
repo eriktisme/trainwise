@@ -38,7 +38,8 @@ const refused = (reason: string, message: string): ExerciseMarkAnswer => ({
  * Likes or avoids an exercise of the Athlete's Exercise List, or clears its
  * mark: one of the two, so a like replaces an avoid. Only with Hevy, for one
  * a strength session can hold, and no more likes than a session has places.
- * It drafts nothing: the app asks for one Draft once the Athlete is done.
+ * It drafts nothing itself: the API announces each mark, so one Draft follows
+ * once the marks settle.
  */
 export const markExercise = async (
   ports: ExerciseMarkPorts,

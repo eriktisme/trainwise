@@ -8,6 +8,7 @@ export interface RequestLimits {
 /*
  * Below Intervals.icu's own limits, which providers/README.md explains: the
  * API's connect and disconnect calls do not ask the budget, so they keep the rest.
+ * At a request per 500 Activities, a day still allows hundreds of Imports.
  */
 export const INTERVALS_LIMITS: RequestLimits = {
   perDay: 4000,
@@ -19,6 +20,9 @@ export const INTERVALS_LIMITS: RequestLimits = {
  * What the background lane may take on top: a pace of its own, so the two
  * lanes together stay well under Intervals.icu's 10 a second, and a share of
  * the day, which leaves at least 3,000 requests for the work an Athlete waits on.
+ * Measuring five years, about 3,650 Activities with 250 runs in the last year,
+ * takes about 360 requests once, so a few Athletes may connect on one day; that
+ * is reasoning from the batch sizes, not a measurement.
  */
 export interface BackgroundLimits {
   readonly perDay: number

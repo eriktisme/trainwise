@@ -15,7 +15,7 @@ const Upserted = z.array(
   })
 )
 
-// createMultipleEvents and deleteEventsBulk, as https://intervals.icu/api/v1/docs describes them.
+// createMultipleEvents and deleteEventsBulk, as https://intervals.icu/api/v1/docs describes them: an upsert updates the event this OAuth app made with the same external_id, and a deletion ignores one already gone.
 export const httpIntervalsCalendar = (
   url: string,
   fetcher: typeof fetch = fetch,

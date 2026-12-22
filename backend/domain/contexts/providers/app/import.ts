@@ -17,6 +17,7 @@ import type { Secrets } from './ports'
 /** A Workflow's steps: each `do` runs until it succeeds, retried on its own, and is never run again once done. */
 export interface Steps {
   readonly do: <T>(name: string, work: () => Promise<T>) => Promise<T>
+  /** The Workflow's own timer, not a held request, so a waiting Import costs nothing. */
   readonly sleep: (name: string, ms: number) => Promise<void>
 }
 
@@ -128,7 +129,8 @@ export class TooManyTries extends Error {
 
 /*
  * One transaction per page, holding the Connection through the request, so a
- * disconnect waits for at most one page and no request starts after it.
+ * disconnect waits for at most one page and no request starts after it. It
+ * stays open for that one request, 10 seconds at most.
  */
 const importPage = async (
   ports: ImportPorts,
