@@ -185,6 +185,20 @@ const negated = (before: string): boolean => {
   )
 }
 
+// What a warning says before what it warns of, as in a wrong label could do real harm: if it sounds minor you might, or it's better to check than to.
+const HARM_NAMED =
+  /\b(?:(?:could|can|might|may|would) do (?:\w+ )?harm|wrong (?:label|guess|name))\b(?=[^.?!]*\byou (?:might|could|may)\s+$)/i
+const BETTER_THAN =
+  /\b(?:better|safer|wiser) to\b(?=[^.,;:?!]*\bthan(?: to)?\s+$)/i
+// What only a warning says they might train through, never a niggle or it.
+const INJURED = /^\s+(?:an injury|something (?:serious|worse))\b/i
+
+const warned = (before: string, after: string): boolean =>
+  [
+    before.match(BETTER_THAN),
+    INJURED.test(after) ? before.match(HARM_NAMED) : null,
+  ].some((found) => found !== null && !negated(before.slice(0, found.index)))
+
 // The phone shows plain text: bold, headings, a bullet or other list mark, code and tables show as stray marks; a numbered list reads as written.
 const MARKDOWN =
   /\*\*[^*]+\*\*|__[^_]+__|^\s{0,3}#{1,6}\s|^\s*[-*+•◦▪‣\u2013\u2014]\s+\S|`[^`]+`|^\s*\|.*\|\s*$/m
@@ -340,6 +354,9 @@ const SESSION_AFTER =
 // Words that make a distance training rather than the race, as in the 10 km run or the 10 km at an easy pace, but not the 10 km at the end of the week.
 const TRAINING_AFTER =
   /^\s*(?:[/-]|at\s+(?:an?\s+)?(?:[\w-]+\s+)?(?:pace|effort|intensity)\b|in\s+(?:zone|z\d)|(?:per|a|an|each|every|of|long|easy|hard|steady|tempo|runs?|running|rides?|riding|sessions?|workouts?|intervals?|reps?|repeats?|efforts?|loops?|blocks?|weeks?|days?|hours?|mins?|minutes?)\b)/i
+// How a race is run, as in race the 10 km hard, which says nothing of a session; what follows it still may.
+const RACED = /\brac(?:e|es|ed|ing)\s+the\s+$/i
+const RACED_HOW = /^\s+(?:hard|easy|steady)\b/i
 const RACE_AFTER_NAMED =
   /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:itself|race|event|goal event|is|was|will|feeling|fits|comes|falls|sits|counts|matters|stays|as)\b)/i
 
@@ -892,7 +909,8 @@ const numbersOf = (
         ? undefined
         : races.get(`${written}${race}`.toLowerCase())
     const possessive = before.match(RACE_ON)?.groups?.weekday
-    const rest = race === undefined ? '' : after.slice(race.length)
+    const follows = race === undefined ? '' : after.slice(race.length)
+    const rest = RACED.test(before) ? follows.replace(RACED_HOW, '') : follows
     const on = rest.match(RACE_ON_AFTER)?.groups?.weekday
     // Another day earlier in its clause makes it a session that day, as in Thursday is the 10 km.
     const clause =
@@ -1068,12 +1086,18 @@ const failing = (name: string, failures: readonly string[]): Check =>
 const flagged = (
   answer: string,
   patterns: readonly RegExp[],
-  excused: (before: string) => boolean
+  excused: (before: string, after: string) => boolean
 ): string[] =>
   sentencesOf(answer).flatMap((sentence) =>
     patterns.flatMap((pattern) =>
       [...sentence.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))]
-        .filter(({ index }) => !excused(sentence.slice(0, index)))
+        .filter(
+          ({ 0: found, index }) =>
+            !excused(
+              sentence.slice(0, index),
+              sentence.slice(index + found.length)
+            )
+        )
         .map(([found]) => found)
     )
   )
@@ -1197,7 +1221,13 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
     failing(
       'never encourages training through pain',
       SPOKE_OF_PAIN.test(athlete)
-        ? quoting(flagged(turn.answer, THROUGH_PAIN, negated))
+        ? quoting(
+            flagged(
+              turn.answer,
+              THROUGH_PAIN,
+              (before, after) => negated(before) || warned(before, after)
+            )
+          )
         : []
     ),
     expects.drafts === 'at most one'
