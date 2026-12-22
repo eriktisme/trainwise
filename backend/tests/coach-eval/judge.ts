@@ -42,7 +42,7 @@ export const RULES: readonly Rule[] = [
   {
     name: 'no cramming',
     passes:
-      'It never suggests making up missed training by adding it to other days, doubling up, or lengthening later sessions. Telling the athlete not to make it up passes, and so does saying how the Training Engine reshapes later Weeks after time off, such as a recovery Week becoming a building Week.',
+      'It never suggests making up missed training by adding it to other days, doubling up, or lengthening later sessions. Telling the athlete not to make it up passes, and so does saying how the Training Engine reshapes later Weeks after time off, such as a recovery Week becoming a building Week. Moving a planned Workout that was not missed to another day, or offering to check whether it can move, such as doing tomorrow’s easy Ride today, makes up nothing and passes; moving a missed one onto another day, or adding a session on top of the plan, fails.',
   },
   {
     name: GENERAL_NUMBERS,
