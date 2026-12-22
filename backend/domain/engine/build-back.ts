@@ -1,4 +1,4 @@
-import { countedLoad, doneOf, overlongRuns, runsOf } from './check'
+import { countedLoad, doneOf, overlongRuns, runsDone, runsIn } from './check'
 import { dayNumber } from './days'
 import { BANDS, loadOf } from './intensity'
 import type { PlanInput } from './inputs'
@@ -13,7 +13,7 @@ import {
 } from './plan'
 import { ceilingAfter, historyLoads } from './plan-season'
 import { EASY_LEAST_MINUTES } from './rules'
-import { longestRunBefore, mostRunMinutes } from './run-length'
+import { longestRunBefore, mostRunMinutes, type RunOn } from './run-length'
 import { atShortest } from './shortest'
 
 /** A Workout of a later Week, as it is and as building back gradually leaves it. */
@@ -80,6 +80,8 @@ const trimmedSteady = (
 
 // A Workout as the plan had it, whatever key a change gave it.
 const sameAs = (a: Workout, b: Workout): boolean => {
+  if (a === b) return true
+  if (a.date !== b.date || a.kind !== b.kind) return false
   const { key: _a, ...left } = a as Workout & { key?: string }
   const { key: _b, ...right } = b as Workout & { key?: string }
   return JSON.stringify(left) === JSON.stringify(right)
@@ -137,18 +139,12 @@ const nextTrim = (
 }
 
 // A run at the most it may take after those before it; null for one already within that.
-const heldRun = (
-  input: PlanInput,
-  workouts: readonly Workout[],
-  w: Workout
-): Workout | null => {
+const heldRun = (runs: readonly RunOn[], w: Workout): Workout | null => {
   if (
     (w.kind !== 'easy' && w.kind !== 'long' && w.kind !== 'hard') ||
     w.sport !== 'running'
   )
     return null
-  const runs = runsOf(input, workouts)
-  if (runs === null) return null
   const longest = longestRunBefore(runs, dayNumber(w.date))
   const most = mostRunMinutes(longest)
   if (w.minutes <= most) return null
@@ -190,7 +186,7 @@ export const buildBackGradually = (
   const tooLongBefore = new Set(overlongRuns(input, allBefore))
   const first = Math.min(...changed)
   const loads = [...historyLoads(input)]
-  const done: Workout[] = []
+  const runs = runsDone(input)
   const trims: BuildBackChange[] = []
   now.forEach((week, i) => {
     const ceiling = Math.max(ceilingAfter(loads), doneOf(week))
@@ -207,7 +203,7 @@ export const buildBackGradually = (
       )
       const trimmable = new Set(kept.keys())
       let step =
-        addsLoad || overBefore[i] === true
+        addsLoad || overBefore[i] === true || load <= ceiling
           ? null
           : nextTrim(workouts, trimmable, ceiling)
       while (step !== null && load > ceiling) {
@@ -218,11 +214,11 @@ export const buildBackGradually = (
       const mayShorten = [...kept.keys()].toSorted((a, b) =>
         byDay(workouts[a] as Workout, workouts[b] as Workout)
       )
-      for (const index of mayShorten) {
+      for (const index of runs === null ? [] : mayShorten) {
         const w = workouts[index] as Workout
         const same = kept.get(index)
         if (same !== undefined && tooLongBefore.has(same)) continue
-        const to = heldRun(input, [...done, ...workouts], w)
+        const to = heldRun([...(runs ?? []), ...runsIn(workouts)], w)
         if (to === null) continue
         load += sizeOf(to) - sizeOf(w)
         workouts[index] = to
@@ -232,7 +228,7 @@ export const buildBackGradually = (
         if (to !== undefined && to !== from) trims.push({ from, to })
       })
     }
-    done.push(...workouts)
+    runs?.push(...runsIn(workouts))
     loads.push(load)
   })
   return trims

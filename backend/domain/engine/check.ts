@@ -3,7 +3,7 @@ import type { Interruption, PlanInput } from './inputs'
 import { exercisesOf } from './exercises'
 import type { SeasonPlan, StrengthWorkout, Week, Workout } from './plan'
 import { racesThrough, withPain } from './pain'
-import { longestRunBefore, mostRunMinutes } from './run-length'
+import { longestRunBefore, mostRunMinutes, type RunOn } from './run-length'
 import { atShortest } from './shortest'
 import { ceilingAfter, historyLoads } from './plan-season'
 import {
@@ -76,36 +76,34 @@ const loadViolations = (input: PlanInput, weeks: readonly Week[]) => {
   return found
 }
 
-/** Every run done before the plan and in it, by day, as the limit on one run counts them; null for an input that does not know them. */
-export const runsOf = (input: PlanInput, workouts: readonly Workout[]) =>
-  input.recentRuns === undefined
-    ? null
-    : [
-        ...input.recentRuns.map(({ on, minutes }) => ({
-          n: dayNumber(on),
-          minutes,
-        })),
-        ...workouts.flatMap((w) =>
-          w.kind !== 'goal-event' && w.sport === 'running'
-            ? [{ n: dayNumber(w.date), minutes: w.minutes }]
-            : []
-        ),
-      ]
+/** The runs among these Workouts, by day, as the limit on one run counts them. */
+export const runsIn = (workouts: readonly Workout[]): RunOn[] =>
+  workouts.flatMap((w) =>
+    w.kind !== 'goal-event' && w.sport === 'running'
+      ? [{ n: dayNumber(w.date), minutes: w.minutes }]
+      : []
+  )
+
+/** Every run done before the plan, by day; null for an input that does not know them. */
+export const runsDone = (input: PlanInput): RunOn[] | null =>
+  input.recentRuns?.map(({ on, minutes }) => ({ n: dayNumber(on), minutes })) ??
+  null
 
 /** The runs more than 10% longer than the longest of the 30 days before them. A hard one at its Template's shortest is not, since the engine never drops a hard session for it. */
 export const overlongRuns = (
   input: PlanInput,
   workouts: readonly Workout[]
 ): Workout[] => {
-  const runs = runsOf(input, workouts)
-  if (runs === null) return []
+  const done = runsDone(input)
+  if (done === null) return []
+  const runs = [...done, ...runsIn(workouts)]
   return workouts.filter(
     (w) =>
-      (w.kind === 'easy' ||
-        w.kind === 'long' ||
-        (w.kind === 'hard' && atShortest(w) !== null)) &&
+      (w.kind === 'easy' || w.kind === 'long' || w.kind === 'hard') &&
       w.sport === 'running' &&
-      w.minutes > mostRunMinutes(longestRunBefore(runs, dayNumber(w.date)))
+      w.minutes > mostRunMinutes(longestRunBefore(runs, dayNumber(w.date))) &&
+      // Last, since it lays the session out again.
+      (w.kind !== 'hard' || atShortest(w) !== null)
   )
 }
 

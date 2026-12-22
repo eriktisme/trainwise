@@ -87,14 +87,8 @@ describe('the limit on one run', () => {
       )
     )
     expect(shorter.flatMap(({ violations }) => violations)).toEqual([])
-    expect(
-      shorter.flatMap(({ buildsBack }) =>
-        buildsBack.map(({ to }) => cappedOf(to))
-      )
-    ).toContainEqual({
-      most: expect.any(Number),
-      longest: expect.any(Number),
-    })
+    const later = shorter.flatMap(({ buildsBack }) => buildsBack)
+    expect(later.filter(({ to }) => cappedOf(to))).not.toEqual([])
   })
 
   it('refuses a run made longer than the limit, and lets a plan already past it change', () => {
