@@ -15,7 +15,7 @@ const HISTORY = 1037
 
 beforeAll(async () => {
   const environment: TestEnvironment = await startTestEnvironment('backend', {
-    without: ['console'],
+    with: ['api', 'jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

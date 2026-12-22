@@ -62,7 +62,7 @@ onFixedWeekday()
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals', 'console'],
+    with: [],
   })
   connection = await connect((await migratedDatabase(environment)).workerUrl)
   const today = new Date().toISOString().slice(0, 10)

@@ -202,8 +202,8 @@ catalogs:
       specifier: 4.2.1
       version: 4.2.1
     '@evandam93/dev-env':
-      specifier: 0.7.0
-      version: 0.7.0
+      specifier: 0.8.0
+      version: 0.8.0
     '@sentry/cloudflare':
       specifier: 11.28.0
       version: 11.28.0
@@ -278,7 +278,7 @@ importers:
     devDependencies:
       '@evandam93/dev-env':
         specifier: 'catalog:'
-        version: 0.7.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
+        version: 0.8.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
       oxfmt:
         specifier: 'catalog:'
         version: 0.83.0
@@ -348,7 +348,7 @@ importers:
         version: 4.2.1(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.10.0))
       '@evandam93/dev-env':
         specifier: 'catalog:'
-        version: 0.7.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
+        version: 0.8.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
       '@repo/config':
         specifier: workspace:*
         version: link:../packages/config
@@ -418,7 +418,7 @@ importers:
         version: 5.20261217.1
       '@evandam93/dev-env':
         specifier: 'catalog:'
-        version: 0.7.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
+        version: 0.8.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
       '@repo/config':
         specifier: workspace:*
         version: link:../packages/config
@@ -463,7 +463,7 @@ importers:
     devDependencies:
       '@evandam93/dev-env':
         specifier: 'catalog:'
-        version: 0.7.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
+        version: 0.8.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
       mint:
         specifier: 4.3.191
         version: 4.3.191
@@ -663,7 +663,7 @@ importers:
     devDependencies:
       '@evandam93/dev-env':
         specifier: 'catalog:'
-        version: 0.7.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
+        version: 0.8.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
       '@expo-google-fonts/inter':
         specifier: 0.4.3
         version: 0.4.3
@@ -810,7 +810,7 @@ importers:
     devDependencies:
       '@evandam93/dev-env':
         specifier: 'catalog:'
-        version: 0.7.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
+        version: 0.8.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))
       '@repo/config':
         specifier: workspace:*
         version: link:../packages/config
@@ -2011,8 +2011,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@evandam93/dev-env@0.7.0':
-    resolution: {integrity: sha512-18HCp7zm8noQ4PGDJ3ykv+EtLP4v0qGOMPtKEL285nDED76l/YnWpREcgzbU1t9O0Laz/u6oEZi2KkBLiOc35Q==}
+  '@evandam93/dev-env@0.8.0':
+    resolution: {integrity: sha512-i9arTGE/xI1HEuWWMws0LL2pK4c7G4bK/vPsl8XatTe5fd0Bcng/HghLfaBYlv0Zt6d27cTu8JmnnoBMFQRCkg==}
     engines: {node: '>=22.17'}
     hasBin: true
     peerDependencies:
@@ -10703,7 +10703,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@evandam93/dev-env@0.7.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))':
+  '@evandam93/dev-env@0.8.0(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))':
     dependencies:
       get-tsconfig: 4.14.6
       oxc-parser: 0.127.0
