@@ -3,6 +3,10 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+
 import { PAGES } from './pages'
 
 export const TopBar = () => {
@@ -12,27 +16,33 @@ export const TopBar = () => {
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
         <span className="text-sm font-semibold">TrainWise console</span>
         <nav className="flex gap-1" aria-label="Pages">
-          {PAGES.map(({ path, label }) => (
-            <Link
-              key={path}
-              href={path}
-              aria-current={path === current ? 'page' : undefined}
-              className="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface hover:text-foreground aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-foreground"
-            >
-              {label}
-            </Link>
-          ))}
+          {PAGES.map(({ path, label }) => {
+            const here = path === current
+            return (
+              <Button
+                key={path}
+                asChild
+                variant={here ? 'secondary' : 'ghost'}
+                size="sm"
+                className={here ? undefined : 'text-muted'}
+              >
+                <Link href={path} aria-current={here ? 'page' : undefined}>
+                  {label}
+                </Link>
+              </Button>
+            )
+          })}
         </nav>
-        <input
+        <Input
           type="search"
           disabled
           placeholder="Email, Athlete id or ticket"
           aria-label="Find an Athlete (not built yet)"
-          className="ml-auto w-72 rounded-md border border-border bg-surface px-3 py-1.5 text-sm placeholder:text-muted disabled:cursor-not-allowed"
+          className="ml-auto w-72"
         />
-        <span className="rounded-full border border-border px-3 py-1 text-xs text-muted">
+        <Badge variant="outline" className="text-muted">
           Owner
-        </span>
+        </Badge>
       </div>
     </header>
   )
