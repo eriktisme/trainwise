@@ -1,16 +1,11 @@
-'use client'
-
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 import { PAGES } from './pages'
 
-export const TopBar = () => {
-  const current = usePathname()
+/** The bar over every page; `current` is the path of the page it sits on, passed in because `pnpm boundaries` refuses `next/*`, which vinext provides without the `next` package. */
+export const TopBar = ({ current }: { readonly current?: string }) => {
   return (
     <header className="border-b border-border bg-background">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
@@ -26,9 +21,9 @@ export const TopBar = () => {
                 size="sm"
                 className={here ? undefined : 'text-muted'}
               >
-                <Link href={path} aria-current={here ? 'page' : undefined}>
+                <a href={path} aria-current={here ? 'page' : undefined}>
                   {label}
-                </Link>
+                </a>
               </Button>
             )
           })}
