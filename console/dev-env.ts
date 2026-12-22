@@ -5,18 +5,14 @@ export default defineManifest({
   services: {
     console: {
       kind: 'process',
-      command: ({ port }) => [
-        'pnpm',
-        'exec',
-        'vite',
-        'dev',
-        '--port',
-        String(port),
-        '--strictPort',
-        '--host',
-        '127.0.0.1',
+      command: ({ port }) => ['node', 'dev.mjs', String(port)],
+      sources: [
+        'src',
+        'dev.mjs',
+        'vite.config.ts',
+        'local-bindings.ts',
+        'postcss.config.mjs',
       ],
-      sources: ['src', 'vite.config.ts', 'postcss.config.mjs'],
       readinessPath: '/',
     },
   },

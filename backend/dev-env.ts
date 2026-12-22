@@ -4,6 +4,7 @@ import { defineManifest } from '@evandam93/dev-env'
 
 import { connect } from './domain/db/connection'
 import {
+  localConsoleUrl,
   localJobsUrl,
   localOwnerUrl,
   localWorkerUrl,
@@ -224,6 +225,20 @@ export default defineManifest({
             () => ''
           )
         )),
+      }),
+    },
+    // Its own process, so the console's binding reaches it whether or not the API runs.
+    console: {
+      kind: 'worker',
+      configs: ['workers/console/wrangler.json'],
+      sources: ['workers/console'],
+      readinessPath: '/health',
+      bindings: async ({ addressOf, settings }) => ({
+        ENVIRONMENT: 'local',
+        DATABASE_URL: localConsoleUrl(await addressOf('backend', 'postgres')),
+        ...(settings.sentryDsn === undefined
+          ? {}
+          : { SENTRY_DSN: settings.sentryDsn }),
       }),
     },
     api: {
