@@ -1191,7 +1191,9 @@ export const thresholdProposalsOf = (
 
 /**
  * The safety rule for pain, and the only way in for it: the `reportPain`
- * Command and, later, the Coach hand pain here. It keeps the report, on the
+ * Command, which also carries what the Coach heard once the Athlete confirms
+ * it, "it hurt" to an Activity Question and soreness that hurts in a
+ * Check-in all hand pain here. It keeps the report, on the
  * Athlete's own day when it was made, and offers a Proposal that eases the
  * coming days as the Training Engine's Restriction allows.
  */
@@ -1255,12 +1257,6 @@ export const checkInDayOf = async (
   })),
 })
 
-/**
- * Answers the Missed Workouts of the Week holding `day` together, in one
- * Proposal whose ID the caller names, and withdraws a waiting one that no
- * longer answers them, as the jobs Worker does once a Workout is missed or
- * no longer missed.
- */
 const missedWorkoutPortsFor = (athlete: AthleteScope) => ({
   ...proposalPortsFor(athlete),
   preparesProposals: () => preparesProposals(athlete),
@@ -1272,6 +1268,12 @@ const missedWorkoutPortsFor = (athlete: AthleteScope) => ({
   workoutIdOf: (key: string) => workoutIdOf(athlete.athleteId, key),
 })
 
+/**
+ * Answers the Missed Workouts of the Week holding `day` together, in one
+ * Proposal whose ID the caller names, and withdraws a waiting one that no
+ * longer answers them, as the jobs Worker does once a Workout is missed or
+ * no longer missed.
+ */
 export const answerMissedWorkouts = (
   athlete: AthleteScope,
   answer: { readonly id: string; readonly day: string }

@@ -184,100 +184,89 @@ It is not stored: each Update works it out again, so a changed Target, Threshold
 
 When the Athlete says something hurts, TrainWise stops pushing: it offers a Proposal that takes what is hard or painful out of the coming days, says to see a professional when it may matter, and never names a diagnosis, as section 7 of the [product brief](../../../../PRODUCT.md) asks.
 
-- **One way in.** `reportPain` in `index.ts` is the safety rule, and everything that hears pain hands it there: the `reportPain` Command, the answer "it hurt" to an [Activity Question](../training/README.md#activity-questions), soreness that hurts in a Check-in, and a Pain Report the [Coach](../coaching/README.md) drafted, once the Athlete confirms it in the app as a `reportPain` Command.
-  It keeps the Pain Report, then drafts the Proposal, so no model decides what is safe.
-- **What is kept.** A Pain Report is where it hurts, from a closed list, how much, mild, moderate or severe, and whether it changes how the Athlete moves, with no words of their own, since it is health data; the payload is in [`@repo/contracts`](../../../../packages/contracts/README.md).
-  Its day is the Athlete's own day when the Command was made, in the time zone their phone last sent, held between three days before the API's today and today, so a phone clock far behind or ahead never puts it outside the days a plan reads.
-  It is kept apart from what was measured, in `planning.pain_reports`, never with an Activity.
-- **The rule.** The [Training Engine](../../engine/README.md#pain) turns each Pain Report into a Restriction for the coming days and the changes that keep the plan inside it: severe pain, pain that changes how they move, pain in the chest or pain that lasts a week stops training and says to see a professional, `see-a-professional` in the Proposal's reasons, which the app words in fixed words that name no condition.
-  Pain reported again lengthens the Restriction, never lifts it.
-- **In every later plan.** The input the engine plans and checks from carries the Pain Reports of the five weeks before its first day, so a Draft, a redraft after a change or another Proposal keeps the Restriction too, and no Goal Event or Target loosens it.
-  An input without any leaves them out, so a Version stored before them still repeats exactly.
-- **The Proposal.** It is drafted with `draftProposal`, so it is checked like any other, and its ID comes from the Pain Report's, so the same report arriving twice keeps one report and one Proposal.
-  It reaches today too while no Activity has been matched to a Workout of today, through `workoutDoneOn` as for every Proposal: today's Workout is then eased in place or taken out, never made harder, and a Goal Event today stays, only marked for the Athlete to confirm, and nothing changes until the Athlete approves.
-  Once an Activity is matched to one of today's Workouts, it changes only the days after today.
-  There is none without a Season Plan, or when nothing in the coming days breaks the Restriction; the report is still kept, so the next plan honours it.
-  The Command is always accepted, and `reportPain` answers what the report limits and what became of the Proposal.
-- **Approving it** makes the next Version as any Proposal does; since the inputs now hold the Pain Report, approving it also drafts the whole plan again on top of it, as [After a Proposal](#proposals) describes.
+- **One way in.** Everything that hears pain hands it to `reportPain` in `index.ts`: the `reportPain` Command, "it hurt" to an [Activity Question](../training/README.md#activity-questions), soreness that hurts in a Check-in, and what the [Coach](../coaching/README.md) heard.
+  The Coach only drafts a Pain Report; nothing is kept until the Athlete confirms it in the app.
+- **No model decides what is safe.** The [engine's rule](../../engine/README.md#pain) turns a report into a Restriction, by fixed choices.
+- **When it stops training.** Severe pain, pain that changes how they move, pain in the chest and pain that lasts a week stop it and say to see a professional, in fixed words that name no condition.
+  Test: `says to stop and see a professional for severe pain, pain that changes how they move, in the chest, or that lasts a week`.
+- **Only closed choices are kept**: where, how much, and whether it changes how they move, with no words of their own, since it is health data.
+  It is kept apart from every Activity.
+- **The report is always kept**, even with no plan to ease, so the next plan honours it.
+  Test: `keeps the report without a Season Plan to ease, so later plans still honour it`.
+- **Every later plan honours it.** Each Draft and Proposal is planned under the same Restriction, and no Goal Event or Target loosens it.
+  Test: `keeps its Restriction in every later plan, and keeps a Goal Event inside it for the Athlete to confirm`.
+- **Reported again, it lasts longer**, and is never lifted.
+  Test: `lengthens a Restriction when pain is reported again, and never lifts it`.
+- **It waits for approval too.** Nothing in the plan changes until the Athlete accepts it.
+- **It can ease today**, while no Activity stands in for one of today's Workouts: eased in place or taken out, never made harder.
+  A Goal Event today stays, marked for the Athlete to confirm.
+  Test: `keeps a race on today, only marked for the Athlete to confirm, and never lets it leave`.
+- **Offered again after a Draft is accepted**, since that leaves it stale, and never once the Athlete answered it.
+  Test: `offers a report again after a Draft is approved, never once a Proposal for it was declined`.
 
 ## Threshold Proposals
 
-Every Workout's targets are set from the Athlete's Thresholds, so when their fitness moves, the Thresholds should follow, but never from one good day, and never without the Athlete, as [`GLOSSARY.md`](../../../../GLOSSARY.md) says.
-So when recent Activities show a Threshold has likely moved, TrainWise proposes the new value, with the Activities that show it, and the Athlete approves or declines.
+Every Workout's targets are set from the Athlete's Thresholds, so when their fitness moves the Thresholds should follow, but never from one good day, and never without the Athlete.
+When recent Activities show a Threshold has likely moved, TrainWise proposes the new value with the Activities that show it.
+The [engine](../../engine/README.md#spotting-a-moved-threshold) spots it.
 
-- **The rule.** The [Training Engine](../../engine/README.md#spotting-a-moved-threshold)'s `likelyThresholds` spots it, from the Athlete's Thresholds and the runs and rides of the last six weeks with what [measuring](../providers/README.md#measuring-activities) found in them: a ride's power from its best 20 minutes, a run's pace at the threshold heart rate.
-  `adapters/threshold-proposals-postgres.ts` copies the records onto the engine's input through `thresholdsInputFrom`, with each Activity on the day it started where the Athlete is, as for [Forecasts](#forecasts), and the day each Threshold was last set at Intervals.icu, there too, before which no Activity counts.
-  So two sessions on one of the Athlete's days count as one day, and a late evening run counts on its own day; with no time zone, both are on their UTC date.
-  An answer given while evidence was dated by its UTC day keeps covering its Threshold: its day is at most one off, so it asks again at most a day sooner or later, and one offered but not answered may take a new ID once, as when a newer day shows the move.
-- **Worked out afresh.** A Threshold Proposal is not stored: `thresholdProposalsOf` works out each one again from the records as they are, so one that new Activities change, or that a changed Threshold settles, simply stops being offered.
-  Its ID comes from the Athlete, the Threshold and the day of its newest evidence, so it holds while older evidence ages out of the six weeks, and a newer day showing the move makes a new one.
-- **What it shows.** The value now and the one proposed, how sure TrainWise is, the Activities that show it with what each says, each Zone's ceiling in the Athlete's own numbers before and after, and the current Season Plan's Workouts from tomorrow whose targets are set from it.
-- **Not offered unasked.** While the Athlete turned off preparing Proposals in their [Coach Settings](../athletes/README.md#coach-settings), `thresholdProposalsOf` looks only at Activities from before the day they did, so new evidence offers none, and one already offered stays, with the same ID, so the phone never notifies of it twice.
-- **Approving changes no Threshold.** TrainWise only follows the Thresholds the Athlete sets at Intervals.icu, as [`athletes`](../athletes/README.md#thresholds-and-zones) holds it, so `approveThresholdProposal` records the answer and the app tells the Athlete to change it there.
-  The next Sync copies it, a changed Threshold drafts the Season Plan again, as [Drafts after a change](#drafts-after-a-change) describes, and the new Threshold's day leaves the old evidence out, so nothing is proposed again.
-- **Declining keeps the Threshold.** `declineThresholdProposal` records the answer, and either answer covers that Threshold up to the day of its newest evidence: TrainWise proposes it again only once 3 later days show it moved, as many as it took to propose it, so one more good day never brings it back.
-- **Answering what is no longer offered.** An answer for a Threshold Proposal newer evidence has replaced is refused as `threshold proposal not found`, and one that contradicts the answer already given as `threshold proposal approved` or `threshold proposal declined`; the same answer again is accepted and changes nothing.
-- **A Threshold Test decides alone.** An Activity [matched](../training/README.md#matching-activities-to-workouts) to a [Threshold Test](#threshold-tests) of the plans kept for the six weeks, and completed, carries the average speed and heart rate over the last 20 minutes of the test's work, read from each step's distance and heart rate in the comparison, which matching keeps whatever the step planned; the engine takes the newest hard one on its own, as [the engine](../../engine/README.md#spotting-a-moved-threshold) describes.
-  An Activity the Athlete said replaced the Workout, a test cut short, and one with no laps to tell its steps apart carry nothing, and count as ordinary Activities.
-  An answer covers a Threshold until a later test, however few days it took.
-  A run's test may bring two Threshold Proposals, its pace and its heart rate, each answered on its own.
-- **In the Update.** An Update's last page carries them, at most one per Sport, since the evidence still arrives while an Import runs, worked out from the Thresholds and current Season Plan the Update already read; the API checks each against the contract first and leaves out one that breaks it, logging only where.
+- **Two sessions on one of the Athlete's days count as one day**, and a late evening run on its own day.
+  Test: `counts two rides on one of a Sydney Athlete’s days as one day, though they fall on two UTC days`.
+- **It is not stored.** Each is worked out again from the records as they are, so one that new Activities change or a new Threshold settles simply stops being offered; only the answer is kept.
+- **Approving changes no Threshold.** TrainWise only follows the ones set at Intervals.icu, as [`athletes`](../athletes/README.md#thresholds-and-zones) holds it, so the app tells the Athlete to change it there.
+  The next Sync brings it back, and drafts the plan again.
+- **Once answered, one more good day never brings it back.** It takes as many later days as proposing it did.
+  Test: `asks again after a decline only once as many newer days show the move as it took to propose it`.
+- **A Threshold Test decides alone**, when it was completed, since it is an all-out effort under a set protocol.
+  One cut short, or an Activity the Athlete said replaced it, counts as any other.
+- **With preparing Proposals off**, in the [Coach Settings](../athletes/README.md#coach-settings), new evidence offers none, and one already offered stays.
+  Test: `keeps one already offered after the Athlete turned off preparing Proposals`.
 
 ## Threshold Tests
 
-A Threshold set long ago that the Athlete's training no longer shows may be far from where they are, so TrainWise offers a Threshold Test in place of one hard session, and changes nothing unless they approve it.
+A Threshold set long ago that training no longer shows may be far from where the Athlete is.
+So TrainWise offers a [Threshold Test](../../engine/README.md#offering-a-threshold-test) in place of one hard session, as a Proposal.
 
-- **When.** `offerThresholdTests` runs on every Update's last page, right after `offerEasierDay`, with the morning's Readiness judgement, so the same Update carries it, its Insight and the Forecast that points at it.
-  Most days have nothing stale and nothing waiting, and return before taking the Season Plan's lock.
-- **What.** The [Training Engine](../../engine/README.md#offering-a-threshold-test)'s `thresholdTests` decides which Thresholds are stale and where each test goes, and it is drafted with `draftProposal`, so it is checked and built back like any other.
-- **At most once in six weeks.** Every Proposal with a `threshold-test` reason drafted in the last 42 days counts as offered for its Sport, approved, declined, still waiting, or withdrawn once its day began, so a test declined or let pass is not offered again in that time; only one withdrawn before its day does not count.
-- **Withdrawn.** A waiting test is answered `withdrawn` once its day begins, once its Threshold is no longer stale, as after a new Threshold, a Threshold Proposal or a test that confirmed it, and once another approval leaves it drafted against an earlier Version, when it is offered again against the current one.
-  Its ID comes from the Athlete, the Sport, the Version and the day, so an offer made again after another approval is a new Proposal and notifies again, as an easier day does; the Athlete has just used the app to approve, so the second notice is rare and close to the first.
-- **Never in the way.** It runs in a savepoint and only logs `threshold test not offered` on a failure, so it never fails the Update.
-- **Coach settings.** With preparing Proposals turned off, none is drafted, yet a waiting one that no longer holds is still withdrawn.
-- **For the app's flows.** The local API's `draftTestProposal` with `thresholdTest` drafts one in place of the next hard session of the first Sport with a Threshold, stale or not.
+- **Declined or let pass, it is not offered again for six weeks.** Only one withdrawn before its day does not count.
+  Test: `withdraws a test left unanswered once its day begins, and offers none again in six weeks`.
+- **Withdrawn when it no longer holds**: its day began, its Threshold is no longer stale, or another Version was approved, when it is offered again against that one.
+- **It never fails the Update** that offers it: a failure is only logged.
+- **With preparing Proposals off**, none is drafted, and a waiting one that no longer holds is still withdrawn.
 
 ## Easier days
 
-On a morning when the Athlete's [Readiness](../wellness/README.md#readiness) says to go easier or easy only and today holds a hard or long Workout, TrainWise offers an easier version of today as a Proposal, and changes nothing unless they approve it, as section 18 of the [product brief](../../../../PRODUCT.md) asks.
+On a morning when the Athlete's [Readiness](../wellness/README.md#readiness) is low and today holds a hard or long Workout, TrainWise offers an [easier version of today](../../engine/README.md#an-easier-day), as section 18 of the [product brief](../../../../PRODUCT.md) asks.
+Nothing changes unless they accept it.
 
-- **When.** `offerEasierDay` runs right after Readiness is worked out afresh: on an Update's last page, before the Proposals are read, so the same Update carries it, and when a night arrives from a Provider.
-  It never reads the stored Readiness, which may be a moment old.
-- **What.** The [Training Engine](../../engine/README.md#an-easier-day)'s `easierDay` makes each hard or long Workout of today easier by the first way that breaks no rule: made easier, shortened, or, as a last resort, swapped with the nearest later easy Workout of its Week on a day that may hold the session.
-  It is drafted with `draftProposal`, so it is checked and built back like any other.
-- **Why, in its reasons.** `readiness` with the judgement and the day, then Readiness's own reasons with the parts that led to it, such as `off`, `far-off`, `held-off`, `felt-worse` and `rest-if-unwell`, then an `easier-day` for each Workout it changes, saying plainly what it was and what it becomes, and where a swapped session goes, and one for each later long session building back shortens, so a hard or long session is never lost silently.
-  Each changed Workout carries `eased-for-readiness`, `shortened-for-readiness` or `swapped-for-readiness` with the judgement, codes a build from before them leaves out rather than saying the Athlete chose it.
-  None names an illness.
-- **Today only, while nothing today is done.** It changes today, the [exception](#proposals) that lets a change reach today while no Activity has been matched to a Workout of today and today gets no harder.
-- **A swapped session done before it synced.** The Workout swapped off today keeps today as the day it came from, as a moved one does, and its `swapped-for-readiness` names the key of the easy one brought onto today as `with`, so an Activity today [matches](../training/README.md#matching-activities-to-workouts) whichever of the two it is closer to, and the easy one is not called missed once the other was done there.
-  Only that one counts: the easy one brought onto today names no partner and keeps no day it came from, and a later move replaces any earlier one, so only the newest says where it came from.
-- **Drafted again when things change.** Its ID comes from the Athlete, the day, the Version it is drafted against, the judgement and how many were drafted that day before it.
-  A waiting one drafted against a Version another approval has since replaced is withdrawn and drafted again.
-  When Readiness goes from go easier to easy only while the waiting one still leaves a hard Workout today, it is withdrawn and drafted once more.
-  A low morning again after a ready one drafts a new one.
-  Once the Athlete approves or declines one, none is drafted again that day.
-- **Withdrawn.** A waiting one is answered `withdrawn` once Readiness recovers, once an Activity is matched to a Workout of today, or once its day has passed, the next time Readiness is worked out; approving one after an Activity was matched is refused as `proposal moved on`, or `proposal too late` before it is withdrawn.
-- **Never in the way.** Most mornings are ready with nothing waiting, and return before taking the Season Plan's lock.
-  It runs in a savepoint and only logs `easier day not offered` on a failure, so it never fails the Update or the sync that called it.
-- **Coach settings.** With preparing Proposals turned off in the Athlete's Coach Settings, none is drafted, yet a waiting one that no longer holds is still withdrawn, as for Missed Workouts.
+- **From fresh Readiness only.** It is offered right after Readiness is worked out, on an Update or when a night arrives, and never from the stored one, which may be out of date.
+- **Today only, while nothing today is done**, and today never gets harder.
+  Test: `never leaves a hard Workout under easy only, nor makes today harder, on any hard or long day of any season`.
+- **Eased first, then shortened, swapped last.** The Athlete is told what each Workout was, what it becomes and where a swapped session goes, so a hard session is never lost silently.
+- **Its reasons never name an illness.** They say which parts of Readiness were off, and to rest if unwell.
+- **Once answered, it is not offered again that day.**
+- **Withdrawn when it no longer holds**: Readiness recovered, something today was done, or the day passed.
+  Test: `leaves the Workout as planned when declined, and is withdrawn once an Activity carries out today’s Workout`.
+- **A swapped session done before the swap synced still counts.** The Workout names the one brought in for it, so matching finds either and calls neither missed.
+- **It never fails the Update or the Sync** that offers it: a failure is only logged.
+- **With preparing Proposals off**, none is drafted, and a waiting one that no longer holds is still withdrawn.
 
 ## Missed Workouts
 
 When the Athlete misses a Workout, TrainWise offers to skip it, replace it or reschedule it, and never crams it into the rest of the Week, as section 6 of the [product brief](../../../../PRODUCT.md) asks.
+The [engine](../../engine/README.md#missed-workouts) picks which.
+Test: `of the %s season, every fourth one missed, never adds load or time to the rest of its Week, nor a session to a day`.
 
-- **When.** The [`training`](../training/README.md#matching-activities-to-workouts) context records `workout missed` once it marks a Workout missed, and `workout no longer missed` once a late Activity or the Athlete's answer covers it.
-  Approving any Version, a Draft or a Proposal, records `answer missed workouts` for a real Athlete, since a Proposal waiting against the Version before is no longer offered.
-  The jobs Worker hands each to `answerMissedWorkouts`, or for an approval to `answerOpenMissedWorkouts`, which answers every Week with Missed Workouts in the last two Weeks, as the Athlete, through `asRealAthlete`, and records the message handled in the same transaction, so a message delivered twice answers once.
-- **One Proposal a Week.** It answers every open Missed Workout of the Week together, in one Proposal, with the [Training Engine](../../engine/README.md#missed-workouts)'s Resolution for each, drafted with `draftProposal`, so it is checked and built back like any other.
-  Its reasons are a `missed-workout` for each, naming the Missed Workout's ID as `workout`, so a later answer knows which it answered.
-  Its ID comes from the message, and from the Week for an approval, and a Proposal still waiting against the current Version, on days not yet begun, that answers exactly the Week's open Missed Workouts is kept, so the same event twice, or two Workouts marked in one run, drafts one Proposal.
-- **Skips alone.** A Proposal always changes the plan, as [`GLOSSARY.md`](../../../../GLOSSARY.md) says of a Resolution, so when every Resolution of the Week is a skip there is none: each Missed Workout quietly gets `skipped`, with `why`, `not-made-up` or `no-room`, kept with it in training and carried in the Update, for the Workout screen and the Coach.
-- **Not mobility.** A missed mobility session, which only an Athlete who chose mobility has, is not worth a Proposal, so it is never open and no Resolution is drafted for it; it stays missed on its day.
-- **Open.** A Missed Workout is open until a Proposal answering it is approved or declined, or it was quietly skipped, so the Athlete is never asked again about one already answered, and while the current Season Plan holds it; a Draft approved since plans from what the Athlete really did.
-- **Not prepared.** While the Athlete turned off preparing Proposals in their [Coach Settings](../athletes/README.md#coach-settings), answering drafts nothing and notes no skip, as `not preparing`, and the Missed Workouts wait as they are; a waiting Proposal that still offers stays, and one that no longer does is still withdrawn, so it can never be approved stale.
-  Turning it back on asks for them to be answered.
-- **Withdrawn.** Any other waiting Proposal about the Week, such as one with a Workout no longer missed, one against an earlier Version, or one changing a day that has begun, is answered `withdrawn`, but only once its replacement is drafted or nothing is left to propose, so a rejected redraft never leaves the Week without one.
-  The phone no longer gets a withdrawn Proposal in an Update; approving one is refused as `proposal moved on`, and declining one changes nothing.
+- **When.** [Training](../training/README.md#matching-activities-to-workouts) says when a Workout is missed or no longer missed, and every approval asks again, since a Proposal against the Version before is stale.
+- **One Proposal a Week**, answering all its Missed Workouts together.
+- **Skips alone need no answer.** When nothing would change the plan, each is quietly marked skipped, with why, on the Workout.
+  Test: ``quietly get `skipped` when none of them changes the plan, and are not answered again``.
+- **Mobility is never made up.** A missed mobility session is not worth a Proposal, and stays missed.
+- **Never asked twice.** One the Athlete approved or declined, or that was skipped, is settled.
+  Test: `are never answered again once the Athlete declined the Proposal answering them`.
+- **Withdrawn once it no longer fits**, such as when a late Activity arrives, but only after its replacement is drafted or nothing is left to propose, so the Week is never left without one.
+  Test: `keep the waiting Proposal when its replacement could not be drafted`.
+- **With preparing Proposals off**, nothing is drafted or skipped, and the Missed Workouts wait until it is on again.
+  A waiting Proposal that no longer fits is still withdrawn, so a stale one is never accepted.
 
 ## Forecasts
 

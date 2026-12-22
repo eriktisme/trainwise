@@ -21,7 +21,7 @@ export interface PainEased {
 
 /**
  * The safety rule for pain, and the one way in for it, whether the Athlete
- * reports it or the Coach hears it: keeps the report, then offers a Proposal
+ * reports it or confirms what the Coach heard: keeps the report, then offers a Proposal
  * that takes out of the coming days what the Training Engine's Restriction
  * does not allow. The engine decides what is safe; nothing here names a
  * diagnosis. Reporting the same pain again keeps one report and one Proposal.
