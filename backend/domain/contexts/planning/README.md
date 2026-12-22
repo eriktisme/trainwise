@@ -98,144 +98,87 @@ Its load belongs in that plan's history, and reaches it only through a Draft the
 
 ## Proposals
 
-Every adaptation of the plan to what happened, such as a Missed Workout or reported pain, waits for the Athlete's approval.
-A Draft makes the whole Season Plan again; a Proposal, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names it, changes part of it and names the Version it was drafted against.
+A Draft makes the whole Season Plan again; a Proposal changes part of it, and waits for the Athlete's approval.
+Every adaptation to what happened is one, so nothing below changes the plan by itself.
 
-- **What it holds.** Its changes, each a Workout added, removed, moved or changed: the key of the Workout it changes in that Version, null for one added, and the Workout as it will be, null for one removed.
-  It also holds why it is proposed, as the engine's reason codes, the engine version that checked it, and the input it was checked against.
-- **Drafting.** `draftProposal` drafts one against the current Season Plan, for what adapts the plan on the server: the Missed Workout, pain, changing a Workout by hand, [more Availability](#more-availability) and the Coach slices.
-  The drafter names its ID, so drafting the same Proposal twice keeps one.
-  The phone never sends changes of its own: it approves or declines what TrainWise offers, and the Commands that draft name what the engine makes, never the changes: `chooseWorkoutOption` a [Workout Option](#workout-options), and `proposeScenario` a [Scenario](#scenarios).
-  `applyWorkoutOption` names a Workout Option too, but makes it at once, as the Proposal it drafts is accepted as it is drafted.
-  The other is `draftTestProposal`, which only the local API accepts, as it does `noop`: it drafts a Proposal shortening the next easy run or ride after today by 10 minutes that the engine accepts, with no reasons of its own, and sent again finds the one it drafted, so the app's Maestro flows can walk a Proposal; with `exercises` it instead swaps the first Exercise of the next strength Workout for one without weights it lacks, for `maestro/exercise-change.yaml`.
-  `planTestWorkoutToday`, local-only too, moves the next run or ride to today and approves the Version that makes, skipping the rules and the begun day a Proposal keeps, so `maestro/activity-question.yaml` has a session planned today on any day, and with `hardOrLong` the next hard or long one, so `maestro/check-in.yaml` has a day a Check-in may be asked on; sent again, or on a day that has one, it changes nothing, and with a Draft waiting it refuses rather than push the Draft aside.
-  `judgeTestWeek`, local-only too, judges the Week before this one as kept or not, at 91% or 58% of a made-up 455 Training Load, so `maestro/weekly-review.yaml` has a [Weekly Review](#weekly-review) on any day after Monday's early hours; a Week already judged stays as it was, so judging it the other way needs `pnpm env:reset backend`.
-  `raceTestGoalEvent`, local-only too, adds an A Goal Event, "E2E 10 km", today, plans it as today's Workout, sets its Targets around the Forecast it gets, and records a 10 km run that finishes inside it, or slower than it with `slower`, so `maestro/race-recap.yaml` has a race to recap on any day; sent again the same day, it keeps the race already run and asks matching again, which offers its recovery again if a newer plan left the last offer behind.
-  `seedTestSeason`, local-only too, gives an Athlete with no approved plan the `two-event` Synthetic Athlete's season with a month of its plan behind it, carried out and matched, as [seeding](../../simulation/README.md#in-the-local-environment) does, so `maestro/what-to-work-on.yaml` has a judged Strong Point and Limiter; with a plan already, it refuses and changes nothing.
-- **Building back gradually.** When the changes only take load away, `withBuildBack` adds the engine's [`buildBackGradually`](../../engine/README.md#building-back-gradually) trims to the Weeks after them, so a lower Week never leaves the next one ramping past its load limit; the Proposal stores them with its other changes, so approving makes them too.
-  Every drafter gets them, since every Proposal is drafted through `draftProposal`.
-- **Checked before it is offered.** The [Training Engine](../../engine/README.md#checking-a-change)'s `checkChange` checks the plan with the changes made: load limits and hours, hard days apart, the Athlete's days, double days and gym, Interruptions and their Restrictions, and the easy restart after time off.
-  It checks them under the Athlete's inputs as they are now, not as the Version read them, so an Interruption or Restriction reported since is kept, and the Proposal stores those inputs.
-  One that breaks a rule the plan kept is answered `rejected` with the rules it breaks and is never stored, so it is never offered.
-  One that names a Workout the Version does not have, adds one outside the plan's days, or changes nothing is `not drafted`.
-  So is one larger than the contract lets an Update carry, more than 100 changes or 20 reasons or a reason word over 64 characters (`too large`), since one the phone could not read would stop every Update.
-  A change that reaches the Athlete's today or a day before it, in the time zone their phone last sent, or with none the day it is furthest east, is `not drafted` as well, so a Workout that may be done or matched is never rewritten (`day begun`).
-  The one exception is today while no Activity has been matched to a Workout of today, through the training context's `workoutDoneOn`, the same test that keeps today on the watch as it was done: a change may then reach today as long as the engine's `keepsTodayNoHarder` holds: a Goal Event of today stays, at most marked for the Athlete to confirm; any other Workout of today may only leave, for a later day or altogether, or be replaced in place by the same session no heavier and no longer, only an easy Workout may arrive, and today's Training Load and minutes never grow, such as moving today's Workout to a later day, [easing it for Readiness](#easier-days) or easing or dropping it for [pain](#pain), so a day the Athlete may have begun never gets harder.
-  An Activity done today that has not synced yet is invisible to that test, so the moved Workout keeps the day it came from, as its `moved` reason, and [matching](../training/README.md#matching-activities-to-workouts) files an Activity of its Sport on that day as the moved Workout; the session done before the move counts, and the later day does not plan it twice.
-- **Approving.** `approveProposal` makes the next Version: the one it was drafted against with exactly its changes, each Week's Training Load and minutes moved by what it lost and gained.
-  A Week a change touched keeps only the reasons that say what it aims for and why, such as `progression`, through the engine's `weekReasonsAfterChange`, and drops those that say what it holds, such as `strength-no-room` or `long-too-short`, so the phone never shows a reason the change made false.
-  They are dropped rather than worked out again because the engine judged them while it filled the Week, on its day rules, the trim and its limits, none of which the changed Week carries, so it cannot judge them again from the Week alone.
-  It approves that Version the way approving a Draft does, so a real Athlete's approval records `deliver workouts` and `match activities`, and the changed Workouts reach their watch and Hevy.
-  The Version's ID comes from the Proposal's, and approving again, as a repeated Command does, changes nothing.
-  A Workout's ID comes from its day and place, so a moved Workout gets a new ID and the rest keep theirs.
-  One changed on its own day keeps its place, and every untouched Workout on a day a change touched keeps the key it had, stored on it, so a change never renumbers the rest.
-  A new one takes a place after every place its day used, stored on it too, so it never takes the ID, and the Intervals.icu event, of a Workout just removed.
-  Approving checks the changes again under the inputs as they are now, and refuses one that breaks a rule as `proposal moved on`, and one for a day that has begun as `proposal too late`.
-- **Stale Proposals.** A Proposal drafted against a Version that is no longer current, such as one approved offline after the Athlete approved a Draft, is refused as `proposal moved on` and never applied.
-  Drafting it again against the current Version is the drafter's job, since only it knows what to change.
-- **Declining.** `declineProposal` leaves the Season Plan as it is, and the Proposal is no longer offered; approving it afterwards is refused as `proposal declined`, and declining an approved one as `proposal approved`.
-- **After a Proposal.** A Version a Proposal made holds its base's plan with the changes, and its base's input and engine version, so it is not `planSeason(input)` again: it replays as the Version it was drafted against with the Proposal's changes, which the answer that made it names.
-  Its input does take out each day the Proposal takes out of time off, `withDaysOut` in `domain/proposal.ts`, since its changes already plan that day, so the Version reflects it and that day alone never drafts again.
-  It keeps its base's `kept_until` too, since it holds the same kept days, so the loading Weeks trained still count from the Version before a Draft approved late.
-  A Draft waiting when a Proposal is approved could no longer be approved, and the change it held may have no redraft still to come.
-  So when a Draft waited, or the inputs moved on since the base was drafted, as [`inputsMoved`](#drafts-after-a-change) decides, approving drafts the whole plan again on top of the new Version, from the inputs as they are now, so no change the Athlete made is lost.
-  That Draft makes the whole plan again, without the Proposal's changes.
-- **In the Update.** `proposalsOf` answers the Proposals the Athlete may still approve, oldest first and at most 20: drafted against the current Season Plan, not yet answered, on days not yet begun, and breaking no rule under the inputs as they are now, since any other would only be refused.
-  The API also checks each against the contract before sending it, and logs only the ID and where it broke the contract of one it leaves out.
-  An Update carries them whole on every page, each change as the Workout's ID before and the Workout as it will be after, with the ID it will have.
+- **One path.** `draftProposal` drafts every Proposal, so each is checked by the engine under the Athlete's inputs as they are now, and later Weeks build back gradually when load was taken away.
+  One that breaks a rule is never stored, so never offered.
+  Test: `that the Training Engine rejects is never offered`.
+- **The phone never sends changes of its own.** Its Commands name what the engine should make, such as a [Workout Option](#workout-options) or a [Scenario](#scenarios), and approve or decline what is offered.
+- **A begun day is never changed.** No Proposal reaches a day before the Athlete's today, nor today once an Activity stands in for one of its Workouts.
+- **Until then, a Proposal may reach today only to make it easier.** Today's Workout may leave or be eased in place, only an easy one may arrive, today's Training Load and minutes never grow, and a Goal Event stays.
+  Test: `reach today while nothing today is done, only to make it easier`.
+- **A Workout moved off today remembers the day it left**, because an Activity not yet synced is invisible here.
+  [Matching](../training/README.md#matching-activities-to-workouts) then still finds it, and the later day does not plan it twice.
+- **Approving checks again.** It makes the next Version with exactly the Proposal's changes, or refuses one drafted against an earlier Version, one that now breaks a rule, and one for a begun day.
+  Test: `is refused, never applied, once another Version was approved after it was drafted, or once its day has begun`.
+- **A stale Proposal is drafted again only by what drafted it**, since only that knows what to change.
+- **No change of the Athlete's is lost.** When a Draft was waiting, or the inputs moved on, approving a Proposal drafts the whole plan again on top of the new Version.
+  That Draft makes the plan afresh, without the Proposal's changes.
+  Test: `once approved after the inputs changed, drafts the plan again on top of it, so the change is never lost`.
+- **A Version made by a Proposal is not `planSeason(input)`.** It replays as the Version it was drafted against with the Proposal's changes.
+- **A changed Week keeps only the reasons that still hold.** Those saying what it aims for stay, and those saying what it holds go, so the phone never shows one the change made false.
+  Test: `leave no Week saying what it held before them`.
+- **Only what can still be accepted reaches the phone.** A Proposal that approving would refuse is left out of the Update.
+
+The local API alone accepts Commands that skip these rules, such as `planTestWorkoutToday`, so the app's Maestro flows can walk a Proposal, a race or a Weekly Review on any day; `LOCAL_ONLY` in `workers/api/src/commands.ts` lists them.
 
 ## Workout Options
 
-When a Workout does not fit the day, the Athlete can move it, swap it with another, put it on a day beside another, shorten it or make it easier, and TrainWise offers only the ways the [Training Engine](../../engine/README.md#changing-a-workout-by-hand) checked, each a Workout Option.
+When a Workout does not fit the day, the Athlete can move it, swap it, put it beside another, shorten it or make it easier.
+TrainWise offers only what the [Training Engine](../../engine/README.md#changing-a-workout-by-hand) checked, and says why each other day is refused, with no signal needed.
 
-- **In the Update.** `lastPageOf` answers the options of every Workout of the current Season Plan from the Athlete's today, while nothing today is done, to the end of next Week, as the Athlete applies them by hand: to every day after today up to the end of next Week, in either Week, a move onto a day that already has a Workout being a `share`, and today's Workout only to a later day of its own Week.
-  They are checked under the Athlete's inputs as they are now, those left out with the rules they would break, so the phone can say why each day is refused without signal.
-  For the two-event Synthetic Athlete's 14 Workouts in those two Weeks and their 354 options, they take about 38 ms of CPU on a laptop, and 54 ms the first time.
-  The API sends them as `workoutOptions` on an Update's last page only, each Workout and a swap's other Workout by its ID, a shortened or eased one with what it `becomes`, and checks each against the contract first, as it does Proposals.
-- **For the Coach.** `workoutOptionsOf` answers the same Workouts' options as the Coach's `workout_options` tool reads them, each inside its Workout's Week, a move onto a day with a Workout still a `move`, so what the Coach is told stays as it was.
-- **Applying one by hand.** `applyWorkoutOption` names the change, a UUIDv7 made on the phone, the Workout, the kind, the day and, for a swap, the other Workout.
-  It drafts the option again under the inputs as they are now and makes it at once, with no Proposal to accept, since the Athlete chose it and the engine checked it: a Proposal of exactly its changes and its trims, accepted as it is drafted, whose reason carries `by: 'athlete'`, so the plan's history of changes shows it as the Athlete's own and the Coach can see why the Week looks different.
-  One the plan as it is now no longer allows, such as after a Draft accepted on another phone or time off a sync brought, is refused as `change not made`, its message naming the first rule it would break in the words the phone gives that rule, so the phone puts it back and Home says why.
-  Sent again, it finds the Proposal it made and changes nothing.
-- **Undoing one.** `undoWorkoutChange` names the change it undoes, and puts back each Workout it changed as it was, checked and kept the same way.
-  It is refused as `change not undone` once the plan no longer holds one of those Workouts as the change left it, such as after a Draft was accepted.
-- **Choosing, for the Coach and older phones.** `chooseWorkoutOption` names the Proposal it drafts, a UUIDv7 made on the phone, the Workout, the kind of option, the day and, for a swap, the other Workout.
-  It drafts the option again under the inputs as they are now and drafts a Proposal of exactly its changes and the trims [building back](#proposals) gave it, so the Proposal holds what was offered and waits for approval like any other.
-  It is refused as `workout not found` for a Workout the current Season Plan does not hold, `proposal too late` for one on a day begun, today once something today is done, and `option not offered` for one the engine no longer offers or leaves out.
-  Drafting that the engine offered should never reject it, so a rejection or a Proposal too large is refused as `option not offered` and logged with the Workout's ID alone.
-  Sent again, it finds the Proposal it drafted and changes nothing, even once that Proposal has moved the Workout.
-- **Into time off.** Once the Athlete tells the Coach they can train on a day of their time off after all, `workoutOptionsOf` with that day checks every option as if the day were out of each Interruption covering it, and `chooseWorkoutOption` with `outOfInterruption`, which only the Coach sends, drafts the option with an `out-of-interruption` reason per Interruption, its ID and the `day`, before the option's own.
-  The Proposal is checked under the inputs with that day taken out, `inputUnder` in `domain/proposal.ts`, so hard and long days, the load limit, Availability and the easy days after the shortened time off all still hold.
-  Approving it takes the day out through the [`athletes`](../athletes/README.md#availability-and-interruptions) context's `takeDayOutOfInterruption`, the later part of one it splits taking an ID from the Proposal's, `splitIdOf`, and the Version it makes holds that day out in its input, as [After a Proposal](#proposals) describes.
-  So, unlike more Availability, it leaves no Draft waiting: the Athlete accepted the change, and a Draft made the whole plan again without it, which accepting would have undone.
-  A day the Athlete took out themselves meanwhile leaves nothing to take out, and the move is checked as it stands.
-  It is never offered on the phone's own options, since only the Athlete's word to the Coach reopens a day they set aside.
-  The local API's `draftTestProposal` with `timeOff` adds two days of travel where the first offered move lands, or the first offered swap on a day whose Week leaves no move clean, and drafts that option, so the app's flow can walk one.
+- **By hand, it is made at once.** The Athlete chose it and the engine checked it, so there is nothing to accept; it is kept as a Proposal marked as their own, so the history of changes stays whole.
+  Test: `applies a swap at once with no Proposal to accept, keeps it as the Athlete’s own, and Undo puts both back`.
+- **The plan may have moved on.** A change the plan now refuses is answered with the rule it would break, and the phone puts it back; Undo is refused once the plan no longer holds what the change made.
+- **The Coach's options are narrower.** They stay inside the Workout's Week and wait for approval like any Proposal.
+- **Into time off, only on the Athlete's word.** Once they tell the Coach they can train on a day of their time off, one Proposal moves the Workout there and takes that day out of the time off.
+  Every other rule still holds under the shortened time off, and the phone's own options never offer it.
+  Test: `moves a Workout into time off only once the Athlete says they can train that day, taking it out of the time off on approval`.
+- **It leaves no Draft waiting**, since a Draft made afresh would undo the move the Athlete just accepted.
 
 ## Changing a strength Workout's Exercises
 
-An Athlete may want different exercises in one strength session, such as a row for some upper body, so the Coach drafts that as a Proposal with `draftExerciseChange`, and approving it changes that one Workout.
-
-- **The catalogue and the Exercise List.** The Coach names Exercises by their keys from the engine's catalogue, or brings in one from the Athlete's [Exercise List](../providers/README.md#the-athletes-exercise-list) in Hevy, and swaps, adds or takes some out; the engine's `withExercises` refuses a key outside the catalogue, one from the list with no catalogue Exercise to size it from, one the Workout does not hold, one twice, none left, more than six, or one with weights for an Athlete without a gym.
-- **The engine prescribes.** A new Exercise gets the sets, reps and rest that a template of the Workout's own length gives it, or, for one from the list the catalogue lacks, those of its [closest catalogue Exercise](../../engine/README.md#changing-one-workouts-exercises), and a weight from the Athlete's strength history; one it keeps stays as planned, and the Workout keeps its day, minutes and Training Load.
-- **One Workout, in place.** The Proposal's one change keeps the Workout's key, so its ID holds, and once approved its Hevy routine is sent again to the same slot, which updates it in place.
-- **Why.** It carries the reason `exercises-changed`, naming the keys added and removed, which the phone words.
+The Coach can swap, add or take out exercises in one strength session when the Athlete asks, as a Proposal.
+The [engine](../../engine/README.md#changing-one-workouts-exercises) sizes each new one, and the Workout keeps its day, minutes and Training Load.
+It keeps its ID too, so once approved its Hevy routine is updated in place.
 
 ## Changing a strength Workout by hand
 
-An Athlete with Hevy can change a strength Workout's Exercises from the phone, offline, from today to the end of next week: sets and reps, a swap from their Exercise List, and the order.
-The Command `changeWorkoutExercises` carries every Exercise of the Workout as an edit of the one planned, and `changeWorkoutExercises` in `app/exercise-edits.ts` checks it with the rules of [`@repo/strength`](../../../../packages/strength/README.md), which the phone applies first, so a change it would refuse never shows.
+An Athlete with Hevy can change a strength Workout's exercises themselves, offline: sets and reps, a swap from their [Exercise List](../providers/README.md#the-athletes-exercise-list), and the order.
+The phone and the API check it by the same rules, in [`@repo/strength`](../../../../packages/strength/README.md), so a change that would be refused never shows.
 
-- **Not a Proposal.** The Athlete made it, so it waits for nobody, and no Version changes: `planning.exercise_changes` keeps one change per Workout, with the planned Exercises it was made from as `base`.
-  It lies over the Workout at read time, in the Update, Hevy's routine and the Coach's tools, only while the current plan still plans those Exercises; a Draft that plans them otherwise drops it.
-- **Refused, not trimmed.** A change outside the window, beyond a range, over the Week's load limit, needing a gym the Athlete lacks or naming an exercise no longer in their list is refused whole, and the phone says why.
-- **As planned again.** A change that leaves every Exercise as planned deletes the row.
-- **To Hevy.** An accepted change asks for the Workout's routine to be sent again, so Hevy shows it.
-- **Only with Hevy.** Providers' `hevyInUse` says whether the Connection works; the Exercise List and the change both need it.
+- **Not a Proposal and not a Version.** The Athlete made it, so it waits for nobody.
+  It lies over the planned Workout when that is read, only while the current plan still plans the exercises it was made from; a Draft that plans them otherwise drops it.
+- **Refused whole, never trimmed**, and the phone says why.
+  Test: `refuses more load than the Week’s limit allows, never less`.
 
 ## Liking and avoiding exercises
 
 An Athlete with Hevy can like or avoid exercises of their Exercise List, so their strength sessions hold what they enjoy and never what they hate.
-The Command `markExercise` likes, avoids or clears one, by its Hevy ID; `app/exercise-marks.ts` refuses one no longer in the list, one no strength session holds, one without Hevy, and a like past [`MOST_LIKES`](../../engine/README.md#liked-and-avoided-exercises) for the Strength Focus.
 
-- **A snapshot.** `planning.exercise_marks` keeps each mark with the title, type, muscle group and equipment the list had then, so planning sizes it without reading providers' list.
-- **Kept, not deleted, while Hevy is disconnected.** Providers sets `in_use` false when Hevy disconnects and true when it connects again; only marks in use reach the plan input or the Coach.
-- **One Draft for many marks.** Each accepted mark announces `season plan inputs changed`, which the jobs Worker drafts from once the marks settle, and the Draft names the change `exercises`.
-- **The Coach knows them.** The Coach's `hevy_exercises` tool says which found exercises the Athlete likes or avoids, and lists them all.
+- **Kept, not deleted, while Hevy is disconnected.** They plan nothing until it is connected again.
+- **Many marks make one Draft**, since each waits as any [change](#drafts-after-a-change) does.
+- **The Coach knows them**, through its `hevy_exercises` tool.
 
 ## Scenarios
 
 The Athlete can ask "what if?" about their season and see what would change, without anything changing in their real plan, as section 15.2 of the [product brief](../../../../PRODUCT.md) asks.
-A Scenario, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names it, is that what-if explored on a copy of the Season Plan; it may lead to a [Proposal](#proposals).
 
-- **The what-ifs.** More or fewer hours of a Sport each week, missing a week, another Priority for a Goal Event, another strength session, or less volume overall, as the [Training Engine](../../engine/README.md#scenarios) plans each.
-- **Planned as the real plan is.** `exploreScenario` reads the Athlete's inputs as they are now from the current Version's own first day, the same inputs a Proposal is checked against, and has the engine's `planScenario` plan them with the change and `planSeason` plan them without it.
-  Only the difference between those two goes onto the current Season Plan, from the day after today, so the Scenario shows the plan as it is with the what-if's own effect and nothing else, such as an earlier Proposal undone.
-  Today stays as planned, since it may already be on the watch or done.
-  Where keeping today leaves today's Week over a limit the Scenario's own Week keeps, the Scenario starts the Week after.
-  The changes are made, and later Weeks [built back](#proposals), exactly as drafting a Proposal makes them, so the plan shown is the plan its Proposal makes.
-- **Kept apart.** Nothing is stored: no Version, no Proposal and no message, so the real Season Plan and the watch stay as they were.
-  An explored Scenario is not kept either; asked again, it is worked out again from the plan and inputs as they are then, since that is cheap and the real plan moves on.
-- **Said why it cannot.** The engine refuses a what-if it cannot plan, each with a code the app words: a week that is not a whole week still to come or outside the plan, a week already off, a Goal Event not found, already past, already that Priority or inside an Interruption, since no Priority trains through time off, fewer than one hour a week, or fewer hours of a Sport the plan does not train.
-  The plan with the change is then checked with `checkChange` under the inputs with the change made, so a missed week counts as time off, and one that would break a rule is refused as `breaks-rules`, with each rule and day.
-- **The comparison.** Each Week from the one holding tomorrow, its Training Load and minutes in all and of each Sport, before and after, whether any Workout changes, and for a Week that does, the engine's reasons for the Scenario's Week, of which the phone gets only those in `WEEK_REASONS_FOR_PHONE`, as for a Version's Week.
-  For each Goal Event ahead, Fitness, Fatigue and Form the morning of it, from the Activities up to today and the plan's Workouts after, and its Forecast's range on the day, how sure it is, how likely each Target is and what holds it back, on each plan.
-  The trade-offs the Scenario's season makes that the plan as it is does not, such as `a-events-compete`, come with it.
-  `POST /v1/scenarios` answers it in the shape [`@repo/contracts`](../../../../packages/contracts/README.md) gives `Scenario`, within the `SCENARIOS_LIMIT` [budget](../../../README.md#budgets-in-the-worker).
-- **Made a Proposal.** The comparison says whether it can become one, or why not: `no-change`, `too-large`, more than the 100 changes a Proposal holds, or `breaks-rules` under the Athlete's own inputs, such as more hours than their Availability gives, since a Proposal changes the plan and never the Athlete's settings.
-  The `proposeScenario` Command names the Proposal's ID, a UUIDv7 made on the phone, and the what-if; it explores it again and drafts the changes through `draftProposal`, with a `scenario` reason naming the what-if, so approving it makes the plan the Scenario showed.
-  It is refused as `scenario too large` with a sentence saying to change the settings instead, and as `scenario not proposed` for any other reason it cannot be one now; sent again, it finds the Proposal it drafted.
-  A what-if over a whole season, such as more hours or less volume for an Athlete with many Workouts, is often too large for one Proposal; changing the setting itself, their Availability or the Goal Event's Priority, drafts the whole plan again instead.
-- **Through the Coach.** The [Coach](../coaching/README.md#tools) explores a Scenario and drafts its Proposal through the same `exploreScenario` and `proposeScenario`.
+- **Nothing is stored or sent.** Asked again, a Scenario is worked out again from the plan as it is then, since that is cheap and the plan moves on.
+  Test: `is explored for %s under %s, and the Season Plan, its inputs and its Proposals stay as they were`.
+- **It shows only the what-if's own effect.** The engine plans the season with the change and without it, and only the difference goes onto the current plan, so an earlier Proposal is not undone.
+- **Today stays as planned**, since it may already be on the watch or done.
+- **One that would break a rule is refused**, with each rule and day, rather than shown.
+- **What it shows is what its Proposal makes.**
+  Test: `made a Proposal and approved, gives exactly the plan it showed`.
+- **A Proposal changes the plan, never the Athlete's settings.** So a what-if past their Availability cannot become one.
+- **One over a whole season is often too large for a Proposal.** Until it can become a Draft, which is not built yet ([#289](https://github.com/eriktisme/trainwise/issues/289)), the Athlete changes the setting itself, which drafts the whole plan.
 
 ## Race Week
 
 In the week before an A or B Goal Event the Athlete gets their Race Week: how to pace it, what is left of the Taper and a Fuelling Checklist, which the [Training Engine](../../engine/README.md#race-week) works out.
-
-- **In the Update.** `lastPageOf` loads the current Season Plan and the Athlete's inputs once, as they are now, and works out from them both the Workout Options and, when asked, the Race Week of each A or B Goal Event the plan holds on its day, so a changed Target, Threshold or Pain Report shows at once.
-  The API asks for Race Weeks only when `raceWeekNear` finds an A or B Goal Event within 8 days of now in UTC, a day either side of any Athlete's today, so an Update without one loads nothing more.
-  It sends both on an Update's real last page only, with no more Activities or Coach turns to come, the Taper's Workouts by their IDs, the soonest 10 Race Weeks at most, each checked against the contract first.
-  Nothing is stored: a Race Week is worked out again on each Update, and one whose Goal Event has passed simply stops arriving.
+It is not stored: each Update works it out again, so a changed Target, Threshold or Pain Report shows at once.
 
 ## Pain
 
