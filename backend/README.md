@@ -3,7 +3,7 @@
 The API the TrainWise app talks to, the database behind it, and the work that happens while the app is closed.
 
 It keeps each athlete's training, builds their Season Plan, brings in what they did from Intervals.icu and Hevy, and answers as the Coach.
-What TrainWise does for the athlete is in the root [`README.md`](../README.md#what-works-today), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
+What TrainWise does for the athlete is in the root [`README.md`](../README.md#features), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
 This README covers how to run, test and deploy the backend, and the decisions the code cannot explain by itself.
 
 The API is a Hono app on Cloudflare Workers, placed in the same AWS region as the database rather than near the person who sent the request: a request makes one trip to that region, and the dozens of queries it awaits stay inside it.
