@@ -10,7 +10,7 @@ If "workout" means a planned session in one file and a recorded activity in anot
 This skill settles those words with Erik and records them in [`GLOSSARY.md`](../../../GLOSSARY.md) at the repository root.
 
 Adapted from Matt Pocock's [domain-modeling skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/domain-modeling), MIT licensed.
-Its decision records are left out: here the reason for a choice lives in a comment, a README or the pull request, as [`AGENTS.md`](../../../AGENTS.md) says.
+Its decision records are left out: here the reason for a choice lives in a comment or a README's rules, as [`AGENTS.md`](../../../AGENTS.md) says.
 
 ## During the session
 

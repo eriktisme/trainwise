@@ -50,7 +50,7 @@ Take `addGoalEvent`, owned by `planning`:
    addGoalEvent: z.object({ id: z.uuid(), name: z.string().min(1), on: z.iso.date(), priority: z.enum(['A', 'B', 'C']) }),
    ```
 
-2. **The handler**, in the owning context, such as `planning/app/add-goal-event.ts`, typed with `CommandHandler` from this context's `index.ts`.
+2. **The handler**, in the owning context, such as `planning/index.ts`, typed with `CommandHandler` from this context's `index.ts`.
    It gets an `AthleteScope` whose transaction is the Command's, the parsed payload, and the Command's ID and when it was made on the phone.
    That `createdAt` is the phone's clock, so a handler clamps it before any rule uses it; planning keeps it to at most 90 days back and never ahead of the server.
    It writes only its own context's tables, and answers `ACCEPTED` or `refused(reason, message)`: the reason a stable string for code, such as `goal event in the past`, the message one sentence for the Athlete.
@@ -93,6 +93,6 @@ Take `addGoalEvent`, owned by `planning`:
 - **`noop`.** The one Command this context owns: it records a `noop` outbox message, then accepts, refuses or throws as its payload asks, so the tests can try every path.
   Only the local API has its handler; anywhere else it is refused as `unknown command`, as `/v1/noop` answers 404.
 - **Tables.** `sync.handled_commands`, in the context's own `sync` schema, keyed by Athlete and Command ID, with the name, the answer and when it was handled.
-  Its access is in `0014_sync_access.sql`, and `domain/db/roles.integration.spec.ts` fails if the API gains more on it.
+  Its access is in the `sync_access` migration, and `domain/db/roles.integration.spec.ts` fails if the API gains more on it.
 - **Entry points.** `index.ts` exports `handleCommands`, `syncCommands`, and the types and helpers a handler needs: `CommandHandler`, `CommandHandlers`, `CommandOutcome`, `ACCEPTED` and `refused`.
 - **Tests.** `app/handle-commands.spec.ts` covers order, stopping at a failure, answering twice the same, and both refusals with an in-memory ledger; `adapters/postgres.integration.spec.ts` covers how database errors become answers, and `tests/scenarios/commands.integration.spec.ts` what needs the Worker.

@@ -62,7 +62,7 @@ It starts no simulator, so the Maestro flows below are on you.
 3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
    If a page in `docs/` describes it, that page changes in the same pull request.
 4. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
-   If the change alters what TrainWise does for the athlete, the README of the area it changes says how it works, in the same pull request.
+   The code says what a feature does, so an area's README changes only for a sentence that stops being true, a rule that spans files or a choice the owner made.
    What is not built yet is listed in `mobile/README.md`.
    The root `README.md` changes only when one of its own sentences stops being true, or for a whole new thing an athlete would choose TrainWise for.
    Its "Features" stays at about eight lines, so a new one replaces or joins another, and never says how a feature works.
@@ -96,14 +96,19 @@ It starts no simulator, so the Maestro flows below are on you.
 
 ## How to change code
 
-- Code over documents.
-  The reason for a choice goes in a comment where it applies, the README of the area it shapes, or the pull request; there are no decision records.
+- Code over documents: names, types and tests say what the code does, and no README repeats them.
+- A reason is written once, in the comment on the line it explains, which may run past one line only to give it.
+  A reason that spans files is a rule in the area's README, naming the test that holds it.
+- A choice the owner made is one line under "Owner choices" in the area's README: the choice, why, and the constant or test that holds it.
+  Change one only when the owner asks, and ask for a missing reason rather than inventing it.
+- A number athletes notice is a row in the table under "Limits" in the area's README, with the constant that holds it, and changes together with that constant.
+- History stays in the commit, and a measurement carries its date and how to repeat it; there are no decision records.
 - Make the smallest change that does the job.
   Modify before you create, and add no option or layer for a single caller.
 - Shared code comes last.
   Code enters `packages/` once both the app and the backend need it, such as the API's types or the sync protocol; until then, some duplication is the right answer.
-- Every package and app has a `README.md` and an `AGENTS.md`, which `packages/config`'s unit tests check.
-  The README holds the behaviour, the contract and the reasons a newcomer needs, never a tour of what each file or function does, and `AGENTS.md` lists only the rules that cost the most when missed.
+- Every package and app has a `README.md` and an `AGENTS.md`, and `AGENTS.md` lists only the rules that cost the most when missed.
+  `packages/config`'s unit tests check that both exist, that a README's names do, and that no README over 2,000 words grows.
 - A test earns its place by catching a mistake a person would notice.
   Test through the public interface, and do not pin copy, repeat what the type checker proves, or assert on a mock you set up yourself.
 - Tests cost upkeep and CI time, so a change adds at most 300 net lines of test code.
@@ -119,7 +124,7 @@ It starts no simulator, so the Maestro flows below are on you.
 - Write for a person reading it for the first time: open with what the thing does for the people using TrainWise and why it exists, then how it works.
 - Plain words first: name a term before you use it, or link to where it is explained.
 - Say it once: link to what already says it, rather than repeating it.
-- Keep it current: a doc that describes code is updated in the same change as the code.
+- Keep it current: a sentence that a change makes untrue is corrected or deleted in that change.
 - One sentence per line, and a plain hyphen, never an em dash.
 
 The voice and the shape of each kind of doc are in `.claude/skills/writing-docs/SKILL.md`.
