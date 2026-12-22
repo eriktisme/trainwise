@@ -343,6 +343,7 @@ const removeOtherAccountsActivities = async (
   replaced: Connection | undefined,
   connection: Connection
 ) => {
+  // The last moment TrainWise knows which account sent an Activity stored before each kept its own.
   if (replaced !== undefined)
     await claimActivitiesOfUnknownAccount(athlete, sourceOf(replaced))
   await removeActivitiesOfOtherAccounts(athlete, sourceOf(connection))
@@ -361,6 +362,7 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
       const replaced = await connections.find(connection.provider)
       await connections.save(connection)
       await removeOtherAccountsActivities(athlete, replaced, connection)
+      // The old account's calendar is left as it is.
       if (
         replaced !== undefined &&
         replaced.providerAthleteId !== connection.providerAthleteId
@@ -607,8 +609,8 @@ const askingPorts = async (
  * the token as the Athlete through asRealAthlete in a short transaction,
  * asks the request budget, asks Intervals.icu with no transaction open, then
  * has `mirror` write what it said. A Synthetic Athlete, whom asRealAthlete
- * never acts for, is never asked about. Connecting, the nightly run and,
- * later, Intervals.icu's SPORT_SETTINGS_UPDATED webhook all end here.
+ * never acts for, is never asked about. Connecting, the nightly run and
+ * Intervals.icu's SPORT_SETTINGS_UPDATED webhook all end here.
  */
 export const syncIntervalsThresholds = async (
   connection: JobsConnection,
@@ -1454,7 +1456,7 @@ export const syncExerciseListOf = async (
     },
   })
 
-// At most one read of the list a quarter hour, however often a search finds it stale or finds nothing.
+// Hevy publishes no rate limit, so at most one read of the list a quarter hour, however often a search finds it stale or finds nothing.
 const EXERCISE_LIST_ASK_EVERY_MS = 15 * 60 * 1000
 
 /** What a search of the Exercise List found, or that the Athlete has none, such as one without Hevy. */

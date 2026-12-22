@@ -40,7 +40,7 @@ export interface Delivery {
   readonly content: string | null
 }
 
-/** A planned workout or race as Intervals.icu's bulk events endpoint takes it, its `EventEx`. */
+/** A planned workout or race as Intervals.icu's bulk events endpoint takes it, its `EventEx` at https://intervals.icu/api/v1/docs. */
 export interface IntervalsEvent {
   readonly category: 'WORKOUT' | 'RACE_A' | 'RACE_B' | 'RACE_C'
   readonly start_date_local: string
@@ -80,7 +80,8 @@ export interface DeliveryWindow {
 /**
  * The Athlete's seven days from their own today, or from tomorrow once
  * today's Workout is done, so its event stays as it was done; with no time
- * zone, from the first day not yet begun anywhere but in the furthest east.
+ * zone, from the first day not yet begun anywhere but in the furthest east,
+ * so what a new Version changes for today then reaches the app, not the calendar.
  */
 export const deliveryWindow = (
   now: Date,
@@ -180,7 +181,7 @@ const mainLines = (main: Step | IntervalSet): string[] => {
   return ['', `Main set ${times}x`, ...block, '', ...after]
 }
 
-/** A Workout's steps as Intervals.icu's workout text, which it turns into the steps the watch shows. */
+/** A Workout's steps as Intervals.icu's workout text, which it turns into the steps the watch shows: https://forum.intervals.icu/t/workout-builder-syntax-quick-guide/123701. */
 export const workoutText = (workout: EnduranceWorkout): string =>
   [
     ...(workout.warmUp === null ? [] : [stepLine(workout.warmUp)]),
@@ -191,7 +192,7 @@ export const workoutText = (workout: EnduranceWorkout): string =>
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 
-/** Names an event as TrainWise's own, per Athlete, since one Intervals.icu account may be connected to several. */
+/** Names an event as TrainWise's own, so sending again updates it, per Athlete, since one Intervals.icu account may be connected to several. */
 export const externalIdOf = (athleteId: string, key: string): string =>
   `trainwise:${athleteId}:${key}`
 
