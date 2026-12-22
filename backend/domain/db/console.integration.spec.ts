@@ -248,7 +248,11 @@ describe("the console API's binding", () => {
     try {
       // In a function, since the local binding throws a failed call rather than rejecting it.
       const failing = async () =>
-        binding.backend.athlete('operator@example.com', first)
+        binding.backend.athlete(
+          'operator@example.com',
+          { reason: 'incident' },
+          first
+        )
 
       await expect(failing()).rejects.toThrow(
         /^ConsoleFault: The console API could not answer athlete\.$/
