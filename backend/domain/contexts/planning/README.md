@@ -217,9 +217,10 @@ When the Athlete says something hurts, TrainWise stops pushing: it offers a Prop
 - **It can ease today**, while no Activity stands in for one of today's Workouts: eased in place or taken out, never made harder.
   A Goal Event today stays, marked for the Athlete to confirm.
   Test: `keeps a race on today, only marked for the Athlete to confirm, and never lets it leave`.
-- **Offered again after a Draft is accepted**, since that leaves it stale while today may stay as it was planned, and never once the Athlete answered it.
-  Accepting another Proposal, or a change by hand, leaves it stale too, and does not offer it again: when the plan does not hold the report yet, a new Draft under its Restriction follows instead, unless the Athlete declined one and has changed nothing since.
-  Test: `offers a report again after a Draft is approved, never once a Proposal for it was declined`.
+- **Offered again after any change to the plan**, fitted to it, since a new Version leaves it stale.
+  A report that had nothing to ease until then gets its first offer.
+  A Draft under the same Restriction may wait beside it, and either eases those days.
+  Test: `is offered again after each change by hand, though the Draft it caused was declined, and never once it was declined itself`.
 
 ## Threshold Proposals
 
@@ -374,7 +375,7 @@ They are defaults, with no record that the owner decided them, except two: the 8
 | When a Week closes                                          | 04:00 on the Monday after it, where the Athlete is | `CLOSES_AFTER_MS`                             |
 | More Availability is offered                                | After two Weeks in a row above 120% of plan        | `OVER_PLAN_WEEKS` and `OVER_PLAN_SHARE`       |
 | How far back Missed Workouts are answered after an approval | 14 days                                            | `OPEN_DAYS`                                   |
-| A pain Proposal is offered again after a Draft is accepted  | When reported in the last 7 days                   | `AGAIN_DAYS`                                  |
+| A pain Proposal is offered again after the plan changes     | When reported in the last 7 days                   | `AGAIN_DAYS`                                  |
 | A Threshold is proposed again after an answer               | Once 3 later days show the move                    | `AGREEING_DAYS`                               |
 | A Threshold Test of a Sport is offered                      | At most once in 42 days                            | `TEST_EVERY_DAYS`                             |
 | A raced Goal Event's Forecast stays                         | 7 days after it                                    | `RECAP_DAYS`                                  |
@@ -387,6 +388,7 @@ They are defaults, with no record that the owner decided them, except two: the 8
 - The Coach's word alone never keeps a Pain Report: the Athlete confirms it with a tap, since health data is theirs to share (`reportPain`). #286
 - Pain never takes a Goal Event out of the plan: the training around it eases and the race is marked to confirm (`keeps its Restriction in every later plan, and keeps a Goal Event inside it for the Athlete to confirm`). #140
 - A pain Proposal may ease or take out today's Workout until an Activity is matched to it, even when accepting a Draft kept today (`offers to take an unstarted run off today for pain, still once a Draft keeping today is approved`). #235
+- Any change to the plan brings an unanswered pain Proposal back, and one the Athlete declined never comes back (`easePainAgain`).
 - Time off from today changes today while nothing is done, although a session not yet synced can then be taken off, the trade-off Proposals already make (`takes an unstarted run off today for time off from today, as soon as its Draft is approved`). #566
 - A day of time off opens only on the Athlete's own word to the Coach, since time off is their word that they cannot train (`outOfInterruption`); the record is the comment on `TIME_OFF` in the Coach's instructions, from #469.
 - An easier day may swap the session with a later easy one, as the last resort after easing and shortening (`easierDay`). #214
