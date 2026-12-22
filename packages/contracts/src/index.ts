@@ -314,7 +314,22 @@ export {
   type MeasuredPart,
   MINUS,
 } from './format'
-export type { ConsoleAthlete, ConsoleBackend, ConsoleSearch } from './console'
+export type {
+  AthletePage,
+  ConsoleAthlete,
+  ConsoleBackend,
+  ConsoleSearch,
+} from './console'
+export type {
+  ActivitiesCheck,
+  AthleteChecks,
+  CoachCheck,
+  ConsoleConnection,
+  ConsoleDelivery,
+  DeliveryCheck,
+  PlanCheck,
+  Unchecked,
+} from './console-checks'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'

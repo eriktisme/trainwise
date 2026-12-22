@@ -1,9 +1,9 @@
 import {
+  type AthletePage,
   AuditFilter,
   type AuditPage,
   type AuditTab,
   type AuditWhy,
-  type ConsoleAthlete,
   type ConsoleBackend,
   type ConsoleSearch,
   errorIdentity,
@@ -11,7 +11,13 @@ import {
 import * as Sentry from '@sentry/cloudflare'
 import { WorkerEntrypoint } from 'cloudflare:workers'
 
-import { auditLog, openAthlete, openAuditTab, search } from '@/domain/console'
+import {
+  auditLog,
+  type CheckFailed,
+  openAthlete,
+  openAuditTab,
+  search,
+} from '@/domain/console'
 import { connect, type ConsoleConnection } from '@/domain/db/connection'
 import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
 import { log } from '@/domain/platform/log'
@@ -41,6 +47,21 @@ class ConsoleFault extends Error {
   override readonly name = 'ConsoleFault'
 }
 
+const reportFault = (what: string, error: unknown): void => {
+  log({
+    service: SERVICE,
+    event: `${what} failed`,
+    reason: errorIdentity(error),
+  })
+  Sentry.captureException(error, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: `console ${what}` } },
+  })
+}
+
+// Reported here, since the page still opens and shows only that the check has no answer.
+const checkFailed: CheckFailed = (check, error) =>
+  reportFault(`${check} check`, error)
+
 const answering = async <T>(
   method: keyof ConsoleBackend,
   answer: () => Promise<T>
@@ -48,14 +69,7 @@ const answering = async <T>(
   try {
     return await answer()
   } catch (error) {
-    log({
-      service: SERVICE,
-      event: `${method} failed`,
-      reason: errorIdentity(error),
-    })
-    Sentry.captureException(error, {
-      contexts: { [ROUTE_CONTEXT]: { pattern: `console ${method}` } },
-    })
+    reportFault(method, error)
     throw new ConsoleFault(`The console API could not answer ${method}.`)
   }
 }
@@ -108,10 +122,10 @@ class ConsoleApi
     operator: string,
     why: AuditWhy,
     athleteId: string
-  ): Promise<ConsoleAthlete | null> {
+  ): Promise<AthletePage | null> {
     return answering('athlete', () =>
       withConnection(this.env, (connection) =>
-        openAthlete(connection, operator, why, athleteId)
+        openAthlete(connection, operator, why, athleteId, checkFailed)
       )
     )
   }

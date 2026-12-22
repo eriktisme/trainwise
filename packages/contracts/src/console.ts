@@ -1,11 +1,19 @@
 import { z } from 'zod'
 
+import type { AthleteChecks } from './console-checks'
+
 /** An Athlete as the support console shows them, never with anything from their health data. */
 export interface ConsoleAthlete {
   readonly id: string
   /** The instant their Athlete was made, as ISO 8601. */
   readonly signedUpAt: string
   readonly synthetic: boolean
+}
+
+/** An Athlete's page as it opens: who they are, and what may be wrong. Each tab reads its own part later. */
+export interface AthletePage {
+  readonly athlete: ConsoleAthlete
+  readonly checks: AthleteChecks
 }
 
 /** Why an operator looks at an Athlete or acts for them: a closed list, since free text would gather personal data. */
@@ -85,12 +93,12 @@ export type ConsoleSearch =
 
 /** What the console's Worker may ask the backend over its service binding; `operator` is the email Access verified, never one the browser sent. */
 export interface ConsoleBackend {
-  /** Writes an audit line with the look; null, and no line, when there is no such Athlete. */
+  /** Writes an audit line with the look, its checks included; null, and no line, when there is no such Athlete. */
   athlete(
     operator: string,
     why: AuditWhy,
     athleteId: string
-  ): Promise<ConsoleAthlete | null>
+  ): Promise<AthletePage | null>
   /**
    * Finds one Athlete by their exact email, their id or a ticket number, writing one audit line whether or not it finds them.
    * Text that is none of those looks no one up and writes no line.

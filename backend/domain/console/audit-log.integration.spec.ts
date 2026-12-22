@@ -63,7 +63,7 @@ describe("opening an Athlete's page", () => {
     const lines = await linesOf(athleteId)
     const tab = await binding.backend.auditLinesOf(OPERATOR, WHY, athleteId)
 
-    expect(opened).toMatchObject({ id: athleteId, synthetic: false })
+    expect(opened?.athlete).toMatchObject({ id: athleteId, synthetic: false })
     expect(lines).toEqual([LINE])
     expect(tab?.lines.map(({ action }) => action)).toEqual([
       'opened_audit_tab',
