@@ -3,6 +3,7 @@
 Who TrainWise coaches: it turns the identity a person signs in with into their Athlete, and keeps what TrainWise knows about them.
 
 A User, the Clerk identity, has exactly one Athlete, and everything else a person owns belongs to that Athlete.
+TrainWise serves individual people, so there are no organizations.
 The Athlete is made on the User's first signed-in request, with an empty Athlete Profile, so no request ever arrives for a User without one and the app needs no separate sign-up call.
 The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and Zones](#thresholds-and-zones) describes; later slices add what TrainWise learns about their training.
 

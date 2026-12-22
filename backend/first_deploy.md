@@ -622,7 +622,8 @@ The key lives only on the gateway, as a Provider Key in Secrets Store, as [Cloud
 3. In Cloudflare, open AI, AI Gateway, and the `trainwise-coach` gateway the deploy made.
    The account may hold other projects' gateways; a key added to one of those leaves the Coach without one.
 4. Under Provider Keys, add a key for Anthropic, paste it, and save it as the default.
-5. Under the gateway's Settings, turn on BYOK only, so a missing key fails plainly rather than billing Cloudflare's own credits.
+5. Under the gateway's Settings, turn off Unified Billing for third-party providers, so a missing key fails plainly rather than billing Cloudflare's own credits.
+   Turn off Multi-provider routing there too, so a Claude request can only go to Anthropic, never to another company that serves Claude.
 6. Check that Logs stay off and Authentication stays on.
 
 Then check the Coach with one real Conversation, as [Checking the Coach after a deploy](README.md#checking-the-coach-after-a-deploy) describes.

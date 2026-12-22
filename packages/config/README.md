@@ -3,6 +3,7 @@
 The TypeScript and Vitest configuration every workspace extends, and the checks that apply to all of them.
 
 Keeping them in one package means a stricter compiler setting or a new test rule reaches every workspace at once.
+Turborepo runs each check, with oxlint and oxfmt for lint and format, so one command covers every workspace and only does the work a change reaches.
 
 ## What you will find
 

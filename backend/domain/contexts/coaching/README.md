@@ -5,6 +5,10 @@ It explains their plan from the reasons the Training Engine recorded, reads what
 It never changes the plan itself, as [`PRODUCT.md`](../../../../PRODUCT.md) asks: the Training Engine decides, and the Athlete approves.
 It also keeps what TrainWise noticed that the Athlete should know before they ask, each an Insight, as [Insights](#insights) describes, and for one that calls for a change it prepares a Proposal on its own, as [When the Coach acts on its own](#when-the-coach-acts-on-its-own) describes.
 
+It answers on training and what is close to it, sleep, recovery, gear, race logistics and general sports nutrition, and declines the rest.
+On signs of an emergency, a crisis, losing weight fast, pregnancy, medication or an athlete who says they are young, it is told to give no plan, number or all-clear and to point to the people who can help.
+These are its instructions, in `domain/instructions.ts`, not checks in the code, so [the eval](#scoring-the-coach) is what shows it keeps them.
+
 ## A message and its answer
 
 The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` in [`@repo/contracts`](../../../../packages/contracts/README.md) describes, and reads the answer as it streams back.

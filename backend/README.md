@@ -3,14 +3,14 @@
 The API the TrainWise app talks to, the database behind it, and the work that happens while the app is closed.
 
 It keeps each athlete's training, builds their Season Plan, brings in what they did from Intervals.icu and Hevy, and answers as the Coach.
-What TrainWise does for the athlete is in the root [`README.md`](../README.md#what-works-today), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
+What TrainWise does for the athlete is in the [docs for athletes](../docs/README.md), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
 This README covers how to run, test and deploy the backend, and the decisions the code cannot explain by itself.
 
 The API is a Hono app on Cloudflare Workers, placed in the same AWS region as the database rather than near the person who sent the request: a request makes one trip to that region, and the dozens of queries it awaits stay inside it.
-Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database.
+Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database; Postgres, because a plan, its Workouts and what was done of them all refer to each other.
 A second Worker, the jobs Worker, does the work that should not hold up a request or must survive a failure part-way, as [Background work](#background-work) describes.
 A third, the console API, reads one athlete at a time for the owner's [support console](../console/README.md), as [The console, one Athlete at a time](#the-console-one-athlete-at-a-time) describes.
-Alchemy deploys all of it.
+Alchemy deploys all of it, from TypeScript that is type-checked with the code it deploys.
 
 ```mermaid
 flowchart LR
@@ -192,7 +192,7 @@ The gateway holds the Anthropic key itself, which Cloudflare calls Bring Your Ow
 The Spend Cap and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only its address.
 A Proposal the Coach prepares on its own, which nobody waits on, goes through the gateway to the Message Batches API instead, at half the price, as [When the Coach acts on its own](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes; every question an Athlete asks stays a live call.
 
-Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its BYOK only setting, which Alchemy cannot do yet.
+Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning off its Unified Billing for third-party providers, which Alchemy cannot do yet.
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
 
 CI's real run of the Coach eval reaches Anthropic directly, not through the gateway, with a key of its own from a Console workspace with a monthly spend limit: a gateway token works on every gateway in the account, so a leaked one could spend production's key, while a leaked eval key spends at most its workspace's limit.
