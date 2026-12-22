@@ -19,16 +19,9 @@ import {
 import type { ConsoleConnection, ConsoleScope } from '@/domain/db/connection'
 import { isoInstant } from '@/domain/platform/time-zone'
 
+import { bounded, MOST_ROWS } from './bounded'
 import { shownConnectionsOf, shownDeliveriesOf } from './checks'
 import { lookAt } from './look'
-
-/** The most rows of each list. */
-export const MOST_ROWS = 30
-
-const bounded = <Row>(rows: readonly Row[]): Bounded<Row> => ({
-  rows: rows.slice(0, MOST_ROWS),
-  more: rows.length > MOST_ROWS,
-})
 
 const activityOf = ({
   status,

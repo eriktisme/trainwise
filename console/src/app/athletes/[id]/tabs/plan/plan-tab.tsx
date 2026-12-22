@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  type Bounded,
   type ConsoleGoalEvent,
   type ConsoleProposal,
   type ConsoleVersion,
@@ -20,6 +21,7 @@ import {
 import { type ReactNode, use } from 'react'
 
 import { formatDate, formatDay, formatTime } from '../../../../../audit/time'
+import { More } from '../more'
 import type { AthleteTab } from '../tab'
 import { readPlanTab } from './actions'
 
@@ -73,6 +75,12 @@ const Week = ({
       <dt className="text-muted">Time zone</dt>
       <dd>{week.timeZone ?? 'UTC, since their phone has sent none'}</dd>
     </dl>
+    {planned && (
+      <p className="mt-3 max-w-2xl text-sm text-pretty text-muted">
+        The Activities and Delivery tab shows which of the coming days hold a
+        Workout.
+      </p>
+    )}
   </Section>
 )
 
@@ -131,8 +139,8 @@ const STANDING_WORDS: Readonly<
   kept: 'Accepted, as the Version above',
   waiting: 'Waiting',
   declined: 'Declined',
-  withdrawn: 'Withdrawn',
   replaced: 'Replaced, never answered',
+  'replaced or withdrawn': 'Replaced or withdrawn',
 }
 
 const Standing = ({
@@ -158,19 +166,19 @@ const Time = ({ at }: { readonly at: string | null }) =>
 const Versions = ({
   versions,
 }: {
-  readonly versions: readonly ConsoleVersion[]
+  readonly versions: Bounded<ConsoleVersion>
 }) => {
-  const draft = versions.find(({ standing }) => standing === 'waiting')
+  const draft = versions.rows.find(({ standing }) => standing === 'waiting')
   return (
     <Section id="plan-versions" title="Versions">
       <p className="text-sm">
-        {versions.length === 0
+        {versions.rows.length === 0
           ? 'They have never drafted a Season Plan.'
           : draft === undefined
             ? 'No Draft is waiting.'
             : `A Draft has waited for them since ${formatTime(draft.draftedAt)} UTC.`}
       </p>
-      {versions.length > 0 && (
+      {versions.rows.length > 0 && (
         <Table className="mt-3">
           <TableHeader>
             <TableRow>
@@ -183,8 +191,8 @@ const Versions = ({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {versions.map((version) => (
-              <TableRow key={version.id}>
+            {versions.rows.map((version, row) => (
+              <TableRow key={row}>
                 <TableCell>
                   <Time at={version.draftedAt} />
                 </TableCell>
@@ -210,6 +218,9 @@ const Versions = ({
           </TableBody>
         </Table>
       )}
+      <div className="mt-3 empty:hidden">
+        <More list={versions} />
+      </div>
     </Section>
   )
 }
@@ -217,14 +228,14 @@ const Versions = ({
 const Proposals = ({
   proposals,
 }: {
-  readonly proposals: readonly ConsoleProposal[]
+  readonly proposals: Bounded<ConsoleProposal>
 }) => (
   <Section id="plan-proposals" title="Proposals">
-    {proposals.length === 0 ? (
+    {proposals.rows.length === 0 ? (
       <p className="text-sm text-muted">No Proposal was ever made.</p>
     ) : (
       <>
-        {proposals.some(({ standing }) => standing === 'waiting') && (
+        {proposals.rows.some(({ standing }) => standing === 'waiting') && (
           <p className="mb-3 max-w-2xl text-sm text-pretty">
             The app stops offering a waiting Proposal once its day begins or it
             no longer fits the plan, which the console cannot see.
@@ -240,8 +251,8 @@ const Proposals = ({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {proposals.map(({ id, draftedAt, standing, answeredAt }) => (
-              <TableRow key={id}>
+            {proposals.rows.map(({ draftedAt, standing, answeredAt }, row) => (
+              <TableRow key={row}>
                 <TableCell>
                   <Time at={draftedAt} />
                 </TableCell>
@@ -258,6 +269,9 @@ const Proposals = ({
             ))}
           </TableBody>
         </Table>
+        <div className="mt-3 empty:hidden">
+          <More list={proposals} />
+        </div>
       </>
     )}
   </Section>
@@ -273,10 +287,7 @@ const PlanPanel = ({
     return <p className="text-muted">This Athlete no longer exists.</p>
   return (
     <div className="flex flex-col gap-10">
-      <Week
-        week={plan.week}
-        planned={plan.versions.some(({ standing }) => standing === 'current')}
-      />
+      <Week week={plan.week} planned={plan.planAccepted} />
       <GoalEvents goalEvents={plan.goalEvents} />
       <Versions versions={plan.versions} />
       <Proposals proposals={plan.proposals} />
