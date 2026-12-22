@@ -52,7 +52,7 @@ const askedForMatching = () =>
 // A real Athlete with a little history, an approved Season Plan, and the first endurance Workout in it.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['console'],
+    with: ['api', 'jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)

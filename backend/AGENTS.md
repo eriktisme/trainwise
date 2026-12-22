@@ -68,8 +68,8 @@ They need Docker and take seconds each, so they are kept for what only the real 
 
 - An integration test only for what needs real Postgres or the Worker runtime.
   Every validation branch and error case of a use case is a unit test through its port with an in-memory adapter; an HTTP endpoint or sync command gets one integration test that it works and one that it is refused.
-- An integration spec starts its environment with one `startTestEnvironment` call whose `without` is a written-out list, so `dev-env affected` can read which Workers it starts.
-  A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec, and every spec that does not need it lists it in `without`.
+- An integration spec starts its environment with one `startTestEnvironment` call whose `with` is a written-out list of only the Workers it needs, so `dev-env affected` can read which it starts.
+  A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec.
 - An integration spec asserts what the system did, not what it set up.
   It drives the system through its own entry points, and waits for a positive signal, never a sleep, before asserting that something did not happen.
 - An integration spec that plans from today calls `onFixedWeekday()`, in `tests/weekdays.ts`, so it never fails on only some days of the week.

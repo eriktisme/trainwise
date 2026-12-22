@@ -45,7 +45,7 @@ const addMessage = async (
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['api', 'intervals', 'console'],
+    with: ['jobs'],
     settings: { sentryDsn: sentry.dsn },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

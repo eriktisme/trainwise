@@ -87,7 +87,7 @@ onFixedWeekday()
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals', 'console'],
+    with: [],
   })
   const database = await migratedDatabase(environment)
   const { workerUrl } = database
