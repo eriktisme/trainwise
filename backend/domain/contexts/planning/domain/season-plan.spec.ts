@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SeasonPlan, Workout } from '@/domain/engine'
+import type { PlanInput, SeasonPlan, Workout } from '@/domain/engine'
 
-import { daysBefore, todayAsDrafted, withPastDays } from './season-plan'
+import {
+  daysBefore,
+  inputsMoved,
+  recentRunsOf,
+  type SeasonPlanVersion,
+  todayAsDrafted,
+  withPastDays,
+} from './season-plan'
 import { keyedWorkoutsOf, plannedDaysOf } from './workouts'
 
 const ATHLETE = '0196a7a4-0000-7000-8000-000000000001'
@@ -125,5 +132,37 @@ describe('today as approving a Draft leaves it, while nothing on it is done', ()
     expect(minutesOn(basePlan('2026-12-23', ['2026-12-21'], 40))).toEqual([])
     expect(minutesOn(basePlan(today, ['2026-12-21'], 30))).toEqual([30])
     expect(minutesOn(basePlan(today, ['2026-12-21'], 60))).toEqual([40])
+  })
+})
+
+describe('the runs the plan grows from', () => {
+  it('leaves out rides and races', () => {
+    const activity = { on: '2026-12-01', durationSeconds: 3_570, raced: false }
+    expect(
+      recentRunsOf([
+        { ...activity, sport: 'running' },
+        { ...activity, sport: 'running', raced: true },
+        { ...activity, sport: 'cycling' },
+      ])
+    ).toEqual([{ on: '2026-12-01', minutes: 60 }])
+  })
+
+  it('draft again only when they are asked for and changed, never for a Version stored without them', () => {
+    const input = (recentRuns?: PlanInput['recentRuns']) =>
+      ({
+        startsOn: '2026-12-18',
+        goalEvents: [],
+        recentActivities: [],
+        ...(recentRuns === undefined ? {} : { recentRuns }),
+      }) as unknown as PlanInput
+    const version = (stored: PlanInput) =>
+      ({ input: stored }) as unknown as SeasonPlanVersion
+    const [hour, longer] = [60, 90].map((minutes) =>
+      input([{ on: '2026-12-01', minutes }])
+    ) as [PlanInput, PlanInput]
+
+    expect(inputsMoved(version(input()), hour, { history: true })).toBe(false)
+    expect(inputsMoved(version(hour), longer)).toBe(false)
+    expect(inputsMoved(version(hour), longer, { history: true })).toBe(true)
   })
 })

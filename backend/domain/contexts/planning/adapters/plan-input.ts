@@ -4,14 +4,18 @@ import {
   interruptionsOf,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
-import { activitiesOnDaysBetween } from '@/domain/contexts/training'
+import {
+  activitiesDoing,
+  activitiesOnDaysBetween,
+} from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { ExercisePreferences, PlanInput } from '@/domain/engine'
 
-import { daysBefore, RECENT_DAYS } from '../domain/season-plan'
+import { daysBefore, RECENT_DAYS, recentRunsOf } from '../domain/season-plan'
 import { preferencesOf } from '../domain/exercise-marks'
 import type { PainReport } from '../domain/pain'
 import { goalEventsOf } from '../queries/goal-events'
+import { workoutsPlannedBetween } from '../queries/workouts'
 import { postgresAthletesExerciseMarks } from './exercise-marks-postgres'
 import { postgresAthletesPainReports } from './pain-postgres'
 
@@ -29,10 +33,15 @@ export const planInputOf =
     if (availability === undefined) return null
     const thresholds = await thresholdsOf(athlete)
     const chosen = await chosenSportsOf(athlete)
-    const recent = await activitiesOnDaysBetween(
+    const recentFrom = daysBefore(startsOn, RECENT_DAYS)
+    const recent = await activitiesOnDaysBetween(athlete, recentFrom, startsOn)
+    // One that carried out a Goal Event was raced, whatever the Provider calls it.
+    const racedGoalEvents = await activitiesDoing(
       athlete,
-      daysBefore(startsOn, RECENT_DAYS),
-      startsOn
+      (await workoutsPlannedBetween(athlete, recentFrom, startsOn)).flatMap(
+        ({ workouts }) =>
+          workouts.filter(({ seconds }) => seconds === null).map(({ id }) => id)
+      )
     )
     return {
       startsOn,
@@ -85,6 +94,14 @@ export const planInputOf =
         sport: activity.sport,
         trainingLoad: activity.trainingLoad,
       })),
+      recentRuns: recentRunsOf(
+        recent.map((activity) => ({
+          on: activity.on,
+          sport: activity.sport,
+          durationSeconds: activity.durationSeconds,
+          raced: activity.race === true || racedGoalEvents.has(activity.id),
+        }))
+      ),
       // No Provider brings strength history yet, so every weight is a reps-in-reserve cue.
       strengthHistory: [],
       // Left out until the Athlete chooses, so the engine works their Sports out as it did before.

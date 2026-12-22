@@ -114,6 +114,13 @@ describe("a season's scorecard", () => {
     ])
   })
 
+  it('fails a run planned too far past the longest of the 30 days before it', () => {
+    const run = withInput((input) => ({ ...input, recentRuns: [] }))
+    expect(breaches(run, 'run-length')[0]).toMatchObject({
+      evidence: expect.stringContaining('after a longest of'),
+    })
+  })
+
   it('measures the ramp from the load done before the plan was drafted, as the engine caps it', () => {
     const DRAFTED = '2027-02-01'
     const before = season.observations.find(
