@@ -25,6 +25,7 @@ import {
 import { syncEraser } from '@/domain/contexts/sync'
 import { trainingEraser } from '@/domain/contexts/training'
 import { wellnessEraser } from '@/domain/contexts/wellness'
+import { eraseFromAudit } from '@/domain/console'
 import type { JobsConnection } from '@/domain/db/connection'
 import type { Eraser } from '@/domain/db/eraser'
 import { outboxEraser } from '@/domain/outbox'
@@ -66,7 +67,8 @@ export const ERASERS: readonly Eraser[] = [
  * empties their TrainWise routines in Hevy, deletes their PostHog person
  * and the product events the app sent, and the Message Batches the Coach
  * sent to Anthropic, then deletes every row of theirs in one transaction as trainwise_erasure, which
- * may delete only that Athlete's rows, and remembers the User was erased, so
+ * may delete only that Athlete's rows, moves the console's audit lines about
+ * them to a random ID, and remembers the User was erased, so
  * signIn makes them no new Athlete. The transaction holds the User's lock
  * alone, so it waits for every transaction of theirs already running.
  * asRealAthlete never acts for a Synthetic Athlete, or for an Athlete that is
@@ -130,6 +132,7 @@ export const eraseAthlete = (
           await athlete.tx.execute(sql`set local role trainwise_erasure`)
           // A Workflow may have recorded a send since deleteBatches; holding the User's lock alone, none can record one now, or after the Athlete is gone.
           if (await sendsBatches(athlete)) return 'batches left' as const
+          await eraseFromAudit(athlete)
           for (const eraser of ERASERS) await eraser.erase(athlete)
           await rememberErased(athlete)
           return 'erased' as const

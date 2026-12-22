@@ -189,12 +189,14 @@ describe('the console refused', () => {
     Object.fromEntries(statements.map((statement) => [statement, '42501']))
 
   // From the catalogue, so a table added later is refused too until a guard names it.
-  it('every other table about an Athlete, health data included', async () => {
+  it('every other table about an Athlete but the audit log, health data included', async () => {
     const tables = await asOwner(
       ownerUrl,
       `select attrelid::regclass::text as table from pg_attribute a
        join pg_class c on c.oid = a.attrelid
-       where a.attname = 'athlete_id' and c.relkind in ('r', 'p')`
+       where a.attname = 'athlete_id' and c.relkind in ('r', 'p')
+         -- What operators did, which the console lists.
+         and c.oid <> 'console.audit_lines'::regclass`
     )
     const reads = tables.map(({ table }) => `select 1 from ${table}`)
 
@@ -225,14 +227,17 @@ describe('the console refused', () => {
 describe("the console API's binding", () => {
   it('answers with the Athlete, and null for an ID that is no one’s or no ID', async () => {
     const operator = 'operator@example.com'
+    const why = { reason: 'incident' } as const
 
-    expect(await binding.backend.athlete(operator, first)).toEqual({
+    expect(await binding.backend.athlete(operator, why, first)).toEqual({
       id: first,
       signedUpAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
       synthetic: false,
     })
-    expect(await binding.backend.athlete(operator, uuidv7())).toBeNull()
-    expect(await binding.backend.athlete(operator, 'user_first')).toBeNull()
+    expect(await binding.backend.athlete(operator, why, uuidv7())).toBeNull()
+    expect(
+      await binding.backend.athlete(operator, why, 'user_first')
+    ).toBeNull()
   })
 
   it('says only that it failed, never what the database said', async () => {

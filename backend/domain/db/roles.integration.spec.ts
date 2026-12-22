@@ -914,21 +914,32 @@ const LOOKED_AT_ITSELF =
 
 // An operator reads any Athlete's rows, one Athlete at a time, so each column the role can read is written out here.
 describe('the console', () => {
-  it('only reads, and only columns that hold no health data, no token and no words of the Athlete', async () => {
+  it('only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_console', APP_SCHEMAS)
     )
 
     expect(
       privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
-    ).toEqual(['SELECT athletes.athletes: every column'])
+    ).toEqual([
+      'SELECT athletes.athletes: every column',
+      // No UPDATE or DELETE, and neither the time nor the number of a line is the console's to give.
+      'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
+      'SELECT console.audit_lines: every column',
+    ])
   })
 
-  it('is scoped by every policy to the one Athlete named, PUBLIC ones included', async () => {
+  it('is scoped by every policy to the one Athlete named, PUBLIC ones included, but for reading the audit log', async () => {
     const offenders = await query(`
       select p.polrelid::regclass::text || ' policy ' || p.polname as offender
       from pg_policy p
       where ('trainwise_console'::regrole = any (p.polroles) or 0 = any (p.polroles))
+        and not (
+          p.polrelid = 'console.audit_lines'::regclass
+          and (p.polcmd = 'r'
+            or p.polcmd = 'a'
+            and pg_get_expr(p.polwithcheck, p.polrelid) = $$((athlete_id IS NULL) OR ${LOOKED_AT})$$)
+        )
         and not (
           p.polcmd = 'r'
           and pg_get_expr(p.polqual, p.polrelid) = case p.polrelid::regclass::text
@@ -966,6 +977,7 @@ describe('the console', () => {
     expect(reach).toEqual([
       { reach: 'athletes', privilege: 'USAGE' },
       { reach: 'athletes.console_athlete_id()', privilege: 'EXECUTE' },
+      { reach: 'console', privilege: 'USAGE' },
     ])
   })
 
@@ -990,7 +1002,7 @@ const OWN_ATHLETE =
 // Erasing an account deletes everything, so the role that may is held to the one Athlete it acts for.
 describe('the erasure', () => {
   // Besides deleting, it only remembers its User was erased, and forgets that a day later.
-  it('only deletes, reading no more than the column each delete is filtered by', async () => {
+  it('only deletes, and moves audit lines off the Athlete, reading no more than the column each delete is filtered by', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_erasure', APP_SCHEMAS)
     )
@@ -1156,6 +1168,12 @@ describe('the erasure', () => {
         table: 'coaching.workout_reviews',
         privilege: 'SELECT',
         columns: 'athlete_id',
+      },
+      // Taking the Athlete's ID off what operators did, which stays.
+      {
+        table: 'console.audit_lines',
+        privilege: 'UPDATE',
+        columns: 'athlete_id, erased',
       },
       {
         table: 'outbox.handled_messages',
@@ -1489,6 +1507,10 @@ describe('the erasure', () => {
           -- Remembering its User was erased, which no other User's session can be refused by.
           (p.polrelid = 'athletes.erased_users'::regclass and p.polcmd = 'a' and p.polqual is null
             and pg_get_expr(p.polwithcheck, p.polrelid) = '(user_id = NULLIF(current_setting(''app.user_id''::text, true), ''''::text))')
+          -- Moving the Athlete's own audit lines to an ID that is not theirs.
+          or (p.polrelid = 'console.audit_lines'::regclass and p.polcmd = 'w'
+            and pg_get_expr(p.polqual, p.polrelid) = '${OWN_ATHLETE}'
+            and pg_get_expr(p.polwithcheck, p.polrelid) = '(erased AND (athlete_id <> ( SELECT athletes.current_athlete_id() AS current_athlete_id)))')
           or p.polcmd in ('r', 'd') and p.polwithcheck is null
           and (
             pg_get_expr(p.polqual, p.polrelid) = '${OWN_ATHLETE}'
