@@ -57,6 +57,15 @@ Most support questions come down to a handful of failures, so opening an Athlete
 - **No line of their own.** They are part of opening the page, `opened_athlete`; anything read later, such as a tab, is another look.
 - **Two are missing.** Whether the Athlete has access and whether their app is current wait until TrainWise stores a subscription and an app version.
 
+## The Activities and Delivery tab
+
+`openDeliveryTab` in `delivery.ts` answers where a missing run or a Workout that never reached the watch stopped.
+
+- **It never disagrees with the checks.** Both list Connections and Deliveries through `shownConnectionsOf` and `shownDeliveriesOf` in `checks.ts`, and the second alone decides which Delivery is `wrong`.
+  The tab reads later than the page, so it may be newer.
+- **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
+- **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
+
 ## Adding a look or an action
 
 1. Add its name to `AUDIT_ACTIONS`, and its words to `ACTION_WORDS` in the console, which fails to type-check until you do.

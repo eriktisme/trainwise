@@ -67,8 +67,7 @@ const activities = (check: ActivitiesCheck): Said => {
     evidence.unshift(
       'Intervals.icu: not connected, so no runs or rides come in.'
     )
-  if (check.importFailed)
-    evidence.push(IMPORT_FAILED)
+  if (check.importFailed) evidence.push(IMPORT_FAILED)
   if (lost.length > 0)
     return {
       evidence,

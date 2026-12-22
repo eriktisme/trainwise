@@ -302,6 +302,7 @@ The console's Worker holds no database login: it checks who the operator is, the
   For [the checks](domain/console/README.md#the-checks) it also reads whether they turned the Coach on, what each turn cost and when, which Providers they connected and when one was lost, how the Import and each Delivery stand, and when each Season Plan Version was drafted, accepted or declined.
   Never a word of a Conversation, a token, what was sent, or a plan and the input it was made from, which holds Interruptions and Restrictions.
   Beside it, the audit log lists what every operator did.
+  Beyond what the checks read, the Activities and Delivery tab reads an Activity's day, Sport, duration, Provider and when it was stored, what it matched without how it compared, and which Deliveries are Goal Events.
   Every other table is refused until a page needs it.
 - **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
 - **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.

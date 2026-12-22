@@ -166,18 +166,30 @@ describe('the Activities and Delivery tab', () => {
     ])
   })
 
-  it('agrees with the check on Delivery, which leaves Hevy to the tab', async () => {
+  it('agrees with the check on Delivery, to Intervals.icu and to Hevy', async () => {
     const athleteId = await connected('user_agrees')
+    await asOwner(
+      ownerUrl,
+      `insert into providers.connections (athlete_id, provider, provider_athlete_id, scope, sealed_access_token, connected_at)
+       values ($1, 'hevy', 'h1', 'read-workout', 'sealed', now())`,
+      [athleteId]
+    )
     const agree = async () => {
       const page = await binding.backend.athlete(OPERATOR, WHY, athleteId)
       const { toIntervals, toHevy } = await open(athleteId)
       return {
         check: page?.checks.delivery.outcome,
-        wrong: toIntervals.rows.map(({ wrong }) => wrong),
+        intervals: toIntervals.rows.map(({ wrong }) => wrong),
         hevy: toHevy.rows.map(({ wrong }) => wrong),
       }
     }
-    await delivery(athleteId, 'hevy', '2026-12-24/strength-0', 'failed')
+    const setTo = (provider: string, set: string) =>
+      asOwner(
+        ownerUrl,
+        `update providers.deliveries set ${set} where athlete_id = $1 and provider = $2`,
+        [athleteId, provider]
+      )
+    await delivery(athleteId, 'hevy', '2026-12-24/strength-0', 'sent')
     await delivery(
       athleteId,
       'intervals.icu',
@@ -187,15 +199,22 @@ describe('the Activities and Delivery tab', () => {
 
     expect(await agree()).toEqual({
       check: 'pass',
-      wrong: [false],
+      intervals: [false],
+      hevy: [false],
+    })
+    await setTo('hevy', `status = 'failed', failure = 'routine limit'`)
+    expect(await agree()).toEqual({
+      check: 'fail',
+      intervals: [false],
       hevy: [true],
     })
-    await asOwner(
-      ownerUrl,
-      `update providers.deliveries set updated_at = now() - interval '3 minutes' where athlete_id = $1`,
-      [athleteId]
-    )
-    expect(await agree()).toMatchObject({ check: 'fail', wrong: [true] })
+    await setTo('hevy', `status = 'sent', failure = null`)
+    await setTo('intervals.icu', `updated_at = now() - interval '3 minutes'`)
+    expect(await agree()).toEqual({
+      check: 'fail',
+      intervals: [true],
+      hevy: [false],
+    })
     expect((await open(athleteId)).toIntervals.rows).toMatchObject([
       { status: 'stopped', goalEvent: true },
     ])

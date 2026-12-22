@@ -49,6 +49,6 @@ export interface DeliveryTab {
   readonly activities: Bounded<ConsoleActivity>
   /** Runs, rides and Goal Events, those that went wrong first, then soonest first. */
   readonly toIntervals: Bounded<ConsoleDelivery>
-  /** Strength, in the same order; the check on Delivery does not cover it. */
+  /** Strength, in the same order. */
   readonly toHevy: Bounded<ConsoleDelivery>
 }

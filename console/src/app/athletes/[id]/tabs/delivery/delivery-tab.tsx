@@ -19,7 +19,7 @@ import {
 } from '@repo/ui/components/table'
 import { type ReactNode, use } from 'react'
 
-import { formatDate, formatTime } from '../../../../../audit/time'
+import { formatDate, formatDay, formatTime } from '../../../../../audit/time'
 import {
   failureWords,
   IMPORT_FAILED,
@@ -167,7 +167,7 @@ const Activities = ({ list }: { readonly list: Bounded<ConsoleActivity> }) => (
         <TableBody>
           {list.rows.map(({ id, date, sport, durationSeconds, match }) => (
             <TableRow key={id}>
-              <TableCell>{formatDate(date)}</TableCell>
+              <TableCell>{formatDay(date)}</TableCell>
               <TableCell>{SPORT_WORDS[sport]}</TableCell>
               <TableCell className="text-right tabular-nums">
                 {formatDuration(durationSeconds)}
@@ -221,7 +221,7 @@ const Deliveries = ({
                   STATUS_WORDS[status]
                 )}
                 {failure !== null && (
-                  <span className="ml-2">
+                  <span className="ml-2 inline-block first-letter:uppercase">
                     {failureWords(provider, failure)}
                   </span>
                 )}
@@ -302,10 +302,9 @@ const DeliveryPanel = ({
         provider="hevy"
         list={tab.toHevy}
         title="Strength to Hevy"
-        none="No strength Workout is on record as sent to Hevy."
+        none={UNCHECKED['nothing sent to hevy']}
       >
-        The next two strength Workouts, as routines in Hevy. The check on
-        Delivery above does not cover these.
+        The next two strength Workouts, as routines in Hevy.
       </Sent>
     </div>
   )
