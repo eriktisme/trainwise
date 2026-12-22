@@ -1,11 +1,21 @@
 import { z } from 'zod'
 
+import type { AthleteChecks } from './console-checks'
+import type { DeliveryTab } from './console-delivery'
+import type { SeasonPlanTab } from './console-plan'
+
 /** An Athlete as the support console shows them, never with anything from their health data. */
 export interface ConsoleAthlete {
   readonly id: string
   /** The instant their Athlete was made, as ISO 8601. */
   readonly signedUpAt: string
   readonly synthetic: boolean
+}
+
+/** An Athlete's page as it opens: who they are, and what may be wrong. Each tab reads its own part later. */
+export interface AthletePage {
+  readonly athlete: ConsoleAthlete
+  readonly checks: AthleteChecks
 }
 
 /** Why an operator looks at an Athlete or acts for them: a closed list, since free text would gather personal data. */
@@ -23,6 +33,8 @@ export const AUDIT_ACTIONS = [
   'searched',
   'opened_athlete',
   'opened_audit_tab',
+  'opened_delivery_tab',
+  'opened_plan_tab',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -85,12 +97,12 @@ export type ConsoleSearch =
 
 /** What the console's Worker may ask the backend over its service binding; `operator` is the email Access verified, never one the browser sent. */
 export interface ConsoleBackend {
-  /** Writes an audit line with the look; null, and no line, when there is no such Athlete. */
+  /** Writes an audit line with the look, its checks included; null, and no line, when there is no such Athlete. */
   athlete(
     operator: string,
     why: AuditWhy,
     athleteId: string
-  ): Promise<ConsoleAthlete | null>
+  ): Promise<AthletePage | null>
   /**
    * Finds one Athlete by their exact email, their id or a ticket number, writing one audit line whether or not it finds them.
    * Text that is none of those looks no one up and writes no line.
@@ -104,6 +116,18 @@ export interface ConsoleBackend {
     athleteId: string,
     before?: number
   ): Promise<AuditTab | null>
+  /** One Athlete's Connections, recent Activities and Deliveries; reading them writes a line. */
+  deliveryOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<DeliveryTab | null>
+  /** One Athlete's Week, Goal Events, Versions and Proposals, with nothing that can hold health data; null when there is no such Athlete. */
+  seasonPlanOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<SeasonPlanTab | null>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

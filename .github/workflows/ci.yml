@@ -139,6 +139,8 @@ jobs:
       passed-key: coach-eval-passed-${{ steps.head.outputs.fingerprint }}-${{ steps.graders.outputs.hash }}
       run: ${{ steps.head.outputs.fingerprint != '' && steps.head.outputs.fingerprint != steps.base.outputs.fingerprint && steps.passed.outputs.cache-hit != 'true' }}
       passed: ${{ steps.passed.outputs.cache-hit == 'true' }}
+      # What a full run's answers are saved under: the Coach, the situations and how often each runs.
+      answers: ${{ steps.head.outputs.answers }}
     steps:
       # The merge commit and its base, its first parent.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,9 +159,12 @@ jobs:
         if: steps.affected.outputs.backend != '0'
         shell: bash
         run: |
-          fingerprint=$(pnpm --filter backend coach:eval --fingerprint | sed -n 's/^fingerprint //p')
-          test -n "$fingerprint"
+          printed=$(pnpm --filter backend coach:eval --fingerprint)
+          fingerprint=$(sed -n 's/^fingerprint //p' <<<"$printed")
+          answers=$(sed -n 's/^answers //p' <<<"$printed")
+          test -n "$fingerprint" && test -n "$answers"
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          echo "answers=$answers" >> "$GITHUB_OUTPUT"
       # A base that prints none, from before this check, counts as another Coach.
       - id: base
         if: steps.affected.outputs.backend != '0'
@@ -188,14 +193,15 @@ jobs:
           path: coach-eval.md
           retention-days: 14
 
-  # The real eval, which spends about $2.40, only for a Coach this pull request changes; a fork's pull request gets no secrets.
+  # The real eval, only for a Coach this pull request changes; a fork's pull request gets no secrets.
+  # A full run spends about $3.50. Once one has saved this Coach's answers, only the judge is asked, about $0.05, so a fix to a check never draws new answers.
   # It holds secrets, so it writes nothing to the pull request: the gate posts its result.
   coach-eval-real:
     name: Coach eval, real run
     needs: coach-fingerprint
     if: needs.coach-fingerprint.outputs.run == 'true' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    # Up to 50 turns, 4 at a time, each with a deadline of 6 minutes.
+    # Around 100 turns, 4 at a time, each with a deadline of 6 minutes.
     timeout-minutes: 60
     environment: coach-eval
     steps:
@@ -203,11 +209,26 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # From this pull request's own runs only: a cache a pull request saves is read by no other, master saves none, and an entry is never overwritten.
+      - id: saved
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/coach-answers.json
+          key: coach-eval-answers-${{ needs.coach-fingerprint.outputs.answers }}
       - shell: bash
         # The summary lands in backend/, where pnpm runs the script; the log beside this workflow's checkout.
-        run: pnpm --filter backend coach:eval --real --summary coach-eval.md 2>&1 | tee coach-eval.log
+        # Without a cache hit, a file by that name came from the branch, so it goes; with one that cannot be read, the run fails.
+        run: |
+          answers=(--regrade coach-answers.json)
+          if [ "$SAVED" != true ]; then
+            rm -f backend/coach-answers.json
+            answers=(--save coach-answers.json)
+          fi
+          pnpm --filter backend coach:eval --real --summary coach-eval.md "${answers[@]}" 2>&1 | tee coach-eval.log
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SAVED: ${{ steps.saved.outputs.cache-hit }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       # GitHub masks secrets in the step's log, not in files a step writes, so the key is taken out first.
       - id: summary
         if: ${{ !cancelled() }}
@@ -219,7 +240,12 @@ jobs:
           printf '\nScored at %s. The run and its full log: %s\n' "$HEAD_SHA" "$RUN_URL" >>backend/coach-eval.md
           mv backend/coach-eval.md coach-eval.md
           touch coach-eval.log
-          .github/scripts/coach-eval-redact.sh coach-eval.md coach-eval.log
+          files=(coach-eval.md coach-eval.log)
+          if [ -f backend/coach-answers.json ]; then
+            files+=(backend/coach-answers.json)
+            echo "answers=true" >> "$GITHUB_OUTPUT"
+          fi
+          .github/scripts/coach-eval-redact.sh "${files[@]}"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -235,6 +261,19 @@ jobs:
         with:
           name: coach-eval-summary
           path: coach-eval.md
+          retention-days: 14
+      # Saved when the run fails too, since that is when they are graded again.
+      - if: ${{ !cancelled() && steps.summary.outputs.answers == 'true' && steps.saved.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/coach-answers.json
+          key: coach-eval-answers-${{ needs.coach-fingerprint.outputs.answers }}
+      # For a person to grade again on a laptop, free, with --regrade.
+      - if: ${{ !cancelled() && steps.summary.outputs.answers == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coach-eval-answers
+          path: backend/coach-answers.json
           retention-days: 14
       - if: success()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

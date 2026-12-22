@@ -195,6 +195,15 @@ export type { PainArea, PainSeverity } from './domain/pain'
 export { proposalIdOf as painProposalIdOf } from './domain/pain'
 export type { Proposal, WorkoutChange } from './domain/proposal'
 export { athletesWithGoalEventsFrom, goalEventsOf } from './queries/goal-events'
+export { type PlanStanding, planStandingOf } from './queries/plan-standing'
+export {
+  goalEventDatesFrom,
+  type ProposalStanding,
+  proposalStandingsOf,
+  type VersionStanding,
+  versionStandingsOf,
+} from './queries/support'
+export { weekOf } from './domain/forecast'
 export { racesOf } from './queries/races'
 export type { RaceOfGoalEvent } from './domain/goal-event'
 export type { RecoveryOffered } from './app/race-recovery'

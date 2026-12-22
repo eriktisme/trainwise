@@ -33,14 +33,45 @@ export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
   return turn
 }
 
-/** A turn as the screens show it: one left unanswered that this app is no longer sending, such as after it closed part-way, has dropped. */
+/**
+ * A turn as the screens show it: one left unanswered that this app is no
+ * longer sending, such as after it closed part-way, has dropped, and one the
+ * model declined shows nothing it had written or shown before it did.
+ */
 export const shownTurn = (
   turn: TurnRow,
   inFlight: ReadonlySet<string>
-): TurnRow =>
-  turn.outcome === null && !inFlight.has(turn.id)
+): TurnRow => {
+  if (turn.outcome === 'declined') return { ...turn, answer: '', card: null }
+  return turn.outcome === null && !inFlight.has(turn.id)
     ? { ...turn, outcome: 'dropped' }
     : turn
+}
+
+const leftUnanswered = ({ outcome, insightId, activityId }: TurnRow) =>
+  outcome !== null &&
+  outcome !== 'answered' &&
+  // The Athlete asked nothing in a turn the Coach took on its own.
+  insightId === null &&
+  activityId === null
+
+/**
+ * The turns of a Conversation, oldest first, with TrainWise's own advice for
+ * pain under them: each the Athlete asked and got no answer to, however it
+ * ended, and only the last of several in a row, so trying again never stacks
+ * it up.
+ */
+export const adviceAfter = (turns: readonly TurnRow[]): ReadonlySet<string> =>
+  new Set(
+    turns
+      .filter((turn, at) => {
+        const next = turns[at + 1]
+        return (
+          leftUnanswered(turn) && (next === undefined || !leftUnanswered(next))
+        )
+      })
+      .map(({ id }) => id)
+  )
 
 // A card is drawn below the answer, so showing one is no step of its own.
 type NamedTool = Exclude<CoachTool, 'show_card'>

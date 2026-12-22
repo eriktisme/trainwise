@@ -189,14 +189,14 @@ describe('the console refused', () => {
     Object.fromEntries(statements.map((statement) => [statement, '42501']))
 
   // From the catalogue, so a table added later is refused too until a guard names it.
-  it('every other table about an Athlete but the audit log, health data included', async () => {
+  it('every other table about an Athlete but the audit log and what a page reads, health data included', async () => {
     const tables = await asOwner(
       ownerUrl,
       `select attrelid::regclass::text as table from pg_attribute a
        join pg_class c on c.oid = a.attrelid
        where a.attname = 'athlete_id' and c.relkind in ('r', 'p')
-         -- What operators did, which the console lists.
-         and c.oid <> 'console.audit_lines'::regclass`
+         -- Read by single columns, which roles.integration.spec.ts lists.
+         and not has_any_column_privilege('trainwise_console', c.oid, 'SELECT')`
     )
     const reads = tables.map(({ table }) => `select 1 from ${table}`)
 
@@ -206,8 +206,23 @@ describe('the console refused', () => {
         'select 1 from wellness.check_ins',
         'select 1 from athletes.interruptions',
         'select 1 from planning.pain_reports',
+        'select 1 from coaching.insights',
       ])
     )
+    expect(await codesOf(reads)).toEqual(allRefused(reads))
+  })
+
+  it('what a plan holds, what a Proposal changes and why, and the words of the Athlete, on tables it reads in part', async () => {
+    const reads = [
+      'select plan from planning.season_plan_versions',
+      'select engine_input from planning.season_plan_versions',
+      'select engine_input from planning.proposals',
+      'select changes from planning.proposals',
+      'select reasons from planning.proposals',
+      'select name from planning.goal_events',
+      'select name from training.activities',
+    ]
+
     expect(await codesOf(reads)).toEqual(allRefused(reads))
   })
 
@@ -229,7 +244,9 @@ describe("the console API's binding", () => {
     const operator = 'operator@example.com'
     const why = { reason: 'incident' } as const
 
-    expect(await binding.backend.athlete(operator, why, first)).toEqual({
+    expect(
+      (await binding.backend.athlete(operator, why, first))?.athlete
+    ).toEqual({
       id: first,
       signedUpAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
       synthetic: false,
