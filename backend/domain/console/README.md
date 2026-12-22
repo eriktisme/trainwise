@@ -73,22 +73,21 @@ Most support questions come down to a handful of failures, so opening an Athlete
 ## The health data gate
 
 An athlete's health data is closed to every other page.
-When a question cannot be answered without it, an operator opens one Athlete's for 15 minutes, with a reason and a ticket number, in `health.ts`.
+When a question cannot be answered without it, an operator opens one Athlete's for a short while, with a reason and a ticket number.
+`health.integration.spec.ts` and `domain/db/roles.integration.spec.ts` hold these rules:
 
-- **The opening is an Audit Line.** `opened_health_data` names the operator and the Athlete, and the database gives its time, so there is no grant without its line, and nobody can lengthen, backdate or move one.
-  Opening again is a new line with its own reason.
-- **Two logins, and neither is enough alone.** `trainwise_console` writes the opening and can read no health data; `trainwise_console_health` reads what is open and cannot open anything.
-- **The database refuses, not only the Worker.** Every policy of `trainwise_console_health` looks for an opening by this operator, of this Athlete, less than 15 minutes old by the database's own clock.
-  The console's countdown only shows that time, and takes the data off the page at its end.
-- **Each read adds a line of its own,** `read_health_data`, with the opening's reason and ticket.
-  The opening says it was allowed; only a read says something was shown, and when.
-- **A read the time runs out on answers nothing,** since the policies hide rows rather than fail, and half an answer would look like an Athlete with nothing wrong.
-- **An erasure closes it.** The lines move to a random ID with the others, so nothing is open any more, and a read holds an erasure up no longer than any other look.
-- **Judgements, not measurements.** It shows how ready they were and why, Check-in answers, illness, injury and surgery with their Restrictions, the Week's planned Training Load and the share done, and why each Proposal was made and what each Version gives up.
-  A heart rate, an ID and the athlete's own words stay in the backend, so a reason carries only the values the engine's tables name.
-- **Two columns hold more than is shown:** a Version's `plan` and the stored `readiness` are JSON, which a grant cannot split, so that login can read them whole while an opening lasts.
-- **Why a Draft was made is not shown,** since only `engine_input` says it, and no login of the console reads that.
-- **The ticket number is only checked to be a whole number above zero** until tickets exist.
+- **The opening is an Audit Line,** `opened_health_data`, so there is no grant without its line, and nobody can lengthen, backdate or move one.
+  Opening again is a new line with its own reason, and an erasure closes what is open, since it moves the lines to a random ID.
+- **Two logins, and neither is enough alone.** `trainwise_console` writes the opening and can read no health data; `trainwise_console_health` reads what is open and can open nothing.
+- **The database refuses, not only the Worker.** Every policy of `trainwise_console_health` looks for an opening by this operator, of this Athlete, that has not ended by the database's own clock; the console's countdown only shows it.
+- **Each read adds a line of its own,** `read_health_data`: the opening says it was allowed, and only a read says that something was shown.
+- **Judgements, not measurements.** What was measured, IDs and the athlete's own words stay in the backend.
+  That login can still read a Version's `plan` and the stored `readiness` whole while an opening lasts, since a grant cannot split JSON.
+- **Why a Draft was made is not shown,** since only `engine_input` says it, which no login of the console reads.
+
+### Owner choices
+
+- Health data opens for one operator and one Athlete, for 15 minutes, only with a reason and a ticket number, so that data stays out of sight of support unless there is a reason, and each look is limited and recorded: `console.health_closes_at` and `audit_lines_health_ticket`.
 
 ## Adding a look or an action
 

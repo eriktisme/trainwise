@@ -10,6 +10,7 @@ These are the rules that cost the most when missed.
 - A look at an Athlete is a `POST` from a form with a `ReasonPicker`, never part of rendering a page, or a reload or prefetch writes an audit line nobody meant.
 - A tab reads in its `open`, never while rendering, for the same reason.
 - An email is sent only in the body of a POST, never in a URL, which logs and browser history keep.
+- Health data is shown only by the Health data tab, and never kept past its countdown, in browser storage or in an address.
 - Its logs carry no personal or health data, like the API's.
 - vinext builds the console, so never add `next`, `@cloudflare/vite-plugin` or a Wrangler config; Alchemy's `Website.Vinext` deploys `worker/index.ts`.
 - A button, field or badge comes from `@repo/ui`, shared with the site; add a new one there, as its README says, never into `console/`.

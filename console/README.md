@@ -57,7 +57,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   Opening the Athlete it found is a second look, which asks for its own reason and writes its own line.
 - **The operator is not a Clerk user,** so the person reading athletes' accounts never sits among them.
 - **It holds no secret and no database login.**
-  It asks the backend's console API over a service binding, `BACKEND`, which reads one Athlete at a time and never their health data, as [the backend's README](../backend/README.md#the-console-one-athlete-at-a-time) describes.
+  It asks the backend's console API over a service binding, `BACKEND`, which reads one Athlete at a time, as [the backend's README](../backend/README.md#the-console-one-athlete-at-a-time) describes, and their health data only through the Health data tab.
 - **Every call names the operator.**
   The Worker hands the email it checked to the page in a request header, set over anything the browser sent under that name, and `operator()` in `src/operator.ts` reads it.
 - **An Athlete opens only for a reason, and each opening is an [Audit Line](../backend/domain/console/README.md).**
@@ -72,11 +72,14 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
 - **The Season Plan tab shows what became of a plan, not what it holds.**
   It has the Week's Training Load done, the Goal Events ahead without their names, and the newest 30 Versions and Proposals with what made each and how it was answered.
-  What was planned, and why anything changed, can come from an illness or a Pain Report, so each says "Behind the health data gate" and [the backend never reads it](../backend/README.md#what-the-console-may-never-read).
+  What was planned, and why anything changed, can come from an illness or a Pain Report, so each says "Behind the health data gate", which the Health data tab opens.
   The plan's shape is not fully hidden: Deliveries show which coming days hold a Workout, as [what still shows through](../backend/README.md#what-still-shows-through) says.
 - **The Activities and Delivery tab shows where something stopped:** Connections, recent Activities with what each matched, and what was sent to Intervals.icu and Hevy.
   It shows no Activity's name, since the athlete may have typed it, and says that Delivery ends at Intervals.icu; [the backend's README](../backend/domain/console/README.md#the-activities-and-delivery-tab) has the rules.
+- **The Health data tab is [the health data gate](../backend/domain/console/README.md#the-health-data-gate).**
+  Pressing it reads nothing: it says what will be shown and asks for a reason and a ticket number, and only its button opens the data, for 15 minutes.
+  The page holds what it read in memory alone, counts down, and drops it at the end, also while another tab is showing; loading the page again asks again.
 - **`ReasonPicker` asks and `whyOf` reads the answer,** in `src/audit/`, for every form that looks at an Athlete or acts for one.
-  Each tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
+  Each other tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
 - **Times are in UTC,** like the logs in Grafana, and so are the days the Audit log page filters by and the day the Spend Cap starts over.
   Only a Workout's, an Activity's and a Goal Event's day are the Athlete's own.
