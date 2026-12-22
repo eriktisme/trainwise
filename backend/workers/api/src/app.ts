@@ -1,4 +1,4 @@
-import { errorIdentity } from '@repo/contracts'
+import { APP_VERSION_HEADER, errorIdentity } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { Hono } from 'hono'
 import { routePath } from 'hono/route'
@@ -13,6 +13,7 @@ import { checkSession } from '@/domain/platform/session'
 import { answerMe, clerkWebhook, eraseAccount } from './account'
 import { answerCoachMessage } from './coach'
 import { answerCommands } from './commands'
+import { appVersionOf } from './app-version'
 import {
   answerExport,
   answerExportToken,
@@ -59,6 +60,7 @@ v1.use(async (c, next) => {
     status: c.res.status,
     ms: Date.now() - started,
     statements: c.get('statements') ?? 0,
+    appVersion: appVersionOf(c.req.header(APP_VERSION_HEADER)),
     ...athleteFieldsOf(c),
   })
 })

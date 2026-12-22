@@ -22,11 +22,12 @@ import {
 } from 'drizzle-orm'
 
 import type { ApiResult } from '@/api/client'
+import { reportError } from '@/crash-reports/report'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
 
 import { COMMAND_ACCEPTS, COMMAND_APPLIES, COMMAND_DISCARDS } from './commands'
-import { type AnyApplies, rebuild } from './replay'
+import { type AnyApplies, applyAlone, rebuild } from './replay'
 
 type Failure = Extract<ApiResult<unknown>, { ok: false }>
 
@@ -107,7 +108,7 @@ const storeAnswers = (
         .where(inArray(schema.outbox.id, accepted))
         .orderBy(asc(schema.outbox.position))
         .all())
-        accepts[row.name]?.(tx, row.payload as never)
+        applyAlone(tx, () => accepts[row.name]?.(tx, row.payload as never))
     }
     for (const answer of answers)
       if (answer.status === 'refused')
@@ -172,7 +173,13 @@ export const sendWaiting = async ({
     }
     const sent = new Set(batch.map(({ id }) => id))
     const answers = result.data.answers.filter(({ id }) => sent.has(id))
-    storeAnswers(db, answers, applies, accepts)
+    try {
+      storeAnswers(db, answers, applies, accepts)
+    } catch (error) {
+      reportError(error)
+      // Not counted, since TrainWise has them: sent again, they get the same answers.
+      return { ok: false, reason: 'failed' }
+    }
     if (answers.length < batch.length) {
       const failed = { ok: false, reason: 'failed' } as const
       countFailure(db, failed)

@@ -6,16 +6,17 @@ import type {
   UpdatePage,
 } from '@repo/contracts'
 import Database from 'better-sqlite3'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
+import { reportErrorsTo } from '@/crash-reports/report'
 import * as schema from '@/db/schema'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import { sendWaiting } from './outbox'
+import { addCommand, sendWaiting } from './outbox'
 import type { AnyApplies } from './replay'
 
 const openDatabase = (): PhoneDatabase => {
@@ -63,6 +64,20 @@ const applies: AnyApplies = {
       .set({ durationSeconds })
       .where(eq(schema.activities.id, id))
       .run()
+  },
+  // Works when the Athlete makes the change, and throws part-way once TrainWise calls the Activity something else.
+  breakActivity: (tx, { id }: { id: string }) => {
+    tx.update(schema.activities)
+      .set({ durationSeconds: 1 })
+      .where(eq(schema.activities.id, id))
+      .run()
+    const held = tx.select().from(schema.activities).get()
+    if (held?.name !== 'Easy run') throw new Error('cannot apply')
+  },
+  // As SQLite may do when the disk is full.
+  endTransaction: (tx) => {
+    tx.run(sql`rollback`)
+    throw new Error('full')
   },
 }
 
@@ -194,5 +209,59 @@ describe('what screens show', () => {
         .where(eq(schema.outbox.status, 'accepted'))
         .all()
     ).toEqual([])
+  })
+})
+
+describe('a change the phone cannot apply again', () => {
+  it('stays in the outbox and is reported, while the Update and the changes after it still show', async () => {
+    const db = openDatabase()
+    const reported: unknown[] = []
+    reportErrorsTo((error) => reported.push(error))
+    await update(db, easy())
+    const broken = save(db, 'breakActivity', { id: EASY })
+    const add = save(db, 'addActivity', easy({ id: ADDED, name: 'Swim' }))
+
+    const outcome = await update(db, easy({ name: 'Tempo run' }))
+
+    expect(outcome).toEqual({ ok: true })
+    expect(
+      shown(db).map(({ name, durationSeconds }) => [name, durationSeconds])
+    ).toEqual([
+      ['Tempo run', 3600],
+      ['Swim', 3600],
+    ])
+    expect(reported).toHaveLength(1)
+
+    const sent: string[] = []
+    await sendWaiting({
+      db,
+      applies,
+      post: (commands) => {
+        sent.push(...commands.map(({ id }) => id))
+        return answer([add])(commands)
+      },
+    })
+    expect(sent).toEqual([broken, add])
+    expect(shown(db).map(({ name }) => name)).toEqual(['Tempo run'])
+  })
+
+  it('stores nothing of a page once SQLite has ended the transaction, so the next Update asks for it again', async () => {
+    const db = openDatabase()
+    reportErrorsTo(() => undefined)
+    await update(db, easy())
+    const cursor = () => db.select().from(schema.updateState).get()?.cursor
+    const before = cursor()
+    addCommand(db, {
+      id: ADDED,
+      name: 'endTransaction' as 'noop',
+      payload: { outcome: 'accept' },
+      createdAt: new Date(),
+    })
+
+    const outcome = await update(db, easy({ name: 'Tempo run' }), easy())
+
+    expect(outcome).toEqual({ ok: false, reason: 'failed' })
+    expect(cursor()).toBe(before)
+    expect(shown(db).map(({ name }) => name)).toEqual(['Easy run'])
   })
 })
