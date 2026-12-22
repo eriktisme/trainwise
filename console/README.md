@@ -7,13 +7,15 @@ Today it is the shell every Stage 13 page fills: the top bar and its pages, each
 
 ## Running it
 
-From the repository root: `pnpm env:start console`, then `pnpm env:info --json` for the `console` service's address.
-Locally vinext's dev server serves the pages alone, with no Worker and no Access in front, so it shows nothing private and needs no login.
+From the repository root: `pnpm env:start backend console`, then `pnpm env:info --json` for the `console` service's address.
+Locally vinext's dev server serves the pages alone, with no Worker and no Access in front, reading the local backend's made-up athletes as the operator `local@trainwise.dev`, so it needs no login.
+That operator exists only in the dev server: a production build holds no trace of it, and a page there with no checked operator fails.
+Without the backend the pages still open, but none can show an Athlete.
 
 ## Checking it
 
 ```bash
-pnpm --filter console tests   # the Worker's check of Access's token: a good one, none, another application's, another team's, a forged one, an expired one
+pnpm --filter console tests   # the Worker's check of Access's token: a good one, none, another application's, another team's, a forged one, an expired one; and that a page's operator is the checked one
 pnpm --filter console build   # vinext's production build, into dist/
 ```
 
@@ -50,5 +52,8 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **Owner only, with no roles.**
   The console is built for one operator; a second person, and a Support role, is a decision still to make.
 - **The operator is not a Clerk user,** so the person reading athletes' accounts never sits among them.
-- **It holds no secret and reads no Athlete yet.**
-  Reading an Athlete goes through its own database role, in the next Stage 13 issue.
+- **It holds no secret and no database login.**
+  It asks the backend's console API over a service binding, `BACKEND`, which reads one Athlete at a time and never their health data, as [the backend's README](../backend/README.md#the-console-one-athlete-at-a-time) describes.
+- **Every call names the operator.**
+  The Worker hands the email it checked to the page in a request header, set over anything the browser sent under that name, and `operator()` in `src/operator.ts` reads it.
+  No page shows an Athlete yet; the next Stage 13 issues fill them.

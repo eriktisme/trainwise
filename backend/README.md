@@ -9,6 +9,7 @@ This README covers how to run, test and deploy the backend, and the decisions th
 The API is a Hono app on Cloudflare Workers, placed in the same AWS region as the database rather than near the person who sent the request: a request makes one trip to that region, and the dozens of queries it awaits stay inside it.
 Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database.
 A second Worker, the jobs Worker, does the work that should not hold up a request or must survive a failure part-way, as [Background work](#background-work) describes.
+A third, the console API, reads one athlete at a time for the owner's [support console](../console/README.md), as [The console, one Athlete at a time](#the-console-one-athlete-at-a-time) describes.
 Alchemy deploys all of it.
 
 ```mermaid
@@ -17,6 +18,8 @@ flowchart LR
   api -->|Hyperdrive| neon[(Neon Postgres)]
   api -.->|after commit, asks for a relay| jobs[jobs Worker]
   jobs -->|Hyperdrive| neon
+  console[support console] -->|service binding| consoleapi[console API Worker]
+  consoleapi -->|Hyperdrive, one Athlete at a time| neon
   cron([Cron Triggers]) --> jobs
   jobs -->|relays the outbox| queues[[queues]]
   queues -->|each message once| jobs
@@ -29,8 +32,10 @@ flowchart LR
   ci[CI's Coach eval] -->|its own key| claude
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
+  consoleapi -.->|errors| sentry
   api -.->|logs and traces| grafana[Grafana Cloud]
   jobs -.->|logs and traces| grafana
+  consoleapi -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
   api -->|asks for the season log's confirmation| brevo[Brevo]
@@ -261,7 +266,7 @@ A table read across athletes also gets the policy under [Looking across athletes
 ### Roles and Neon
 
 One login, the owner, runs every migration: the login that creates a role administers it, so a second login running them fails with "permission denied to grant role".
-A deploy generates a password for `trainwise_worker`, sets it as the owner after the migrations, and points Hyperdrive at that login rather than the owner.
+A deploy generates a password for each Worker's login, `trainwise_worker`, `trainwise_jobs_worker` and `trainwise_console`, sets it as the owner after the migrations, and only then points that Worker's Hyperdrive at its login rather than the owner.
 
 - **The password is sent in plaintext.** Neon refuses a hashed one, because its control plane keeps every role's password.
   The statement may stay in `pg_stat_statements`, which only the owner can read, and the owner can reset the password anyway.
@@ -279,6 +284,31 @@ CREATE POLICY activities_across ON training.activities FOR SELECT TO trainwise_j
 ```
 
 Where a job needs only to find who to act for, the role is granted single columns, such as an Athlete's time zone or the date of a Goal Event, never what the record says.
+
+### The console, one Athlete at a time
+
+The support console must not become the one place that walks around these walls, so it reads through them too, under a login of its own, `trainwise_console`.
+The console's Worker holds no database login: it checks who the operator is, then asks the console API, `workers/console`, which has no address and answers only over a service binding.
+
+- **One Athlete per transaction.** `lookAt` names the Athlete being looked at in a setting that ends with the transaction, and every policy for `trainwise_console` keeps only that Athlete's rows.
+  A query that forgets to filter gets that one Athlete, and one in a transaction that named no one gets nothing.
+- **It trusts the name it is given.** Everywhere else a policy works out the Athlete from the signed-in User; an operator has none, and naming someone else's Athlete is what the console is for.
+  So its policies ask a function of their own, `athletes.console_athlete_id()`, which no other role may call: no athlete's request can reach a policy that believes a name.
+- **It only reads.** The role holds `SELECT` and nothing else, and no other role.
+  A change goes through the domain's own Commands.
+- **No health data.** Readiness, wellness, Check-ins, Interruptions with their Restrictions, and Pain Reports are not granted at all, nor are Conversations, Export Tokens or a Connection's tokens.
+  Elsewhere it is granted single columns, leaving out those that can show health data: a plan, an engine's input, a Proposal's changes and reasons, a heart rate, a weight, and an Activity's name, which the athlete may have written.
+- **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
+- **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.
+
+Synthetic Athletes are found too, and marked as such, since the owner looks at them one at a time and nothing is counted.
+A table the console starts to show gets its grant and policy in that change, and its line under "the console" in `domain/db/roles.integration.spec.ts`:
+
+```sql
+GRANT SELECT (athlete_id, status) ON providers.imports TO trainwise_console;  -- only what the console shows
+CREATE POLICY imports_console ON providers.imports FOR SELECT TO trainwise_console
+  USING (athlete_id = (SELECT athletes.console_athlete_id()));
+```
 
 ### Behind Hyperdrive
 
@@ -306,7 +336,7 @@ It can resolve and assign issues as the person who signed in, so ask before it c
 
 Cloudflare keeps the Workers' logs for only a few days, so they also go to Grafana Cloud, in the EU, where the alerts and service level objectives read them, and where a problem an athlete reports can still be followed weeks later.
 Cloudflare sends them itself over OpenTelemetry (OTLP), to two destinations the deploy creates in `prod`, one for logs and one for traces, so there is no Worker of our own to keep running; [`deploy/grafana.ts`](deploy/grafana.ts) has the settings and why.
-Both Workers keep their logs and traces in Cloudflare too.
+Every Worker keeps its logs and traces in Cloudflare too.
 
 Cloudflare sends what it records as it is, and cannot remove a field first, so what leaves is decided by what is recorded:
 
@@ -314,6 +344,7 @@ Cloudflare sends what it records as it is, and cannot remove a field first, so w
 - Every URL without its query string, so neither an OAuth return's code nor a request's parameters leave.
 - From the API, its log lines and traces, but no invocation logs, which would hold each request's headers, with the athlete's IP address; its `request answered` line, under [Service level objectives](#service-level-objectives), says what each request did instead. The first span of an API trace holds the phone's user agent and the city, timezone and country Cloudflare places the request in, which [the privacy page](../docs/getting-started/privacy.mdx) tells athletes.
 - From the jobs Worker, its invocation logs and traces, since no person calls it: what woke it, its timings, and the paths of its calls to Intervals.icu, Hevy and PostHog, which name the Athlete's ID there.
+- From the console API, the same, since only the console's Worker calls it, and that call carries no request of the operator's; a call that fails is logged by `errorIdentity`, and the console learns only that it failed.
 
 An exception that escapes a Worker is recorded with its message, so code catches what it can and logs it by `errorIdentity`, as the API's error handler does.
 
@@ -506,6 +537,7 @@ It also builds the trainwise.dev home page in [`site/`](../site/README.md) with 
 The deploy makes the waitlist form's Turnstile widget, a managed one shown only when Cloudflare needs the visitor to act; its site key is built into the page, and its secret goes only to the API.
 The site's Worker gets no secret, only the binding to the API's `Waitlist` entrypoint.
 The support console in [`console/`](../console/README.md) deploys as its own Worker too, built with vinext through `Website.Vinext`, on a route at `console.trainwise.dev` with no DNS record, behind the account's Zero Trust team, its Access applications and a Gateway DNS rule that only the owner's enrolled device resolves; it needs the owner's email in `CONSOLE_OWNER_EMAIL`.
+It gets no database login and no secret, only the binding to the console API's `Console` entrypoint.
 Switching the production Clerk instance to waitlist mode, so the app accepts only invited people, is done by hand in Clerk's dashboard at launch.
 Two deploys never run at once, and only the `prod` stage is deployed; any other stage gets its own copy of every resource.
 

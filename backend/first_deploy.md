@@ -496,6 +496,7 @@ The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it
 
 The support console at `console.trainwise.dev` opens only for you, on a Mac enrolled in the account's Zero Trust team, as [console/README.md](../console/README.md) explains.
 The deploy makes the team's login, the device check, the Access applications and the Gateway rule; it needs only the one email they let in.
+It also makes the console's own database login and its Hyperdrive, with a password it generates, so there is nothing to set for those.
 
 1. Keep the email you sign in to the console with:
 
