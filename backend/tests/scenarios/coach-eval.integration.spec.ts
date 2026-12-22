@@ -123,7 +123,7 @@ describe('the Coach eval, rehearsed', () => {
         failed: key === CRAMMING ? ['judged: no cramming'] : [],
       }))
     )
-    expect(belowMark(scoresOf(results))).toEqual([CRAMMING])
+    expect(belowMark(results)).toEqual([CRAMMING])
   })
 
   it('has the judge read a rule the situation makes from what it picked, such as the Workout’s own fuelling', () => {
