@@ -74,7 +74,7 @@ export const goalEvents = planningSchema
       createdAt: timestamp('created_at', { withTimezone: true })
         .notNull()
         .defaultNow(),
-      // No longer written, since removing deletes the row; dropped once no live Worker marks one.
+      // No longer written, since removing deletes the row; dropped once no live Worker marks one, by a migration that first deletes any row marked during a deploy.
       removedAt: timestamp('removed_at', { withTimezone: true }),
     },
     (table) => [
@@ -311,10 +311,12 @@ export const thresholdProposalAnswers = planningSchema
   .enableRLS()
 
 /*
- * Each Goal Event's Forecast, one a day, the last worked out that day, so
+ * Each Goal Event's Forecast, one a week, the last worked out in it, so
  * its history over the season stays. Each keeps the engine version and the
  * input it was worked out from, its Season Plan named by the Version, which
- * never changes, so it can be replayed.
+ * never changes, so it can be replayed. An input is tens of kilobytes for a
+ * year of Activities; sharing one between Goal Events would save space only
+ * for an Athlete with several, for a second table to keep, grant and erase.
  */
 export const forecasts = planningSchema
   .table(

@@ -12,7 +12,13 @@ export const formPercent = (condition: Condition): number => {
   return fitness > 0 ? Math.round((100 * shownForm(condition)) / fitness) : 0
 }
 
-/** Intervals.icu's zones of Form, from rested to overreaching, as the training README cites them. */
+/**
+ * Intervals.icu's zones of Form, from rested to overreaching. It publishes no
+ * page of their bounds: the fresh and optimal bands and the -30% edge are as its
+ * users and its developer give them at
+ * https://forum.intervals.icu/t/zones-of-form-in-fitness-chart/3623, with
+ * transition and grey zone the bands either side.
+ */
 export type FormBand =
   | 'transition'
   | 'fresh'

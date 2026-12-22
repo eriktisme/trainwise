@@ -108,13 +108,13 @@ export const activities = trainingSchema
         table.athleteId,
         table.storedSeq
       ),
-      // Once each: the same Activity from the same Provider is never stored twice for an Athlete.
       // Measuring finds the newest Activities still waiting.
       index('activities_athlete_unmeasured')
         .on(table.athleteId, table.startedAt)
         .where(
           sql`(${table.measuredAt} is null or ${table.timeInZones} is null) and ${table.provider} is not null`
         ),
+      // Once each: the same Activity from the same Provider is never stored twice for an Athlete.
       uniqueIndex('activities_athlete_provider_activity').on(
         table.athleteId,
         table.provider,
@@ -212,7 +212,7 @@ export const activityMatches = trainingSchema
   )
   .enableRLS()
 
-// A Workout whose day ended everywhere with no Activity matched to it or answered as it.
+// A Workout whose day has ended where the Athlete is, or everywhere without a time zone, with no Activity matched to it or answered as it.
 export const missedWorkouts = trainingSchema
   .table(
     'missed_workouts',

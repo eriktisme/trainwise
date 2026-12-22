@@ -376,7 +376,7 @@ export const moreAvailabilityIdOf = (
 // Fixed, so an Athlete's Sport, Version and day always name the same Threshold Test.
 const THRESHOLD_TEST_NAMESPACE = '3f9c1b72-5e4d-4a86-9b0e-2c7d8a6f1e54'
 
-/** The ID of the Proposal offering a Threshold Test of a Sport, against one Version, on the day it is offered. */
+/** The ID of the Proposal offering a Threshold Test of a Sport, against one Version, on the day it is offered. Offered again after another approval it is a new one and notifies again, which is rare and comes just after the Athlete used the app to approve. */
 export const thresholdTestIdOf = (
   athleteId: string,
   sport: string,

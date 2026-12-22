@@ -15,14 +15,15 @@ import { ENGINE_VERSION } from './version'
 /*
  * Forecasts a Goal Event as a range with how sure it is, never as one
  * number. Its numbers live here rather than in rules.ts, since they change
- * no plan; the README gives the basis of each.
+ * no plan. Each is our choice within what the source beside it gives, or ours
+ * alone where it names none.
  */
 
 /** How far back an Activity still shows what the Athlete can do. */
 export const EFFORT_WINDOW_DAYS = 42
 /** How many days of efforts make the evidence enough; fewer widen the range. */
 export const ENOUGH_EFFORT_DAYS = 3
-/** Riegel's exponent, scaling a run's time from one distance to another. */
+/** Riegel's exponent (1981), scaling a run's time from one distance to another. */
 export const RIEGEL_EXPONENT = 1.06
 /** The shortest run whose whole distance and time count as an effort. */
 const LEAST_EFFORT_METERS = 3000
@@ -44,7 +45,7 @@ const FITNESS_DAYS = 42
 export const FITNESS_HISTORY_DAYS = 6 * FITNESS_DAYS
 /** Fitness started from nothing is within 5% of where it would be after three of its 42 days, so a shorter history moves nothing. */
 export const ENOUGH_HISTORY_DAYS = 3 * FITNESS_DAYS
-/** A taper keeps the Fitness built before it, so the highest of these last days before the Goal Event counts. */
+/** A taper keeps the Fitness built before it, so the highest of these last days before the Goal Event counts (Mujika and Padilla, 2003). */
 export const TAPER_KEEPS_DAYS = 21
 /** The share a result moves for each share Fitness moves: our choice, unsourced. */
 export const FITNESS_ELASTICITY = 0.1
@@ -98,9 +99,14 @@ export const CLIMB_GRADE = 0.05
 export const DESCENT_MOST_METERS_PER_SECOND = 15
 /**
  * The metres of climbing per kilometre, least and most, each course type
- * stands for, as the engine README sources them. A ride turns Mountainous at
- * Wahoo's 100 ft per mile, about 19 m/km; a run's bands are lower, for the
- * road runs TrainWise forecasts, as trail grading starts rolling at 40 m/km.
+ * stands for: our choice, since no coaching or grading body publishes one set.
+ * A ride turns Mountainous at Wahoo's "100 feet per mile", about 19 m/km, for
+ * a route with a substantial amount of climbing, and tops out near the
+ * steepest well-known sportives. A run's bands are lower, for the road runs
+ * TrainWise forecasts: trail grading such as Campus Coach's calls a trail
+ * rolling below 40 m/km and mountainous past 60, far above any road course.
+ * https://www.wahoofitness.com/blog/by-the-numbers-distance-and-elevation/
+ * https://www.campus.coach/blog/analyser-parcours-prochain-trail
  */
 export const COURSE_BANDS: Readonly<
   Record<
@@ -121,7 +127,7 @@ export const COURSE_BANDS: Readonly<
     mountainous: [15, 30],
   },
 }
-/** A run's metre of climbing costs as much as this many metres on the flat, as UTMB's effort, km plus metres climbed over 100, counts it. */
+/** A run's metre of climbing costs as much as this many metres on the flat, as UTMB's effort, km plus metres climbed over 100, counts it: https://www.utmb.world/utmb-index/info */
 export const RUN_CLIMB_COST = 10
 
 /** The most the Athlete's races move a result, either way: our choice, unsourced. */

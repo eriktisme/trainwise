@@ -79,7 +79,7 @@ export const MatchRefusal = z.enum([
   'workout already done',
 ])
 
-/** A Workout whose day ended everywhere with no Activity matched to it or answered as it. */
+/** A Workout whose day has ended where the Athlete is, or everywhere without a time zone, with no Activity matched to it or answered as it. */
 export const MissedWorkout = z.object({
   workoutId: z.uuid(),
   date: z.iso.date(),

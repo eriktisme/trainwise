@@ -25,7 +25,7 @@ export interface WeeklyReview {
     readonly kept: number
     readonly judged: number
   } | null
-  /** Null for a Goal Event without a range of today at both ends of the Week. */
+  /** Null for a Goal Event without a range of today at both ends of the Week. The range on the day is left out: it already assumes the plan is followed, so it mostly reads held. */
   readonly forecasts: readonly {
     readonly goalEventId: string
     readonly today: ForecastMove | null
