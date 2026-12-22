@@ -1,4 +1,4 @@
-# The Athlete opens Export your data from the account menu, makes a token for a script of their own, sees it shown once, and deletes it.
+# The Athlete opens Export your data from the account menu, makes a token for a script of their own, copies it while it is shown once, sees it unused, renews it and deletes it.
 # Share a copy opens iOS's own share sheet, which is not the app's to check here; the backend's export spec checks the file.
 appId: dev.trainwise.app
 ---
@@ -40,7 +40,21 @@ appId: dev.trainwise.app
 - assertVisible:
     id: export-token-value
     text: 'tw_export\..*'
+- tapOn:
+    id: copy-export-token
+- assertVisible:
+    id: copy-export-token
+    text: Copied
 - takeScreenshot: export-token-made-${THEME || 'default'}
+- tapOn:
+    id: done-export-token
+# Put away, it shows until when it works and that no script has used it yet.
+- assertVisible:
+    id: export-token-last-used
+    text: Not used yet
+- assertNotVisible:
+    id: export-token-value
+- takeScreenshot: export-token-held-${THEME || 'default'}
 - tapOn:
     id: renew-export-token
 - extendedWaitUntil:

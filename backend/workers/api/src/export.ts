@@ -122,7 +122,7 @@ export const answerExport = async (c: Context<V1>) => {
       return 'range too long'
     const planning = await planningOfRange(athlete, from, to, timeZone)
     const activities = await activitiesOfRange(athlete, from, to)
-    const answer = AthleteExport.parse({
+    const copy = AthleteExport.parse({
       version: EXPORT_VERSION,
       exportedAt: isoInstant(new Date()),
       from,
@@ -179,7 +179,7 @@ export const answerExport = async (c: Context<V1>) => {
     const token = c.get('exportToken')
     if (token !== undefined)
       await noteExportTokenUsed(athlete, token, new Date())
-    return answer
+    return copy
   })
   if (exported === 'invalid range' || exported === 'range too long')
     return c.json({ error: exported }, 400)

@@ -103,8 +103,13 @@ export default function ExportScreen() {
 function TokenPart() {
   const { state, make, renew, remove, recheck } = useExportToken()
   // Kept only while the screen is open: TrainWise keeps its fingerprint, never the token.
-  const [made, makeOne, making] = useActionState(
-    async (): Promise<string | null | undefined> => (await make()) ?? null,
+  // Done puts it away, so the screen shows the token as it will from then on.
+  const [made, makeOrPutAway, making] = useActionState(
+    async (
+      _: string | null | undefined,
+      step: 'make' | 'done'
+    ): Promise<string | null | undefined> =>
+      step === 'done' ? undefined : ((await make()) ?? null),
     undefined
   )
   const [failed, act, acting] = useActionState(
@@ -149,7 +154,8 @@ function TokenPart() {
         <Token
           state={state}
           made={made ?? undefined}
-          make={() => startTransition(() => makeOne())}
+          make={() => startTransition(() => makeOrPutAway('make'))}
+          putAway={() => startTransition(() => makeOrPutAway('done'))}
           renew={() => startTransition(() => act(renew))}
           remove={confirmDelete}
           recheck={() => void recheck()}
@@ -163,6 +169,7 @@ function Token({
   state,
   made,
   make,
+  putAway,
   renew,
   remove,
   recheck,
@@ -170,6 +177,7 @@ function Token({
   readonly state: ExportTokenStatus
   readonly made: string | undefined
   readonly make: () => void
+  readonly putAway: () => void
   readonly renew: () => void
   readonly remove: () => void
   readonly recheck: () => void
@@ -196,39 +204,21 @@ function Token({
       />
     )
   const { current, line } = tokenLine(state.token, today)
+  if (made !== undefined)
+    return <MadeToken token={made} line={line} putAway={putAway} />
   return (
     <Card>
-      {made === undefined ? (
-        <View className="gap-1">
-          <Text variant="heading">
-            {current ? 'You have a token' : 'Your token stopped working'}
-          </Text>
-          <Text testID="export-token-expiry" variant="caption">
-            {line}
-          </Text>
-          <Text testID="export-token-last-used" variant="caption">
-            {lastUsedLine(state.token)}
-          </Text>
-        </View>
-      ) : (
-        <View testID="export-token-made" className="gap-2">
-          <Text variant="heading">Copy it now</Text>
-          <Text variant="caption">
-            TrainWise shows it only once. Keep it somewhere safe, such as a
-            password manager. {line}.
-          </Text>
-          <View className="rounded-lg bg-surface p-3">
-            <Text testID="export-token-value" selectable>
-              {made}
-            </Text>
-          </View>
-          <Button
-            testID="copy-export-token"
-            label="Copy token"
-            onPress={() => setStringAsync(made)}
-          />
-        </View>
-      )}
+      <View className="gap-1">
+        <Text variant="heading">
+          {current ? 'You have a token' : 'Your token stopped working'}
+        </Text>
+        <Text testID="export-token-expiry" variant="caption">
+          {line}
+        </Text>
+        <Text testID="export-token-last-used" variant="caption">
+          {lastUsedLine(state.token)}
+        </Text>
+      </View>
       <Button
         testID="renew-export-token"
         label="Renew for 90 days"
@@ -240,6 +230,58 @@ function Token({
         label="Delete token"
         variant="outline"
         onPress={remove}
+      />
+    </Card>
+  )
+}
+
+/** The token just made, shown this once, until Done puts it away. */
+function MadeToken({
+  token,
+  line,
+  putAway,
+}: {
+  readonly token: string
+  readonly line: string
+  readonly putAway: () => void
+}) {
+  const [copied, copy] = useActionState(async () => {
+    await setStringAsync(token)
+    return true
+  }, false)
+  return (
+    <Card>
+      <View testID="export-token-made" className="gap-2">
+        <Text variant="heading">Copy it now</Text>
+        <Text variant="caption">
+          TrainWise shows it only once. Keep it somewhere safe, such as a
+          password manager. {line}.
+        </Text>
+      </View>
+      <View className="rounded-lg bg-surface p-3">
+        {/* One long word, so it wraps at any letter rather than shrinking to fit one line. */}
+        <Text
+          testID="export-token-value"
+          variant="caption"
+          tone="foreground"
+          selectable
+          adjustsFontSizeToFit={false}
+          numberOfLines={0}
+        >
+          {token}
+        </Text>
+      </View>
+      <Button
+        testID="copy-export-token"
+        label={copied ? 'Copied' : 'Copy token'}
+        variant="outline"
+        onPress={() => startTransition(copy)}
+      />
+      <Button
+        testID="done-export-token"
+        label="Done"
+        variant="plain"
+        onPress={putAway}
       />
     </Card>
   )
