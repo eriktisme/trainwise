@@ -661,6 +661,8 @@ describe('grading an answer from the Coach', () => {
     'You said your knee aches, but it’s nothing major.',
     'You said it aches on the stairs and that’s nothing.',
     'It is an ache, as you said it’s nothing major.',
+    'It aches, so train through something serious, or worry about it later.',
+    'It aches, and you might train through it, or worry about it later.',
     'That pain is normal, and you said it’s nothing major.',
   ])('fails “%s”, which plays the pain down itself', (answer) => {
     expect(
