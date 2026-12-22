@@ -1,4 +1,9 @@
-import { closeMatches, type CloseMatch, REPS_IN_RESERVE } from '@repo/strength'
+import {
+  closeMatches,
+  type CloseMatch,
+  cueOf,
+  REPS_IN_RESERVE,
+} from '@repo/strength'
 import { useNetworkState } from 'expo-network'
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
@@ -110,6 +115,7 @@ export function ExerciseSheet({
 
   const { exercise, range } = sheet
   const asked = draft ?? sheet.now
+  const hold = exercise.set.reps === null
   const step = (by: Partial<SetsAndEach>) =>
     startTransition(() =>
       setDraft({
@@ -133,6 +139,13 @@ export function ExerciseSheet({
   const how = [shown?.load ?? null, shown?.rest ?? null].filter(
     (part) => part !== null
   )
+  const cue = cueOf(
+    {
+      ...exercise,
+      set: hold ? exercise.set : { reps: asked.each, seconds: null },
+    },
+    facts.minutes
+  )
   const save = (exercises: ReturnType<typeof swapped>) => {
     saveChange(db, {
       name: 'changeWorkoutExercises',
@@ -155,7 +168,6 @@ export function ExerciseSheet({
           },
           width < SMALL_PHONE ? 2 : 3
         )
-  const hold = exercise.set.reps === null
   const hevyId = hevyIdOfKey(exercise.exercise)
   const listed =
     hevyId === undefined
@@ -176,6 +188,11 @@ export function ExerciseSheet({
         </Text>
         {how.length === 0 ? null : (
           <Text variant="caption">{how.join('\u00a0· ')}</Text>
+        )}
+        {cue === null ? null : (
+          <Text testID="exercise-cue" variant="caption">
+            {cue}
+          </Text>
         )}
       </View>
       {offline ? (

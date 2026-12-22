@@ -1,4 +1,5 @@
 import type { PlannedExercise, PlannedWorkout } from '@repo/contracts'
+import { bodyweightEffort } from '@repo/strength'
 
 import { formatDuration } from '@/format/format'
 
@@ -161,7 +162,7 @@ export interface ExerciseRow {
   readonly name: string
   /** "3 × 6", "3 × 8 each side" or "3 × 40 s". */
   readonly sets: string
-  /** "60 kg" or "2 reps in reserve", null for one without a weight. */
+  /** "60 kg", or how hard a set should feel, such as "leave 2 reps in reserve"; null for a hold without a weight. */
   readonly load: string | null
   /** "rest 3 min", null with no rest. */
   readonly rest: string | null
@@ -179,7 +180,7 @@ export const exerciseRows = (
       each.kilograms !== null
         ? `${each.kilograms}\u00a0kg`
         : each.repsInReserve === null
-          ? null
+          ? bodyweightEffort(each.exercise, each.reps)
           : `${each.repsInReserve} reps in reserve`,
     rest: restText(each.restSeconds),
   }))

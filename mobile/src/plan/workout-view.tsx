@@ -1,4 +1,5 @@
 import type { PlannedWorkout } from '@repo/contracts'
+import { cueOf } from '@repo/strength'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
 import type { GoalEventLine } from '@/forecast/goal-event-line'
@@ -9,6 +10,7 @@ import { Icon } from '@/ui/icon'
 import { NumberRow } from '@/ui/number-row'
 import { Stacking } from '@/ui/stacking'
 import { SPORT_FILLS } from '@/ui/sport'
+import { strengthOf } from '@/strength/changes'
 import { LikeSwapCard } from '@/strength/mark-toggles'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
@@ -199,6 +201,9 @@ function Exercises({
   readonly changing: ExerciseChanging | undefined
 }) {
   const rows = exerciseRows(workout.exercises)
+  const cues = workout.exercises.map((each) =>
+    cueOf(strengthOf(each), workout.minutes ?? 0)
+  )
   if (rows.length === 0)
     return (
       <Text testID="workout-exercises" variant="caption">
@@ -241,12 +246,14 @@ function Exercises({
           {rows.map((row, index) => {
             const how = [row.load, row.rest].filter((part) => part !== null)
             const note = changing?.notes[index] ?? null
+            const cue = cues[index] ?? null
             const spoken = spokenDetail(
               [
                 row.name,
                 row.sets,
                 ...how,
                 ...(note === null ? [] : [note]),
+                ...(cue === null ? [] : [cue]),
               ].join(', ')
             )
             const content = (
@@ -262,6 +269,7 @@ function Exercises({
                     // The dot keeps to the part before it, so a wrapped line never starts with one.
                     <Text variant="caption">{how.join('\u00a0· ')}</Text>
                   )}
+                  {cue === null ? null : <Text variant="caption">{cue}</Text>}
                 </View>
                 <Text className="font-semibold tabular-nums">{row.sets}</Text>
               </>
