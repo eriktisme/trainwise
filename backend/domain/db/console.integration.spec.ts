@@ -67,16 +67,13 @@ const athleteNamed = async ({
 
 describe('the console looking at an Athlete', () => {
   it('gets only their row, from a query that forgets to filter', async () => {
-    const seen = await support.lookAt(
-      { athleteId: second },
-      async ({ tx }) => {
-        const named = await athletesSeen(tx)
-        await tx.execute(
-          sql`select set_config('app.console_user_id', 'user_first', true)`
-        )
-        return { named, withAnotherUserNamed: await athletesSeen(tx) }
-      }
-    )
+    const seen = await support.lookAt({ athleteId: second }, async ({ tx }) => {
+      const named = await athletesSeen(tx)
+      await tx.execute(
+        sql`select set_config('app.console_user_id', 'user_first', true)`
+      )
+      return { named, withAnotherUserNamed: await athletesSeen(tx) }
+    })
 
     expect(seen).toEqual({ named: [second], withAnotherUserNamed: [second] })
   })
