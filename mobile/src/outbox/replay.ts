@@ -2,6 +2,7 @@ import type { CommandName, CommandPayload } from '@repo/contracts'
 import { asc, getTableColumns, inArray, sql } from 'drizzle-orm'
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 
+import { reportError } from '@/crash-reports/report'
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import type { PhoneDatabase } from '@/update/update'
@@ -76,9 +77,27 @@ export const hasPending = (tx: PhoneDatabase): boolean =>
     .get() !== undefined
 
 /**
+ * Runs what one Command does to the phone's tables inside a transaction. When
+ * it throws, only what it wrote is taken back and the error is reported, so
+ * one Command never stops the Updates and the changes after it.
+ */
+export const applyAlone = (tx: PhoneDatabase, apply: () => void): void => {
+  tx.run(sql`savepoint command`)
+  try {
+    apply()
+  } catch (error) {
+    // Not drizzle's nested transaction, which hides a failure here: with a full disk SQLite may have ended the whole transaction, and nothing may be written after that.
+    tx.run(sql`rollback to command`)
+    reportError(error)
+  }
+  tx.run(sql`release command`)
+}
+
+/**
  * Rebuilds what screens show: what TrainWise confirmed, then every Command not
  * yet confirmed by an Update, accepted or waiting, applied again in order. So
- * a refused change disappears and an Update never overwrites a waiting one.
+ * a refused change disappears and an Update never overwrites a waiting one. One
+ * that cannot be applied stays in the outbox, and shows once TrainWise confirms it.
  * Call it inside the transaction that changed the confirmed tables or the outbox.
  */
 export const rebuild = (tx: PhoneDatabase, applies: AnyApplies): void => {
@@ -95,5 +114,6 @@ export const rebuild = (tx: PhoneDatabase, applies: AnyApplies): void => {
     .orderBy(asc(schema.outbox.position))
     .all()
   // The phone made each payload for its name, and a payload only ever gains optional fields.
-  for (const { name, payload } of pending) applies[name]?.(tx, payload as never)
+  for (const { name, payload } of pending)
+    applyAlone(tx, () => applies[name]?.(tx, payload as never))
 }
