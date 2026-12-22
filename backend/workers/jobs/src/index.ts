@@ -404,15 +404,11 @@ const deliver = async (
     })
 }
 
-// Each daily ask logs and reports its own failures, so one never hides the other.
-const dailyAskFailed = (what: 'matching' | 'forecasts') => (error: unknown) => {
-  log({
-    service: SERVICE,
-    event: `daily ${what} not asked`,
-    reason: errorIdentity(error),
-  })
+// Each step of the hourly run logs and reports its own failures, so one never hides another's.
+const stepFailed = (event: string, pattern: string) => (error: unknown) => {
+  log({ service: SERVICE, event, reason: errorIdentity(error) })
   Sentry.captureException(error, {
-    contexts: { [ROUTE_CONTEXT]: { pattern: `hourly ${what}` } },
+    contexts: { [ROUTE_CONTEXT]: { pattern } },
   })
 }
 
@@ -425,7 +421,7 @@ const askDailyAlone = async (
     failed: (error: unknown) => void
   ) => Promise<number>
 ) => {
-  const failed = dailyAskFailed(what)
+  const failed = stepFailed(`daily ${what} not asked`, `hourly ${what}`)
   try {
     const asked = await withConnection(env, (connection) =>
       ask(connection, failed)
@@ -557,12 +553,15 @@ const handler = {
         () => undefined,
         (error: unknown) => ({ error })
       )
-      // Each step below has its own connection, so a relay that failed twice never costs the hour its sweep or its 04:00 asks.
-      const failed = await withConnection(env, (connection) =>
-        failStalledImports(connection, new Date(controller.scheduledTime))
-      )
-      log({ service: SERVICE, event: 'stalled imports failed', count: failed })
       const at = new Date(controller.scheduledTime)
+      // Each step below has its own connection and reports its own failure, so none costs the hour another, such as the 04:00 asks, made in this hour alone.
+      await withConnection(env, (connection) =>
+        failStalledImports(connection, at)
+      ).then(
+        (count) =>
+          log({ service: SERVICE, event: 'stalled imports failed', count }),
+        stepFailed('failing stalled imports failed', 'stalled imports')
+      )
       await askDailyAlone(env, 'matching', (connection, matchingFailed) =>
         askForDailyMatching(connection, at, matchingFailed)
       )
@@ -575,16 +574,7 @@ const handler = {
         sweepLostBatches(connection, claudeSettings(env))
       ).then(
         (count) => log({ service: SERVICE, event: 'lost sends swept', count }),
-        (error: unknown) => {
-          log({
-            service: SERVICE,
-            event: 'sweeping lost sends failed',
-            reason: errorIdentity(error),
-          })
-          Sentry.captureException(error, {
-            contexts: { [ROUTE_CONTEXT]: { pattern: 'lost sends' } },
-          })
-        }
+        stepFailed('sweeping lost sends failed', 'lost sends')
       )
       // Last, so the run still fails where Cloudflare and Sentry show it.
       if (relayFailure !== undefined) throw relayFailure.error
@@ -958,11 +948,12 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
       } catch (error) {
         steps.failed(error)
       }
-    const settled = CoachOutcome.safeParse(outcome)
-    if (used.calls > 0 && settled.success)
+    // Ended for a reason of TrainWise's, such as its Insight dismissed, the turn itself is kept `failed`.
+    const settled = CoachOutcome.catch('failed').parse(outcome)
+    if (used.calls > 0 && outcome !== ATHLETE_GONE)
       steps.used({
         ...used,
-        outcome: settled.data,
+        outcome: settled,
         ms: Date.now() - event.timestamp.getTime(),
       })
     log({ service: SERVICE, event: `prepared proposal ${outcome}` })

@@ -26,6 +26,8 @@ import { errorIdentity } from '@repo/contracts'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
+import { RetryLater } from './retry'
+
 const SERVICE = 'jobs'
 
 const noWork = async () => {}
@@ -220,11 +222,16 @@ export const deliverWriteWorkoutReview = (
     connection,
     message,
     typeof activityId === 'string'
-      ? (asAthlete) =>
-          writeWorkoutReview(asAthlete, servicesFor(claude, message.type), {
-            activityId,
-            again: again === true,
-          })
+      ? async (asAthlete) => {
+          const outcome = await writeWorkoutReview(
+            asAthlete,
+            servicesFor(claude, message.type),
+            { activityId, again: again === true }
+          )
+          // Another try may still be running, or died, so it is not handled yet; a try after STALE_MS takes a dead one over.
+          if (outcome === 'answering') throw new RetryLater('ReviewAnswering')
+          return outcome
+        }
       : 'no activity'
   )
 }
