@@ -559,6 +559,8 @@ export default Alchemy.Stack(
     const team = yield* Cloudflare.Access.Organization('team', {
       name: 'eriktisme',
       authDomain: 'eriktisme.cloudflareaccess.com',
+      // Cloudflare refuses to turn this off, and alchemy sends false for a setting left out.
+      strictServiceTokenAuth: true,
     })
     const oneTimePin = yield* Cloudflare.Access.IdentityProvider(
       'one-time-pin',
