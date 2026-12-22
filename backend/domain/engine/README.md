@@ -299,332 +299,143 @@ A Threshold set long ago and not shown since may be far from where the Athlete i
 
 ## Race Week
 
-In the seven days before an A or B Goal Event, and on the day itself, the Athlete gets its Race Week, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it: a Pacing Plan for each Target, what is left of the Taper, and a Fuelling Checklist.
-`raceWeeks(input, plan, today)` works them out from 7 days before each A or B Goal Event the approved plan holds on the Goal Event's own day; a C Goal Event is trained through.
-It needs no Forecast and reads only the plan, the Goal Events, the Thresholds and what limits the day, so it works for any Athlete with a Season Plan.
+In the seven days before an A or B Goal Event, and on the day, the Athlete gets a Pacing Plan for each Target, what is left of the Taper and a Fuelling Checklist.
+`raceWeeks` works them out from the plan, the Goal Events, the Thresholds and what limits the day, with no Forecast, so any Athlete with a Season Plan gets one.
 
-- **What limits the day comes first.** The Interruptions and the Restrictions of recent Pain Reports are read as they are now, whether or not the approved plan has caught up with them yet.
-  Any Interruption but pain on the Goal Event's day means no Race Week, as it means no Goal Event in a plan.
-  A Pain Report's Restriction on the day keeps the Race Week, since the race stays in the plan, but sets `confirm`, with the strictest report covering the day, the newest of equals, so a worse report asks again, with the day it was reported and the Restriction, and leaves out the stretch Target's pacing, so the app asks the Athlete whether they still race before it shows any pace, and never pushes them towards a faster time.
-- **A moved Goal Event waits.** A Goal Event whose day differs from its day in the approved plan gets no Race Week until a plan for its new day is approved, so no Taper is built for the old day.
-- **A run** gets a steady pace for each Target, minimum first and then stretch, and the elapsed time at every 5 km and at the finish, worked out from the finish time so the last split is the finish; past 200 km the splits are every 10 km or more, at most 40.
-  Even pacing is the best plan for a run of this length (Abbiss and Laursen, 2008), and the app shows the Athlete's own Zone the pace sits in.
-- **A Target to finish** is paced for finishing, `finishing`, at the middle of the endurance band, the pace of the plan's easy and long runs, with the heart rate of that band.
-  Without a threshold pace it is paced by that heart rate alone, with no splits, and without either by feel.
-  The engine's inputs hold no Activity's pace, so the Thresholds, which recent efforts set, stand in for the Athlete's recent easy and long efforts, as the owner chose.
-- **A ride** gets the most effort for each stretch of hours, in watts from the threshold power and in heart rate from the threshold heart rate, with the Zone it sits in: the first hour 10 points of threshold power below the cap, the second 5 below it, and one cap for the rest.
-  The cap comes from how long the Target takes, by Coggan and Allen's intensity factors for races: about 0.95 to 1.05 for up to an hour and 0.85 to 0.95 for two to four hours, so the cap is the low end of each, 95% up to an hour, 90% up to two and 85% up to four, and our own lower 80% up to six hours and 75% beyond.
-  Each Target gets its own cap, so a stretch Target short enough to fall in a harder band than the minimum's says so, as `beyondMinimumBand`.
-  A ride to finish is estimated at 25 km/h.
-  The engine cannot tell whether a cap's watts reach a time Target, since it knows no body mass, position or course; the Forecast in #197 brings a power-to-speed model (Martin and others, 1998) that a later change could use to check it.
-- **The Taper** is the plan's Workouts from today to the day before the Goal Event, each with the reasons it already carries, and any other Goal Event in those days, such as a C race; an earlier race's Recovery phase is left out, since it belongs to that race, except for a Goal Event raced inside it, which the days of its own Week lead into.
-- **The Fuelling Checklist** is a list of steps, each a code, when it comes and its numbers, set by how long the Goal Event is likely to take: the minimum Target's time, or else the estimate, or for a run without a threshold pace the distance at 2.5 m/s.
-  The app words each step as something to do, with no weighing and no calorie counting: grams of carbohydrate an hour are on every gel and drink's label.
+- **What limits the day comes first**, read as it is now, even before the plan has caught up.
+  Time off means no Race Week.
+  Pain keeps it but asks whether they still race and leaves out the stretch Target, so TrainWise never pushes them towards a faster time.
+- **A moved Goal Event waits** for a plan on its new day, so no Taper is built for the old one.
+- **A run is paced evenly**, and a ride by the most effort for each stretch of hours, held back at the start.
+- **The engine cannot tell whether a ride's cap reaches a time Target.**
+  The Forecast's power-to-speed model could do that in a later change.
+- **Fuelling is worded as things to do**, with no weighing and no calorie counting.
+  It is general endurance guidance, never medical or dietary advice, and the app says so.
+  The sources are in `fuelling.ts`: Thomas, Erdman and Burke (2016), Jeukendrup (2014) and Sawka and others (2007).
 
-| Code                       | When           | Comes            | Params                                                                                                    |
-| -------------------------- | -------------- | ---------------- | --------------------------------------------------------------------------------------------------------- |
-| `carbohydrate-days-before` | days-before    | Past 90 minutes  | `days`, 2                                                                                                 |
-| `meal-evening-before`      | evening-before | Always           |                                                                                                           |
-| `breakfast`                | morning        | Always           | `hoursBefore`, 3                                                                                          |
-| `drink-before`             | morning        | Always           |                                                                                                           |
-| `nothing-new`              | morning        | Always           |                                                                                                           |
-| `carbohydrate-during`      | during         | Past 60 minutes  | `gramsLow`, `gramsHigh` an hour, `everyMinutes` 20, `practisedOnly` past 150, `perTake`, `takes`, `items` |
-| `drink-during`             | during         | Past 60 minutes  | `millilitresLow` 400, `millilitresHigh` 800 an hour, `toThirst`                                           |
-| `electrolytes`             | during         | Past 120 minutes |                                                                                                           |
-| `recover-after`            | after          | Always           |                                                                                                           |
-
-Carbohydrate during is 30 to 60 grams an hour up to two and a half hours, and beyond it 60 to 90 grams up to what the Athlete has practised in training, `practisedOnly`, since a gut that has not practised it may not take it.
-The app says it as food first, since a label's grams are hard to add up on the move: `perTake` is how many gels or bananas, about 25 grams each, every 20 minutes come to, one at 60 to 90 grams an hour and half at 30 to 60.
-`takes` counts the times to take some, every 20 minutes from the first 20 and none at the finish, and `items` the gels or bananas they come to, rounded up to whole ones, so a 3-hour ride takes 8 and a 75-minute run 2, three halves; the engine works the count out so the app and the Coach say the same number.
-Drinking during is to thirst, `toThirst`, never a volume to force down, since drinking too much is a risk of its own.
-These are general endurance guidance from the sources below, not medical or dietary advice, as section 7 of the [product brief](../../../PRODUCT.md) asks; the app says so, and an Athlete with a condition that changes what they may eat or drink follows their own professional's advice.
-The table lives in `fuelling.ts`, which [a Workout's fuelling](#fuelling-a-workout) reads too, so the numbers have one source.
-
-A Race Week is not stored: the planning context works it out again for each Update, as [`planning`](../contexts/planning/README.md#race-week) describes.
-So, like the Workout Options, it needs no new engine version; `golden/race-week.spec.ts` renders each Synthetic Athlete's Race Weeks into `golden/race-weeks/<scenario>.txt`, seen from 7 days before each A or B Goal Event, with two more cases on the two-event Athlete: `pain-before-race`, a sore knee reported two days before the 10 km, and `timed-ride`, the sportive with a minimum and a stretch time.
-A changed rule fails it until `-u` rewrites the files and a reviewer reads the diff.
-Weather, the course's profile, the Athlete's own fuelling history and the Forecast are left out.
+Weather, the course's profile and the Athlete's own fuelling history are left out.
 
 ## Fuelling a Workout
 
 A long run or ride is where the gut learns to take carbohydrate, so race day never asks for something the Athlete has not practised.
-`workoutFuelling(workout)` gives a run or ride how to fuel it, from its planned minutes and the same table as the Fuelling Checklist above, as steps of the same shape, before, during and after:
-
-| Code                  | When   | Comes            | Params                       |
-| --------------------- | ------ | ---------------- | ---------------------------- |
-| `meal-before`         | before | Past 60 minutes  | `hoursLow` 2, `hoursHigh` 3  |
-| `carbohydrate-during` | during | Past 60 minutes  | As in the Fuelling Checklist |
-| `drink-during`        | during | Past 60 minutes  | As in the Fuelling Checklist |
-| `electrolytes`        | during | Past 120 minutes |                              |
-| `recover-after`       | after  | Past 60 minutes  |                              |
-
-A run or ride of 60 minutes or less, a strength Workout and a Goal Event get none; a Goal Event's own fuelling is its Race Week's.
-Above 60 grams of carbohydrate an hour it is `practisedOnly`, as on race day, and the range does not build up week by week, since the long sessions themselves are the practice.
-Like a Race Week it is not stored and needs no new engine version: the API works it out for each Workout it sends, as [`@repo/contracts`](../../../packages/contracts/README.md#updates) describes.
+`workoutFuelling` reads the same table as the Fuelling Checklist, for a run or ride over an hour.
+The range does not build up week by week, since the long sessions themselves are the practice.
 
 ## Recovering from a race
 
-The days after an A or B Goal Event should recover from the race the Athlete actually ran, not the one planned months before, since a marathon run in five hours costs more than one run in three.
-The Season Plan already holds a Recovery phase sized by the Goal Event's distance, as [The season](#the-season) says; `recoverFromRace(input, plan, race, today)` makes the changes that size it to how long the race took, which the planning context offers as a Proposal, as [`planning`](../contexts/planning/README.md#recovery-after-a-race) describes.
+The days after an A or B Goal Event should recover from the race the Athlete ran, not the one planned, since a marathon run in five hours costs more than one run in three.
+`recoverFromRace` sizes the easy days, and after a run the days without running, to how long it took.
 
-- **How long.** `raceRecovery(race)` counts from the race's day: its Sport stays easy for 4 days an hour raced after a run and 1.5 after a ride, and after a run there is no running for 2 days an hour, each rounded up and kept between 2 and 28 days.
-  That gives about two weeks easy and a week without running after a 3:30 marathon, and a week easy and four days without running after a 1:45 half, as the Recovery and running rules of [The season](#the-season) give those distances; a slower race gets more.
-- **What changes.** From tomorrow to the end of it, in the race's Sport, a run in the days without running is taken out, and every hard, long or longer easy session becomes an easy one, no longer than the shortest easy session, 30 minutes, in the first half, and than the usual easy session, 45 minutes running or 60 riding, after it, so the Athlete builds back as a reverse taper does.
-  Each changed Workout carries `recovering`, with the Goal Event and the day recovery ends, and the Proposal `race-recovery`, with the Goal Event, Sport, minutes raced and the days each part ends.
-- **What stays.** A Goal Event, the days of a later Goal Event's Taper, the other Sport and strength stay as they are, so two close Goal Events keep what the Season Plan traded between them by Priority, as [Two close Goal Events](#two-close-goal-events) describes; easy riding after a marathon is the usual recovery anyway.
-  When the plan already recovers enough, it makes no change, and no Proposal is offered.
-
-Pfitzinger and Douglas give a marathon about two weeks of easy running before hard training and racing, built back with short runs; the hours, the halves and the caps are our conservative choice within that, revisited with the owner's first season.
-Like a Workout Option it is not part of a Version, so it needs no new engine version; a Proposal stores its changes whole, and `recovery.spec.ts` checks the novice's half marathon and the marathon with a ride close behind against every rule.
+- **It only touches the race's Sport.**
+  Strength and the other Sport stay, since easy riding is the usual recovery from a marathon.
+- **A later Goal Event and its Taper stay**, so two close Goal Events keep what the plan traded between them.
+- **It makes no change when the plan already recovers enough.**
 
 ## Forecasting a Goal Event
 
-An Athlete wants to know how a Goal Event will likely go: what they could do today, and what they could do on the day if training goes as planned.
-`forecastGoalEvent(input)` works out that Forecast, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, for one Goal Event, always as a range with how sure it is and never as one number, since the brief says a Forecast must never read as a promise.
-Its input is the Athlete's today, the Goal Event with a ride's course, each Sport's Thresholds with the day they were last set, the Athlete's weight, their Activities of the last 252 days with what [measuring](../contexts/providers/README.md#measuring-activities) found in them, how far each climbed and whether it was a race, the approved Season Plan, and how many of its Workouts were due and done in the four weeks before today.
-It plans nothing and stores nothing; the planning context stores each Forecast with the engine version and its input, as [Forecasts](../contexts/planning/README.md#forecasts) describes, so its golden file is part of the fingerprint, as for a plan.
+An Athlete wants to know what they could do at a Goal Event today, and on the day if training goes as planned.
+`forecastGoalEvent` answers with a range and how sure it is, never one number, since a Forecast must never read as a promise.
 
-- **Efforts, for a run.** Each run of the last 42 days of at least 3 km counts whole when it was hard: its heart rate averaged at least 95% of the threshold heart rate, about what an hour's race holds, or it has no heart rate to tell.
-  So does the pace a run held for at least 10 minutes at the threshold heart rate, read as for [a moved Threshold](#spotting-a-moved-threshold), as an hour's effort.
-  Each is scaled to the Goal Event's distance with Riegel's formula, its time times the ratio of the distances to the power 1.06.
-- **Efforts, for a ride.** Each ride's best 20 minutes of power points to a threshold power of 95% of it, as for [a moved Threshold](#spotting-a-moved-threshold).
-  The ride's time is the time that power, held at a sustainable share of it, takes on the course with no wind: 100% of threshold power for an hour, 85% for 2 hours, 80% for 3, 76% for 4, 73% for 5 and 70% for 6, within the intensity factors Coggan and Allen give for events of each length.
-  Speed comes from Martin and others' model of road cycling power, with a rolling resistance of 0.005, a drag area of 0.32 m², air at 1.225 kg/m³ and a 97.6% efficient drivetrain.
-  The rider and bike weigh the Athlete's own weight plus 9 kg for the bike, its kit and bottles, our choice, or 85 kg in all when the Provider holds no weight.
-- **A course.** The Athlete gives a Goal Event its course as its distance with its course type, Flat, Rolling, Hilly or Mountainous, or its exact total climbing, typed in, which outweighs the type, since TrainWise plans no routes, as section 14 of the [product brief](../../../PRODUCT.md) says.
-  Each course type stands for a band of climbing per kilometre, `COURSE_BANDS` in `forecast.ts`, and the Forecast takes the whole band: its likely result climbs the band's middle, and its range widens by half the gap between the band's least and most, so a course type alone is never as sure as the climbing itself.
+- **A run** scales the Athlete's recent hard efforts to the distance with Riegel's formula, a climb costing ten times its metres on the flat.
+- **A ride** takes the threshold power they can hold for that long over the course, with Martin and others' model of cycling power.
+- **One or two exceptional days never set it**: the third fastest day does.
+- **A course type stands for a band of climbing**, and the Forecast widens by the whole band, so it is never as sure as the exact climbing, which outweighs it.
+  TrainWise plans no routes, so the Athlete types either in.
+- **A race counts as how they race against how they train**, never as an effort too, so it is not counted twice.
+- **The plan moves the result only a little**, so a Forecast never promises more than the evidence shows.
+- **While the longest session falls short, a Target is at most possible**, since the distance itself is in doubt.
+- **Past what the models reach there is no range**: a run past the marathon, or a ride likely to take over six hours.
+- **What is missing is a gap with an improvement**, rather than a guess.
 
-  | Course type | A ride, m/km | A run, m/km |
-  | ----------- | ------------ | ----------- |
-  | Flat        | 0 to 5       | 0 to 3      |
-  | Rolling     | 5 to 10      | 3 to 8      |
-  | Hilly       | 10 to 19     | 8 to 15     |
-  | Mountainous | 19 to 30     | 15 to 30    |
-
-  No coaching or grading body publishes one set of these bands, so they are our choice, anchored where a source exists.
-  A ride turns Mountainous at about 19 m/km, Wahoo's ["100 feet per mile"](https://www.wahoofitness.com/blog/by-the-numbers-distance-and-elevation/) for "a route with a substantial amount of climbing"; the other ride bounds are ours, with the top near the steepest well-known sportives.
-  A run's bands are lower, for the road runs TrainWise forecasts: trail grading such as [Campus Coach's](https://www.campus.coach/blog/analyser-parcours-prochain-trail) calls a trail rolling below 40 m/km and mountainous past 60, far above any road course, so the run bounds are ours too.
-  A run's climbing costs it as much as ten times its metres on the flat, so a run is scaled by Riegel's formula over its distance plus ten times its climbing, as the [UTMB Index](https://www.utmb.world/utmb-index/info) counts effort, "distance km + (elevation profile/100)"; a run with no course stays on the flat, as before.
-  The course climbs its total at 5%, about a typical road climb, descends the same again at no more than 54 km/h, braking for the bends, and is flat for the rest; a course too short for that climbs steeper, so a course is taken to end where it starts.
-  The gradient, the descent's speed and the bike's weight are our choice, unsourced.
-  A ride with no course given is forecast on the flat, as before 1.24.0, and a run with no course too.
-
-- **Races.** An Activity the Athlete raced, one that carried out a Goal Event or that the Provider marks a race, says how they race against how they train.
-  Each race of the last 252 days in the Goal Event's Sport is set against the likely time the efforts of the 42 days before it give for its distance and climbing, a device that recorded no climb counting as flat.
-  Their average share moves the likely result of every later Forecast in that Sport by as much, never further than 5% either way, our choice, unsourced, so one odd day cannot swing it.
-  A race counts only this way, never as an effort of its own, so it is not counted twice.
-- **Today.** A day counts once, by its fastest estimate, and the efforts' likely result is the third fastest day's, so one or two exceptional days never set it.
-  The Threshold, held for an hour and scaled the same way, is the other estimate, and the faster of the two counts, unless the Threshold is more than 90 days old, or of unknown age, and at least 3 days of efforts show where the Athlete is now: then the efforts alone count.
-- **What the models reach.** Riegel fitted his formula to runs of about 3.5 minutes to about 4 hours, so a run under 1,500 m, or one likely to take over 4 hours, keeps its range but is always `low`, with a `beyond-model` gap.
-  A run past the marathon, an ultra, and a ride likely to take over 6 hours on its course, past the table of held shares, get no range at all.
-- **On the day.** Fitness is worked out as the app shows it, over the last 252 days from nothing, as in `condition.ts`.
-  The approved Season Plan's Workouts after today take it, day by day, to the Goal Event, and the highest Fitness of its last 21 days counts, since a taper keeps the Fitness built before it (Mujika and Padilla, 2003).
-  The likely result moves by a tenth of Fitness's share of change, but never further than 1% for every 4 weeks still to go, and never more than 5% in all; the tenth and both caps are our choice, unsourced, kept small so a plan never promises more than the evidence shows.
-  Without a Season Plan, Fitness is taken to hold; with less than 126 days of history, three of Fitness's 42-day spans, the result does not move at all and a `short-history` gap says why.
-- **The range.** Half its width is 2% of the likely result, plus 3% with only one or two days of efforts, or 6% with none, 2% when the Threshold was set over 90 days ago, on an unknown day, or is missing, and 2% for each unit of the natural log of how far the evidence was scaled: the ratio of the distances for a run, of the ride's hours to one for a ride.
-  A race in the Sport takes 1% off, since it shows how training turns into a result, but never below the 2% it starts from.
-  On the day adds 1% for every 4 weeks still to go, at most 6%, and 2% when under 80% of the plan's due Workouts were done, or 4% under half.
-  A ride with no course given stretches its slow end alone by a further 20%, for climbs TrainWise does not know; its fast end does not move, since a flat course is already the fastest.
-- **How sure.** `low`, `medium` or `high`, from points for the data: 2 for at least 3 days of efforts or 1 for one or two, 1 for a Threshold set in the last 90 days, and 1 for a plan followed at least 80% of its due Workouts, with none without a plan or with nothing due, less 1 for a Goal Event more than 12 weeks away.
-  A race in the Sport adds 1.
-  4 points make it `high` and 2 or 3 `medium`.
-  A Goal Event with no efforts in its Sport, beyond Riegel's formula, or a ride with no course is always `low`, and one whose longest session falls short, with a short history, a course given only as its type, or a ride that climbs with no weight for the Athlete, is at most `medium`.
-- **What it rests on, and what is missing.** Each Forecast carries its factors, its gaps and suggested improvements, each a reason code with its numbers, which the app words.
-  The longest session in the Goal Event's Sport over the last 42 days should reach 75% of how long the Goal Event will likely take, capped by the plan's longest towards it, such as 90 of a half marathon's 120 minutes; one that does not is a gap.
-  So are a plan followed loosely, an old Threshold or one of unknown age, no Threshold, few or no efforts, rides with no power, a short history, a ride's unknown course, a course given only as its type, and no weight for a ride that climbs.
-  The course, as its type's band or its exact climbing, the Athlete's weight and the races it counted are among what it rests on, so the Athlete sees what the range came from.
-- **The Targets.** Each Target is set against the range on the day: likely when the likely result reaches it, possible when only the fastest end does, and unlikely otherwise.
-  While the longest session falls short, a Target is at most possible, a time as much as finishing, since the distance itself is in doubt.
-- **Giving way to another Goal Event.** A Goal Event whose Taper the plan cut short for another close to it, or a B raced inside an A's Taper, carries `gives-way`, with the other `goalEvent`, the `taperWeeks` it gets of the `wanted` and `slowerBy`, from engine 1.23.0.
-  Fitness alone never shows it, since the highest of the last weeks counts, so the likely result on the day is slower by 2% times the share of the Taper lost, our choice below the about 3% Mujika and Padilla (2003) found a taper typically adds.
-  A Scenario that changes either Goal Event's Priority moves the other's Forecast with it, as `golden/plans/close-goal-events.txt` shows.
-- **Nothing to go on.** With no efforts in the Sport and no Threshold, a Goal Event beyond the models, or one already past, there is no range at all: the Forecast is `none`, `low`, with the gaps that say why, rather than a guess.
-
-Every number here is a documented default, our choice within what the sources give, or unsourced where it says so, and lives in `forecast.ts` rather than `rules.ts`, since it changes no plan.
-The weather, the course's exact profile and the gain a taper itself brings are left out; a ride with no course given names it as a gap instead, with adding it as an improvement.
+The weather, the course's exact profile and the gain a taper brings are left out.
 
 ### Strong Point and Limiter
 
-An Athlete wants to know what to work on for a Goal Event, not only how it will likely go.
-From engine 1.33.0 each Forecast also carries its `judgement`: the Goal Event's Strong Point, what most helps the Athlete towards it, and its Limiter, what holds its Forecast back most, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them, each with its numbers, and for the Limiter what would help.
-The engine judges them, so the Coach explains them rather than inventing them, and the app's What to work on and the Forecast's Holding it back read the same judgement, so the two never disagree.
+Each Forecast also carries what most helps the Athlete towards the Goal Event, and what holds them back most with what would help.
+The engine judges them, so the Coach explains them rather than inventing them, and every screen reads the same judgement.
 
-- **The candidates.** Each is set against what the Goal Event needs, as a margin: the share it is above that, or below when negative.
-  - `long-session`: the longest session in the Sport over the last 42 days against the `neededMinutes` of `long-session-short` above, its longest over what it needs.
-  - `threshold`: the Threshold's own time for the Goal Event, scaled as the Forecast scales it, against the Target's time, the minimum Target first and only a Target with a time; it names the pace or power the Target needs, Riegel's formula turned round for a run and the power that rides the course in that time for a ride.
-  - `durability`: heart-rate drift over the latest 4 long sessions in the Sport of the last 42 days, a run of at least 60 minutes or a ride of at least 90, as [measuring](../contexts/providers/README.md#measuring-activities) finds it: how much heart rate rose over the second half for the same pace or power, against 5%, Friel's bar for aerobic decoupling, so its margin is 5% less the drift.
-  - `consistency`: the share of the current Phase's judged Weeks that were [Kept Weeks](../contexts/planning/README.md#kept-weeks), against 80%, as for following the plan.
-- **One of each.** The Limiter is the candidate furthest below what the Goal Event needs, the one that moves the Forecast most, and the Strong Point the one furthest above it, on equal margins in the order above; a candidate with no evidence, such as no time Target, no Threshold or no judged Week in the Phase, is left out.
-  With every candidate met there is no Limiter, and with none met no Strong Point.
+- **Four things are weighed, each against what the Goal Event needs**: the longest session, the Threshold against the Target's time, heart-rate drift over long sessions, and the Kept Weeks of the Phase.
+- **The Limiter is the one furthest below, the Strong Point the one furthest above.**
   Setting the margins side by side as shares is our choice, unsourced: a long run 20% short outweighs a drift 3% over its bar.
-- **What would help.** The Limiter says what would, from the approved Season Plan's Workouts between today and the Goal Event: the first long session that reaches what is needed (`plan-reaches`), or else the plan's longest (`plan-longest`), the next hard session in the Sport (`next-hard-session`), the next long session (`next-long-session`), or the Weeks left in the current Phase (`keep-weeks`); with nothing in the plan, the general advice (`build-long-session`, `hard-sessions`, `steady-long-sessions`).
-- **Waiting.** Nothing is judged until 3 Weeks of the plan have been judged, a long session in the Sport has its drift, and the Forecast has a range; until then the judgement is `waiting`, with the Weeks so far and what is missing, so the app says what it waits for rather than guessing.
-
-Its input adds the Weeks of the approved Season Plan judged before today, `judgedWeeks`, and each Activity's `heartRateDrift`; an input stored before 1.33.0 has neither, and waits.
-`golden/forecasts.ts` renders, after the Forecasts, each Synthetic Athlete's judgement at its fifth checkpoint with three Weeks kept and every session drifting 3%, then 8%, then with one Week behind it and no heart rate, so a reviewer sees each Strong Point and Limiter, and the waiting.
+- **Nothing is judged until three Weeks of the plan are**, and until then the app says what it waits for.
 
 ## Readiness
 
-Each morning an Athlete wants to know whether today is a day to push or to ease off, and why.
-`judgeReadiness(input)` works out that Readiness, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, for today only: one of three words, `ready`, `go-easier` or `easy-only`, never a score, with the reasons and every part that led to it.
-How a Goal Event will likely go is its [Forecast](#forecasting-a-goal-event), a separate thing.
-Its input is today, the Athlete's Wellness of today and the 42 days before, each value with its Provider and whether it is plausible, and Form at the end of each of the 43 days before today, from `formBetween` in `condition.ts`, which works out Fitness, Fatigue and Form as the app does.
-The [`wellness`](../contexts/wellness/README.md#readiness) context stores each Readiness with the engine version and its input, so its golden file is part of the fingerprint, as for a plan.
+Each morning an Athlete wants to know whether to push or ease off, and why.
+`judgeReadiness` answers with one of three words, `ready`, `go-easier` or `easy-only`, never a score, and with every part that led to it: sleep, resting heart rate, HRV, Form and the answers to a Check-in.
 
-- **The parts.** Last night's sleep, this morning's resting heart rate and HRV, and Form as the Athlete woke, which is Form at the end of yesterday.
-  Each answer to today's [Check-in](#asking-a-check-in) joins them as a part of its own, named for its question, with the answer and no value.
-- **One source a part.** A part's values all come from one Provider and one measure, so HRV's RMSSD and SDNN, or Intervals.icu and the phone's own health data, are never mixed in one range: two devices often differ steadily, and a mixed range would read a usual morning as off.
-  It reads the source with the newest plausible value; on the same day, the one with a Usual Range, so Readiness never goes blank while a source can judge, then Intervals.icu, as section 11 of the [product brief](../../../PRODUCT.md) trusts it most, then the one with the most history, then RMSSD over SDNN, and the Provider's name only last, so the choice never depends on the input's order.
-  So Intervals.icu wins a morning both can judge, and a morning only the phone has yet is judged against the phone's own Usual Range, or reads `short-history` while the phone has too few days for one.
-  A Provider can itself merge devices, as Intervals.icu does when an Athlete wears two, and Readiness cannot tell them apart.
-  A value no body produces, `plausible` false, is left out.
-- **Disagreeing.** When another Provider's value of the day a part shows sits more than an hour of sleep or more than 5 beats a minute from the one read, the part carries it as its `disagreement`, a data quality note, and the judgement still reads the first.
-  HRV has no such threshold: RMSSD and SDNN are never compared, and neither are two sources of SDNN, for want of a default.
-- **The Usual Range.** The middle 80% of the part's values of the 42 days before today, from the 10th to the 90th percentile, shown once at least 14 of those days have a value.
-  It is widened around its middle to at least 30 minutes of sleep, 4 beats a minute, 5 ms of HRV or 5 of Form, so a very steady part, such as a resting heart rate of 49 to 51 that a watch reports in whole beats, never reads one beat more as off; the range shown is the widened one.
-- **How far it can be trusted.** Each part says `today` when measured today against a Usual Range; `short-history` when measured today with too few days for one, with how many more it needs; `earlier` when its newest value is from one of the 7 days before, which is shown with its day but never judged; and `missing` when there is none.
-- **Off.** A part measured today is off when it sits outside its Usual Range on the side that means less recovered: less sleep, a higher resting heart rate, a lower HRV or a lower Form.
-  A long night, a high HRV or a low resting heart rate never counts against the Athlete.
-  It is far off when it sits beyond the range's edge by more than half the range's width.
-- **Held.** A resting heart rate or HRV off on each of the last 3 days, today included and against today's Usual Range, is held.
-- **Feeling worse.** Answers worse than usual, or soreness that hurts, together count as one more part off, however many say so, and only beside a part measured off, each with `felt-worse`; never far off or held, so how the Athlete feels confirms what was measured and never decides alone or counts twice.
-  An answer as usual or better counts for nothing, so feeling fine never lifts what was measured, and answers never make a judgement when there is too little to judge.
-- **The judgement.** `easy-only` with a held part, three parts off, or two far off; `go-easier` with two parts off, or a resting heart rate, HRV or Form far off; `ready` otherwise, since one sign alone, which one day in ten brings by chance, is not enough.
-  One far-short night alone stays `ready`, by the owner's choice: sleep goes easier only with a second part off.
-  A held part adds `rest-if-unwell`, which the app words as easing off and taking time off if the Athlete feels unwell; Readiness never names an illness or diagnoses anything, as section 7 of the [product brief](../../../PRODUCT.md) asks.
-- **Too little to judge.** Without one Wellness part measured today against its Usual Range, there is no judgement at all: `judgement` is null with `too-little-to-judge`, never a guess, and a missing part never reads as a bad one.
-
-Each reason is a code with its numbers, which the app words: `off` and `far-off` with the `part` and its `position`, `held-off` with the `part` and `days`, `felt-worse` with the `part`, `rest-if-unwell` and `too-little-to-judge`.
-Readiness only ever eases: it changes no plan itself, and the Proposal that eases a day from it, [an easier day](#an-easier-day), is checked against every rule a change must keep, so it can never override the engine's safety rules.
-Every number here is a documented default, chosen conservatively, and lives in `readiness.ts` rather than `rules.ts`, since it changes no plan.
+- **It only ever eases.**
+  It changes no plan itself, and what it offers is checked like any change, so it never overrides a safety rule.
+- **It names no illness.** A sign that holds for days says to ease off, and to take time off if they feel unwell.
+- **Each part is set against the Athlete's own Usual Range**, and only the worse side counts, so a long night never counts against them.
+- **One source a part**, the one that can judge, then Intervals.icu; another that truly disagrees is a note and never changes the word.
+  HRV has no such note, since RMSSD and SDNN are never compared and two sources of one kind have no default yet.
+  A Provider can itself merge two devices, which Readiness cannot tell apart.
+- **One sign alone is not enough**, unless it is far off or has held for days.
+- **How the Athlete feels confirms what was measured, and never decides alone.**
+- **With too little to judge there is no word**, never a guess, and a missing part never reads as a bad one.
 
 ## Asking a Check-in
 
-Most mornings what was measured says enough, so TrainWise asks the Athlete nothing.
-`checkInFor(input)` decides whether today is a day an answer about how they feel could change what they do, and if so which questions to ask, from energy, soreness, motivation and perceived readiness, as section 7 of the [product brief](../../../PRODUCT.md) lists them.
-Its input is what today's Readiness is judged from, today's Workouts of the approved Season Plan, the Interruptions and the recent Pain Reports.
+Most mornings what was measured says enough, so TrainWise asks nothing.
+`checkInFor` asks only when an answer could change today's word, on a day it matters; the [`wellness`](../contexts/wellness/README.md#check-ins) context keeps each decision, so it is made once a day.
 
-- **A day it matters.** Only with a hard or long Workout today, since an easy one is easy whatever the answer.
-  Never on a rest day, on a Goal Event's day, which the Athlete has trained toward and races whatever the morning says, or under any Restriction, from an Interruption or from pain, since that already keeps today easy.
-- **Readiness unclear.** Only while Readiness is judged and is `ready` or `go-easier`: with too little to judge an answer judges nothing, and `easy-only` cannot ease further.
-- **The parts in doubt.** A part is in doubt when it is measured off; a part only missing is not, since an answer adds to a part measured off and never stands in for one.
-  Each question speaks to some parts: energy to sleep, soreness and motivation to Form, the load the Athlete carries, and perceived readiness to resting heart rate and HRV.
-  Only the questions about a part in doubt are asked.
-- **Could change today.** It asks only when answering every one of those questions worse would move today's word, from `ready` to `go-easier` or from `go-easier` to `easy-only`, so a day with nothing off, or one far off that already decided, asks nothing.
-  The word is what changes today's Workout, through the Proposal that eases a day from Readiness (#177), and soreness that hurts reaches the pain rule whatever the word.
-- **Once a day.** The engine decides for one day; the [`wellness`](../contexts/wellness/README.md#check-ins) context keeps each decision, so it is made once a day.
-
-Its answer is null, or the questions with the doubts behind them, each a part and `off`.
-Its questions never name an illness or ask about one: each asks how the Athlete feels against how they usually do.
-`golden/plans/check-ins.txt` lists the mornings each Synthetic Athlete would be asked, as [Golden scenarios](#golden-scenarios) describes.
+- **Only with a hard or long Workout today**, since an easy one is easy whatever the answer.
+- **Never on a Goal Event's day**, which the Athlete races whatever the morning says, or under a Restriction, which already keeps today easy.
+- **Only the questions about a part measured off**, since an answer never stands in for a missing one.
+- **It never asks about an illness**, only how they feel against how they usually do.
 
 ## An easier day
 
-When Readiness says to go easier, today's hard session should become an easy one, rather than the Athlete pushing through it or skipping it without a word.
-`easierDay(input, plan, readiness)` makes today easier on a morning judged `go-easier` or `easy-only`, and answers null on a `ready` morning, with no judgement, or with nothing hard or long today, since Readiness never adds load.
-The planning context offers it as a Proposal, as [`planning`](../contexts/planning/README.md#easier-days) describes.
+When Readiness says to ease off, `easierDay` makes today's hard or long Workout easier, so the Athlete neither pushes through it nor skips it without a word, as a [Proposal](../contexts/planning/README.md#easier-days).
 
-- **Each hard or long Workout of today** is changed by the first of these that keeps today no harder, builds back gradually and breaks no rule `checkChange` knows: made easier, as a [Workout Option](#changing-a-workout-by-hand) eases it but never longer than it was, shortened as one shortens it, by at least 5 minutes, or, as a last resort, swapped with the nearest later easy Workout of its Week on a day whose Availability and rules may hold that session, so it still happens later.
-  A long session has no easier version, so it is shortened.
-  Under `easy-only`, a hard session shortened stays hard, so that way is skipped.
-- **Today no harder.** `keepsTodayNoHarder(plan, changes, today)` is the one rule both this and the planning context's `applyChanges` keep: a Goal Event of today stays, its reasons aside; any other Workout of today may only leave, for a later day or altogether, or be replaced in place by the same session, of its own kind or made easy, no heavier and no longer; only an easy Workout may arrive; and today's Training Load and minutes never grow.
-- **Its reasons** are `readiness` with the `judgement` and the `day`, Readiness's own reasons as they are, and an `easier-day` for each Workout it changes: `change`, `eased`, `shortened` or `swapped`, the Workout's `sport` and `kind`, and its `minutes` after, with `from` for one shortened, and `to`, `withSport` and `withKind` for the day and Workout it swaps with; then a `trimmed` one, with the `date`, `from` and `minutes`, for each later long session building back shortens.
-  The changed Workouts carry `eased-for-readiness`, `shortened-for-readiness` or `swapped-for-readiness` with the `judgement`, in place of the Option's own code; a Workout moved again keeps only its newest move.
-- **Its swaps** name both Workouts of each, the one moved off today and the easy one brought onto it, so the planning context can store which one the other replaced.
-
-Like a Workout Option it is not part of a Version, so it needs no new engine version; a Proposal stores its changes whole.
+- **It is made easier, or else shortened, or as a last resort swapped** with a later easy one, so it still happens.
+- **Today never gets harder.**
+  `keepsTodayNoHarder` is the one rule both this and the planning context keep.
 
 ## Noticing what the Athlete should know
 
-TrainWise should tell the Athlete what it notices before they ask, as sections 5.2 and 5.3 of the [product brief](../../../PRODUCT.md) ask, without telling them the same thing every day.
-`noticeInsights(input)` answers what it notices today, each an Insight, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it: its kind, a subject that tells it apart from another of its kind, such as a weekday or a Goal Event, and one reason, a code with its numbers, which the app words.
-Its input is today, each day's Training Load since at least `CONDITION_DAYS` before, the stored Readiness judgements of the last 14 mornings, the days of the Missed Workouts of the 28 days before today, each Goal Event's latest Forecast with its weekly history, the Thresholds TrainWise proposes now, the A or B Goal Events raced in the last 42 days, `RACES_DAYS`, with how long each took, its Targets and its Forecast from before the race, whether a Goal Event is still ahead, and, for the Wins below, what the Athlete approved and did, and each Activity's Best Efforts.
-It remembers nothing, so the same input always gives the same Insights; the [`coaching`](../contexts/coaching/README.md#insights) context runs it after each Update and keeps each Insight raised once until it is no longer noticed.
+TrainWise tells the Athlete what it notices before they ask, without telling them the same thing every day.
+`noticeInsights` answers what it notices today; it remembers nothing, and the [`coaching`](../contexts/coaching/README.md#insights) context keeps each Insight raised once until it is no longer noticed.
 
-| Kind                      | Code                      | Noticed when                                                                                                                                                                                                                     | Why                                                                                                                                                                                                    |
-| ------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `fatigue-rising`          | `fatigue-rose-weekly`     | Fatigue at the end of each of the last 4 Weeks the Athlete finished, Monday to Sunday, was higher than at the end of the Week before, and by at least a tenth in all                                                             | [The season](#the-season) lightens every 4th Week of Base and Build, so Fatigue rising four Weeks in a row rose through a Week planned lighter; the tenth keeps a steady Athlete's noise out           |
-| `threshold-moved`         | `threshold-likely-moved`  | A Threshold has [likely moved](#spotting-a-moved-threshold), as a Threshold Proposal offers it, by Sport and measure                                                                                                             | Every Workout is set from the Thresholds, so one left behind sets them all too easy or too hard                                                                                                        |
-| `forecast-drifting`       | `forecast-slower`         | A Goal Event's likely result on the day is at least 2% slower than in the newest weekly Forecast at least 4 weeks before, and now misses a time Target, the minimum before the stretch                                           | 2% is the Forecast's own narrowest half-width, so a move inside its noise is not news, and four weeks is a block of training, long enough for Fitness to move                                          |
-| `missed-workouts-pattern` | `weekday-missed`          | At least 3 Missed Workouts in the 28 days before today fall on one weekday, and that weekday holds at least half of all of them                                                                                                  | A weekday missed again and again says the plan and the Athlete's week disagree; the half keeps weeks missed whole, such as time off ill, from reading as a weekday's pattern                           |
-| `low-readiness-mornings`  | `low-mornings-in-a-row`   | At least 3 mornings in a row, ending today, or yesterday before today is judged, were judged `go-easier` or `easy-only`; a morning ready, too little to judge or not judged ends the run                                         | One low morning in ten comes by chance, as [Readiness](#readiness) says; three in a row rarely do                                                                                                      |
-| `race-recap`              | `race-recapped`           | An A or B Goal Event was raced in the last 7 days, `RECAP_DAYS`, by an Activity that carried out its Workout                                                                                                                     | The day after a goal race is when an Athlete is most likely to stop; the result against the Forecast and the Targets is what they want to know, and a week holds it through the first days of recovery |
-| `next-goal-event`         | `recovered-nothing-ahead` | The newest race's [recovery](#recovering-from-a-race) has ended and no Goal Event is on today or later                                                                                                                           | The season they came for is over; another Goal Event ahead means the plan simply carries on to it                                                                                                      |
-| `more-availability`       | `weeks-over-plan`         | An offer of more Availability waits, which planning makes once the two Weeks judged last were each done above 120% of their planned Training Load, as `moreAvailabilityFor` decides; never while `fatigue-rising` is noticed     | A Week far over plan is still kept, so the plan may hold less time than the Athlete has; while Fatigue rises the answer is rest, and overdoing it stays the Fatigue Insight's to say                   |
-| `threshold-test`          | `threshold-test-offered`  | A [Threshold Test](#offering-a-threshold-test) waits, which planning offers for a stale Threshold, by Sport                                                                                                                      | A Threshold left behind sets every Workout too easy or too hard, and the test is how the Athlete finds where it is                                                                                     |
-| `threshold-up`            | `threshold-raised`        | The Athlete approved a Threshold Proposal that raised a Threshold, in the last 7 days, by the Proposal                                                                                                                           | A faster threshold pace or a higher threshold power is the plainest sign the training worked                                                                                                           |
-| `forecast-reached-target` | `forecast-reaches-target` | A Goal Event's likely result on the day reaches a time Target for the first time in its weekly history, after a week that missed it, in this week or the last, and still does                                                    | Only the first time, so a Target in reach from the start, or reached again after slipping, is not news                                                                                                 |
-| `forecast-narrowed`       | `forecast-range-narrower` | A Goal Event's today range, as a share of its likely result, became at least 2 points narrower than in every week before, in this week or the last, and still is, by the week it did                                             | Only evidence narrows the today range, such as efforts, a fresh Threshold or a race, never the calendar, so it marks what the Athlete did; 2 points is 1% either side, the smallest step it moves by   |
-| `milestone-reached`       | `longest-session-done`    | The plan's first long run or ride at its longest, the Milestone the app shows, was in the last 7 days and an Activity carried it out in full, not cut short, by Sport and day                                                    | A session done, not one planned, so it marks progress the Athlete made                                                                                                                                 |
-| `phase-completed`         | `phase-ended`             | A Phase other than a Taper ended in the last 7 days, and an Activity carried out a Workout in its last Week, by its kind and last day                                                                                            | A stretch left behind is not marked as done; a Taper ends with its Goal Event, which speaks for itself                                                                                                 |
-| `new-best`                | `best-set`                | An Activity of the last 7 days has a Best Effort faster, or a ride more power, than every one over the same distance or duration in the 365 days before it, while every run, or ride, of those days is measured, by the Activity | The same rule as the app's Bests, so the Win and the New marker agree: a tie beats nothing, nor does the first effort in a year, and an Activity not yet measured may hold the faster one              |
+| Insight                   | Noticed when                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `fatigue-rising`          | Fatigue rose at the end of each of the last 4 finished Weeks, and by a tenth in all                                        |
+| `threshold-moved`         | A Threshold has [likely moved](#spotting-a-moved-threshold)                                                                |
+| `forecast-drifting`       | A Goal Event's likely result is 2% slower than four weeks before, and now misses a time Target                             |
+| `missed-workouts-pattern` | 3 Workouts or more were missed on one weekday in 28 days, at least half of all missed                                      |
+| `low-readiness-mornings`  | 3 mornings in a row were judged below ready                                                                                |
+| `race-recap`              | An A or B Goal Event was raced in the last 7 days                                                                          |
+| `next-goal-event`         | Recovery from the last race has ended with no Goal Event ahead                                                             |
+| `more-availability`       | An offer of [more Availability](../contexts/planning/README.md#more-availability) waits, after two Weeks over 120% of plan |
+| `threshold-test`          | A [Threshold Test](#offering-a-threshold-test) waits                                                                       |
+| `threshold-up`            | The Athlete approved a higher Threshold in the last 7 days                                                                 |
+| `forecast-reached-target` | A Forecast reaches a time Target for the first time                                                                        |
+| `forecast-narrowed`       | A Forecast for today is 2 points narrower than in any week before                                                          |
+| `milestone-reached`       | The plan's first longest run or ride was done in full                                                                      |
+| `phase-completed`         | A Phase other than a Taper ended, with a Workout done in its last Week                                                     |
+| `new-best`                | A Best Effort beats every one of the year before it                                                                        |
 
-Their params:
+- **The last six are Wins**: progress the Athlete made, never how much they trained.
+  A race recap is not one, since a race can go badly.
+- **The numbers are chosen to stay quiet rather than alarm.**
+- **A race recap comes the day after**, when an Athlete is most likely to stop.
+- **An effort no person has managed never counts as a best**, by the fixed limits of `PLAUSIBLE_BEST`, and neither does one the Athlete [hid](../contexts/training/README.md#hidden-bests).
+- **The app words them, and the Coach does not**, as with everything else the engine says.
+- **They have no golden file**: the [simulated seasons](../simulation/README.md#checking-a-season) write each rule's limits out again, so a changed rule fails there.
+  The two about races are only in `insights.spec.ts`, since no simulated season recaps a race yet.
 
-- `fatigue-rose-weekly`: `weeks`, 4, Fatigue `from` at the end of the first Week and `to` at the end of the last, and `through`, that last Sunday.
-- `threshold-likely-moved`: `sport`, `measure` (`power`, `pace` or `heart rate`), the `current` and `likely` values, rounded as a Threshold Proposal rounds them, `confidence` and `days`, how many days show it, and `by`, `test` when a Threshold Test shows it.
-- `forecast-slower`: `goalEvent`, `which` Target, its `targetSeconds`, `likelySeconds` now, `wasSeconds` then and `weekOf`, the Monday of the Forecast it is set against.
-- `weekday-missed`: the `weekday`, how many were `missed` on it, `allMissed` in the window and `days`, 28.
-- `low-mornings-in-a-row`: `days` in the run, the day it began, `since`, and how many were `easyOnly`.
-- `threshold-test-offered`: `sport`, `measure`, `days` since the Threshold was set, absent when unknown, and `on`, the day the test replaces, as its Proposal's `threshold-test` reason holds them.
-- `weeks-over-plan`: `weeks`, 2, `weekOf`, the newer Week's Monday, `share`, the smaller share of plan done, and the hours a Week `from` and `to`, as its Proposal's `more-availability` reason holds them.
-- `race-recapped`: the `goalEvent`, its `sport` and `resultSeconds`; with a Forecast, its `fastestSeconds`, `likelySeconds` and `slowestSeconds` on the day and whether the result was `faster`, `within` or `slower` as `forecast`; and `minimum`, `met` or `missed`, with `minimumSeconds` for a time, and the same for a `stretch` Target.
-- `recovered-nothing-ahead`: the `goalEvent` raced last and the day its recovery ended, `recoveredOn`.
-- `threshold-raised`: `sport`, `measure`, the value `from` and `to`, rounded as a Threshold Proposal rounds them, and `on`, the day the Athlete approved it.
-- `forecast-reaches-target`: `goalEvent`, `which` Target, its `targetSeconds`, `likelySeconds` now, `wasSeconds` the week before it reached it and `weekOf`, the Monday of the week it did.
-- `forecast-range-narrower`: `goalEvent`, the today range's `fastestSeconds` and `slowestSeconds` now, `wasFastestSeconds` and `wasSlowestSeconds` of the narrowest week before, and `weekOf`, the Monday of the week it narrowed.
-- `longest-session-done`: `sport`, its `minutes` and `on`, its day.
-- `phase-ended`: the `phase`, its `startsOn` and `endsOn`, and the `next` Phase's kind, or `none`.
-- `best-set`: the `activity`, its `sport`, `running` or `cycling`, and its longest new best: the `measure`, metres for a run and seconds for a ride, its `value`, seconds or watts, the best it beat, `was`, and the day that one was set, `wasOn`, and `on`, the Activity's day; with `bests`, how many it set in all.
+## Why each Workout
 
-The last six are Wins, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them, which `isWin` tells apart: each marks progress the Athlete made, never how much they trained.
-A race recap is not one, since it can report a race that went badly, and neither is the question of what is next.
-Each holds for a week from what it marks, `WIN_DAYS`, long enough for the Weekly Review, then passes, and is told apart by what it marks, such as the Threshold Proposal or the day, so the same thing is never noticed again.
-`moreAvailabilityFor` is the rule [planning](../contexts/planning/README.md#more-availability) offers more Availability by: the two Weeks judged last, one after the other, each done above `OVER_PLAN_SHARE`, 120%, of its planned Training Load, while `fatigue-rising` would not be noticed; the hours are the minutes the plan held for each scaled by its share done, the smaller of the two, down to the half hour and at most 40, and nothing when that is no more than now.
-The input holds each offer waiting, so the Insight holds exactly while one does.
-For them the input also holds the Threshold Proposals approved in the last 7 days, the Phases of the Season Plan accepted last, and the day and Sport of each Workout an Activity carried out in the last 14 days, `DONE_DAYS`, so a Phase's last Week is still in it.
-For a new best it holds each Activity of the last 372 days, `BESTS_DAYS`, with its Sport, Best Efforts and power curve, each null until measured and empty when measured with none, so every Activity of the last week has its whole year before it.
-An effort faster, or more power, than `PLAUSIBLE_BEST` counts for nothing, as if never measured, so a GPS jump or a power spike never sets a best or hides a real one: a few percent past the world records for a run and about 20 to 40% past world-class power for a ride, such as a 10 km under 25:00 or more than 650 W for 20 minutes.
-The limits are fixed rather than set from the Athlete's own Threshold or history, so a real breakthrough is never left out; any other false best the Athlete hides, and an effort they hid, alone, `hiddenEfforts`, or with its whole Activity, `bestsHidden`, counts nowhere, as [hidden bests](../contexts/training/README.md#hidden-bests) describes.
+Every Workout says what it trains, why it is on its day, and why it is as hard and as long as it is, so the app and the Coach can explain it without guessing.
+Each reason is a code in [`reasons.ts`](reasons.ts), which the Coach's instructions read, so a code without a meaning does not compile.
 
-Every number here is our documented default, chosen to stay quiet rather than alarm, and lives in `insights.ts` rather than `rules.ts`, since none changes a plan.
-An Insight is not part of a Version and stores no engine version, so it needs no new engine version and no golden file: the [simulated seasons](../simulation/README.md#checking-a-season) restate each rule with its limits written out, so a changed rule fails there until the check is changed with it.
-The two about races are the exception: a simulated season recaps no race yet, so `insights.spec.ts` checks them instead.
-Whether the Coach writes an Insight's words was settled as no: like everything else the engine says, the app words it from its reason code, and the Athlete can ask the Coach about it.
-
-## Explaining itself
-
-Every Week, Phase and Workout carries reasons, and the plan carries its trade-offs, each a code from `plan.ts` and its numbers, such as `ramp-capped(ceiling=287 busiest=261)` or `restriction(interruption=foot restriction=no-running)`.
-They are structured so that Stage 2 can word them for the Athlete and translate them, and so a test can check them; no prose is stored.
-
-What every code means, with the params it carries, is written down once in [`reasons.ts`](reasons.ts): a Workout's, a Week's, a Phase's, a trade-off's, a Proposal's, Readiness's, a Forecast's, and each rule a Workout Option breaks.
-The Coach's instructions read them from there, and each table is typed by its codes, so a code without a meaning does not compile.
-`reasons.spec.ts` checks that every reason the golden scenarios give is described in the table of the place it sits, with every param it carries: the plans', their Workout Options' and the rules those break, their Missed Workouts' and easier days', the Pain Reports', each day's Readiness, each Forecast's, and why a what-if was refused.
-
-### Why each Workout
-
-From engine 1.5.0 every Workout says what it trains, why it is on its day, and why it is as hard and as long as it is, so the app and the Coach can explain any Workout without guessing.
-The planning context stores them in the Version with the rest of the plan, so a reason never changes after the fact, and an Update sends them to the phone, which puts them into words.
-Each reason is one of the codes in [`reasons.ts`](reasons.ts), with the params it carries and what it says, written down there once so the Coach's instructions can read them too.
-`purpose` comes first, and the golden scenarios check that every Workout has a `purpose` and a reason for its day, `preferred-day`, `double-day` or, for a Goal Event, `goal-event`.
-
-`goal-event-during-interruption`, like `restriction` and `easy-restart`, names a Pain Report's Restriction by `pain` instead of `interruption`.
-A Week whose long session came out shorter than its least, and was left out, carries `long-too-short`, with the `sport`, the `minutes` it would have had and the `least` it needed, from engine 1.12.0.
-From engine 1.18.0 those `minutes` are the easy time of that Sport the Week holds once it is filled again and trimmed, so the phone never names more time than the Week's easy sessions show, and a Week that holds the least in easy time after all carries no `long-too-short`, since it would be false.
-A Week that would hold strength but has none carries one reason why, from engine 1.19.0, judged on the Week as filled and trimmed, so the phone can say it.
-A Week fully off carries none, since it holds nothing at all.
-`reasons.ts` says what each of them means.
-A Week reason says either what the Week aims for and why, such as `progression`, or what it holds, such as `strength-no-room`; once a Proposal changes the Week's Workouts, `weekReasonsAfterChange` in `reasons.ts` keeps only the first, as [`planning`](../contexts/planning/README.md#proposals) describes.
-
-The real cause comes first: a trim, or the riding and running it made way for, that took strength out after it found a day, then time off or a race that took a day strength could otherwise have had, then a turned-back day, and only then no room.
-A day only the trim frees, by taking out a long or hard session, says `strength-trimmed`, since strength on it would have been over the same limit.
-Engines 1.19.0 and 1.20.0 also had `strength-day-freed`, for a day the hard-share cap or the trim freed after strength had found none; from 1.21.0 strength looks after the cap, so that day either takes strength or is turned back, and the reason is gone.
-
-Before 1.19.0 a Week carried `strength-no-room` whenever strength found no day when it was placed, even where the cap then freed one, and nothing otherwise.
-A Proposal answering Missed Workouts carries `missed-workout` for each, as [Missed Workouts](#missed-workouts) describes.
-
-`goalEvent` and `interruption` are IDs, never names, so a reason carries no more of the Athlete's data than the plan already does and stays short enough for the phone.
-Before 1.5.0 a Workout carried only its role, such as `hard-session`, and the reasons of its day, and `goal-event` named the Goal Event by its name; Versions stored then keep them as they were.
+- **A reason never changes after the fact**, since the Version stores it with the plan.
+- **It names a Goal Event or an Interruption by ID, never by name**, so it carries no more of the Athlete's data than the plan does.
+- **A Week that would hold strength but has none gives one reason why, the real cause first.**
+  Test: `says why a Week that would hold strength has none, with one reason that is true, unless it is fully off`.
+- **Once a Proposal changes a Week**, `weekReasonsAfterChange` keeps only the reasons for what the Week aims for, not those for what it held.
+- **Old Versions keep their old codes**, such as `strength-needs-gym`.
 
 ## Owner choices
 
