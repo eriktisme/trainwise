@@ -4,7 +4,6 @@ import type {
   ProviderDeliveries,
   Unchecked,
 } from '@repo/contracts'
-import { sql } from 'drizzle-orm'
 
 import { agreedToCoach } from '@/domain/contexts/athletes'
 import { monthSpendOf } from '@/domain/contexts/coaching'
@@ -20,9 +19,6 @@ import { isoInstant } from '@/domain/platform/time-zone'
 
 /** Told of a check that broke, for the log and Sentry; one that only took too long is not a fault. */
 export type CheckFailed = (check: keyof AthleteChecks, error: unknown) => void
-
-/** The longest any one query of a check may take, waiting for a lock included; each of these reads takes milliseconds. */
-export const QUERY_TIMEOUT_MS = 1000
 
 const outcomeOf = (passes: boolean) => (passes ? 'pass' : 'fail')
 
@@ -127,7 +123,7 @@ const CHECKS: Checks = {
   },
 }
 
-// Postgres's query_canceled, which here only the timeout causes.
+// Postgres's query_canceled, which here only the timeout `lookAt` sets causes.
 const timedOut = (error: unknown): boolean =>
   error instanceof Error &&
   (Reflect.get(error, 'code') === '57014' || timedOut(error.cause))
@@ -145,10 +141,6 @@ export const checksOf = async (
   now: Date,
   failed: CheckFailed
 ): Promise<AthleteChecks> => {
-  // Until the transaction ends, so it never reaches the next one on a pooled connection.
-  await scope.tx.execute(
-    sql`select set_config('statement_timeout', ${String(QUERY_TIMEOUT_MS)}, true)`
-  )
   const answer = async <Check extends keyof AthleteChecks>(
     check: Check
   ): Promise<AthleteChecks[Check] | Unchecked> => {

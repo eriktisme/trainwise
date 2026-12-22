@@ -12,6 +12,7 @@ import type { ConsoleConnection } from '@/domain/db/connection'
 import { addDays } from '@/domain/engine'
 import { dayIn, isoInstant, recordedZone } from '@/domain/platform/time-zone'
 
+import { bounded, MOST_ROWS } from './bounded'
 import { lookAt } from './look'
 
 const instantOrNull = (at: Date | null): string | null =>
@@ -35,7 +36,7 @@ export const openSeasonPlanTab = (
       const endsOn = addDays(startsOn, 6)
       const done = await trainingLoadDoneBetween(scope, startsOn, endsOn)
       const versions = await versionStandingsOf(scope)
-      const proposals = await proposalStandingsOf(scope)
+      const proposals = await proposalStandingsOf(scope, MOST_ROWS + 1)
       return {
         week: {
           startsOn,
@@ -43,17 +44,22 @@ export const openSeasonPlanTab = (
           timeZone,
           doneLoad: [...done.values()].reduce((sum, load) => sum + load, 0),
         },
+        planAccepted: versions.some(({ standing }) => standing === 'current'),
         goalEvents: await goalEventDatesFrom(scope, today),
-        versions: versions.map((version) => ({
-          ...version,
-          draftedAt: isoInstant(version.draftedAt),
-          answeredAt: instantOrNull(version.answeredAt),
-        })),
-        proposals: proposals.map((proposal) => ({
-          ...proposal,
-          draftedAt: isoInstant(proposal.draftedAt),
-          answeredAt: instantOrNull(proposal.answeredAt),
-        })),
+        versions: bounded(
+          versions.map((version) => ({
+            ...version,
+            draftedAt: isoInstant(version.draftedAt),
+            answeredAt: instantOrNull(version.answeredAt),
+          }))
+        ),
+        proposals: bounded(
+          proposals.map((proposal) => ({
+            ...proposal,
+            draftedAt: isoInstant(proposal.draftedAt),
+            answeredAt: instantOrNull(proposal.answeredAt),
+          }))
+        ),
       }
     }
   )

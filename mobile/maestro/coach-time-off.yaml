@@ -1,13 +1,17 @@
 # The Coach drafts gear time off with running still possible, and nothing changes until the Athlete taps: Not now, then Add it after all, which brings a new Draft of their plan to answer in place; then one changed in the time off form first.
 # The local API answers through the fake Claude, which calls draft_time_off as the message scripts, so no model is called.
-# It signs up a test address of its own on each run, since the time off it adds changes the coming days, which the flows after it need; delete the old `maestro-time-off-` Users in Clerk's dashboard now and then.
+# It signs up a test address of its own on each run, since the time off it adds changes the coming days, which the flows after it need.
 appId: dev.trainwise.app
 ---
 # Leaves the Athlete with an approved Season Plan, on the Plan tab.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: time-off
 - runFlow:
     file: plan.yaml
     env:
-      EMAIL: ${'maestro-time-off-' + Date.now() + '+clerk_test@trainwise.dev'}
+      EMAIL: ${output.email}
 - tapOn:
     id: tab-coach
 - runFlow: subflows/coach-on.yaml

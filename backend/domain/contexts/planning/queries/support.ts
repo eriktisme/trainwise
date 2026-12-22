@@ -17,11 +17,11 @@ import { keptIdOf } from '../domain/season-plan'
  * What the support console asks, reading only the columns its role is
  * granted: never what a Version plans, what a Proposal changes or why, which
  * can hold health data, nor a Goal Event's name, which is the Athlete's own.
+ * It answers no ID of either, since one can tell what it came from.
  */
 
 /** A Version by its dates and answers alone. */
 export interface VersionStanding {
-  readonly id: string
   /** `kept draft` is the Version approving the Draft before it made, to keep days already planned. */
   readonly madeBy: 'first plan' | 'draft' | 'kept draft' | 'proposal'
   readonly engineVersion: string
@@ -88,7 +88,6 @@ export const versionStandingsOf = async ({
       return row.basedOnId === null ? 'first plan' : 'draft'
     }
     return {
-      id,
       madeBy: madeBy(),
       engineVersion,
       draftedAt,
@@ -113,27 +112,26 @@ const currentVersionIdOf = async ({
 
 /** A Proposal by its dates and answer alone. */
 export interface ProposalStanding {
-  readonly id: string
   readonly draftedAt: Date
   /** `waiting` counts one whose day has begun too, which the phone no longer offers, since only its changes tell. */
   readonly standing:
     | 'waiting'
     | 'accepted'
     | 'declined'
-    | 'withdrawn'
-    | 'replaced'
+    | 'replaced or withdrawn'
+  /** When the Athlete accepted or declined it; null otherwise, so no time tells one withdrawn from one replaced. */
   readonly answeredAt: Date | null
 }
 
-/** Every Proposal, newest first. */
+/** The newest Proposals, at most `limit`, newest first. Why one was withdrawn can be health data, so it reads as one replaced. */
 export const proposalStandingsOf = async (
-  scope: ConsoleScope
+  scope: ConsoleScope,
+  limit: number
 ): Promise<ProposalStanding[]> => {
   const { tx, athleteId } = scope
   const currentId = await currentVersionIdOf(scope)
   const rows = await tx
     .select({
-      id: proposals.id,
       draftedAt: proposals.draftedAt,
       draftedAgainstId: proposals.draftedAgainstId,
       answer: proposalAnswers.answer,
@@ -143,21 +141,19 @@ export const proposalStandingsOf = async (
     .leftJoin(proposalAnswers, eq(proposalAnswers.proposalId, proposals.id))
     .where(eq(proposals.athleteId, athleteId))
     .orderBy(desc(proposals.draftedAt), desc(proposals.id))
-  return rows.map(
-    ({ id, draftedAt, draftedAgainstId, answer, answeredAt }) => ({
-      id,
+    .limit(limit)
+  return rows.map(({ draftedAt, draftedAgainstId, answer, answeredAt }) => {
+    if (answer === 'approved')
+      return { draftedAt, standing: 'accepted', answeredAt }
+    if (answer === 'declined')
+      return { draftedAt, standing: 'declined', answeredAt }
+    const waits = answer === null && draftedAgainstId === currentId
+    return {
       draftedAt,
-      standing:
-        answer === null
-          ? draftedAgainstId === currentId
-            ? 'waiting'
-            : 'replaced'
-          : answer === 'approved'
-            ? 'accepted'
-            : answer,
-      answeredAt,
-    })
-  )
+      standing: waits ? 'waiting' : 'replaced or withdrawn',
+      answeredAt: null,
+    }
+  })
 }
 
 /** The Goal Events on `from` or later, soonest first. */

@@ -6,6 +6,19 @@ appId: dev.trainwise.app
 - launchApp:
     clearState: true
 # A development build forgets its bundler with its state, and opens Expo's launcher instead.
+# A run that stopped while iOS asked whether to open a link leaves the question over the next launch, hiding the launcher from Maestro, one for each such run.
+- repeat:
+    times: 5
+    while:
+      visible: Open in .TrainWise.\?
+    commands:
+      - tapOn: Cancel
+      - waitForAnimationToEnd
+# On a busy machine the launcher can take seconds to show, so it is waited for before the check below looks once.
+- extendedWaitUntil:
+    visible: DEVELOPMENT SERVERS
+    timeout: 20000
+    optional: true
 - runFlow:
     when:
       visible: DEVELOPMENT SERVERS

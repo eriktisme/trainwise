@@ -27,6 +27,7 @@ import {
   PROVIDER_NAMES,
   UNCHECKED,
 } from '../../checks/words'
+import { More } from '../more'
 import type { AthleteTab } from '../tab'
 import { readDeliveryTab } from './actions'
 
@@ -46,9 +47,6 @@ const Section = ({
 const Note = ({ children }: { readonly children: ReactNode }) => (
   <p className="max-w-2xl text-pretty text-muted">{children}</p>
 )
-
-const More = ({ list }: { readonly list: Bounded<unknown> }) =>
-  list.more && <Note>Only these {list.rows.length} are shown; more exist.</Note>
 
 const Time = ({ at }: { readonly at: string | null }) =>
   at === null ? (

@@ -44,6 +44,7 @@ Use these rather than composing your own shell.
 | A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
 | Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
 | A page of the docs website        | `docs/AGENTS.md` and `.claude/skills/writing-athlete-docs/SKILL.md`          |
+| A season log entry                | `.claude/skills/writing-season-log/SKILL.md`                                 |
 | The trainwise.dev home page       | `site/README.md` and `site/AGENTS.md`                                        |
 | Naming a domain idea              | `GLOSSARY.md` and `.claude/skills/domain-modeling/SKILL.md`                  |
 | Filing an issue                   | `.github/ISSUE_TEMPLATE/`, then `gh issue create --label` with its labels    |
@@ -100,6 +101,7 @@ It starts no simulator, so the Maestro flows below are on you.
   A reason that spans files is a rule in the area's README, naming the test that holds it.
 - A choice the owner made is one line under "Owner choices" in the area's README: the choice, why, and the constant or test that holds it.
   Change one only when the owner asks, and ask for a missing reason rather than inventing it.
+- A number athletes notice is a row in the table under "Limits" in the area's README, with the constant that holds it, and changes together with that constant.
 - History stays in the commit, and a measurement carries its date and how to repeat it; there are no decision records.
 - Make the smallest change that does the job.
   Modify before you create, and add no option or layer for a single caller.

@@ -2,11 +2,15 @@
 # Run with the simulator at its largest text size: xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large.
 appId: dev.trainwise.app
 ---
-# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week; delete the old `maestro-move-` Users in Clerk's dashboard now and then.
+# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: move
 - runFlow:
     file: plan.yaml
     env:
-      EMAIL: ${'maestro-move-' + Date.now() + '+clerk_test@trainwise.dev'}
+      EMAIL: ${output.email}
 - runFlow: subflows/next-week.yaml
 - scrollUntilVisible:
     element:
