@@ -8,6 +8,7 @@ import {
   type ConsoleSearch,
   type DeliveryTab,
   errorIdentity,
+  type SeasonPlanTab,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { WorkerEntrypoint } from 'cloudflare:workers'
@@ -18,6 +19,7 @@ import {
   openAthlete,
   openAuditTab,
   openDeliveryTab,
+  openSeasonPlanTab,
   search,
 } from '@/domain/console'
 import { connect, type ConsoleConnection } from '@/domain/db/connection'
@@ -171,6 +173,18 @@ class ConsoleApi
     return answering('deliveryOf', () =>
       withConnection(this.env, (connection) =>
         openDeliveryTab(connection, operator, why, athleteId)
+      )
+    )
+  }
+
+  async seasonPlanOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<SeasonPlanTab | null> {
+    return answering('seasonPlanOf', () =>
+      withConnection(this.env, (connection) =>
+        openSeasonPlanTab(connection, operator, why, athleteId)
       )
     )
   }

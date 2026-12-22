@@ -922,19 +922,22 @@ describe('the console', () => {
     expect(
       privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
     ).toEqual([
-      'SELECT athletes.athlete_profiles: athlete_id, coach_agreed, coach_wording',
+      'SELECT athletes.athlete_profiles: athlete_id, coach_agreed, coach_wording, time_zone',
       'SELECT athletes.athletes: every column',
       'SELECT coaching.turns: asked_at, athlete_id, cost_micros, held_micros',
       // No UPDATE or DELETE, and neither the time nor the number of a line is the console's to give.
       'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
       'SELECT console.audit_lines: every column',
+      'SELECT planning.goal_events: athlete_id, date, distance_meters, id, priority, removed_at, sport',
+      'SELECT planning.proposal_answers: every column',
+      'SELECT planning.proposals: athlete_id, drafted_against_id, drafted_at, id',
       'SELECT planning.season_plan_approvals: every column',
-      'SELECT planning.season_plan_declines: athlete_id, version_id',
-      'SELECT planning.season_plan_versions: athlete_id, drafted_at, id',
+      'SELECT planning.season_plan_declines: every column',
+      'SELECT planning.season_plan_versions: athlete_id, based_on_id, drafted_at, engine_version, id',
       'SELECT providers.connections: athlete_id, connected_at, lost_at, provider',
       'SELECT providers.deliveries: athlete_id, date, failure, key, provider, status, updated_at',
       'SELECT providers.imports: athlete_id, provider, status',
-      'SELECT training.activities: athlete_id, created_at, duration_seconds, id, provider, sport, started_at, started_on',
+      'SELECT training.activities: athlete_id, created_at, duration_seconds, id, provider, sport, started_at, started_on, training_load',
       'SELECT training.activity_matches: activity_id, athlete_id, status, workout_date',
     ])
   })

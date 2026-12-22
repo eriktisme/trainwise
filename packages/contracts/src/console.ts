@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { AthleteChecks } from './console-checks'
 import type { DeliveryTab } from './console-delivery'
+import type { SeasonPlanTab } from './console-plan'
 
 /** An Athlete as the support console shows them, never with anything from their health data. */
 export interface ConsoleAthlete {
@@ -33,6 +34,7 @@ export const AUDIT_ACTIONS = [
   'opened_athlete',
   'opened_audit_tab',
   'opened_delivery_tab',
+  'opened_plan_tab',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -120,6 +122,12 @@ export interface ConsoleBackend {
     why: AuditWhy,
     athleteId: string
   ): Promise<DeliveryTab | null>
+  /** One Athlete's Week, Goal Events, Versions and Proposals, with nothing that can hold health data; null when there is no such Athlete. */
+  seasonPlanOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<SeasonPlanTab | null>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }
