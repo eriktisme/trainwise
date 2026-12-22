@@ -328,6 +328,7 @@ export type {
   ConsoleDelivery,
   DeliveryCheck,
   PlanCheck,
+  ProviderDeliveries,
   Unchecked,
 } from './console-checks'
 export { errorIdentity } from './error-identity'

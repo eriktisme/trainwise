@@ -180,8 +180,8 @@ export {
 export type { WorkoutDelivery } from './queries/deliveries'
 export {
   connectionStatesOf,
+  deliveriesOf,
   type DeliveryStanding,
-  intervalsDeliveriesOf,
   intervalsImportStatusOf,
 } from './queries/support'
 export type { Connection, Provider } from './domain/connection'

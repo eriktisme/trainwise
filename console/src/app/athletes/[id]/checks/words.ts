@@ -2,6 +2,7 @@ import type {
   ActivitiesCheck,
   AthleteChecks,
   CoachCheck,
+  ConsoleConnection,
   ConsoleDelivery,
   DeliveryCheck,
   PlanCheck,
@@ -22,9 +23,6 @@ export interface ShownCheck {
 type Said = Pick<ShownCheck, 'evidence' | 'fix'>
 
 const PROVIDER_NAMES = { 'intervals.icu': 'Intervals.icu', hevy: 'Hevy' }
-
-const CONNECT_AGAIN =
-  'Ask them to open Intervals.icu in the app and tap Connect again.'
 
 // Rounded down, so nobody reads $10.00 of $10.00 while the Coach still answers.
 const dollars = (micros: number): string =>
@@ -84,51 +82,78 @@ const activities = (check: ActivitiesCheck): Said => {
   }
 }
 
-const FAILURES: Readonly<
-  Record<NonNullable<ConsoleDelivery['failure']>, string>
-> = {
-  unreachable: 'Intervals.icu did not answer',
-  'no calendar access': 'TrainWise may not write to their calendar',
-  'not connected': 'Intervals.icu was not connected',
-  'routine limit': 'their Hevy account is full',
-}
-
-const deliveryLine = ({ date, status, failure, at }: ConsoleDelivery) => {
-  const day = `For ${formatDate(date)}`
-  const time = `${formatTime(at)} UTC`
-  if (status === 'sent') return `${day}: sent ${time}.`
-  if (status === 'sending') return `${day}: being sent since ${time}.`
-  if (status === 'stopped') return `${day}: started ${time} and never finished.`
-  return `${day}: failed ${time}${failure === null ? '' : `, ${FAILURES[failure]}`}.`
-}
-
-const delivery = (check: DeliveryCheck): Said => {
-  const evidence = check.deliveries.map(deliveryLine)
-  if (check.connection !== 'working')
-    return {
-      evidence: [
-        check.connection === 'lost'
-          ? 'The Connection to Intervals.icu is lost, so nothing is sent.'
-          : 'Intervals.icu is not connected, so nothing is sent.',
-        ...evidence,
-      ],
-      fix:
-        check.connection === 'lost'
-          ? CONNECT_AGAIN
-          : 'Ask them to connect Intervals.icu in the app.',
-    }
-  if (check.outcome === 'pass') return { evidence, fix: null }
-  // Only these wait for the Athlete; the rest are tried again without anyone.
-  return {
-    evidence,
-    fix: check.deliveries.some(
-      ({ failure }) =>
-        failure === 'no calendar access' || failure === 'not connected'
-    )
-      ? 'Ask them to disconnect Intervals.icu in the app, connect it again, and allow the calendar.'
-      : 'Wait: TrainWise sends them again by itself, tonight at the latest.',
+/** Why a Delivery to this Provider failed. */
+const failureWords = (
+  provider: ConsoleConnection['provider'],
+  failure: NonNullable<ConsoleDelivery['failure']>
+): string => {
+  const name = PROVIDER_NAMES[provider]
+  const words: Readonly<Record<typeof failure, string>> = {
+    // A request Hevy refuses is kept as this one too.
+    unreachable:
+      provider === 'hevy'
+        ? 'Hevy did not answer, or refused it'
+        : `${name} did not answer`,
+    'no calendar access': 'TrainWise may not write to their calendar',
+    'not connected': `${name} was not connected`,
+    'routine limit': 'their Hevy account is full',
   }
+  return words[failure]
 }
+
+/** Why nothing is sent to a Provider without a working Connection. */
+const notSending = (
+  provider: ConsoleConnection['provider'],
+  connection: 'lost' | 'none'
+): string =>
+  connection === 'lost'
+    ? `The Connection to ${PROVIDER_NAMES[provider]} is lost, so nothing is sent.`
+    : `${PROVIDER_NAMES[provider]} is not connected, so nothing is sent.`
+
+const deliveryLine = (
+  provider: ConsoleConnection['provider'],
+  { date, status, failure, at }: ConsoleDelivery
+): string => {
+  const time = `${formatTime(at)} UTC`
+  const words: Readonly<Record<typeof status, string>> = {
+    sent: `sent ${time}`,
+    sending: `being sent since ${time}`,
+    stopped: `started ${time} and never finished`,
+    failed: `failed ${time}${failure === null ? '' : `, ${failureWords(provider, failure)}`}`,
+  }
+  return `${PROVIDER_NAMES[provider]}, for ${formatDate(date)}: ${words[status]}.`
+}
+
+// The first of these that applies, since a lost Connection stops everything and what TrainWise tries again needs nobody.
+const deliveryFix = (providers: DeliveryCheck['providers']): string | null => {
+  for (const { provider, connection } of providers)
+    if (connection !== 'working')
+      return `Ask them to open ${PROVIDER_NAMES[provider]} in the app and ${connection === 'lost' ? 'tap Connect again' : 'connect it'}.`
+  const failed = (failure: ConsoleDelivery['failure']) =>
+    providers.find(({ deliveries }) =>
+      deliveries.some((each) => each.failure === failure)
+    )
+  const refused = failed('not connected')
+  if (refused !== undefined)
+    return `Ask them to disconnect ${PROVIDER_NAMES[refused.provider]} in the app and connect it again.`
+  if (failed('no calendar access') !== undefined)
+    return 'Ask them to disconnect Intervals.icu in the app, connect it again, and allow the calendar.'
+  if (failed('routine limit') !== undefined)
+    return 'Ask them to delete a routine of their own in Hevy, whose free account holds 4. TrainWise tries again tonight.'
+  return providers.some(({ deliveries }) =>
+    deliveries.some((each) => each.wrong)
+  )
+    ? 'Wait: TrainWise sends them again by itself, tonight at the latest.'
+    : null
+}
+
+const delivery = ({ providers }: DeliveryCheck): Said => ({
+  evidence: providers.flatMap(({ provider, connection, deliveries }) => [
+    ...(connection === 'working' ? [] : [notSending(provider, connection)]),
+    ...deliveries.map((each) => deliveryLine(provider, each)),
+  ]),
+  fix: deliveryFix(providers),
+})
 
 const plan = ({ acceptedAt, draftWaitingSince }: PlanCheck): Said => {
   const evidence = [
@@ -163,6 +188,8 @@ const UNCHECKED = {
     'Intervals.icu is connected but their history was never imported, so nothing says whether any is missing.',
   'nothing sent':
     'No Workout is on record as sent to Intervals.icu, and the plan is not read here to see whether one should be.',
+  'nothing sent to hevy':
+    'Hevy is connected but no strength Workout is on record as sent there, and the plan is not read here to see whether one should be.',
 } as const
 
 const shown = <Check extends { readonly outcome: 'pass' | 'fail' }>(

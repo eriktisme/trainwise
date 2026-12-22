@@ -1,4 +1,9 @@
-import type { AthleteChecks, Unchecked } from '@repo/contracts'
+import type {
+  AthleteChecks,
+  ConsoleDelivery,
+  ProviderDeliveries,
+  Unchecked,
+} from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 
 import { agreedToCoach } from '@/domain/contexts/athletes'
@@ -6,8 +11,9 @@ import { monthSpendOf } from '@/domain/contexts/coaching'
 import { planStandingOf } from '@/domain/contexts/planning'
 import {
   connectionStatesOf,
-  intervalsDeliveriesOf,
+  deliveriesOf,
   intervalsImportStatusOf,
+  type Provider,
 } from '@/domain/contexts/providers'
 import type { ConsoleScope } from '@/domain/db/connection'
 import { isoInstant } from '@/domain/platform/time-zone'
@@ -23,6 +29,28 @@ const outcomeOf = (passes: boolean) => (passes ? 'pass' : 'fail')
 const instantOrNull = (at: Date | null): string | null =>
   at === null ? null : isoInstant(at)
 
+/** Each Connection as the console shows it. */
+export const shownConnectionsOf = async (scope: ConsoleScope) =>
+  (await connectionStatesOf(scope)).map(
+    ({ provider, connectedAt, lostAt }) => ({
+      provider,
+      connectedAt: isoInstant(connectedAt),
+      lostAt: instantOrNull(lostAt),
+    })
+  )
+
+/** Each Delivery as the console shows it; `wrong` is decided here alone, so everything that shows one agrees. */
+export const shownDeliveriesOf = async (
+  scope: ConsoleScope,
+  provider: Provider,
+  now: Date
+): Promise<ConsoleDelivery[]> =>
+  (await deliveriesOf(scope, provider, now)).map((each) => ({
+    ...each,
+    at: isoInstant(each.at),
+    wrong: each.status === 'failed' || each.status === 'stopped',
+  }))
+
 type Checks = {
   readonly [Check in keyof AthleteChecks]: (
     scope: ConsoleScope,
@@ -37,7 +65,7 @@ const CHECKS: Checks = {
     return { outcome: outcomeOf(on && !reached), on, ...spend }
   },
   activities: async (scope) => {
-    const connections = await connectionStatesOf(scope)
+    const connections = await shownConnectionsOf(scope)
     const imported = await intervalsImportStatusOf(scope)
     const connected = connections.some(
       ({ provider }) => provider === 'intervals.icu'
@@ -50,36 +78,44 @@ const CHECKS: Checks = {
       return { outcome: 'could not check', why: 'importing' }
     return {
       outcome: outcomeOf(connected && !lost && imported === 'done'),
-      connections: connections.map(({ provider, connectedAt, lostAt }) => ({
-        provider,
-        connectedAt: isoInstant(connectedAt),
-        lostAt: instantOrNull(lostAt),
-      })),
+      connections,
       importFailed: imported === 'failed',
     }
   },
   delivery: async (scope, now) => {
-    const intervals = (await connectionStatesOf(scope)).find(
-      ({ provider }) => provider === 'intervals.icu'
-    )
-    const deliveries = await intervalsDeliveriesOf(scope, now)
-    const works = intervals?.lostAt === null
-    // Nothing sent may be right, as in a week of strength, or a Delivery that never ran, and only the plan could tell.
-    if (works && deliveries.length === 0)
-      return { outcome: 'could not check', why: 'nothing sent' }
-    return {
-      outcome: outcomeOf(
-        works &&
-          deliveries.every(
-            ({ status }) => status === 'sent' || status === 'sending'
-          )
-      ),
-      connection: intervals === undefined ? 'none' : works ? 'working' : 'lost',
-      deliveries: deliveries.map((each) => ({
-        ...each,
-        at: isoInstant(each.at),
-      })),
+    const connections = await shownConnectionsOf(scope)
+    const sentTo = async (provider: Provider): Promise<ProviderDeliveries> => {
+      const connection = connections.find((each) => each.provider === provider)
+      return {
+        provider,
+        connection:
+          connection === undefined
+            ? 'none'
+            : connection.lostAt === null
+              ? 'working'
+              : 'lost',
+        deliveries: await shownDeliveriesOf(scope, provider, now),
+      }
     }
+    const intervals = await sentTo('intervals.icu')
+    const hevy = await sentTo('hevy')
+    const providers = [intervals, ...(hevy.connection === 'none' ? [] : [hevy])]
+    if (
+      providers.some(
+        ({ connection, deliveries }) =>
+          connection !== 'working' || deliveries.some(({ wrong }) => wrong)
+      )
+    )
+      return { outcome: 'fail', providers }
+    // Nothing sent may be right, as in a week of strength, or a Delivery that never ran, and only the plan could tell.
+    const silent = providers.find(({ deliveries }) => deliveries.length === 0)
+    if (silent !== undefined)
+      return {
+        outcome: 'could not check',
+        why:
+          silent.provider === 'hevy' ? 'nothing sent to hevy' : 'nothing sent',
+      }
+    return { outcome: 'pass', providers }
   },
   plan: async (scope) => {
     const { acceptedAt, draftWaitingSince } = await planStandingOf(scope)

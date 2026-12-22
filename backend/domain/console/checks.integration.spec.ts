@@ -149,7 +149,11 @@ describe("the checks on an Athlete's page", () => {
       [athleteId]
     )
 
-    expect(outcomes(hevy)).toEqual({ ...ALL_PASS, activities: 'fail' })
+    expect(outcomes(hevy)).toEqual({
+      ...ALL_PASS,
+      activities: 'fail',
+      delivery: 'fail',
+    })
     expect(hevy.activities).toMatchObject({
       connections: [
         { provider: 'intervals.icu', lostAt: null },
@@ -186,7 +190,35 @@ describe("the checks on an Athlete's page", () => {
       plan: 'fail',
     })
     expect(checks.delivery).toMatchObject({
-      deliveries: [{ status: 'stopped' }],
+      providers: [{ deliveries: [{ status: 'stopped' }] }],
+    })
+  })
+
+  it('fail Delivery on strength that never reached Hevy, naming it, though every run and ride was sent', async () => {
+    const athleteId = await healthy('user_strength')
+    await connection(athleteId, 'hevy')
+    const silent = await checksOf(athleteId)
+    await asOwner(
+      ownerUrl,
+      `insert into providers.deliveries (athlete_id, provider, key, date, status, failure) values ($1, 'hevy', '2026-12-25/0', '2026-12-25', 'failed', 'routine limit')`,
+      [athleteId]
+    )
+
+    const checks = await checksOf(athleteId)
+
+    expect(silent.delivery).toEqual({
+      outcome: 'could not check',
+      why: 'nothing sent to hevy',
+    })
+    expect(outcomes(checks)).toEqual({ ...ALL_PASS, delivery: 'fail' })
+    expect(checks.delivery).toMatchObject({
+      providers: [
+        { provider: 'intervals.icu', deliveries: [{ wrong: false }] },
+        {
+          provider: 'hevy',
+          deliveries: [{ wrong: true, failure: 'routine limit' }],
+        },
+      ],
     })
   })
 

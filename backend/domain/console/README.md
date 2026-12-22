@@ -42,12 +42,12 @@ Opening the Audit tab of one Athlete does, and each older page read there is ano
 
 Most support questions come down to a handful of failures, so opening an Athlete answers four questions first, `checksOf` in `checks.ts`, each from what the context that owns it exports.
 
-| Check                                | Passes when                                                                                          | Could not check when, beside a fault or a timeout                         |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `coach`: can the Coach answer?       | The Athlete has it on, and this month's spend is below the Spend Cap, counted as the Coach counts it | -                                                                         |
-| `activities`: are they all arriving? | Intervals.icu is connected, no Connection is lost and the Import finished                            | The Import is still running, or none ever ran, as for a Synthetic Athlete |
-| `delivery`: is Delivery working?     | Intervals.icu is connected and nothing sent there failed or stopped half way                         | Nothing was ever sent, which may be right, as in a week of strength       |
-| `plan`: is the plan in order?        | A Season Plan is accepted and no Draft waits                                                         | -                                                                         |
+| Check                                | Passes when                                                                                                                    | Could not check when, beside a fault or a timeout                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `coach`: can the Coach answer?       | The Athlete has it on, and this month's spend is below the Spend Cap, counted as the Coach counts it                           | -                                                                                                |
+| `activities`: are they all arriving? | Intervals.icu is connected, no Connection is lost and the Import finished                                                      | The Import is still running, or none ever ran, as for a Synthetic Athlete                        |
+| `delivery`: is Delivery working?     | Intervals.icu is connected and works, so does Hevy if they connected it, and nothing sent to either failed or stopped half way | Nothing is on record as sent to one they connected, which may be right, as in a week of strength |
+| `plan`: is the plan in order?        | A Season Plan is accepted and no Draft waits                                                                                   | -                                                                                                |
 
 - **Never a guess.** A check that cannot be answered says "Could not check" and why, never pass or fail.
 - **One cannot spoil another.** All run in the look's own transaction, so no read comes without its Audit Line, and Postgres refuses everything after a failed query.

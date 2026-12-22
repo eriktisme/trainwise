@@ -34,7 +34,7 @@ export interface ActivitiesCheck extends Answered {
   readonly importFailed: boolean
 }
 
-/** One Workout or Goal Event sent to Intervals.icu. */
+/** One Workout or Goal Event sent to a Provider. */
 export interface ConsoleDelivery {
   /** The day it is planned for, in the Athlete's own calendar. */
   readonly date: string
@@ -48,14 +48,23 @@ export interface ConsoleDelivery {
     | null
   /** When it last changed, as an ISO time. */
   readonly at: string
+  /** It failed or was never answered, which is what fails the check on Delivery. */
+  readonly wrong: boolean
 }
 
-/** Is Delivery working? */
-export interface DeliveryCheck extends Answered {
+/** What is sent to one Provider: runs, rides and Goal Events to Intervals.icu, strength to Hevy. */
+export interface ProviderDeliveries {
+  readonly provider: ConsoleConnection['provider']
   /** Nothing is sent unless it is `working`. */
   readonly connection: 'working' | 'lost' | 'none'
   /** Soonest first; a past day's are forgotten by the next night's run. */
   readonly deliveries: readonly ConsoleDelivery[]
+}
+
+/** Is Delivery working? */
+export interface DeliveryCheck extends Answered {
+  /** Intervals.icu always, and Hevy only once they connected it, since it is theirs to choose. */
+  readonly providers: readonly ProviderDeliveries[]
 }
 
 /** Is the plan in order? No without an accepted Season Plan, or while a Draft waits. */
@@ -70,6 +79,8 @@ export interface PlanCheck extends Answered {
 export interface AthleteChecks {
   readonly coach: CoachCheck | Unchecked
   readonly activities: ActivitiesCheck | Unchecked<'importing' | 'no import'>
-  readonly delivery: DeliveryCheck | Unchecked<'nothing sent'>
+  readonly delivery:
+    | DeliveryCheck
+    | Unchecked<'nothing sent' | 'nothing sent to hevy'>
   readonly plan: PlanCheck | Unchecked
 }

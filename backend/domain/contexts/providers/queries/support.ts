@@ -48,7 +48,7 @@ export const intervalsImportStatusOf = async ({
   return found?.status
 }
 
-/** Where one Delivery to Intervals.icu stands; `stopped` when the run sending it must have ended, since it held no lease this long. */
+/** Where one Delivery stands; `stopped` when the run sending it must have ended, since it held no lease this long. */
 export interface DeliveryStanding {
   readonly date: string
   readonly status: DeliveryStatus | 'stopped'
@@ -56,9 +56,10 @@ export interface DeliveryStanding {
   readonly at: Date
 }
 
-/** The Athlete's Deliveries to Intervals.icu, soonest first; the next run forgets those of past days. */
-export const intervalsDeliveriesOf = async (
+/** The Athlete's Deliveries to a Provider, soonest first; the next run forgets those of past days. */
+export const deliveriesOf = async (
   { tx, athleteId }: ConsoleScope,
+  provider: Provider,
   now: Date
 ): Promise<DeliveryStanding[]> => {
   const rows = await tx
@@ -72,7 +73,7 @@ export const intervalsDeliveriesOf = async (
     .where(
       and(
         eq(deliveries.athleteId, athleteId),
-        eq(deliveries.provider, INTERVALS)
+        eq(deliveries.provider, provider)
       )
     )
     .orderBy(asc(deliveries.date))
