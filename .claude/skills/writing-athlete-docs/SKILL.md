@@ -1,6 +1,6 @@
 ---
 name: writing-athlete-docs
-description: "TrainWise's voice for the public docs website in docs/, written for athletes rather than developers: who the reader is, the words to use, how to talk about safety, pain, the Coach and numbers, and the shape of a page, with a before and after. Use when writing or changing any page under docs/, or anything else an athlete reads outside the app, such as a support reply or a release note. Not for READMEs, AGENTS.md files or design notes, which follow writing-docs."
+description: "TrainWise's voice for the public docs website in docs/, written for athletes rather than developers: who the reader is, the words to use, how to talk about safety, pain, the Coach and numbers, and the shape of a page, with a before and after. Use when writing or changing any page under docs/, or anything else an athlete reads outside the app, such as a support reply or a release note. Not for READMEs, AGENTS.md files or design notes, which follow writing-docs, or the season log, which follows writing-season-log."
 ---
 
 # Writing athlete docs
