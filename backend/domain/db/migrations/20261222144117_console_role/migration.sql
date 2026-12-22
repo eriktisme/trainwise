@@ -23,9 +23,12 @@ GRANT USAGE ON SCHEMA athletes TO trainwise_console;
 --> statement-breakpoint
 GRANT SELECT (id, user_id, synthetic, created_at) ON athletes.athletes TO trainwise_console;
 --> statement-breakpoint
--- By User too, since an email names a User at Clerk; lookAt then names the Athlete it found.
+-- By User only while no Athlete is named, so the two settings never admit two; lookAt then names the Athlete it found.
 CREATE POLICY athletes_console ON athletes.athletes FOR SELECT TO trainwise_console
   USING (
     id = (SELECT athletes.console_athlete_id())
-    OR user_id = nullif(current_setting('app.console_user_id', true), '')
+    OR (
+      (SELECT athletes.console_athlete_id()) IS NULL
+      AND user_id = nullif(current_setting('app.console_user_id', true), '')
+    )
   );

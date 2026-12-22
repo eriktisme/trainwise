@@ -910,7 +910,7 @@ describe('the season log', () => {
 const LOOKED_AT =
   '(athlete_id = ( SELECT athletes.console_athlete_id() AS console_athlete_id))'
 const LOOKED_AT_ITSELF =
-  "((id = ( SELECT athletes.console_athlete_id() AS console_athlete_id)) OR (user_id = NULLIF(current_setting('app.console_user_id'::text, true), ''::text)))"
+  "((id = ( SELECT athletes.console_athlete_id() AS console_athlete_id)) OR ((( SELECT athletes.console_athlete_id() AS console_athlete_id) IS NULL) AND (user_id = NULLIF(current_setting('app.console_user_id'::text, true), ''::text))))"
 
 // An operator reads any Athlete's rows, one Athlete at a time, so each column the role can read is written out here.
 describe('the console', () => {

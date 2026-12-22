@@ -54,13 +54,31 @@ const athletesSeen = async (tx: Transaction): Promise<string[]> => {
   return rows.map(({ id }) => id)
 }
 
+const athleteNamed = async ({
+  tx,
+}: {
+  readonly tx: Transaction
+}): Promise<string | undefined> => {
+  const { rows } = await tx.execute<{ name: string }>(
+    sql`select current_setting('app.console_athlete_id', true) as name`
+  )
+  return rows[0]?.name
+}
+
 describe('the console looking at an Athlete', () => {
   it('gets only their row, from a query that forgets to filter', async () => {
-    const seen = await support.lookAt({ athleteId: second }, ({ tx }) =>
-      athletesSeen(tx)
+    const seen = await support.lookAt(
+      { athleteId: second },
+      async ({ tx }) => {
+        const named = await athletesSeen(tx)
+        await tx.execute(
+          sql`select set_config('app.console_user_id', 'user_first', true)`
+        )
+        return { named, withAnotherUserNamed: await athletesSeen(tx) }
+      }
     )
 
-    expect(seen).toEqual([second])
+    expect(seen).toEqual({ named: [second], withAnotherUserNamed: [second] })
   })
 
   it('gets the same when their User is named', async () => {
@@ -120,6 +138,18 @@ describe('the console looking at an Athlete', () => {
 describe('the console naming no Athlete', () => {
   it('reads no Athlete', async () => {
     expect(await support.withoutAthlete(athletesSeen)).toEqual([])
+  })
+
+  it('finds no name left on the session once a look has ended', async () => {
+    await support.lookAt({ athleteId: first }, athleteNamed)
+
+    const left = await support.withoutAthlete(async (tx) => {
+      // Undoes the blanking withoutAthlete began with, leaving what the look left on the session.
+      await tx.execute(sql`rollback`)
+      return athleteNamed({ tx })
+    })
+
+    expect(left).toBe('')
   })
 
   it('reads none even on a connection a name was left on', async () => {
@@ -206,5 +236,22 @@ describe("the console API's binding", () => {
     })
     expect(await binding.backend.athlete(operator, uuidv7())).toBeNull()
     expect(await binding.backend.athlete(operator, 'user_first')).toBeNull()
+  })
+
+  it('says only that it failed, never what the database said', async () => {
+    await asOwner(
+      ownerUrl,
+      'revoke usage on schema athletes from trainwise_console'
+    )
+    try {
+      await expect(
+        binding.backend.athlete('operator@example.com', first)
+      ).rejects.toThrow(/^ConsoleFault: The console API could not answer athlete\.$/)
+    } finally {
+      await asOwner(
+        ownerUrl,
+        'grant usage on schema athletes to trainwise_console'
+      )
+    }
   })
 })
