@@ -111,10 +111,7 @@ appId: dev.trainwise.app
           direction: UP
           timeout: 30000
 - tapOn: Week
-- extendedWaitUntil:
-    visible:
-      id: plan-week
-    timeout: 5000
+# A Proposal waiting above the week can push it off the screen, so this scrolls to it.
 # Centred, since the arrow under the tab bar still counts as visible and the tap would land on the tab.
 - scrollUntilVisible:
     element:
