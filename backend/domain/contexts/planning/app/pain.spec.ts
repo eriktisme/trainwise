@@ -204,4 +204,16 @@ describe('reporting pain', () => {
       'second',
     ])
   })
+
+  it('offers a report kept while there was nothing to ease once a plan has, from at most 7 days ago', async () => {
+    const { ports, reports, proposals } = inMemory()
+    reports.push(
+      pain({ id: 'older', reportedOn: '2026-12-28', severity: 'severe' }),
+      pain({ id: 'recent', reportedOn: '2026-12-29', severity: 'severe' })
+    )
+
+    await easePainAgain(ports)
+
+    expect(proposals.map(({ id }) => id)).toEqual([proposalIdOf('recent')])
+  })
 })

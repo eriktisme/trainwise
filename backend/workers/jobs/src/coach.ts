@@ -26,6 +26,7 @@ import { errorIdentity } from '@repo/contracts'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
+import type { Delivered } from './handled'
 import { RetryLater } from './retry'
 
 const SERVICE = 'jobs'
@@ -103,10 +104,7 @@ const deliverTurn = async (
   connection: JobsConnection,
   message: QueuedMessage,
   turn: ((asAthlete: AsAthlete) => Promise<string>) | string
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   const real =
     typeof turn !== 'string' &&
     (await asRealAthlete(connection, message.athleteId, async () => true))

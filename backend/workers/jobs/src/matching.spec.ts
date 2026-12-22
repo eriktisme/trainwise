@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { askEach, reachedMatchingHour } from './matching'
+import { askEach } from './asks'
+import { reachedMatchingHour } from './matching'
 
 describe('the hourly run', () => {
   it("asks for an Athlete's matching at the first run after 04:00 where they are, and only then", () => {
