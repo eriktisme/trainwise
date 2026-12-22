@@ -3,14 +3,14 @@
 The API the TrainWise app talks to, the database behind it, and the work that happens while the app is closed.
 
 It keeps each athlete's training, builds their Season Plan, brings in what they did from Intervals.icu and Hevy, and answers as the Coach.
-What TrainWise does for the athlete is in the root [`README.md`](../README.md#features), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
+What TrainWise does for the athlete is in the [docs for athletes](../docs/README.md), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
 This README covers how to run, test and deploy the backend, and the decisions the code cannot explain by itself.
 
 The API is a Hono app on Cloudflare Workers, placed in the same AWS region as the database rather than near the person who sent the request: a request makes one trip to that region, and the dozens of queries it awaits stay inside it.
-Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database.
+Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database; Postgres, because a plan, its Workouts and what was done of them all refer to each other.
 A second Worker, the jobs Worker, does the work that should not hold up a request or must survive a failure part-way, as [Background work](#background-work) describes.
 A third, the console API, reads one athlete at a time for the owner's [support console](../console/README.md), as [The console, one Athlete at a time](#the-console-one-athlete-at-a-time) describes.
-Alchemy deploys all of it.
+Alchemy deploys all of it, from TypeScript that is type-checked with the code it deploys.
 
 ```mermaid
 flowchart LR

@@ -1,16 +1,16 @@
-<h1>
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="packages/brand/src/logo/lockup-dark.svg">
     <img src="packages/brand/src/logo/lockup.svg" alt="TrainWise" height="40">
   </picture>
-</h1>
+</p>
 
 **One plan for running, riding and strength.**
 
 TrainWise is a training coach on your phone for endurance athletes who run, ride and lift.
 It plans your season around your races, tells you what to train today and why, and adjusts when life gets in the way, but only once you agree.
 
-[Website](https://trainwise.dev) · [Docs](https://docs.trainwise.dev) · [What's new](https://docs.trainwise.dev/reference/whats-new) · [Status](https://status.trainwise.dev)
+[Website](https://trainwise.dev) · [Docs](https://docs.trainwise.dev) · [What's new](https://docs.trainwise.dev/reference/whats-new) · [Service status](https://status.trainwise.dev)
 
 <!-- Taken by mobile's Maestro flows on the iOS simulator, with a made-up athlete. -->
 
@@ -18,9 +18,9 @@ It plans your season around your races, tells you what to train today and why, a
 
 ## Features
 
-- **[One plan for every sport](https://docs.trainwise.dev/plan/season)**: running, riding and strength add up as one body's training, not separate logs.
+- **[One season plan](https://docs.trainwise.dev/plan/season)**: every run, ride and strength session counts as one body's training, not separate logs.
 - **[Today's workout, and why](https://docs.trainwise.dev/plan/today-and-this-week)**: on your phone, even with no signal.
-- **[You approve every change](https://docs.trainwise.dev/plan/changes)**: TrainWise proposes, and nothing in your plan changes until you accept.
+- **[You approve every change](https://docs.trainwise.dev/plan/changes)**: TrainWise proposes, and nothing it suggests changes your plan until you accept.
 - **[Race forecasts](https://docs.trainwise.dev/races/forecast)**: a range of what you could likely do, and how sure TrainWise is.
 - **[Readiness](https://docs.trainwise.dev/readiness/readiness)**: whether to train as planned today or go easier.
 - **[A Coach you can ask](https://docs.trainwise.dev/coach/asking)**: an AI that answers from your own plan and training.
@@ -34,7 +34,7 @@ The code is public to read, but it has no license, so it is not open source and 
 
 ## How it works
 
-The app reads and writes its own database on the phone and syncs when it has a connection, so nothing waits on the network.
+The app reads and writes its own database on the phone and syncs when it has a connection, so today's workout, the plan and your answer to a change never wait on the network.
 A rules-based Training Engine on the server builds and adjusts the plan, and records why it placed each workout.
 The Coach explains those reasons and can draft a change, but cannot make one.
 
@@ -51,7 +51,10 @@ Clerk handles sign-in, Sentry collects errors, and Alchemy describes the cloud s
 
 ## Run it locally
 
-You need the Node version in `.nvmrc`, pnpm 12, Docker, and Xcode for the iOS simulator.
+You need Node 26, pnpm 12, Docker, and Xcode for the iOS simulator or Android Studio for an Android emulator.
+
+The app signs people in with Clerk, so it also needs a Clerk development instance: its publishable key in `mobile/.env`, and its issuer and JWT key in `backend/.env`.
+[The app's settings](mobile/README.md#settings) and [the backend's](backend/README.md#sessions) say how.
 
 ```bash
 pnpm install
@@ -61,7 +64,7 @@ pnpm env:stop
 ```
 
 By default the Coach runs on a stand-in for Claude locally, so it costs nothing.
-[`mobile/README.md`](mobile/README.md#running-it) and [`backend/README.md`](backend/README.md#running-it) have the rest, such as the settings the app needs to sign in, testing and deploying.
+[`mobile/README.md`](mobile/README.md#running-it) and [`backend/README.md`](backend/README.md#running-it) have the rest, such as testing and deploying.
 
 ## Find your way
 

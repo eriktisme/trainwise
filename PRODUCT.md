@@ -7,7 +7,7 @@ It came out of product discovery in December 2026, before any code was written.
 
 Two sections have moved on since then:
 
-- **Section 17** lists technical choices it left open. They have been made, and the [README](README.md#the-stack-and-why) explains them.
+- **Section 17** lists technical choices it left open. They have been made: the [README](README.md#how-it-works) names them, and the READMEs of [`mobile/`](mobile/README.md) and [`backend/`](backend/README.md) give the reasons.
 - **Section 20** gave instructions to the next working session. The one that still holds: important product and technical decisions are asked, never made quietly.
 
 The rest stands as written.
@@ -851,7 +851,7 @@ The simulator should support development and testing as early as useful.
 
 ## 17. Technical decisions intentionally left open
 
-> These choices have since been made: the [README](README.md#the-stack-and-why) explains them.
+> These choices have since been made: the [README](README.md#how-it-works) names them, and the READMEs of [`mobile/`](mobile/README.md) and [`backend/`](backend/README.md) give the reasons.
 > The list stays as a record of what discovery asked to be weighed.
 
 This product discovery session focused on product requirements.

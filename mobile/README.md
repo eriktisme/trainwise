@@ -764,6 +764,10 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
 - **How a screen looks** is checked by eye: `pnpm --filter mobile e2e:gallery` photographs the gallery in both themes, at the default text size and at iOS's largest, into `mobile/screenshots`.
   It changes the text size of the booted simulator, so run it with only one booted, and look at every picture.
 
+## Not built yet
+
+Each of these arrives with the first feature that needs it: notifications sent from the server rather than posted by the phone, Health Connect on Android, Live Activities, and connecting a watch directly rather than through Intervals.icu.
+
 ## Where to start
 
 | Path            | What it holds                                                     |
