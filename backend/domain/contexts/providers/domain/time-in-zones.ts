@@ -93,5 +93,6 @@ export const timeInZonesOf = (
             .map(({ secs }) => secs ?? 0),
           listed.icu_power_zones
         )
+  // Heart rate first, since the Zones the plan sets are felt that way too.
   return heartRate ?? other ?? NO_TIME_IN_ZONES
 }

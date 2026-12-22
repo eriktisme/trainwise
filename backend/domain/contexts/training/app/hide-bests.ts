@@ -27,7 +27,8 @@ export const hideBests = async (
   )
   const next =
     measure === undefined
-      ? { ...held, bestsHidden: hidden }
+      ? // Showing the whole Activity again leaves an effort hidden on its own still hidden.
+        { ...held, bestsHidden: hidden }
       : {
           ...held,
           hiddenEfforts: (hidden ? [...others, measure] : others).toSorted(

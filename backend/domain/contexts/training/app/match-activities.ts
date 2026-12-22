@@ -160,7 +160,7 @@ export const matchActivities = async (
       next.set(
         activity.id,
         workout === undefined
-          ? // Mobility no Workout asked for is extra without asking.
+          ? // Mobility no Workout asked for is extra without asking, since it is planned only for an Athlete who chose it.
             { status: activity.sport === 'mobility' ? 'extra' : 'unmatched' }
           : {
               status: 'matched',

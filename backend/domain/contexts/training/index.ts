@@ -126,6 +126,11 @@ export {
   trainingLoadsBetween,
 } from './queries/activities'
 
+/**
+ * Stores Activities no Provider sent, such as a Synthetic Athlete's, each
+ * once by its ID. It asks for no matching, and the jobs Worker never acts for
+ * a Synthetic Athlete, so theirs are matched only by calling `matchActivities`.
+ */
 export const recordActivities = (
   athlete: AthleteScope,
   activities: readonly NewActivity[]
