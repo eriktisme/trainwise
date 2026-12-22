@@ -46,7 +46,7 @@ Nothing deploys it from here.
   The code is written against Next.js's App Router, and vinext provides every `next/*` import, so the `next` package is not installed and the types come from `vinext/types`.
   `vinext check` rates the site 95% compatible, the gap being App Router strict mode, which vinext does not turn on.
 - **What vinext changed here.**
-  `next/font/google` would load Inter from Google's servers under vinext, and gives no fallback metrics, so `globals.css` declares Inter's latin file from `@fontsource-variable/inter` itself, served with the page, and `layout.tsx` preloads it.
+  `next/font/google` would load Inter from Google's servers under vinext, and gives no fallback metrics, so `@repo/brand/web.css` declares Inter's latin file from `@fontsource-variable/inter` itself, served with the page, and `layout.tsx` preloads it.
   Until it arrives the page shows Arial sized to Inter's metrics, so the swap moves nothing; the numbers come from the font files, and change only if Inter does.
   Images are imported with Vite's `?url` rather than as Next.js image objects, and Vite inlines the small favicon into the page.
   Vite allows one dev server per project, so the test's server passes `--bypass-lock` and keeps its own cache, beside a developer's.
@@ -81,7 +81,7 @@ Nothing deploys it from here.
   Reddit and X keep the first image they saw at an address, so a new picture in `public/` gets a new file name, which `layout.tsx` names for Open Graph and X.
   It is a 1200 by 630 PNG of the hero's headline beside its example Week, in the light theme.
 - **The colours are the app's.**
-  `globals.css` imports `packages/brand/src/quiet.css`, maps its `light` and `dark` themes to the visitor's own setting, and names the tokens the page uses so Tailwind knows them.
+  `globals.css` imports `@repo/brand/web.css`, shared with the console, which imports `quiet.css`, maps its `light` and `dark` themes to the visitor's own setting, and names every token so Tailwind knows them.
   The lockups and favicon are imported from `packages/brand/src/logo` at build time, not copied.
 - **The zone's rules are in the deploy.**
   The rate limit on `/waitlist`, 10 requests in 10 seconds by IP, is in `backend/workers/api/src/edge.ts`, since Cloudflare's Free plan has one rate limiting rule for the whole zone.

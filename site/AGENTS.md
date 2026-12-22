@@ -6,7 +6,7 @@ These are the rules that cost the most when missed.
 - The page says only what the app does today, in the words its screens use, from `mobile/src`.
   Nothing about price or the beta being free, and every number is marked as an example, since a visitor takes the page as a promise.
 - Every colour is a Quiet token from `packages/brand/src/quiet.css`.
-  A token the page has not used before gets its name in the `@theme reference` block in `src/app/globals.css`, or its class quietly does nothing.
+  `src/app/globals.css` imports them through `@repo/brand/web.css`, shared with the console; a new token goes in `quiet.css` and gets its name in `web.css`'s `@theme reference` block, or its class quietly does nothing.
 - vinext builds the site, so never add `next`, `@cloudflare/vite-plugin` or a Wrangler config.
   Alchemy's `Website.Vinext` injects its own Cloudflare plugin and deploys `worker/index.ts`.
 - The site's Worker holds no secret: a key belongs to the API, which the site reaches through its `WAITLIST` binding, and a `VITE_` prefix puts a value into the browser's bundle.
