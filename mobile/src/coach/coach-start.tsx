@@ -6,6 +6,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { useHomePlan } from '@/home/today-plan'
+import { WITHOUT_COACH } from '@/pain/advice'
 import { dayOf } from '@/plan/days'
 import type { Database } from '@/db/database'
 import { TabBar } from '@/tabs/tab-top'
@@ -132,6 +133,15 @@ export function CoachStart() {
           <Text variant="caption">
             Why today’s workout? shows the reasons your plan recorded for it
             until the Coach can answer again.
+          </Text>
+        ) : null}
+        {status.kind === 'offline' || status.kind === 'paused' ? (
+          <Text
+            testID="coach-without-answer"
+            variant="caption"
+            tone="foreground"
+          >
+            {WITHOUT_COACH}
           </Text>
         ) : null}
       </View>

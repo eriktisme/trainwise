@@ -1,15 +1,4 @@
-import {
-  and,
-  asc,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  sql,
-  sum,
-} from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 
@@ -19,6 +8,7 @@ import type {
   CoachTurns,
   LostSends,
 } from '../app/ports'
+import { spentSince } from '../queries/spend'
 import { batches, lostSends, turns } from './tables'
 
 /** Runs work in a short transaction of its own, for the one Athlete it is bound to. */
@@ -65,14 +55,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           asc(turns.id)
         )
     ),
-  spentSince: (from) =>
-    asAthlete(async ({ tx, athleteId }) => {
-      const [row] = await tx
-        .select({ spent: sum(sql`${turns.costMicros} + ${turns.heldMicros}`) })
-        .from(turns)
-        .where(and(eq(turns.athleteId, athleteId), gte(turns.askedAt, from)))
-      return Number(row?.spent ?? 0)
-    }),
+  spentSince: (from) => asAthlete((athlete) => spentSince(athlete, from)),
   start: (turn, staleBefore) =>
     asAthlete(async ({ tx, athleteId }) => {
       const added = await tx

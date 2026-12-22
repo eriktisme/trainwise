@@ -2,6 +2,7 @@ import type { Middleware } from '@anthropic-ai/sdk'
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool'
 import { ToolError } from '@anthropic-ai/sdk/lib/tools/ToolError'
 import type {
+  BetaMessage,
   BetaMessageParam,
   BetaRawContentBlockDelta,
 } from '@anthropic-ai/sdk/resources/beta'
@@ -282,25 +283,18 @@ export const askCoach = async (
               : []
           )
           .join('\n\n')
+        const stopped = stoppedShort(message)
+        if (stopped !== undefined) {
+          outcome = stopped
+          break
+        }
         // Held until the call ends with no tool call, so notes written before a tool stay in the history and never reach the phone.
         if (unanswered) {
           if (written !== '') noted = written
         } else {
           // An empty last word falls back to the last text before a tool, so an answered turn always says something.
-          answer =
-            written === '' && message.stop_reason !== 'refusal'
-              ? noted
-              : written
+          answer = written === '' ? noted : written
           if (answer !== '') streaming({ type: 'text', text: answer })
-        }
-        if (message.stop_reason === 'refusal') {
-          outcome = 'declined'
-          break
-        }
-        // A tool's input cut off by the token limit may still parse, so it is never run.
-        if (message.stop_reason === 'max_tokens' && unanswered) {
-          outcome = 'failed'
-          break
         }
         if (unanswered && spent >= cap) {
           outcome = 'over cap'
@@ -400,6 +394,26 @@ export const askCoach = async (
   ended = true
   emit(ending(outcome, now))
   return outcome
+}
+
+/**
+ * How the turn ends when the model stopped before it finished, or undefined
+ * when it finished. Nothing it wrote is sent or kept, since safety advice
+ * comes last and is what a cut-off answer loses, and no tool is run, since an
+ * input cut off may still parse.
+ */
+export const stoppedShort = ({
+  stop_reason,
+  content,
+}: Pick<BetaMessage, 'stop_reason' | 'content'>):
+  | 'declined'
+  | 'failed'
+  | undefined => {
+  if (stop_reason === 'refusal') return 'declined'
+  const finished = content.some(({ type }) => type === 'tool_use')
+    ? 'tool_use'
+    : 'end_turn'
+  return stop_reason === finished ? undefined : 'failed'
 }
 
 const lengthOf = (delta: BetaRawContentBlockDelta): number =>

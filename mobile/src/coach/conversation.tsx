@@ -15,9 +15,9 @@ import { Composer } from './composer'
 import { useInFlight } from './in-flight'
 import { COACH_TABLES, readConversation } from './rows'
 import { useCoachStatus } from './status'
-import { shownTurn } from './turn'
+import { adviceAfter, shownTurn } from './turn'
 import { supersededDrafts } from './pain-draft'
-import { TurnView } from './turn-view'
+import { TurnView, WithoutCoach } from './turn-view'
 
 function BackToCoach() {
   return (
@@ -59,6 +59,9 @@ export function Conversation({
   )
   const [first] = turns
   const superseded = supersededDrafts(turns)
+  const advised = adviceAfter(turns)
+  const last = turns.at(-1)
+  const cannotAsk = status.kind === 'offline' || status.kind === 'paused'
   const busy = turns.some(({ outcome }) => outcome === null)
   const send = (question: string) => askAnew(db, conversationId, question)
 
@@ -81,10 +84,14 @@ export function Conversation({
             key={turn.id}
             turn={turn}
             superseded={superseded}
+            advised={advised.has(turn.id)}
             onRetry={() => tryAgain(db, turn)}
           />
         ))
       )}
+      {cannotAsk && last !== undefined && !advised.has(last.id) ? (
+        <WithoutCoach />
+      ) : null}
     </CoachScreen>
   )
 }

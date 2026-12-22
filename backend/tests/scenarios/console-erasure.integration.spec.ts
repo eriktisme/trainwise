@@ -43,7 +43,7 @@ const signUp = async (userId: string): Promise<string> => {
 }
 
 const open = (athleteId: string) =>
-  openAthlete(connection, OPERATOR, WHY, athleteId)
+  openAthlete(connection, OPERATOR, WHY, athleteId, () => {})
 
 const erase = async (userId: string) =>
   (await athletes.as(userId, '/v1/me', { method: 'DELETE' })).status
