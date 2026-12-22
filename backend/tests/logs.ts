@@ -24,10 +24,13 @@ export const laneLogDirectory = (): string => {
 
 export type LogLine = Readonly<Record<string, unknown>>
 
+// Lines no objective counts, but the only sign a test has of what a Worker did.
+type AwaitedEvent = ObjectiveEvent | 'coach turn used' | 'message delayed'
+
 /** Every line a Worker of this lane has written under the event's name so far. */
 export const linesOf = (
   service: 'api' | 'jobs',
-  event: ObjectiveEvent
+  event: AwaitedEvent
 ): LogLine[] => {
   const file = join(laneLogDirectory(), `${service}.log`)
   if (!existsSync(file)) return []
@@ -45,7 +48,7 @@ export const linesOf = (
  */
 export const objectiveLines = async (
   service: 'api' | 'jobs',
-  event: ObjectiveEvent,
+  event: AwaitedEvent,
   matches: (line: LogLine) => boolean,
   count = 1
 ): Promise<LogLine[]> => {
@@ -63,7 +66,7 @@ export const objectiveLines = async (
 
 export const objectiveLine = async (
   service: 'api' | 'jobs',
-  event: ObjectiveEvent,
+  event: AwaitedEvent,
   matches: (line: LogLine) => boolean
 ): Promise<LogLine> =>
   (await objectiveLines(service, event, matches)).at(0) ?? {}

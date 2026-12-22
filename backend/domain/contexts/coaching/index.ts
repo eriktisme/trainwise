@@ -645,7 +645,8 @@ const PROPOSING: ReadonlySet<string> = new Set([
  * Activities is on, only below the near-cap line of the Spend Cap, in a
  * Conversation of its own named after the Activity, so each turn is taken
  * once. It drafts at most one Proposal, and only while preparing Proposals
- * is on; adding to it drafts nothing. Answers what happened, for the log.
+ * is on; adding to it drafts nothing. Answers what happened, for the log,
+ * `answering` while another try may still be running, which is asked again later.
  */
 export const writeWorkoutReview = async (
   asAthlete: AsAthlete,
@@ -667,22 +668,22 @@ export const writeWorkoutReview = async (
       (from, until) => workoutsPlannedBetween(athlete, from, until)
     )
     if (standing === null) return 'not matched'
-    const [written] = await athlete.tx
-      .select({ outcome: turns.outcome })
+    const [review] = await athlete.tx
+      .select({ outcome: turns.outcome, startedAt: turns.startedAt })
       .from(turns)
       .where(and(eq(turns.athleteId, athlete.athleteId), eq(turns.id, ids.id)))
     return {
       ...standing,
       mayPropose: settings.prepareProposals,
-      written: written === undefined ? 'not yet' : written.outcome,
+      review: review ?? null,
     }
   })
   if (typeof found === 'string') return found
-  if (found.written === 'not yet' && found.reasons.length === 0)
-    return 'stands out no more'
-  if (found.written !== 'not yet' && !(again && found.written === 'answered'))
-    return 'written already'
-  const first = found.written === 'not yet'
+  const first = startsAnew(found.review, now)
+  if (first && found.reasons.length === 0) return 'stands out no more'
+  const outcome = found.review?.outcome
+  if (!first && !(again && outcome === 'answered'))
+    return outcome === null ? 'answering' : 'written already'
   const id = first ? ids.id : ids.againId
   // The review shows the Workout's planned against done itself, so the turn shows no card of its own; time off is the Athlete's own word, so it drafts none.
   const uses = (tool: string) =>

@@ -39,8 +39,8 @@ export type SyncingHevy = { readonly outcome: 'synced' } | HevyFailure
 
 /*
  * Brings the Athlete's Hevy workouts of the last fortnight into TrainWise as
- * strength Activities, from Hevy's workout events, since Hevy sends no
- * webhooks. Each is stored once under Hevy's ID, so reading the same events
+ * strength Activities, from Hevy's workout events, since Hevy's webhook says
+ * nothing of a workout changed or deleted. Each is stored once under Hevy's ID, so reading the same events
  * again changes nothing, and one deleted in Hevy is removed.
  */
 export const syncHevyWorkouts = async (

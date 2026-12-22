@@ -1,4 +1,3 @@
-import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
   askForNightlyWellness,
   athletesConnectedToIntervals,
@@ -10,6 +9,8 @@ import {
 import type { JobsConnection } from '@/domain/db/connection'
 import { handleOnce, hasLaterAbout, type QueuedMessage } from '@/domain/outbox'
 
+import { askEveryone } from './asks'
+import type { Delivered } from './handled'
 import { RetryLater } from './retry'
 
 /*
@@ -30,10 +31,7 @@ export const deliverSyncWellness = async (
     readonly background: RequestBudget
   },
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   const window = wellnessWindowOf(message.payload.window)
   if (window === undefined)
     throw new Error('A sync wellness message names no days.')
@@ -77,16 +75,7 @@ export const askForWellnessCatchUps = async (
   const connected = await connection.acrossAthletes(
     athletesConnectedToIntervals
   )
-  let asked = 0
-  for (const athleteId of connected) {
-    const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
-      askForNightlyWellness(
-        { ...athlete, relayAfterCommit: () => {} },
-        new Date(),
-        day
-      ).then(() => true)
-    )
-    if (recorded === true) asked += 1
-  }
-  return asked
+  return askEveryone(connection, connected, (athlete) =>
+    askForNightlyWellness(athlete, new Date(), day)
+  )
 }

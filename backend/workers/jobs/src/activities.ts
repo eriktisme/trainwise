@@ -21,17 +21,13 @@ import {
   hasLaterAbout,
   messageIdFor,
   type QueuedMessage,
-  recordMessage,
 } from '@/domain/outbox'
 import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
+import { askEveryoneFor } from './asks'
+import type { Delivered } from './handled'
 import { RetryLater } from './retry'
-
-type Delivered = {
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}
 
 // Storing the same Activity twice changes nothing, so a second delivery that gets this far does no harm.
 const handledAfter = async (
@@ -221,19 +217,5 @@ export const askForCatchUps = async (
   const connected = await connection.acrossAthletes(
     athletesConnectedToIntervals
   )
-  let asked = 0
-  for (const athleteId of connected) {
-    const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
-      recordMessage(
-        { ...athlete, relayAfterCommit: () => {} },
-        {
-          type: 'catch up activities',
-          payload: {},
-          id: messageIdFor(`catch-up-activities:${athleteId}:${day}`),
-        }
-      ).then(() => true)
-    )
-    if (recorded === true) asked += 1
-  }
-  return asked
+  return askEveryoneFor(connection, connected, 'catch up activities', day)
 }

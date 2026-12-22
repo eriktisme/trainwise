@@ -11,13 +11,10 @@ import {
   syncIntervalsThresholds,
 } from '@/domain/contexts/providers'
 import type { JobsConnection } from '@/domain/db/connection'
-import {
-  handleOnce,
-  messageIdFor,
-  type QueuedMessage,
-  recordMessage,
-} from '@/domain/outbox'
+import { handleOnce, type QueuedMessage, recordMessage } from '@/domain/outbox'
 
+import { askEveryoneFor } from './asks'
+import type { Delivered } from './handled'
 import { RetryLater } from './retry'
 
 /*
@@ -32,10 +29,7 @@ export const deliverSyncThresholds = async (
   settings: ImportSettings,
   budget: RequestBudget,
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   const { athleteId } = message
   const syncing = await syncIntervalsThresholds(
     connection,
@@ -81,19 +75,5 @@ export const askForThresholds = async (
   const connected = await connection.acrossAthletes(
     athletesConnectedToIntervals
   )
-  let asked = 0
-  for (const athleteId of connected) {
-    const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
-      recordMessage(
-        { ...athlete, relayAfterCommit: () => {} },
-        {
-          type: 'sync thresholds',
-          payload: {},
-          id: messageIdFor(`sync-thresholds:${athleteId}:${day}`),
-        }
-      ).then(() => true)
-    )
-    if (recorded === true) asked += 1
-  }
-  return asked
+  return askEveryoneFor(connection, connected, 'sync thresholds', day)
 }
