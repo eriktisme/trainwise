@@ -13,9 +13,12 @@ import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { daysFrom } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 let connection: Connection
 let ownerUrl: string
+
+onFixedWeekday()
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {

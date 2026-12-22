@@ -692,20 +692,22 @@ pnpm tests:integration            # every spec
 - **One run per checkout.** A second run in the same checkout waits for the first; a run in another worktree never waits.
 - **CI** runs the affected specs on a pull request and every spec on `master`, across 4 runners, each stopped after 10 minutes.
   Each runs one environment at a time, because two side by side on its 2 cores slowed every file.
-- **10 seconds a file.** A spec file that takes longer fails, even when every test in it passed.
+- **10 seconds a file.** A spec file that takes longer fails a pull request, even when every test in it passed; on `master` it only warns.
   The budget covers what the spec decides, its import, hooks and tests, not starting or resetting its environment.
   Each file prints that as its lane reset, longest for a runner's first file, which starts the containers too.
   When a file goes over, make it faster, split it, or move what it checks into a unit test; raising the budget only hides the cost from the next person.
-  On a laptop running more than its cores carry, the overrun is printed and left to CI, where it always fails.
-  A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary.
+  On a laptop running more than its cores carry, the overrun is printed and left to CI.
+  A file past 7 seconds passes with a warning; CI shows every warning on the run's summary.
 - **Wait for a signal, never a time.** A test waits for a row or the end of an Import, up to 30 seconds, and stops the moment it comes.
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
-- **Every weekday, in every run.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day, so a spec that sets up today would pass six days a week.
-  `onEveryWeekday`, in `tests/weekdays.ts`, runs a check once for each of the seven weekdays, with the clock that many days ahead in the test and, through the `Test-Clock-Days-Ahead` header, in the API Worker for that request.
-  A message that request records carries the clock in its payload to the jobs Worker, and so does every message its handler records, so a retry or a message asking again keeps the day.
-  Both Workers honour it only when they run locally, as `domain/platform/test-clock.ts` describes; deployed, a message that carries one is handled at the real time.
-  Cron Triggers, Workflows and the API's direct calls to the jobs Worker, such as clearing the calendar on a disconnect, keep the real clock.
-  So does Postgres, whose `now()` orders rows and times leases on the way to the watch but never picks a day there.
+- **The same weekday, every day.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day.
+  So a spec that plans from today calls `onFixedWeekday`, in `tests/weekdays.ts`, and a check about weekdays runs once on each of the seven through `onEveryWeekday`.
+  Both move the clock whole days ahead in the test, in each request it sends the API Worker, and in every message those record for the jobs Worker, as `domain/platform/test-clock.ts` describes; deployed, both Workers ignore it.
+  Cron Triggers, Workflows, the API's direct calls to the jobs Worker, the fake providers and Postgres's `now()` keep the real clock, so a spec whose result hangs on one of them keeps it too.
+
+## Owner choices
+
+- An integration spec over its time budget fails a pull request and only warns on `master`, because a slow runner is no fault in a change already merged (`onMaster`, `tests/scenarios/budget.ts`).
 
 ## Where to start
 

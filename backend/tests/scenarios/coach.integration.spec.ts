@@ -27,6 +27,7 @@ import {
 } from '@/tests/fake-intervals/claude'
 import { asOwner } from '@/tests/jobs'
 import { command, inDays, sendCommands } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 const fakeClaude = new Hono()
@@ -34,6 +35,8 @@ addFakeClaude(fakeClaude)
 let environment: TestEnvironment
 let worker: Connection
 let ownerUrl: string
+
+onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {

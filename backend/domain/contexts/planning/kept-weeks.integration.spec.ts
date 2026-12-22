@@ -22,6 +22,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { halfMarathon } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const USER = 'user_synthetic_kept_weeks'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -56,6 +57,8 @@ const doneIn = (monday: string, load: number) => ({
 // Late enough that the fourth Week has ended everywhere, as the hourly or nightly run finds it.
 const afterWeek = (monday: string) =>
   new Date(`${addDays(monday, 8)}T00:00:00Z`)
+
+onFixedWeekday()
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {

@@ -227,7 +227,8 @@ const reviewing = (
  * `invalid` is refused before any answer starts,
  * a message TrainWise sends to prepare a Proposal is answered as `preparing`
  * does, one asking for a Workout Review as `reviewing` does, and anything else is answered in a sentence. `slowly <ms> ` before
- * any of these waits that long before each answer, and `thinking ` after it
+ * any of these waits that long before each answer, or until a test posts to
+ * `/_fake/claude/release`, and `thinking ` after it
  * starts each streamed answer with a thinking block.
  */
 export const replyTo = (messages: readonly Message[]): Reply => {
@@ -557,6 +558,12 @@ const NOT_FOUND = {
  */
 export const addFakeClaude = (app: Hono): void => {
   const failing: number[] = []
+  let released = 0
+  // For tests: ends the wait of every answer asked for `slowly`.
+  app.post('/_fake/claude/release', (c) => {
+    released += 1
+    return c.json({ released })
+  })
   // For tests: a batch made earlier, at `at`, as one a send long ago made.
   app.post('/_fake/claude/batches/:id/made', async (c) => {
     const batch = batches.get(c.req.param('id'))
@@ -722,7 +729,11 @@ export const addFakeClaude = (app: Hono): void => {
         },
         400
       )
-    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
+    // Polls rather than awaits a promise another request resolves, which workerd does not allow.
+    const until = Date.now() + waitMs
+    const releasedBefore = released
+    const waits = () => released === releasedBefore && Date.now() < until
+    while (waits()) await new Promise((resolve) => setTimeout(resolve, 20))
     return c.body(
       streamOf(body.model, answerTo(body), thinks ? signature : undefined),
       200,
