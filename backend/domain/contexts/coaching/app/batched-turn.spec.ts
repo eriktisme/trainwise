@@ -8,6 +8,7 @@ import {
   SendLost,
   sweepLostSends,
 } from './batched-turn'
+import { COACH_MODEL } from '../domain/spend'
 import type { CoachPorts, LostSend } from './ports'
 
 const SENT = Date.parse('2026-12-18T12:00:00Z')
@@ -119,6 +120,54 @@ const PROGRESS = {
   messages: [],
   toolCalls: [],
 }
+
+describe('a reply that stopped part-way', () => {
+  it.each([
+    { reason: 'refusal', ends: 'declined' },
+    { reason: 'max_tokens', ends: 'failed' },
+  ])(
+    'ends the turn $ends by $reason, keeping none of its words',
+    async ({ reason, ends }) => {
+      const answers: string[] = []
+      const message = {
+        model: COACH_MODEL,
+        content: [{ type: 'text', text: 'Run through it, and' }],
+        stop_reason: reason,
+        usage: { input_tokens: 1, output_tokens: 1 },
+      }
+      const ports = {
+        now: () => new Date(SENT),
+        claude: {
+          get: () => ({
+            asResponse: async () =>
+              new Response(
+                JSON.stringify({
+                  custom_id: 'turn-1-1',
+                  result: { type: 'succeeded', message },
+                })
+              ),
+          }),
+        },
+        turns: {
+          progress: async () => PROGRESS,
+          reply: async () => {},
+          spentSince: async () => 0,
+          finish: async (_run: unknown, { answer }: { answer: string }) =>
+            answers.push(answer),
+        },
+      } as unknown as CoachPorts
+
+      expect(
+        await collectBatched(ports, 'turn', {
+          call: 1,
+          attempt: 1,
+          batchId: 'b',
+        })
+      ).toMatchObject({ next: ends })
+      expect(answers).toEqual([''])
+    }
+  )
+})
 
 describe('a call that gave no reply', () => {
   it.each([

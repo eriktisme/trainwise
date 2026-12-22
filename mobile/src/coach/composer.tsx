@@ -1,6 +1,12 @@
 import { COACH_MESSAGE_LIMIT } from '@repo/contracts'
 import { useActionState } from 'react'
-import { Pressable, TextInput, useWindowDimensions, View } from 'react-native'
+import {
+  Pressable,
+  ScrollView,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 
 import { formatLongDay } from '@/format/format'
 import { Icon } from '@/ui/icon'
@@ -23,7 +29,8 @@ function Unavailable({
   readonly status: Exclude<CoachStatus, { kind: 'ready' | 'off' }>
 }) {
   const offline = status.kind === 'offline'
-  return (
+  const { height } = useWindowDimensions()
+  const notice = (
     <View
       testID={offline ? 'coach-offline' : 'coach-paused'}
       accessible
@@ -49,6 +56,12 @@ function Unavailable({
         </Text>
       </View>
     </View>
+  )
+  // Pinned, so at the largest text sizes it scrolls in its own third of the screen rather than covering Something hurts.
+  return (
+    <ScrollView style={{ maxHeight: height / 3 }} className="grow-0">
+      {notice}
+    </ScrollView>
   )
 }
 

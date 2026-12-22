@@ -32,6 +32,8 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
    When the last call writes nothing, the answer is the last text written before a tool call instead, so an answered turn never shows an empty answer.
    If it wrote nothing before a tool call either, the turn fails rather than answer with nothing.
    Each block of the answer's text starts a new paragraph.
+   Only an answer the model finished is sent or kept: one that stopped for any other reason, such as the token limit or a full context window, ends the turn `failed` with none of its words, since safety advice comes last and is what a cut-off answer loses.
+   Every version of the app already says of a `failed` turn that the Coach did not finish, and Try again asks it as a new message.
    The instructions ask the Coach not to say what it will look up before calling a tool, and to put its explanation, the why from the rules and any safety advice after its last tool call.
    Turns kept before #306 keep their answer as it was, notes included.
 5. From just before each call is sent until it ends, it holds the most the call may cost against the Spend Cap, as [The Spend Cap](#the-spend-cap) describes.
@@ -56,7 +58,7 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
   They and the tool list come first in every request, unchanged, so prompt caching makes them cheap after the first; anything that changes per turn goes in the turn's note.
 - **Effort.** How hard it thinks comes from the effort setting, which the server chooses, not the instructions or the app: low to read and explain, raised to high for the rest of the turn once the Coach drafts a Proposal or a Pain Report, so it explains the change with care.
 - **Only Opus 5.5.** The Coach never runs on another model, so it sends no server-side `fallbacks`: Opus 5.5 can fall back only to Claude Opus 5 or Claude Opus 4.8.
-- **A refusal.** If the model refuses, the turn ends `declined`, and only the message is kept, so the Conversation can go on.
+- **A refusal.** If the model refuses, at once or part-way through, the turn ends `declined`, nothing it wrote is sent or kept, and only the message is, so the Conversation can go on.
 - **History.** Each answered turn keeps the messages it added, thinking included, and the next turn sends them back unchanged, in the order the turns settled, so the model can keep its reasoning and the cache can hit.
   The model accepts a thinking block only in a request that begins as the one it came from, so a deploy that changes the tools or the instructions would make every Conversation started before it fail with a 400.
   Each call therefore asks the API to drop such a block instead (`block_binding.prefix_mismatch_behavior: 'drop_block'`, beta `thinking-binding-controls-2026-08-01`): the Coach loses its earlier reasoning in that Conversation, never its words or its tool calls.

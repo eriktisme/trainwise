@@ -63,9 +63,14 @@ export interface PainAdvice {
 export const REST_UNTIL_SEEN =
   'Rest until a doctor or physiotherapist has looked at it'
 
+const OR_CALL_NOW =
+  'or you feel short of breath, dizzy or faint, call your local emergency number now.'
+
 /** Said first, plainly, for pain in the chest. */
-export const CHEST_URGENT =
-  'If it came on suddenly, or you feel short of breath, dizzy or faint, call your local emergency number now.'
+export const CHEST_URGENT = `If it came on suddenly, ${OR_CALL_NOW}`
+
+/** Said wherever the Coach gives no answer, since the Athlete may have asked it about pain. */
+export const WITHOUT_COACH = `If you are in pain or feel unwell, stop training and use Something hurts. If your chest hurts, ${OR_CALL_NOW}`
 
 const LATER =
   'If it still hurts in a week, or it gets worse, see a doctor or physiotherapist.'

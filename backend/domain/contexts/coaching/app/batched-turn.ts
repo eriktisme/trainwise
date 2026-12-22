@@ -31,6 +31,7 @@ import {
   EFFORT,
   MAX_TOKENS,
   recorded,
+  stoppedShort,
   THINKING_BINDING_BETA,
   unfinished,
 } from './ask-coach'
@@ -348,19 +349,10 @@ export const collectBatched = async (
       : [...progress.messages, { role: 'assistant', content: message.content }],
   }
   const asked = message.content.some(({ type }) => type === 'tool_use')
-  if (message.stop_reason === 'refusal')
-    return {
-      next: await settle(
-        ports,
-        id,
-        kept,
-        'declined',
-        textOf(kept.messages.at(-1))
-      ),
-      use,
-    }
-  // A tool's input cut off by the token limit may still parse, so it is never run.
-  if (asked && (message.stop_reason === 'max_tokens' || call >= MAX_CALLS))
+  const stopped = stoppedShort(message)
+  if (stopped !== undefined)
+    return { next: await settle(ports, id, kept, stopped), use }
+  if (asked && call >= MAX_CALLS)
     return { next: await settle(ports, id, kept, 'failed'), use }
   // As askCoach stops before its next call, so a turn past the line drafts nothing more.
   if (asked && pastNearCap)
