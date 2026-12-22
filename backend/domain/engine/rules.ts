@@ -14,11 +14,19 @@ export const ENDURANCE_SPORTS: readonly EnduranceSport[] = [
 ]
 
 /*
- * Every number the engine decides with, in one place. The README gives the
- * coaching basis of each; a change here changes plans, so it bumps the version.
+ * Every number the engine decides with, in one place, each with its coaching
+ * basis, whose sources the README lists; "our choice" means none settles it.
+ * A change here changes plans, so it bumps the version.
  */
 
-/** No Week holds more than this times the busiest of the four Weeks before it. */
+/**
+ * No Week holds more than this times the busiest of the four Weeks before it.
+ * Gabbett (2016) found injury risk rising sharply once a week passes about 1.5
+ * times the average of the last four, and Nielsen and others (2014) more
+ * injuries in novices who ran over 30% further within two weeks; this keeps
+ * well inside both. The evidence for the common "10% rule" is weaker than its
+ * fame, so it is a ceiling and never the target.
+ */
 export const RAMP_CAP = 1.1
 export const RAMP_WINDOW_WEEKS = 4
 
@@ -31,7 +39,7 @@ export const FLOOR_LOAD = Math.round(120 * ENDURANCE_LOAD_PER_MINUTE)
 /** While time off leaves only some Sports, any one may still hold an hour of easy training, so a Sport the Athlete barely did lately is never stuck at zero. */
 export const SPORT_FLOOR_LOAD = Math.round(60 * ENDURANCE_LOAD_PER_MINUTE)
 
-/** Three loading Weeks, then one recovery Week. */
+/** Three loading Weeks, then one recovery Week, the most common pattern in periodisation (Bompa and Haff). */
 export const RECOVERY_WEEK_EVERY = 4
 
 export const WEEK_SHARE: Readonly<
@@ -40,26 +48,36 @@ export const WEEK_SHARE: Readonly<
   loading: GROWTH,
   recovery: 0.65,
   peak: 1,
+  // Our choice.
   'after-event': 0.5,
+  // Our choice, for a B race as Friel's race priorities weigh one.
   'b-event': 0.8,
 }
 
-/** The training level after a Recovery phase, against the one before the Goal Event. */
+/** The training level after a Recovery phase, against the one before the Goal Event: our choice. */
 export const AFTER_RECOVERY_LEVEL = 0.9
 
-/** Each taper Week's share of the training level, the last being the Goal Event's own Week. */
+/**
+ * Each taper Week's share of the training level, the last being the Goal
+ * Event's own Week: volume falls while the hard sessions stay. A taper of
+ * about two weeks that cut volume by 41 to 60% and kept intensity and
+ * frequency did best in Bosquet and others' meta-analysis (2007); see Mujika
+ * and Padilla (2003) too.
+ */
 export const taperShares = (weeks: number): readonly number[] =>
   weeks >= 3 ? [0.8, 0.65, 0.45] : weeks === 2 ? [0.7, 0.5] : [0.55]
 
+/** Build and Peak are the specific phase after a general one (Bompa and Haff), so Base takes the Weeks left over. */
 export const BUILD_MOST_WEEKS = 8
 
+/** Weeks of Base without a Goal Event, Bompa and Haff's general preparation; the length is our choice. */
 export const NO_GOAL_EVENT_WEEKS = 12
 
 const MARATHON = 42_000
 const HALF_MARATHON = 21_000
 const LONG_RIDE = 150_000
 
-/** Taper Weeks, the Goal Event's own Week included. */
+/** Taper Weeks, the Goal Event's own Week included: three for a marathon (Pfitzinger and Douglas), and shorter for shorter events by our choice, within Bosquet and others (2007). */
 export const taperWeeks = (event: GoalEvent): number => {
   if (event.priority !== 'A') return 1
   if (event.sport === 'running')
@@ -71,7 +89,7 @@ export const taperWeeks = (event: GoalEvent): number => {
   return event.distanceMeters >= LONG_RIDE ? 2 : 1
 }
 
-/** Recovery Weeks after a Goal Event the season is anchored on. */
+/** Recovery Weeks after a Goal Event the season is anchored on: two after a marathon (Pfitzinger and Douglas), the rest our choice. */
 export const recoveryWeeks = (event: GoalEvent): number => {
   if (event.priority === 'C') return 0
   return event.sport === 'running' &&
@@ -81,7 +99,7 @@ export const recoveryWeeks = (event: GoalEvent): number => {
     : 1
 }
 
-/** Days without running after a running Goal Event, while the legs recover from the pounding. */
+/** Days without running after a running Goal Event, while the legs recover from the pounding. Easy cross-training in the first week after a marathon is common coaching practice; the exact days are our choice. */
 export const runningRestAfter = (event: GoalEvent): number => {
   if (event.sport !== 'running') return 0
   if (event.priority === 'C') return 1
@@ -92,7 +110,7 @@ export const runningRestAfter = (event: GoalEvent): number => {
       : 2
 }
 
-/** How much of the training level comes back after this many days of an Interruption. */
+/** How much of the training level comes back after this many days of an Interruption: our own conservative choice, since PRODUCT.md asks for a progressive return and no single source sets one. */
 export const restartFactor = (days: number): number =>
   days <= 3 ? 0.9 : days <= 7 ? 0.8 : days <= 14 ? 0.7 : days <= 28 ? 0.6 : 0.5
 
@@ -109,7 +127,7 @@ export const stillTrains = (interruption: Interruption): boolean =>
   interruption.endsOn !== null &&
   (interruption.stillPossible?.length ?? 0) > 0
 
-/** Easy days after an Interruption ends, before hard training comes back. */
+/** Easy days after an Interruption ends, before hard training comes back: our own conservative choice, as no single source sets them. */
 export const restartDays = (
   interruption: Interruption,
   length: number
@@ -124,12 +142,18 @@ export const restartDays = (
 /** The longest Workout on a day under a Restriction. */
 export const RESTRICTED_MOST_MINUTES = 45
 
-/** The longest Workout the day before a Goal Event. */
+/** The longest Workout the day before a Goal Event: our choice, after Pfitzinger and Douglas's race weeks. */
 export const DAY_BEFORE_EVENT_MOST_MINUTES = 40
 
 /** Below this many hours a Week, one hard session at most. */
 export const FEW_HOURS = 4
 
+/**
+ * Hard sessions a Week, both Sports together: one or two in five to eight,
+ * near the 80 to 20 split of easy to hard that Seiler and Kjerland (2006)
+ * found in well-trained endurance athletes, which Stöggl and Sperlich (2014)
+ * and Kenneally and others (2018) support.
+ */
 export const hardSessionsWanted = (
   phase: PhaseKind,
   kind: WeekKind,
@@ -163,6 +187,7 @@ export const strengthFor = (
   return full ? 'bodyweight-full-body-maintenance' : 'bodyweight-maintenance'
 }
 
+// Base is pyramidal, with tempo and sweet spot, and Build polarised, with threshold and VO2max (Kenneally and others, 2018).
 const HARD: Readonly<
   Record<
     EnduranceSport,
@@ -197,11 +222,11 @@ export const hardTemplatesOf = (
     : ['vo2max-ride', 'threshold-ride']
 }
 
-/** The other Sport's share of the endurance minutes when the Athlete does both: more when it has a Goal Event of its own. */
+/** The other Sport's share of the endurance minutes when the Athlete does both: more when it has a Goal Event of its own, and enough to keep aerobic fitness when not, as PRODUCT.md section 4.2 has it. */
 export const OTHER_SHARE_WITH_EVENT = 0.4
 export const OTHER_SHARE_WITHOUT_EVENT = 0.25
 
-/** A long session's share of the Week's minutes in its Sport; a runner on little time needs a bigger share to reach the distance. */
+/** A long session's share of the Week's minutes in its Sport: Daniels keeps a long run near 25 to 30% at higher mileage, and a runner on little time needs a bigger share to reach the distance, as beginner half-marathon plans of 40% and more give. */
 export const longShare = (
   sport: EnduranceSport,
   sportMinutes: number
@@ -218,6 +243,7 @@ export const LONG_LEAST_MINUTES: Readonly<Record<EnduranceSport, number>> = {
 /** The other Sport gets a long session only once it has this many minutes in the Week. */
 export const OTHER_LONG_FROM_MINUTES = 150
 
+/** How long a long session may grow towards its Goal Event (Pfitzinger and Douglas; Coggan and Allen). */
 export const longMostMinutes = (
   sport: EnduranceSport,
   anchor: GoalEvent | null

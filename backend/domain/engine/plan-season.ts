@@ -441,6 +441,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         d.n >= startDay &&
         d.reasons.some((each) => each.code === 'sports-still-possible')
     )
+    // A Sport's load that jumps at once, running above all, is what injures people (Gabbett, 2016), so a Sport left alone takes the same step a Week may.
     const sportMostLoad = limited
       ? Object.fromEntries(
           sports.map((sport) => {

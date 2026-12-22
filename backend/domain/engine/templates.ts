@@ -94,10 +94,13 @@ const strength = (
   shape: { kind: 'strength', ...STRENGTH_SESSIONS[name] },
 })
 
-/** Every Workout comes from one of these; the README gives the coaching basis of each. */
+/** Every Workout comes from one of these, each with its coaching basis, whose sources the README lists. */
 export const TEMPLATES = {
+  // The easy volume of a polarised week (Seiler and Kjerland, 2006).
   'easy-run': steady('easy-run', 'running', 'easy'),
+  // Daniels; Pfitzinger and Douglas.
   'long-run': steady('long-run', 'running', 'long'),
+  // Pyramidal base work (Kenneally and others, 2018).
   'tempo-run': intervals('tempo-run', 'running', {
     work: 'tempo',
     repeats: [1, 1],
@@ -105,6 +108,7 @@ export const TEMPLATES = {
     recoveryMinutes: 0,
     workShareCap: 0.1,
   }),
+  // Daniels' cruise intervals, at most 10% of the week's running.
   'threshold-run': intervals('threshold-run', 'running', {
     work: 'threshold',
     repeats: [3, 5],
@@ -112,6 +116,7 @@ export const TEMPLATES = {
     recoveryMinutes: 2,
     workShareCap: 0.1,
   }),
+  // Daniels' interval pace, at most 8% of the week's running.
   'vo2max-run': intervals('vo2max-run', 'running', {
     work: 'vo2max',
     repeats: [4, 6],
@@ -119,6 +124,7 @@ export const TEMPLATES = {
     recoveryMinutes: 3,
     workShareCap: 0.08,
   }),
+  // Specific endurance in the last weeks (Pfitzinger and Douglas); the 20% cap is our choice.
   'race-pace-run': intervals('race-pace-run', 'running', {
     work: 'tempo',
     repeats: [2, 3],
@@ -126,8 +132,11 @@ export const TEMPLATES = {
     recoveryMinutes: 2,
     workShareCap: 0.2,
   }),
+  // The easy volume of a polarised week.
   'endurance-ride': steady('endurance-ride', 'cycling', 'easy'),
+  // Endurance for long events (Coggan and Allen).
   'long-ride': steady('long-ride', 'cycling', 'long'),
+  // Base work for time-limited riders (Coggan and Allen).
   'sweet-spot-ride': intervals('sweet-spot-ride', 'cycling', {
     work: 'sweet-spot',
     repeats: [2, 3],
@@ -135,6 +144,7 @@ export const TEMPLATES = {
     recoveryMinutes: 5,
     workShareCap: null,
   }),
+  // Up to PRODUCT.md's own example, 3 x 15 min; Coggan and Allen.
   'threshold-ride': intervals('threshold-ride', 'cycling', {
     work: 'threshold',
     repeats: [2, 3],
@@ -142,6 +152,7 @@ export const TEMPLATES = {
     recoveryMinutes: 5,
     workShareCap: null,
   }),
+  // Short intervals for shorter events (Stöggl and Sperlich, 2014).
   'vo2max-ride': intervals('vo2max-ride', 'cycling', {
     work: 'vo2max',
     repeats: [4, 5],
@@ -149,7 +160,7 @@ export const TEMPLATES = {
     recoveryMinutes: 4,
     workShareCap: null,
   }),
-  // The run's work is three 10-minute parts so its last 20 minutes are told apart.
+  // Friel's 30-minute time trial, whose last 20 minutes give the threshold, so its work is three 10-minute parts to tell them apart.
   'threshold-test-run': intervals('threshold-test-run', 'running', {
     work: 'threshold',
     repeats: [3, 3],
@@ -157,6 +168,7 @@ export const TEMPLATES = {
     recoveryMinutes: 0,
     workShareCap: null,
   }),
+  // Coggan and Allen's 20-minute test: 95% of its average power is the threshold.
   'threshold-test-ride': intervals('threshold-test-ride', 'cycling', {
     work: 'threshold',
     repeats: [1, 1],
@@ -176,6 +188,7 @@ export const TEMPLATES = {
   'bodyweight-full-body-maintenance': strength(
     'bodyweight-full-body-maintenance'
   ),
+  // Static holds for the hips and legs running and cycling tighten: our choice.
   mobility: {
     name: 'mobility',
     sport: 'mobility',
