@@ -518,6 +518,9 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
 - **A message TrainWise refused says why**, never that the connection dropped.
   With no agreement to the Coach, such as from a build that never asked, it says the Coach is off, with Turn the Coach on, and runs an Update, so the tab asks again.
   A fault on TrainWise's side says Something went wrong.
+- **No answer still says what to do in pain.** The athlete may have asked about chest pain, so under every turn that ended without an answer, and wherever no signal or this month's limit keeps them from asking, the app shows fixed words of its own with Something hurts to tap.
+  They are always there rather than guessed from what the athlete wrote, share the Pain Report's emergency words from `src/pain/advice.ts`, and show once after several unanswered turns in a row.
+  A declined turn shows none of what the Coach had written.
 - **The message box grows as the athlete types**, a line at a time up to five, or two at the accessibility text sizes, then scrolls and keeps the line being typed in view.
   At rest it is a pill with Send inside; once there is text, the words take the box's full width and Send sits on a row of its own below them.
   The box is given its text on every keystroke, outside a transition: iOS grows a field only from the text it is given, and text that lags the keyboard drops letters.
