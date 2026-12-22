@@ -220,13 +220,23 @@ providers.delete('/hevy', intervalsBudget, async (c) => {
   if (
     disconnecting.outcome === 'disconnected' &&
     disconnecting.clearing.outcome !== 'cleared'
-  )
+  ) {
+    const { clearing } = disconnecting
     log({
       service: SERVICE,
       event: 'hevy routines not cleared',
-      reason: disconnecting.clearing.outcome,
+      reason:
+        clearing.outcome === 'failed'
+          ? errorIdentity(clearing.error)
+          : clearing.outcome,
       route: routePath(c),
     })
+    // A fault of ours or an answer Hevy changed, which the Athlete no longer sees.
+    if (clearing.outcome === 'failed')
+      Sentry.captureException(clearing.error, {
+        contexts: { [ROUTE_CONTEXT]: { pattern: 'disconnect hevy' } },
+      })
+  }
   return c.json(statusOf(undefined))
 })
 

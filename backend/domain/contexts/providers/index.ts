@@ -1235,12 +1235,18 @@ export const disconnectHevy = async (
   settings: ProvidersSettings
 ): Promise<
   | { readonly outcome: 'not connected' }
-  | { readonly outcome: 'disconnected'; readonly clearing: ClearingHevy }
+  | {
+      readonly outcome: 'disconnected'
+      readonly clearing:
+        | ClearingHevy
+        | { readonly outcome: 'failed'; readonly error: unknown }
+    }
 > => {
   const athleteId = await asAthlete(async (athlete) => athlete.athleteId)
+  // Caught, as erasing does, since a Hevy that answers in an unknown shape must never keep the Athlete from leaving.
   const clearing = await clearHevyRoutines(
     await clearingPorts(asAthlete, athleteId, settings)
-  )
+  ).catch((error: unknown) => ({ outcome: 'failed' as const, error }))
   const taken = await asAthlete(async (athlete) => {
     const connection = await postgresAthletesConnections(athlete).take(HEVY)
     // Kept on its Activities, so connecting another account later removes them.
