@@ -68,6 +68,14 @@ const approvedPlanFor = async (userId: string): Promise<string> => {
   return String(athlete?.id)
 }
 
+// Tokyo is nine hours ahead all year, so its last 04:00 was the last 19:00 UTC; one clock read, since two a tick apart gave 18:00.
+const lastFourInTokyo = (): Date => {
+  const four = new Date()
+  if (four.getUTCHours() < 19) four.setUTCDate(four.getUTCDate() - 1)
+  four.setUTCHours(19, 0, 0, 0)
+  return four
+}
+
 describe("the Athlete's time zone", () => {
   it('is kept from each Update, and an unknown one keeps the last good zone', async () => {
     const userId = 'user_time_zone'
@@ -111,10 +119,7 @@ describe("the Athlete's time zone", () => {
         [athleteId]
       )
     const before = await matchingOf(unknown)
-    // Tokyo is nine hours ahead all year, so its last 04:00 was the last 19:00 UTC; one clock read, since two a tick apart gave 18:00.
-    const four = new Date()
-    if (four.getUTCHours() < 19) four.setUTCDate(four.getUTCDate() - 1)
-    four.setUTCHours(19, 0, 0, 0)
+    const four = lastFourInTokyo()
 
     await runCron(environment, HOURLY, four)
 
@@ -137,5 +142,31 @@ describe("the Athlete's time zone", () => {
         .toSorted((a, b) => a.localeCompare(b))
     ).toEqual(asked.toSorted((a, b) => a.localeCompare(b)))
     expect(await matchingOf(unknown)).toEqual(before)
+  })
+
+  it('still asks for matching after 04:00 in an hourly run that could not fail stalled Imports', async () => {
+    const athleteId = await approvedPlanFor('user_in_tokyo_too')
+    await update('user_in_tokyo_too', 'Asia/Tokyo')
+    const four = lastFourInTokyo()
+    const imports =
+      'select (athlete_id, status, advanced_at) on providers.imports'
+    await asOwner(ownerUrl, `revoke ${imports} from trainwise_jobs`)
+    try {
+      await runCron(environment, HOURLY, four)
+    } finally {
+      await asOwner(ownerUrl, `grant ${imports} to trainwise_jobs`)
+    }
+
+    expect(
+      await asOwner(
+        ownerUrl,
+        'select type from outbox.messages where id = $1',
+        [
+          messageIdFor(
+            `match-each-day:${athleteId}:${dayIn(four, 'Asia/Tokyo')}`
+          ),
+        ]
+      )
+    ).toEqual([{ type: 'match activities' }])
   })
 })

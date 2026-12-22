@@ -81,7 +81,7 @@ Claude Opus 5.5, through the Messages API and Cloudflare AI Gateway, as [the bac
 
 ## Tools
 
-`adapters/tools.ts` gives the Coach fourteen tools.
+`adapters/tools.ts` gives the Coach fifteen tools.
 Each is bound to the one Athlete the request is for, and none takes an Athlete, so no text in a message or an Activity's name can point the Coach at someone else; row-level security holds it too.
 A tool answers JSON, so text an Athlete or a device wrote stays data, and the instructions say so.
 Each measure comes as `{ value, unit, display }` and each day as `{ date, display }`, from `domain/display.ts`: `display` is the app's own words, such as "1 h 25", "4:29–4:37 /km" or "Tuesday 9 December", from [the shared formatter](../../../../packages/contracts/README.md), with plain spaces and a plain minus, so the Coach can quote it exactly and say what the Athlete sees on screen.
@@ -311,12 +311,12 @@ When a finished Workout stands out, the Coach writes a short Workout Review of i
 - **The turn.** `writeWorkoutReview` in `index.ts` reads again whether the Activity stands out and whether looking at Activities is on, then sends the Coach `workoutReviewPrompt` from `domain/workout-review.ts`: the Activity's day and why it stood out, to read it with the `activities` tool, to quote only numbers a tool returned, and to guess no cause beyond what the Athlete answered.
   It may draft one Proposal only while preparing Proposals is on, since the drafting tools are left out otherwise, and never a Pain Report, since pain the Athlete answered has reached the pain rule already.
   The turn runs as any turn the Coach takes on its own: it stops at 80% of the Spend Cap, ending `over cap` without calling the model.
-- **Once, then once more.** Its turn and Conversation take IDs made from the Activity's, `workoutReviewIdsOf`, so a message delivered again finds the turn kept.
+- **Once, then once more.** Its turn and Conversation take IDs made from the Activity's, `workoutReviewIdsOf`, so a message delivered again finds the turn kept, waits while it runs, and takes over one that died.
   A rating that changes the story asks with `again`, and only once the review answered: a second turn in the same Conversation, `reviewAgainPrompt`, which adds what the rating changes and drafts nothing.
 - **On the phone.** The turn keeps its Activity in `activity_id`, and an Update sends it with `activityId`, as "What stood out in this Workout", or "What how hard it felt changes" for the second, once it answered or ended `over cap`.
 - **Read or dismissed.** `readWorkoutReview` and `dismissWorkoutReview`, by the Activity's ID, are always accepted, and `coaching.workout_reviews` keeps when each was first done, a row only for a review one of them touched; the API may read and add a row and set either time, never move or delete one, as the `workout_reviews_access` migration grants.
   An Update's last page carries every one to a phone that keeps Coach turns, as `workoutReviewsOf` reads them.
-- **Against the fake Claude.** The fake follows a script of its own for a message that starts as `workoutReviewPrompt` does: it reads the day, drafts a Proposal as it does when preparing one if the message allows it, and writes the review, so `tests/scenarios/workout-reviews.integration.spec.ts` drives the whole way from a Match to a kept review and a waiting Proposal, spending nothing.
+- **Against the fake Claude.** The fake follows a script of its own for a message that starts as `workoutReviewPrompt` does: it reads the day, drafts a Proposal as it does when preparing one if the message allows it, and writes the review, so `tests/scenarios/workout-reviews.integration.spec.ts` drives it end to end, spending nothing.
 
 ## Scoring the Coach
 
