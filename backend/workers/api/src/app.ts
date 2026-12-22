@@ -13,6 +13,14 @@ import { checkSession } from '@/domain/platform/session'
 import { answerMe, clerkWebhook, eraseAccount } from './account'
 import { answerCoachMessage } from './coach'
 import { answerCommands } from './commands'
+import {
+  answerExport,
+  answerExportToken,
+  deleteToken,
+  exportTokenSessionOf,
+  makeToken,
+  renewToken,
+} from './export'
 import { providerCallbacks, providers } from './providers'
 import {
   type ApiEnv,
@@ -21,6 +29,7 @@ import {
   coachRequestsBudget,
   commandsBudget,
   databaseUrlOf,
+  exportsBudget,
   intervalsBudget,
   scenariosBudget,
   SERVICE,
@@ -60,6 +69,20 @@ v1.use('/noop', async (c, next) =>
 )
 
 v1.use(async (c, next) => {
+  const exported = await exportTokenSessionOf(c)
+  if (exported !== undefined) {
+    if (!exported.ok) {
+      log({
+        service: SERVICE,
+        event: 'session refused',
+        reason: exported.reason,
+      })
+      return c.json({ error: 'unauthenticated' }, 401)
+    }
+    c.set('session', exported.session)
+    c.set('exportToken', exported.token)
+    return next()
+  }
   const check = await checkSession(c.req.header('Authorization'), {
     jwtKey: c.env.CLERK_JWT_KEY,
     issuer: c.env.CLERK_ISSUER,
@@ -83,6 +106,16 @@ v1.post('/commands', commandsBudget, answerCommands)
 v1.post('/scenarios', scenariosBudget, answerScenario)
 
 v1.post('/coach/messages', coachRequestsBudget, answerCoachMessage)
+
+v1.get('/export', exportsBudget, answerExport)
+
+v1.get('/export-token', exportsBudget, answerExportToken)
+
+v1.post('/export-token', exportsBudget, makeToken)
+
+v1.post('/export-token/renew', exportsBudget, renewToken)
+
+v1.delete('/export-token', exportsBudget, deleteToken)
 
 v1.post('/noop', async (c) => {
   await asSignedInAthlete(c, (athlete) =>

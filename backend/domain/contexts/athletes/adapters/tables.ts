@@ -304,3 +304,22 @@ export const thresholdHistory = athletesSchema
     ]
   )
   .enableRLS()
+
+/*
+ * The Athlete's Export Token, at most one: only its SHA-256 fingerprint is
+ * kept, so a copy of this table opens nothing, and the token is shown once.
+ */
+export const exportTokens = athletesSchema
+  .table('export_tokens', {
+    athleteId: uuid('athlete_id')
+      .primaryKey()
+      .references(() => athletes.id),
+    // Hex, of the whole token; checked only within the Athlete the token names.
+    tokenHash: text('token_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    // Moved on by renewing; a token past it opens nothing.
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    // When an Export it opened was last answered, so the Athlete can see a token they did not use.
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  })
+  .enableRLS()

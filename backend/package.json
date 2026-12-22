@@ -10,6 +10,7 @@
     "coach:eval": "tsx tests/coach-eval/main.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx domain/db/migrate-local.ts",
+    "export:weeks": "tsx scripts/export-weeks.ts",
     "lint": "oxlint .",
     "sim:season": "tsx domain/simulation/fast-forward/main.ts",
     "tests": "vitest run --config vitest.unit.ts",

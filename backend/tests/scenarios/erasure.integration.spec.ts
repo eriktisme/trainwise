@@ -291,6 +291,14 @@ describe('erasing an account', () => {
          values ($1, date_trunc('week', current_date)::date - 7, true, 200, 180)`,
         [athleteId]
       )
+    // An Export Token's fingerprint; export.integration.spec.ts makes one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into athletes.export_tokens (athlete_id, token_hash, created_at, expires_at)
+         values ($1, 'fingerprint', now(), now() + interval '90 days')`,
+        [athleteId]
+      )
     // A pinned Conversation; conversations.integration.spec.ts pins one for real.
     for (const athleteId of [erased, kept])
       await asOwner(

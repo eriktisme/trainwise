@@ -47,10 +47,23 @@ import {
   chosenSports,
   coachSettings,
   erasedUsers,
+  exportTokens,
   interruptions,
   sportThresholds,
   thresholdHistory,
 } from './adapters/tables'
+import {
+  postgresAthletesExportToken,
+  type StoredExportToken,
+} from './adapters/export-tokens-postgres'
+import {
+  expiryFrom,
+  exportTokenFor,
+  fingerprintOf,
+  SECRET_BYTES,
+  userOfExportToken,
+} from './domain/export-token'
+import { athleteOfUser } from './queries/athlete'
 import type { Availability, AvailabilityRefusal } from './domain/availability'
 import type {
   ChosenSport,
@@ -92,6 +105,8 @@ export type {
 } from './domain/interruption'
 export { AccountErased }
 export { athleteOfUser, currentAthlete } from './queries/athlete'
+export { isExportToken, userOfExportToken } from './domain/export-token'
+export type { StoredExportToken } from './adapters/export-tokens-postgres'
 export { availabilityOf } from './queries/availability'
 export { chosenSportsOf } from './queries/chosen-sports'
 export {
@@ -216,7 +231,80 @@ export const athletesCommands = athletesCommandsWith<AthleteScope>({
   consents: postgresAthletesConsents,
 })
 
+/** The Athlete's Export Token, without the token, or undefined with none. */
+export const exportTokenOf = (
+  athlete: AthleteScope
+): Promise<StoredExportToken | undefined> =>
+  postgresAthletesExportToken(athlete).current()
+
+/**
+ * Makes the Athlete a new Export Token for their User, replacing any before
+ * it, and answers the token itself, which only its fingerprint outlives.
+ */
+export const makeExportToken = async (
+  athlete: AthleteScope,
+  userId: string,
+  now: Date
+): Promise<StoredExportToken & { readonly token: string }> => {
+  const token = exportTokenFor(
+    userId,
+    crypto.getRandomValues(new Uint8Array(SECRET_BYTES))
+  )
+  const stored = {
+    createdAt: now,
+    expiresAt: expiryFrom(now),
+    lastUsedAt: null,
+  }
+  await postgresAthletesExportToken(athlete).replace(
+    await fingerprintOf(token),
+    stored
+  )
+  return { ...stored, token }
+}
+
+/** Gives the Athlete's Export Token its full time again from `now`; undefined with none to renew. */
+export const renewExportToken = (
+  athlete: AthleteScope,
+  now: Date
+): Promise<StoredExportToken | undefined> =>
+  postgresAthletesExportToken(athlete).renew(expiryFrom(now))
+
+/** Notes that `token` opened an Export at `now`, which the Athlete sees on its screen. */
+export const noteExportTokenUsed = async (
+  athlete: AthleteScope,
+  token: string,
+  now: Date
+): Promise<void> =>
+  postgresAthletesExportToken(athlete).used(await fingerprintOf(token), now)
+
+/** Deletes the Athlete's Export Token, so it opens nothing from now on. */
+export const deleteExportToken = (athlete: AthleteScope): Promise<void> =>
+  postgresAthletesExportToken(athlete).remove()
+
+/**
+ * The Athlete an Export Token opens, as the User it names, or undefined for
+ * a token that is malformed, deleted, replaced or past its time, or a User
+ * with no Athlete; it never makes one.
+ */
+export const athleteOfExportToken = async (
+  user: UserScope,
+  token: string,
+  now: Date
+): Promise<AthleteScope | undefined> => {
+  if (userOfExportToken(token) !== user.userId) return undefined
+  const athlete = await athleteOfUser(user)
+  if (athlete === undefined) return undefined
+  const scope = user.forAthlete(athlete.id)
+  return (await postgresAthletesExportToken(scope).holds(
+    await fingerprintOf(token),
+    now
+  ))
+    ? scope
+    : undefined
+}
+
 const profileRows = eraserOf(
+  exportTokens,
   interruptions,
   availabilities,
   chosenSports,

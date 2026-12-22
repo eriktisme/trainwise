@@ -296,6 +296,16 @@ A Goal Event's course is its distance with `courseType`, how hilly it is, `flat`
 
 The rules behind each refusal are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md).
 
+## The Export
+
+`AthleteExport` is the Athlete's own copy of their training story for a range of Weeks, the Export, as [`GLOSSARY.md`](../../GLOSSARY.md) names it: each Week judged with its Weekly Review's look back, every Proposal drafted in it with what it changed, why and the answer, the Threshold Proposals answered, each Goal Event's Forecast week by week, and the Activities, each saying whether a Kept Week counted it.
+`GET /v1/export?from=<day>&to=<day>` answers it for the Weeks holding both days, Monday to Sunday, and without them from the Week the Athlete joined to the one holding their today.
+
+- **Versioned.** `version` is `EXPORT_VERSION`; unlike an Update, an Export is read by scripts the app never ships, so a change one could trip on makes a new version rather than an optional field.
+- **Open words.** Every engine word, such as a reason's code or a Forecast's confidence, is a string, so an engine with a new word still makes a valid Export.
+- **The Export Token.** `ExportTokenState` answers `GET /v1/export-token`, `MadeExportToken` answers `POST /v1/export-token`, the only answer that carries the token, and `POST /v1/export-token/renew` and `DELETE /v1/export-token` answer `ExportTokenState` too.
+  A token lasts `EXPORT_TOKEN_DAYS`, 90, from when it was made or renewed, and opens `GET /v1/export` alone, as [the backend](../../backend/README.md#export-tokens) describes.
+
 ## Using it
 
 ```ts
