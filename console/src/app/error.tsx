@@ -11,7 +11,7 @@ const Fault = () => (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="text-xl font-semibold">The console could not read this</h1>
       <p className="mt-2 text-sm text-muted">
-        Nothing about an Athlete was shown. The fault is in the logs.
+        Nothing more about an Athlete was read. The fault is in the logs.
       </p>
       <Button
         variant="outline"

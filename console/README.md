@@ -3,7 +3,7 @@
 The support console at `console.trainwise.dev`, where the owner answers an athlete's support question from one page instead of the production database.
 
 It exists because support used to mean the owner's Neon account, which sees everything and logs nothing.
-Today it opens one Athlete by their ID, for a reason the operator chooses, and lists every look in the audit log; the other pages say they are not built yet.
+Today it finds an Athlete by email or ID and opens them, for a reason the operator chooses, and lists every look in the audit log; the other pages say they are not built yet.
 
 ## Running it
 
@@ -51,6 +51,10 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **Components come from `@repo/ui`,** shadcn/ui on Radix, shared with the site; its README says how to add one.
 - **Owner only, with no roles.**
   The console is built for one operator; a second person, and a Support role, is a decision still to make.
+- **One search, on every page.**
+  The top bar's field takes an exact email, an Athlete id or a ticket number, with the reason for looking, and shows the one Athlete it finds or that there is none; [the backend's README](../backend/README.md#finding-an-athlete) has the rules.
+  It submits as a POST, so an email never reaches a URL, a log or the browser's history.
+  Opening the Athlete it found is a second look, which asks for its own reason and writes its own line.
 - **The operator is not a Clerk user,** so the person reading athletes' accounts never sits among them.
 - **It holds no secret and no database login.**
   It asks the backend's console API over a service binding, `BACKEND`, which reads one Athlete at a time and never their health data, as [the backend's README](../backend/README.md#the-console-one-athlete-at-a-time) describes.
