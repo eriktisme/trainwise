@@ -42,3 +42,6 @@ expo-env.d.ts
 storybook-static/
 # vinext's build of the site.
 .vinext/
+# vinext's generated types for the console.
+console/.next/
+console/next-env.d.ts

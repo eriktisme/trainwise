@@ -33,7 +33,7 @@ const STORED = `select jsonb_array_length(engine_input->'activities') as activit
 // A connected Athlete with no Activities yet, and a 10 km eight weeks away.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: [],
+    without: ['console'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

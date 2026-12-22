@@ -496,6 +496,7 @@ The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it
 
 The support console at `console.trainwise.dev` opens only for you, on a Mac enrolled in the account's Zero Trust team, as [console/README.md](../console/README.md) explains.
 The deploy makes the team's login, the device check, the Access applications and the Gateway rule; it needs only the one email they let in.
+It also makes the console's own database login and its Hyperdrive, with a password it generates, so there is nothing to set for those.
 
 1. Keep the email you sign in to the console with:
 
@@ -618,7 +619,8 @@ The key lives only on the gateway, as a Provider Key in Secrets Store, as [Cloud
 2. In Cloudflare, open AI, AI Gateway, and the `trainwise-coach` gateway the deploy made.
    The account may hold other projects' gateways; a key added to one of those leaves the Coach without one.
 3. Under Provider Keys, add a key for Anthropic, paste it, and save it as the default.
-4. Under the gateway's Settings, turn on BYOK only, so a missing key fails plainly rather than billing Cloudflare's own credits.
+4. Under the gateway's Settings, turn off Unified Billing for third-party providers, so a missing key fails plainly rather than billing Cloudflare's own credits.
+   Turn off Multi-provider routing there too, so a Claude request can only go to Anthropic, never to another company that serves Claude.
 5. Check that Logs stay off and Authentication stays on.
 
 Then check the Coach with one real Conversation, as [Checking the Coach after a deploy](README.md#checking-the-coach-after-a-deploy) describes.

@@ -52,7 +52,7 @@ let ownerUrl: string
 // Every situation rehearsed against the fake Claude, so a real run never spends on one that cannot be set up.
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl

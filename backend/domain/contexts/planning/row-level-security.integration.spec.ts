@@ -58,7 +58,7 @@ const draftAndApprove = async (athlete: Awaited<ReturnType<typeof signIn>>) => {
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   connection = await connect((await migratedDatabase(environment)).workerUrl)
   firstsVersion = await asFirst(draftAndApprove)

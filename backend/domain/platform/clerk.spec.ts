@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LOCAL_CLERK_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { signedClerkWebhook } from '@/tests/clerk'
 
-import { clerkWebhookOf, deleteClerkUser } from './clerk'
+import {
+  ClerkEmailShared,
+  clerkWebhookOf,
+  deleteClerkUser,
+  findClerkUserByEmail,
+} from './clerk'
 
 const SETTINGS = { apiUrl: 'https://clerk.test', secretKey: 'sk_test' }
 
@@ -37,6 +42,58 @@ describe('deleting a User at Clerk', () => {
       expect(
         await deleteClerkUser(SETTINGS, 'user_refused', answering(status))
       ).toEqual({ outcome: 'refused', status })
+  })
+})
+
+describe('finding a User at Clerk by email', () => {
+  const user = (id: string, address: string, status = 'verified') => ({
+    id,
+    email_addresses: [
+      { email_address: 'other@example.com', verification: { status } },
+      { email_address: address, verification: { status } },
+    ],
+  })
+
+  const find = (body: unknown, email = 'runner@example.com') =>
+    findClerkUserByEmail(SETTINGS, email, async () => Response.json(body))
+
+  it('finds the User who verified it, as a second address and in any case', async () => {
+    expect(
+      await find([user('user_a', 'Runner@example.com')], 'runner@Example.com')
+    ).toEqual({ outcome: 'found', userId: 'user_a' })
+  })
+
+  it('finds no one for an address nobody verified, nor a User Clerk answers with who has another', async () => {
+    for (const other of [
+      user('user_a', 'runner@example.com', 'unverified'),
+      user('user_a', 'runner2@example.com'),
+    ])
+      expect(await find([other])).toEqual({ outcome: 'no user' })
+  })
+
+  it('keeps the email out of the error when two Users have it', async () => {
+    const found = find([
+      user('user_a', 'runner@example.com'),
+      user('user_b', 'RUNNER@example.com'),
+    ])
+    await expect(found).rejects.toThrow(ClerkEmailShared)
+    await expect(found).rejects.not.toThrow('runner')
+  })
+
+  it('tells Clerk failing or refusing TrainWise apart from no User', async () => {
+    const at = (fetcher: typeof fetch) =>
+      findClerkUserByEmail(SETTINGS, 'runner@example.com', fetcher)
+    for (const down of [
+      answering(503),
+      answering(429),
+      answering(200),
+      async () => Promise.reject(new TypeError('no route')),
+    ])
+      expect(await at(down)).toEqual({ outcome: 'unavailable' })
+    expect(await at(answering(401))).toEqual({
+      outcome: 'refused',
+      status: 401,
+    })
   })
 })
 

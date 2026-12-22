@@ -124,7 +124,7 @@ const deliveriesOf = (userId: string) =>
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   const database = await migratedDatabase(environment)
   api = await connect(database.workerUrl)

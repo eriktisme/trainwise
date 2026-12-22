@@ -14,7 +14,7 @@ let ownerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['api', 'intervals'],
+    without: ['api', 'intervals', 'console'],
     settings: { sentryDsn: sentry.dsn },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

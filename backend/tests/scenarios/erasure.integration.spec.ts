@@ -26,7 +26,7 @@ let athletes: ReturnType<typeof importing>
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: [],
+    without: ['console'],
     // Measuring every Activity paced as Intervals.icu asks would take most of this file's budget.
     settings: {
       clerkJwtKey: clerk.jwtKey,
@@ -321,6 +321,14 @@ describe('erasing an account', () => {
         ownerUrl,
         `insert into coaching.workout_reviews (activity_id, athlete_id, read_at)
          values (gen_random_uuid(), $1, now())`,
+        [athleteId]
+      )
+    // An operator's look; audit-log.integration.spec.ts opens an Athlete for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into console.audit_lines (operator, athlete_id, action, reason)
+         values ('owner@example.com', $1, 'opened_athlete', 'incident')`,
         [athleteId]
       )
     // A Message Batch the Coach sent and has not deleted yet; prepared-proposals.integration.spec.ts sends them for real.

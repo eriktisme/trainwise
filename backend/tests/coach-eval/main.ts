@@ -134,7 +134,7 @@ const judge = flags.real
 const emptyLane = () =>
   startTestEnvironment('backend', {
     lane: EVAL_LANE,
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
 let environment = await emptyLane()
 let failed = false

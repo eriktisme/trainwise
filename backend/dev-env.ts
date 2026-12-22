@@ -4,6 +4,7 @@ import { defineManifest } from '@evandam93/dev-env'
 
 import { connect } from './domain/db/connection'
 import {
+  localConsoleUrl,
   localJobsUrl,
   localOwnerUrl,
   localWorkerUrl,
@@ -68,7 +69,7 @@ const intervalsBindings = async (
       )
   )
 
-// Deleting a User on erasure reaches the fake Clerk, which the fake Intervals.icu's Worker serves, unless the developer opts in.
+// Deleting a User on erasure and finding one for the console reach the fake Clerk, which the fake Intervals.icu's Worker serves, unless the developer opts in.
 const clerkBackendBindings = async (
   settings: Readonly<Record<string, string>>,
   addressOf: (target: string, service: string) => Promise<string>
@@ -224,6 +225,21 @@ export default defineManifest({
             () => ''
           )
         )),
+      }),
+    },
+    // Its own process, so the console's binding reaches it whether or not the API runs.
+    console: {
+      kind: 'worker',
+      configs: ['workers/console/wrangler.json'],
+      sources: ['workers/console'],
+      readinessPath: '/health',
+      bindings: async ({ addressOf, settings }) => ({
+        ENVIRONMENT: 'local',
+        DATABASE_URL: localConsoleUrl(await addressOf('backend', 'postgres')),
+        ...(settings.sentryDsn === undefined
+          ? {}
+          : { SENTRY_DSN: settings.sentryDsn }),
+        ...(await clerkBackendBindings(settings, addressOf)),
       }),
     },
     api: {

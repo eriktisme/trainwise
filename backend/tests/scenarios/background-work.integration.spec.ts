@@ -15,7 +15,7 @@ let connection: Connection
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['api', 'intervals'],
+    without: ['api', 'intervals', 'console'],
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl

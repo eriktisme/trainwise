@@ -37,6 +37,7 @@ import {
 } from './workers/api/src/edge'
 
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
+import consoleWrangler from './workers/console/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
 const SITE_HOST = 'trainwise.dev'
@@ -148,6 +149,7 @@ const POSTHOG_API_URL = 'https://eu.posthog.com'
 
 const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
+const CONSOLE_ROLE = 'trainwise_console'
 
 // Neon.Role would add the login to neon_superuser. Call it with an id: without one, every call shares the id SetWorkerPassword and only one runs.
 const SetWorkerPassword = Alchemy.Action(
@@ -610,13 +612,62 @@ export default Alchemy.Stack(
         policies: [ownerOnEnrolledDevice.policyId],
       }
     )
+    // The console's API logs in as its own role, which reads one named Athlete at a time, through its own pool.
+    const consolePassword = yield* SetWorkerPassword('console-login-password', {
+      owner: database.origin,
+      role: CONSOLE_ROLE,
+      password: (yield* Alchemy.Random('console-database-password')).text,
+    })
+    const consoleHyperdrive = yield* Cloudflare.Hyperdrive.Connection(
+      'console-hyperdrive',
+      {
+        origin: {
+          scheme: 'postgres',
+          host: database.origin.host,
+          port: database.origin.port,
+          database: database.origin.database,
+          user: CONSOLE_ROLE,
+          password: consolePassword,
+        },
+        // A cached read is keyed by the query, not by the Athlete it was for.
+        caching: { disabled: true },
+      }
+    )
+    const consoleApi = yield* Cloudflare.Worker('console-api', {
+      main: `./workers/console/${consoleWrangler.main}`,
+      compatibility: {
+        date: consoleWrangler.compatibility_date,
+        flags: consoleWrangler.compatibility_flags,
+      },
+      // Only the console's Worker reaches it, through the binding below, once it has checked Access's token.
+      workersDev: false,
+      observability: jobsObservability(telemetry),
+      env: {
+        HYPERDRIVE: consoleHyperdrive,
+        ENVIRONMENT: 'production',
+        DATABASE_URL: '',
+        SENTRY_DSN: sentryDsn,
+        // Emails live at Clerk, so the console's search asks it for the User behind one.
+        CLERK_API_URL: 'https://api.clerk.com',
+        CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
+      },
+    })
     yield* Cloudflare.Website.Vinext('console', {
       rootDir: '../console',
+      // Alchemy turns invocation logs on by default, and each would keep the page's URL, with the Athlete's ID, and the operator's headers.
+      observability: {
+        enabled: true,
+        redactQueryString: true,
+        logs: { enabled: true, invocationLogs: false },
+        traces: { enabled: false },
+      },
       // worker/index.ts checks Access's token before vinext renders a page or any file is served.
       assets: { runWorkerFirst: true },
       env: {
         ACCESS_TEAM_DOMAIN: team.authDomain,
         ACCESS_AUD: consoleAccess.aud,
+        // The console holds no database login of its own; it asks this Worker, naming the operator it checked.
+        BACKEND: Cloudflare.WorkerEntrypoint(consoleApi, 'Console'),
       },
       access: consoleAccess,
       // A route, never a custom domain, which would publish a DNS record for it.

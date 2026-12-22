@@ -21,7 +21,7 @@ let cursor: string
 // A real Athlete whose short history, inside the nightly catch-up's 14 days, was imported, then measured once the Import was done.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: [],
+    without: ['console'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

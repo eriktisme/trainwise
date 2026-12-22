@@ -39,7 +39,7 @@ interface Exports<Slug> {
 /*
  * Cloudflare exports what it records as it is, and cannot drop a field first.
  * So query strings are cut from every URL, which takes an OAuth return's code and state, and a subrequest's parameters.
- * Both Workers keep persisting in Cloudflare too, so its dashboard still shows the last few days.
+ * Every Worker keeps persisting in Cloudflare too, so its dashboard still shows the last few days.
  */
 const shared = { enabled: true, redactQueryString: true }
 
@@ -62,7 +62,8 @@ export const apiObservability = <Slug>(to: Exports<Slug>) => ({
 
 /**
  * The jobs Worker is woken by Cron Triggers, queues, Workflows and the API's calls, never by a person's request,
- * so its invocation logs and traces carry IDs and timings, and both are exported.
+ * and the console's API only by the console's calls, which carry no request of the operator's,
+ * so their invocation logs and traces carry IDs and timings, and both are exported.
  */
 export const jobsObservability = <Slug>(to: Exports<Slug>) => ({
   ...shared,

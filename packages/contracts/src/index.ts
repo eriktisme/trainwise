@@ -314,6 +314,7 @@ export {
   type MeasuredPart,
   MINUS,
 } from './format'
+export type { ConsoleAthlete, ConsoleBackend, ConsoleSearch } from './console'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'
@@ -322,3 +323,14 @@ export {
   WorkoutReviewCommand,
   WorkoutReviewState,
 } from './workout-reviews'
+export {
+  AUDIT_ACTIONS,
+  AUDIT_REASONS,
+  type AuditAction,
+  AuditFilter,
+  type AuditLine,
+  type AuditPage,
+  type AuditReason,
+  type AuditTab,
+  AuditWhy,
+} from './console'
