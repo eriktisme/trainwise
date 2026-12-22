@@ -101,6 +101,7 @@ It starts no simulator, so the Maestro flows below are on you.
   A reason that spans files is a rule in the area's README, naming the test that holds it.
 - A choice the owner made is one line under "Owner choices" in the area's README: the choice, why, and the constant or test that holds it.
   Change one only when the owner asks, and ask for a missing reason rather than inventing it.
+- A number athletes notice is a row in the table under "Limits" in the area's README, with the constant that holds it, and changes together with that constant.
 - History stays in the commit, and a measurement carries its date and how to repeat it; there are no decision records.
 - Make the smallest change that does the job.
   Modify before you create, and add no option or layer for a single caller.
