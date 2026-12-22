@@ -4,13 +4,13 @@ import type { JoinResult } from '../../waitlist/schema'
 
 const binding = vi.hoisted(() => ({
   answer: 'joined' as JoinResult | Error,
-  calls: [] as string[][],
+  calls: [] as (string | boolean)[][],
 }))
 
 vi.mock('cloudflare:workers', () => ({
   env: {
     WAITLIST: {
-      join: async (...args: string[]) => {
+      join: async (...args: (string | boolean)[]) => {
         binding.calls.push(args)
         if (binding.answer instanceof Error) throw binding.answer
         return binding.answer
@@ -34,14 +34,17 @@ const join = (
     accept = 'application/json',
     token = TOKEN,
     headers = {},
+    seasonLog = false,
   }: {
     accept?: string
     token?: string
     headers?: Record<string, string>
+    seasonLog?: boolean
   } = {}
 ) => {
   const body = new FormData()
   body.set('email', email)
+  if (seasonLog) body.set('seasonLog', 'on')
   if (token !== '') body.set('cf-turnstile-response', token)
   return POST(
     new Request('https://trainwise.dev/waitlist', {
@@ -63,7 +66,16 @@ describe('joining the waitlist', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ result: 'joined' })
     expect(binding.calls).toEqual([
-      ['runner@example.com', TOKEN, '203.0.113.7'],
+      ['runner@example.com', TOKEN, '203.0.113.7', false],
+    ])
+  })
+
+  it('asks the API for the season log only when the box was ticked', async () => {
+    const response = await join('runner@example.com', { seasonLog: true })
+
+    expect(await response.json()).toEqual({ result: 'joined' })
+    expect(binding.calls).toEqual([
+      ['runner@example.com', TOKEN, '203.0.113.7', true],
     ])
   })
 
@@ -112,6 +124,19 @@ describe('joining the waitlist', () => {
     )
     expect(response.headers.get('Set-Cookie')).toMatch(
       /^waitlist-email=runner%40example.com; Path=\/waitlist\/answer; .*HttpOnly.*; Secure$/
+    )
+    expect(binding.calls).toEqual([])
+  })
+
+  it('keeps the season log box ticked on the answer page, for a browser without JavaScript', async () => {
+    const response = await join('runner@example.com', {
+      accept: 'text/html',
+      token: '',
+      seasonLog: true,
+    })
+
+    expect(response.headers.get('Location')).toBe(
+      '/waitlist/answer?result=needs-javascript&seasonLog=on'
     )
     expect(binding.calls).toEqual([])
   })

@@ -42,9 +42,9 @@ const bindings = () => {
 
 export const env: { readonly WAITLIST: WaitlistService } = {
   WAITLIST: {
-    join: async (email, token, ip) => {
+    join: async (email, token, ip, seasonLog) => {
       proxy ??= Promise.resolve().then(bindings)
-      return (await proxy).env.WAITLIST.join(email, token, ip)
+      return (await proxy).env.WAITLIST.join(email, token, ip, seasonLog)
     },
   },
 }

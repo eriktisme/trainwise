@@ -1,4 +1,4 @@
-import { ANSWER_EMAIL_COOKIE } from '../../waitlist/answer'
+import { ANSWER_EMAIL_COOKIE, SEASON_LOG_FIELD } from '../../waitlist/answer'
 import { WaitlistRequest, type JoinResult } from '../../waitlist/schema'
 import { waitlist } from '../../waitlist/service'
 import { TURNSTILE_FIELD } from '../../waitlist/turnstile'
@@ -38,6 +38,10 @@ const smallForm = async (request: Request): Promise<FormData | undefined> => {
     .catch(() => new FormData())
 }
 
+// A ticked checkbox sends its value, "on" unless set; an unticked one sends nothing.
+const seasonLogOf = (form: FormData): boolean =>
+  form.get(SEASON_LOG_FIELD) === 'on'
+
 const join = async (
   request: Request,
   form: FormData
@@ -47,7 +51,10 @@ const join = async (
     return request.headers.get('Accept')?.includes('application/json')
       ? 'unverified'
       : 'needs-javascript'
-  const parsed = WaitlistRequest.safeParse({ email: form.get('email') })
+  const parsed = WaitlistRequest.safeParse({
+    email: form.get('email'),
+    seasonLog: seasonLogOf(form),
+  })
   if (!parsed.success) return 'invalid'
   const service = waitlist()
   if (service === undefined) return 'failed'
@@ -55,7 +62,8 @@ const join = async (
     .join(
       parsed.data.email,
       token,
-      request.headers.get('CF-Connecting-IP') ?? ''
+      request.headers.get('CF-Connecting-IP') ?? '',
+      parsed.data.seasonLog
     )
     .catch(() => 'failed' as const)
 }
@@ -64,11 +72,15 @@ const answer = (
   request: Request,
   result: Start,
   status: number,
-  email?: string
+  email?: string,
+  seasonLog = false
 ): Response => {
   if (request.headers.get('Accept')?.includes('application/json'))
     return Response.json({ result }, { status })
-  const headers = new Headers({ Location: `/waitlist/answer?result=${result}` })
+  // The choice is no one's data, so it rides in the address, and the answer page shows the box as it was.
+  const headers = new Headers({
+    Location: `/waitlist/answer?result=${result}${seasonLog ? `&${SEASON_LOG_FIELD}=on` : ''}`,
+  })
   // The address rides in a short cookie for the answer page only, never in an address bar or a log.
   if (email !== undefined && email !== '')
     headers.set(
@@ -91,6 +103,7 @@ export const POST = async (request: Request): Promise<Response> => {
     request,
     result,
     result === 'needs-javascript' ? 400 : STATUS[result],
-    typeof email === 'string' ? email : undefined
+    typeof email === 'string' ? email : undefined,
+    seasonLogOf(form)
   )
 }

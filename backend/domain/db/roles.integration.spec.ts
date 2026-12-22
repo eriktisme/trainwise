@@ -80,6 +80,13 @@ describe('the roles', () => {
         unconfigured: true,
       },
       {
+        role: 'trainwise_season_log',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
+      {
         role: 'trainwise_worker',
         login: true,
         bypass: false,
@@ -143,6 +150,14 @@ describe('the roles', () => {
         set: true,
         admin: false,
       },
+      // Taken only for a transaction about the season log, so a request for an Athlete never holds it.
+      {
+        member: 'trainwise_worker',
+        role: 'trainwise_season_log',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
     ])
   })
 })
@@ -167,7 +182,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay')
+          not in ('trainwise_api', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_season_log')
     `)
 
     expect(offenders).toEqual([])
@@ -793,6 +808,58 @@ describe('the relay', () => {
     `)
 
     expect(privileges).toEqual([{ schema: 'outbox', privilege: 'USAGE' }])
+  })
+})
+
+// The waitlist's season log list belongs to no Athlete, so its role reaches nothing else.
+describe('the season log', () => {
+  it('only adds and removes an address, never reading when it was given', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_season_log', APP_SCHEMAS)
+    )
+
+    expect(privileges).toEqual([
+      {
+        table: 'season_log.subscribers',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'season_log.subscribers',
+        privilege: 'INSERT',
+        columns: 'email',
+      },
+      {
+        table: 'season_log.subscribers',
+        privilege: 'SELECT',
+        columns: 'email',
+      },
+    ])
+  })
+
+  it('can use the season_log schema and no other, call no function, hold no role, and create nothing', async () => {
+    const reach = await query(`
+      select n.nspname as reach, a.privilege_type as privilege
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_season_log'::regrole
+      union
+      select n.nspname, 'CREATE' from pg_namespace n
+      where n.oid in (${APP_SCHEMAS})
+        and has_schema_privilege('trainwise_season_log', n.oid, 'CREATE')
+      union
+      select current_database(), 'CREATE'
+      where has_database_privilege('trainwise_season_log', current_database(), 'CREATE')
+      union
+      select p.oid::regprocedure::text, 'EXECUTE' from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_season_log', p.oid, 'EXECUTE')
+      union
+      select roleid::regrole::text, 'MEMBER' from pg_auth_members
+      where member = 'trainwise_season_log'::regrole
+      order by 1, 2
+    `)
+
+    expect(reach).toEqual([{ reach: 'season_log', privilege: 'USAGE' }])
   })
 })
 

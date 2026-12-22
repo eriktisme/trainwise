@@ -2,7 +2,11 @@ import { cookies } from 'vinext/shims/headers'
 
 import { Lockup } from '../../../home/lockup'
 import { COLUMN, HEADING, LEAD, SECTION } from '../../../home/styles'
-import { ANSWER_EMAIL_COOKIE, answerOf } from '../../../waitlist/answer'
+import {
+  ANSWER_EMAIL_COOKIE,
+  answerOf,
+  SEASON_LOG_FIELD,
+} from '../../../waitlist/answer'
 import { WaitlistRequest } from '../../../waitlist/schema'
 import { WaitlistForm } from '../../../waitlist/waitlist-form'
 
@@ -19,10 +23,12 @@ const Answer = async ({
 }: {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>
 }) => {
-  const [{ result }, jar] = await Promise.all([searchParams, cookies()])
+  const [parameters, jar] = await Promise.all([searchParams, cookies()])
+  const { result } = parameters
   // Shown only if it is an address, since anyone can set the cookie.
   const sent = WaitlistRequest.safeParse({
     email: jar.get(ANSWER_EMAIL_COOKIE)?.value,
+    seasonLog: false,
   })
   const email = sent.success ? sent.data.email : ''
   return (
@@ -48,7 +54,12 @@ const Answer = async ({
             </p>
           </div>
           <div className="min-w-0 flex-[1_1_420px]">
-            <WaitlistForm place="hero" start={answerOf(result)} email={email} />
+            <WaitlistForm
+              place="hero"
+              start={answerOf(result)}
+              email={email}
+              seasonLog={parameters[SEASON_LOG_FIELD] === 'on'}
+            />
           </div>
         </div>
       </main>
