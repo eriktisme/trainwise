@@ -167,12 +167,15 @@ const heldRun = (runs: readonly RunOn[], w: Workout): Workout | null => {
  *
  * Any change can also leave a later run more than 10% longer than the
  * longest of the 30 days before it. Those are shortened in the same way,
- * each marked `run-capped`, unless they were already too long.
+ * each marked `run-capped`, unless they were already too long. A run the
+ * change itself set is shortened too only when it is in `drafted`, for a
+ * change TrainWise drafted rather than one the Athlete chose.
  */
 export const buildBackGradually = (
   input: PlanInput,
   before: SeasonPlan,
-  after: SeasonPlan
+  after: SeasonPlan,
+  drafted: ReadonlySet<Workout> = new Set()
 ): BuildBackChange[] => {
   const was = weeksOf(before)
   const now = weeksOf(after)
@@ -211,9 +214,14 @@ export const buildBackGradually = (
         workouts[step.index] = step.to
         step = nextTrim(workouts, trimmable, ceiling)
       }
-      const mayShorten = [...kept.keys()].toSorted((a, b) =>
-        byDay(workouts[a] as Workout, workouts[b] as Workout)
-      )
+      const mayShorten = [...workouts.keys()]
+        .filter(
+          (index) =>
+            kept.has(index) || drafted.has(week.workouts[index] as Workout)
+        )
+        .toSorted((a, b) =>
+          byDay(workouts[a] as Workout, workouts[b] as Workout)
+        )
       for (const index of runs === null ? [] : mayShorten) {
         const w = workouts[index] as Workout
         const same = kept.get(index)

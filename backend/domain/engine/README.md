@@ -225,7 +225,7 @@ The Athlete can ask the Coach to swap, add or take out Exercises of one strength
 - **The Workout keeps its day, minutes and Training Load**, so nothing else in its Week moves.
 - **An exercise from the Athlete's Hevy list is sized from its closest catalogue Exercise**, by `closestExercise`: by how it is counted, then muscle group, part of the body, weight and equipment.
   It never takes each side from it, which Hevy's list does not say.
-- **A cardio exercise or one counted in distance is refused**, so a treadmill is never offered for a strength session.
+- **A cardio exercise or one counted in distance is refused.**
 
 ## Checking a change
 
@@ -240,7 +240,7 @@ A change to part of a plan, a [Proposal](../contexts/planning/README.md#proposal
 
 Easing one Week can leave the next one ramping faster than the load limit allows, since it was planned from the higher base.
 Such a change is never refused for that: `buildBackGradually` trims the later Weeks instead, and never the Workouts the change itself set.
-A shortened long run likewise shortens the later runs that would now be over 10% longer.
+A shortened long run likewise shortens the later runs now over 10% longer, and a run TrainWise itself drafts is shortened rather than its offer refused.
 
 ## Changing a strength Workout by hand
 

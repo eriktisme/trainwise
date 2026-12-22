@@ -35,17 +35,24 @@ export const planInputOf =
     const chosen = await chosenSportsOf(athlete)
     const recentFrom = daysBefore(startsOn, RECENT_DAYS)
     const recent = await activitiesOnDaysBetween(athlete, recentFrom, startsOn)
-    // One that carried out a Goal Event was raced, whatever the Provider calls it.
-    const racedGoalEvents = await activitiesDoing(
-      athlete,
-      (await workoutsPlannedBetween(athlete, recentFrom, startsOn)).flatMap(
-        ({ workouts }) =>
-          workouts.filter(({ seconds }) => seconds === null).map(({ id }) => id)
-      )
+    const goalEvents = await goalEventsOf(athlete)
+    // One that carried out a Goal Event was raced, whatever the Provider calls it. Looked up only with one in those days, since most Updates have none.
+    const racedGoalEvents = goalEvents.some(
+      ({ date }) => date >= recentFrom && date <= startsOn
     )
+      ? await activitiesDoing(
+          athlete,
+          (await workoutsPlannedBetween(athlete, recentFrom, startsOn)).flatMap(
+            ({ workouts }) =>
+              workouts
+                .filter(({ seconds }) => seconds === null)
+                .map(({ id }) => id)
+          )
+        )
+      : new Set<string>()
     return {
       startsOn,
-      goalEvents: await goalEventsOf(athlete),
+      goalEvents,
       availability: {
         hoursPerWeek: availability.hoursPerWeek,
         preferredDays: availability.preferredDays.map(({ day, times }) => ({
