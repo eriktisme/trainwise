@@ -1,4 +1,4 @@
-import { headers } from 'next/headers'
+import { headers } from 'vinext/shims/headers'
 
 import { OPERATOR_HEADER } from '../worker/operator-header'
 

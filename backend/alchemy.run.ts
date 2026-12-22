@@ -639,8 +639,6 @@ export default Alchemy.Stack(
         date: consoleWrangler.compatibility_date,
         flags: consoleWrangler.compatibility_flags,
       },
-      // Beside the Neon project above, since a page waits on several queries in turn.
-      placement: { mode: 'targeted', region: 'aws:eu-central-1' },
       // Only the console's Worker reaches it, through the binding below, once it has checked Access's token.
       workersDev: false,
       observability: jobsObservability(telemetry),
