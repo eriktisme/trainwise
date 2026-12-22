@@ -96,16 +96,10 @@ const FAILURES: Readonly<
 const deliveryLine = ({ date, status, failure, at }: ConsoleDelivery) => {
   const day = `For ${formatDate(date)}`
   const time = `${formatTime(at)} UTC`
-  switch (status) {
-    case 'sent':
-      return `${day}: sent ${time}.`
-    case 'sending':
-      return `${day}: being sent since ${time}.`
-    case 'stopped':
-      return `${day}: started ${time} and never finished.`
-    case 'failed':
-      return `${day}: failed ${time}${failure === null ? '' : `, ${FAILURES[failure]}`}.`
-  }
+  if (status === 'sent') return `${day}: sent ${time}.`
+  if (status === 'sending') return `${day}: being sent since ${time}.`
+  if (status === 'stopped') return `${day}: started ${time} and never finished.`
+  return `${day}: failed ${time}${failure === null ? '' : `, ${FAILURES[failure]}`}.`
 }
 
 const delivery = (check: DeliveryCheck): Said => {
