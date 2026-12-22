@@ -461,6 +461,10 @@ const BREAK_WORDS: Readonly<
     week: true,
     words: 'It plans more hours than you said you can train',
   },
+  'run-length': {
+    week: false,
+    words: 'It plans a run too long after your longest of the 30 days before',
+  },
   'hard-days-together': { week: false, words: 'It puts hard days together' },
   interruption: { week: false, words: 'It plans training in your time off' },
   restriction: {

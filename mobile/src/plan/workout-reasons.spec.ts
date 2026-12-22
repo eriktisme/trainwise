@@ -107,6 +107,18 @@ describe('why a Workout is in the plan, in words', () => {
     expect(day[0]).not.toMatch(/fresh/)
   })
 
+  it('says a run was kept short after a shorter one, or after none in 30 days', () => {
+    const effort = (longest: number) =>
+      workoutReasonLines(
+        [{ code: 'run-capped', params: { most: 36, longest } }],
+        facts,
+        'running'
+      ).effort[0]
+
+    expect(effort(33)).toMatch(/36 minutes.*longest.*33 minutes/)
+    expect(effort(0)).toMatch(/36 minutes.*no run/)
+  })
+
   it("names the Workout's own Sport, and says whether its Week is lighter or harder", () => {
     const reasons: PlannedReason[] = [
       { code: 'long-session', params: { share: 0.4 } },
