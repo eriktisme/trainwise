@@ -11,10 +11,14 @@ appId: dev.trainwise.app
     env:
       PREFIXES: e2e-review-,e2e-cut-short-,e2e-run-
 # Signs in, sets when the Athlete can train, and approves a plan.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: review
 - runFlow:
     file: plan.yaml
     env:
-      EMAIL: ${'maestro-review-' + Date.now() + '+clerk_test@trainwise.dev'}
+      EMAIL: ${output.email}
 # The Coach writes a review only once the Athlete turned it on.
 - tapOn:
     id: tab-coach

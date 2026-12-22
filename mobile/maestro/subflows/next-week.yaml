@@ -9,6 +9,8 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: next-week
+    # Or it can stop behind the tab bar, which then takes the tap.
+    centerElement: true
     timeout: 30000
 - tapOn:
     id: next-week
