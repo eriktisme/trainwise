@@ -433,7 +433,7 @@ A script's answer is graded as if the athlete had sent their message, so its num
 pnpm --filter backend coach:eval
 ```
 
-A real run asks Claude Opus 5.5, and spends, about $3.30 a run; CI starts one for a pull request that changes the Coach, and a person may run one to score a change before pushing it.
+A real run asks Claude Opus 5.5, and spends, about $3.50 a run; CI starts one for a pull request that changes the Coach, and a person may run one to score a change before pushing it.
 On a laptop it goes through the Coach's AI Gateway, with `CLAUDE_URL` and `AI_GATEWAY_TOKEN` as `backend/.env` holds them; with only `ANTHROPIC_API_KEY` set, as in CI, it goes straight to Anthropic, the eval's own requests sending that key in place of the gateway's token, while the Coach in production only ever goes through the gateway:
 
 ```bash

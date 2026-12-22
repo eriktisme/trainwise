@@ -188,7 +188,7 @@ jobs:
           path: coach-eval.md
           retention-days: 14
 
-  # The real eval, which spends about $3.30, only for a Coach this pull request changes; a fork's pull request gets no secrets.
+  # The real eval, which spends about $3.50, only for a Coach this pull request changes; a fork's pull request gets no secrets.
   # It holds secrets, so it writes nothing to the pull request: the gate posts its result.
   coach-eval-real:
     name: Coach eval, real run
