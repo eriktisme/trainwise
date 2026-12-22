@@ -184,7 +184,7 @@ export {
   type DeliveryStanding,
   intervalsImportStatusOf,
 } from './queries/support'
-export type { Connection, Provider } from './domain/connection'
+export { type Connection, type Provider, PROVIDERS } from './domain/connection'
 export type { IntervalsSettings } from './adapters/intervals'
 export type { HevySettings } from './adapters/hevy'
 export type { ImportEnd, RequestBudget, Steps } from './app/import'

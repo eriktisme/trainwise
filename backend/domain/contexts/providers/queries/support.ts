@@ -54,6 +54,8 @@ export interface DeliveryStanding {
   readonly status: DeliveryStatus | 'stopped'
   readonly failure: DeliveryFailure | null
   readonly at: Date
+  /** A Goal Event, sent as a race, rather than a Workout. */
+  readonly goalEvent: boolean
 }
 
 /** The Athlete's Deliveries to a Provider, soonest first; the next run forgets those of past days. */
@@ -64,6 +66,7 @@ export const deliveriesOf = async (
 ): Promise<DeliveryStanding[]> => {
   const rows = await tx
     .select({
+      key: deliveries.key,
       date: deliveries.date,
       status: deliveries.status,
       failure: deliveries.failure,
@@ -76,9 +79,10 @@ export const deliveriesOf = async (
         eq(deliveries.provider, provider)
       )
     )
-    .orderBy(asc(deliveries.date))
-  return rows.map((row) => ({
+    .orderBy(asc(deliveries.date), asc(deliveries.key))
+  return rows.map(({ key, ...row }) => ({
     ...row,
+    goalEvent: key.startsWith(`${row.date}/race-`),
     status:
       row.status === 'sending' && now.getTime() - row.at.getTime() > LEASE_MS
         ? 'stopped'

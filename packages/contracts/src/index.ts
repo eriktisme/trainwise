@@ -331,6 +331,13 @@ export type {
   ProviderDeliveries,
   Unchecked,
 } from './console-checks'
+export type {
+  Bounded,
+  ConsoleActivity,
+  ConsoleMatch,
+  ConsoleProvider,
+  DeliveryTab,
+} from './console-delivery'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'

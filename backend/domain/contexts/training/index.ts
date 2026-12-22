@@ -106,6 +106,11 @@ export {
   workoutsDoneBetween,
 } from './queries/workouts-done'
 export {
+  newestActivityStoredOf,
+  type RecentActivity,
+  recentActivitiesOf,
+} from './queries/support'
+export {
   type ActivityChanges,
   type ChangedActivity,
   activitiesOf,
