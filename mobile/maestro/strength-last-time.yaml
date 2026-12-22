@@ -1,0 +1,45 @@
+# An Athlete with Hevy finishes a strength session there, and sees on next week's strength Workout what they lifted last time and when to add weight.
+# Run it with `pnpm --filter mobile e2e maestro/strength-last-time.yaml`, which passes the local API_URL and INTERVALS_URL.
+appId: dev.trainwise.app
+---
+- runFlow: subflows/strength-with-hevy.yaml
+- runScript:
+    file: scripts/hevy-workout.js
+# The webhook starts the read on the server, and the Update after it brings the session.
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://
+- tapOn:
+    id: tab-activities
+- repeat:
+    times: 10
+    while:
+      notVisible: .*${output.name}.*
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- assertVisible: .*${output.name}.*
+- tapOn:
+    id: tab-plan
+- runFlow:
+    when:
+      notVisible:
+        id: workout-exercises
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: week-workout
+            text: '.*[Ss]trength.*'
+          centerElement: true
+      - tapOn:
+          id: week-workout
+          text: '.*[Ss]trength.*'
+- scrollUntilVisible:
+    element:
+      id: exercise-0
+      text: '.*Last time, \d+ \w+: 80.kg times 5, 5, 5.*'
+    centerElement: true
+- takeScreenshot: strength-last-time-${THEME || 'default'}

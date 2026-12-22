@@ -99,6 +99,7 @@ export { noteMissedWorkout } from './adapters/missed-workouts-postgres'
 export type { MissedReason } from './app/ports'
 export {
   activitiesDoing,
+  liftedSince,
   trainedOn,
   trainingLoadDoneBetween,
   workoutDoneOn,

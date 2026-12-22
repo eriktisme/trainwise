@@ -558,6 +558,23 @@ const SAMPLE_STRENGTH = {
   ],
 }
 
+const lifted = (
+  hevyTemplateId: string,
+  ...sets: (readonly [kilograms: number, reps: number])[]
+) => ({
+  hevyTemplateId,
+  sets: sets.map(([kilograms, reps]) => ({ kind: 'working', kilograms, reps })),
+})
+const SAMPLE_LIFTED = [
+  {
+    on: '2026-12-16',
+    exercises: [
+      lifted('2B4B7310', [80, 6], [80, 6], [80, 5]),
+      // Lifted in pounds, with the weight changed on the way.
+      lifted('20C1A3CB', [22.6796, 8], [24.9476, 8], [24.9476, 7]),
+    ],
+  },
+]
 const bodyweight = (
   exercise: string,
   sets: number,
@@ -2520,6 +2537,7 @@ export default function Gallery() {
                     SAMPLE_REASONS,
                     SAMPLE_FACTS
                   )}
+                  lifted={SAMPLE_LIFTED}
                   watch={{ text: 'Stays in the app for now', tone: 'muted' }}
                 />
               </Section>

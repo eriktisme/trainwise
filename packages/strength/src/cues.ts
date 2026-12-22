@@ -42,6 +42,10 @@ export const bodyweightEffort = (
     : `leave ${REPS_IN_RESERVE} reps in reserve`
 }
 
+/** The session of recovery Weeks, Peak and Taper, or one the Athlete shortened, which is there to do less. */
+export const isShorterSession = (minutes: number): boolean =>
+  minutes <= STRENGTH_SESSIONS['bodyweight-maintenance'].minutes
+
 /**
  * What to do once a bodyweight Exercise is too easy. Not in the shorter
  * session, which is there to do less, nor for a jump, whose reps stay few.
@@ -57,7 +61,7 @@ export const tooEasyOf = (
     set.reps === null ||
     most === undefined ||
     from === 'jump-squat' ||
-    minutes <= STRENGTH_SESSIONS['bodyweight-maintenance'].minutes
+    isShorterSession(minutes)
   )
     return null
   return set.reps < most

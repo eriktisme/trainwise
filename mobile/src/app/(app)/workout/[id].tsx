@@ -1,4 +1,6 @@
 import type { ExerciseEdit } from '@repo/contracts'
+import type { LiftedSession } from '@repo/strength'
+import { desc, eq } from 'drizzle-orm'
 import { router, useLocalSearchParams } from 'expo-router'
 
 import type { Database } from '@/db/database'
@@ -54,6 +56,7 @@ import {
 } from '@/strength/rows'
 import { changeNotes, undoAt } from '@/strength/sheet'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
+import { dayOf } from '@/time-off/rules'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
@@ -69,6 +72,16 @@ const GOAL_EVENT_TABLES = [goalEvents]
 const readUpdate = (db: Database) => db.select().from(updateState).get()
 const readDone = (db: Database) =>
   db.select({ workoutId: activities.workoutId }).from(activities).all()
+const readLifted = (db: Database): LiftedSession[] =>
+  db
+    .select({ at: activities.startedAt, exercises: activities.exercises })
+    .from(activities)
+    .where(eq(activities.sport, 'strength'))
+    .orderBy(desc(activities.startedAt))
+    .all()
+    .flatMap(({ at, exercises }) =>
+      exercises === null ? [] : [{ on: dayOf(at), exercises }]
+    )
 const readDeliveries = (db: Database) =>
   db.select().from(workoutDeliveries).all()
 
@@ -176,6 +189,7 @@ export default function WorkoutScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
   const done = useLiveQuery(readDone, ACTIVITY_TABLES)
+  const lifted = useLiveQuery(readLifted, ACTIVITY_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const moveState = useLiveQuery(readMoveState, MOVE_TABLES)
@@ -310,6 +324,7 @@ export default function WorkoutScreen() {
             : undefined
         }
         changing={changing}
+        lifted={lifted}
         missed={
           missedReasons === undefined
             ? undefined
