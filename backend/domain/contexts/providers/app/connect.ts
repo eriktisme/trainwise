@@ -34,7 +34,7 @@ const withoutToken = ({
   lostAt,
 })
 
-/** Where to send the Athlete to approve read access at Intervals.icu. */
+/** Where to send the Athlete to approve access at Intervals.icu. */
 export const startConnecting = async (
   ports: ConnectPorts,
   redirectUri: string
