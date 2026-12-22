@@ -6,6 +6,7 @@ import {
   type AuditWhy,
   type ConsoleBackend,
   type ConsoleSearch,
+  type DeliveryTab,
   errorIdentity,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
@@ -16,6 +17,7 @@ import {
   type CheckFailed,
   openAthlete,
   openAuditTab,
+  openDeliveryTab,
   search,
 } from '@/domain/console'
 import { connect, type ConsoleConnection } from '@/domain/db/connection'
@@ -157,6 +159,18 @@ class ConsoleApi
     return answering('auditLinesOf', () =>
       withConnection(this.env, (connection) =>
         openAuditTab(connection, operator, why, athleteId, before)
+      )
+    )
+  }
+
+  async deliveryOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<DeliveryTab | null> {
+    return answering('deliveryOf', () =>
+      withConnection(this.env, (connection) =>
+        openDeliveryTab(connection, operator, why, athleteId)
       )
     )
   }

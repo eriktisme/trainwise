@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { AthleteChecks } from './console-checks'
+import type { DeliveryTab } from './console-delivery'
 
 /** An Athlete as the support console shows them, never with anything from their health data. */
 export interface ConsoleAthlete {
@@ -31,6 +32,7 @@ export const AUDIT_ACTIONS = [
   'searched',
   'opened_athlete',
   'opened_audit_tab',
+  'opened_delivery_tab',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -112,6 +114,12 @@ export interface ConsoleBackend {
     athleteId: string,
     before?: number
   ): Promise<AuditTab | null>
+  /** One Athlete's Connections, recent Activities and Deliveries; reading them writes a line. */
+  deliveryOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<DeliveryTab | null>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

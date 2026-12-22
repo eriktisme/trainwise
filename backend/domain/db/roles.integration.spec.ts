@@ -932,8 +932,10 @@ describe('the console', () => {
       'SELECT planning.season_plan_declines: athlete_id, version_id',
       'SELECT planning.season_plan_versions: athlete_id, drafted_at, id',
       'SELECT providers.connections: athlete_id, connected_at, lost_at, provider',
-      'SELECT providers.deliveries: athlete_id, date, failure, provider, status, updated_at',
+      'SELECT providers.deliveries: athlete_id, date, failure, key, provider, status, updated_at',
       'SELECT providers.imports: athlete_id, provider, status',
+      'SELECT training.activities: athlete_id, created_at, duration_seconds, id, provider, sport, started_at, started_on',
+      'SELECT training.activity_matches: activity_id, athlete_id, status, workout_date',
     ])
   })
 
@@ -989,6 +991,7 @@ describe('the console', () => {
       { reach: 'console', privilege: 'USAGE' },
       { reach: 'planning', privilege: 'USAGE' },
       { reach: 'providers', privilege: 'USAGE' },
+      { reach: 'training', privilege: 'USAGE' },
     ])
   })
 

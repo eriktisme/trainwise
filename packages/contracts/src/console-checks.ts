@@ -48,6 +48,8 @@ export interface ConsoleDelivery {
     | null
   /** When it last changed, as an ISO time. */
   readonly at: string
+  /** Whether it is a race of theirs rather than a Workout. */
+  readonly goalEvent: boolean
   /** It failed or was never answered, which is what fails the check on Delivery. */
   readonly wrong: boolean
 }

@@ -27,6 +27,7 @@ import { searchAthlete, type SearchPorts } from './search'
 import { auditLines } from './tables'
 
 export type { CheckFailed } from './checks'
+export { openDeliveryTab } from './delivery'
 export { type AuditEntry, recordAudit } from './look'
 
 const PAGE = 50
