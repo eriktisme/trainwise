@@ -3,14 +3,14 @@
 The API the TrainWise app talks to, the database behind it, and the work that happens while the app is closed.
 
 It keeps each athlete's training, builds their Season Plan, brings in what they did from Intervals.icu and Hevy, and answers as the Coach.
-What TrainWise does for the athlete is in the root [`README.md`](../README.md#what-works-today), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
+What TrainWise does for the athlete is in the [docs for athletes](../docs/README.md), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
 This README covers how to run, test and deploy the backend, and the decisions the code cannot explain by itself.
 
 The API is a Hono app on Cloudflare Workers, placed in the same AWS region as the database rather than near the person who sent the request: a request makes one trip to that region, and the dozens of queries it awaits stay inside it.
-Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database.
+Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database; Postgres, because a plan, its Workouts and what was done of them all refer to each other.
 A second Worker, the jobs Worker, does the work that should not hold up a request or must survive a failure part-way, as [Background work](#background-work) describes.
 A third, the console API, reads one athlete at a time for the owner's [support console](../console/README.md), as [The console, one Athlete at a time](#the-console-one-athlete-at-a-time) describes.
-Alchemy deploys all of it.
+Alchemy deploys all of it, from TypeScript that is type-checked with the code it deploys.
 
 ```mermaid
 flowchart LR
@@ -38,6 +38,7 @@ flowchart LR
   consoleapi -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
+  consoleapi -->|finds a User by email| clerk
   api -->|asks for the season log's confirmation| brevo[Brevo]
   brevo -.->|confirms, unsubscribes| api
   betterstack[Better Stack] -.->|checks every 10 minutes| api
@@ -79,7 +80,7 @@ Where each deployed value comes from is in [`first_deploy.md`](first_deploy.md).
 
 | Service       | What it is for                                   | Switch            | Values                                                                              |
 | ------------- | ------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------- |
-| Clerk         | Sign-in, deleting an erased User, the waitlist   | `CLERK=real`      | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
+| Clerk         | Sign-in, erased Users, waitlist, console search  | `CLERK=real`      | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
 | Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real`  | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_WEBHOOK_SECRET`        |
 | Hevy          | Strength sessions                                | `HEVY=real`       | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                              |
 | PostHog       | One product event, and deleting an erased person | `POSTHOG=real`    | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY`             |
@@ -92,7 +93,7 @@ The app signs people in with Clerk and sends each request its Clerk session toke
 The API accepts a token only when Clerk signed it, for TrainWise's Clerk instance, and it has not expired; anything else gets a 401.
 It checks the signature against Clerk's public key, so no request waits on a call to Clerk; the issuer and that key are needed locally too.
 
-The API calls Clerk only to delete the User of an Athlete who erases their account, and Clerk tells the API with a signed webhook when a User is deleted anywhere else.
+The API calls Clerk about a User only to delete the User of an Athlete who erases their account, and Clerk tells the API with a signed webhook when a User is deleted anywhere else.
 Both are in [erasing an account](domain/erasure/README.md).
 The API also adds an address to Clerk's waitlist for the trainwise.dev site, in [`site/`](../site/README.md), so the site's Worker holds no secret.
 The site calls the API's `Waitlist` entrypoint through a service binding, which adds no public route to `api.trainwise.dev`.
@@ -191,7 +192,7 @@ The gateway holds the Anthropic key itself, which Cloudflare calls Bring Your Ow
 The Spend Cap and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only its address.
 A Proposal the Coach prepares on its own, which nobody waits on, goes through the gateway to the Message Batches API instead, at half the price, as [When the Coach acts on its own](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes; every question an Athlete asks stays a live call.
 
-Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its BYOK only setting, which Alchemy cannot do yet.
+Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning off its Unified Billing for third-party providers, which Alchemy cannot do yet.
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
 
 CI's real run of the Coach eval reaches Anthropic directly, not through the gateway, with a key of its own from a Console workspace with a monthly spend limit: a gateway token works on every gateway in the account, so a leaked one could spend production's key, while a leaked eval key spends at most its workspace's limit.
@@ -214,7 +215,7 @@ A context has four layers:
 A Worker or another context reaches a context only through its `index.ts`.
 A change the Athlete makes in the app arrives as a Command, which `sync` hands to the context that owns it; [Adding a Command](domain/contexts/sync/README.md#adding-a-command) lists what a new one touches.
 
-Two parts sit outside the contexts: the [Training Engine](domain/engine/README.md), a pure library that builds a Season Plan the same way from the same inputs, and [erasing an account](domain/erasure/README.md), which reaches into every context.
+Three parts sit outside the contexts: the [Training Engine](domain/engine/README.md), a pure library that builds a Season Plan the same way from the same inputs, [erasing an account](domain/erasure/README.md), which reaches into every context, and [the audit log](domain/console/README.md), the record of what operators did in the support console.
 
 ### Schemas
 
@@ -294,10 +295,11 @@ The console's Worker holds no database login: it checks who the operator is, the
   A query that forgets to filter gets that one Athlete, and one in a transaction that named no one gets nothing.
 - **It trusts the name it is given.** Everywhere else a policy works out the Athlete from the signed-in User; an operator has none, and naming someone else's Athlete is what the console is for.
   So its policies ask a function of their own, `athletes.console_athlete_id()`, which no other role may call: no athlete's request can reach a policy that believes a name.
-- **It writes to none of our tables.** On them the role holds `SELECT` and nothing else, and it can take no other role.
+- **It writes to one table, the [audit log](domain/console/README.md).** Every look at an Athlete adds a line there, in its own transaction; on our other tables the role holds `SELECT` at most, and it can take no other role.
   Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
   A change goes through the domain's own Commands.
 - **Only what the console shows today.** That is the Athlete's own row in `athletes.athletes`: their ID, their User, when they signed up and whether they are synthetic.
+  Beside it, the audit log lists what every operator did.
   Every other table is refused until a page needs it.
 - **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
 - **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.
@@ -312,6 +314,24 @@ GRANT SELECT (athlete_id, status) ON providers.imports TO trainwise_console;  --
 CREATE POLICY imports_console ON providers.imports FOR SELECT TO trainwise_console
   USING (athlete_id = (SELECT athletes.console_athlete_id()));
 ```
+
+#### Finding an Athlete
+
+The owner searches with what an athlete's message gives: the email they wrote from, an Athlete id from a log, or a ticket number, which finds no one until tickets exist.
+Each must be whole: there is no search by name or by part of an email, so the console never browses athletes.
+
+- **An email is asked of Clerk,** since TrainWise's database holds none, and only an address its owner has confirmed counts, primary or secondary, in any case.
+  Anyone can add an address they do not own without confirming it, and matching one would open the wrong person's account.
+- **Clerk not answering is its own outcome,** never "no Athlete", and Clerk refusing the key is also reported to Sentry.
+  So is one confirmed address on two Users at Clerk, a fault that opens neither, since either would be a guess.
+- **Every search that looks someone up writes one line,** an [Audit Line](domain/console/README.md), in the transaction that reads the Athlete, or with no Athlete when it found no one, Clerk did not answer or two Users share the address.
+  Text that is none of the three, such as a name, looks no one up and is not sent to Clerk, so it writes no line, and the console asks for the whole email, id or number.
+- **The email is kept nowhere.** It reaches the console in the body of a form and the console API as an argument, which neither Worker's logs record.
+  Clerk takes it only in a query string, which `redactQueryString` in [`deploy/grafana.ts`](deploy/grafana.ts) cuts from the trace of that call.
+
+Locally the fake Clerk knows no emails until it is given one: `POST {"id": "user_synthetic_novice", "email": "novice@example.com", "verified": true}` to `/_fake/clerk/users` on the fake Intervals.icu's address, and `POST {"status": 503}` to `/_fake/clerk/users/fail` fails the next search.
+
+#### What the console may never read
 
 Some things are never granted, because they are health data, can show it, or open something:
 
@@ -513,7 +533,7 @@ So a transaction never holds two roles' privileges at once, and a job that forge
 | `trainwise_jobs`    | Read across real Athletes                                                                           |
 | `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                      |
 | `trainwise_mirror`  | Write an Athlete's Thresholds and Zones, which no other role may, since TrainWise only mirrors them |
-| `trainwise_erasure` | Delete every row of one Athlete, and remember their User for a day                                  |
+| `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day  |
 
 - **Acting for an Athlete.** A job first finds the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens that Athlete's transaction, so a job cannot act for a Synthetic Athlete at all.
 - **The API and the outbox.** The API's role may only add a waiting message for its own Athlete, and never read one back.
@@ -549,7 +569,7 @@ It also builds the trainwise.dev home page in [`site/`](../site/README.md) with 
 The deploy makes the waitlist form's Turnstile widget, a managed one shown only when Cloudflare needs the visitor to act; its site key is built into the page, and its secret goes only to the API.
 The site's Worker gets no secret, only the binding to the API's `Waitlist` entrypoint.
 The support console in [`console/`](../console/README.md) deploys as its own Worker too, built with vinext through `Website.Vinext`, on a route at `console.trainwise.dev` with no DNS record, behind the account's Zero Trust team, its Access applications and a Gateway DNS rule that only the owner's enrolled device resolves; it needs the owner's email in `CONSOLE_OWNER_EMAIL`.
-It gets no database login and no secret, only the binding to the console API's `Console` entrypoint.
+It gets no database login and no secret, only the binding to the console API's `Console` entrypoint; that Worker gets the same `CLERK_SECRET_KEY` as the API, for its search.
 Switching the production Clerk instance to waitlist mode, so the app accepts only invited people, is done by hand in Clerk's dashboard at launch.
 Two deploys never run at once, and only the `prod` stage is deployed; any other stage gets its own copy of every resource.
 

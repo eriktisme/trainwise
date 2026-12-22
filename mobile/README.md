@@ -3,8 +3,8 @@
 The TrainWise app, for iOS and Android.
 
 It shows an athlete what to train today and why, what they did, and what waits for their answer, and it keeps working with no signal.
-What the app does today, feature by feature, is in the root [`README.md`](../README.md#what-works-today), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
-This README covers how to run and test the app, and the behaviour and decisions the code cannot explain by itself.
+What each word means is in [`GLOSSARY.md`](../GLOSSARY.md).
+This README covers how to run and test the app, [what the athlete sees, and why](#what-the-athlete-sees-and-why), and the decisions the code cannot explain by itself.
 
 It is an Expo app: React Native, with Expo Router turning each file in `src/app` into a screen, and Uniwind compiling Tailwind classes into native styles.
 It runs as a development build rather than in Expo Go, because the native modules TrainWise needs, such as Apple Health and Clerk's sign-in screens, are not in Expo Go.
@@ -48,7 +48,7 @@ pnpm --filter mobile ios --device   # pick the iPhone from the list, and the Per
   The database stays on the Mac only, and the next start without `--lan` puts the API back on the Mac alone, with the same data.
 - **The first time**, iOS will not open an app from a developer it does not know: open Settings, General, VPN & Device Management, and trust your Apple ID.
   Allow TrainWise to find devices on your local network, which is how it reaches the bundler and the API on the Mac.
-- **Google sign-in fails on the phone but works on the simulator**: set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
+- **Google sign-in, once it is turned on, fails on the phone but works on the simulator**: set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
 - **Another Wi-Fi network** changes the Mac's address, and the app learns the API's address once, when the bundler starts, so stop the bundler and start it again.
 - **Each week**, when the app stops opening, run `pnpm --filter mobile exec expo prebuild --clean --platform ios` and build again.
   That regenerates the native project without a team, because Expo only lets Xcode renew the expired profile then; for the same reason, leave `ios.appleTeamId` unset while signing with a free Apple ID.
@@ -88,7 +88,7 @@ The app reads these at build time, from the environment or `mobile/.env`, which 
 
 ## Signing in
 
-People sign in with Clerk's native screens, which offer what the Clerk dashboard enables, such as Google and email.
+People sign in with Clerk's native screens, which offer what the Clerk dashboard enables: only email today.
 The Clerk instance needs, once, its Native API turned on and the app registered as `dev.trainwise.app`.
 Anyone signed out sees only the sign-in screen, so no signed-in screen checks for itself, and every call to the API carries the person's current session token.
 
@@ -122,6 +122,7 @@ It runs once the database is ready, each time the app comes to the front, when a
   Changes still saving show in a pill that fades in over the top of the content and out again, so nothing under it moves, and it keeps to the Waiting rule under How the app feels, so a change that sends at once never shows it.
 - **Words newer than the build.** The server may send a reason, a question or a kind this build has no words for.
   The app skips it rather than failing or showing a code, and a Restriction it does not know counts as the strictest.
+  One is skipped today: the Insight that two Weeks went well over plan has no words yet, so only its Proposal of more Availability shows.
 
 ### Sending changes
 
@@ -327,7 +328,7 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   Each judged Goal Event with a Limiter has one outline button, "Ask the Coach about this", which starts a Conversation asking why that Limiter holds it back and what would help; while the Coach cannot answer, the button stays in place, held back, and says when it can.
   The index row names the soonest judged Goal Event's Limiter, such as "Rotterdam Marathon: your long run".
   How the engine judges is in [its README](../backend/domain/engine/README.md#strong-point-and-limiter).
-- **Getting fitter** shows three signs that the athlete is improving, a point a month over the season, the last twelve months, since a Season Plan starts again with each Version.
+- **Getting fitter**, behind the `progress-getting-fitter` flag, shows three signs that the athlete is improving, a point a month over the season, the last twelve months, since a Season Plan starts again with each Version.
   The Threshold, threshold pace or, when the next Goal Event is a ride, threshold power, says how often it moved and how many of those moves the athlete approved; the phone only knows an approval made on it, since TrainWise stops sending a Threshold Proposal once it is answered.
   The next Goal Event's Forecast takes each month's last week and draws the aim, from the minimum Target to the stretch Target, as a green band.
   The easy pace is read at the heart rate the Pace and power tile uses, the top of running's Zone 2, from easy runs only: those matched to an easy or long Workout, or, with no Workout the phone knows, with an average heart rate within Zone 2; a ride has no easy power yet, since only runs' streams are fetched.
@@ -335,7 +336,7 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   Pressing or dragging across a sign's chart reads out the nearest month's value above it, the newest until then, as the Fitness and fatigue charts do.
   Every chart's readout keeps the height of its longest, so the chart below stays still as a readout wraps to more or fewer lines.
   The phone keeps the Threshold history whole from each Update's last page.
-- **Easy and hard** shows whether the athlete's easy training was really easy: a card with the last four weeks' easy share, such as "78% easy", and what it means against the plan, then a bar a week for six weeks, split into easy, steady and hard, with a mark at the plan's easy share.
+- **Easy and hard**, behind the `progress-easy-and-hard` flag, shows whether the athlete's easy training was really easy: a card with the last four weeks' easy share, such as "78% easy", and what it means against the plan, then a bar a week for six weeks, split into easy, steady and hard, with a mark at the plan's easy share.
   Both splits are worked out on the phone, in the phone's own Monday-to-Sunday weeks: what was done from each run's and ride's Time in Zones, and what was planned from each step of the current Season Plan's runs and rides, its minutes at its intensity, counted by `ZONE_KIND_OF_INTENSITY` from `@repo/contracts`, as the API counts the Zones.
   The plan counts only the Workouts due so far, today's only once done, and never a Missed Workout, so a week in progress or with a skipped long ride is held only to what it could have done.
   The card says only how its share stands against the plan's, in points, never a guess at why.
@@ -765,6 +766,10 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
 - **A day's Check-in is decided once**, so the Check-in flow runs on a backend reset with `pnpm env:reset backend`.
 - **How a screen looks** is checked by eye: `pnpm --filter mobile e2e:gallery` photographs the gallery in both themes, at the default text size and at iOS's largest, into `mobile/screenshots`.
   It changes the text size of the booted simulator, so run it with only one booted, and look at every picture.
+
+## Not built yet
+
+Each of these arrives with the first feature that needs it: notifications sent from the server rather than posted by the phone, Health Connect on Android, Live Activities, and connecting a watch directly rather than through Intervals.icu.
 
 ## Where to start
 

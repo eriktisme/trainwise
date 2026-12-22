@@ -7,7 +7,47 @@ export const addFakeClerk = (app: Hono): void => {
   const deleted: string[] = []
   const failing: number[] = []
   const waitlistFailing: number[] = []
+  const lookupsFailing: number[] = []
+  const users: { id: string; email: string; verified: boolean }[] = []
   const waitlist: { id: string; email_address: string }[] = []
+
+  // Only the exact-email filter, which matches unverified addresses too, so the caller must check.
+  app.get('/v1/users', (c) => {
+    if (c.req.header('Authorization') !== `Bearer ${FAKE_CLERK_SECRET}`)
+      return c.json({ errors: [{ code: 'authentication_invalid' }] }, 401)
+    const failed = lookupsFailing.shift()
+    if (failed !== undefined)
+      return c.json({ errors: [{ code: 'failing' }] }, failed as 500)
+    const addresses = c.req.queries('email_address') ?? []
+    return c.json(
+      users
+        .filter(({ email }) => addresses.includes(email))
+        .map(({ id, email, verified }) => ({
+          id,
+          object: 'user',
+          email_addresses: [
+            {
+              email_address: email,
+              verification: { status: verified ? 'verified' : 'unverified' },
+            },
+          ],
+        }))
+    )
+  })
+
+  // For tests: a User signs up with this address.
+  app.post('/_fake/clerk/users', async (c) => {
+    users.push(
+      await c.req.json<{ id: string; email: string; verified: boolean }>()
+    )
+    return c.json({ users: users.length })
+  })
+
+  app.post('/_fake/clerk/users/fail', async (c) => {
+    const { status } = await c.req.json<{ status: number }>()
+    lookupsFailing.push(status)
+    return c.json({ failing: lookupsFailing.length })
+  })
 
   app.delete('/v1/users/:id', (c) => {
     if (c.req.header('Authorization') !== `Bearer ${FAKE_CLERK_SECRET}`)

@@ -51,12 +51,14 @@ export const env: Bindings = {
       async (...args: unknown[]) => {
         proxy ??= Promise.resolve().then(bindings)
         const { BACKEND } = (await proxy).env
-        return (
+        const answer = await (
           BACKEND as unknown as Record<
             string,
             (...args: unknown[]) => Promise<unknown>
           >
         )[method]?.(...args)
+        // Wrangler answers with its own objects, which React refuses to send to the browser; a deployed Worker gets plain ones.
+        return JSON.parse(JSON.stringify(answer))
       },
   }),
 }

@@ -1,7 +1,7 @@
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
-import { Input } from '@repo/ui/components/input'
 
+import { FindAthlete } from '../search/find-athlete'
 import { PAGES } from './pages'
 
 /** The bar over every page; `current` is the path of the page it sits on, passed in because `pnpm boundaries` refuses `next/*`, which vinext provides without the `next` package. */
@@ -28,13 +28,7 @@ export const TopBar = ({ current }: { readonly current?: string }) => {
             )
           })}
         </nav>
-        <Input
-          type="search"
-          disabled
-          placeholder="Email, Athlete id or ticket"
-          aria-label="Find an Athlete (not built yet)"
-          className="ml-auto w-72"
-        />
+        <FindAthlete />
         <Badge variant="outline" className="text-muted">
           Owner
         </Badge>

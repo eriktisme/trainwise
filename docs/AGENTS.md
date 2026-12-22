@@ -6,7 +6,7 @@ These are the rules that cost the most when missed.
 - Read `.claude/skills/writing-athlete-docs/SKILL.md` before writing or changing a page.
   The reader is an athlete, not a developer, and the voice and the shape of a page differ from the READMEs'.
 - A page says only what the app does today.
-  Check each claim against "What works today" in the root `README.md` and against the code, and use the words the app's screens show, from `mobile/src`, since an athlete who reads a button's name here looks for that name on their phone.
+  Check each claim against the code and the feature's README, leave out what is behind a flag, and use the words the app's screens show, from `mobile/src`, since an athlete who reads a button's name here looks for that name on their phone.
 - A change to what the athlete sees updates its page in the same pull request, or the page describes a screen that is gone.
 - A change an athlete would notice on their phone adds an entry under Unreleased in `reference/whats-new.mdx`, written by hand in the athlete voice.
   It is not a generated changelog, so editing it is the point.

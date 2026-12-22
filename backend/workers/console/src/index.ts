@@ -1,17 +1,21 @@
 import {
+  AuditFilter,
+  type AuditPage,
+  type AuditTab,
+  type AuditWhy,
   type ConsoleAthlete,
   type ConsoleBackend,
+  type ConsoleSearch,
   errorIdentity,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { WorkerEntrypoint } from 'cloudflare:workers'
-import { z } from 'zod'
 
-import { currentAthlete } from '@/domain/contexts/athletes'
+import { auditLog, openAthlete, openAuditTab, search } from '@/domain/console'
 import { connect, type ConsoleConnection } from '@/domain/db/connection'
+import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
-import { isoInstant } from '@/domain/platform/time-zone'
 
 const SERVICE = 'console'
 
@@ -56,6 +60,25 @@ const answering = async <T>(
   }
 }
 
+// A refusal is TrainWise's own fault, such as a revoked key, so it is reported; the operator learns only that Clerk gave no answer.
+const userByEmail = async (env: ConsoleEnv, email: string) => {
+  const found = await findClerkUserByEmail(
+    { apiUrl: env.CLERK_API_URL, secretKey: env.CLERK_SECRET_KEY },
+    email
+  )
+  if (found.outcome !== 'refused') return found
+  const refused = new ClerkRefused(found.status)
+  log({
+    service: SERVICE,
+    event: 'search refused by Clerk',
+    status: found.status,
+  })
+  Sentry.captureException(refused, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: 'console search' } },
+  })
+  return { outcome: 'unavailable' } as const
+}
+
 const sentryOptions = (env: ConsoleEnv) => ({
   // Empty locally, so nothing local reaches Sentry unless a test gives it a stand-in.
   dsn: env.SENTRY_DSN,
@@ -76,30 +99,62 @@ export default {
   },
 } satisfies ExportedHandler<ConsoleEnv>
 
-const AthleteId = z.uuid()
-
 // The console Worker's service binding, and the only way in; that Worker has checked the operator's Access token.
 class ConsoleApi
   extends WorkerEntrypoint<ConsoleEnv>
   implements ConsoleBackend
 {
   async athlete(
-    _operator: string,
+    operator: string,
+    why: AuditWhy,
     athleteId: string
   ): Promise<ConsoleAthlete | null> {
-    return answering('athlete', async () => {
-      if (!AthleteId.safeParse(athleteId).success) return null
-      const athlete = await withConnection(this.env, (connection) =>
-        connection.lookAt({ athleteId }, currentAthlete)
+    return answering('athlete', () =>
+      withConnection(this.env, (connection) =>
+        openAthlete(connection, operator, why, athleteId)
       )
-      return athlete === undefined
-        ? null
-        : {
-            id: athlete.id,
-            signedUpAt: isoInstant(athlete.createdAt),
-            synthetic: athlete.synthetic,
-          }
-    })
+    )
+  }
+
+  async search(
+    operator: string,
+    why: AuditWhy,
+    query: string
+  ): Promise<ConsoleSearch> {
+    return answering('search', () =>
+      withConnection(this.env, (connection) =>
+        search(
+          connection,
+          (email) => userByEmail(this.env, email),
+          operator,
+          why,
+          query
+        )
+      )
+    )
+  }
+
+  async auditLinesOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    before?: number
+  ): Promise<AuditTab | null> {
+    return answering('auditLinesOf', () =>
+      withConnection(this.env, (connection) =>
+        openAuditTab(connection, operator, why, athleteId, before)
+      )
+    )
+  }
+
+  async auditLog(_operator: string, filter: AuditFilter): Promise<AuditPage> {
+    return answering('auditLog', () =>
+      withConnection(this.env, (connection) =>
+        connection.withoutAthlete((tx) =>
+          auditLog(tx, AuditFilter.parse(filter))
+        )
+      )
+    )
   }
 }
 
