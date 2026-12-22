@@ -243,6 +243,7 @@ export {
   WeekTotals,
 } from './scenarios'
 export {
+  APP_VERSION_HEADER,
   FOREGROUND_PARAMETER,
   TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
