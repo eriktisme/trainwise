@@ -1,20 +1,8 @@
-import { asRealAthlete } from '@/domain/contexts/athletes'
 import { redraftSeasonPlan } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
-import {
-  handleOnce,
-  messageIdFor,
-  type QueuedMessage,
-  recordHandledIn,
-  whenRecorded,
-} from '@/domain/outbox'
+import { messageIdFor, type QueuedMessage, whenRecorded } from '@/domain/outbox'
 
-/** Rolls back a Draft whose message turned out to be handled already. */
-class AlreadyHandled extends Error {
-  override readonly name = 'AlreadyHandled'
-}
-
-const noWork = async () => {}
+import { type Delivered, handledAsAthlete, handledWithoutWork } from './handled'
 
 /*
  * Drafts the Athlete's Season Plan again once their changes settle. Each
@@ -26,38 +14,19 @@ const noWork = async () => {}
 export const deliverSeasonPlanInputsChanged = async (
   connection: JobsConnection,
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   const recorded = await whenRecorded(connection, message)
   if (recorded === null || recorded.hasLater)
-    return {
-      delivered: await handleOnce(connection, message, noWork),
-      outcome:
-        recorded === null ? 'message forgotten' : 'a later change drafts',
-    }
-  const outcome = await asRealAthlete(
-    connection,
-    message.athleteId,
-    async (athlete) => {
-      const drafted = await redraftSeasonPlan(athlete, {
-        id: messageIdFor(`season-plan-draft:${message.id}`),
-      })
-      if (!(await recordHandledIn(athlete, message.id)))
-        throw new AlreadyHandled()
-      if (typeof drafted === 'string') return drafted
-      return drafted.status === 'accepted' ? 'drafted' : drafted.reason
-    }
-  ).catch((error: unknown) => {
-    if (error instanceof AlreadyHandled) return 'already handled'
-    throw error
+    return handledWithoutWork(
+      connection,
+      message,
+      recorded === null ? 'message forgotten' : 'a later change drafts'
+    )
+  return handledAsAthlete(connection, message, async (athlete) => {
+    const drafted = await redraftSeasonPlan(athlete, {
+      id: messageIdFor(`season-plan-draft:${message.id}`),
+    })
+    if (typeof drafted === 'string') return drafted
+    return drafted.status === 'accepted' ? 'drafted' : drafted.reason
   })
-  // A Synthetic Athlete, or a repeat, is only recorded or counted, as handleOnce does.
-  if (outcome === undefined || outcome === 'already handled')
-    return {
-      delivered: await handleOnce(connection, message, noWork),
-      outcome: outcome ?? 'not a real athlete',
-    }
-  return { delivered: 'handled', outcome }
 }
