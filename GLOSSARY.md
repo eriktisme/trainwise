@@ -427,6 +427,15 @@ Whether the **Athlete** lets TrainWise track them, as they set it on their iPhon
 TrainWise sends nothing about them to its product analytics, from the phone or from TrainWise itself, while it is denied, and TrainWise sends nothing until the phone has said.
 _Avoid_: consent, tracking permission, ATT status
 
+**Operator**:
+A person at TrainWise who answers support questions in the console, known by the email they sign in with, never an **Athlete** or a User.
+_Avoid_: admin, agent, support user
+
+**Audit Line**:
+One entry in the audit log: which **Operator** looked at an **Athlete** or acted for them, when, what they did, why, from a closed list, and for which ticket.
+It is never changed or deleted; erasing the **Athlete** moves it to a random ID that points to no one.
+_Avoid_: log entry, event, trace
+
 **Synthetic Athlete**:
 A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.
 _Avoid_: test user, fake athlete, persona

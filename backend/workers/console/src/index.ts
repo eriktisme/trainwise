@@ -1,17 +1,19 @@
 import {
+  AuditFilter,
+  type AuditPage,
+  type AuditTab,
+  type AuditWhy,
   type ConsoleAthlete,
   type ConsoleBackend,
   errorIdentity,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { WorkerEntrypoint } from 'cloudflare:workers'
-import { z } from 'zod'
 
-import { currentAthlete } from '@/domain/contexts/athletes'
+import { auditLog, openAthlete, openAuditTab } from '@/domain/console'
 import { connect, type ConsoleConnection } from '@/domain/db/connection'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
-import { isoInstant } from '@/domain/platform/time-zone'
 
 const SERVICE = 'console'
 
@@ -76,30 +78,44 @@ export default {
   },
 } satisfies ExportedHandler<ConsoleEnv>
 
-const AthleteId = z.uuid()
-
 // The console Worker's service binding, and the only way in; that Worker has checked the operator's Access token.
 class ConsoleApi
   extends WorkerEntrypoint<ConsoleEnv>
   implements ConsoleBackend
 {
   async athlete(
-    _operator: string,
+    operator: string,
+    why: AuditWhy,
     athleteId: string
   ): Promise<ConsoleAthlete | null> {
-    return answering('athlete', async () => {
-      if (!AthleteId.safeParse(athleteId).success) return null
-      const athlete = await withConnection(this.env, (connection) =>
-        connection.lookAt({ athleteId }, currentAthlete)
+    return answering('athlete', () =>
+      withConnection(this.env, (connection) =>
+        openAthlete(connection, operator, why, athleteId)
       )
-      return athlete === undefined
-        ? null
-        : {
-            id: athlete.id,
-            signedUpAt: isoInstant(athlete.createdAt),
-            synthetic: athlete.synthetic,
-          }
-    })
+    )
+  }
+
+  async auditLinesOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    before?: number
+  ): Promise<AuditTab | null> {
+    return answering('auditLinesOf', () =>
+      withConnection(this.env, (connection) =>
+        openAuditTab(connection, operator, why, athleteId, before)
+      )
+    )
+  }
+
+  async auditLog(_operator: string, filter: AuditFilter): Promise<AuditPage> {
+    return answering('auditLog', () =>
+      withConnection(this.env, (connection) =>
+        connection.withoutAthlete((tx) =>
+          auditLog(tx, AuditFilter.parse(filter))
+        )
+      )
+    )
   }
 }
 
