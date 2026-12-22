@@ -625,7 +625,10 @@ pnpm tests:integration            # every spec
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
 - **Every weekday, in every run.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day, so a spec that sets up today would pass six days a week.
   `onEveryWeekday`, in `tests/weekdays.ts`, runs a check once for each of the seven weekdays, with the clock that many days ahead in the test and, through the `Test-Clock-Days-Ahead` header, in the API Worker for that request.
-  The Worker honours the header only when it runs locally, as `domain/platform/test-clock.ts` describes; the jobs Worker and Postgres keep the real clock, so a check that needs either still runs on today's weekday alone.
+  A message that request records carries the clock in its payload to the jobs Worker, and so does every message its handler records, so a retry or a message asking again keeps the day.
+  Both Workers honour it only when they run locally, as `domain/platform/test-clock.ts` describes; deployed, a message that carries one is handled at the real time.
+  Cron Triggers, Workflows and the API's direct calls to the jobs Worker, such as clearing the calendar on a disconnect, keep the real clock.
+  So does Postgres, whose `now()` orders rows and times leases on the way to the watch but never picks a day there.
 
 ## Where to start
 

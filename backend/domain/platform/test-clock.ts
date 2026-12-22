@@ -7,7 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
  * test's own process and, through TEST_CLOCK_HEADER, in the local API. A
  * message recorded there carries it on through TEST_CLOCK_KEY to the local
  * jobs Worker, so all three agree on the Athlete's today. Postgres's own
- * now() is left alone: it orders rows and times leases, never picks a day.
+ * now() is left alone.
  */
 
 /** Asks the local API to read its clock this many whole days ahead for one request; anywhere but locally it is ignored. */
