@@ -56,7 +56,7 @@ sequenceDiagram
    A send with no batch recorded yet, on its way or with its answer lost, is never waited on: it is kept as a lost send, by its custom ID alone, which erasing keeps, and the hourly sweep deletes any batch it made once that ended, as [Sent once](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes.
    One Anthropic no longer has counts as deleted.
    Any other refusal, such as a 401 for a rotated gateway token or a 402, is TrainWise's own fault: nothing is deleted, the API reports `ClaudeRefused` with its status, and no ID, to Sentry, logs `erasure failed`, and answers 503 `unavailable` with a minute's `Retry-After`, so the batches are still recorded to delete once someone fixes it.
-5. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and runs every context's eraser, listed in `ERASERS` in `index.ts`.
+5. **The rows.** In one transaction, acting for the Athlete through `asRealAthlete`, and only if the Athlete is still the User's the API named, the jobs Worker takes `trainwise_erasure` with `SET LOCAL ROLE` and moves the [audit log](#the-audit-log)'s lines about them to a random ID, then runs every context's eraser, listed in `ERASERS` in `index.ts`.
    Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
    A batch a Workflow recorded since step 4 makes it delete nothing and answer 503 `unavailable`, so the retry deletes that batch first; holding the User's lock alone, the transaction sees every send recorded, and once the Athlete is gone none can be.
    The same transaction adds the User to `athletes.erased_users`, so a request still carrying their session makes them no new Athlete, as [what is guaranteed](#what-is-guaranteed) explains.
@@ -104,12 +104,23 @@ A new table joins its context's eraser in the same change, or `KEPT` in `erasure
 That spec reads every table in the app's schemas from the catalogue and fails until each is named by an eraser or kept, and until `trainwise_erasure` may delete from every table an eraser names, through a policy of its own.
 A new context adds its eraser to `ERASERS`, after `providersEraser` and before `athletesEraser`.
 
+## The audit log
+
+What an operator did in the [support console](../../../console/README.md) stays on record after the Athlete is gone, as the [audit log](../console/README.md) promises, but no longer names them.
+In the erasing transaction, `eraseFromAudit` gives all their lines one new random ID, kept nowhere else, and marks them `erased`, so the console shows "Erased Athlete 4f2c" and nobody can work back to who that was.
+
+- **A failed erasure changes nothing.** The lines move back with everything else in the transaction, and the retry moves them to another random ID.
+- **No line written meanwhile keeps the real ID.** An operator's look holds the User's lock, shared, as every transaction for them does, so erasing waits for one already open, and one that starts after finds no Athlete.
+
+The update has no filter: Postgres would hold the new random ID to a policy for reading as well, so the update policy alone keeps it to the Athlete's own lines.
+
 ## The role
 
-`trainwise_erasure` holds only `DELETE`, and `SELECT` on the one column each delete is filtered by, on every table an eraser names.
+`trainwise_erasure` holds `DELETE`, and `SELECT` on the one column each delete is filtered by, on every table an eraser names.
 Every policy of its own is `athlete_id = (SELECT athletes.current_athlete_id())`, or the same match on the Athlete's `id`, or, for a handled record, that its message is the Athlete's.
-So the role can only ever delete the rows of the Athlete whose User the transaction names, even with a delete that forgets its filter.
-Besides deleting, it may add the transaction's own User to `athletes.erased_users`, and the nightly run takes it to forget a row there, whose policy lets it delete only one older than a day.
+So the role can only ever delete or change the rows of the Athlete whose User the transaction names, even with a delete that forgets its filter.
+It holds `UPDATE` on two columns of one table, the audit log's Athlete ID and whether it is erased, and its policy lets it move only its own Athlete's lines, only to an ID that is not theirs, and only marked erased.
+Besides that, it may add the transaction's own User to `athletes.erased_users`, and the nightly run takes it to forget a row there, whose policy lets it delete only one older than a day.
 Only the jobs Worker's login holds it, with `INHERIT FALSE`, and takes it for the erasing transaction alone, after `asRealAthlete` has named the User.
 `domain/db/roles.integration.spec.ts` fails on any other privilege, policy, function, role or schema it gains.
 
@@ -121,6 +132,7 @@ At Anthropic, nothing in a Message Batch, except one a send whose answer was los
 - **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, their sleep, resting heart rate and heart-rate variability, Connections and their sealed Intervals.icu token and Hevy key, Import progress, the Workouts sent to their watch and to Hevy, the IDs of their Hevy routines, where each stands and the lease of the run sending them, the ledger of Commands they sent, their outbox messages or the handled records of those.
   Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.
   There are no anonymous counters, since nothing yet needs them.
+- **The audit log.** What operators did stays, under a random ID that points to no one, as [the audit log](#the-audit-log) describes.
 - **The Athlete's Intervals.icu calendar.** The planned Workouts and races TrainWise put there for days still to come are deleted before the token is revoked, in the same step, so a 503 and the retry delete what is left; those of days that may already be past stay, as the Athlete's own record, as [`providers`](../contexts/providers/README.md#sending-workouts-to-the-watch) describes.
 - **The Athlete's Hevy account.** The two routines TrainWise made stay, renamed `TrainWise: disconnected` and emptied when Hevy answers, with the workouts the Athlete logged, which were always theirs; TrainWise stays listed among their connected apps in Hevy until they remove it, though it holds no token any more.
 - **Webhooks.** An Intervals.icu webhook that arrives after the erasure names an account no Connection holds any more, so it records nothing.
