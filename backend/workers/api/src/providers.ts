@@ -310,8 +310,9 @@ providerCallbacks.post('/providers/intervals/webhook', async (c) => {
   /*
    * Intervals.icu hangs up after about 2 seconds, which waking Neon's compute
    * can take: in the week to 15 December 2026, 7 of 63 webhooks were hung up on
-   * after 1.3 to 2.0 seconds, each after at least 10 idle minutes. This keeps
-   * recording for the 30 seconds more Cloudflare allows.
+   * after 1.3 to 2.0 seconds, each after at least 10 idle minutes, and none was
+   * recorded until Intervals.icu sent it again a second or two later. This
+   * keeps recording for the 30 seconds more Cloudflare allows.
    */
   c.executionCtx.waitUntil(receiving.catch(() => {}))
   await receiving

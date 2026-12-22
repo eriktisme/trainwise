@@ -1068,7 +1068,7 @@ export const deliverIntervalsWorkouts = async (
 export const workoutDeliveriesOf = (athlete: AthleteScope) =>
   workoutDeliveriesTo(athlete)
 
-/** Deletes the Connections, sealed tokens and Hevy keys included, Imports, Deliveries, leases, Hevy routine IDs and the Exercise List of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
+/** Deletes the Connections, sealed tokens included, Imports, Deliveries, leases, Hevy routine IDs and the Exercise List of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
 export const providersEraser = eraserOf(
   importsTable,
   deliveriesTable,

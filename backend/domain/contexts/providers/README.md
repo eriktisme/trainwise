@@ -53,7 +53,8 @@ It runs once per Connection, in the background, a page to a Workflow step, and a
 
 - **A disconnect waits for at most one page.** Each page's transaction holds the Connection until the page is stored, so the token is never sent once the disconnect commits.
   Test: `stops it after the page it was fetching, and the token is never used once disconnected`.
-- **Nothing is read before the Athlete agrees** to the [use of their health data](../athletes/README.md#consents).
+- **No training or wellness is read from Intervals.icu before the Athlete agrees** to the [use of their health data](../athletes/README.md#consents).
+  Nor are finished workouts from Hevy, though its [Exercise List](#the-athletes-exercise-list) is, and Workouts are sent to both.
   One who agrees only after connecting gets no Import: the [nightly catch-up](#the-nightly-catch-up) brings their last 14 days.
   Test: `reads nothing from Intervals.icu for an Athlete who connects before agreeing to the use of their health data`.
 - **It fails rather than skip or guess.** A page out of order, one that keeps failing, a refused token and an Import that stopped moving all end as `failed`, never running for ever.
@@ -73,7 +74,8 @@ Intervals.icu limits the requests one app sends, across all its Athletes, accord
   Connecting and disconnecting in the API do not ask, which is what the last 1,000 of the smallest daily allowance is for.
 - **What an Athlete waits on goes first.** Measuring and the Import's wellness history take a background lane, with at most 1,000 requests a day, and a queue of their own.
   Test: `never makes another Athlete's Import take longer`.
-- **One 429 holds everyone back**, for as long as its `Retry-After` asks.
+- **One 429 to a job's request holds every job back**, for as long as its `Retry-After` asks.
+  One to revoking a token or exchanging a code does not.
 - **Staging and production need separate OAuth clients.** Intervals.icu counts requests per client, so sharing one would spend one budget without either knowing.
 
 ## Disconnecting
@@ -95,6 +97,7 @@ An Athlete can always leave, whatever Intervals.icu or Hevy answers.
   A Workout being sent, or a budget more than 5 seconds away, counts the same.
   Test: `deletes nothing while Intervals.icu cannot revoke, so a retry still holds the token to revoke`.
 - **A token that is refused or does not open stops nothing**, since nobody can use it.
+- **Events of days already past stay** in the Athlete's calendar, as their own record of what was planned.
 - **Hevy's routines are emptied best effort**, as for a disconnect.
 
 ## Sealing tokens
@@ -189,7 +192,11 @@ Readiness needs each morning's sleep, resting heart rate and heart-rate variabil
 Once a Provider refuses the Athlete's access for good, TrainWise marks the Connection lost and calls that Provider no more until they connect again.
 The app says so on Home, and the training already brought in stays.
 
-- **One odd refusal never loses it.** Intervals.icu must refuse the Athlete's own account too, and Hevy must refuse to renew the token.
+- **A refusal of one thing never loses it.** When Intervals.icu answers 401 to one Activity, its streams or a calendar request, TrainWise reads the account once more, and only a refusal of that loses the Connection.
+  A 401 to a request about the whole account, such as the list of Activities, Thresholds or wellness, loses it at once.
+- **A 403 depends on what was asked.** To the list of Activities or the account itself it counts as a 401; to anything else only that request is refused, such as wellness or a calendar the Athlete did not grant.
+  Pace curves never lose it, whatever the answer.
+- **Hevy's refusals are about one request** until it refuses to renew the token, which loses the Connection: a 401 is tried once more with a renewed token, and a 403 is not.
   Tests: `keeps the Connection when one Activity is refused but the account still reads, and tries again later` and `loses the Connection when Hevy refuses a request and then will not renew the token`.
 - **Only the Connection the request was sent for is marked**, so a late refusal of an old token never loses a new one.
 
@@ -202,7 +209,8 @@ TrainWise puts them on the Intervals.icu calendar, and Intervals.icu passes them
   No test here can see it.
 - **A Draft is never sent**, since the plan changes only when the Athlete approves.
 - **A day already past for the Athlete is never changed**, as Intervals.icu may have paired it with what they did.
-  Today can change until its Workout is done; until their phone has sent a [time zone](../athletes/README.md#time-zone), a day counts as past once it has begun nearly anywhere.
+  Today can change until its Workout is done.
+  Until their phone has sent a [time zone](../athletes/README.md#time-zone), today counts as past, so a change to today's Workout reaches the app but not the watch.
   Test: `leaves today's event as it is once its Workout is done`.
 - **A Workout is its day and its place that day**, the [key](../planning/README.md) planning gives it, so sending again updates the same event, and a move to another day is a deletion and a new event.
   Test: `reaches the calendar exactly once, even when the answer is lost and it is sent again, and its status says so`.
@@ -241,20 +249,25 @@ Test: `tell a query across athletes who is connected, never a token`.
 ## Limits
 
 The numbers an athlete notices, each changed only together with its constant.
-All of them are defaults: no record says the owner chose one.
+All of them are defaults, not the owner's choices.
 
-| What                                          | Limit                                              | Held by                                 |
-| --------------------------------------------- | -------------------------------------------------- | --------------------------------------- |
-| Time to approve at Intervals.icu or Hevy      | 10 minutes                                         | `APPROVAL_WINDOW_MS`                    |
-| An Import that stopped moving shows as failed | After 2 hours                                      | `STALLED_AFTER_MS`                      |
-| Workouts on the watch                         | 7 days, today included                             | `deliveryWindow`                        |
-| Strength sessions in Hevy                     | The next 2                                         | `HEVY_SLOTS`                            |
-| A changed or missed Activity is caught up     | Within 14 days                                     | `CATCH_UP_DAYS`, `HEVY_LOOKS_BACK_DAYS` |
-| Wellness history                              | Up to 10 years                                     | `WELLNESS_HISTORY_YEARS`                |
-| This morning's sleep is looked for            | At most once an hour, on an Update                 | `MORNING_WELLNESS_EVERY_MS`             |
-| Hevy is read when the app updates             | At most once every 5 minutes                       | `HEVY_READ_EVERY_MS`                    |
-| Pace at a heart rate                          | Runs of the last year, after 10 minutes            | `PACE_WITHIN_MS`, `WARM_UP_SECONDS`     |
-| Heart-rate drift of a ride                    | Rides of 90 minutes or more, in the last six weeks | `LONG_RIDE_SECONDS`, `DRIFT_WITHIN_MS`  |
+| What                                          | Limit                                                                       | Held by                                |
+| --------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------- |
+| Time to approve at Intervals.icu or Hevy      | 10 minutes                                                                  | `APPROVAL_WINDOW_MS`                   |
+| An Import that stopped moving shows as failed | After 2 hours                                                               | `STALLED_AFTER_MS`                     |
+| Workouts on the watch                         | 7 days, today included                                                      | `deliveryWindow`                       |
+| Strength sessions in Hevy                     | The next 2                                                                  | `HEVY_SLOTS`                           |
+| A run or ride whose webhook was missed        | Caught the next night, when from the last 14 days; a missed deletion is not | `CATCH_UP_DAYS`                        |
+| A Hevy workout changed or deleted             | Followed by the next night, when from the last 14 days                      | `HEVY_LOOKS_BACK_DAYS`                 |
+| Wellness history                              | Up to 10 years                                                              | `WELLNESS_HISTORY_YEARS`               |
+| This morning's sleep is looked for            | At most once an hour, on an Update                                          | `MORNING_WELLNESS_EVERY_MS`            |
+| Hevy is read when the app updates             | At most once every 5 minutes                                                | `HEVY_READ_EVERY_MS`                   |
+| Pace at a heart rate                          | Runs of the last year, after 10 minutes                                     | `PACE_WITHIN_MS`, `WARM_UP_SECONDS`    |
+| Heart-rate drift of a ride                    | Rides of 90 minutes or more, in the last six weeks                          | `LONG_RIDE_SECONDS`, `DRIFT_WITHIN_MS` |
+
+## Owner choices
+
+- Liked and avoided exercises are kept but unused while Hevy is disconnected, and connecting again brings them back: ask before changing it (`setExerciseMarksInUse`).
 
 ## Testing
 
