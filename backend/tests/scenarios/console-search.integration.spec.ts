@@ -25,7 +25,7 @@ let binding: Awaited<ReturnType<typeof consoleBinding>>
 beforeAll(async () => {
   sentry = await localSentry()
   environment = await startTestEnvironment('backend', {
-    without: ['jobs'],
+    with: ['api', 'intervals', 'console'],
     settings: {
       clerkJwtKey: clerk.jwtKey,
       clerkIssuer: clerk.issuer,

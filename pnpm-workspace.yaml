@@ -28,7 +28,7 @@ catalog:
   '@clerk/backend': 3.40.0
   '@cloudflare/workers-types': 5.20261217.1
   '@effect/platform-node': 4.2.1
-  '@evandam93/dev-env': 0.7.0
+  '@evandam93/dev-env': 0.8.0
   '@sentry/cloudflare': 11.28.0
   '@types/node': ^26.6.12
   '@types/pg': 8.23.1
@@ -60,7 +60,7 @@ minimumReleaseAgeExclude:
   - turbo@2.11.14
   - '@clerk/backend@3.36.2'
   - '@clerk/expo@4.18.4'
-  - '@evandam93/dev-env@0.6.0 || 0.7.0'
+  - '@evandam93/dev-env@0.8.0'
   - '@storybook/builder-vite@11.0.6'
   - '@storybook/react-vite@11.0.6'
   - '@storybook/react@11.0.6'
