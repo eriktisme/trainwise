@@ -1,9 +1,22 @@
 import type { TestEnvironment } from '@evandam93/dev-env'
-import { CoachEvent, CONSENT_WORDING } from '@repo/contracts'
+import { CoachEvent, CONSENT_WORDING, UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 
+import { setAvailability, signIn } from '@/domain/contexts/athletes'
+import {
+  addGoalEvent,
+  approveSeasonPlan,
+  draftSeasonPlan,
+} from '@/domain/contexts/planning'
+import type { Connection } from '@/domain/db/connection'
 import type { localClerk } from '@/tests/clerk'
-import { command, sendCommands } from '@/tests/season-plans'
+import {
+  AVAILABILITY,
+  command,
+  halfMarathon,
+  sendCommands,
+  today,
+} from '@/tests/season-plans'
 
 type Clerk = Awaited<ReturnType<typeof localClerk>>
 
@@ -54,4 +67,58 @@ export const askCoach = async (
     .flatMap((event) => (event.type === 'text' ? [event.text] : []))
     .join('')
   return { status: response.status, events, answer }
+}
+
+/** An Athlete with an approved Season Plan from today, for the Coach to read and change. */
+export const approvedSeasonPlan = (worker: Connection, userId: string) =>
+  worker.asUser(userId, async (user) => {
+    const athlete = await signIn(user)
+    const plan = uuidv7()
+    await setAvailability(athlete, AVAILABILITY)
+    await addGoalEvent(athlete, halfMarathon(), {
+      id: uuidv7(),
+      createdAt: new Date(),
+    })
+    await draftSeasonPlan(athlete, { id: plan, startsOn: today() })
+    await approveSeasonPlan(athlete, { id: plan })
+  })
+
+/** An Update as the phone asks for it, which keeps Coach turns; `coachTurns: false` asks as a phone from before them. */
+export const coachUpdateOf = async (
+  environment: TestEnvironment,
+  clerk: Clerk,
+  userId: string,
+  cursor?: string,
+  { coachTurns = true }: { readonly coachTurns?: boolean } = {}
+) => {
+  const query = new URLSearchParams({
+    ...(cursor === undefined ? {} : { cursor }),
+    ...(coachTurns ? { coachTurns: '1' } : {}),
+  })
+  const response = await fetch(
+    `${environment.services.api?.url}/v1/updates?${query.toString()}`,
+    {
+      headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+    }
+  )
+  return UpdatePage.parse(await response.json())
+}
+
+/** The first option each Workout offers, for Workouts with one. */
+export const offeredOptions = async (
+  environment: TestEnvironment,
+  clerk: Clerk,
+  userId: string
+) => {
+  const { workoutOptions = [] } = await coachUpdateOf(
+    environment,
+    clerk,
+    userId
+  )
+  return workoutOptions.flatMap(({ workoutId, options }) =>
+    options
+      .filter(({ breaks }) => breaks.length === 0)
+      .slice(0, 1)
+      .map(({ kind, date, swapWith }) => ({ workoutId, kind, date, swapWith }))
+  )
 }
