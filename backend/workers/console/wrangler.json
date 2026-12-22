@@ -10,6 +10,8 @@
   "vars": {
     "ENVIRONMENT": "production",
     "DATABASE_URL": "",
-    "SENTRY_DSN": ""
+    "SENTRY_DSN": "",
+    "CLERK_API_URL": "",
+    "CLERK_SECRET_KEY": ""
   }
 }

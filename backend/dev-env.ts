@@ -69,7 +69,7 @@ const intervalsBindings = async (
       )
   )
 
-// Deleting a User on erasure reaches the fake Clerk, which the fake Intervals.icu's Worker serves, unless the developer opts in.
+// Deleting a User on erasure and finding one for the console reach the fake Clerk, which the fake Intervals.icu's Worker serves, unless the developer opts in.
 const clerkBackendBindings = async (
   settings: Readonly<Record<string, string>>,
   addressOf: (target: string, service: string) => Promise<string>
@@ -239,6 +239,7 @@ export default defineManifest({
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
+        ...(await clerkBackendBindings(settings, addressOf)),
       }),
     },
     api: {

@@ -3,7 +3,7 @@
 The support console at `console.trainwise.dev`, where the owner answers an athlete's support question from one page instead of the production database.
 
 It exists because support used to mean the owner's Neon account, which sees everything and logs nothing.
-Today it is the shell every Stage 13 page fills: the top bar and its pages, each saying it is not built yet.
+Today it finds an Athlete by email or ID and opens them, for a reason the operator chooses, and lists every look in the audit log; the other pages say they are not built yet.
 
 ## Running it
 
@@ -15,7 +15,7 @@ Without the backend the pages still open, but none can show an Athlete.
 ## Checking it
 
 ```bash
-pnpm --filter console tests   # the Worker's check of Access's token: a good one, none, another application's, another team's, a forged one, an expired one; and that a page's operator is the checked one
+pnpm --filter console tests   # the Worker's check of Access's token: a good one, none, another application's, another team's, a forged one, an expired one; that a page's operator is the checked one; and that no reason is filled in for an operator
 pnpm --filter console build   # vinext's production build, into dist/
 ```
 
@@ -51,9 +51,19 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **Components come from `@repo/ui`,** shadcn/ui on Radix, shared with the site; its README says how to add one.
 - **Owner only, with no roles.**
   The console is built for one operator; a second person, and a Support role, is a decision still to make.
+- **One search, on every page.**
+  The top bar's field takes an exact email, an Athlete id or a ticket number, with the reason for looking, and shows the one Athlete it finds or that there is none; [the backend's README](../backend/README.md#finding-an-athlete) has the rules.
+  It submits as a POST, so an email never reaches a URL, a log or the browser's history.
+  Opening the Athlete it found is a second look, which asks for its own reason and writes its own line.
 - **The operator is not a Clerk user,** so the person reading athletes' accounts never sits among them.
 - **It holds no secret and no database login.**
   It asks the backend's console API over a service binding, `BACKEND`, which reads one Athlete at a time and never their health data, as [the backend's README](../backend/README.md#the-console-one-athlete-at-a-time) describes.
 - **Every call names the operator.**
   The Worker hands the email it checked to the page in a request header, set over anything the browser sent under that name, and `operator()` in `src/operator.ts` reads it.
-  No page shows an Athlete yet; the next Stage 13 issues fill them.
+- **An Athlete opens only for a reason, and each opening is an [Audit Line](../backend/domain/console/README.md).**
+  The page at `/athletes/<id>` first asks why, with nothing chosen, and reads the Athlete only when the operator presses Open, which is a `POST`.
+  So a page loaded, reloaded or fetched ahead by the browser reads nothing and writes no line, and no reason stays in an address to be used again by accident.
+  Loading the page again asks again.
+- **`ReasonPicker` asks and `whyOf` reads the answer,** in `src/audit/`, for every form that looks at an Athlete or acts for one.
+  The Audit tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
+- **Times are in UTC,** like the logs in Grafana, and so are the days the Audit log page filters by.
