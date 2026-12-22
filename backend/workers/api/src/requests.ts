@@ -161,6 +161,9 @@ export const coachRequestsBudget = withinBudget('COACH_REQUESTS_LIMIT')
 // Each what-if plans the season twice and forecasts every Goal Event, so 20 a minute is a person trying them, and caps an app stuck in a loop.
 export const scenariosBudget = withinBudget('SCENARIOS_LIMIT')
 
+// Each Export reads every record of a range of Weeks, and Export Tokens change rarely, so 10 a minute is a person or a script, and caps one stuck in a loop.
+export const exportsBudget = withinBudget('EXPORTS_LIMIT')
+
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
 export const nudgeRelay = <E extends { Bindings: ApiEnv }>(
   c: Context<E>

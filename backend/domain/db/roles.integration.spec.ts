@@ -445,6 +445,38 @@ describe('the API', () => {
     ])
   })
 
+  // Renewing moves only when it runs out, so a token never moves to another Athlete or takes another fingerprint.
+  it('can read, make, renew and delete an Export Token, but never change its fingerprint', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
+    )
+
+    expect(
+      privileges.filter(({ table }) => table === 'athletes.export_tokens')
+    ).toEqual([
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'UPDATE',
+        columns: 'expires_at',
+      },
+    ])
+  })
+
   // An update that could set athlete_id or id would move a row to another Athlete.
   // An Interruption may be removed, since the Update sends them whole; Availability never is.
   it('can read, add and change Availability, Chosen Sports, Coach Settings and Interruptions, and remove an Interruption, but never move one', async () => {
@@ -935,6 +967,16 @@ describe('the erasure', () => {
         table: 'athletes.erased_users',
         privilege: 'SELECT',
         columns: 'erased_at',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
       },
       {
         table: 'athletes.interruptions',

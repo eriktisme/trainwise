@@ -412,6 +412,16 @@ Where an **Update** brings TrainWise's changes to the phone, a **Command** carri
 On screen it is called a change, a plainer word for the person reading it; code says Command.
 _Avoid_: sync, mutation, write, upload, edit
 
+**Export**:
+A copy of the **Athlete**'s own training story for a range of **Weeks**, as one file: each **Weekly Review** and whether it was a **Kept Week**, every **Proposal** with its answer, each **Goal Event**'s **Forecast** week by week, and the **Activities** TrainWise counted.
+Making one changes nothing.
+_Avoid_: download, backup, dump, report
+
+**Export Token**:
+A personal key the **Athlete** makes on the phone so a script of their own can fetch their **Export** without signing in.
+It can read the **Export** and nothing else, lasts 90 days unless renewed, and is deleted at any time; TrainWise keeps only a fingerprint of it, so it is shown once.
+_Avoid_: API key, access token, password
+
 **Tracking Choice**:
 Whether the **Athlete** lets TrainWise track them, as they set it on their iPhone: allowed, denied, or never asked.
 TrainWise sends nothing about them to its product analytics, from the phone or from TrainWise itself, while it is denied, and TrainWise sends nothing until the phone has said.

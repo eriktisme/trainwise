@@ -1,0 +1,161 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "09aa9c64-6cae-467b-85df-d98e844adbac",
+  "prevIds": [
+    "1b9b8b84-2d5c-4296-bb95-60ada96acc22"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "export_tokens"
+      ],
+      "writes": [
+        "s|tbl|athletes.export_tokens",
+        "n|tbl|athletes.export_tokens",
+        "e|tbl|athletes.export_tokens",
+        "n|rel|athletes.export_tokens",
+        "n|type|athletes.export_tokens",
+        "n|rel|athletes.export_tokens_pkey"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "export_tokens"
+      ],
+      "writes": [
+        "s|fk|athletes.export_tokens.export_tokens_athlete_id_athletes_id_fkey",
+        "n|fk|athletes.export_tokens.export_tokens_athlete_id_athletes_id_fkey",
+        "e|fk|athletes.export_tokens.export_tokens_athlete_id_athletes_id_fkey",
+        "n|con|athletes.export_tokens.export_tokens_athlete_id_athletes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|athletes.export_tokens",
+        "n|sch|athletes",
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes",
+        "n|col|athletes.export_tokens.athlete_id",
+        "n|col|athletes.athletes.id",
+        "e|uniqueness|athletes.athletes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "export_tokens",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "export_tokens",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "export_tokens",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "export_tokens",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "export_tokens",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "export_tokens",
+        "name": "export_tokens_athlete_id_athletes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "athlete_id"
+        ],
+        "schemaTo": "athletes",
+        "tableTo": "athletes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "export_tokens",
+        "name": "export_tokens_pkey",
+        "columns": [
+          "athlete_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

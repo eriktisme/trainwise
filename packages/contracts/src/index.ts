@@ -81,6 +81,20 @@ export {
   PhaseForecast,
   ResultRange,
 } from './forecasts'
+export {
+  AthleteExport,
+  EXPORT_TOKEN_DAYS,
+  EXPORT_VERSION,
+  ExportActivity,
+  ExportGoalEvent,
+  ExportProposal,
+  ExportReason,
+  ExportToken,
+  ExportTokenState,
+  ExportWeek,
+  ExportWorkout,
+  MadeExportToken,
+} from './export'
 export { ImportProgress } from './imports'
 export {
   Command,

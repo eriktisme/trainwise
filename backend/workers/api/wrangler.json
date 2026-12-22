@@ -114,6 +114,14 @@
         "limit": 20,
         "period": 60
       }
+    },
+    {
+      "name": "EXPORTS_LIMIT",
+      "namespace_id": "1008",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
     }
   ]
 }
