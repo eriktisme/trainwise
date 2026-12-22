@@ -10,6 +10,7 @@ import type * as schema from '@/db/schema'
 
 import { addDays, dayOf } from './days'
 import { bandsOf } from './workout-detail'
+import { totalOf } from './workout-size'
 
 type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
 
@@ -22,18 +23,13 @@ export type Trained = Pick<
   'startedAt' | 'workoutId' | 'match'
 >
 
-// A Week's own Training Load leaves mobility out, and so does what today may hold.
-const loadOf = ({ kind, trainingLoad }: PlannedWorkout) =>
-  kind === 'mobility' ? 0 : (trainingLoad ?? 0)
-const minutesOf = ({ minutes }: PlannedWorkout) => minutes ?? 0
-
 // The same session in place, of its own kind or made easy, never heavier nor longer.
 const noHeavier = (from: PlannedWorkout, to: PlannedWorkout) =>
   to.kind !== 'goal-event' &&
   to.sport === from.sport &&
   (to.kind === from.kind || to.kind === 'easy') &&
   (to.trainingLoad ?? 0) <= (from.trainingLoad ?? 0) &&
-  minutesOf(to) <= minutesOf(from)
+  (to.minutes ?? 0) <= (from.minutes ?? 0)
 
 /**
  * Today as approving the Draft leaves it while the Athlete has not trained,
@@ -60,12 +56,15 @@ const todayAsDrafted = (
     )
     .reduce((day, workout) => {
       const next = [...day, workout]
-      return sum(next, loadOf) <= sum(planned, loadOf) &&
-        sum(next, minutesOf) <= sum(planned, minutesOf)
+      return totalOf(next, 'load') <= totalOf(planned, 'load') &&
+        totalOf(next, 'minutes') <= totalOf(planned, 'minutes')
         ? next
         : day
     }, stays)
 }
+
+const endOf = ({ phases, startsOn }: PlanRow) =>
+  phases.at(-1)?.endsOn ?? startsOn
 
 /**
  * The days approving a Draft keeps as the current Season Plan has them, by
@@ -85,7 +84,7 @@ const daysKept = (
   const workouts = current.phases.flatMap((phase) =>
     phase.weeks.flatMap((week) => week.workouts)
   )
-  const endsOn = current.phases.at(-1)?.endsOn ?? current.startsOn
+  const endsOn = endOf(current)
   const kept = new Map<string, PlannedWorkout[]>()
   const keep = (day: string) =>
     kept.set(
@@ -125,11 +124,6 @@ const daysKept = (
     )
   return kept
 }
-
-const sum = (
-  workouts: readonly PlannedWorkout[],
-  of: (workout: PlannedWorkout) => number | null
-) => workouts.reduce((total, workout) => total + (of(workout) ?? 0), 0)
 
 const inWeek = (startsOn: string, date: string) =>
   startsOn <= date && date <= addDays(startsOn, 6)
@@ -251,7 +245,11 @@ export const keepingDays = (
         const from = sourceOf(workout)
         return {
           ...workout,
-          steps: ownSteps(workout),
+          // Where a step's bands stand differs between Versions, so only the bands compare.
+          steps: ownSteps(workout).map(({ step, bands }) => ({
+            step: { ...step, targets: undefined },
+            bands,
+          })),
           reasons: workout.reasons?.map((at) => from.reasons?.[at]),
           exerciseList:
             workout.exerciseList === undefined
@@ -327,13 +325,9 @@ export const keepingDays = (
       }) => ({
         ...week,
         trainingLoad:
-          week.trainingLoad -
-          sum(lost, (w) => w.trainingLoad) +
-          sum(back, (w) => w.trainingLoad),
+          week.trainingLoad - totalOf(lost, 'load') + totalOf(back, 'load'),
         minutes:
-          week.minutes -
-          sum(lost, (w) => w.minutes) +
-          sum(back, (w) => w.minutes),
+          week.minutes - totalOf(lost, 'minutes') + totalOf(back, 'minutes'),
         workouts: workouts.map(placed),
         // Every Week reason TrainWise sends says what the Week holds, judged on the Draft's Workouts, so a changed Week has none, as TrainWise sends it.
         ...(weekReasons === undefined || changed
@@ -360,9 +354,7 @@ export const keepingDays = (
   return {
     ...draft,
     startsOn:
-      past.length > 0 && current.startsOn < draft.startsOn
-        ? current.startsOn
-        : draft.startsOn,
+      current.startsOn < draft.startsOn ? current.startsOn : draft.startsOn,
     phases,
     exerciseLists: lists.all,
     steps: steps.all,
@@ -374,7 +366,8 @@ export const keepingDays = (
 /**
  * The plan approving the Draft makes, as the Draft card shows and describes
  * it before approval and the phone applies it after: the Draft itself for a
- * first plan, otherwise with the days `daysKept` names kept.
+ * first plan or a new season after a gap, otherwise with the days `daysKept`
+ * names kept.
  */
 export const approving = (
   draft: PlanRow,
@@ -382,6 +375,6 @@ export const approving = (
   today: string,
   trained: readonly Trained[]
 ): PlanRow =>
-  current === undefined
+  current === undefined || endOf(current) < addDays(draft.startsOn, -1)
     ? draft
     : keepingDays(draft, current, daysKept(current, draft, today, trained))

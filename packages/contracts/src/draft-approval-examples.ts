@@ -135,6 +135,17 @@ const lift = (day: string, exercise = 'back-squat'): ExampleWorkout => ({
   aim: 'strength',
 })
 
+// Its own load, which its Week's leaves out.
+const mobility = (day: string): ExampleWorkout => ({
+  key: `${day}/mobility-0`,
+  kind: 'mobility',
+  sport: 'mobility',
+  minutes: 20,
+  trainingLoad: 5,
+  exercise: 'hip-opener',
+  aim: 'mobility',
+})
+
 const race = (day: string): ExampleWorkout => ({
   key: `${day}/race-0193a1b2-0000-7000-8000-0000000000e1`,
   kind: 'goal-event',
@@ -557,5 +568,115 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
         week('2026-12-07', 110, 110, [run(TODAY, 50), run('2026-12-10', 60)])
       )
     ),
+  },
+  {
+    name: "keeps the plan's first day when a Draft is approved in its first Week",
+    today: TODAY,
+    trainedToday: true,
+    done: [TODAYS_RUN],
+    current: plan(
+      '2026-12-07',
+      phase(
+        'base',
+        week('2026-12-07', 90, 90, [run('2026-12-07', 40), run(TODAY, 50)])
+      )
+    ),
+    draft: plan(TODAY, phase('base', week('2026-12-07', 70, 70, [longRun]))),
+    approved: plan(
+      '2026-12-07',
+      phase(
+        'base',
+        week('2026-12-07', 160, 160, [
+          run('2026-12-07', 40),
+          run(TODAY, 50),
+          longRun,
+        ])
+      )
+    ),
+  },
+  {
+    name: "counts a kept mobility session in its Week's minutes, never in its load",
+    today: TODAY,
+    trainedToday: true,
+    done: ['2026-12-11/mobility-0'],
+    current: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 50, 70, [run(TODAY, 50), mobility('2026-12-11')]),
+        week('2026-12-14', 0, 0, [])
+      )
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 70, 70, [longRun]),
+        week('2026-12-14', 0, 0, [])
+      )
+    ),
+    approved: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 120, 140, [
+          run(TODAY, 50),
+          mobility('2026-12-11'),
+          longRun,
+        ]),
+        week('2026-12-14', 0, 0, [])
+      )
+    ),
+  },
+  {
+    name: "keeps a Week's reasons when a kept day is planned the same beside new paces",
+    today: TODAY,
+    trainedToday: true,
+    done: [TODAYS_RUN],
+    current: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 100, 100, [run(TODAY, 50), run('2026-12-12', 50)])
+      )
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week(
+          '2026-12-07',
+          100,
+          100,
+          [run(TODAY, 50), run('2026-12-12', 50, { pace: 315 })],
+          ['strength-no-room']
+        )
+      )
+    ),
+    approved: plan(
+      TODAY,
+      phase(
+        'base',
+        week(
+          '2026-12-07',
+          100,
+          100,
+          [run(TODAY, 50), run('2026-12-12', 50, { pace: 315 })],
+          ['strength-no-room']
+        )
+      )
+    ),
+  },
+  {
+    name: 'leaves out a season that ended before the day before the Draft starts',
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      '2026-11-23',
+      phase('taper', week('2026-11-23', 40, 40, [run('2026-11-24', 40)]))
+    ),
+    draft: plan(TODAY, phase('base', week('2026-12-07', 70, 70, [longRun]))),
+    approved: plan(TODAY, phase('base', week('2026-12-07', 70, 70, [longRun]))),
   },
 ]
