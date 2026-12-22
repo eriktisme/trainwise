@@ -164,6 +164,8 @@ A call running for one message counts for any other sent alongside it, so near t
 It is held here rather than reconciled later from the AI Gateway's logs, which are off so no Conversation is kept outside TrainWise, and a reconciling job would let an Athlete pass the cap until it ran.
 When a call takes an Athlete past 80% of it, the API reports `SpendNearCap` to Sentry, which names no one, so the cap can be raised before people hit it.
 
+The [support console](../../console/README.md#the-checks) reads the same count, `monthSpendOf`, with the day it starts over, 1 January for December, at 00:00 UTC for everyone.
+
 A call sent through the Message Batches API, as a prepared Proposal's are, is counted at half of every price, cache reads and writes included, since Anthropic bills a batch at half.
 Its prompt is written to the hour-long cache, which costs twice the input price where the 5-minute one costs 1.25 times, so each is counted by how long its writes last, from the usage's `cache_creation`.
 It holds the most it may cost from when its batch is sent until its result is read, minutes to hours later, at batch prices, its prompt priced as an hour-long cache write.

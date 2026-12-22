@@ -922,10 +922,18 @@ describe('the console', () => {
     expect(
       privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
     ).toEqual([
+      'SELECT athletes.athlete_profiles: athlete_id, coach_agreed, coach_wording',
       'SELECT athletes.athletes: every column',
+      'SELECT coaching.turns: asked_at, athlete_id, cost_micros, held_micros',
       // No UPDATE or DELETE, and neither the time nor the number of a line is the console's to give.
       'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
       'SELECT console.audit_lines: every column',
+      'SELECT planning.season_plan_approvals: every column',
+      'SELECT planning.season_plan_declines: athlete_id, version_id',
+      'SELECT planning.season_plan_versions: athlete_id, drafted_at, id',
+      'SELECT providers.connections: athlete_id, connected_at, lost_at, provider',
+      'SELECT providers.deliveries: athlete_id, date, failure, provider, status, updated_at',
+      'SELECT providers.imports: athlete_id, provider, status',
     ])
   })
 
@@ -977,7 +985,10 @@ describe('the console', () => {
     expect(reach).toEqual([
       { reach: 'athletes', privilege: 'USAGE' },
       { reach: 'athletes.console_athlete_id()', privilege: 'EXECUTE' },
+      { reach: 'coaching', privilege: 'USAGE' },
       { reach: 'console', privilege: 'USAGE' },
+      { reach: 'planning', privilege: 'USAGE' },
+      { reach: 'providers', privilege: 'USAGE' },
     ])
   })
 

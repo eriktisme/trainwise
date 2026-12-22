@@ -1,7 +1,7 @@
 import type { ConsentAnswer, Consents } from '@repo/contracts'
 import { eq } from 'drizzle-orm'
 
-import type { AthleteScope } from '@/domain/db/connection'
+import type { AthleteScope, ConsoleScope } from '@/domain/db/connection'
 
 import { athleteProfiles } from '../adapters/tables'
 
@@ -46,6 +46,17 @@ export const agreedToHealthData = async (
   athlete: AthleteScope
 ): Promise<boolean> => (await consentsOf(athlete)).healthData !== null
 
-/** Whether the Coach may send what it needs to Anthropic; without it nothing calls Claude. */
-export const agreedToCoach = async (athlete: AthleteScope): Promise<boolean> =>
-  (await consentsOf(athlete)).coach?.agreed === true
+/** Whether the Coach may send what it needs to Anthropic; without it nothing calls Claude. Reads only that answer, the one consent the console's role may read. */
+export const agreedToCoach = async ({
+  tx,
+  athleteId,
+}: AthleteScope | ConsoleScope): Promise<boolean> => {
+  const [row] = await tx
+    .select({
+      agreed: athleteProfiles.coachAgreed,
+      wording: athleteProfiles.coachWording,
+    })
+    .from(athleteProfiles)
+    .where(eq(athleteProfiles.athleteId, athleteId))
+  return row !== undefined && answerOf(row.agreed, row.wording)?.agreed === true
+}

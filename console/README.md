@@ -3,7 +3,7 @@
 The support console at `console.trainwise.dev`, where the owner answers an athlete's support question from one page instead of the production database.
 
 It exists because support used to mean the owner's Neon account, which sees everything and logs nothing.
-Today it finds an Athlete by email or ID and opens them, for a reason the operator chooses, and lists every look in the audit log; the other pages say they are not built yet.
+Today it finds an Athlete by email or ID, opens them for a reason the operator chooses, shows first what may be wrong with their account, and lists every look in the audit log; the other pages say they are not built yet.
 
 ## Running it
 
@@ -15,7 +15,7 @@ Without the backend the pages still open, but none can show an Athlete.
 ## Checking it
 
 ```bash
-pnpm --filter console tests   # the Worker's check of Access's token: a good one, none, another application's, another team's, a forged one, an expired one; that a page's operator is the checked one; and that no reason is filled in for an operator
+pnpm --filter console tests   # the Worker's check of Access's token: a good one, none, another application's, another team's, a forged one, an expired one; that a page's operator is the checked one; that no reason is filled in for an operator; and that a failing check comes first
 pnpm --filter console build   # vinext's production build, into dist/
 ```
 
@@ -64,6 +64,13 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   The page at `/athletes/<id>` first asks why, with nothing chosen, and reads the Athlete only when the operator presses Open, which is a `POST`.
   So a page loaded, reloaded or fetched ahead by the browser reads nothing and writes no line, and no reason stays in an address to be used again by accident.
   Loading the page again asks again.
+- **An Athlete's page puts what is wrong first.**
+  Four [checks](../backend/domain/console/README.md#the-checks) stand above the tabs: can the Coach answer, are all their Activities arriving, is Delivery working, and is the plan in order.
+  One that fails, or could not be checked, is open with its evidence, and a failing one with one fix that exists today; those that pass fold into one line.
+  The header shows no name, since TrainWise stores none, and no access check, app version, subscription or open ticket, since nothing stores those yet.
+- **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
+  None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
 - **`ReasonPicker` asks and `whyOf` reads the answer,** in `src/audit/`, for every form that looks at an Athlete or acts for one.
   The Audit tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
-- **Times are in UTC,** like the logs in Grafana, and so are the days the Audit log page filters by.
+- **Times are in UTC,** like the logs in Grafana, and so are the days the Audit log page filters by and the day the Spend Cap starts over.
+  Only a Workout's day is the Athlete's own.

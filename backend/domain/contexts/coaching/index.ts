@@ -115,6 +115,7 @@ export type { CoachPorts, Emit } from './app/ports'
 export { SPEND_CAP, SpendNearCap } from './domain/spend'
 export { type Insight, type Suggestion, toneOf } from './domain/insight'
 export { insightsOf, raceRecapsOf, smallerWinsOfWeek } from './queries/insights'
+export { type MonthSpend, monthSpendOf } from './queries/spend'
 export {
   coachTurnsSettledAfter,
   type SettledPosition,

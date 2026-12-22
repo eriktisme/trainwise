@@ -1,17 +1,16 @@
 import { randomUUID } from 'node:crypto'
 
-import {
-  AUDIT_ACTIONS,
-  type AuditFilter,
-  type AuditLine,
-  type AuditPage,
-  type AuditTab,
+import type {
+  AthletePage,
+  AuditFilter,
+  AuditLine,
+  AuditPage,
+  AuditTab,
   AuditWhy,
-  type ConsoleAthlete,
-  type ConsoleSearch,
+  ConsoleAthlete,
+  ConsoleSearch,
 } from '@repo/contracts'
-import { and, desc, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
-import { z } from 'zod'
+import { and, desc, eq, gte, lt, type SQL } from 'drizzle-orm'
 
 import { currentAthlete } from '@/domain/contexts/athletes'
 import type {
@@ -22,36 +21,13 @@ import type {
 } from '@/domain/db/connection'
 import { isoInstant } from '@/domain/platform/time-zone'
 
+import { type CheckFailed, checksOf } from './checks'
+import { lookAt, recordAudit } from './look'
 import { searchAthlete, type SearchPorts } from './search'
 import { auditLines } from './tables'
 
-const AuditEntry = AuditWhy.extend({
-  /** The email Access verified. */
-  operator: z.email(),
-  action: z.enum(AUDIT_ACTIONS),
-  /** Null for a search that found no one. */
-  athleteId: z.uuid().nullable(),
-})
-
-export type AuditEntry = z.infer<typeof AuditEntry>
-
-/**
- * Writes one line to the audit log, in the transaction of the look or action
- * it records, so neither happens without the other. An entry off the closed
- * lists is refused here, since a line can never be corrected.
- */
-export const recordAudit = async (
-  tx: Transaction,
-  entry: AuditEntry
-): Promise<void> => {
-  const { operator, athleteId, action, reason, ticketNumber } =
-    AuditEntry.parse(entry)
-  // Only the columns the console may write; Drizzle's insert would name every column, even as default.
-  await tx.execute(sql`
-    insert into ${auditLines} (operator, athlete_id, action, reason, ticket_number)
-    values (${operator}, ${athleteId}, ${action}, ${reason}, ${ticketNumber ?? null})
-  `)
-}
+export type { CheckFailed } from './checks'
+export { type AuditEntry, recordAudit } from './look'
 
 const PAGE = 50
 
@@ -101,24 +77,6 @@ export const auditLog = async (
   return { ...page, operators: operators.map((row) => row.operator) }
 }
 
-/** Looks at one Athlete and writes the line that says so, in one transaction; null, and no line, when there is no such Athlete. */
-const lookAt = async <T>(
-  connection: ConsoleConnection,
-  entry: AuditEntry & { readonly athleteId: string },
-  read: (scope: ConsoleScope) => Promise<T>
-): Promise<T | null> => {
-  // An operator may paste anything; Postgres would throw on what is no UUID.
-  if (!z.uuid().safeParse(entry.athleteId).success) return null
-  const seen = await connection.lookAt(
-    { athleteId: entry.athleteId },
-    async (scope) => {
-      await recordAudit(scope.tx, entry)
-      return read(scope)
-    }
-  )
-  return seen ?? null
-}
-
 const consoleAthlete = async (scope: ConsoleScope): Promise<ConsoleAthlete> => {
   const athlete = await currentAthlete(scope)
   return {
@@ -154,17 +112,21 @@ export const search = (
   )
 }
 
-/** Opens an Athlete's page. */
+/** Opens an Athlete's page, its checks included, all under one line. A check that breaks is reported through `checkFailed`. */
 export const openAthlete = (
   connection: ConsoleConnection,
   operator: string,
   why: AuditWhy,
-  athleteId: string
-): Promise<ConsoleAthlete | null> =>
+  athleteId: string,
+  checkFailed: CheckFailed
+): Promise<AthletePage | null> =>
   lookAt(
     connection,
     { ...why, operator, action: 'opened_athlete', athleteId },
-    consoleAthlete
+    async (scope) => ({
+      athlete: await consoleAthlete(scope),
+      checks: await checksOf(scope, new Date(), checkFailed),
+    })
   )
 
 /** Opens the Audit tab of an Athlete's page: one page of the lines about them, newest first, with this look's own. */
