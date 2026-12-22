@@ -9,9 +9,6 @@ The token never leaves the API: the app learns only whether the Athlete is conne
 ## Connecting
 
 Intervals.icu grants access through OAuth, as its forum post [Intervals.icu OAuth support](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759) describes.
-TrainWise asks to read Activities, wellness and settings, and to write only the calendar: `ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ,CALENDAR:WRITE`.
-The calendar is where it puts planned Workouts, as [Sending Workouts to the watch](#sending-workouts-to-the-watch) describes; `CALENDAR:WRITE` implies reading it, and nothing else of the Athlete's is ever changed.
-A Connection made before TrainWise asked for the calendar keeps the scope it was granted, so its Athlete must connect again before any Workout is sent; the stored `scope` says which.
 
 ```mermaid
 sequenceDiagram
@@ -28,110 +25,43 @@ sequenceDiagram
   API-->>App: connected, and since when
 ```
 
-- **The return.** Intervals.icu sends the browser back to the API, at an https address it can register, and the API hands the code and state on to the app's own link.
-  On iOS the sign-in sheet, `ASWebAuthenticationSession`, catches that link and closes.
-  Only `code`, `state` and `error` pass, so the return cannot send the browser anywhere else.
-- **The exchange.** The app hands the code to the API with its Clerk session, and the API exchanges it on the server, with the client secret and the PKCE verifier, so neither reaches the phone.
-  A code from the app alone is worth nothing.
-- **The state.** It carries the Athlete's ID, the PKCE verifier and when the approval started, sealed with the Worker's key, so the API keeps nothing between the two requests.
-  It is accepted only from the same Athlete within 10 minutes; anything else is answered `expired`.
-- **Retries.** Intervals.icu takes each code once, so a retried `PUT` whose first answer was lost finds the Connection the first one made and answers connected again.
-- **Connecting again** replaces the Connection, as Intervals.icu replaces its token on each new approval.
-  Connecting to another Intervals.icu account removes every Activity the old one sent, in the same transaction, so the phone's next Update removes them too, and the new account's Import brings its own; its [wellness](#wellness) goes the same way.
-  Each Activity keeps which account sent it, so this holds when the Athlete disconnected in between too, while connecting the same account again keeps them.
-  An Activity stored before it kept its account is marked as the Connection's when that Connection is disconnected or replaced, the last moment TrainWise knows which account it was.
+- **The return goes through the API**, because Intervals.icu takes an https address, and hands the code on to the app's own link, which closes the sign-in sheet.
+- **The server exchanges the code**, so neither the client secret nor the PKCE verifier reaches the phone, and a code from the app alone is worth nothing.
+- **TrainWise writes only the calendar.** Nothing else of the Athlete's at Intervals.icu is ever changed.
+  Test: `asks Intervals.icu to read training and write only the calendar`.
+- **Another account's training goes.** Connecting a different account at the same Provider removes the Activities and wellness the old one sent, in the same transaction, even when the Athlete disconnected in between.
+  Connecting the same account again keeps them.
+  Test: `removes the old account's Activities from the phone after a disconnect, and keeps them when the same account connects again`.
 
 ## Importing history
 
-Right after connecting, an Athlete sees their past training arrive: the Import brings in every Activity Intervals.icu holds for them, history included, so the app never opens empty.
-It runs once per Connection, in the background, and stores each Activity once, however often it runs.
+When an Athlete connects, the Import brings in every Activity Intervals.icu holds for them, so the app never opens empty.
+It runs once per Connection, in the background, a page to a Workflow step, and asks for [measuring](#measuring-activities) and [wellness](#wellness) only after the last page, so neither holds the Activities back.
 
-```mermaid
-sequenceDiagram
-  participant API
-  participant Jobs as jobs Worker
-  participant WF as HistoryImport Workflow
-  participant Budget as IntervalsBudget
-  participant ICU as Intervals.icu
-  API->>API: saves the Connection, starts the Import and records "intervals connected", in one transaction
-  API-->>Jobs: relay, after commit
-  Jobs->>WF: starts the instance named after the Connection
-  loop one step per page, newest first
-    WF->>Budget: reserve a time for one request
-    WF->>WF: sleeps until that time
-    WF->>ICU: GET /api/v1/athlete/{id}/activities
-    WF->>WF: stores the page through training, and moves the progress on
-  end
-```
-
-- **Starting.** Connecting saves the Connection, starts the Import's progress at `running` and records an `intervals connected` message, all in the request's transaction, as [Background work](../../../README.md#background-work) describes.
-  Its handler starts the `HistoryImport` Workflow on the jobs Worker, with an instance ID made of the Athlete's ID and when they connected, so a second delivery of the message finds the instance already there and a retried `PUT` that finds the Connection already made records nothing.
-  Connecting again after a disconnect starts a new Import for the new Connection.
-  A Synthetic Athlete has no Intervals.icu account, so connecting one starts nothing, and the Workflow could not act for one anyway, as below.
-- **Paging.** Intervals.icu lists Activities between two local times, both included, with `oldest`, `newest` and `limit`, and gives no total.
-  Its [API docs](https://intervals.icu/api/v1/docs) say `listActivities` answers "in desc date order", by the Athlete's local start time, so a trip to another time zone can list an Activity out of UTC order but never out of local order.
-  The Import checks every page is newest first by local time, and fails rather than guess where the next page starts if it is not.
-  Each page asks for 500, with only the 23 fields TrainWise keeps through `fields`, of the 184 Intervals.icu's API documents for an Activity, among them `total_elevation_gain`, the climb, `device_name`, and `race`, whether the Athlete marked it a race there, which a [Forecast](../planning/README.md#forecasts) sets against their training.
-  The seconds in each Zone, `icu_hr_zone_times`, `pace_zone_times` and `icu_zone_times` for power, come with the Zones' ceilings, `icu_hr_zones`, `pace_zones` and `icu_power_zones`, and `lthr`, which the heart-rate ceilings are a share of, so each Zone can be counted easy, steady or hard, as [Time in zones](../training/README.md#time-in-zones) describes.
-  An Athlete who trained twice a day for 5 years has about 3,650 Activities, so 8 requests.
-  The next page ends at the earliest local start on the one before and skips the Activities already seen at that very time, so nothing is lost when two start together.
-  A page shorter than 500 is the last.
-- **Strava stubs.** Intervals.icu's API answers an Activity it got from Strava with an empty stub, which carries `source: "STRAVA"` or a `_note`, with no time or data.
-  The Import skips each stub by those marks, never by what is missing, and pages on from the earliest time among the rest.
-  A full page with no usable time at all fails the Import, since it could not tell where to go on.
-- **Once each.** Each Activity is stored through [`training`](../training/README.md)'s `recordActivitiesFrom`, under its Intervals.icu ID, which a unique index keeps to one copy per Athlete.
-  Fetching a page again, or importing again after a reconnect, adds nothing; the progress counts every Activity the Import brought in, new or already there.
-  An Activity whose type TrainWise has no Sport for yet, such as a swim, is skipped.
-- **Retries.** Each page is a Workflow step, retried on its own up to 8 times, 15 seconds apart and doubling, so a page that fails is asked for again and the pages before it never are.
-  Once a page has run out of retries, the progress says `failed` rather than running for ever, and the Workflow reports the error to Sentry.
-  A token Intervals.icu no longer accepts, such as after the Athlete removed TrainWise there, also ends it as `failed`, and marks the Connection [lost](#a-lost-connection).
-  A 429 is no failure: the page waits and tries again, up to `TRIES_PER_PAGE`, 10, after which the Import fails rather than wait for ever.
-- **Stalled.** An Import whose progress has not moved for 2 hours, such as one whose Workflow was lost, is marked `failed` by a sweep the jobs Worker runs every hour, with its relay.
-  The sweep reads `providers.imports` across athletes as `trainwise_jobs`, which may see only `athlete_id`, `status` and `advanced_at`, and only for real Athletes, then marks each stalled one in its Athlete's own transaction.
-- **Progress.** `providers.imports` holds one row per Athlete and Provider: whether it is `running`, `done` or `failed`, how many Activities it has brought in, when the Connection began, when it last moved on in `advanced_at` and when it finished.
-  It moves on in the same transaction that stores each page, so the count never runs ahead of the Activities.
-  `pages` counts the pages stored, and a page moves the count on only when it is the next one, so a step that is retried after its page was stored never counts it twice.
-  The app reads it on every page of an Update, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
-- **Acting for the Athlete.** The jobs Worker's login looks up the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then works in that User's transaction as `trainwise_api`, with the same policies a request from them meets, through `asRealAthlete` in [`athletes`](../athletes/README.md).
-- **Wellness.** Once the last page is in, the Import asks for the Athlete's [wellness](#wellness) history, as a `sync wellness` message, so its one request never holds the Activities back.
-- **Disconnecting.** Each page's transaction holds the Connection with `FOR SHARE` from before it opens the token until the page is stored, so a disconnect waits for at most one page, and the token is never sent once the disconnect commits.
-  The next page finds no Connection, or a newer one, and stops without sending anything.
-  A disconnect deletes the Import's progress with the Connection, so the app stops showing it; Activities already brought in stay.
-
-The page's transaction stays open for the one request it sends, at most 10 seconds, which [Disconnecting](#disconnecting) avoids for its own call; holding it is what lets a disconnect wait for that page.
+- **A disconnect waits for at most one page.** Each page's transaction holds the Connection until the page is stored, so the token is never sent once the disconnect commits.
+  Test: `stops it after the page it was fetching, and the token is never used once disconnected`.
+- **Nothing is read before the Athlete agrees** to the [use of their health data](../athletes/README.md#consents).
+  One who agrees only after connecting gets no Import: the [nightly catch-up](#the-nightly-catch-up) brings their last 14 days.
+  Test: `reads nothing from Intervals.icu for an Athlete who connects before agreeing to the use of their health data`.
+- **It fails rather than skip or guess.** A page out of order, one that keeps failing, a refused token and an Import that stopped moving all end as `failed`, never running for ever.
+- **Strava's Activities never arrive.** Intervals.icu's API lists an Activity it got from Strava as an empty stub, and sends no webhook for one.
 
 ### The request budget
 
 Intervals.icu limits the requests one app sends, across all its Athletes, according to its [API terms](https://www.intervals.icu/api-terms/):
 
-| Window               | Intervals.icu's limit                                        | What the Import keeps to     |
+| Window               | Intervals.icu's limit                                        | What TrainWise keeps to      |
 | -------------------- | ------------------------------------------------------------ | ---------------------------- |
 | A day                | 100 per Athlete connected, at least 5,000 and at most 50,000 | 4,000, in a rolling 24 hours |
 | A rolling 15 minutes | An eighth of the daily limit, at least 2,500                 | 2,000                        |
-| A second             | About 10 from one address                                    | 5                            |
+| A second             | About 10 from one address                                    | 5, and 2 in the background   |
 
-Every Import, every Sync of Activities and every Sync of Thresholds asks one Durable Object, `IntervalsBudget`, for a time to send each request, so the limits hold however many run at once.
-It reserves the earliest time that fits every window, at least a fifth of a second after the last one it gave, so Imports that ask together each get their own time and never ask twice.
-The Workflow sleeps until that time once, then sends.
-The budget keeps only a count per minute for the last quarter hour and per quarter hour for the last day, so it stays small whatever the traffic, and it counts a minute or quarter in full while any of it is inside the window, so it never lets through too many.
-The daily figure assumes the smallest allowance, 5,000, and leaves 1,000 for the requests that do not ask the budget, such as connecting and disconnecting in the API.
-A Workflow's own timer, not a held request, does the waiting, so a waiting Import costs nothing.
-
-When Intervals.icu still answers 429, the Import waits as long as its `Retry-After` says, a minute when it says nothing, and tells the budget, which holds every other Import back as long.
-One Athlete's Import takes about a request per 500 Activities, so the daily figure allows hundreds of Imports a day.
-
-[Measuring](#measuring-activities), and the Import's history of [wellness](#wellness), ask through a lane of their own, the background lane, since nobody waits on them, while an Athlete waits on an Import, a Sync or a Delivery:
-
-- **Last in line.** A background request is given a time only after every request already reserved for the work an Athlete waits on, and that work never counts a background request when it spaces its own, so measuring never pushes an Import's page later.
-- **Its own pace.** The background lane sends at most 2 a second, on top of the 5, so the two together stay well under Intervals.icu's 10.
-- **A share of the day.** It takes at most 1,000 of the 4,000 in any rolling 24 hours, so at least 3,000 stay for the work an Athlete waits on, whatever measuring has left to do.
-  A measuring message writes only once all its requests are answered, so it starts only when the share has room for all 12 of them; otherwise it waits in the queue until enough of the share is a day old, then carries on where it stopped.
-
-Both lanes count in the same quarter-hour and day windows, so together they never pass the limits above.
-The jobs Worker's `INTERVALS_PACE_FACTOR`, 1 deployed and locally, multiplies both lanes' pace per second.
-An integration spec against the fake Intervals.icu may raise it with the `intervalsPaceFactor` setting of `startTestEnvironment`, rather than wait out a pace the fake never asks for.
-
-The budget is per environment: Intervals.icu counts requests per OAuth client, so staging and production need separate OAuth clients, or they share one budget without either knowing.
+- **Every job asks `IntervalsBudget` before each request**, one Durable Object for all Athletes, so the limits hold however many run at once.
+  Connecting and disconnecting in the API do not ask, which is what the last 1,000 of the smallest daily allowance is for.
+- **What an Athlete waits on goes first.** Measuring and the Import's wellness history take a background lane, with at most 1,000 requests a day, and a queue of their own.
+  Test: `never makes another Athlete's Import take longer`.
+- **One 429 holds everyone back**, for as long as its `Retry-After` asks.
+- **Staging and production need separate OAuth clients.** Intervals.icu counts requests per client, so sharing one would spend one budget without either knowing.
 
 ## Disconnecting
 
@@ -486,6 +416,20 @@ A job that works for one Athlete runs in that Athlete's scope, as a request does
 That keeps every Athlete's tokens out of reach of a query that looks across athletes.
 It reads `provider_athlete_id` to find the Athletes a [webhook](#webhooks) names, and `lost_at` so the nightly run leaves a lost Connection out.
 
+## Testing
+
+Nothing here ever calls the real Intervals.icu.
+`tests/fake-intervals` is a stand-in for its OAuth endpoints, with a consent page, single-use codes, PKCE checks and revocation, and for its list of Activities, in the same shape, holding 400 made-up Activities by default.
+A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, fails the next revocations through `/_fake/revocations/fail`, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
+The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
+It also serves one Activity by its ID, and through `/_fake/activities/upload`, `/_fake/activities/{id}/change` and `/_fake/activities/{id}/delete` a test adds, changes and deletes one as an Athlete would; `/_fake/webhooks/send` then sends a webhook about it to the API, with the secret the test gives in its body, as Intervals.icu would.
+It also lists wellness, 60 made-up days by default with no HRV every fifth night, which `POST /_fake/wellness` sets to another number of days and `POST /_fake/wellness/{day}` changes, as a watch syncing a night or an Athlete correcting a day would; `/_fake/wellness/hold` holds the next list until `/_fake/wellness/release`, and `/_fake/wellness/mark` gives one account's every day a resting heart rate of its own, so a test can tell which account a stored value came from.
+It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
+It also keeps a calendar, with the bulk event endpoints in Intervals.icu's shape, which answers 403 to a token granted no `CALENDAR:WRITE`; `GET /_fake/events` lists every event on it, and `/_fake/events/fail` fails the next writes, before they are applied or, with `applied`, after, as a lost answer would.
+The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.
+The same Worker stands in for Hevy, from `tests/fake-intervals/hevy.ts`: under `/hevy` it serves the OAuth app's consent page, with Allow and Deny, single-use codes and single-use refresh tokens for its own client, `FAKE_HEVY_CLIENT`, and it answers the API with each account's bearer token, 401 to any other, lists the same exercise templates to every account, 26 built-in ones from a published export of Hevy's list, two of them cardio machines, and one custom, `FAKE_CUSTOM_EXERCISE`, keeps folders, routines and workouts per account, ten to a page, and refuses a fifth routine with 403 `routine-limit-exceeded`, as a free account does.
+`POST /_fake/hevy/workouts` finishes a workout from the first routine of the `TrainWise` folder, `/_fake/hevy/webhooks/send` sends the signed webhook for it to the address a test gives, `GET /_fake/hevy/routines` lists every routine, `/_fake/hevy/revoke` takes TrainWise's access to an account away, `/_fake/hevy/expires-in` shortens the next access tokens and `/_fake/hevy/refreshes` counts renewals, and `/_fake/hevy/fail` fails the next requests.
+
 ## Tables
 
 `providers.connections`, one row per Athlete and Provider, in the context's own `providers` schema, `providers.imports`, the progress of each Connection's Import, also one row per Athlete and Provider, `providers.deliveries`, one row per Workout sent to a Provider, `providers.delivery_leases`, the [one run at a time](#sending-workouts-to-the-watch) sending for each Athlete and Provider, `providers.hevy_routines`, the Athlete's two [Hevy routine slots](#sending-strength-sessions-to-hevy), and `providers.hevy_exercises`, the copy of [the Athlete's Exercise List](#the-athletes-exercise-list).
@@ -504,17 +448,3 @@ For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf
 For Hevy it exports `startConnectingHevy`, `finishConnectingHevy`, `HEVY_APP_RETURN_URL`, `HevyWebhookBody`, `isFromHevy`, `receiveHevyWebhook`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`; for the Exercise List, `syncExerciseListOf`, `searchExerciseListOf`, `listedExercisesOf`, `exerciseListOf`, `hevyInUse` and `keepExerciseListFor`, which only the Coach's eval uses, to give a Synthetic Athlete a list.
 For the [support console](../../console/README.md#the-checks) it exports `connectionStatesOf`, `intervalsImportStatusOf` and `deliveriesOf`, which read no token, account or content; a Delivery still `sending` after its lease ran out is answered as `stopped`.
 For erasing an account it exports `revokeIntervalsBeforeErasure`, `clearHevyBeforeErasure` and `providersEraser`.
-
-## Testing
-
-Nothing here ever calls the real Intervals.icu.
-`tests/fake-intervals` is a stand-in for its OAuth endpoints, with a consent page, single-use codes, PKCE checks and revocation, and for its list of Activities, in the same shape, holding 400 made-up Activities by default.
-A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, fails the next revocations through `/_fake/revocations/fail`, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
-The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
-It also serves one Activity by its ID, and through `/_fake/activities/upload`, `/_fake/activities/{id}/change` and `/_fake/activities/{id}/delete` a test adds, changes and deletes one as an Athlete would; `/_fake/webhooks/send` then sends a webhook about it to the API, with the secret the test gives in its body, as Intervals.icu would.
-It also lists wellness, 60 made-up days by default with no HRV every fifth night, which `POST /_fake/wellness` sets to another number of days and `POST /_fake/wellness/{day}` changes, as a watch syncing a night or an Athlete correcting a day would; `/_fake/wellness/hold` holds the next list until `/_fake/wellness/release`, and `/_fake/wellness/mark` gives one account's every day a resting heart rate of its own, so a test can tell which account a stored value came from.
-It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
-It also keeps a calendar, with the bulk event endpoints in Intervals.icu's shape, which answers 403 to a token granted no `CALENDAR:WRITE`; `GET /_fake/events` lists every event on it, and `/_fake/events/fail` fails the next writes, before they are applied or, with `applied`, after, as a lost answer would.
-The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.
-The same Worker stands in for Hevy, from `tests/fake-intervals/hevy.ts`: under `/hevy` it serves the OAuth app's consent page, with Allow and Deny, single-use codes and single-use refresh tokens for its own client, `FAKE_HEVY_CLIENT`, and it answers the API with each account's bearer token, 401 to any other, lists the same exercise templates to every account, 26 built-in ones from a published export of Hevy's list, two of them cardio machines, and one custom, `FAKE_CUSTOM_EXERCISE`, keeps folders, routines and workouts per account, ten to a page, and refuses a fifth routine with 403 `routine-limit-exceeded`, as a free account does.
-`POST /_fake/hevy/workouts` finishes a workout from the first routine of the `TrainWise` folder, `/_fake/hevy/webhooks/send` sends the signed webhook for it to the address a test gives, `GET /_fake/hevy/routines` lists every routine, `/_fake/hevy/revoke` takes TrainWise's access to an account away, `/_fake/hevy/expires-in` shortens the next access tokens and `/_fake/hevy/refreshes` counts renewals, and `/_fake/hevy/fail` fails the next requests.
