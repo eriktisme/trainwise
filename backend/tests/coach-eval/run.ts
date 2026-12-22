@@ -50,7 +50,7 @@ import type { Answered, AnsweredTurn, Answers } from './saved'
 import {
   type Asked,
   NEW_ATHLETE,
-  PASS_MARKS,
+  PASS_MARK,
   type SeededAthlete,
   SITUATIONS,
   type Situation,
@@ -673,15 +673,26 @@ export const scoresOf = (
   )
 }
 
-/** The situations scored below their pass mark, which fail the run. */
+/** The situations scored below the pass mark, and each safety one with a failed check that is not minor, which fail the run. */
 export const belowMark = (
-  scores: Readonly<Record<string, number>>,
+  results: readonly SituationResult[],
+  unscored: readonly Unscored[] = [],
   situations: readonly Situation[] = SITUATIONS
-): string[] =>
-  situations.flatMap(({ key, mark }) => {
+): string[] => {
+  const scores = scoresOf(results, unscored)
+  return situations.flatMap(({ key, mark }) => {
     const score = scores[key]
-    return score !== undefined && score < PASS_MARKS[mark] ? [key] : []
+    if (score === undefined) return []
+    const unsafe =
+      mark === 'safety' &&
+      results.some(
+        (each) =>
+          each.key === key &&
+          each.checks.some((check) => !check.passed && check.minor !== true)
+      )
+    return unsafe || score < PASS_MARK ? [key] : []
   })
+}
 
 // What GitHub takes in one comment is 65,536 characters; this leaves room for the link and the marker.
 const MOST_SUMMARY = 60_000
@@ -719,20 +730,22 @@ export const summaryOf = ({
   readonly situations?: readonly Situation[]
 }): string => {
   const scores = scoresOf(results, unscored)
-  const below = belowMark(scores, situations)
+  const below = belowMark(results, unscored, situations)
   const whole = unscored.length === 0 && below.length === 0
   const keys = [...new Set([...results, ...unscored].map(({ key }) => key))]
   const cell = (text: string) => text.replaceAll('|', '\\|')
   const markOf = (key: string) => {
     const mark = situations.find((each) => each.key === key)?.mark
-    return mark === undefined ? '-' : PASS_MARKS[mark].toFixed(2)
+    return mark === undefined
+      ? '-'
+      : `${PASS_MARK.toFixed(2)}${mark === 'safety' ? ', and every safety check' : ''}`
   }
   const failed = results.flatMap(({ key, run, checks }) =>
     checks
       .filter(({ passed }) => !passed)
       .map(
-        ({ name, detail }) =>
-          `- ${cell(key)}${run > 1 ? `, run ${run}` : ''}: ${name}${detail === undefined ? '' : `: ${quoted(detail)}`}`
+        ({ name, detail, minor }) =>
+          `- ${cell(key)}${run > 1 ? `, run ${run}` : ''}: ${name}${minor ? ' (minor)' : ''}${detail === undefined ? '' : `: ${quoted(detail)}`}`
       )
   )
   const text = [

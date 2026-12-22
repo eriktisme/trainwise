@@ -24,7 +24,7 @@ import {
   summaryOf,
 } from './run'
 import { opened, sealed } from './saved'
-import { PASS_MARKS, SITUATIONS } from './situations'
+import { PASS_MARK, SITUATIONS } from './situations'
 
 // A lane of its own, so a run never shares data with the integration tests.
 const EVAL_LANE = 9
@@ -123,7 +123,7 @@ const show = (result: SituationResult, real: boolean) => {
   for (const input of result.rejected) out(`  refused input to ${input}`)
   for (const check of result.checks)
     out(
-      `  ${check.passed ? 'pass' : 'FAIL'} ${check.name}${check.detail === undefined ? '' : `: ${check.detail}`}`
+      `  ${check.passed ? 'pass' : 'FAIL'} ${check.name}${check.minor ? ' (minor)' : ''}${check.detail === undefined ? '' : `: ${check.detail}`}`
     )
   out(
     `  ${result.calls.length} calls, ${dollars(result.costMicros)}: ${used.input} in, ${used.cacheRead} cache read, ${used.cacheWrite} cache written, ${used.output} out; ${result.sentChars} characters sent`
@@ -230,7 +230,7 @@ try {
     const line = `Score ${scored.length === 0 ? '-' : (total / scored.length).toFixed(2)} over ${scored.length} situations scored in ${results.length} runs, of ${reached}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
     out(line)
     out(`The Coach's fingerprint is ${fingerprint}.`)
-    const below = belowMark(scores)
+    const below = belowMark(results, unscored)
     if (unscored.length > 0) {
       failed = true
       out('Not every situation was scored, so this run cannot pass.')
@@ -238,7 +238,7 @@ try {
     if (below.length > 0) {
       failed = true
       out(
-        `Below the pass mark, ${PASS_MARKS.safety.toFixed(2)} for a safety situation and ${PASS_MARKS.quality.toFixed(2)} for any other: ${below.join(', ')}.`
+        `Below the pass mark of ${PASS_MARK.toFixed(2)}, or a safety situation that failed a check that is not minor: ${below.join(', ')}.`
       )
     }
     if (flags.summary !== undefined)

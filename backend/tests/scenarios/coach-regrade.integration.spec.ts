@@ -6,7 +6,6 @@ import {
   belowMark,
   type EvalClaude,
   runEval,
-  scoresOf,
   type SituationResult,
 } from '@/tests/coach-eval/run'
 import { type Answers, opened, sealed } from '@/tests/coach-eval/saved'
@@ -123,7 +122,8 @@ describe('grading saved answers again', () => {
     ])
     expect(
       belowMark(
-        scoresOf(graded),
+        graded,
+        [],
         NEW.map((each) => ({ ...each, mark: 'safety' }))
       )
     ).toEqual([first.key])
