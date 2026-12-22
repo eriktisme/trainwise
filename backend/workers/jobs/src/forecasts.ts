@@ -1,7 +1,4 @@
-import {
-  asRealAthlete,
-  timeZonesAcrossAthletes,
-} from '@/domain/contexts/athletes'
+import { timeZonesAcrossAthletes } from '@/domain/contexts/athletes'
 import {
   athletesWithApprovedPlans,
   athletesWithGoalEventsFrom,
@@ -9,26 +6,14 @@ import {
   updateForecasts,
 } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
-import {
-  handleOnce,
-  hasLaterAbout,
-  messageIdFor,
-  type QueuedMessage,
-  recordHandledIn,
-  recordMessage,
-} from '@/domain/outbox'
+import { hasLaterAbout, type QueuedMessage } from '@/domain/outbox'
 
 import { addDays } from '@/domain/engine'
 import { dayIn, utcDayOf } from '@/domain/platform/time-zone'
 
-import { askEach, reachedMatchingHour } from './matching'
-
-/** Rolls back Forecasts whose message turned out to be handled already. */
-class AlreadyHandled extends Error {
-  override readonly name = 'AlreadyHandled'
-}
-
-const noWork = async () => {}
+import { askEach, recordAsk } from './asks'
+import { type Delivered, handledAsAthlete, handledWithoutWork } from './handled'
+import { reachedMatchingHour } from './matching'
 
 /*
  * Works out the Athlete's Forecasts again after something they rest on
@@ -42,54 +27,26 @@ const noWork = async () => {}
 export const deliverUpdateForecasts = async (
   connection: JobsConnection,
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   // A burst of Activities, an Import or the nightly run asks many times; the latest alone works them out.
   if (await hasLaterAbout(connection, message))
-    return {
-      delivered: await handleOnce(connection, message, noWork),
-      outcome: 'a later message works them out',
-    }
-  const outcome = await asRealAthlete(
-    connection,
-    message.athleteId,
-    async (athlete) => {
-      const kept = await updateForecasts(athlete)
-      const recovering = (await offerRaceRecovery(athlete)).filter(
-        ({ proposal }) => proposal.status === 'drafted'
-      ).length
-      if (!(await recordHandledIn(athlete, message.id)))
-        throw new AlreadyHandled()
-      return recovering === 0
-        ? `${kept} kept`
-        : `${kept} kept, ${recovering} recovery offered`
-    }
-  ).catch((error: unknown) => {
-    if (error instanceof AlreadyHandled) return 'already handled'
-    throw error
+    return handledWithoutWork(
+      connection,
+      message,
+      'a later message works them out'
+    )
+  return handledAsAthlete(connection, message, async (athlete) => {
+    const kept = await updateForecasts(athlete)
+    const recovering = (await offerRaceRecovery(athlete)).filter(
+      ({ proposal }) => proposal.status === 'drafted'
+    ).length
+    return recovering === 0
+      ? `${kept} kept`
+      : `${kept} kept, ${recovering} recovery offered`
   })
-  // A Synthetic Athlete, or a repeat, is only recorded or counted, as handleOnce does.
-  if (outcome === undefined || outcome === 'already handled')
-    return {
-      delivered: await handleOnce(connection, message, noWork),
-      outcome: outcome ?? 'not a real athlete',
-    }
-  return { delivered: 'handled', outcome }
 }
 
 const twoDaysBefore = (day: string): string => addDays(day, -2)
-
-const recordAsk =
-  (connection: JobsConnection) =>
-  ({ athleteId, key }: { athleteId: string; key: string }) =>
-    asRealAthlete(connection, athleteId, (athlete) =>
-      recordMessage(
-        { ...athlete, relayAfterCommit: () => {} },
-        { type: 'update forecasts', payload: {}, id: messageIdFor(key) }
-      )
-    )
 
 // With a Goal Event from `from` on and no approved Season Plan: matching, asked for the others at the same run, asks for their Forecasts after it.
 const unplannedWithGoalEventsFrom = async (
@@ -125,7 +82,7 @@ export const askForForecasts = async (
         key: `update-forecasts:${athleteId}:${day}`,
       })
     ),
-    recordAsk(connection)
+    recordAsk(connection, 'update forecasts')
   )
 }
 
@@ -160,7 +117,7 @@ export const askForDailyForecasts = async (
           ]
         : []
     }),
-    recordAsk(connection),
+    recordAsk(connection, 'update forecasts'),
     failed
   )
 }

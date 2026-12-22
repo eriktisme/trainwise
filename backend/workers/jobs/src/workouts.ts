@@ -1,4 +1,3 @@
-import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
   athletesConnectedToHevy,
   athletesConnectedToIntervals,
@@ -9,16 +8,12 @@ import {
 } from '@/domain/contexts/providers'
 import { workoutIdOf } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
-import {
-  handleOnce,
-  hasLaterAbout,
-  messageIdFor,
-  type QueuedMessage,
-  recordMessage,
-} from '@/domain/outbox'
+import { handleOnce, hasLaterAbout, type QueuedMessage } from '@/domain/outbox'
 import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 
 import { hevyOutcomeOf } from './hevy'
+import { askEveryoneFor } from './asks'
+import type { Delivered } from './handled'
 import { RetryLater } from './retry'
 
 const noWork = async () => {}
@@ -29,10 +24,7 @@ export const deliverWorkoutsMessage = async (
   settings: ImportSettings,
   budget: RequestBudget,
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   // By when each was recorded, since the nightly run's IDs are made from names.
   if (await hasLaterAbout(connection, message))
     return {
@@ -86,19 +78,5 @@ export const askForDeliveries = async (
     ...(await connection.acrossAthletes(athletesConnectedToIntervals)),
     ...(await connection.acrossAthletes(athletesConnectedToHevy)),
   ])
-  let asked = 0
-  for (const athleteId of connected) {
-    const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
-      recordMessage(
-        { ...athlete, relayAfterCommit: () => {} },
-        {
-          type: 'deliver workouts',
-          payload: {},
-          id: messageIdFor(`deliver-workouts:${athleteId}:${day}`),
-        }
-      ).then(() => true)
-    )
-    if (recorded === true) asked += 1
-  }
-  return asked
+  return askEveryoneFor(connection, connected, 'deliver workouts', day)
 }

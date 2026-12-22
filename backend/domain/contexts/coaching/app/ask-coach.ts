@@ -75,7 +75,10 @@ const rejectAfter = (ms: number, error: () => Error) => {
 }
 
 /** Whether a message calls the model when it is sent: it was never started, or the request answering it died. */
-export const startsAnew = (kept: Turn | null, now: Date): boolean =>
+export const startsAnew = (
+  kept: Pick<Turn, 'outcome' | 'startedAt'> | null,
+  now: Date
+): boolean =>
   kept === null || (kept.outcome === null && kept.startedAt < staleBefore(now))
 
 const staleBefore = (now: Date) => new Date(now.getTime() - STALE_MS)
