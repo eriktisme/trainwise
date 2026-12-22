@@ -151,6 +151,20 @@ const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
 const CONSOLE_ROLE = 'trainwise_console'
 
+// By name, never by position: reordering a wrangler.json must not give one queue another's settings.
+const named = <Key extends string, Entry extends Readonly<Record<Key, string>>>(
+  entries: readonly Entry[],
+  key: Key,
+  name: string
+): Entry => {
+  const found = entries.find((entry) => entry[key] === name)
+  if (found === undefined)
+    throw new Error(
+      `No entry in a wrangler.json has the ${key} ${name}, which alchemy.run.ts deploys; it has ${entries.map((entry) => entry[key]).join(', ')}.`
+    )
+  return found
+}
+
 // Neon.Role would add the login to neon_superuser. Call it with an id: without one, every call shares the id SetWorkerPassword and only one runs.
 const SetWorkerPassword = Alchemy.Action(
   'SetWorkerPassword',
@@ -277,29 +291,21 @@ export default Alchemy.Stack(
     const measuring = yield* Cloudflare.Queues.Queue('measuring')
     // The Coach's turns prepared on its own, one at a time, since each may take minutes.
     const coaching = yield* Cloudflare.Queues.Queue('coaching')
-    const [workflow, importWorkflow, prepareWorkflow] = jobsWrangler.workflows
-    const [budget] = jobsWrangler.durable_objects.bindings
-    const [delivery, deadLettering, measuringDelivery, coachingDelivery] =
-      jobsWrangler.queues.consumers
-    const [relayBinding, webhooksBinding, erasureBinding, calendarBinding] =
-      wrangler.services
-    if (
-      workflow === undefined ||
-      importWorkflow === undefined ||
-      prepareWorkflow === undefined ||
-      budget === undefined ||
-      delivery === undefined ||
-      deadLettering === undefined ||
-      measuringDelivery === undefined ||
-      coachingDelivery === undefined ||
-      relayBinding === undefined ||
-      webhooksBinding === undefined ||
-      erasureBinding === undefined ||
-      calendarBinding === undefined
-    )
-      throw new Error(
-        "A wrangler.json has lost a jobs Workflow, the Intervals.icu budget, a queue consumer or one of the API's bindings to the jobs Worker."
-      )
+    const { workflows, durable_objects, queues } = jobsWrangler
+    const workflow = named(workflows, 'binding', 'NIGHTLY_RUN')
+    const importWorkflow = named(workflows, 'binding', 'HISTORY_IMPORT')
+    const prepareWorkflow = named(workflows, 'binding', 'PREPARE_PROPOSAL')
+    const budget = named(durable_objects.bindings, 'name', 'INTERVALS_BUDGET')
+    const consumerOf = (queue: string) =>
+      named(queues.consumers, 'queue', queue)
+    const delivery = consumerOf('trainwise-messages')
+    const deadLettering = consumerOf('trainwise-dead-letters')
+    const measuringDelivery = consumerOf('trainwise-measuring')
+    const coachingDelivery = consumerOf('trainwise-coaching')
+    const relayBinding = named(wrangler.services, 'binding', 'JOBS')
+    const webhooksBinding = named(wrangler.services, 'binding', 'WEBHOOKS')
+    const erasureBinding = named(wrangler.services, 'binding', 'ERASURE')
+    const calendarBinding = named(wrangler.services, 'binding', 'CALENDAR')
 
     /*
      * A thin pass-through to Claude for the Coach, with Bring Your Own Key:

@@ -49,7 +49,7 @@ These are the rules that cost the most when missed.
 - Code in another top-level area is imported through its alias, `@/domain/...` or `@/tests/...`, from `tsconfig.aliases.json`.
 - A Worker's name, compatibility settings and variable names live in its `wrangler.json`.
   `alchemy.run.ts` reads them from there, so the local environment and the deploy cannot drift.
-  A binding added to one is added to the other in the same change.
+  A binding added to one is added to the other in the same change, and `deploy/settings.spec.ts` fails until it is.
 - Expected outcomes are returned as unions, and faults are thrown.
   A log line names an error through `errorIdentity`, never by its message, and never carries a person's data.
 - A line a service level objective counts is named through `OBJECTIVE_EVENTS` in `domain/platform/log.ts`, never renamed by accident, and checked by the integration test of its path, as `README.md` under Service level objectives describes.
