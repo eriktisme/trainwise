@@ -244,9 +244,13 @@ describe("the console API's binding", () => {
       'revoke usage on schema athletes from trainwise_console'
     )
     try {
-      await expect(
+      // In a function, since the local binding throws a failed call rather than rejecting it.
+      const failing = async () =>
         binding.backend.athlete('operator@example.com', first)
-      ).rejects.toThrow(/^ConsoleFault: The console API could not answer athlete\.$/)
+
+      await expect(failing()).rejects.toThrow(
+        /^ConsoleFault: The console API could not answer athlete\.$/
+      )
     } finally {
       await asOwner(
         ownerUrl,
