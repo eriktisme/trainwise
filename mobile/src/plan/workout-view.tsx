@@ -256,22 +256,32 @@ function Exercises({
                 ...(cue === null ? [] : [cue]),
               ].join(', ')
             )
+            const caption = how.join('\u00a0· ')
             const content = (
               <>
-                {stacked ? null : (
-                  <Text variant="caption" className="w-6 font-semibold">
-                    {String(index + 1)}
+                <View
+                  className={`gap-x-3 gap-y-0.5 ${stacked ? '' : 'flex-row items-baseline'}`}
+                >
+                  {stacked ? null : (
+                    <Text variant="caption" className="w-6 font-semibold">
+                      {String(index + 1)}
+                    </Text>
+                  )}
+                  <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
+                    {row.name}
                   </Text>
-                )}
-                <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
-                  <Text className="font-medium">{row.name}</Text>
-                  {how.length === 0 ? null : (
+                  <Text className="font-semibold tabular-nums">{row.sets}</Text>
+                </View>
+                {/* Under the name and across to the edge, so a cue takes as few lines as it can. */}
+                <View className={`gap-0.5 ${stacked ? '' : 'pl-9'}`}>
+                  {caption === '' ? null : (
                     // The dot keeps to the part before it, so a wrapped line never starts with one.
-                    <Text variant="caption">{how.join('\u00a0· ')}</Text>
+                    <Text variant="caption">
+                      {caption.charAt(0).toUpperCase() + caption.slice(1)}
+                    </Text>
                   )}
                   {cue === null ? null : <Text variant="caption">{cue}</Text>}
                 </View>
-                <Text className="font-semibold tabular-nums">{row.sets}</Text>
               </>
             )
             return (
@@ -280,7 +290,7 @@ function Exercises({
                   <View
                     accessible
                     accessibilityLabel={spoken}
-                    className={`gap-x-3 gap-y-0.5 py-3 ${stacked ? '' : 'flex-row items-baseline'}`}
+                    className="gap-0.5 py-3"
                   >
                     {content}
                   </View>
@@ -291,7 +301,7 @@ function Exercises({
                     accessibilityLabel={spoken}
                     accessibilityHint="Opens its sets, reps and swaps"
                     onPress={() => changing.onOpen(index)}
-                    className={`gap-x-3 gap-y-0.5 py-3 active:opacity-70 ${stacked ? '' : 'flex-row items-baseline'}`}
+                    className="gap-0.5 py-3 active:opacity-70"
                   >
                     {content}
                   </Pressable>

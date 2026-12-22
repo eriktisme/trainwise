@@ -91,11 +91,11 @@ describe('a strength Workout as a Hevy routine', () => {
       }).exercises.map((each) => each.notes)
 
     expect(notes(45)).toEqual([
-      'Each side. Leave 2 reps in reserve. Squat deep, stand up fast. Too easy? Do up to 15 reps, then lower more slowly.',
-      'Leave 2 reps in reserve. Chest right down, push up fast. Too easy? Lower more slowly.',
+      'Each side. Leave 2 reps in reserve. Squat deep, stand up fast. Too easy? Do up to 15 reps, then lower slowly.',
+      'Leave 2 reps in reserve. Chest right down, push up fast. Too easy? Lower slowly.',
       'Stop when your jumps get lower.',
       null,
-      'Leave 2 reps in reserve. Too easy? Do up to 15 reps, then lower more slowly.',
+      'Leave 2 reps in reserve. Too easy? Do up to 15 reps, then lower slowly.',
     ])
     // The shorter session is there to do less, so it never asks for more.
     expect(notes(30).join(' ')).not.toContain('Too easy?')

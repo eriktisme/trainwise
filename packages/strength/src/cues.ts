@@ -61,8 +61,8 @@ export const tooEasyOf = (
   )
     return null
   return set.reps < most
-    ? `Too easy? Do up to ${most} reps, then lower more slowly.`
-    : 'Too easy? Lower more slowly.'
+    ? `Too easy? Do up to ${most} reps, then lower slowly.`
+    : 'Too easy? Lower slowly.'
 }
 
 /** What to read before a set, how to move and then what to do if it is too easy, or null for nothing. */

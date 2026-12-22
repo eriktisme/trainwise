@@ -136,9 +136,9 @@ export function ExerciseSheet({
       repsInReserve: exercise.weighted ? REPS_IN_RESERVE : null,
     },
   ])[0]
-  const how = [shown?.load ?? null, shown?.rest ?? null].filter(
-    (part) => part !== null
-  )
+  const how = [shown?.load ?? null, shown?.rest ?? null]
+    .filter((part) => part !== null)
+    .join('\u00a0· ')
   const cue = cueOf(
     {
       ...exercise,
@@ -186,8 +186,10 @@ export function ExerciseSheet({
         <Text variant="heading" accessibilityRole="header">
           {exercise.name}
         </Text>
-        {how.length === 0 ? null : (
-          <Text variant="caption">{how.join('\u00a0· ')}</Text>
+        {how === '' ? null : (
+          <Text variant="caption">
+            {how.charAt(0).toUpperCase() + how.slice(1)}
+          </Text>
         )}
         {cue === null ? null : (
           <Text testID="exercise-cue" variant="caption">
