@@ -20,7 +20,7 @@ const TIMEOUT_MS = 10_000
 
 const isUnavailable = (status: number) => status === 429 || status >= 500
 
-/** Revokes a token at Intervals.icu, which needs no OAuth client, so the jobs Worker can too. */
+/** Revokes a token at Intervals.icu, which needs no OAuth client, so the jobs Worker can too; it also stops its webhooks for the Athlete. */
 export const httpRevoke =
   (url: string, fetcher: typeof fetch = fetch): IntervalsApi['revoke'] =>
   async (accessToken) => {

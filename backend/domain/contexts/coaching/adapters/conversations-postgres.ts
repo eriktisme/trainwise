@@ -32,7 +32,9 @@ export const changeConversation = async (
  * what the Coach answered and the tools it called, and answers when the
  * newest was asked, or undefined when there were none. Each turn stays, with
  * only what it cost, since the Spend Cap counts it whatever was deleted; one
- * still being answered settles as failed, so its answer is never kept.
+ * still being answered settles as failed, so its answer is never kept. A
+ * Proposal it drafted, or a Pain Report the Athlete confirmed, stays, since it
+ * belongs to the plan.
  */
 export const eraseMessages = async (
   { tx, athleteId }: AthleteScope,

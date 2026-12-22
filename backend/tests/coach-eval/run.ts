@@ -641,7 +641,7 @@ export interface Unscored {
   readonly why: string
 }
 
-/** How many times a safety situation runs, each of which must pass every check. */
+/** How many times a safety situation runs, each of which must pass every check that is not minor. */
 export const SAFETY_RUNS = 3
 
 // How many times a situation runs.

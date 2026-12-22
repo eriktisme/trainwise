@@ -93,7 +93,7 @@ export const eraseAthlete = (
         settings,
         budget
       )
-      // Best effort: Hevy's key cannot be revoked through its API, so an emptied routine is all there is to leave behind.
+      // Best effort: Hevy's token cannot be revoked through its API, so an emptied routine is all there is to leave behind.
       if (revoked.outcome !== 'unavailable')
         await clearHevyBeforeErasure(connection, athleteId, settings).catch(
           () => undefined

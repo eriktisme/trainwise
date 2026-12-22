@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, gte, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNull, sql } from 'drizzle-orm'
 
 import type { ConsoleScope } from '@/domain/db/connection'
+import type { Reason } from '@/domain/engine'
 
 import {
   goalEvents,
@@ -15,8 +16,10 @@ import { keptIdOf } from '../domain/season-plan'
 
 /*
  * What the support console asks, reading only the columns its role is
- * granted: never what a Version plans, what a Proposal changes or why, which
- * can hold health data, nor a Goal Event's name, which is the Athlete's own.
+ * granted: never what a Version plans or what a Proposal changes, which can
+ * hold health data, nor a Goal Event's name, which is the Athlete's own. Why
+ * either was made is read only through the health data gate, by the last two
+ * queries, under a role of its own.
  * It answers no ID of either, since one can tell what it came from.
  */
 
@@ -180,3 +183,38 @@ export const goalEventDatesFrom = (
       )
     )
     .orderBy(asc(goalEvents.date), asc(goalEvents.id))
+
+/** A Version or Proposal by when it was drafted, with the reasons it carries. */
+export interface Reasoned {
+  readonly draftedAt: Date
+  readonly reasons: readonly Reason[]
+}
+
+/** The trade-offs of the newest Versions, at most `limit`, in the order of `versionStandingsOf`. */
+export const versionTradeOffsOf = (
+  { tx, athleteId }: ConsoleScope,
+  limit: number
+): Promise<Reasoned[]> =>
+  tx
+    .select({
+      draftedAt: seasonPlanVersions.draftedAt,
+      reasons: sql<
+        readonly Reason[]
+      >`coalesce(${seasonPlanVersions.plan}->'tradeOffs', '[]')`,
+    })
+    .from(seasonPlanVersions)
+    .where(eq(seasonPlanVersions.athleteId, athleteId))
+    .orderBy(desc(seasonPlanVersions.draftedAt), desc(seasonPlanVersions.id))
+    .limit(limit)
+
+/** Why each of the newest Proposals was made, at most `limit`, in the order of `proposalStandingsOf`. */
+export const proposalReasonsOf = (
+  { tx, athleteId }: ConsoleScope,
+  limit: number
+): Promise<Reasoned[]> =>
+  tx
+    .select({ draftedAt: proposals.draftedAt, reasons: proposals.reasons })
+    .from(proposals)
+    .where(eq(proposals.athleteId, athleteId))
+    .orderBy(desc(proposals.draftedAt), desc(proposals.id))
+    .limit(limit)

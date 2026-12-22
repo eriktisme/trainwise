@@ -160,7 +160,7 @@ const localDayOf = (local: string | undefined): string | null =>
     ? local.slice(0, 10)
     : null
 
-// Intervals.icu's API lists an Activity it got from Strava as a stub without its data, which Strava's terms require.
+// Intervals.icu's API lists an Activity it got from Strava as a stub without its data, which Strava's terms require; it is told by these marks, never by what is missing.
 export const isStravaStub = (listed: IntervalsActivity): boolean =>
   listed.source === 'STRAVA' ||
   // oxlint-disable-next-line no-underscore-dangle -- Intervals.icu names the field; its value, not its key, marks a stub, since null reads as left out.
@@ -220,7 +220,7 @@ export const deviceNameOf = (name: string | undefined): string | null => {
 export const elevationGainOf = (listed: IntervalsActivity): number | null =>
   measured(listed.total_elevation_gain)
 
-/** The most Activities one request asks for. */
+/** The most Activities one request asks for: 5 years of training twice a day, about 3,650, take 8. */
 export const PAGE_SIZE = 500
 
 /**
@@ -248,7 +248,10 @@ export class UnreadablePage extends Error {
  * The page's Activities not yet seen, and where the next page starts, or null
  * when this was the last. Throws UnreadablePage for a page that is not newest
  * first by local start time, which the paging relies on, or a full page with
- * no local start time to page on from.
+ * no local start time to page on from. Intervals.icu's API docs,
+ * https://intervals.icu/api/v1/docs, say `listActivities` answers "in desc
+ * date order", by local time, so a trip to another time zone can list one out
+ * of UTC order but never out of this one.
  */
 export const turnPage = (
   cursor: PageCursor,

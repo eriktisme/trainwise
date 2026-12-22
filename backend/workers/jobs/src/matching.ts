@@ -1,8 +1,4 @@
-import {
-  asRealAthlete,
-  timeZoneOf,
-  timeZonesAcrossAthletes,
-} from '@/domain/contexts/athletes'
+import { timeZoneOf, timeZonesAcrossAthletes } from '@/domain/contexts/athletes'
 import {
   athletesWithApprovedPlans,
   closeWeeks,
@@ -12,21 +8,11 @@ import {
 } from '@/domain/contexts/planning'
 import { matchActivities } from '@/domain/contexts/training'
 import type { JobsConnection } from '@/domain/db/connection'
-import {
-  handleOnce,
-  messageIdFor,
-  type QueuedMessage,
-  recordHandledIn,
-  recordMessage,
-} from '@/domain/outbox'
+import { type QueuedMessage, recordMessage } from '@/domain/outbox'
 import { dayIn } from '@/domain/platform/time-zone'
 
-/** Rolls back matching whose message turned out to be handled already. */
-class AlreadyHandled extends Error {
-  override readonly name = 'AlreadyHandled'
-}
-
-const noWork = async () => {}
+import { askEach, recordAsk } from './asks'
+import { type Delivered, handledAsAthlete } from './handled'
 
 const isDay = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -47,81 +33,28 @@ const isDay = (value: unknown): value is string =>
 export const deliverMatchActivities = async (
   connection: JobsConnection,
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   const { from, until } = message.payload
   const days = isDay(from) && isDay(until) ? { from, until } : undefined
-  const outcome = await asRealAthlete(
-    connection,
-    message.athleteId,
-    async (athlete) => {
-      const matched = await matchActivities(
-        athlete,
-        (first, last) => workoutsPlannedBetween(athlete, first, last),
-        await timeZoneOf(athlete),
-        days
-      )
-      // The hourly run matches each Athlete at 04:00 where they are, which closes Sunday's Week on Monday morning.
-      const closed = await closeWeeks(athlete)
-      await offerMoreAvailability(athlete, closed)
-      // A late Activity, dated before an approved plan's first day, reaches it only through a redraft.
-      const redraft =
-        days !== undefined &&
-        message.payload.stored === true &&
-        (await redraftForHistory(athlete, days.from))
-      // Matching follows every new Activity and every approved Version, each of which moves a Forecast.
-      await recordMessage(athlete, { type: 'update forecasts', payload: {} })
-      if (!(await recordHandledIn(athlete, message.id)))
-        throw new AlreadyHandled()
-      return `${matched.changed} changed, ${matched.missed} missed, ${closed.length} Weeks closed${redraft ? ', redraft asked' : ''}`
-    }
-  ).catch((error: unknown) => {
-    if (error instanceof AlreadyHandled) return 'already handled'
-    throw error
-  })
-  // A Synthetic Athlete, or a repeat, is only recorded or counted, as handleOnce does.
-  if (outcome === undefined || outcome === 'already handled')
-    return {
-      delivered: await handleOnce(connection, message, noWork),
-      outcome: outcome ?? 'not a real athlete',
-    }
-  return { delivered: 'handled', outcome }
-}
-
-// One message each, recorded as its Athlete, with an ID that makes a repeated ask record nothing new.
-const recordAsk =
-  (connection: JobsConnection) =>
-  ({ athleteId, key }: Ask): Promise<boolean | undefined> =>
-    asRealAthlete(connection, athleteId, (athlete) =>
-      recordMessage(
-        { ...athlete, relayAfterCommit: () => {} },
-        { type: 'match activities', payload: {}, id: messageIdFor(key) }
-      )
+  return handledAsAthlete(connection, message, async (athlete) => {
+    const matched = await matchActivities(
+      athlete,
+      (first, last) => workoutsPlannedBetween(athlete, first, last),
+      await timeZoneOf(athlete),
+      days
     )
-
-interface Ask {
-  readonly athleteId: string
-  readonly key: string
-}
-
-/** Records each ask and counts the new ones; given `failed`, one Athlete's failure is handed to it and the rest are still asked. */
-export const askEach = async (
-  asks: readonly Ask[],
-  record: (ask: Ask) => Promise<boolean | undefined>,
-  failed?: (error: unknown) => void
-): Promise<number> => {
-  let asked = 0
-  for (const ask of asks) {
-    const recorded = await record(ask).catch((error: unknown) => {
-      if (failed === undefined) throw error
-      failed(error)
-      return false
-    })
-    if (recorded === true) asked += 1
-  }
-  return asked
+    // The hourly run matches each Athlete at 04:00 where they are, which closes Sunday's Week on Monday morning.
+    const closed = await closeWeeks(athlete)
+    await offerMoreAvailability(athlete, closed)
+    // A late Activity, dated before an approved plan's first day, reaches it only through a redraft.
+    const redraft =
+      days !== undefined &&
+      message.payload.stored === true &&
+      (await redraftForHistory(athlete, days.from))
+    // Matching follows every new Activity and every approved Version, each of which moves a Forecast.
+    await recordMessage(athlete, { type: 'update forecasts', payload: {} })
+    return `${matched.changed} changed, ${matched.missed} missed, ${closed.length} Weeks closed${redraft ? ', redraft asked' : ''}`
+  })
 }
 
 /*
@@ -141,7 +74,7 @@ export const askForMatching = async (
         key: `match-activities:${athleteId}:${day}`,
       })
     ),
-    recordAsk(connection)
+    recordAsk(connection, 'match activities')
   )
 
 const HOUR_MS = 60 * 60 * 1000
@@ -184,7 +117,7 @@ export const askForDailyMatching = async (
           ]
         : []
     }),
-    recordAsk(connection),
+    recordAsk(connection, 'match activities'),
     failed
   )
 }

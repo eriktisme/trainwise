@@ -661,7 +661,15 @@ const chosenFill = (request: WeekRequest): FilledWeek => {
   }
 }
 
-/** Placed before the hard-share cap, strength can find no day and see the cap free one; placed after it, it can cost the Week the easy time that day would have held. */
+/**
+ * Placed before the hard-share cap, strength can find no day and see the cap
+ * free one; placed after it, it can cost the Week the easy time that day would
+ * have held. Over 10,000 random seasons in issue #249, looking after the cap
+ * too gave 2,902 more Weeks strength than looking before it alone, and against
+ * engine 1.20.0 cost 2,132 easy, 51 long and 43 hard sessions. The rule keeps
+ * long and hard sessions in the Week strength joins, so those are in other
+ * Weeks, whose target moved or whose Monday followed the only day strength had.
+ */
 export const withStrength = (request: WeekRequest): FilledWeek => {
   const before = inOrder(request, false)
   if (request.strength === null) return before
@@ -1176,7 +1184,7 @@ const fillWithout = (
         reasons: [reason('easy-session')],
       })
     }
-    // What the easy days cannot hold goes to the long session, up to its limit, but never in a taper, which cuts volume.
+    // What the easy days cannot hold goes to the long session, up to its limit, but never in a taper, which cuts volume: a Taper whose running days a B race takes would pile them onto a three-hour long run a week before a marathon.
     const long = drafts.find((d) => d.kind === 'long' && d.sport === sport)
     if (
       long !== undefined &&

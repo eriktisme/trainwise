@@ -18,7 +18,7 @@ import {
 import { utcDayOf } from '@/domain/platform/time-zone'
 
 export interface IntervalsWellnessApi {
-  /** Every day of wellness from `oldest` to `newest`, both the Athlete's local dates and both included, in one request. */
+  /** Every day of wellness from `oldest` to `newest`, both the Athlete's local dates and both included, in one request: `listWellnessRecords` at https://intervals.icu/api/v1/docs has no limit and no pages. */
   readonly listWellness: (request: {
     readonly accessToken: string
     readonly providerAthleteId: string
