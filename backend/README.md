@@ -686,6 +686,8 @@ pnpm tests:integration            # every spec
   Each runs one environment at a time, because two side by side on its 2 cores slowed every file: the health spec took 11.3 seconds against 9.1.
 - **10 seconds a file.** A spec file that takes longer fails, even when every test in it passed.
   The budget covers what the spec decides, its import, hooks and tests, not starting or resetting its environment.
+  Each file prints that as its lane reset: about a second, and 2 to 3 more for each Worker it starts, one after another.
+  The first file of a runner, its largest, starts the containers too, so its reset is the longest whatever it tests.
   When a file goes over, make it faster, split it, or move what it checks into a unit test; raising the budget only hides the cost from the next person.
   On a laptop running more than its cores carry, the overrun is printed and left to CI, where it always fails.
   A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary, so the margin is seen before a busy runner fails it.
