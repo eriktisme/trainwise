@@ -108,15 +108,17 @@ describe('why a Workout is in the plan, in words', () => {
   })
 
   it('says a run was kept short after a shorter one, or after none in 30 days', () => {
-    const effort = (longest: number) =>
-      workoutReasonLines(
-        [{ code: 'run-capped', params: { most: 36, longest } }],
-        facts,
-        'running'
-      ).effort[0]
+    const [after, none] = [33, 0].map(
+      (longest) =>
+        workoutReasonLines(
+          [{ code: 'run-capped', params: { most: 36, longest } }],
+          facts,
+          'running'
+        ).effort[0]
+    )
 
-    expect(effort(33)).toMatch(/36 minutes.*longest.*33 minutes/)
-    expect(effort(0)).toMatch(/36 minutes.*no run/)
+    expect(after).toMatch(/36 minutes.*longest.*33 minutes/)
+    expect(none).toMatch(/36 minutes.*no run/)
   })
 
   it("names the Workout's own Sport, and says whether its Week is lighter or harder", () => {
