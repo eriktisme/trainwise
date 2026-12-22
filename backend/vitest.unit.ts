@@ -10,6 +10,6 @@ export default defineConfig({
   },
   test: {
     ...unitConfig.test,
-    include: ['{deploy,domain,workers,tests}/**/*.spec.ts'],
+    include: ['{deploy,domain,scripts,workers,tests}/**/*.spec.ts'],
   },
 })

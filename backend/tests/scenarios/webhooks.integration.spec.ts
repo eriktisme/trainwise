@@ -46,7 +46,7 @@ const messagesAbout = (activityId: string) =>
 // Two Athletes connected to the one fake Intervals.icu account, and a Synthetic Athlete connected to it too.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: [],
+    without: ['console'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)

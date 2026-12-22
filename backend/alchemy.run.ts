@@ -37,9 +37,12 @@ import {
 } from './workers/api/src/edge'
 
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
+import consoleWrangler from './workers/console/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
 const SITE_HOST = 'trainwise.dev'
+// Never given a DNS record: console/README.md, under "Only on the owner's device".
+const CONSOLE_HOST = `console.${SITE_HOST}`
 
 // Read from disk, since the backend imports nothing from another app.
 const SITE_HEADERS: readonly { key: string; value: string }[] = JSON.parse(
@@ -122,6 +125,23 @@ const BETTER_STACK_DNS = [
   },
 ] as const
 
+// marketing.trainwise.dev is delegated to Brevo, which sends the season log from it and keeps its own records for it.
+// Marketing email gets its own subdomain so its reputation with inbox providers stays apart from trainwise.dev, which sends the app's own email.
+const BREVO_DNS = [
+  {
+    id: 'brevo-ns-1',
+    type: 'NS',
+    name: 'marketing',
+    content: 'ns1.sendinblue.com',
+  },
+  {
+    id: 'brevo-ns-2',
+    type: 'NS',
+    name: 'marketing',
+    content: 'ns2.sendinblue.com',
+  },
+] as const
+
 const HOUR_S = 3600
 
 // PostHog EU's private API, for erasing a person and for the app's feature flags.
@@ -129,6 +149,7 @@ const POSTHOG_API_URL = 'https://eu.posthog.com'
 
 const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
+const CONSOLE_ROLE = 'trainwise_console'
 
 // Neon.Role would add the login to neon_superuser. Call it with an id: without one, every call shares the id SetWorkerPassword and only one runs.
 const SetWorkerPassword = Alchemy.Action(
@@ -502,6 +523,15 @@ export default Alchemy.Stack(
         AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
         TURNSTILE_URL: 'https://challenges.cloudflare.com',
         TURNSTILE_SECRET_KEY: turnstile.secret,
+        // Brevo, in the EU, sends the season log to the waitlist addresses that confirmed they want it; the API only asks it to send the double opt-in link.
+        BREVO_URL: 'https://api.brevo.com',
+        BREVO_API_KEY: Config.Redacted('BREVO_API_KEY'),
+        BREVO_LIST_ID: Config.String('BREVO_LIST_ID'),
+        BREVO_DOI_TEMPLATE_ID: Config.String('BREVO_DOI_TEMPLATE_ID'),
+        // Where the double opt-in link lands once followed, the site's page saying they're subscribed.
+        SEASON_LOG_CONFIRMED_URL: `https://${SITE_HOST}/season-log/confirmed`,
+        // The bearer token set on Brevo's webhook, which keeps a confirmed address and removes one that unsubscribed; empty refuses every call.
+        BREVO_WEBHOOK_SECRET: Config.Redacted('BREVO_WEBHOOK_SECRET'),
         ...rateLimits,
       },
       domain: API_HOST,
@@ -522,6 +552,140 @@ export default Alchemy.Stack(
     })
 
     /*
+     * The support console, for the owner alone and only from a device enrolled in the account's Zero Trust team:
+     * console.trainwise.dev has no DNS record, so elsewhere the name does not exist, and Access stands in front of it too.
+     * Every Zero Trust piece here is account-wide; console/README.md has why each exists.
+     */
+    const ownerEmail = yield* Config.NonEmptyString('CONSOLE_OWNER_EMAIL')
+    // The account's one team, renamed from Casefile's on 22 December 2026; its domain signs the console's Access tokens.
+    const team = yield* Cloudflare.Access.Organization('team', {
+      name: 'eriktisme',
+      authDomain: 'eriktisme.cloudflareaccess.com',
+      // Cloudflare refuses to turn this off, and alchemy sends false for a setting left out.
+      strictServiceTokenAuth: true,
+    })
+    const oneTimePin = yield* Cloudflare.Access.IdentityProvider(
+      'one-time-pin',
+      { name: 'One-time PIN', type: 'onetimepin' }
+    )
+    // Passes only for a device whose traffic Gateway filters for this team, which the consumer WARP app's does not.
+    const enrolledDevice = yield* Cloudflare.Devices.DevicePostureRule(
+      'enrolled-device',
+      {
+        name: 'TrainWise enrolled device',
+        type: 'gateway',
+        description:
+          "The device runs the Cloudflare One Client enrolled in this team, so Gateway filters its traffic. The console's policy requires it.",
+      }
+    )
+    // The account's one enrolment application, which the deploy takes over: it cannot require the enrolled device, which passes only once enrolled.
+    const enrolOwner = yield* Cloudflare.Access.Policy('device-enrolment', {
+      name: 'TrainWise owner device enrolment',
+      decision: 'allow',
+      include: [{ email: ownerEmail }],
+    })
+    yield* Cloudflare.Access.Application('warp-enrolment', {
+      type: 'warp',
+      name: 'Device enrolment',
+      allowedIdps: [oneTimePin.identityProviderId],
+      autoRedirectToIdentity: true,
+      policies: [enrolOwner.policyId],
+    })
+    const ownerOnEnrolledDevice = yield* Cloudflare.Access.Policy(
+      'console-owner',
+      {
+        name: 'TrainWise console owner',
+        decision: 'allow',
+        include: [{ email: ownerEmail }],
+        require: [{ devicePosture: enrolledDevice.postureRuleId }],
+      }
+    )
+    const consoleAccess = yield* Cloudflare.Access.Application(
+      'console-access',
+      {
+        type: 'self_hosted',
+        name: 'TrainWise console',
+        allowedIdps: [oneTimePin.identityProviderId],
+        autoRedirectToIdentity: true,
+        appLauncherVisible: false,
+        sessionDuration: '8h',
+        policies: [ownerOnEnrolledDevice.policyId],
+      }
+    )
+    // The console's API logs in as its own role, which reads one named Athlete at a time, through its own pool.
+    const consolePassword = yield* SetWorkerPassword('console-login-password', {
+      owner: database.origin,
+      role: CONSOLE_ROLE,
+      password: (yield* Alchemy.Random('console-database-password')).text,
+    })
+    const consoleHyperdrive = yield* Cloudflare.Hyperdrive.Connection(
+      'console-hyperdrive',
+      {
+        origin: {
+          scheme: 'postgres',
+          host: database.origin.host,
+          port: database.origin.port,
+          database: database.origin.database,
+          user: CONSOLE_ROLE,
+          password: consolePassword,
+        },
+        // A cached read is keyed by the query, not by the Athlete it was for.
+        caching: { disabled: true },
+      }
+    )
+    const consoleApi = yield* Cloudflare.Worker('console-api', {
+      main: `./workers/console/${consoleWrangler.main}`,
+      compatibility: {
+        date: consoleWrangler.compatibility_date,
+        flags: consoleWrangler.compatibility_flags,
+      },
+      // Only the console's Worker reaches it, through the binding below, once it has checked Access's token.
+      workersDev: false,
+      observability: jobsObservability(telemetry),
+      env: {
+        HYPERDRIVE: consoleHyperdrive,
+        ENVIRONMENT: 'production',
+        DATABASE_URL: '',
+        SENTRY_DSN: sentryDsn,
+        // Emails live at Clerk, so the console's search asks it for the User behind one.
+        CLERK_API_URL: 'https://api.clerk.com',
+        CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
+      },
+    })
+    yield* Cloudflare.Website.Vinext('console', {
+      rootDir: '../console',
+      // Alchemy turns invocation logs on by default, and each would keep the page's URL, with the Athlete's ID, and the operator's headers.
+      observability: {
+        enabled: true,
+        redactQueryString: true,
+        logs: { enabled: true, invocationLogs: false },
+        traces: { enabled: false },
+      },
+      // worker/index.ts checks Access's token before vinext renders a page or any file is served.
+      assets: { runWorkerFirst: true },
+      env: {
+        ACCESS_TEAM_DOMAIN: team.authDomain,
+        ACCESS_AUD: consoleAccess.aud,
+        // The console holds no database login of its own; it asks this Worker, naming the operator it checked.
+        BACKEND: Cloudflare.WorkerEntrypoint(consoleApi, 'Console'),
+      },
+      access: consoleAccess,
+      // A route, never a custom domain, which would publish a DNS record for it.
+      routes: [{ pattern: `${CONSOLE_HOST}/*`, zoneName: SITE_HOST }],
+      workersDev: false,
+    })
+    // Only the owner's enrolled device finds the name, at the zone's own edge addresses, where the route above answers it.
+    yield* Cloudflare.Gateway.Rule('console-dns', {
+      name: 'TrainWise console for the owner',
+      action: 'override',
+      filters: ['dns'],
+      traffic: `any(dns.domains[*] == "${CONSOLE_HOST}")`,
+      identity: `identity.email == "${ownerEmail}"`,
+      ruleSettings: { overrideHost: SITE_HOST },
+      enabled: true,
+    })
+
+    /*
      * The zone exists outside this stack, but each Ruleset replaces its whole
      * phase zone-wide on every deploy: a custom or rate limiting rule for any
      * other hostname in trainwise.dev, such as the site's, must be added here.
@@ -529,11 +693,11 @@ export default Alchemy.Stack(
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
 
     // DNS only: Clerk verifies each record by looking it up, and a proxied one answers with Cloudflare's addresses.
-    // The status page's record only in prod, the one stage with a status page.
+    // The status page's and Brevo's records only in prod, the one stage with a status page and a season log.
     for (const record of [
       ...CLERK_DNS,
       ...MINTLIFY_DNS,
-      ...(isProd ? BETTER_STACK_DNS : []),
+      ...(isProd ? [...BETTER_STACK_DNS, ...BREVO_DNS] : []),
     ])
       yield* Cloudflare.DNS.Record(record.id, {
         zoneId: zone.zoneId,

@@ -15,6 +15,7 @@ import {
 } from '@/domain/db/connection'
 import type { Erasure } from '@/domain/erasure'
 import { log } from '@/domain/platform/log'
+import type { BrevoSettings } from '@/domain/platform/season-log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 import type { Session } from '@/domain/platform/session'
 import { errorIdentity } from '@repo/contracts'
@@ -53,10 +54,20 @@ export const databaseUrlOf = (env: ApiEnv): string => {
   return url
 }
 
+export const brevoOf = (env: ApiEnv): BrevoSettings => ({
+  url: env.BREVO_URL,
+  apiKey: env.BREVO_API_KEY,
+  listId: env.BREVO_LIST_ID,
+  doiTemplateId: env.BREVO_DOI_TEMPLATE_ID,
+  confirmedUrl: env.SEASON_LOG_CONFIRMED_URL,
+})
+
 export type V1 = {
   Bindings: ApiEnv
   Variables: {
     session: Session
+    // The Export Token a request came with, set only on the Export it opens.
+    exportToken: string | undefined
     // Set once a request signs in its Athlete, for what it logs.
     athlete: { readonly id: string; readonly synthetic: boolean } | undefined
     // The statements the request sent to Postgres so far, for what it logs.
@@ -151,6 +162,9 @@ export const coachRequestsBudget = withinBudget('COACH_REQUESTS_LIMIT')
 
 // Each what-if plans the season twice and forecasts every Goal Event, so 20 a minute is a person trying them, and caps an app stuck in a loop.
 export const scenariosBudget = withinBudget('SCENARIOS_LIMIT')
+
+// Each Export reads every record of a range of Weeks, and Export Tokens change rarely, so 10 a minute is a person or a script, and caps one stuck in a loop.
+export const exportsBudget = withinBudget('EXPORTS_LIMIT')
 
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
 export const nudgeRelay = <E extends { Bindings: ApiEnv }>(

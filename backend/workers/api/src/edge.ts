@@ -18,6 +18,7 @@ export const WEBHOOK_PATHS = [
   '/providers/intervals/webhook',
   '/providers/hevy/webhook',
   '/webhooks/clerk',
+  '/webhooks/brevo',
 ]
 
 // The site's waitlist form, listed here because the zone's one rate limiting rule spans every hostname.

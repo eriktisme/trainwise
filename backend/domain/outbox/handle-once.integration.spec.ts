@@ -12,7 +12,7 @@ let second: Connection
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   await migratedDatabase(environment)
   const jobsUrl = localJobsUrl(environment.services.postgres?.address ?? '')

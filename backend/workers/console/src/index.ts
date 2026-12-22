@@ -1,0 +1,161 @@
+import {
+  AuditFilter,
+  type AuditPage,
+  type AuditTab,
+  type AuditWhy,
+  type ConsoleAthlete,
+  type ConsoleBackend,
+  type ConsoleSearch,
+  errorIdentity,
+} from '@repo/contracts'
+import * as Sentry from '@sentry/cloudflare'
+import { WorkerEntrypoint } from 'cloudflare:workers'
+
+import { auditLog, openAthlete, openAuditTab, search } from '@/domain/console'
+import { connect, type ConsoleConnection } from '@/domain/db/connection'
+import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
+import { log } from '@/domain/platform/log'
+import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
+
+const SERVICE = 'console'
+
+// Deployed, HYPERDRIVE logs in as trainwise_console; locally DATABASE_URL is the same login.
+type ConsoleEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
+
+const withConnection = async <T>(
+  env: ConsoleEnv,
+  use: (connection: ConsoleConnection) => Promise<T>
+): Promise<T> => {
+  const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL
+  if (url === '') throw new Error('The console API has no database to reach.')
+  const connection = await connect(url, { login: 'console' })
+  try {
+    return await use(connection)
+  } finally {
+    await connection.close()
+  }
+}
+
+/** All the console's Worker learns of a fault, already reported here, since a database error's message holds its parameters. */
+class ConsoleFault extends Error {
+  override readonly name = 'ConsoleFault'
+}
+
+const answering = async <T>(
+  method: keyof ConsoleBackend,
+  answer: () => Promise<T>
+): Promise<T> => {
+  try {
+    return await answer()
+  } catch (error) {
+    log({
+      service: SERVICE,
+      event: `${method} failed`,
+      reason: errorIdentity(error),
+    })
+    Sentry.captureException(error, {
+      contexts: { [ROUTE_CONTEXT]: { pattern: `console ${method}` } },
+    })
+    throw new ConsoleFault(`The console API could not answer ${method}.`)
+  }
+}
+
+// A refusal is TrainWise's own fault, such as a revoked key, so it is reported; the operator learns only that Clerk gave no answer.
+const userByEmail = async (env: ConsoleEnv, email: string) => {
+  const found = await findClerkUserByEmail(
+    { apiUrl: env.CLERK_API_URL, secretKey: env.CLERK_SECRET_KEY },
+    email
+  )
+  if (found.outcome !== 'refused') return found
+  const refused = new ClerkRefused(found.status)
+  log({
+    service: SERVICE,
+    event: 'search refused by Clerk',
+    status: found.status,
+  })
+  Sentry.captureException(refused, {
+    contexts: { [ROUTE_CONTEXT]: { pattern: 'console search' } },
+  })
+  return { outcome: 'unavailable' } as const
+}
+
+const sentryOptions = (env: ConsoleEnv) => ({
+  // Empty locally, so nothing local reaches Sentry unless a test gives it a stand-in.
+  dsn: env.SENTRY_DSN,
+  environment: env.ENVIRONMENT,
+  beforeSend: (event: Sentry.ErrorEvent, hint: Sentry.EventHint) =>
+    hint.originalException instanceof ConsoleFault
+      ? null
+      : scrubEvent(event, hint.originalException),
+})
+
+export default {
+  // For the local environment's readiness check; deployed, the Worker has no URL.
+  fetch: async (request, env) => {
+    if (new URL(request.url).pathname !== '/health')
+      return new Response(null, { status: 404 })
+    await withConnection(env, (connection) => connection.ping())
+    return Response.json({ status: 'ok' })
+  },
+} satisfies ExportedHandler<ConsoleEnv>
+
+// The console Worker's service binding, and the only way in; that Worker has checked the operator's Access token.
+class ConsoleApi
+  extends WorkerEntrypoint<ConsoleEnv>
+  implements ConsoleBackend
+{
+  async athlete(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<ConsoleAthlete | null> {
+    return answering('athlete', () =>
+      withConnection(this.env, (connection) =>
+        openAthlete(connection, operator, why, athleteId)
+      )
+    )
+  }
+
+  async search(
+    operator: string,
+    why: AuditWhy,
+    query: string
+  ): Promise<ConsoleSearch> {
+    return answering('search', () =>
+      withConnection(this.env, (connection) =>
+        search(
+          connection,
+          (email) => userByEmail(this.env, email),
+          operator,
+          why,
+          query
+        )
+      )
+    )
+  }
+
+  async auditLinesOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    before?: number
+  ): Promise<AuditTab | null> {
+    return answering('auditLinesOf', () =>
+      withConnection(this.env, (connection) =>
+        openAuditTab(connection, operator, why, athleteId, before)
+      )
+    )
+  }
+
+  async auditLog(_operator: string, filter: AuditFilter): Promise<AuditPage> {
+    return answering('auditLog', () =>
+      withConnection(this.env, (connection) =>
+        connection.withoutAthlete((tx) =>
+          auditLog(tx, AuditFilter.parse(filter))
+        )
+      )
+    )
+  }
+}
+
+export const Console = Sentry.withSentry(sentryOptions, ConsoleApi)

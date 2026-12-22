@@ -26,7 +26,7 @@ let athletes: ReturnType<typeof importing>
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: [],
+    without: ['console'],
     // Measuring every Activity paced as Intervals.icu asks would take most of this file's budget.
     settings: {
       clerkJwtKey: clerk.jwtKey,
@@ -291,6 +291,14 @@ describe('erasing an account', () => {
          values ($1, date_trunc('week', current_date)::date - 7, true, 200, 180)`,
         [athleteId]
       )
+    // An Export Token's fingerprint; export.integration.spec.ts makes one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into athletes.export_tokens (athlete_id, token_hash, created_at, expires_at)
+         values ($1, 'fingerprint', now(), now() + interval '90 days')`,
+        [athleteId]
+      )
     // A pinned Conversation; conversations.integration.spec.ts pins one for real.
     for (const athleteId of [erased, kept])
       await asOwner(
@@ -313,6 +321,14 @@ describe('erasing an account', () => {
         ownerUrl,
         `insert into coaching.workout_reviews (activity_id, athlete_id, read_at)
          values (gen_random_uuid(), $1, now())`,
+        [athleteId]
+      )
+    // An operator's look; audit-log.integration.spec.ts opens an Athlete for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into console.audit_lines (operator, athlete_id, action, reason)
+         values ('owner@example.com', $1, 'opened_athlete', 'incident')`,
         [athleteId]
       )
     // A Message Batch the Coach sent and has not deleted yet; prepared-proposals.integration.spec.ts sends them for real.

@@ -128,6 +128,14 @@ import {
   forecastsOf as storedForecastsOf,
   latestTodayRangesOf,
 } from './queries/forecasts'
+import {
+  type GoalEventOfRange,
+  goalEventsForecastBetween,
+  type ProposalOfRange,
+  proposalsDraftedBetween,
+  type ThresholdAnswerOfRange,
+  thresholdAnswersBetween,
+} from './queries/export'
 import { keptWeeksOf } from './queries/kept-weeks'
 import { racesOf } from './queries/races'
 import {
@@ -470,6 +478,93 @@ export const weeklyReviewOf = async (
       ]),
     })),
   })
+}
+
+export type {
+  GoalEventOfRange,
+  ProposalOfRange,
+  ThresholdAnswerOfRange,
+} from './queries/export'
+
+/** A Week judged, with what its Weekly Review looked back on. */
+export interface ReviewedWeek {
+  readonly week: KeptWeek
+  readonly phase: WeeklyReview['phase']
+  readonly forecastMoves: WeeklyReview['forecasts']
+}
+
+/** What planning gives an Export of the Weeks from the Monday `from` to the Sunday `to`. */
+export interface PlanningOfRange {
+  readonly weeks: readonly ReviewedWeek[]
+  readonly proposals: readonly ProposalOfRange[]
+  readonly thresholdProposals: readonly ThresholdAnswerOfRange[]
+  readonly goalEvents: readonly GoalEventOfRange[]
+}
+
+/**
+ * Planning's part of the Athlete's Export, only read: each Week judged in
+ * the range with its Weekly Review's look back, worked out by the same rule
+ * as on its Monday against the current Season Plan's Phases, every Proposal
+ * and Threshold Proposal answer of the range, and each Goal Event's Forecast
+ * week by week. A Weekly Review's look ahead is left out, since it names
+ * the Workouts and Proposals of a plan that has moved on since.
+ */
+export const planningOfRange = async (
+  athlete: AthleteScope,
+  from: string,
+  to: string,
+  timeZone: string | null
+): Promise<PlanningOfRange> => {
+  const judged = await keptWeeksOf(athlete)
+  const phases = (await seasonPlanWithPastOf(athlete))?.plan.phases ?? []
+  // From the week before, which the first Week's move compares with.
+  const events = await goalEventsForecastBetween(
+    athlete,
+    daysBefore(from, 7),
+    to
+  )
+  const weeks = judged
+    .filter(({ weekOf: monday }) => from <= monday && monday <= to)
+    .map((week) => {
+      const review = reviewOf({
+        athleteId: athlete.athleteId,
+        today: daysBefore(week.weekOf, -7),
+        judged: judged.filter(({ weekOf: monday }) => monday <= week.weekOf),
+        phases,
+        forecasts: events.map(({ id, forecasts: history }) => ({
+          goalEventId: id,
+          history,
+        })),
+        ahead: [],
+        waiting: [],
+      })
+      return {
+        week,
+        phase: review?.phase ?? null,
+        forecastMoves: review?.forecasts ?? [],
+      }
+    })
+  return {
+    weeks,
+    proposals: await proposalsDraftedBetween(athlete, from, to, timeZone),
+    thresholdProposals: await thresholdAnswersBetween(
+      athlete,
+      from,
+      to,
+      timeZone
+    ),
+    goalEvents: events
+      .map((event) => ({
+        ...event,
+        forecasts: event.forecasts.filter(
+          ({ weekOf: monday }) => from <= monday
+        ),
+      }))
+      .filter(
+        (event) =>
+          (from <= event.date && event.date <= to) || event.forecasts.length > 0
+      ),
+  }
 }
 
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({

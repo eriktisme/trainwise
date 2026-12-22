@@ -25,7 +25,12 @@ These are the rules that cost the most when missed.
   `domain/erasure/erasure.integration.spec.ts` fails until it does, and `domain/erasure/README.md` shows how.
 - A policy never trusts an Athlete ID the code sets.
   It derives the Athlete from `app.user_id` through `athletes.current_athlete_id()`.
-- A Worker connects as its own login, `trainwise_worker` or `trainwise_jobs_worker`, never as the owner.
+  Only `trainwise_console`'s policies take a name, the Athlete an operator looks at, through `athletes.console_athlete_id()`; never grant that function to another role.
+- `trainwise_console` never reads health data: grant it single columns, only those the console shows, and never a reason, an input or a text that could hold some.
+  `domain/db/roles.integration.spec.ts` lists every column it has.
+- Every method of the console API that reads or changes an Athlete calls `recordAudit` first, in the same transaction, with the reason the operator chose, never a default.
+  `domain/console/README.md` says how to add one.
+- A Worker connects as its own login, `trainwise_worker`, `trainwise_jobs_worker` or `trainwise_console`, never as the owner.
   The owner bypasses row-level security; only migrations use it.
 - The jobs Worker's login inherits nothing, and each transaction takes one role with `SET LOCAL ROLE`.
   A new role, grant or membership gets its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.
@@ -63,7 +68,7 @@ They need Docker and take seconds each, so they are kept for what only the real 
 - An integration test only for what needs real Postgres or the Worker runtime.
   Every validation branch and error case of a use case is a unit test through its port with an in-memory adapter; an HTTP endpoint or sync command gets one integration test that it works and one that it is refused.
 - An integration spec starts its environment with one `startTestEnvironment` call whose `without` is a written-out list, so `dev-env affected` can read which Workers it starts.
-  A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec.
+  A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec, and every spec that does not need it lists it in `without`.
 - An integration spec asserts what the system did, not what it set up.
   It drives the system through its own entry points, and waits for a positive signal, never a sleep, before asserting that something did not happen.
 - Clerk, Intervals.icu and Claude are faked at their HTTP boundary, as `tests/clerk.ts` fakes Clerk.

@@ -84,7 +84,7 @@ const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   const database = await migratedDatabase(environment)
   const { workerUrl } = database

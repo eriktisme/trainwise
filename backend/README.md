@@ -3,13 +3,14 @@
 The API the TrainWise app talks to, the database behind it, and the work that happens while the app is closed.
 
 It keeps each athlete's training, builds their Season Plan, brings in what they did from Intervals.icu and Hevy, and answers as the Coach.
-What TrainWise does for the athlete is in the root [`README.md`](../README.md#what-works-today), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
+What TrainWise does for the athlete is in the [docs for athletes](../docs/README.md), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
 This README covers how to run, test and deploy the backend, and the decisions the code cannot explain by itself.
 
 The API is a Hono app on Cloudflare Workers, placed in the same AWS region as the database rather than near the person who sent the request: a request makes one trip to that region, and the dozens of queries it awaits stay inside it.
-Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database.
+Its data lives in Postgres on Neon, reached through Hyperdrive, which keeps a pool of open connections next to the database; Postgres, because a plan, its Workouts and what was done of them all refer to each other.
 A second Worker, the jobs Worker, does the work that should not hold up a request or must survive a failure part-way, as [Background work](#background-work) describes.
-Alchemy deploys all of it.
+A third, the console API, reads one athlete at a time for the owner's [support console](../console/README.md), as [The console, one Athlete at a time](#the-console-one-athlete-at-a-time) describes.
+Alchemy deploys all of it, from TypeScript that is type-checked with the code it deploys.
 
 ```mermaid
 flowchart LR
@@ -17,6 +18,8 @@ flowchart LR
   api -->|Hyperdrive| neon[(Neon Postgres)]
   api -.->|after commit, asks for a relay| jobs[jobs Worker]
   jobs -->|Hyperdrive| neon
+  console[support console] -->|service binding| consoleapi[console API Worker]
+  consoleapi -->|Hyperdrive, one Athlete at a time| neon
   cron([Cron Triggers]) --> jobs
   jobs -->|relays the outbox| queues[[queues]]
   queues -->|each message once| jobs
@@ -29,10 +32,15 @@ flowchart LR
   ci[CI's Coach eval] -->|its own key| claude
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
+  consoleapi -.->|errors| sentry
   api -.->|logs and traces| grafana[Grafana Cloud]
   jobs -.->|logs and traces| grafana
+  consoleapi -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
+  consoleapi -->|finds a User by email| clerk
+  api -->|asks for the season log's confirmation| brevo[Brevo]
+  brevo -.->|confirms, unsubscribes| api
   betterstack[Better Stack] -.->|checks every 10 minutes| api
   jobs -->|each run that completed| betterstack
   betterstack --> status[status.trainwise.dev]
@@ -70,13 +78,14 @@ To reach the real one locally, add its switch and its values to `backend/.env`, 
 A test environment always uses the fakes.
 Where each deployed value comes from is in [`first_deploy.md`](first_deploy.md).
 
-| Service       | What it is for                                   | Switch           | Values                                                                              |
-| ------------- | ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------- |
-| Clerk         | Sign-in, deleting an erased User, the waitlist   | `CLERK=real`     | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
-| Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real` | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_WEBHOOK_SECRET`        |
-| Hevy          | Strength sessions                                | `HEVY=real`      | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                              |
-| PostHog       | One product event, and deleting an erased person | `POSTHOG=real`   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY`             |
-| Claude        | The Coach                                        | `CLAUDE=real`    | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                                    |
+| Service       | What it is for                                   | Switch            | Values                                                                              |
+| ------------- | ------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------- |
+| Clerk         | Sign-in, erased Users, waitlist, console search  | `CLERK=real`      | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
+| Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real`  | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_WEBHOOK_SECRET`        |
+| Hevy          | Strength sessions                                | `HEVY=real`       | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                              |
+| PostHog       | One product event, and deleting an erased person | `POSTHOG=real`    | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY`             |
+| Claude        | The Coach                                        | `CLAUDE=real`     | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                                    |
+| Brevo         | The season log's list, for the waitlist          | none, always fake | `BREVO_API_KEY`, `BREVO_LIST_ID`, `BREVO_DOI_TEMPLATE_ID`, `BREVO_WEBHOOK_SECRET`   |
 
 ### Sessions
 
@@ -84,16 +93,45 @@ The app signs people in with Clerk and sends each request its Clerk session toke
 The API accepts a token only when Clerk signed it, for TrainWise's Clerk instance, and it has not expired; anything else gets a 401.
 It checks the signature against Clerk's public key, so no request waits on a call to Clerk; the issuer and that key are needed locally too.
 
-The API calls Clerk only to delete the User of an Athlete who erases their account, and Clerk tells the API with a signed webhook when a User is deleted anywhere else.
+The API calls Clerk about a User only to delete the User of an Athlete who erases their account, and Clerk tells the API with a signed webhook when a User is deleted anywhere else.
 Both are in [erasing an account](domain/erasure/README.md).
 The API also adds an address to Clerk's waitlist for the trainwise.dev site, in [`site/`](../site/README.md), so the site's Worker holds no secret.
 The site calls the API's `Waitlist` entrypoint through a service binding, which adds no public route to `api.trainwise.dev`.
 The API first asks Cloudflare Turnstile whether a person sent the form, with the token the page got and the visitor's IP, and only then calls Clerk.
 Locally the fake Intervals.icu's Worker answers both: its fake Turnstile takes Cloudflare's always-passing testing secret and the dummy token a testing site key makes, `POST {"times": 1}` to `/_fake/turnstile/fail` fails the next check, and `POST {"status": 503, "times": 1}` to `/_fake/clerk/waitlist/fail` fails the next join.
 
+### Export Tokens
+
+An Athlete may make an Export Token, so a script of their own can fetch their Export without a Clerk session, as [`athletes`](domain/contexts/athletes/README.md#export-tokens) keeps it and [`@repo/contracts`](../packages/contracts/README.md#the-export) shapes the Export.
+It opens `GET /v1/export` and nothing else.
+
+- **Refused before any route runs.** The `/v1` session middleware tells an Export Token from a Clerk session by its `tw_export.` prefix, and refuses it with 401 on every other route and method before the route's budget or handler, so no Command, Coach, Scenario or Proposal route ever sees one, and a route added later is closed to it without a change; `workers/api/src/export.spec.ts` sends one to every route `app.ts` registers.
+- **Checked as its User.** On the Export, it is checked against the fingerprint its User's Athlete keeps, in that User's transaction; then the request is that User's, as a session's would be, and the Export reads, then notes when the token was last used.
+- **Made with a session.** `GET`, `POST`, `POST /renew` and `DELETE` on `/v1/export-token` need a Clerk session, so a token can never make, renew or keep itself.
+- **The owner's command.** `pnpm --filter backend export:weeks --from <day> --to <day> --out <path>` fetches the Export with `TRAINWISE_EXPORT_TOKEN`, from `https://api.trainwise.dev` or `TRAINWISE_API_URL`, checks it against the contract and writes it readable by its owner alone; it refuses a path git would commit, so a person's training never lands in a repository, while an ignored folder such as `.private/` is fine.
+  The token stays in 1Password and reaches it through `op run`, such as `op run --env-file=<file naming op://...> -- pnpm --filter backend export:weeks ...`.
+
 To look at TrainWise's Clerk instance, its Users and its logs, the repository's `.mcp.json` gives Claude Code a Clerk connection, `clerk`.
 The first time, run `/mcp`, choose it, choose Authenticate, and select only TrainWise's workspace.
 It acts as the person who signed in, with the right to change and delete Users, so ask before it changes anything in production.
+
+### Brevo
+
+Someone joining the waitlist can also tick "Send me the season log", a separate choice, since consent to email must be its own under the GDPR.
+Brevo, a newsletter service in the EU, sends the season log and keeps the list it sends to, with a one-click unsubscribe in every email that needs no sign-in.
+Cloudflare's Email Service, which the rest of TrainWise would have suggested, is for transactional email only: its FAQ answers "Can I use Email Service for marketing emails?" with no.
+
+- **Double opt-in.** Ticking the box makes the `Waitlist` entrypoint ask Brevo to email its confirmation link, from the owner's double opt-in template; the address joins the list only once its owner follows the link, which lands on trainwise.dev's `/season-log/confirmed`.
+  Failing to ask fails the join, and joining again asks again.
+- **TrainWise keeps only confirmed consent.** Brevo's marketing webhook, with a bearer token, calls `/webhooks/brevo` when an address joins the list, and the API writes it to `season_log.subscribers` with when it was confirmed.
+  Writing on the ask instead would keep addresses nobody confirmed, possibly typed in by someone else.
+- **Unsubscribing reaches both.** The same webhook says when someone unsubscribes, marks an email as spam, hard-bounces or is deleted in Brevo, and the address leaves `season_log.subscribers` too.
+- **Its own role.** The list belongs to no Athlete, so the API's login takes `trainwise_season_log` only for that transaction, a role that may add an address and remove one, and reach nothing else.
+- **Erasing an account does not touch it**, since the list is tied to no account; its owner leaves from any season log email.
+- **Its own subdomain.** The log sends from `marketing.trainwise.dev`, which two NS records in `alchemy.run.ts` hand to Brevo, so a complaint about marketing email never harms `trainwise.dev`, which sends the app's own email.
+
+The owner writes and sends each season log in Brevo.
+Locally the fake Intervals.icu's Worker answers as Brevo and sends no email: `GET /_fake/brevo/confirmations` shows the confirmation emails it would have sent, `POST {"status": 503, "times": 1}` to `/_fake/brevo/fail` fails the next ask, and a test confirms an address by posting Brevo's `list_addition` event to the webhook itself.
 
 ### Intervals.icu
 
@@ -154,7 +192,7 @@ The gateway holds the Anthropic key itself, which Cloudflare calls Bring Your Ow
 The Spend Cap and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only its address.
 A Proposal the Coach prepares on its own, which nobody waits on, goes through the gateway to the Message Batches API instead, at half the price, as [When the Coach acts on its own](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes; every question an Athlete asks stays a live call.
 
-Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its BYOK only setting, which Alchemy cannot do yet.
+Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning off its Unified Billing for third-party providers, which Alchemy cannot do yet.
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
 
 CI's real run of the Coach eval reaches Anthropic directly, not through the gateway, with a key of its own from a Console workspace with a monthly spend limit: a gateway token works on every gateway in the account, so a leaked one could spend production's key, while a leaked eval key spends at most its workspace's limit.
@@ -177,7 +215,7 @@ A context has four layers:
 A Worker or another context reaches a context only through its `index.ts`.
 A change the Athlete makes in the app arrives as a Command, which `sync` hands to the context that owns it; [Adding a Command](domain/contexts/sync/README.md#adding-a-command) lists what a new one touches.
 
-Two parts sit outside the contexts: the [Training Engine](domain/engine/README.md), a pure library that builds a Season Plan the same way from the same inputs, and [erasing an account](domain/erasure/README.md), which reaches into every context.
+Three parts sit outside the contexts: the [Training Engine](domain/engine/README.md), a pure library that builds a Season Plan the same way from the same inputs, [erasing an account](domain/erasure/README.md), which reaches into every context, and [the audit log](domain/console/README.md), the record of what operators did in the support console.
 
 ### Schemas
 
@@ -229,7 +267,7 @@ A table read across athletes also gets the policy under [Looking across athletes
 ### Roles and Neon
 
 One login, the owner, runs every migration: the login that creates a role administers it, so a second login running them fails with "permission denied to grant role".
-A deploy generates a password for `trainwise_worker`, sets it as the owner after the migrations, and points Hyperdrive at that login rather than the owner.
+A deploy generates a password for each Worker's login, `trainwise_worker`, `trainwise_jobs_worker` and `trainwise_console`, sets it as the owner after the migrations, and only then points that Worker's Hyperdrive at its login rather than the owner.
 
 - **The password is sent in plaintext.** Neon refuses a hashed one, because its control plane keeps every role's password.
   The statement may stay in `pg_stat_statements`, which only the owner can read, and the owner can reset the password anyway.
@@ -247,6 +285,61 @@ CREATE POLICY activities_across ON training.activities FOR SELECT TO trainwise_j
 ```
 
 Where a job needs only to find who to act for, the role is granted single columns, such as an Athlete's time zone or the date of a Goal Event, never what the record says.
+
+### The console, one Athlete at a time
+
+The support console must not become the one place that walks around these walls, so it reads through them too, under a login of its own, `trainwise_console`.
+The console's Worker holds no database login: it checks who the operator is, then asks the console API, `workers/console`, which has no address and answers only over a service binding.
+
+- **One Athlete per transaction.** `lookAt` names the Athlete being looked at in a setting that ends with the transaction, and every policy for `trainwise_console` keeps only that Athlete's rows.
+  A query that forgets to filter gets that one Athlete, and one in a transaction that named no one gets nothing.
+- **It trusts the name it is given.** Everywhere else a policy works out the Athlete from the signed-in User; an operator has none, and naming someone else's Athlete is what the console is for.
+  So its policies ask a function of their own, `athletes.console_athlete_id()`, which no other role may call: no athlete's request can reach a policy that believes a name.
+- **It writes to one table, the [audit log](domain/console/README.md).** Every look at an Athlete adds a line there, in its own transaction; on our other tables the role holds `SELECT` at most, and it can take no other role.
+  Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
+  A change goes through the domain's own Commands.
+- **Only what the console shows today.** That is the Athlete's own row in `athletes.athletes`: their ID, their User, when they signed up and whether they are synthetic.
+  Beside it, the audit log lists what every operator did.
+  Every other table is refused until a page needs it.
+- **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
+- **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.
+
+Synthetic Athletes are found too, and marked as such, since the owner looks at them one at a time and nothing is counted.
+
+A page that needs another table adds its grant and policy with the query that reads it, and its line under "the console" in `domain/db/roles.integration.spec.ts`.
+It grants single columns, never the whole table:
+
+```sql
+GRANT SELECT (athlete_id, status) ON providers.imports TO trainwise_console;  -- only what the console shows
+CREATE POLICY imports_console ON providers.imports FOR SELECT TO trainwise_console
+  USING (athlete_id = (SELECT athletes.console_athlete_id()));
+```
+
+#### Finding an Athlete
+
+The owner searches with what an athlete's message gives: the email they wrote from, an Athlete id from a log, or a ticket number, which finds no one until tickets exist.
+Each must be whole: there is no search by name or by part of an email, so the console never browses athletes.
+
+- **An email is asked of Clerk,** since TrainWise's database holds none, and only an address its owner has confirmed counts, primary or secondary, in any case.
+  Anyone can add an address they do not own without confirming it, and matching one would open the wrong person's account.
+- **Clerk not answering is its own outcome,** never "no Athlete", and Clerk refusing the key is also reported to Sentry.
+  So is one confirmed address on two Users at Clerk, a fault that opens neither, since either would be a guess.
+- **Every search that looks someone up writes one line,** an [Audit Line](domain/console/README.md), in the transaction that reads the Athlete, or with no Athlete when it found no one, Clerk did not answer or two Users share the address.
+  Text that is none of the three, such as a name, looks no one up and is not sent to Clerk, so it writes no line, and the console asks for the whole email, id or number.
+- **The email is kept nowhere.** It reaches the console in the body of a form and the console API as an argument, which neither Worker's logs record.
+  Clerk takes it only in a query string, which `redactQueryString` in [`deploy/grafana.ts`](deploy/grafana.ts) cuts from the trace of that call.
+
+Locally the fake Clerk knows no emails until it is given one: `POST {"id": "user_synthetic_novice", "email": "novice@example.com", "verified": true}` to `/_fake/clerk/users` on the fake Intervals.icu's address, and `POST {"status": 503}` to `/_fake/clerk/users/fail` fails the next search.
+
+#### What the console may never read
+
+Some things are never granted, because they are health data, can show it, or open something:
+
+- **Health data itself:** Readiness and the rest of `wellness`, Check-ins, Interruptions with their Restrictions, and Pain Reports.
+- **What is worked out from it:** a Season Plan Version's `plan`, any `engine_input`, and a Proposal's `changes` and `reasons`, since a Workout may be eased because of an illness or a Pain Report.
+- **What the body did:** heart rates and weight.
+- **The athlete's own words:** Conversations, and an Activity's `name`, which may say what hurts.
+- **Keys:** Export Tokens and a Connection's sealed tokens.
 
 ### Behind Hyperdrive
 
@@ -274,7 +367,7 @@ It can resolve and assign issues as the person who signed in, so ask before it c
 
 Cloudflare keeps the Workers' logs for only a few days, so they also go to Grafana Cloud, in the EU, where the alerts and service level objectives read them, and where a problem an athlete reports can still be followed weeks later.
 Cloudflare sends them itself over OpenTelemetry (OTLP), to two destinations the deploy creates in `prod`, one for logs and one for traces, so there is no Worker of our own to keep running; [`deploy/grafana.ts`](deploy/grafana.ts) has the settings and why.
-Both Workers keep their logs and traces in Cloudflare too.
+Every Worker keeps its logs and traces in Cloudflare too.
 
 Cloudflare sends what it records as it is, and cannot remove a field first, so what leaves is decided by what is recorded:
 
@@ -282,6 +375,8 @@ Cloudflare sends what it records as it is, and cannot remove a field first, so w
 - Every URL without its query string, so neither an OAuth return's code nor a request's parameters leave.
 - From the API, its log lines and traces, but no invocation logs, which would hold each request's headers, with the athlete's IP address; its `request answered` line, under [Service level objectives](#service-level-objectives), says what each request did instead. The first span of an API trace holds the phone's user agent and the city, timezone and country Cloudflare places the request in, which [the privacy page](../docs/getting-started/privacy.mdx) tells athletes.
 - From the jobs Worker, its invocation logs and traces, since no person calls it: what woke it, its timings, and the paths of its calls to Intervals.icu, Hevy and PostHog, which name the Athlete's ID there.
+- From the console API, the same, since only the console's Worker calls it, and that call carries no request of the operator's; a call that fails is logged by `errorIdentity`, and the console learns only that it failed.
+- From the console's own Worker, nothing: its log lines stay in Cloudflare, with no invocation logs or traces, whose URLs would name the Athlete an operator opened.
 
 An exception that escapes a Worker is recorded with its message, so code catches what it can and logs it by `errorIdentity`, as the API's error handler does.
 
@@ -349,6 +444,7 @@ Then each target is set just under what those weeks showed and `ALERTS_ON` turns
 
 Cloudflare's export puts each line the code writes in the body of a Loki log line, which the queries read with `| json`, from every stream, `{service_name=~".+"}`.
 Each objective's queries are checked against real lines: the integration test of each path sends the lines its test made to a local Loki, which `dev-env` runs once for the machine, and asserts the good and bad events Grafana would count, through `countedBy` in `tests/objectives.ts`.
+Every LogQL query the deploy puts in Grafana also runs on that Loki in `tests/scenarios/objective-queries.integration.spec.ts`, since a rule Loki cannot parse records nothing and reports it only in Grafana.
 
 ### Watching from outside
 
@@ -437,7 +533,7 @@ So a transaction never holds two roles' privileges at once, and a job that forge
 | `trainwise_jobs`    | Read across real Athletes                                                                           |
 | `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                      |
 | `trainwise_mirror`  | Write an Athlete's Thresholds and Zones, which no other role may, since TrainWise only mirrors them |
-| `trainwise_erasure` | Delete every row of one Athlete, and remember their User for a day                                  |
+| `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day  |
 
 - **Acting for an Athlete.** A job first finds the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens that Athlete's transaction, so a job cannot act for a Synthetic Athlete at all.
 - **The API and the outbox.** The API's role may only add a waiting message for its own Athlete, and never read one back.
@@ -472,6 +568,8 @@ The workflow migrates the database, updates the Workers, and waits for `https://
 It also builds the trainwise.dev home page in [`site/`](../site/README.md) with vinext and deploys it as its own Worker on `trainwise.dev`, through Alchemy's `Website.Vinext`, which also makes a KV namespace for vinext's cache.
 The deploy makes the waitlist form's Turnstile widget, a managed one shown only when Cloudflare needs the visitor to act; its site key is built into the page, and its secret goes only to the API.
 The site's Worker gets no secret, only the binding to the API's `Waitlist` entrypoint.
+The support console in [`console/`](../console/README.md) deploys as its own Worker too, built with vinext through `Website.Vinext`, on a route at `console.trainwise.dev` with no DNS record, behind the account's Zero Trust team, its Access applications and a Gateway DNS rule that only the owner's enrolled device resolves; it needs the owner's email in `CONSOLE_OWNER_EMAIL`.
+It gets no database login and no secret, only the binding to the console API's `Console` entrypoint; that Worker gets the same `CLERK_SECRET_KEY` as the API, for its search.
 Switching the production Clerk instance to waitlist mode, so the app accepts only invited people, is done by hand in Clerk's dashboard at launch.
 Two deploys never run at once, and only the `prod` stage is deployed; any other stage gets its own copy of every resource.
 
@@ -542,6 +640,7 @@ Each costly operation has a budget per signed-in athlete, keyed by their Clerk u
 | Every Coach request, waiting on an answer included | 60       | The app asks again every 3 seconds while another request answers, which only reads  |
 | Drafts of a Season Plan                            | 3        | Room to ask again after a refusal, while a loop stores at most 180 Versions an hour |
 | What-ifs                                           | 20       | Each plans the season twice; enough to try one after another                        |
+| Exports and Export Token changes                   | 10       | Each Export reads a range of every Week's records; a person or a script needs few   |
 
 - An athlete past a budget gets a 429 with `Retry-After` set to the budget's whole period, since the limiter does not say when its window ends.
 - The Draft budget counts Commands, not requests, so a Draft past it is refused on its own as `too many drafts`, the rest of its batch is handled as usual, and the same Draft can be accepted when sent again.
@@ -590,7 +689,10 @@ pnpm tests:integration            # every spec
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
 - **Every weekday, in every run.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day, so a spec that sets up today would pass six days a week.
   `onEveryWeekday`, in `tests/weekdays.ts`, runs a check once for each of the seven weekdays, with the clock that many days ahead in the test and, through the `Test-Clock-Days-Ahead` header, in the API Worker for that request.
-  The Worker honours the header only when it runs locally, as `domain/platform/test-clock.ts` describes; the jobs Worker and Postgres keep the real clock, so a check that needs either still runs on today's weekday alone.
+  A message that request records carries the clock in its payload to the jobs Worker, and so does every message its handler records, so a retry or a message asking again keeps the day.
+  Both Workers honour it only when they run locally, as `domain/platform/test-clock.ts` describes; deployed, a message that carries one is handled at the real time.
+  Cron Triggers, Workflows and the API's direct calls to the jobs Worker, such as clearing the calendar on a disconnect, keep the real clock.
+  So does Postgres, whose `now()` orders rows and times leases on the way to the watch but never picks a day there.
 
 ## Where to start
 

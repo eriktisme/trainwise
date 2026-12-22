@@ -1,0 +1,14 @@
+import type { AuditAction, AuditReason } from '@repo/contracts'
+
+export const REASON_WORDS: Readonly<Record<AuditReason, string>> = {
+  answering_ticket: 'Answering a ticket',
+  incident: 'Incident',
+  athlete_asked_by_email: 'Athlete asked by email',
+  checking_fix: 'Checking a fix',
+}
+
+export const ACTION_WORDS: Readonly<Record<AuditAction, string>> = {
+  searched: 'Searched',
+  opened_athlete: 'Opened the Athlete',
+  opened_audit_tab: 'Opened the Audit tab',
+}

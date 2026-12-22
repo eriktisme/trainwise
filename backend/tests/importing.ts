@@ -7,6 +7,7 @@ import {
   UpdatePage,
 } from '@repo/contracts'
 
+import { testClockHeaders } from '@/domain/platform/test-clock'
 import type { localClerk } from '@/tests/clerk'
 import { approveAt } from '@/tests/intervals'
 import { PATIENCE_MS } from '@/tests/jobs'
@@ -29,6 +30,7 @@ export const importing = (environment: TestEnvironment, clerk: Clerk) => {
       headers: {
         Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
         'Content-Type': 'application/json',
+        ...testClockHeaders(),
       },
     })
 

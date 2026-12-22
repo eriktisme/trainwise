@@ -19,6 +19,7 @@ import type {
 } from '@/domain/db/connection'
 
 import { type Eraser, tableName } from '@/domain/db/eraser'
+import { testClockPayload } from '@/domain/platform/test-clock'
 
 import { handledMessages, messages } from './tables'
 
@@ -83,7 +84,7 @@ export const recordMessage = async (
   // No RETURNING: the API may insert a message but not read one back.
   const inserted = await tx.execute(sql`
     insert into ${messages} (id, athlete_id, type, payload)
-    values (${message.id ?? uuidv7()}, ${athleteId}, ${message.type}, ${JSON.stringify(message.payload)}::jsonb)
+    values (${message.id ?? uuidv7()}, ${athleteId}, ${message.type}, ${JSON.stringify({ ...message.payload, ...testClockPayload() })}::jsonb)
     on conflict do nothing
   `)
   if (!Array.isArray(inserted) && inserted.rowCount === 0) return false

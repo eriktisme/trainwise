@@ -377,3 +377,76 @@ export const activitiesWithMatchesBetween = async (
     startedOn: row.started_on,
   }))
 }
+
+/** An Activity as the Export shows it, with what matching made of it. */
+export interface ActivityOfRange {
+  readonly id: string
+  /** The Athlete's own day it started on. */
+  readonly on: string
+  readonly startedAt: Date
+  readonly sport: string
+  readonly name: string
+  readonly durationSeconds: number
+  readonly distanceMeters: number | null
+  readonly elevationGainMeters: number | null
+  readonly trainingLoad: number
+  readonly averageHeartRate: number | null
+  readonly averagePower: number | null
+  readonly race: boolean | null
+  /** Null before matching. */
+  readonly match: {
+    readonly status: MatchStatus
+    readonly workoutId: string | null
+  } | null
+}
+
+/**
+ * The Activities whose own day, where the Athlete was, is from `from` to
+ * `to`, both included, oldest first, each with what matching made of it, as
+ * the Export shows them.
+ */
+export const activitiesOfRange = async (
+  { tx, athleteId }: AthleteScope,
+  from: string,
+  to: string
+): Promise<ActivityOfRange[]> => {
+  const rows = await tx
+    .select({
+      id: activities.id,
+      on: dayOfActivity,
+      startedAt: activities.startedAt,
+      sport: activities.sport,
+      name: activities.name,
+      durationSeconds: activities.durationSeconds,
+      distanceMeters: activities.distanceMeters,
+      elevationGainMeters: activities.elevationGainMeters,
+      trainingLoad: activities.trainingLoad,
+      averageHeartRate: activities.averageHeartRate,
+      averagePower: activities.averagePower,
+      race: activities.race,
+      status: activityMatches.status,
+      workoutId: activityMatches.workoutId,
+    })
+    .from(activities)
+    .leftJoin(
+      activityMatches,
+      and(
+        eq(activityMatches.athleteId, athleteId),
+        eq(activityMatches.activityId, activities.id)
+      )
+    )
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        // A day either side of the UTC days reaches every time zone, through the index on startedAt.
+        gte(activities.startedAt, sql`(${from}::date - 1)::timestamptz`),
+        sql`${activities.startedAt} < (${to}::date + 2)::timestamptz`,
+        sql`${dayOfActivity} between ${from} and ${to}`
+      )
+    )
+    .orderBy(asc(activities.startedAt), asc(activities.id))
+  return rows.map(({ status, workoutId, ...activity }) => ({
+    ...activity,
+    match: status === null ? null : { status, workoutId },
+  }))
+}

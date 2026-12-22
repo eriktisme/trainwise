@@ -18,6 +18,9 @@ It grows one shape at a time as endpoints and sync commands arrive.
 - `src/consents.ts`: `Consent`, what the Athlete is asked to agree to, `health data`, `coach` and `app use`, and `CONSENT_WORDING`, the version of the words each is asked in, raised when a change of words needs asking again.
   `AnswerConsent` is the payload of `answerConsent`, which agrees or says no to one; `ConsentRefusal` names why one was refused; and `Consents`, each a `ConsentAnswer` or null, is what the Update carries as `consents`.
   The rules are in [the `athletes` context's README](../../backend/domain/contexts/athletes/README.md#consents).
+- `src/console.ts`: `ConsoleBackend`, what the support console's Worker may ask the backend over its service binding, and `ConsoleAthlete`, an Athlete as the console shows them, as [the backend's README](../../backend/README.md#the-console-one-athlete-at-a-time) describes.
+  `AuditWhy` is the reason every look at an Athlete carries, `AuditLine` one line of the audit log and `AuditFilter` which of them to list, as [the audit log](../../backend/domain/console/README.md) describes.
+  Both sides ship in one deploy and no phone reads it, so it may change freely, and only what the browser sends is a schema.
 - `src/activities.ts`: `Activity` and `Sport`, an Activity as the phone keeps it, with its Training Load, from which the app works out Fitness and Fatigue, and its `match`, null on a day no approved Season Plan covers and absent from an older API.
   It also carries what the Activity screen and the Progress tab show beyond the totals: its climb, the Provider and device it came from, its best 20-minute power and its `HeartRatePace`, the pace it held at each heart rate, each null when there is none and absent from an older API.
   Its `timeInZones` is a run's or ride's `ZoneTime` in each of the Athlete's Zones, lowest first, each with its `ZoneKind`, easy, steady or hard: empty when none was recorded, and null until the API has asked.
@@ -295,6 +298,16 @@ The date is a calendar date where the Goal Event is held, not a time, so it carr
 A Goal Event's course is its distance with `courseType`, how hilly it is, `flat`, `rolling`, `hilly` or `mountainous`, and `climbingMeters`, its total climbing in whole metres, which outweighs the type; each is null while the Athlete has not given it, for a run as for a ride.
 
 The rules behind each refusal are in [the `planning` context's README](../../backend/domain/contexts/planning/README.md).
+
+## The Export
+
+`AthleteExport` is the Athlete's own copy of their training story for a range of Weeks, the Export, as [`GLOSSARY.md`](../../GLOSSARY.md) names it: each Week judged with its Weekly Review's look back, every Proposal drafted in it with what it changed, why and the answer, the Threshold Proposals answered, each Goal Event's Forecast week by week, and the Activities, each saying whether a Kept Week counted it.
+`GET /v1/export?from=<day>&to=<day>` answers it for the Weeks holding both days, Monday to Sunday, and without them from the Week the Athlete joined to the one holding their today.
+
+- **Versioned.** `version` is `EXPORT_VERSION`; unlike an Update, an Export is read by scripts the app never ships, so a change one could trip on makes a new version rather than an optional field.
+- **Open words.** Every engine word, such as a reason's code or a Forecast's confidence, is a string, so an engine with a new word still makes a valid Export.
+- **The Export Token.** `ExportTokenState` answers `GET /v1/export-token`, `MadeExportToken` answers `POST /v1/export-token`, the only answer that carries the token, and `POST /v1/export-token/renew` and `DELETE /v1/export-token` answer `ExportTokenState` too.
+  A token lasts `EXPORT_TOKEN_DAYS`, 90, from when it was made or renewed, and opens `GET /v1/export` alone, as [the backend](../../backend/README.md#export-tokens) describes.
 
 ## Using it
 

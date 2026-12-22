@@ -13,7 +13,7 @@ let ownerUrl: string
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    without: ['api', 'jobs', 'intervals', 'console'],
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
 })
@@ -42,6 +42,13 @@ describe('the roles', () => {
         login: false,
         bypass: false,
         inherit: true,
+        unconfigured: true,
+      },
+      {
+        role: 'trainwise_console',
+        login: true,
+        bypass: false,
+        inherit: false,
         unconfigured: true,
       },
       {
@@ -74,6 +81,13 @@ describe('the roles', () => {
       },
       {
         role: 'trainwise_relay',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
+      {
+        role: 'trainwise_season_log',
         login: false,
         bypass: false,
         inherit: true,
@@ -143,6 +157,14 @@ describe('the roles', () => {
         set: true,
         admin: false,
       },
+      // Taken only for a transaction about the season log, so a request for an Athlete never holds it.
+      {
+        member: 'trainwise_worker',
+        role: 'trainwise_season_log',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
     ])
   })
 })
@@ -160,14 +182,19 @@ describe('every table', () => {
     expect(offenders).toEqual([])
   })
 
-  it('is granted to no one but the roles a guard covers, and never to PUBLIC', async () => {
+  it('is granted, whole or by column, to no one but the roles a guard covers, and never to PUBLIC', async () => {
     const offenders = await query(`
       select distinct coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC') as grantee
-      from pg_class c, aclexplode(c.relacl) a
+      from pg_class c
+      cross join lateral (
+        select grantee from aclexplode(c.relacl)
+        union all
+        select e.grantee from pg_attribute t, aclexplode(t.attacl) e where t.attrelid = c.oid
+      ) a
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay')
+          not in ('trainwise_api', 'trainwise_console', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_season_log')
     `)
 
     expect(offenders).toEqual([])
@@ -426,6 +453,38 @@ describe('the API', () => {
         table: 'planning.threshold_proposal_answers',
         privilege: 'SELECT',
         columns: 'every column',
+      },
+    ])
+  })
+
+  // Renewing moves only when it runs out, so a token never moves to another Athlete or takes another fingerprint.
+  it('can read, make, renew and delete an Export Token, but never change its fingerprint', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
+    )
+
+    expect(
+      privileges.filter(({ table }) => table === 'athletes.export_tokens')
+    ).toEqual([
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'UPDATE',
+        columns: 'expires_at, last_used_at',
       },
     ])
   })
@@ -796,13 +855,154 @@ describe('the relay', () => {
   })
 })
 
+// The waitlist's season log list belongs to no Athlete, so its role reaches nothing else.
+describe('the season log', () => {
+  it('only adds and removes an address, never reading when it was given', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_season_log', APP_SCHEMAS)
+    )
+
+    expect(privileges).toEqual([
+      {
+        table: 'season_log.subscribers',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'season_log.subscribers',
+        privilege: 'INSERT',
+        columns: 'email',
+      },
+      {
+        table: 'season_log.subscribers',
+        privilege: 'SELECT',
+        columns: 'email',
+      },
+    ])
+  })
+
+  it('can use the season_log schema and no other, call no function, hold no role, and create nothing', async () => {
+    const reach = await query(`
+      select n.nspname as reach, a.privilege_type as privilege
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_season_log'::regrole
+      union
+      select n.nspname, 'CREATE' from pg_namespace n
+      where n.oid in (${APP_SCHEMAS})
+        and has_schema_privilege('trainwise_season_log', n.oid, 'CREATE')
+      union
+      select current_database(), 'CREATE'
+      where has_database_privilege('trainwise_season_log', current_database(), 'CREATE')
+      union
+      select p.oid::regprocedure::text, 'EXECUTE' from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_season_log', p.oid, 'EXECUTE')
+      union
+      select roleid::regrole::text, 'MEMBER' from pg_auth_members
+      where member = 'trainwise_season_log'::regrole
+      order by 1, 2
+    `)
+
+    expect(reach).toEqual([{ reach: 'season_log', privilege: 'USAGE' }])
+  })
+})
+
+const LOOKED_AT =
+  '(athlete_id = ( SELECT athletes.console_athlete_id() AS console_athlete_id))'
+const LOOKED_AT_ITSELF =
+  "((id = ( SELECT athletes.console_athlete_id() AS console_athlete_id)) OR ((( SELECT athletes.console_athlete_id() AS console_athlete_id) IS NULL) AND (user_id = NULLIF(current_setting('app.console_user_id'::text, true), ''::text))))"
+
+// An operator reads any Athlete's rows, one Athlete at a time, so each column the role can read is written out here.
+describe('the console', () => {
+  it('only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_console', APP_SCHEMAS)
+    )
+
+    expect(
+      privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
+    ).toEqual([
+      'SELECT athletes.athletes: every column',
+      // No UPDATE or DELETE, and neither the time nor the number of a line is the console's to give.
+      'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
+      'SELECT console.audit_lines: every column',
+    ])
+  })
+
+  it('is scoped by every policy to the one Athlete named, PUBLIC ones included, but for reading the audit log', async () => {
+    const offenders = await query(`
+      select p.polrelid::regclass::text || ' policy ' || p.polname as offender
+      from pg_policy p
+      where ('trainwise_console'::regrole = any (p.polroles) or 0 = any (p.polroles))
+        and not (
+          p.polrelid = 'console.audit_lines'::regclass
+          and (p.polcmd = 'r'
+            or p.polcmd = 'a'
+            and pg_get_expr(p.polwithcheck, p.polrelid) = $$((athlete_id IS NULL) OR ${LOOKED_AT})$$)
+        )
+        and not (
+          p.polcmd = 'r'
+          and pg_get_expr(p.polqual, p.polrelid) = case p.polrelid::regclass::text
+            when 'athletes.athletes' then $$${LOOKED_AT_ITSELF}$$
+            else $$${LOOKED_AT}$$
+          end
+        )
+    `)
+
+    expect(offenders).toEqual([])
+  })
+
+  it('can use the schemas it reads and no other, call one function, hold no role, and create nothing', async () => {
+    const reach = await query(`
+      select n.nspname as reach, a.privilege_type as privilege
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_console'::regrole
+      union
+      select n.nspname, 'CREATE' from pg_namespace n
+      where n.oid in (${APP_SCHEMAS})
+        and has_schema_privilege('trainwise_console', n.oid, 'CREATE')
+      union
+      select current_database(), 'CREATE'
+      where has_database_privilege('trainwise_console', current_database(), 'CREATE')
+      union
+      select p.oid::regprocedure::text, 'EXECUTE' from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_console', p.oid, 'EXECUTE')
+      union
+      select roleid::regrole::text, 'MEMBER' from pg_auth_members
+      where member = 'trainwise_console'::regrole
+      order by 1, 2
+    `)
+
+    expect(reach).toEqual([
+      { reach: 'athletes', privilege: 'USAGE' },
+      { reach: 'athletes.console_athlete_id()', privilege: 'EXECUTE' },
+      { reach: 'console', privilege: 'USAGE' },
+    ])
+  })
+
+  // It trusts the Athlete the code names, which no other role's policies may.
+  it('is alone in calling console_athlete_id(), and no other role holds it', async () => {
+    const others = await query(`
+      select rolname as role from pg_roles
+      where not rolsuper and rolname not like 'pg\\_%' and rolname <> 'trainwise_console'
+        and (
+          has_function_privilege(oid, 'athletes.console_athlete_id()', 'EXECUTE')
+          or pg_has_role(oid, 'trainwise_console', 'MEMBER')
+        )
+    `)
+
+    expect(others).toEqual([])
+  })
+})
+
 const OWN_ATHLETE =
   '(athlete_id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))'
 
 // Erasing an account deletes everything, so the role that may is held to the one Athlete it acts for.
 describe('the erasure', () => {
   // Besides deleting, it only remembers its User was erased, and forgets that a day later.
-  it('only deletes, reading no more than the column each delete is filtered by', async () => {
+  it('only deletes, and moves audit lines off the Athlete, reading no more than the column each delete is filtered by', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_erasure', APP_SCHEMAS)
     )
@@ -868,6 +1068,16 @@ describe('the erasure', () => {
         table: 'athletes.erased_users',
         privilege: 'SELECT',
         columns: 'erased_at',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
       },
       {
         table: 'athletes.interruptions',
@@ -958,6 +1168,12 @@ describe('the erasure', () => {
         table: 'coaching.workout_reviews',
         privilege: 'SELECT',
         columns: 'athlete_id',
+      },
+      // Taking the Athlete's ID off what operators did, which stays.
+      {
+        table: 'console.audit_lines',
+        privilege: 'UPDATE',
+        columns: 'athlete_id, erased',
       },
       {
         table: 'outbox.handled_messages',
@@ -1291,6 +1507,10 @@ describe('the erasure', () => {
           -- Remembering its User was erased, which no other User's session can be refused by.
           (p.polrelid = 'athletes.erased_users'::regclass and p.polcmd = 'a' and p.polqual is null
             and pg_get_expr(p.polwithcheck, p.polrelid) = '(user_id = NULLIF(current_setting(''app.user_id''::text, true), ''''::text))')
+          -- Moving the Athlete's own audit lines to an ID that is not theirs.
+          or (p.polrelid = 'console.audit_lines'::regclass and p.polcmd = 'w'
+            and pg_get_expr(p.polqual, p.polrelid) = '${OWN_ATHLETE}'
+            and pg_get_expr(p.polwithcheck, p.polrelid) = '(erased AND (athlete_id <> ( SELECT athletes.current_athlete_id() AS current_athlete_id)))')
           or p.polcmd in ('r', 'd') and p.polwithcheck is null
           and (
             pg_get_expr(p.polqual, p.polrelid) = '${OWN_ATHLETE}'

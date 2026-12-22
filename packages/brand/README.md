@@ -8,6 +8,7 @@ The app imports its colours, type and spacing from here, and a brand book shows 
 
 - `src/quiet.css`, the Quiet tokens: every colour in light and dark, the type scale, spacing and corners.
   It is the one file that holds real colours; `mobile/src/global.css` imports it as `@repo/brand/quiet.css`, and Uniwind compiles it for React Native.
+- `src/web.css`, Quiet for the web pages, the site and the support console: the themes following the visitor's setting, every token named for Tailwind, Inter with a fallback sized to it, and the base styles both share.
 - `src/logo`, the Intervals mark, four bars for easy, hard, easy, hard, as SVG files: the mark in light and dark, the lockup that sets TrainWise beside it in outlined Inter Bold, the app icons, Android's adaptive icon, the splash and the favicon.
   The app's `pnpm icons` renders its PNGs from them.
 - `src/voice.ts`, how TrainWise writes, each rule with a line the app ships and a line it would not.

@@ -12,8 +12,13 @@ keywords:
     'error reports',
     'Sentry',
     'Grafana',
+    'waitlist',
+    'season log',
+    'Brevo',
+    'export',
+    'token',
   ]
-lastUpdatedDate: 2026-12-19
+lastUpdatedDate: 2026-12-22
 ---
 
 TrainWise asks before it uses your data, and asks separately for each thing it does with it.
@@ -115,6 +120,19 @@ Each service deletes them after a set time.
 [Intervals.icu](/connections/intervals-icu), [Hevy](/connections/hevy) and [Apple Health](/connections/apple-health) each say what TrainWise reads and writes there.
 You can disconnect each under **Connections** in the account menu.
 
+## A copy of your data
+
+You can take a copy of your weeks, the changes TrainWise proposed and your answers, your forecasts and your activities as one file at any time, from **Export your data** in the account menu.
+[Export your data](/getting-started/export) says what is in it.
+
+You can also make a token there, so a script of your own can fetch the same copy:
+
+- It can only read your copy: it cannot change anything or reach the Coach.
+- It works for 90 days unless you renew it, and you can delete it at any time.
+- TrainWise notes when it last fetched your copy and shows it to you, so you can tell if someone else is using it.
+- TrainWise keeps only a fingerprint of it, which cannot be turned back into the token, so it is shown once, and a copy of TrainWise's database would not open your data.
+- Deleting your account deletes it too.
+
 ## Delete your account
 
 Deleting your account erases everything TrainWise keeps about you, for good:
@@ -139,6 +157,27 @@ If the app says **Not finished yet**, tap **Try again** after the wait it names,
 If you connected Hevy, TrainWise empties its two routines there, and you remove TrainWise from your connected apps in Hevy yourself.
 
 This cannot be undone.
+
+## The waitlist and the season log
+
+Joining the waitlist on trainwise.dev keeps your email with Clerk, the service that signs you in to the app, so TrainWise can send your invite.
+Cloudflare Turnstile checks that a person sent the form.
+Joining alone sends you nothing but the invite.
+
+The form also offers **Send me the season log**, a weekly account of one real season coached by TrainWise.
+It is unticked until you tick it, and you can join without it.
+If you tick it, Brevo, an email service in the EU, emails you a link to confirm, and nothing more is sent until you follow it.
+Once you confirm:
+
+- your email goes on the season log's list at Brevo, which sends the season log
+- your email, and when you confirmed, are kept in TrainWise's database in the EU
+
+If you never confirm, you get no season log, and TrainWise keeps nothing about it.
+Nothing else about you goes to Brevo.
+
+To stop it, use the unsubscribe link at the bottom of any season log email; you don't need to sign in.
+Your email leaves Brevo's list and TrainWise's database, and you stay on the waitlist.
+The season log is not tied to an account, so deleting your account does not stop it: unsubscribe from any email.
 
 ## Related pages
 

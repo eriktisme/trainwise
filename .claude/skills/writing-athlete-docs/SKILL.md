@@ -185,9 +185,8 @@ Set that date every time you check a page against the screens and the code, even
 
 ## Before you write
 
-- Read "What works today" in the root [`README.md`](../../../README.md).
-  If the app does not do it, the page does not say it, and what is behind a flag is left out.
-- Read the screen's code in `mobile/src` for its words, and the feature's README for its rules and numbers.
+- Read the screen's code in `mobile/src` for what the app does today and for its words, and the feature's README for its rules and numbers.
+  If the app does not do it, the page does not say it, and what is behind a [feature flag](../../../mobile/README.md#feature-flags) is left out.
 - Find the page that already explains an idea and link to it, rather than explaining it twice.
 
 ## Before and after

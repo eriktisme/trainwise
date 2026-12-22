@@ -1,0 +1,69 @@
+# Console
+
+The support console at `console.trainwise.dev`, where the owner answers an athlete's support question from one page instead of the production database.
+
+It exists because support used to mean the owner's Neon account, which sees everything and logs nothing.
+Today it finds an Athlete by email or ID and opens them, for a reason the operator chooses, and lists every look in the audit log; the other pages say they are not built yet.
+
+## Running it
+
+From the repository root: `pnpm env:start backend console`, then `pnpm env:info --json` for the `console` service's address.
+Locally vinext's dev server serves the pages alone, with no Worker and no Access in front, reading the local backend's made-up athletes as the operator `local@trainwise.dev`, so it needs no login.
+That operator exists only in the dev server: a production build holds no trace of it, and a page there with no checked operator fails.
+Without the backend the pages still open, but none can show an Athlete.
+
+## Checking it
+
+```bash
+pnpm --filter console tests   # the Worker's check of Access's token: a good one, none, another application's, another team's, a forged one, an expired one; that a page's operator is the checked one; and that no reason is filled in for an operator
+pnpm --filter console build   # vinext's production build, into dist/
+```
+
+## Deploying
+
+The Deploy workflow deploys it as its own Worker, through `Website.Vinext` in [`backend/alchemy.run.ts`](../backend/alchemy.run.ts), with the Zero Trust pieces below.
+Step 8h of [`backend/first_deploy.md`](../backend/first_deploy.md) is the owner's part: the email, and enrolling the Mac.
+
+## Only on the owner's device
+
+Off the owner's enrolled Mac, the console does not exist: nothing answers that it is there.
+
+1. **No DNS record.**
+   The Worker takes a route on `console.trainwise.dev/*`, never a custom domain, which would publish a record.
+   Anywhere else the name answers `NXDOMAIN`, like any name that does not exist, and the `*.trainwise.dev` wildcard certificate means no certificate log names it either.
+2. **A Gateway DNS rule finds it for the owner.**
+   On a device enrolled in the account's Zero Trust team, Gateway answers the name with the zone's own edge addresses for the owner's email only, and the route serves it there.
+3. **Access in front.**
+   The console's Access application lets in the owner's email, by a one-time PIN, on a device that passes the enrolled-device check: Gateway filters its traffic, which the consumer WARP app's does not.
+   Someone who guesses the name and sends a request straight to Cloudflare sees Access's login, never the console.
+4. **The Worker checks Access's token itself.**
+   Every request needs a token the team signed for this application, or the Worker answers `404` with nothing in it, so a route Access does not cover still serves nothing.
+   Every page it serves is `Cache-Control: no-store`.
+
+The Zero Trust team, `eriktisme`, is the account's only one: TrainWise's deploy owns it, its one-time PIN login and its device enrolment application, which admits the owner's email.
+It was Casefile's until 22 December 2026, when Casefile left the account.
+
+## What a newcomer cannot read from the files
+
+- **Next.js on vinext, like the site.**
+  The pages are written against Next.js's App Router and built by [vinext](https://github.com/cloudflare/vinext), as [site/README.md](../site/README.md) explains; `worker/index.ts` wraps vinext's handler, so the Access check runs first.
+
+- **Components come from `@repo/ui`,** shadcn/ui on Radix, shared with the site; its README says how to add one.
+- **Owner only, with no roles.**
+  The console is built for one operator; a second person, and a Support role, is a decision still to make.
+- **One search, on every page.**
+  The top bar's field takes an exact email, an Athlete id or a ticket number, with the reason for looking, and shows the one Athlete it finds or that there is none; [the backend's README](../backend/README.md#finding-an-athlete) has the rules.
+  It submits as a POST, so an email never reaches a URL, a log or the browser's history.
+  Opening the Athlete it found is a second look, which asks for its own reason and writes its own line.
+- **The operator is not a Clerk user,** so the person reading athletes' accounts never sits among them.
+- **It holds no secret and no database login.**
+  It asks the backend's console API over a service binding, `BACKEND`, which reads one Athlete at a time and never their health data, as [the backend's README](../backend/README.md#the-console-one-athlete-at-a-time) describes.
+- **Every call names the operator.**
+  The Worker hands the email it checked to the page in a request header, set over anything the browser sent under that name, and `operator()` in `src/operator.ts` reads it.
+- **An Athlete opens only for a reason, and each opening is an [Audit Line](../backend/domain/console/README.md).**
+  The page at `/athletes/<id>` first asks why, with nothing chosen, and reads the Athlete only when the operator presses Open, which is a `POST`.
+  So a page loaded, reloaded or fetched ahead by the browser reads nothing and writes no line, and no reason stays in an address to be used again by accident.
+  Loading the page again asks again.
+- **`ReasonPicker` asks and `whyOf` reads the answer,** in `src/audit/`, for every form that looks at an Athlete or acts for one.
+  The Audit tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
+- **Times are in UTC,** like the logs in Grafana, and so are the days the Audit log page filters by.
