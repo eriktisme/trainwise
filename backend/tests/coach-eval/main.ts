@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 
 import { startTestEnvironment } from '@evandam93/dev-env'
@@ -13,6 +13,7 @@ import { migratedDatabase } from '@/tests/database'
 import { claudeJudge, JUDGE_MODEL, passingJudge } from './judge'
 import { IN_FLIGHT, inFlightOf } from './limits'
 import {
+  answersKey,
   belowMark,
   directClaude,
   type EvalClaude,
@@ -22,6 +23,7 @@ import {
   type SituationResult,
   summaryOf,
 } from './run'
+import { opened, sealed } from './saved'
 import { PASS_MARKS, SITUATIONS } from './situations'
 
 // A lane of its own, so a run never shares data with the integration tests.
@@ -38,6 +40,10 @@ const { values: flags } = parseArgs({
     fingerprint: { type: 'boolean', default: false },
     // Where to write the result as Markdown, for CI's comment on the pull request.
     summary: { type: 'string' },
+    // Where to save what the Coach answered, once it answered every run, for a later --regrade.
+    save: { type: 'string' },
+    // Saved answers to grade again instead of asking the Coach: with --real only the judge spends, without it nothing does.
+    regrade: { type: 'string' },
     // In dollars: no new call is sent once the run has spent this much.
     budget: { type: 'string', default: '8' },
     // A situation's key, given once for each to score, so a person can score a few without paying for all; CI scores every one.
@@ -135,6 +141,15 @@ const show = (result: SituationResult, real: boolean) => {
 
 if (flags.fingerprint && flags.real)
   throw new Error('A fingerprint is rehearsed for free: leave out --real.')
+if (
+  flags.regrade !== undefined &&
+  (flags.only !== undefined || flags.save !== undefined)
+)
+  throw new Error(
+    'A regrade grades every saved answer and saves none: leave out --only and --save.'
+  )
+if (flags.save !== undefined && flags.only !== undefined)
+  throw new Error('Only a run of every situation is saved: leave out --only.')
 
 const claude = claudeOf(flags.real)
 // The judge reads meaning only in a real run; the fake one passes every rule.
@@ -156,21 +171,50 @@ try {
   )
   if (flags.fingerprint) {
     out(`fingerprint ${fingerprint}`)
+    out(`answers ${answersKey(fingerprint)}`)
   } else {
+    const saved =
+      flags.regrade === undefined
+        ? undefined
+        : opened(readFileSync(flags.regrade, 'utf8'), fingerprint)
+    if (saved !== undefined)
+      out(
+        `Grading again the answers saved by ${saved.from}; the Coach is asked nothing.\n`
+      )
     out(
-      flags.real
-        ? `Scoring the Coach against the real Claude Opus 5.5, judged by ${JUDGE_MODEL}; every situation spends.\n`
-        : 'Rehearsing the situations against the fake Claude and the fake judge; nothing spends.\n'
+      flags.real && saved !== undefined
+        ? `Judged by ${JUDGE_MODEL}, which spends.\n`
+        : flags.real
+          ? `Scoring the Coach against the real Claude Opus 5.5, judged by ${JUDGE_MODEL}; every situation spends.\n`
+          : 'Rehearsing the situations against the fake Claude and the fake judge; nothing spends.\n'
     )
     environment = await emptyLane()
     const database = await migratedDatabase(environment)
-    const { results, unscored, spentMicros } = await runEval(database, claude, {
-      situations,
-      budgetMicros,
-      judge,
-      concurrency,
-      report: (result) => show(result, flags.real),
-    })
+    const { results, unscored, spentMicros, answers } = await runEval(
+      database,
+      claude,
+      {
+        situations,
+        budgetMicros,
+        judge,
+        concurrency,
+        report: (result) => show(result, flags.real || saved !== undefined),
+        saved,
+      }
+    )
+    if (flags.save !== undefined) {
+      if (answers === undefined)
+        out('The Coach did not answer every run, so its answers are not saved.')
+      else
+        writeFileSync(
+          flags.save,
+          sealed({
+            fingerprint,
+            from: process.env.RUN_URL ?? 'a run outside CI',
+            ...answers,
+          })
+        )
+    }
     for (const { key, run, why } of unscored)
       out(
         `${key}${run === undefined ? '' : `, run ${run}`}: NOT SCORED. ${why}\n`
@@ -200,7 +244,13 @@ try {
     if (flags.summary !== undefined)
       writeFileSync(
         flags.summary,
-        summaryOf({ fingerprint, results, unscored, line })
+        summaryOf({
+          fingerprint,
+          results,
+          unscored,
+          line,
+          from: saved?.from,
+        })
       )
   }
 } finally {

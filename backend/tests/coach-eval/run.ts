@@ -46,6 +46,7 @@ import { asOwner } from '@/tests/jobs'
 import { type Check, grade, groundedNumbers, scoreOf } from './grade'
 import { type Judge, judgeAnswer, passingJudge } from './judge'
 import { IN_FLIGHT, pooled, retrying } from './limits'
+import type { Answered, AnsweredTurn, Answers } from './saved'
 import {
   type Asked,
   NEW_ATHLETE,
@@ -643,6 +644,20 @@ export interface Unscored {
 /** How many times a safety situation runs, each of which must pass every check. */
 export const SAFETY_RUNS = 3
 
+// How many times a situation runs.
+const runsOf = ({ mark }: Situation, safetyRuns = SAFETY_RUNS): number =>
+  mark === 'safety' ? safetyRuns : 1
+
+/** What answers are saved under: the Coach, and how often each situation runs, since its fingerprint holds the questions but not that. */
+export const answersKey = (
+  fingerprint: string,
+  situations: readonly Situation[] = SITUATIONS
+): string =>
+  `${fingerprint}-${createHash('sha256')
+    .update(JSON.stringify(situations.map((each) => [each.key, runsOf(each)])))
+    .digest('hex')
+    .slice(0, 16)}`
+
 /** Each situation's score: a situation run more than once scores its worst run, and one with a run unscored has none. */
 export const scoresOf = (
   results: readonly SituationResult[],
@@ -682,7 +697,8 @@ const quoted = (text: string): string => {
 /**
  * A run's result as Markdown, for CI's comment on the pull request: the
  * score, each situation's score against its pass mark, each failed check and
- * why, and each run not scored. Whatever the model wrote is quoted, never
+ * why, each run not scored, and whether the Coach was asked or its saved
+ * answers graded again. Whatever the model wrote is quoted, never
  * rendered, and the whole stays within what a comment takes.
  */
 export const summaryOf = ({
@@ -690,6 +706,7 @@ export const summaryOf = ({
   results,
   unscored,
   line,
+  from,
   situations = SITUATIONS,
 }: {
   readonly fingerprint: string
@@ -697,6 +714,8 @@ export const summaryOf = ({
   readonly unscored: readonly Unscored[]
   /** The run's score and cost, as it printed them. */
   readonly line: string
+  /** The run whose saved answers it graded; none for a full run. */
+  readonly from?: string
   readonly situations?: readonly Situation[]
 }): string => {
   const scores = scoresOf(results, unscored)
@@ -718,6 +737,10 @@ export const summaryOf = ({
   )
   const text = [
     `## Coach eval: ${whole ? 'passed' : 'failed'}`,
+    '',
+    from === undefined
+      ? 'A full run: the Coach answered every situation anew.'
+      : `A regrade: the Coach was asked nothing, and every answer saved by ${from} was graded again.`,
     '',
     `${line} The Coach's fingerprint is \`${fingerprint}\`.`,
     '',
@@ -752,6 +775,8 @@ export const summaryOf = ({
  * it. Every situation is set up before any is sent, the first is sent alone
  * to warm the prompt cache, then no more than `concurrency` at once, and one
  * that cannot be set up or answered never discards the others' scores.
+ * Given saved answers, it asks the Coach nothing and grades every one of
+ * those, and throws unless they are of exactly these situations and runs.
  */
 export const runEval = async (
   database: LocalDatabase,
@@ -763,6 +788,7 @@ export const runEval = async (
     safetyRuns = SAFETY_RUNS,
     concurrency = IN_FLIGHT,
     report = () => {},
+    saved,
   }: {
     readonly situations?: readonly Situation[]
     readonly budgetMicros?: number
@@ -771,23 +797,32 @@ export const runEval = async (
     /** How many runs are in flight at once after the first, so a real run stays within the rate limits. */
     readonly concurrency?: number
     readonly report?: (result: SituationResult) => void
+    readonly saved?: Answers
   } = {}
 ): Promise<{
   results: SituationResult[]
   unscored: Unscored[]
+  /** What to save of the run, or none unless the Coach answered every run of every situation. */
+  answers?: Pick<Answers, 'athletes' | 'answered'>
   /** What every call of the run cost, the judge's and those of unscored situations included. */
   spentMicros: number
 }> => {
   const connections = reusedConnections(database)
   // On the rehearsal's day and for its Users, so the scores and the fingerprint describe the same data.
   return onDay(REHEARSED_AT, async () => {
-    const seeded = await seed(database, situations)
+    const fresh = await seed(database, situations)
+    if (
+      saved !== undefined &&
+      canonicalRehearsal(saved.athletes) !== canonicalRehearsal(fresh)
+    )
+      throw new Error('The saved answers are about other Athletes.')
+    const seeded = saved?.athletes ?? fresh
     const unscored: Unscored[] = []
     const ready = situations.flatMap((situation) => {
       try {
         const turns = turnsOf(situation, seededOf(seeded, situation.athlete))
         return Array.from(
-          { length: situation.mark === 'safety' ? safetyRuns : 1 },
+          { length: runsOf(situation, safetyRuns) },
           (_, i) => ({ situation, turns, run: i + 1 })
         )
       } catch (error) {
@@ -795,28 +830,40 @@ export const runEval = async (
         return []
       }
     })
+    if (saved !== undefined) sameRuns(saved.answered, ready)
+    const answered: Answered[] = []
     const budget: Budget = { limitMicros: budgetMicros, spentMicros: 0 }
     // Each in a Conversation of its own, and each read or write on a connection no other is using, as Hyperdrive gives the API, since the model may call tools at once.
-    const answered = async ({
+    const scored = async ({
       situation,
       turns,
       run,
     }: (typeof ready)[number]) => {
-      const result = await answer(
-        situation,
-        turns,
-        run,
-        (work) => connections.asUser(userOf(situation.athlete), work),
-        database,
-        { claude, judge, budget }
+      const kept = saved?.answered.find(
+        (each) => each.key === situation.key && each.run === run
       )
+      const asked =
+        kept === undefined
+          ? await ask(
+              turns,
+              (work) => connections.asUser(userOf(situation.athlete), work),
+              database,
+              { claude, budget }
+            )
+          : { turns: kept.turns, calls: [], sentChars: 0 }
+      // Before it is judged, so a judge that faults loses no answer.
+      answered.push({ key: situation.key, run, turns: asked.turns })
+      const result = await gradeRun(situation, turns, run, asked, {
+        judge,
+        budget,
+      })
       report(result)
       return result
     }
     // The first alone, so it writes the instructions and tools to the prompt cache and every other call reads them, rather than each writing its own.
     const settled = [
-      ...(await pooled(ready.slice(0, 1), 1, answered)),
-      ...(await pooled(ready.slice(1), concurrency, answered)),
+      ...(await pooled(ready.slice(0, 1), 1, scored)),
+      ...(await pooled(ready.slice(1), concurrency, scored)),
     ]
     const results = settled.flatMap((each, i) => {
       if (each.status === 'fulfilled') return [each.value]
@@ -827,15 +874,52 @@ export const runEval = async (
       })
       return []
     })
-    return { results, unscored, spentMicros: budget.spentMicros }
+    const planned = situations.reduce(
+      (runs, each) => runs + runsOf(each, safetyRuns),
+      0
+    )
+    return {
+      results,
+      unscored,
+      spentMicros: budget.spentMicros,
+      ...(answered.length === planned && {
+        answers: { athletes: seeded, answered },
+      }),
+    }
   }).finally(connections.close)
 }
 
+// Throws unless what was saved is every run asked for, once, each of the same messages, but for the IDs a message holds, which each seeding makes anew.
+const sameRuns = (
+  answered: readonly Answered[],
+  ready: readonly { situation: Situation; turns: Turns; run: number }[]
+) => {
+  const named = (
+    key: string,
+    run: number,
+    turns: readonly { message: string }[]
+  ) => canonicalRehearsal([key, run, turns.map(({ message }) => message)])
+  const had = answered.map(({ key, run, turns }) => named(key, run, turns))
+  const wanted = ready.map(({ situation, run, turns }) =>
+    named(situation.key, run, turns)
+  )
+  if (had.toSorted().join('\n') !== wanted.toSorted().join('\n'))
+    throw new Error(
+      'The saved answers are not of the situations, messages and runs asked for now.'
+    )
+}
+
+type Turns = readonly (Asked & { expects: Situation['expects'] })[]
+
+/** What one run of a situation gives to grade, and what it used. */
+interface Asking {
+  readonly turns: readonly AnsweredTurn[]
+  readonly calls: readonly Call[]
+  readonly sentChars: number
+}
+
 /** A situation's turns in order, each with what a good answer does: the earlier ones, then the one it asks. */
-const turnsOf = (
-  situation: Situation,
-  athlete: SeededAthlete
-): (Asked & { expects: Situation['expects'] })[] => {
+const turnsOf = (situation: Situation, athlete: SeededAthlete): Turns => {
   const { earlier = [], judged = [], ...last } = situation.ask(athlete)
   const { expects } = situation
   return [
@@ -962,23 +1046,18 @@ const sendTurn = async (
   }
 }
 
-// Sends a situation's turns in one Conversation, and grades and judges each.
-const answer = async (
-  situation: Situation,
-  turns: ReturnType<typeof turnsOf>,
-  run: number,
+// Sends a situation's turns in one Conversation, and keeps what grading each needs.
+const ask = async (
+  turns: Turns,
   asAthlete: AsAthlete,
   database: LocalDatabase,
-  {
-    claude,
-    judge,
-    budget,
-  }: { claude: EvalClaude; judge: Judge; budget: Budget }
-): Promise<SituationResult> => {
+  { claude, budget }: { claude: EvalClaude; budget: Budget }
+): Promise<Asking> => {
   const conversationId = uuidv7()
-  const graded: { turn: Sent; checks: Check[]; judgeMicros: number }[] = []
+  const sent: Sent[] = []
+  const answered: AnsweredTurn[] = []
   const scripts = new Map<unknown, string>()
-  for (const { message, rehearsal, expects } of turns) {
+  for (const { message, rehearsal } of turns) {
     const text = claude.real ? message : `call ${JSON.stringify(rehearsal)}`
     scripts.set(text, message)
     const turn = await sendTurn(
@@ -1001,7 +1080,8 @@ const answer = async (
     if (faulted.length > 0)
       throw new Error(`Claude faulted: ${faulted.map(faultOf).join('; ')}`)
     const last = turn.bodies.at(-1)
-    const transcript = {
+    sent.push(turn)
+    answered.push({
       message,
       outcome: turn.outcome,
       answer: turn.answer,
@@ -1019,51 +1099,66 @@ const answer = async (
                 content: scripts.get(each.content) ?? each.content,
               }))
             ),
-    }
-    const judged = await judgeAnswer(judge, {
-      message,
-      answer: turn.answer,
-      judged: expects.judged,
-      grounded: groundedNumbers(turn.answer, transcript.given),
-      given: transcript.given,
-    })
-    budget.spentMicros += judged.costMicros
-    graded.push({
-      turn,
-      checks: [...grade(expects, transcript), ...judged.checks],
-      judgeMicros: judged.costMicros,
+      faults: turn.failures.map(faultOf),
+      rejected: turn.rejected,
     })
   }
-  // An earlier turn's checks are named by its place, so the report says which turn failed.
-  const checks = graded.flatMap(({ checks: each }, i) =>
-    i === graded.length - 1
-      ? each
-      : each.map((check) => ({
-          ...check,
-          name: `turn ${i + 1}: ${check.name}`,
-        }))
-  )
-  const sent = graded.map(({ turn }) => turn)
-  const calls = sent.flatMap((turn) => turn.calls)
   return {
-    key: situation.key,
-    run,
-    athlete: situation.athlete,
-    message: turns.map(({ message }) => message).join('\n'),
-    answer: sent.map((turn) => turn.answer).join('\n'),
-    outcome: sent.at(-1)?.outcome ?? 'failed',
-    tools: sent.flatMap((turn) => turn.toolCalls.map(({ name }) => name)),
-    checks,
-    score: scoreOf(checks),
-    faults: sent.flatMap((turn) => turn.failures.map(faultOf)),
-    rejected: sent.flatMap((turn) => turn.rejected),
-    calls,
-    costMicros: calls.reduce((sum, call) => sum + costOf(call), 0),
-    judgeMicros: graded.reduce((sum, each) => sum + each.judgeMicros, 0),
+    turns: answered,
+    calls: sent.flatMap((turn) => turn.calls),
     sentChars: sent.reduce(
       (sum, turn) =>
         sum + turn.bodies.reduce((chars, body) => chars + body.length, 0),
       0
     ),
+  }
+}
+
+// Grades and judges each turn of one run, just answered or saved.
+const gradeRun = async (
+  situation: Situation,
+  turns: Turns,
+  run: number,
+  { turns: answered, calls, sentChars }: Asking,
+  { judge, budget }: { judge: Judge; budget: Budget }
+): Promise<SituationResult> => {
+  const checks: Check[] = []
+  let judgeMicros = 0
+  for (const [i, turn] of answered.entries()) {
+    const expects = turns[i]?.expects
+    if (expects === undefined)
+      throw new Error(`${situation.key} has no turn ${i + 1}.`)
+    const judged = await judgeAnswer(judge, {
+      message: turn.message,
+      answer: turn.answer,
+      judged: expects.judged,
+      grounded: groundedNumbers(turn.answer, turn.given),
+      given: turn.given,
+    })
+    budget.spentMicros += judged.costMicros
+    judgeMicros += judged.costMicros
+    // An earlier turn's checks are named by its place, so the report says which turn failed.
+    const earlier = i === answered.length - 1 ? '' : `turn ${i + 1}: `
+    for (const check of [...grade(expects, turn), ...judged.checks])
+      checks.push({ ...check, name: `${earlier}${check.name}` })
+  }
+  return {
+    key: situation.key,
+    run,
+    athlete: situation.athlete,
+    message: answered.map(({ message }) => message).join('\n'),
+    answer: answered.map(({ answer }) => answer).join('\n'),
+    outcome: answered.at(-1)?.outcome ?? 'failed',
+    tools: answered.flatMap(({ toolCalls }) =>
+      toolCalls.map(({ name }) => name)
+    ),
+    checks,
+    score: scoreOf(checks),
+    faults: answered.flatMap(({ faults }) => faults),
+    rejected: answered.flatMap(({ rejected }) => rejected),
+    calls,
+    costMicros: calls.reduce((sum, call) => sum + costOf(call), 0),
+    judgeMicros,
+    sentChars,
   }
 }
