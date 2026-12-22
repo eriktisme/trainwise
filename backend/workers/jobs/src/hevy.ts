@@ -1,4 +1,3 @@
-import { asRealAthlete } from '@/domain/contexts/athletes'
 import {
   athletesConnectedToHevy,
   type ImportSettings,
@@ -6,14 +5,10 @@ import {
   syncHevyWorkoutsOf,
 } from '@/domain/contexts/providers'
 import type { JobsConnection } from '@/domain/db/connection'
-import {
-  handleOnce,
-  hasLaterAbout,
-  messageIdFor,
-  type QueuedMessage,
-  recordMessage,
-} from '@/domain/outbox'
+import { handleOnce, hasLaterAbout, type QueuedMessage } from '@/domain/outbox'
 
+import { askEveryoneFor } from './asks'
+import type { Delivered } from './handled'
 import { RetryLater } from './retry'
 
 const noWork = async () => {}
@@ -32,10 +27,7 @@ export const deliverHevyRead = async (
   connection: JobsConnection,
   settings: ImportSettings,
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   // An Update asks again every few minutes, so only the newest read asks Hevy.
   if (await hasLaterAbout(connection, message))
     return {
@@ -60,10 +52,7 @@ export const deliverExerciseListRead = async (
   connection: JobsConnection,
   settings: ImportSettings,
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   if (await hasLaterAbout(connection, message))
     return {
       delivered: await handleOnce(connection, message, noWork),
@@ -88,19 +77,5 @@ export const askForHevyReads = async (
   day: string
 ): Promise<number> => {
   const connected = await connection.acrossAthletes(athletesConnectedToHevy)
-  let asked = 0
-  for (const athleteId of connected) {
-    const recorded = await asRealAthlete(connection, athleteId, (athlete) =>
-      recordMessage(
-        { ...athlete, relayAfterCommit: () => {} },
-        {
-          type: 'sync hevy workouts',
-          payload: {},
-          id: messageIdFor(`sync-hevy-workouts:${athleteId}:${day}`),
-        }
-      ).then(() => true)
-    )
-    if (recorded === true) asked += 1
-  }
-  return asked
+  return askEveryoneFor(connection, connected, 'sync hevy workouts', day)
 }
