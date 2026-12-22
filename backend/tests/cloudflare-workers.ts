@@ -5,3 +5,7 @@ export class WorkerEntrypoint<Env = unknown> {
     protected readonly env: Env
   ) {}
 }
+
+export class WorkflowEntrypoint<Env = unknown> extends WorkerEntrypoint<Env> {}
+
+export class DurableObject<Env = unknown> extends WorkerEntrypoint<Env> {}
