@@ -294,7 +294,8 @@ The console's Worker holds no database login: it checks who the operator is, the
   A query that forgets to filter gets that one Athlete, and one in a transaction that named no one gets nothing.
 - **It trusts the name it is given.** Everywhere else a policy works out the Athlete from the signed-in User; an operator has none, and naming someone else's Athlete is what the console is for.
   So its policies ask a function of their own, `athletes.console_athlete_id()`, which no other role may call: no athlete's request can reach a policy that believes a name.
-- **It only reads.** The role holds `SELECT` and nothing else, and no other role.
+- **It writes to none of our tables.** On them the role holds `SELECT` and nothing else, and it can take no other role.
+  Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
   A change goes through the domain's own Commands.
 - **Only what the console shows today.** That is the Athlete's own row in `athletes.athletes`: their ID, their User, when they signed up and whether they are synthetic.
   Every other table is refused until a page needs it.
@@ -355,6 +356,7 @@ Cloudflare sends what it records as it is, and cannot remove a field first, so w
 - From the API, its log lines and traces, but no invocation logs, which would hold each request's headers, with the athlete's IP address; its `request answered` line, under [Service level objectives](#service-level-objectives), says what each request did instead. The first span of an API trace holds the phone's user agent and the city, timezone and country Cloudflare places the request in, which [the privacy page](../docs/getting-started/privacy.mdx) tells athletes.
 - From the jobs Worker, its invocation logs and traces, since no person calls it: what woke it, its timings, and the paths of its calls to Intervals.icu, Hevy and PostHog, which name the Athlete's ID there.
 - From the console API, the same, since only the console's Worker calls it, and that call carries no request of the operator's; a call that fails is logged by `errorIdentity`, and the console learns only that it failed.
+- From the console's own Worker, nothing: its log lines stay in Cloudflare, with no invocation logs or traces, whose URLs would name the Athlete an operator opened.
 
 An exception that escapes a Worker is recorded with its message, so code catches what it can and logs it by `errorIdentity`, as the API's error handler does.
 

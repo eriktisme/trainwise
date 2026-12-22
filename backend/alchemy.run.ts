@@ -651,6 +651,13 @@ export default Alchemy.Stack(
     })
     yield* Cloudflare.Website.Vinext('console', {
       rootDir: '../console',
+      // Alchemy turns invocation logs on by default, and each would keep the page's URL, with the Athlete's ID, and the operator's headers.
+      observability: {
+        enabled: true,
+        redactQueryString: true,
+        logs: { enabled: true, invocationLogs: false },
+        traces: { enabled: false },
+      },
       // worker/index.ts checks Access's token before vinext renders a page or any file is served.
       assets: { runWorkerFirst: true },
       env: {
