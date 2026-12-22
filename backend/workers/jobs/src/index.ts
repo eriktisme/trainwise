@@ -41,7 +41,10 @@ import {
 } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
-import { TEST_CLOCK_KEY, withRequestedClock } from '@/domain/platform/test-clock'
+import {
+  TEST_CLOCK_KEY,
+  withRequestedClock,
+} from '@/domain/platform/test-clock'
 import { utcDayOf } from '@/domain/platform/time-zone'
 
 import { beat } from './heartbeat'
