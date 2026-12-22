@@ -3,6 +3,7 @@ packages:
   - mobile
   - docs
   - site
+  - console
   - packages/*
 
 allowBuilds:

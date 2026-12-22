@@ -74,23 +74,27 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 3. Name it `trainwise-deploy`.
 4. Add these permissions, one row each:
 
-   | Type    | Permission            | Access |
-   | ------- | --------------------- | ------ |
-   | Account | Workers Scripts       | Edit   |
-   | Account | Hyperdrive            | Edit   |
-   | Account | Queues                | Edit   |
-   | Account | Secrets Store         | Edit   |
-   | Account | AI Gateway            | Edit   |
-   | Account | Turnstile             | Edit   |
-   | Account | Workers KV Storage    | Edit   |
-   | Account | Workers Observability | Edit   |
-   | Account | Account Settings      | Read   |
-   | Zone    | Workers Routes        | Edit   |
-   | Zone    | DNS                   | Edit   |
-   | Zone    | Zone WAF              | Edit   |
-   | Zone    | Bot Management        | Edit   |
-   | Zone    | Transform Rules       | Edit   |
-   | Zone    | Zone                  | Read   |
+   | Type    | Permission                                            | Access |
+   | ------- | ----------------------------------------------------- | ------ |
+   | Account | Workers Scripts                                       | Edit   |
+   | Account | Hyperdrive                                            | Edit   |
+   | Account | Queues                                                | Edit   |
+   | Account | Secrets Store                                         | Edit   |
+   | Account | AI Gateway                                            | Edit   |
+   | Account | Turnstile                                             | Edit   |
+   | Account | Workers KV Storage                                    | Edit   |
+   | Account | Workers Observability                                 | Edit   |
+   | Account | Access: Organizations, Identity Providers, and Groups | Edit   |
+   | Account | Access: Apps                                          | Edit   |
+   | Account | Access: Policies                                      | Edit   |
+   | Account | Zero Trust                                            | Edit   |
+   | Account | Account Settings                                      | Read   |
+   | Zone    | Workers Routes                                        | Edit   |
+   | Zone    | DNS                                                   | Edit   |
+   | Zone    | Zone WAF                                              | Edit   |
+   | Zone    | Bot Management                                        | Edit   |
+   | Zone    | Transform Rules                                       | Edit   |
+   | Zone    | Zone                                                  | Read   |
 
 5. Under Account Resources, choose Include and the TrainWise account.
 6. Under Zone Resources, choose Include, Specific zone, and `trainwise.dev`.
@@ -105,7 +109,7 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep Cloudflare 'deploy token'
 ```
 
-Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Workers Observability for the destinations that send the Workers' logs and traces to Grafana, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Workers Observability for the destinations that send the Workers' logs and traces to Grafana, the three Access rows and Zero Trust for the support console's team and login, its Access applications, their policies, and the device check and Gateway rule, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
 Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
 The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.
@@ -488,6 +492,24 @@ The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it
    Send a test campaign to the list and click its unsubscribe link: the address leaves the list in Brevo and `season_log.subscribers`.
    If the address never reaches `season_log.subscribers`, Brevo sent no `listAddition` for a confirmed contact; its documentation does not say it does, so this step is the check.
 
+## 8h. The support console: your email and your Mac
+
+The support console at `console.trainwise.dev` opens only for you, on a Mac enrolled in the account's Zero Trust team, as [console/README.md](../console/README.md) explains.
+The deploy makes the team's login, the device check, the Access applications and the Gateway rule; it needs only the one email they let in.
+
+1. Keep the email you sign in to the console with:
+
+   ```bash
+   printf '%s' 'you@example.com' | tw_keep Console 'owner email'
+   ```
+
+2. After the first deploy with it, enrol the Mac: install the Cloudflare One Client with `brew install --cask cloudflare-warp`, open it, choose to log in with Cloudflare Zero Trust, and enter the team name `eriktisme`.
+   Cloudflare emails a one-time PIN to that address; enter it, and the client connects.
+3. Check that the name exists only on the enrolled Mac: with the client connected, `dig +short console.trainwise.dev` answers with Cloudflare's addresses; with it disconnected, `dig console.trainwise.dev` answers `NXDOMAIN`.
+4. Open `https://console.trainwise.dev`, enter the one-time PIN Access emails, and the console opens.
+
+The device check needs Gateway to filter the Mac's traffic, so under Zero Trust, Team & Resources, Devices, Device profiles, the account's settings keep the Gateway proxy on for TCP and UDP.
+
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
@@ -511,6 +533,7 @@ op read -n 'op://TrainWise/Grafana/otlp token' | gh secret set GRAFANA_OTLP_TOKE
 op read -n 'op://TrainWise/Grafana/api token' | gh secret set GRAFANA_API_TOKEN --env production
 op read -n 'op://TrainWise/Grafana/alert email' | gh secret set GRAFANA_ALERT_EMAIL --env production
 op read -n 'op://TrainWise/Better Stack/api token' | gh secret set BETTER_STACK_API_TOKEN --env production
+op read -n 'op://TrainWise/Console/owner email' | gh secret set CONSOLE_OWNER_EMAIL --env production
 op read -n 'op://TrainWise/Brevo/api key' | gh secret set BREVO_API_KEY --env production
 op read -n 'op://TrainWise/Brevo/webhook secret' | gh secret set BREVO_WEBHOOK_SECRET --env production
 
@@ -534,7 +557,7 @@ With no value on the command line, [`gh secret set`](https://cli.github.com/manu
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 16 secrets
+gh secret list --env production     # 17 secrets
 gh variable list --env production   # 13 variables, or 14 after step 12
 ```
 

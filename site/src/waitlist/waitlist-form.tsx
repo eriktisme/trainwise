@@ -4,6 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRef, useState, type MouseEvent } from 'react'
 import { useForm, useWatch, type FieldErrors } from 'react-hook-form'
 
+import { Button } from '@repo/ui/components/button'
+import { Input } from '@repo/ui/components/input'
+
 import { SEASON_LOG_FIELD } from './answer'
 import type { Place } from './place'
 import { WaitlistAnswer, WaitlistRequest, type JoinResult } from './schema'
@@ -256,7 +259,7 @@ export const WaitlistForm = ({
         Email address
       </label>
       <div className="flex flex-wrap gap-2">
-        <input
+        <Input
           {...email}
           ref={(element) => {
             email.ref(element)
@@ -278,21 +281,22 @@ export const WaitlistForm = ({
           aria-disabled={isSubmitting}
           aria-invalid={invalid}
           aria-describedby={noteId}
-          className={`h-12 min-w-0 flex-[1_1_220px] rounded-lg border bg-background px-3.5 text-[16px] text-foreground placeholder:text-muted aria-disabled:opacity-75 ${invalid ? 'border-danger' : 'border-muted'}`}
+          // A stronger border than shadcn's, so the empty field stands out against the page; aria-invalid turns it red.
+          className="h-12 flex-[1_1_220px] border-muted bg-background px-3.5 text-[16px] text-foreground aria-disabled:opacity-75 md:text-[16px] dark:bg-background"
         />
-        <button
+        <Button
           type="submit"
           onFocus={turnstile.prepare}
           onPointerEnter={turnstile.prepare}
           aria-disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="flex h-12 cursor-pointer items-center justify-center gap-2 max-sm:w-full rounded-lg border-0 bg-accent px-5 text-base font-semibold text-accent-foreground aria-disabled:cursor-default aria-disabled:opacity-75"
+          className="h-12 cursor-pointer gap-2 border-0 px-5 text-base font-semibold aria-disabled:cursor-default aria-disabled:opacity-75 max-sm:w-full"
         >
           {isSubmitting ? <Spinner /> : null}
           <span>
             {isSubmitting ? 'Joining…' : failed ? 'Try again' : 'Join the beta'}
           </span>
-        </button>
+        </Button>
       </div>
       <div id={checkId} className="data-shown:mt-2.5" />
       <label
