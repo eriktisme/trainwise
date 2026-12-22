@@ -85,7 +85,8 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
    | Account | Workers KV Storage                                    | Edit   |
    | Account | Workers Observability                                 | Edit   |
    | Account | Access: Organizations, Identity Providers, and Groups | Edit   |
-   | Account | Access: Apps and Policies                             | Edit   |
+   | Account | Access: Apps                                          | Edit   |
+   | Account | Access: Policies                                      | Edit   |
    | Account | Zero Trust                                            | Edit   |
    | Account | Account Settings                                      | Read   |
    | Zone    | Workers Routes                                        | Edit   |
@@ -108,7 +109,7 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep Cloudflare 'deploy token'
 ```
 
-Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Workers Observability for the destinations that send the Workers' logs and traces to Grafana, the two Access rows and Zero Trust for the support console's team, login, device check, Access applications and Gateway rule, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Workers Observability for the destinations that send the Workers' logs and traces to Grafana, the three Access rows and Zero Trust for the support console's team and login, its Access applications, their policies, and the device check and Gateway rule, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
 Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
 The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.
