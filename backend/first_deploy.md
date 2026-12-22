@@ -442,8 +442,9 @@ Brevo, a newsletter service in the EU, sends the season log to the waitlist addr
 The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it when someone confirms or leaves, so a deploy fails without the four values below.
 
 1. Sign up at `https://www.brevo.com` on the free plan.
-2. Under Senders, Domains, add `trainwise.dev`, and add the DNS records Brevo shows to the zone in Cloudflare, as DNS only, then let Brevo verify them.
-   Then add the sender `season-log@trainwise.dev`, named TrainWise.
+2. Under Senders, Domains, add `marketing.trainwise.dev`, and add the DNS records Brevo shows to the trainwise.dev zone in Cloudflare, as DNS only, then let Brevo verify them.
+   Marketing email sends from its own subdomain so that its reputation with inbox providers stays apart from `trainwise.dev`, which sends the app's own email, such as sign-in codes.
+   Then add the sender `season-log@marketing.trainwise.dev`, named TrainWise.
 3. Under Contacts, Lists, create the list `Season log`, and keep its ID, the number Brevo shows beside it:
 
    ```bash
