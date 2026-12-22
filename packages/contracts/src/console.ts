@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { AthleteChecks } from './console-checks'
 import type { DeliveryTab } from './console-delivery'
+import type { HealthData } from './console-health'
 import type { SeasonPlanTab } from './console-plan'
 
 /** An Athlete as the support console shows them, never with anything from their health data. */
@@ -35,6 +36,8 @@ export const AUDIT_ACTIONS = [
   'opened_audit_tab',
   'opened_delivery_tab',
   'opened_plan_tab',
+  'opened_health_data',
+  'read_health_data',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -46,6 +49,11 @@ export const AuditWhy = z.object({
 })
 
 export type AuditWhy = z.infer<typeof AuditWhy>
+
+/** Why an operator opens an Athlete's health data, which always names its ticket. */
+export const HealthWhy = AuditWhy.required({ ticketNumber: true })
+
+export type HealthWhy = z.infer<typeof HealthWhy>
 
 /** One line of the audit log. */
 export interface AuditLine {
@@ -128,6 +136,17 @@ export interface ConsoleBackend {
     why: AuditWhy,
     athleteId: string
   ): Promise<SeasonPlanTab | null>
+  /**
+   * Opens one Athlete's health data to this operator for 15 minutes and reads none of it; false, and no line, when there is no such Athlete.
+   * Its audit line is what `healthDataOf` checks, so nothing can open without one.
+   */
+  openHealthData(
+    operator: string,
+    why: HealthWhy,
+    athleteId: string
+  ): Promise<boolean>
+  /** The only method that reads health data: null unless this operator opened this Athlete's less than 15 minutes ago. Each read writes a line, with the opening's reason and ticket. */
+  healthDataOf(operator: string, athleteId: string): Promise<HealthData | null>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

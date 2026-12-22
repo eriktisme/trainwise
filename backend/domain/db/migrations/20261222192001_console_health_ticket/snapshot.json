@@ -1,0 +1,43 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5dd648e0-98dd-48dc-9b01-e562c79869c3",
+  "prevIds": [
+    "ccb2f061-6b11-455a-b497-5d2fa9ef87b3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "console",
+        "audit_lines"
+      ],
+      "writes": [
+        "s|ck|console.audit_lines.audit_lines_health_ticket",
+        "n|ck|console.audit_lines.audit_lines_health_ticket",
+        "e|ck|console.audit_lines.audit_lines_health_ticket",
+        "n|con|console.audit_lines.audit_lines_health_ticket"
+      ],
+      "reads": [
+        "n|tbl|console.audit_lines",
+        "n|sch|console",
+        "n|col|console.audit_lines.action",
+        "n|col|console.audit_lines.ticket_number"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "console",
+        "table": "audit_lines",
+        "name": "audit_lines_health_ticket",
+        "value": "\"action\" <> 'opened_health_data' or \"ticket_number\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

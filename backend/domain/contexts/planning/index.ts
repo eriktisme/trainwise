@@ -198,10 +198,13 @@ export { athletesWithGoalEventsFrom, goalEventsOf } from './queries/goal-events'
 export { type PlanStanding, planStandingOf } from './queries/plan-standing'
 export {
   goalEventDatesFrom,
+  proposalReasonsOf,
   type ProposalStanding,
   proposalStandingsOf,
+  type Reasoned,
   type VersionStanding,
   versionStandingsOf,
+  versionTradeOffsOf,
 } from './queries/support'
 export { weekOf } from './domain/forecast'
 export { racesOf } from './queries/races'

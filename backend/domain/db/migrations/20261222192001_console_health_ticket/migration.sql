@@ -1,0 +1,1 @@
+ALTER TABLE "console"."audit_lines" ADD CONSTRAINT "audit_lines_health_ticket" CHECK ("action" <> 'opened_health_data' or "ticket_number" is not null);

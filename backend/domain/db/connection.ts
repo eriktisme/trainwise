@@ -25,9 +25,10 @@ export interface ConnectOptions {
   /**
    * `jobs` for the jobs Worker's login, which inherits nothing, so acting for
    * a User takes the API's role for its one transaction; `console` for the
-   * support console's, which reads one Athlete at a time and holds no role.
+   * support console's, which reads one Athlete at a time and holds no role;
+   * `console-health` for its health data gate's, which reads only what is open.
    */
-  readonly login?: 'api' | 'jobs' | 'console'
+  readonly login?: 'api' | 'jobs' | 'console' | 'console-health'
   /** Called for every statement sent to Postgres, so a request can say how many round trips it took. */
   readonly onStatement?: () => void
 }
@@ -106,9 +107,35 @@ export interface ConsoleConnection {
   ) => Promise<T>
 }
 
-// Both names are set every time, so one left on a pooled connection never stands.
-const nameForConsole = (athleteId: string, userId: string): SQL =>
-  sql`select set_config('app.console_athlete_id', ${athleteId}, true), set_config('app.console_user_id', ${userId}, true)`
+/** The health data gate's login, trainwise_console_health. */
+export interface HealthConnection {
+  readonly ping: () => Promise<void>
+  readonly close: () => Promise<void>
+  /**
+   * One transaction for an Athlete whose health data this operator has open;
+   * undefined when they have not, or no longer once `work` is done, so what
+   * it read as the time ran out, which may be part of it, is never answered.
+   */
+  readonly readOpen: <T>(
+    who: { readonly athleteId: string; readonly operator: string },
+    work: (scope: ConsoleScope) => Promise<T>
+  ) => Promise<T | undefined>
+}
+
+// Every name is set every time, so one left on a pooled connection never stands.
+const nameForConsole = (
+  athleteId: string,
+  userId: string,
+  operator = ''
+): SQL =>
+  sql`select set_config('app.console_athlete_id', ${athleteId}, true), set_config('app.console_user_id', ${userId}, true), set_config('app.console_operator', ${operator}, true)`
+
+const isThere = async (tx: Transaction): Promise<boolean> => {
+  const { rows } = await tx.execute<{ id: string }>(
+    sql`select id from athletes.athletes`
+  )
+  return rows.length > 0
+}
 
 // Drizzle binds a query to its transaction when it is built, so every builder the transaction hands out is guarded too.
 const guarded = <T extends object>(target: T, isOpen: () => boolean): T =>
@@ -146,12 +173,16 @@ export function connect(
 ): Promise<ConsoleConnection>
 export function connect(
   url: string,
+  options: ConnectOptions & { readonly login: 'console-health' }
+): Promise<HealthConnection>
+export function connect(
+  url: string,
   options?: ConnectOptions & { readonly login?: 'api' }
 ): Promise<Connection>
 export async function connect(
   url: string,
   options: ConnectOptions = {}
-): Promise<Connection | JobsConnection | ConsoleConnection> {
+): Promise<Connection | JobsConnection | ConsoleConnection | HealthConnection> {
   const client = new Client({ connectionString: url })
   await client.connect()
   // Every statement, Drizzle's and the transaction's own begin and commit, goes through the client's query.
@@ -215,33 +246,50 @@ export async function connect(
     await db.execute(sql`select 1`)
   }
   const close = () => client.end()
+  const lookAt = <T>(
+    who: Looked,
+    work: (scope: ConsoleScope) => Promise<T>,
+    operator?: string
+  ): Promise<T | undefined> =>
+    inTransaction(
+      [
+        'athleteId' in who
+          ? nameForConsole(who.athleteId, '', operator)
+          : nameForConsole('', who.userId, operator),
+      ],
+      async (tx) => {
+        // Shares the User's lock, as every transaction for them does, so nothing about an Athlete is written once they are erased.
+        const { rows } = await tx.execute<{ id: string }>(
+          sql`select id, pg_advisory_xact_lock_shared(hashtextextended(user_id, 0)) from athletes.athletes`
+        )
+        const athleteId = rows[0]?.id
+        if (athleteId === undefined) return undefined
+        await tx.execute(nameForConsole(athleteId, '', operator))
+        // Read again, since an erasure may have finished while this waited for the lock.
+        return (await isThere(tx)) ? work({ tx, athleteId }) : undefined
+      }
+    )
   if (options.login === 'console')
     return {
       ping,
       close,
-      lookAt: (who, work) =>
-        inTransaction(
-          [
-            'athleteId' in who
-              ? nameForConsole(who.athleteId, '')
-              : nameForConsole('', who.userId),
-          ],
-          async (tx) => {
-            // Shares the User's lock, as every transaction for them does, so nothing about an Athlete is written once they are erased.
-            const { rows } = await tx.execute<{ id: string }>(
-              sql`select id, pg_advisory_xact_lock_shared(hashtextextended(user_id, 0)) from athletes.athletes`
-            )
-            const athleteId = rows[0]?.id
-            if (athleteId === undefined) return undefined
-            await tx.execute(nameForConsole(athleteId, ''))
-            // Read again, since an erasure may have finished while this waited for the lock.
-            const still = await tx.execute<{ id: string }>(
-              sql`select id from athletes.athletes`
-            )
-            return still.rows.length === 0 ? undefined : work({ tx, athleteId })
-          }
-        ),
+      lookAt: (who, work) => lookAt(who, work),
       withoutAthlete: (work) => inTransaction([nameForConsole('', '')], work),
+    }
+  if (options.login === 'console-health')
+    return {
+      ping,
+      close,
+      readOpen: ({ athleteId, operator }, work) =>
+        lookAt(
+          { athleteId },
+          async (scope) => {
+            const read = await work(scope)
+            // Its policies hide every row once the time is over rather than fail, which would read as an Athlete with nothing to show.
+            return (await isThere(scope.tx)) ? read : undefined
+          },
+          operator
+        ),
     }
   const shared: AnyConnection = {
     ping,

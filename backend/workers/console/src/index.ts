@@ -8,6 +8,8 @@ import {
   type ConsoleSearch,
   type DeliveryTab,
   errorIdentity,
+  type HealthData,
+  type HealthWhy,
   type SeasonPlanTab,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
@@ -19,32 +21,72 @@ import {
   openAthlete,
   openAuditTab,
   openDeliveryTab,
+  openHealthData,
   openSeasonPlanTab,
+  readHealthData,
   search,
 } from '@/domain/console'
-import { connect, type ConsoleConnection } from '@/domain/db/connection'
+import {
+  connect,
+  type ConsoleConnection,
+  type HealthConnection,
+} from '@/domain/db/connection'
 import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 
 const SERVICE = 'console'
 
-// Deployed, HYPERDRIVE logs in as trainwise_console; locally DATABASE_URL is the same login.
-type ConsoleEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
+// Deployed, HYPERDRIVE logs in as trainwise_console and HEALTH_HYPERDRIVE as trainwise_console_health; locally the two URLs are the same logins.
+type ConsoleEnv = Env & {
+  readonly HYPERDRIVE?: Hyperdrive
+  readonly HEALTH_HYPERDRIVE?: Hyperdrive
+}
 
-const withConnection = async <T>(
-  env: ConsoleEnv,
-  use: (connection: ConsoleConnection) => Promise<T>
+const closing = async <
+  Opened extends { readonly close: () => Promise<void> },
+  T,
+>(
+  connection: Opened,
+  use: (connection: Opened) => Promise<T>
 ): Promise<T> => {
-  const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL
-  if (url === '') throw new Error('The console API has no database to reach.')
-  const connection = await connect(url, { login: 'console' })
   try {
     return await use(connection)
   } finally {
     await connection.close()
   }
 }
+
+const reachable = (url: string): string => {
+  if (url === '') throw new Error('The console API has no database to reach.')
+  return url
+}
+
+const withConnection = async <T>(
+  env: ConsoleEnv,
+  use: (connection: ConsoleConnection) => Promise<T>
+): Promise<T> =>
+  closing(
+    await connect(
+      reachable(env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL),
+      { login: 'console' }
+    ),
+    use
+  )
+
+const withHealthConnection = async <T>(
+  env: ConsoleEnv,
+  use: (connection: HealthConnection) => Promise<T>
+): Promise<T> =>
+  closing(
+    await connect(
+      reachable(
+        env.HEALTH_HYPERDRIVE?.connectionString ?? env.HEALTH_DATABASE_URL
+      ),
+      { login: 'console-health' }
+    ),
+    use
+  )
 
 /** All the console's Worker learns of a fault, already reported here, since a database error's message holds its parameters. */
 class ConsoleFault extends Error {
@@ -185,6 +227,29 @@ class ConsoleApi
     return answering('seasonPlanOf', () =>
       withConnection(this.env, (connection) =>
         openSeasonPlanTab(connection, operator, why, athleteId)
+      )
+    )
+  }
+
+  async openHealthData(
+    operator: string,
+    why: HealthWhy,
+    athleteId: string
+  ): Promise<boolean> {
+    return answering('openHealthData', () =>
+      withConnection(this.env, (connection) =>
+        openHealthData(connection, operator, why, athleteId)
+      )
+    )
+  }
+
+  async healthDataOf(
+    operator: string,
+    athleteId: string
+  ): Promise<HealthData | null> {
+    return answering('healthDataOf', () =>
+      withHealthConnection(this.env, (connection) =>
+        readHealthData(connection, operator, athleteId)
       )
     )
   }

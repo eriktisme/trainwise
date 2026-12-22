@@ -267,7 +267,7 @@ A table read across athletes also gets the policy under [Looking across athletes
 ### Roles and Neon
 
 One login, the owner, runs every migration: the login that creates a role administers it, so a second login running them fails with "permission denied to grant role".
-A deploy generates a password for each Worker's login, `trainwise_worker`, `trainwise_jobs_worker` and `trainwise_console`, sets it as the owner after the migrations, and only then points that Worker's Hyperdrive at its login rather than the owner.
+A deploy generates a password for each Worker's login, `trainwise_worker`, `trainwise_jobs_worker`, `trainwise_console` and `trainwise_console_health`, sets it as the owner after the migrations, and only then points the Worker's Hyperdrive at that login rather than the owner.
 
 - **The password is sent in plaintext.** Neon refuses a hashed one, because its control plane keeps every role's password.
   The statement may stay in `pg_stat_statements`, which only the owner can read, and the owner can reset the password anyway.
@@ -298,13 +298,9 @@ The console's Worker holds no database login: it checks who the operator is, the
 - **It writes to one table, the [audit log](domain/console/README.md).** Every look at an Athlete adds a line there, in its own transaction; on our other tables the role holds `SELECT` at most, and it can take no other role.
   Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
   A change goes through the domain's own Commands.
-- **Only what the console shows today.** That is the Athlete's own row in `athletes.athletes`: their ID, their User, when they signed up and whether they are synthetic.
-  For [the checks](domain/console/README.md#the-checks) it also reads whether they turned the Coach on, what each turn cost and when, which Providers they connected and when one was lost, how the Import and each Delivery stand, and when each Season Plan Version was drafted, accepted or declined.
-  Never a word of a Conversation, a token, what was sent, or a plan and the input it was made from, which holds Interruptions and Restrictions.
-  Beside it, the audit log lists what every operator did.
-  Beyond what the checks read, the Activities and Delivery tab reads an Activity's day, Sport, duration, Provider and when it was stored, what it matched without how it compared, and which Deliveries are Goal Events.
-  The Season Plan tab reads the Athlete's time zone, each Activity's Training Load, which engine made each Version and from which one, when each Proposal was drafted and how it was answered, and each Goal Event without its name.
+- **Only what the console shows today,** column by column, as `domain/db/roles.integration.spec.ts` lists.
   Every other table is refused until a page needs it.
+- **Health data has a login of its own,** `trainwise_console_health`, which reads nothing until an operator has opened one Athlete's, and then for 15 minutes, as [the health data gate](domain/console/README.md#the-health-data-gate) describes.
 - **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
 - **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.
 
@@ -337,7 +333,7 @@ Locally the fake Clerk knows no emails until it is given one: `POST {"id": "user
 
 #### What the console may never read
 
-Some things are never granted, because they are health data, can show it, or open something:
+Some things are never granted to `trainwise_console`, because they are health data, can show it, or open something:
 
 - **Health data itself:** Readiness and the rest of `wellness`, Check-ins, Interruptions with their Restrictions, and Pain Reports.
 - **What is worked out from it:** a Season Plan Version's `plan`, any `engine_input`, and a Proposal's `changes` and `reasons`, since a Workout may be eased because of an illness or a Pain Report.

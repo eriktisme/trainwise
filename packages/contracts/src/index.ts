@@ -339,6 +339,14 @@ export type {
   DeliveryTab,
 } from './console-delivery'
 export type {
+  ConsoleCheckIn,
+  ConsoleReadiness,
+  ConsoleReason,
+  ConsoleReasoned,
+  ConsoleTimeOff,
+  HealthData,
+} from './console-health'
+export type {
   ConsoleGoalEvent,
   ConsoleProposal,
   ConsoleVersion,
@@ -363,4 +371,5 @@ export {
   type AuditReason,
   type AuditTab,
   AuditWhy,
+  HealthWhy,
 } from './console'
