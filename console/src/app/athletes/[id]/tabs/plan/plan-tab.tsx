@@ -44,7 +44,13 @@ const Section = ({
   </section>
 )
 
-const Week = ({ week }: { readonly week: ConsoleWeek }) => (
+const Week = ({
+  week,
+  planned,
+}: {
+  readonly week: ConsoleWeek
+  readonly planned: boolean
+}) => (
   <Section
     id="plan-week"
     title={`This Week, ${formatDate(week.startsOn)} to ${formatDate(week.endsOn)}`}
@@ -54,12 +60,16 @@ const Week = ({ week }: { readonly week: ConsoleWeek }) => (
       <dd className="tabular-nums">{week.doneLoad}</dd>
       <dt className="text-muted">Training Load planned</dt>
       <dd>
-        <Gated />
+        {planned ? <Gated /> : 'None, since they never accepted a Season Plan'}
       </dd>
-      <dt className="text-muted">Share done</dt>
-      <dd>
-        <Gated />
-      </dd>
+      {planned && (
+        <>
+          <dt className="text-muted">Share done</dt>
+          <dd>
+            <Gated />
+          </dd>
+        </>
+      )}
       <dt className="text-muted">Time zone</dt>
       <dd>{week.timeZone ?? 'UTC, since their phone has sent none'}</dd>
     </dl>
@@ -153,7 +163,7 @@ const Versions = ({
   const draft = versions.find(({ standing }) => standing === 'waiting')
   return (
     <Section id="plan-versions" title="Versions">
-      <p className="mb-3 text-sm">
+      <p className="text-sm">
         {versions.length === 0
           ? 'They have never drafted a Season Plan.'
           : draft === undefined
@@ -161,7 +171,7 @@ const Versions = ({
             : `A Draft has waited for them since ${formatTime(draft.draftedAt)} UTC.`}
       </p>
       {versions.length > 0 && (
-        <Table>
+        <Table className="mt-3">
           <TableHeader>
             <TableRow>
               <TableHead>Drafted (UTC)</TableHead>
@@ -263,7 +273,10 @@ const PlanPanel = ({
     return <p className="text-muted">This Athlete no longer exists.</p>
   return (
     <div className="flex flex-col gap-10">
-      <Week week={plan.week} />
+      <Week
+        week={plan.week}
+        planned={plan.versions.some(({ standing }) => standing === 'current')}
+      />
       <GoalEvents goalEvents={plan.goalEvents} />
       <Versions versions={plan.versions} />
       <Proposals proposals={plan.proposals} />

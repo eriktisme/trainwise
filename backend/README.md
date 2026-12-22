@@ -341,7 +341,7 @@ Some things are never granted, because they are health data, can show it, or ope
 - **Health data itself:** Readiness and the rest of `wellness`, Check-ins, Interruptions with their Restrictions, and Pain Reports.
 - **What is worked out from it:** a Season Plan Version's `plan`, any `engine_input`, and a Proposal's `changes` and `reasons`, since a Workout may be eased because of an illness or a Pain Report.
 - **What the body did:** heart rates and weight.
-- **The athlete's own words:** Conversations, and an Activity's `name`, which may say what hurts.
+- **The athlete's own words:** Conversations, and the `name` of an Activity or a Goal Event, which may say what hurts.
 - **Keys:** Export Tokens and a Connection's sealed tokens.
 
 ### Behind Hyperdrive
