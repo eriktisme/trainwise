@@ -97,5 +97,6 @@ jobs:
           GRAFANA_API_TOKEN: ${{ secrets.GRAFANA_API_TOKEN }}
           GRAFANA_ALERT_EMAIL: ${{ secrets.GRAFANA_ALERT_EMAIL }}
           BETTER_STACK_API_TOKEN: ${{ secrets.BETTER_STACK_API_TOKEN }}
+          CONSOLE_OWNER_EMAIL: ${{ secrets.CONSOLE_OWNER_EMAIL }}
       - name: Check the API answers
         run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors https://api.trainwise.dev/health

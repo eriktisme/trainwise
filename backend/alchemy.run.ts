@@ -40,6 +40,8 @@ import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
 const SITE_HOST = 'trainwise.dev'
+// Never given a DNS record: console/README.md, under "Only on the owner's device".
+const CONSOLE_HOST = `console.${SITE_HOST}`
 
 // Read from disk, since the backend imports nothing from another app.
 const SITE_HEADERS: readonly { key: string; value: string }[] = JSON.parse(
@@ -519,6 +521,90 @@ export default Alchemy.Stack(
       domain: SITE_HOST,
       // One public address, so the zone's security rules see every request.
       workersDev: false,
+    })
+
+    /*
+     * The support console, for the owner alone and only from a device enrolled in the account's Zero Trust team:
+     * console.trainwise.dev has no DNS record, so elsewhere the name does not exist, and Access stands in front of it too.
+     * Every Zero Trust piece here is account-wide; console/README.md has why each exists.
+     */
+    const ownerEmail = yield* Config.NonEmptyString('CONSOLE_OWNER_EMAIL')
+    // The account's one team, renamed from Casefile's on 22 December 2026; its domain signs the console's Access tokens.
+    const team = yield* Cloudflare.Access.Organization('team', {
+      name: 'eriktisme',
+      authDomain: 'eriktisme.cloudflareaccess.com',
+    })
+    const oneTimePin = yield* Cloudflare.Access.IdentityProvider(
+      'one-time-pin',
+      { name: 'One-time PIN', type: 'onetimepin' }
+    )
+    // Passes only for a device whose traffic Gateway filters for this team, which the consumer WARP app's does not.
+    const enrolledDevice = yield* Cloudflare.Devices.DevicePostureRule(
+      'enrolled-device',
+      {
+        name: 'TrainWise enrolled device',
+        type: 'gateway',
+        description:
+          "The device runs the Cloudflare One Client enrolled in this team, so Gateway filters its traffic. The console's policy requires it.",
+      }
+    )
+    // The account's one enrolment application, which the deploy takes over: it cannot require the enrolled device, which passes only once enrolled.
+    const enrolOwner = yield* Cloudflare.Access.Policy('device-enrolment', {
+      name: 'TrainWise owner device enrolment',
+      decision: 'allow',
+      include: [{ email: ownerEmail }],
+    })
+    yield* Cloudflare.Access.Application('warp-enrolment', {
+      type: 'warp',
+      name: 'Device enrolment',
+      allowedIdps: [oneTimePin.identityProviderId],
+      autoRedirectToIdentity: true,
+      policies: [enrolOwner.policyId],
+    })
+    const ownerOnEnrolledDevice = yield* Cloudflare.Access.Policy(
+      'console-owner',
+      {
+        name: 'TrainWise console owner',
+        decision: 'allow',
+        include: [{ email: ownerEmail }],
+        require: [{ devicePosture: enrolledDevice.postureRuleId }],
+      }
+    )
+    const consoleAccess = yield* Cloudflare.Access.Application('console', {
+      type: 'self_hosted',
+      name: 'TrainWise console',
+      allowedIdps: [oneTimePin.identityProviderId],
+      autoRedirectToIdentity: true,
+      appLauncherVisible: false,
+      sessionDuration: '8h',
+      policies: [ownerOnEnrolledDevice.policyId],
+    })
+    yield* Cloudflare.Website.Vite('console', {
+      rootDir: '../console',
+      main: 'worker/index.ts',
+      // The Worker checks Access's token before any file is served, and the page's own router takes every path.
+      assets: {
+        runWorkerFirst: true,
+        notFoundHandling: 'single-page-application',
+      },
+      env: {
+        ACCESS_TEAM_DOMAIN: team.authDomain,
+        ACCESS_AUD: consoleAccess.aud,
+      },
+      access: consoleAccess,
+      // A route, never a custom domain, which would publish a DNS record for it.
+      routes: [{ pattern: `${CONSOLE_HOST}/*`, zoneName: SITE_HOST }],
+      workersDev: false,
+    })
+    // Only the owner's enrolled device finds the name, at the zone's own edge addresses, where the route above answers it.
+    yield* Cloudflare.Gateway.Rule('console-dns', {
+      name: 'TrainWise console for the owner',
+      action: 'override',
+      filters: ['dns'],
+      traffic: `any(dns.domains[*] == "${CONSOLE_HOST}")`,
+      identity: `identity.email == "${ownerEmail}"`,
+      ruleSettings: { overrideHost: SITE_HOST },
+      enabled: true,
     })
 
     /*

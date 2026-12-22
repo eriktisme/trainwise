@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+@import './variants.css';
+@import '@repo/brand/quiet.css';
+@import '@fontsource-variable/inter';
+
+/* Tailwind on the web cannot read quiet.css's theme variables as Uniwind does; `reference` names them without replacing their values. */
+@theme reference {
+  --color-background: currentColor;
+  --color-surface: currentColor;
+  --color-border: currentColor;
+  --color-foreground: currentColor;
+  --color-muted: currentColor;
+  --color-accent: currentColor;
+  --color-accent-soft: currentColor;
+}
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
