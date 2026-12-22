@@ -14,6 +14,7 @@ import { startTransition, useActionState } from 'react'
 import { AuditTable } from '../../../audit/audit-table'
 import { ReasonPicker } from '../../../audit/reason-picker'
 import { formatDay } from '../../../audit/time'
+import { REASON_WORDS } from '../../../audit/words'
 import { openAthlete, openAuditTab } from './actions'
 
 /** One Athlete, shown only once the operator says why. */
@@ -60,6 +61,10 @@ const Opened = ({
         <h1 className="text-xl font-semibold">Athlete</h1>
         {athlete.synthetic && <Badge variant="secondary">Synthetic</Badge>}
       </div>
+      <p className="mt-2 text-sm text-muted">
+        Opened for: {REASON_WORDS[why.reason]}
+        {why.ticketNumber !== undefined && `, ticket ${why.ticketNumber}`}
+      </p>
       {/* Manual, so moving past a tab with the arrow keys reads nothing and writes no line. */}
       <Tabs
         defaultValue="account"
@@ -88,7 +93,9 @@ const Opened = ({
         <TabsContent value="audit" aria-busy={reading}>
           {audit === null ? (
             <p role="status" className="text-muted">
-              {reading ? 'Reading the audit log' : 'No Athlete has this id.'}
+              {reading
+                ? 'Reading the audit log'
+                : 'This Athlete no longer exists.'}
             </p>
           ) : (
             <AuditTable lines={audit.lines} />
