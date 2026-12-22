@@ -66,6 +66,8 @@ export type V1 = {
   Bindings: ApiEnv
   Variables: {
     session: Session
+    // The Export Token a request came with, set only on the Export it opens.
+    exportToken: string | undefined
     // Set once a request signs in its Athlete, for what it logs.
     athlete: { readonly id: string; readonly synthetic: boolean } | undefined
     // The statements the request sent to Postgres so far, for what it logs.

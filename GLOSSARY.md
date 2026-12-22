@@ -419,7 +419,7 @@ _Avoid_: download, backup, dump, report
 
 **Export Token**:
 A personal key the **Athlete** makes on the phone so a script of their own can fetch their **Export** without signing in.
-It can read the **Export** and nothing else, lasts 90 days unless renewed, and is deleted at any time; TrainWise keeps only a fingerprint of it, so it is shown once.
+It can read the **Export** and nothing else, lasts 90 days unless renewed, and is deleted at any time; TrainWise keeps only a fingerprint of it, so it is shown once, and when it last fetched the **Export**, so a use the **Athlete** does not recognise shows.
 _Avoid_: API key, access token, password
 
 **Tracking Choice**:

@@ -2,7 +2,8 @@ CREATE TABLE "athletes"."export_tokens" (
 	"athlete_id" uuid PRIMARY KEY,
 	"token_hash" text NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
-	"expires_at" timestamp with time zone NOT NULL
+	"expires_at" timestamp with time zone NOT NULL,
+	"last_used_at" timestamp with time zone
 );
 --> statement-breakpoint
 ALTER TABLE "athletes"."export_tokens" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

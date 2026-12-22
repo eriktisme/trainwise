@@ -250,7 +250,11 @@ export const makeExportToken = async (
     userId,
     crypto.getRandomValues(new Uint8Array(SECRET_BYTES))
   )
-  const stored = { createdAt: now, expiresAt: expiryFrom(now) }
+  const stored = {
+    createdAt: now,
+    expiresAt: expiryFrom(now),
+    lastUsedAt: null,
+  }
   await postgresAthletesExportToken(athlete).replace(
     await fingerprintOf(token),
     stored
@@ -264,6 +268,14 @@ export const renewExportToken = (
   now: Date
 ): Promise<StoredExportToken | undefined> =>
   postgresAthletesExportToken(athlete).renew(expiryFrom(now))
+
+/** Notes that `token` opened an Export at `now`, which the Athlete sees on its screen. */
+export const noteExportTokenUsed = async (
+  athlete: AthleteScope,
+  token: string,
+  now: Date
+): Promise<void> =>
+  postgresAthletesExportToken(athlete).used(await fingerprintOf(token), now)
 
 /** Deletes the Athlete's Export Token, so it opens nothing from now on. */
 export const deleteExportToken = (athlete: AthleteScope): Promise<void> =>

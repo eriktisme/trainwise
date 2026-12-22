@@ -9,9 +9,11 @@ import { useSyncExternalStore } from 'react'
 import { callApi } from '@/api/client'
 
 /*
- * The Athlete's Export Token, asked of TrainWise once per session, as Hevy's
- * Connection is: it is not on the phone's database, since only the server
- * holds it, and making, renewing or deleting it needs a signal anyway.
+ * The Athlete's Export Token, asked of TrainWise each time its screen opens:
+ * it is not on the phone's database, since only the server holds it, and
+ * making, renewing or deleting it needs a signal anyway. Asking each time
+ * keeps when a script last used it current, so a token used by someone else
+ * shows.
  */
 
 export type ExportTokenStatus =
@@ -43,10 +45,14 @@ const check = async (): Promise<ExportTokenStatus> => {
 }
 
 const startChecking = (sessionId: string) => {
-  if (session === sessionId) return
-  session = sessionId
-  state = CHECKING
-  void check().then((next) => settle(sessionId, next))
+  if (session !== sessionId) {
+    session = sessionId
+    state = CHECKING
+  }
+  // What it showed last stays on screen until TrainWise answers, and with no signal.
+  void check().then((next) => {
+    if (next !== UNKNOWN || state === CHECKING) settle(sessionId, next)
+  })
 }
 
 const checkAgain = async (sessionId: string): Promise<undefined> => {
@@ -88,8 +94,8 @@ export const useExportToken = () => {
   const id = sessionId ?? ''
   const current = useSyncExternalStore(
     (listener) => {
+      if (listeners.size === 0) startChecking(id)
       listeners.add(listener)
-      startChecking(id)
       return () => listeners.delete(listener)
     },
     () => (session === id ? state : CHECKING)

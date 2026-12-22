@@ -214,7 +214,9 @@ The token is the one credential TrainWise makes itself, so it is built to be wor
 - **It names its User.** A token reads `tw_export.<User>.<secret>`, each part base64url, so the API checks it as that User, under the same row-level security as a session: `athleteOfExportToken` reads only that User's Athlete's row, and a token naming another User finds only theirs, which its secret never matches.
   Searching every Athlete's fingerprints instead would need a role that reads across Athletes, which the API never takes.
   The User's Clerk ID is in the token in plain sight; it is an identifier, not a secret, and only its owner holds the token.
-- **90 days.** `expires_at` is 90 days, `EXPORT_TOKEN_DAYS`, from when it was made, and `renewExportToken` moves it 90 days from now, the only column the API may update; a token past it opens nothing.
+- **90 days.** `expires_at` is 90 days, `EXPORT_TOKEN_DAYS`, from when it was made, and `renewExportToken` moves it 90 days from now; a token past it opens nothing.
+- **Last used.** `noteExportTokenUsed` sets `last_used_at` once an Export the token opened has been answered, in that Export's own transaction and only for the fingerprint that opened it, so the Athlete sees a use they do not recognise; a session's Export never sets it.
+  `expires_at` and `last_used_at` are the only columns the API may update.
 - **Never makes an Athlete.** Checking a token reads the User's Athlete without `signIn`, so a token for a User with no Athlete, or one erased, opens nothing.
 - **Erased with the account**, in `athletesEraser`, before the Athlete.
 - **What it opens** is the API's to decide, as [the backend](../../../README.md#export-tokens) describes.

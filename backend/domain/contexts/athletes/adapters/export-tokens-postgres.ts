@@ -7,6 +7,13 @@ import { exportTokens } from './tables'
 export interface StoredExportToken {
   readonly createdAt: Date
   readonly expiresAt: Date
+  readonly lastUsedAt: Date | null
+}
+
+const stored = {
+  createdAt: exportTokens.createdAt,
+  expiresAt: exportTokens.expiresAt,
+  lastUsedAt: exportTokens.lastUsedAt,
 }
 
 /** The Athlete's Export Token, through the one row each Athlete may have. */
@@ -17,13 +24,7 @@ export const postgresAthletesExportToken = ({
   const mine = eq(exportTokens.athleteId, athleteId)
   return {
     current: async (): Promise<StoredExportToken | undefined> => {
-      const [row] = await tx
-        .select({
-          createdAt: exportTokens.createdAt,
-          expiresAt: exportTokens.expiresAt,
-        })
-        .from(exportTokens)
-        .where(mine)
+      const [row] = await tx.select(stored).from(exportTokens).where(mine)
       return row
     },
     // Deleted first, so a new token always replaces the last, which then opens nothing.
@@ -39,11 +40,15 @@ export const postgresAthletesExportToken = ({
         .update(exportTokens)
         .set({ expiresAt })
         .where(mine)
-        .returning({
-          createdAt: exportTokens.createdAt,
-          expiresAt: exportTokens.expiresAt,
-        })
+        .returning(stored)
       return row
+    },
+    // Only the token that opened the Export, so one replaced meanwhile is never marked.
+    used: async (tokenHash: string, now: Date): Promise<void> => {
+      await tx
+        .update(exportTokens)
+        .set({ lastUsedAt: now })
+        .where(and(mine, eq(exportTokens.tokenHash, tokenHash)))
     },
     remove: async (): Promise<void> => {
       await tx.delete(exportTokens).where(mine)

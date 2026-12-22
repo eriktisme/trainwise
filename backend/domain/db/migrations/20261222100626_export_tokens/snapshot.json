@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "5abff2e9-2e6e-466c-aaa0-ff2ce3cdc725",
+  "id": "a44d171c-02ea-466f-b3f7-b730e2ab7017",
   "prevIds": [
     "02e65ed7-9bac-48d7-948d-5a7ec9693581"
   ],
@@ -117,6 +117,22 @@
         "type": "timestamp with time zone",
         "typeSchema": null,
         "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "export_tokens",
+        "name": "last_used_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
         "dimensions": 0,
         "default": null,
         "generated": null,

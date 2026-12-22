@@ -18,3 +18,9 @@ export const tokenLine = (
     ? { current: true, line: `Works until ${formatDate(expires)}` }
     : { current: false, line: `Stopped working on ${formatDate(expires)}` }
 }
+
+/** When a script last fetched the Export with it, so a use the Athlete does not recognise shows. */
+export const lastUsedLine = (token: ExportToken): string =>
+  token.lastUsedAt === null
+    ? 'Not used yet'
+    : `Last used ${formatDate(new Date(token.lastUsedAt))}`

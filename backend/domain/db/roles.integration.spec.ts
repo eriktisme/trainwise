@@ -472,7 +472,7 @@ describe('the API', () => {
       {
         table: 'athletes.export_tokens',
         privilege: 'UPDATE',
-        columns: 'expires_at',
+        columns: 'expires_at, last_used_at',
       },
     ])
   })

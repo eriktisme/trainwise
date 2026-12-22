@@ -5,6 +5,7 @@ import { exportFileName, tokenLine } from './wording'
 const TOKEN = {
   createdAt: '2026-12-22T09:00:00.000Z',
   expiresAt: '2027-03-22T09:00:00.000Z',
+  lastUsedAt: null,
 }
 
 describe('the Export screen', () => {

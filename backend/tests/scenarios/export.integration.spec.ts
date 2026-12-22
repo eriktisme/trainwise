@@ -3,7 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { AthleteExport, MadeExportToken } from '@repo/contracts'
+import {
+  AthleteExport,
+  ExportTokenState,
+  MadeExportToken,
+} from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -82,6 +86,13 @@ const exportWith = (
     headers: { Authorization: `Bearer ${token}` },
   })
 
+const lastUsedOf = async (userId: string) => {
+  const response = await fetch(`${api}/v1/export-token`, {
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+  })
+  return ExportTokenState.parse(await response.json()).token?.lastUsedAt
+}
+
 /*
  * Last Week, as the jobs Worker would leave it: judged not kept, with the
  * Forecast kept for it and the week before, an Activity on its Tuesday, and
@@ -157,14 +168,19 @@ const lastWeekOf = async (userId: string) => {
 }
 
 describe('the Export', () => {
-  it('holds the Weeks, Proposals with their answers, Forecasts and Activities of the range, opened by the Export Token', async () => {
+  it('holds the Weeks, Proposals with their answers, Forecasts and Activities of the range, opened by the Export Token, which it marks used', async () => {
     const { goalEventId, proposalId } = await lastWeekOf(OWNER)
     const token = await madeToken(OWNER)
+    // A session's Export is the Athlete's own, so it never marks the token.
+    await exportWith(await clerk.sessionToken(OWNER))
+    const beforeUse = await lastUsedOf(OWNER)
 
     const response = await exportWith(token)
     const exported = AthleteExport.parse(await response.json())
 
     expect(response.status).toBe(200)
+    expect(beforeUse).toBeNull()
+    expect(await lastUsedOf(OWNER)).toEqual(expect.any(String))
     expect(exported.weeks).toEqual([
       expect.objectContaining({
         weekOf: lastMonday,

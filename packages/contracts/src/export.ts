@@ -181,6 +181,8 @@ export type AthleteExport = z.infer<typeof AthleteExport>
 export const ExportToken = z.object({
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
+  // When it last opened an Export, or null if it never has, so a token the Athlete did not use shows.
+  lastUsedAt: z.iso.datetime().nullable(),
 })
 
 export type ExportToken = z.infer<typeof ExportToken>

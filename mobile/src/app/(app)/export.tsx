@@ -4,7 +4,7 @@ import { Alert, View } from 'react-native'
 
 import { type ExportTokenStatus, useExportToken } from '@/export/export-token'
 import { type NotShared, shareExport } from '@/export/share-export'
-import { tokenLine } from '@/export/wording'
+import { lastUsedLine, tokenLine } from '@/export/wording'
 import { useToday } from '@/format/today'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
@@ -205,6 +205,9 @@ function Token({
           </Text>
           <Text testID="export-token-expiry" variant="caption">
             {line}
+          </Text>
+          <Text testID="export-token-last-used" variant="caption">
+            {lastUsedLine(state.token)}
           </Text>
         </View>
       ) : (

@@ -319,5 +319,7 @@ export const exportTokens = athletesSchema
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     // Moved on by renewing; a token past it opens nothing.
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    // When an Export it opened was last answered, so the Athlete can see a token they did not use.
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
   })
   .enableRLS()

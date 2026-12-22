@@ -80,6 +80,7 @@ v1.use(async (c, next) => {
       return c.json({ error: 'unauthenticated' }, 401)
     }
     c.set('session', exported.session)
+    c.set('exportToken', exported.token)
     return next()
   }
   const check = await checkSession(c.req.header('Authorization'), {

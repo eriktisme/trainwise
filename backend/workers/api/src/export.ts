@@ -16,6 +16,7 @@ import {
   exportTokenOf,
   isExportToken,
   makeExportToken,
+  noteExportTokenUsed,
   renewExportToken,
   type StoredExportToken,
   timeZoneOf,
@@ -49,7 +50,7 @@ const BEARER = /^Bearer (\S+)$/
 export const exportTokenSessionOf = async (
   c: Context<V1>
 ): Promise<
-  | { readonly ok: true; readonly session: Session }
+  | { readonly ok: true; readonly session: Session; readonly token: string }
   | { readonly ok: false; readonly reason: string }
   | undefined
 > => {
@@ -67,7 +68,7 @@ export const exportTokenSessionOf = async (
     )
   )
   return opens
-    ? { ok: true, session: { userId } }
+    ? { ok: true, session: { userId }, token: bearer }
     : { ok: false, reason: 'export token invalid' }
 }
 
@@ -121,7 +122,7 @@ export const answerExport = async (c: Context<V1>) => {
       return 'range too long'
     const planning = await planningOfRange(athlete, from, to, timeZone)
     const activities = await activitiesOfRange(athlete, from, to)
-    return AthleteExport.parse({
+    const answer = AthleteExport.parse({
       version: EXPORT_VERSION,
       exportedAt: isoInstant(new Date()),
       from,
@@ -174,6 +175,11 @@ export const answerExport = async (c: Context<V1>) => {
         match,
       })),
     })
+    // Last, so only an Export answered marks it, and a session's never does.
+    const token = c.get('exportToken')
+    if (token !== undefined)
+      await noteExportTokenUsed(athlete, token, new Date())
+    return answer
   })
   if (exported === 'invalid range' || exported === 'range too long')
     return c.json({ error: exported }, 400)
@@ -183,6 +189,7 @@ export const answerExport = async (c: Context<V1>) => {
 const tokenOf = (token: StoredExportToken) => ({
   createdAt: isoInstant(token.createdAt),
   expiresAt: isoInstant(token.expiresAt),
+  lastUsedAt: token.lastUsedAt === null ? null : isoInstant(token.lastUsedAt),
 })
 
 /** The signed-in Athlete's Export Token, without the token itself. */

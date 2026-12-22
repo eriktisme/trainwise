@@ -621,7 +621,8 @@ An athlete can take a copy of their own Weeks, Proposals, Forecasts and Activiti
 - **Share a copy** asks for the whole Export, from the week the athlete joined, writes it to the app's cache as `trainwise-export-<day>.json` and opens iOS's own share sheet, so the athlete chooses where it goes.
   The file is checked against the contract first, so a broken Export is never shared.
 - **The token is shown once**, right after it is made, with Copy token, and is kept only while the screen is open: the server keeps its fingerprint alone.
-  After that the screen shows until when it works, with Renew for 90 days and Delete token, which asks first; whether one exists is asked once per session, as Hevy's Connection is, in `src/export/export-token.ts`.
+  After that the screen shows until when it works and when a script last used it, with Renew for 90 days and Delete token, which asks first.
+  Whether one exists is asked each time the screen opens, in `src/export/export-token.ts`, so its last use is current; what it showed stays on screen until TrainWise answers.
 
 ## The Today widget
 
