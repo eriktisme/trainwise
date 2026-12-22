@@ -116,7 +116,7 @@ export interface HealthConnection {
    * undefined when they have not, or no longer once `work` is done, so what
    * it read as the time ran out, which may be part of it, is never answered.
    */
-  readonly readOpen: <T>(
+  readonly whileOpen: <T>(
     who: { readonly athleteId: string; readonly operator: string },
     work: (scope: ConsoleScope) => Promise<T>
   ) => Promise<T | undefined>
@@ -280,7 +280,7 @@ export async function connect(
     return {
       ping,
       close,
-      readOpen: ({ athleteId, operator }, work) =>
+      whileOpen: ({ athleteId, operator }, work) =>
         lookAt(
           { athleteId },
           async (scope) => {

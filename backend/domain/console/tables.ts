@@ -11,7 +11,11 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import type { AuditAction, AuditReason } from '@repo/contracts'
+import {
+  AUDIT_REASONS,
+  type AuditAction,
+  type AuditReason,
+} from '@repo/contracts'
 
 // Grants, policies and FORCE are in the migrations ending in audit_lines_access and console_health_access, which drizzle-kit cannot write.
 export const consoleSchema = pgSchema('console')
@@ -38,6 +42,11 @@ export const auditLines = consoleSchema
       check(
         'audit_lines_health_ticket',
         sql`${table.action} <> 'opened_health_data' or ${table.ticketNumber} is not null`
+      ),
+      check('audit_lines_ticket_number', sql`${table.ticketNumber} > 0`),
+      check(
+        'audit_lines_reason',
+        sql`${table.reason} in (${sql.raw(AUDIT_REASONS.map((reason) => `'${reason}'`).join(', '))})`
       ),
     ]
   )

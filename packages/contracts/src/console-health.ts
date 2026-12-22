@@ -1,19 +1,13 @@
 import type { Bounded } from './console-delivery'
 import type { InterruptionType, Restriction } from './interruptions'
 
-/** Why TrainWise judged or proposed something: the Training Engine's code with its values, without any ID or words of the Athlete's. */
-export interface ConsoleReason {
-  /** Such as `pain-eased`. */
-  readonly code: string
-  readonly params: Readonly<Record<string, string | number>>
-}
-
 /** One day's Readiness as judged, without what was measured. */
 export interface ConsoleReadiness {
   readonly day: string
   /** Null when there was too little to judge. */
   readonly judgement: 'ready' | 'go-easier' | 'easy-only' | null
-  readonly reasons: readonly ConsoleReason[]
+  /** Each a sentence made in the backend, so no stored value reaches the browser. */
+  readonly reasons: readonly string[]
 }
 
 /** One day's Check-in. */
@@ -38,7 +32,7 @@ export interface ConsoleTimeOff {
 /** A Version or Proposal by when it was drafted, as the Season Plan tab lists it, with its reasons. */
 export interface ConsoleReasoned {
   readonly draftedAt: string
-  readonly reasons: readonly ConsoleReason[]
+  readonly reasons: readonly string[]
 }
 
 /** What the health data gate shows of an Athlete while it is open; each list is newest first. */

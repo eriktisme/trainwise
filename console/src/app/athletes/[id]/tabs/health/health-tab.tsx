@@ -1,11 +1,6 @@
 'use client'
 
-import type {
-  Bounded,
-  ConsoleReason,
-  ConsoleReasoned,
-  HealthData,
-} from '@repo/contracts'
+import type { Bounded, ConsoleReasoned, HealthData } from '@repo/contracts'
 import { Button } from '@repo/ui/components/button'
 import {
   Table,
@@ -17,9 +12,11 @@ import {
 } from '@repo/ui/components/table'
 import {
   type ReactNode,
-  startTransition,
-  useActionState,
+  type SubmitEvent,
+  useCallback,
   useEffect,
+  useRef,
+  useState,
   useSyncExternalStore,
 } from 'react'
 
@@ -28,8 +25,8 @@ import { formatDate, formatDay, formatTime } from '../../../../../audit/time'
 import { More } from '../more'
 import { Section } from '../section'
 import type { AthleteTab } from '../tab'
-import { openHealthData, readHealthData } from './actions'
-import { countdown, reasonWords, wordsOf } from './words'
+import { closeHealthData, openHealthData, readHealthData } from './actions'
+import { countdown, wordsOf } from './words'
 
 const None = () => <span className="text-muted">None</span>
 
@@ -77,13 +74,13 @@ const Listed = <Row,>({
     </>
   )
 
-const Reasons = ({ reasons }: { readonly reasons: readonly ConsoleReason[] }) =>
+const Reasons = ({ reasons }: { readonly reasons: readonly string[] }) =>
   reasons.length === 0 ? (
     <None />
   ) : (
     <ul className="flex flex-col gap-1">
       {reasons.map((reason, at) => (
-        <li key={at}>{reasonWords(reason)}</li>
+        <li key={at}>{reason}</li>
       ))}
     </ul>
   )
@@ -211,14 +208,18 @@ const Open = ({
   until,
   onEnd,
   onAgain,
-  busy,
+  onClose,
+  reading,
+  said,
   children,
 }: {
   /** In seconds, by the browser's clock. */
   readonly until: number
   readonly onEnd: () => void
   readonly onAgain: () => void
-  readonly busy: boolean
+  readonly onClose: () => void
+  readonly reading: boolean
+  readonly said: string | null
   readonly children: ReactNode
 }) => {
   const left = until - useSyncExternalStore(everySecond, secondNow, () => until)
@@ -234,18 +235,30 @@ const Open = ({
           Closes in{' '}
           <span className="font-medium tabular-nums">{countdown(left)}</span>
         </p>
-        <Button variant="outline" size="sm" disabled={busy} onClick={onAgain}>
-          {busy ? 'Reading' : 'Read again'}
+        <Button variant="outline" size="sm" onClick={onClose}>
+          Close now
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={reading}
+          onClick={onAgain}
+        >
+          {reading ? 'Reading' : 'Read again'}
+        </Button>
+        <p role="status">{said}</p>
       </div>
       {children}
     </>
   )
 }
 
-type Gate =
-  | { readonly data: HealthData; readonly until: number }
-  | { readonly said: string | null }
+interface Gate {
+  /** What was read, and when it leaves the page, in seconds by the browser's clock. */
+  readonly open: { readonly data: HealthData; readonly until: number } | null
+  readonly said: string | null
+  readonly busy: 'opening' | 'reading' | 'closing' | null
+}
 
 const SAID = {
   'no reason': 'Choose a reason and give the ticket number first.',
@@ -254,38 +267,90 @@ const SAID = {
     'Closed, and taken off this page. Open it again, with a reason, to see it.',
 }
 
-/** What the operator did: sent the form, pressed Read again, or let the time run out. */
-type Step = FormData | 'again' | 'end'
-
 const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
-  const [gate, step, busy] = useActionState(
-    async (_before: Gate, next: Step): Promise<Gate> => {
-      if (next === 'end') return { said: SAID.closed }
-      // From before the request, so the page closes no later than the database does.
-      const asked = secondNow()
-      const answer =
-        next === 'again'
-          ? await readHealthData(athleteId)
-          : await openHealthData(athleteId, next)
-      return typeof answer === 'string'
-        ? { said: SAID[answer] }
-        : { data: answer, until: asked + Math.floor(answer.secondsLeft) }
-    },
-    { said: null }
-  )
-  if ('data' in gate)
+  const [gate, setGate] = useState<Gate>({ open: null, said: null, busy: null })
+  // Counts what the operator did, so an answer that arrives after a later step, such as a read after Close now, is dropped.
+  const steps = useRef(0)
+
+  // State of its own and no action or transition: React runs those one after another, so Close now would wait for a read.
+  const show = async (
+    busy: 'opening' | 'reading',
+    ask: () => ReturnType<typeof openHealthData>,
+    failed: Omit<Gate, 'busy'>
+  ) => {
+    steps.current += 1
+    const step = steps.current
+    setGate({ open: failed.open, said: null, busy })
+    // From before the request, so the page closes no later than the database does.
+    const asked = secondNow()
+    const next = await ask().then(
+      (answer): Omit<Gate, 'busy'> =>
+        typeof answer === 'string'
+          ? { open: null, said: SAID[answer] }
+          : {
+              open: {
+                data: answer,
+                until: asked + Math.floor(answer.secondsLeft),
+              },
+              said: null,
+            },
+      () => failed
+    )
+    if (steps.current === step) setGate({ ...next, busy: null })
+  }
+
+  const open = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    void show('opening', () => openHealthData(athleteId, form), {
+      open: null,
+      said: 'Their health data could not be shown. If the audit log says it was opened, that access ends by itself after 15 minutes.',
+    })
+  }
+
+  const end = useCallback(() => {
+    steps.current += 1
+    setGate({ open: null, said: SAID.closed, busy: null })
+  }, [])
+
+  const close = async (until: number) => {
+    steps.current += 1
+    const step = steps.current
+    setGate({
+      open: null,
+      said: 'Taken off this page. Closing.',
+      busy: 'closing',
+    })
+    const said = await closeHealthData(athleteId).then(
+      () => SAID.closed,
+      () =>
+        `Taken off this page, but closing it failed: the access lasts until ${formatTime(new Date(until * 1000).toISOString())} UTC.`
+    )
+    if (steps.current === step) setGate({ open: null, said, busy: null })
+  }
+
+  if (gate.open !== null) {
+    const shown = gate.open
     return (
       <Open
-        until={gate.until}
-        busy={busy}
-        onAgain={() => startTransition(() => step('again'))}
-        onEnd={() => startTransition(() => step('end'))}
+        until={shown.until}
+        reading={gate.busy === 'reading'}
+        said={gate.said}
+        onAgain={() =>
+          void show('reading', () => readHealthData(athleteId), {
+            open: shown,
+            said: 'It could not be read again, so this is what was read before.',
+          })
+        }
+        onClose={() => void close(shown.until)}
+        onEnd={end}
       >
-        <Shown data={gate.data} />
+        <Shown data={shown.data} />
       </Open>
     )
+  }
   return (
-    <form action={step} className="flex flex-col items-start gap-6">
+    <form onSubmit={open} className="flex flex-col items-start gap-6">
       <p role="status" className="text-sm empty:hidden">
         {gate.said}
       </p>
@@ -307,8 +372,8 @@ const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
         </p>
       </div>
       <ReasonPicker ticketRequired />
-      <Button type="submit" disabled={busy}>
-        {busy ? 'Opening' : 'Open for 15 minutes'}
+      <Button type="submit" disabled={gate.busy !== null}>
+        {gate.busy === 'opening' ? 'Opening' : 'Open for 15 minutes'}
       </Button>
     </form>
   )

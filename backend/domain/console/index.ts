@@ -28,7 +28,7 @@ import { auditLines } from './tables'
 
 export type { CheckFailed } from './checks'
 export { openDeliveryTab } from './delivery'
-export { openHealthData, readHealthData } from './health'
+export { closeHealthData, openHealthData, readHealthData } from './health'
 export { type AuditEntry, recordAudit } from './look'
 export { openSeasonPlanTab } from './plan'
 

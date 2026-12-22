@@ -9,6 +9,7 @@ import { signIn } from '@/domain/contexts/athletes'
 import {
   connect,
   type Connection,
+  type ConsoleConnection,
   type HealthConnection,
 } from '@/domain/db/connection'
 import { consoleBinding } from '@/tests/console'
@@ -24,6 +25,7 @@ let ownerUrl: string
 let healthUrl: string
 let api: Connection
 let health: HealthConnection
+let ordinary: ConsoleConnection
 let binding: Awaited<ReturnType<typeof consoleBinding>>
 
 beforeAll(async () => {
@@ -35,11 +37,13 @@ beforeAll(async () => {
   healthUrl = database.consoleHealthUrl
   api = await connect(database.workerUrl)
   health = await connect(healthUrl, { login: 'console-health' })
+  ordinary = await connect(database.consoleUrl, { login: 'console' })
   binding = await consoleBinding()
 })
 
 afterAll(async () => {
   await binding.dispose()
+  await ordinary.close()
   await health.close()
   await api.close()
 })
@@ -156,12 +160,13 @@ describe("an Athlete's health data", () => {
     expect(
       await asHealthLogin({ athleteId, operator: '' }, UNFILTERED)
     ).toEqual([0])
-    await expect(
-      asOwner(
-        ownerUrl,
-        `insert into console.audit_lines (operator, athlete_id, action, reason) values ('${OPERATOR}', '${other}', 'opened_health_data', 'incident')`
-      )
-    ).rejects.toMatchObject({ code: '23514' })
+    for (const why of [`'incident', null`, `'incident', 0`, `'curious', 12`])
+      await expect(
+        asOwner(
+          ownerUrl,
+          `insert into console.audit_lines (operator, athlete_id, action, reason, ticket_number) values ('${OPERATOR}', '${other}', 'opened_health_data', ${why})`
+        )
+      ).rejects.toMatchObject({ code: '23514' })
     expect(await open(uuidv7())).toBe(false)
   })
 
@@ -185,12 +190,76 @@ describe("an Athlete's health data", () => {
     expect(await asHealthLogin({ athleteId }, ...tries)).toEqual(refused)
   })
 
+  it('closes early for the operator who opened it, until they open it again', async () => {
+    const athleteId = await signUp('user_closed')
+    const second = 'second@example.com'
+    const close = async () =>
+      await binding.backend.closeHealthData(OPERATOR, athleteId)
+    // As two tabs would, so one closing has two openings to end.
+    await open(athleteId)
+    await open(athleteId)
+    await open(athleteId, second)
+
+    // A read that is still running when the closing lands answers nothing.
+    const running = await health.whileOpen(
+      { athleteId, operator: OPERATOR },
+      close
+    )
+    // Whatever the times say: all at one time, and a closing that looks older than any opening still in time.
+    const refused: unknown[] = [await read(athleteId)]
+    for (const at of [
+      `now()`,
+      `now() - case action when 'closed_health_data' then interval '16 minutes' else '0' end`,
+    ]) {
+      await asOwner(
+        ownerUrl,
+        `update console.audit_lines set at = ${at} where athlete_id = $1`,
+        [athleteId]
+      )
+      refused.push(await read(athleteId))
+    }
+    await close()
+
+    expect([running, ...refused]).toEqual([undefined, null, null, null])
+    expect(await asHealthLogin({ athleteId }, UNFILTERED)).toEqual([0])
+    expect(await read(athleteId, second)).not.toBeNull()
+    expect(
+      (await linesOf(athleteId)).filter(
+        ({ action }) => action === 'closed_health_data'
+      )
+    ).toEqual([
+      {
+        operator: OPERATOR,
+        action: 'closed_health_data',
+        reason: 'answering_ticket',
+        ticket_number: 12,
+      },
+    ])
+    await open(athleteId)
+    expect(await read(athleteId)).not.toBeNull()
+  })
+
+  it('is closed by no login for an operator it was not given', async () => {
+    const athleteId = await signUp('user_other_closes')
+    await open(athleteId)
+    const line = `insert into console.audit_lines (operator, athlete_id, action, reason, ticket_number)
+      values ('${OPERATOR}', '${athleteId}', 'closed_health_data', 'incident', 1)`
+
+    expect(
+      await asHealthLogin({ athleteId, operator: 'second@example.com' }, line)
+    ).toEqual(['42501'])
+    await expect(
+      ordinary.lookAt({ athleteId }, ({ tx }) => tx.execute(sql.raw(line)))
+    ).rejects.toMatchObject({ cause: { code: '42501' } })
+    expect(await read(athleteId)).not.toBeNull()
+  })
+
   it('is not answered in part when the time runs out during a read, nor to a transaction held open', async () => {
     const athleteId = await signUp('user_midway')
     await open(athleteId)
 
     const seen: number[] = []
-    const answered = await health.readOpen(
+    const answered = await health.whileOpen(
       { athleteId, operator: OPERATOR },
       async ({ tx }) => {
         const rows = async () =>
@@ -232,7 +301,7 @@ describe("an Athlete's health data", () => {
        accepted as (insert into planning.season_plan_approvals (version_id, athlete_id) values ('${version}', '${athleteId}')),
        proposed as (insert into planning.proposals (id, athlete_id, drafted_against_id, engine_version, engine_input, changes, drafted_at, reasons)
          values ('${uuidv7()}', '${athleteId}', '${version}', '1.0.0', '{}', '[]', '2026-12-21T10:00:00Z',
-           '[{"code": "pain-eased", "params": {"pain": "${pain}", "area": "knee", "note": "it clicks"}}]'))
+           '[{"code": "pain-eased", "params": {"pain": "${pain}", "area": "knee", "restriction": "no-running", "until": "2026-12-26", "note": "it clicks"}}]'))
        insert into training.activities (id, athlete_id, sport, name, started_at, started_on, duration_seconds, training_load)
          values ('${uuidv7()}', '${athleteId}', 'cycling', 'Knee still sore', '2026-12-21T10:00:00Z', '2026-12-21', 3600, 99),
            ('${uuidv7()}', '${athleteId}', 'cycling', 'Knee still sore', '2026-12-22T10:00:00Z', '2026-12-22', 3600, 40)`
@@ -248,7 +317,7 @@ describe("an Athlete's health data", () => {
       readiness: only({
         day: '2026-12-21',
         judgement: 'easy-only',
-        reasons: [{ code: 'off', params: { part: 'hrv', position: 'below' } }],
+        reasons: ['Heart rate variability below their usual'],
       }),
       checkIns: only({
         day: '2026-12-21',
@@ -267,11 +336,13 @@ describe("an Athlete's health data", () => {
       },
       versions: only({
         draftedAt: '2026-12-20T10:00:00.000Z',
-        reasons: [{ code: 'until-cleared', params: { from: '2026-12-20' } }],
+        reasons: [
+          'Nothing planned from 20 December 2026 until they end their time off',
+        ],
       }),
       proposals: only({
         draftedAt: '2026-12-21T10:00:00.000Z',
-        reasons: [{ code: 'pain-eased', params: { area: 'knee' } }],
+        reasons: ['Pain in their knee, so no running until 26 December 2026'],
       }),
     })
   })

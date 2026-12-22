@@ -38,6 +38,7 @@ export const AUDIT_ACTIONS = [
   'opened_plan_tab',
   'opened_health_data',
   'read_health_data',
+  'closed_health_data',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -145,8 +146,10 @@ export interface ConsoleBackend {
     why: HealthWhy,
     athleteId: string
   ): Promise<boolean>
-  /** The only method that reads health data: null unless this operator opened this Athlete's less than 15 minutes ago. Each read writes a line, with the opening's reason and ticket. */
+  /** The only method that reads health data: null unless this operator opened this Athlete's less than 15 minutes ago and has not closed it since. Each read writes a line, with the opening's reason and ticket. */
   healthDataOf(operator: string, athleteId: string): Promise<HealthData | null>
+  /** Ends every opening of this Athlete's health data by this operator so far, in any tab, with a line of its own, or no line when none is open; true once nothing is. */
+  closeHealthData(operator: string, athleteId: string): Promise<true>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

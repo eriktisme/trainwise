@@ -19,8 +19,12 @@ export const openHealthData = async (
   return (await backend().healthDataOf(who, athleteId)) ?? 'closed'
 }
 
-/** Reads it again while it is open; `closed` once the 15 minutes are over. */
+/** Reads it again while it is open; `closed` once it no longer is. */
 export const readHealthData = async (
   athleteId: string
 ): Promise<HealthData | 'closed'> =>
   (await backend().healthDataOf(await operator(), athleteId)) ?? 'closed'
+
+/** Ends every opening of it by this operator, in any tab, before its time. */
+export const closeHealthData = async (athleteId: string): Promise<true> =>
+  backend().closeHealthData(await operator(), athleteId)

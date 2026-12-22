@@ -958,7 +958,7 @@ describe('the console', () => {
           p.polrelid = 'console.audit_lines'::regclass
           and (p.polcmd = 'r'
             or p.polcmd = 'a'
-            and pg_get_expr(p.polwithcheck, p.polrelid) = $$((athlete_id IS NULL) OR ${LOOKED_AT})$$)
+            and pg_get_expr(p.polwithcheck, p.polrelid) = $$(((athlete_id IS NULL) OR ${LOOKED_AT}) AND (action <> ALL (ARRAY['read_health_data'::text, 'closed_health_data'::text])))$$)
         )
         and not (
           p.polcmd = 'r'
@@ -1034,7 +1034,7 @@ describe("the console's health data gate", () => {
       'SELECT athletes.athletes: id, user_id',
       'SELECT athletes.interruptions: athlete_id, ends_on, restriction, starts_on, type',
       'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
-      'SELECT console.audit_lines: action, at, athlete_id, operator, reason, ticket_number',
+      'SELECT console.audit_lines: action, at, athlete_id, id, operator, reason, ticket_number',
       'SELECT planning.proposals: athlete_id, drafted_at, id, reasons',
       'SELECT planning.season_plan_approvals: every column',
       'SELECT planning.season_plan_versions: athlete_id, drafted_at, id, plan',
@@ -1064,7 +1064,7 @@ describe("the console's health data gate", () => {
       select p.oid::regprocedure::text from pg_proc p
       where p.pronamespace in (${APP_SCHEMAS})
         and has_function_privilege('trainwise_console_health', p.oid, 'EXECUTE')
-        and p.oid not in ('console.open_health_athlete_id()'::regprocedure, 'console.health_closes_at(timestamptz)'::regprocedure)
+        and p.oid not in ('console.open_health_athlete_id()'::regprocedure, 'console.open_health_line_id()'::regprocedure, 'console.health_closes_at(timestamptz)'::regprocedure)
     `)
 
     expect(offenders).toEqual([])

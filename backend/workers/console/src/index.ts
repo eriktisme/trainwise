@@ -21,6 +21,7 @@ import {
   openAthlete,
   openAuditTab,
   openDeliveryTab,
+  closeHealthData,
   openHealthData,
   openSeasonPlanTab,
   readHealthData,
@@ -251,6 +252,15 @@ class ConsoleApi
       withHealthConnection(this.env, (connection) =>
         readHealthData(connection, operator, athleteId)
       )
+    )
+  }
+
+  async closeHealthData(operator: string, athleteId: string): Promise<true> {
+    return answering('closeHealthData', () =>
+      withHealthConnection(this.env, async (connection) => {
+        await closeHealthData(connection, operator, athleteId)
+        return true as const
+      })
     )
   }
 

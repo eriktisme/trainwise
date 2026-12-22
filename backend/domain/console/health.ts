@@ -1,5 +1,4 @@
 import {
-  type ConsoleReason,
   type ConsoleReasoned,
   type HealthData,
   HealthWhy,
@@ -22,16 +21,12 @@ import type {
   ConsoleScope,
   HealthConnection,
 } from '@/domain/db/connection'
-import {
-  addDays,
-  PROPOSAL_REASONS,
-  READINESS_REASONS,
-  TRADE_OFF_REASONS,
-} from '@/domain/engine'
+import { addDays } from '@/domain/engine'
 import { dayIn, isoInstant, recordedZone } from '@/domain/platform/time-zone'
 
 import { bounded, MOST_ROWS } from './bounded'
 import { limitQueries, lookAt, recordAudit } from './look'
+import { reasonSentence } from './reasons'
 import { auditLines } from './tables'
 
 /**
@@ -56,29 +51,11 @@ export const openHealthData = async (
     async () => true
   )) ?? false
 
-const MEANINGS: Readonly<
-  Partial<Record<string, { readonly params: readonly string[] }>>
-> = { ...PROPOSAL_REASONS, ...READINESS_REASONS, ...TRADE_OFF_REASONS }
-
 const isId = (value: unknown) => z.uuid().safeParse(value).success
-
-// Only the values the engine's own tables name, so nothing a later code carries, such as a title the Athlete typed, slips through.
-const reasonOf = ({
-  code,
-  params,
-}: Reasoned['reasons'][number]): ConsoleReason => ({
-  code,
-  params: Object.fromEntries(
-    (MEANINGS[code]?.params ?? []).flatMap((name) => {
-      const value = params[name]
-      return value === undefined || isId(value) ? [] : [[name, value]]
-    })
-  ),
-})
 
 const reasonedOf = ({ draftedAt, reasons }: Reasoned): ConsoleReasoned => ({
   draftedAt: isoInstant(draftedAt),
-  reasons: reasons.map(reasonOf),
+  reasons: reasons.map(reasonSentence),
 })
 
 const weekNow = async (
@@ -101,6 +78,47 @@ const weekNow = async (
   }
 }
 
+// The opening the database lets this transaction read through.
+const openingOf = async (tx: ConsoleScope['tx']) => {
+  await limitQueries(tx)
+  const [opening] = await tx
+    .select({
+      reason: auditLines.reason,
+      ticketNumber: auditLines.ticketNumber,
+      secondsLeft: sql<number>`extract(epoch from console.health_closes_at(${auditLines.at}) - clock_timestamp())::float8`,
+    })
+    .from(auditLines)
+    .where(sql`${auditLines.id} = console.open_health_line_id()`)
+  return (
+    opening && { ...opening, ticketNumber: opening.ticketNumber ?? undefined }
+  )
+}
+
+/**
+ * Ends what an operator has open of an Athlete's health data, by writing the
+ * audit line that the database then refuses every earlier opening for. With
+ * nothing open, closed already or run out, there is nothing to end and no line.
+ */
+export const closeHealthData = async (
+  connection: HealthConnection,
+  operator: string,
+  athleteId: string
+): Promise<void> => {
+  if (!isId(athleteId)) return
+  await connection.whileOpen({ athleteId, operator }, async ({ tx }) => {
+    const opening = await openingOf(tx)
+    if (opening === undefined) return
+    const { reason, ticketNumber } = opening
+    await recordAudit(tx, {
+      operator,
+      athleteId,
+      action: 'closed_health_data',
+      reason,
+      ticketNumber,
+    })
+  })
+}
+
 /**
  * Reads what an operator has open of an Athlete's health data, as
  * trainwise_console_health, writing a line for the read; null when nothing is
@@ -113,29 +131,19 @@ export const readHealthData = async (
   now = new Date()
 ): Promise<HealthData | null> => {
   if (!isId(athleteId)) return null
-  const read = await connection.readOpen(
+  const read = await connection.whileOpen(
     { athleteId, operator },
     async (scope) => {
       const { tx } = scope
-      await limitQueries(tx)
-      // Its policy shows this role only the lines that open this Athlete to this operator now.
-      const [opening] = await tx
-        .select({
-          reason: auditLines.reason,
-          ticketNumber: auditLines.ticketNumber,
-          secondsLeft: sql<number>`extract(epoch from console.health_closes_at(${auditLines.at}) - clock_timestamp())::float8`,
-        })
-        .from(auditLines)
-        .orderBy(sql`${auditLines.at} desc`)
-        .limit(1)
+      const opening = await openingOf(tx)
       if (opening === undefined) return null
-      const { reason, ticketNumber, secondsLeft } = opening
+      const { secondsLeft, reason, ticketNumber } = opening
       await recordAudit(tx, {
         operator,
         athleteId,
         action: 'read_health_data',
         reason,
-        ticketNumber: ticketNumber ?? undefined,
+        ticketNumber,
       })
       const most = MOST_ROWS + 1
       return {
@@ -143,7 +151,7 @@ export const readHealthData = async (
         readiness: bounded(
           (await readinessJudgedOf(scope, most)).map((each) => ({
             ...each,
-            reasons: each.reasons.map(reasonOf),
+            reasons: each.reasons.map(reasonSentence),
           }))
         ),
         checkIns: bounded(

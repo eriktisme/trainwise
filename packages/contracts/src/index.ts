@@ -341,7 +341,6 @@ export type {
 export type {
   ConsoleCheckIn,
   ConsoleReadiness,
-  ConsoleReason,
   ConsoleReasoned,
   ConsoleTimeOff,
   HealthData,

@@ -300,7 +300,7 @@ The console's Worker holds no database login: it checks who the operator is, the
   A change goes through the domain's own Commands.
 - **Only what the console shows today,** column by column, as `domain/db/roles.integration.spec.ts` lists.
   Every other table is refused until a page needs it.
-- **Health data has a login of its own,** `trainwise_console_health`, which reads nothing until an operator has opened one Athlete's, and then for 15 minutes, as [the health data gate](domain/console/README.md#the-health-data-gate) describes.
+- **Health data has a login of its own,** `trainwise_console_health`, which reads nothing until an operator has opened one Athlete's, and then for 15 minutes or until they close it, as [the health data gate](domain/console/README.md#the-health-data-gate) describes.
 - **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
 - **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.
 

@@ -1,1 +1,3 @@
-ALTER TABLE "console"."audit_lines" ADD CONSTRAINT "audit_lines_health_ticket" CHECK ("action" <> 'opened_health_data' or "ticket_number" is not null);
+ALTER TABLE "console"."audit_lines" ADD CONSTRAINT "audit_lines_health_ticket" CHECK ("action" <> 'opened_health_data' or "ticket_number" is not null);--> statement-breakpoint
+ALTER TABLE "console"."audit_lines" ADD CONSTRAINT "audit_lines_ticket_number" CHECK ("ticket_number" > 0);--> statement-breakpoint
+ALTER TABLE "console"."audit_lines" ADD CONSTRAINT "audit_lines_reason" CHECK ("reason" in ('answering_ticket', 'incident', 'athlete_asked_by_email', 'checking_fix'));

@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "5dd648e0-98dd-48dc-9b01-e562c79869c3",
+  "id": "385cdb2f-91f2-43e3-80f5-f76ecebfdcee",
   "prevIds": [
     "ccb2f061-6b11-455a-b497-5d2fa9ef87b3"
   ],
@@ -26,6 +26,44 @@
         "n|col|console.audit_lines.action",
         "n|col|console.audit_lines.ticket_number"
       ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "console",
+        "audit_lines"
+      ],
+      "writes": [
+        "s|ck|console.audit_lines.audit_lines_ticket_number",
+        "n|ck|console.audit_lines.audit_lines_ticket_number",
+        "e|ck|console.audit_lines.audit_lines_ticket_number",
+        "n|con|console.audit_lines.audit_lines_ticket_number"
+      ],
+      "reads": [
+        "n|tbl|console.audit_lines",
+        "n|sch|console",
+        "n|col|console.audit_lines.ticket_number"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "console",
+        "audit_lines"
+      ],
+      "writes": [
+        "s|ck|console.audit_lines.audit_lines_reason",
+        "n|ck|console.audit_lines.audit_lines_reason",
+        "e|ck|console.audit_lines.audit_lines_reason",
+        "n|con|console.audit_lines.audit_lines_reason"
+      ],
+      "reads": [
+        "n|tbl|console.audit_lines",
+        "n|sch|console",
+        "n|col|console.audit_lines.reason"
+      ]
     }
   ],
   "deltas": [
@@ -36,6 +74,26 @@
         "table": "audit_lines",
         "name": "audit_lines_health_ticket",
         "value": "\"action\" <> 'opened_health_data' or \"ticket_number\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "console",
+        "table": "audit_lines",
+        "name": "audit_lines_ticket_number",
+        "value": "\"ticket_number\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "console",
+        "table": "audit_lines",
+        "name": "audit_lines_reason",
+        "value": "\"reason\" in ('answering_ticket', 'incident', 'athlete_asked_by_email', 'checking_fix')",
         "entityType": "checks"
       }
     }
