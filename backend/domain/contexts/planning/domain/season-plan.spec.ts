@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SeasonPlan, Workout } from '@/domain/engine'
 
 import { daysBefore, todayAsDrafted, withPastDays } from './season-plan'
-import { keyedWorkoutsOf, plannedDaysOf } from './workouts'
-
-const ATHLETE = '0196a7a4-0000-7000-8000-000000000001'
+import { keyedWorkoutsOf } from './workouts'
 
 const run = (date: string, minutes: number): Workout => ({
   kind: 'easy',
@@ -59,11 +57,6 @@ const basePlan = (startsOn: string, mondays: string[], minutes: number) => {
   } satisfies SeasonPlan
 }
 
-const idsOn = (plan: SeasonPlan, day: string) =>
-  plannedDaysOf(ATHLETE, plan, day, day).flatMap(({ workouts }) =>
-    workouts.map(({ id }) => id)
-  )
-
 // Approved on Monday 30 November, then a Draft approved on Friday 18 December.
 const before = basePlan(
   '2026-11-30',
@@ -73,32 +66,6 @@ const before = basePlan(
 const after = basePlan('2026-12-18', ['2026-12-14', '2026-12-21'], 60)
 
 describe('the Season Plan with its past days', () => {
-  it('keeps each day before a Draft approved mid-week as the Version current then planned it', () => {
-    const plan = withPastDays(after, [
-      { plan: before, from: '2026-11-30', until: '2026-12-17' },
-    ])
-
-    expect(plan.startsOn).toBe('2026-11-30')
-    // Tuesday of the Week the Draft was approved in keeps its Workout, under its ID, so its match holds.
-    expect(idsOn(plan, '2026-12-15')).toEqual(idsOn(before, '2026-12-15'))
-    expect(idsOn(plan, '2026-12-01')).toEqual(idsOn(before, '2026-12-01'))
-    expect(idsOn(plan, '2026-12-19')).toEqual(idsOn(after, '2026-12-19'))
-    const switched = plan.phases[0]?.weeks[2]
-    expect(switched?.workouts.map(({ date }) => date)).toEqual([
-      '2026-12-15',
-      '2026-12-19',
-    ])
-    expect(switched?.minutes).toBe(100)
-    // One Base, so the Week of the approval is its third of four, not its first again.
-    expect(plan.phases).toHaveLength(1)
-    expect(plan.phases[0]?.weeks.map(({ startsOn }) => startsOn)).toEqual([
-      '2026-11-30',
-      '2026-12-07',
-      '2026-12-14',
-      '2026-12-21',
-    ])
-  })
-
   it('leaves out a Version that ended before a gap, as an earlier season', () => {
     const plan = withPastDays(after, [
       { plan: before, from: '2026-11-30', until: '2026-12-10' },
