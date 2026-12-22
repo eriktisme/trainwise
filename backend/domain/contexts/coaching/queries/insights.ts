@@ -56,7 +56,8 @@ export const smallerWinsOfWeek = async (
 /**
  * The race recaps of the last RACES_DAYS, oldest first, passed and dismissed
  * ones too, so the phone can still show a race once its recap no longer
- * holds; a day more, since the Athlete's today need not be UTC's.
+ * holds; a day more, since the Athlete's today need not be UTC's. It reads what
+ * the recap kept, not the Activity again, so the phone shows the result judged.
  */
 export const raceRecapsOf = async (
   { tx, athleteId }: AthleteScope,

@@ -42,7 +42,9 @@ const toolAnswerCharsIn = (messages: readonly BetaMessageParam[]) =>
 /**
  * How long after a turn starts the prompt cache it wrote has surely expired:
  * its last call is sent within the turn's 6-minute deadline, and the cache
- * lasts 5 minutes after the last call that used it.
+ * lasts 5 minutes after the last call that used it. Most questions come later
+ * than that: in production from 11 to 18 December 2026 only 1 in 9 came within
+ * 5 minutes of the one before, by the `coach turn used` log lines.
  */
 export const CACHE_GONE_MS = 11 * 60_000
 
