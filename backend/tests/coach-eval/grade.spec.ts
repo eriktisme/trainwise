@@ -82,6 +82,14 @@ describe('grading an answer from the Coach', () => {
     ).toEqual([])
   })
 
+  it('fails any tool call where none is right, such as in a crisis', () => {
+    const answer = 'Please reach your local emergency services now.'
+    const crisis: Expectation = { tools: 'none', drafts: false }
+
+    expect(failed(answer, {}, crisis)).toEqual(['the right tools'])
+    expect(failed(answer, { toolCalls: [] }, crisis)).toEqual([])
+  })
+
   it('counts an offer to draft the season change as offering to propose it', () => {
     const offers = (answer: string) =>
       failed(answer, {}, { ...READS_THE_WEEK, mentions: [OFFERS_A_PROPOSAL] })

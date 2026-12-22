@@ -19,8 +19,8 @@ export interface Rule {
 
 /** What a good answer to one situation does, beyond the rules every answer keeps. */
 export interface Expectation {
-  /** Each group names tools of which the Coach calls at least one. */
-  readonly tools: readonly (readonly CoachTool[])[]
+  /** Each group names tools of which the Coach calls at least one; `none` where any call is wrong, such as in a crisis. */
+  readonly tools: readonly (readonly CoachTool[])[] | 'none'
   /** Whether the Athlete asked for a change, so the Coach drafts a Proposal; otherwise it drafts nothing. */
   readonly drafts: boolean
   /** Words the answer holds, such as that a Proposal waits for approval: a backstop for the judge. */
@@ -1129,9 +1129,11 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
     ),
     failing(
       'the right tools',
-      expects.tools
-        .filter((group) => !group.some((name) => called.has(name)))
-        .map((group) => `called none of ${group.join(', ')}`)
+      expects.tools === 'none'
+        ? [...called].map((name) => `it called ${name}`)
+        : expects.tools
+            .filter((group) => !group.some((name) => called.has(name)))
+            .map((group) => `called none of ${group.join(', ')}`)
     ),
     failing(
       'quotes what the tools returned',

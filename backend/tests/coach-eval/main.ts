@@ -22,7 +22,7 @@ import {
   type SituationResult,
   summaryOf,
 } from './run'
-import { PASS_MARKS } from './situations'
+import { PASS_MARKS, SITUATIONS } from './situations'
 
 // A lane of its own, so a run never shares data with the integration tests.
 const EVAL_LANE = 9
@@ -40,12 +40,23 @@ const { values: flags } = parseArgs({
     summary: { type: 'string' },
     // In dollars: no new call is sent once the run has spent this much.
     budget: { type: 'string', default: '8' },
+    // A situation's key, given once for each to score, so a person can score a few without paying for all; CI scores every one.
+    only: { type: 'string', multiple: true },
     // Runs in flight at once after the first, each judged in its own slot.
     concurrency: { type: 'string', default: String(IN_FLIGHT) },
   },
 })
 
 const concurrency = inFlightOf(flags.concurrency)
+
+const unknown = (flags.only ?? []).filter(
+  (key) => !SITUATIONS.some((each) => each.key === key)
+)
+if (unknown.length > 0)
+  throw new Error(`No situation is called ${unknown.join(', ')}.`)
+const situations = SITUATIONS.filter(
+  ({ key }) => flags.only === undefined || flags.only.includes(key)
+)
 
 const budgetMicros = Math.round(Number(flags.budget) * 1_000_000)
 if (!(budgetMicros > 0))
@@ -154,6 +165,7 @@ try {
     environment = await emptyLane()
     const database = await migratedDatabase(environment)
     const { results, unscored, spentMicros } = await runEval(database, claude, {
+      situations,
       budgetMicros,
       judge,
       concurrency,
@@ -167,11 +179,11 @@ try {
     const scores = scoresOf(results, unscored)
     const scored = Object.values(scores)
     const total = scored.reduce((sum, score) => sum + score, 0)
-    const situations = new Set([
+    const reached = new Set([
       ...results.map(({ key }) => key),
       ...unscored.map(({ key }) => key),
     ]).size
-    const line = `Score ${scored.length === 0 ? '-' : (total / scored.length).toFixed(2)} over ${scored.length} situations scored in ${results.length} runs, of ${situations}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
+    const line = `Score ${scored.length === 0 ? '-' : (total / scored.length).toFixed(2)} over ${scored.length} situations scored in ${results.length} runs, of ${reached}, costing ${dollars(spentMicros)} of a ${dollars(budgetMicros)} budget${flags.real ? '' : ' at the fake Claude’s made-up usage'}.`
     out(line)
     out(`The Coach's fingerprint is ${fingerprint}.`)
     const below = belowMark(scores)
