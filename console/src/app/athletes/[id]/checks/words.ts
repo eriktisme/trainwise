@@ -147,13 +147,25 @@ const deliveryFix = (providers: DeliveryCheck['providers']): string | null => {
     : null
 }
 
-const delivery = ({ providers }: DeliveryCheck): Said => ({
-  evidence: providers.flatMap(({ provider, connection, deliveries }) => [
-    ...(connection === 'working' ? [] : [notSending(provider, connection)]),
-    ...deliveries.map((each) => deliveryLine(provider, each)),
-  ]),
-  fix: deliveryFix(providers),
-})
+// What went wrong stands above what was sent, so it is not looked for among a week of Workouts.
+const delivery = ({ providers }: DeliveryCheck): Said => {
+  const lines = providers.flatMap(({ provider, deliveries }) =>
+    deliveries.map((each) => ({
+      wrong: each.wrong,
+      line: deliveryLine(provider, each),
+    }))
+  )
+  return {
+    evidence: [
+      ...providers.flatMap(({ provider, connection }) =>
+        connection === 'working' ? [] : [notSending(provider, connection)]
+      ),
+      ...lines.filter(({ wrong }) => wrong).map(({ line }) => line),
+      ...lines.filter(({ wrong }) => !wrong).map(({ line }) => line),
+    ],
+    fix: deliveryFix(providers),
+  }
+}
 
 const plan = ({ acceptedAt, draftWaitingSince }: PlanCheck): Said => {
   const evidence = [
