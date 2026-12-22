@@ -299,6 +299,8 @@ The console's Worker holds no database login: it checks who the operator is, the
   Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
   A change goes through the domain's own Commands.
 - **Only what the console shows today.** That is the Athlete's own row in `athletes.athletes`: their ID, their User, when they signed up and whether they are synthetic.
+  For [the checks](domain/console/README.md#the-checks) it also reads whether they turned the Coach on, what each turn cost and when, which Providers they connected and when one was lost, how the Import and each Delivery stand, and when each Season Plan Version was drafted, accepted or declined.
+  Never a word of a Conversation, a token, what was sent, or a plan and the input it was made from, which holds Interruptions and Restrictions.
   Beside it, the audit log lists what every operator did.
   Every other table is refused until a page needs it.
 - **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
@@ -310,7 +312,7 @@ A page that needs another table adds its grant and policy with the query that re
 It grants single columns, never the whole table:
 
 ```sql
-GRANT SELECT (athlete_id, status) ON providers.imports TO trainwise_console;  -- only what the console shows
+GRANT SELECT (athlete_id, provider, status) ON providers.imports TO trainwise_console;  -- only what the console shows
 CREATE POLICY imports_console ON providers.imports FOR SELECT TO trainwise_console
   USING (athlete_id = (SELECT athletes.console_athlete_id()));
 ```

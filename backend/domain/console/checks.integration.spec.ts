@@ -193,8 +193,11 @@ describe("the checks on an Athlete's page", () => {
   it('answer without one that times out and one that breaks, and the look keeps its line', async () => {
     const athleteId = await healthy('user_slow')
     const blocking = new Client({ connectionString: ownerUrl })
+    blocking.on('error', () => {})
     await blocking.connect()
     try {
+      // Lets go by itself, so a check with no limit answers late and fails the test rather than hanging it.
+      await blocking.query("set idle_in_transaction_session_timeout = '3s'")
       await blocking.query('begin')
       await blocking.query('lock table coaching.turns in access exclusive mode')
       await asOwner(
