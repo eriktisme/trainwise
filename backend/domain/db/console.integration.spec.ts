@@ -189,7 +189,7 @@ describe('the console refused', () => {
     Object.fromEntries(statements.map((statement) => [statement, '42501']))
 
   // From the catalogue, so a table added later is refused too until a guard names it.
-  it('every other table about an Athlete but the audit log and what the checks read, health data included', async () => {
+  it('every other table about an Athlete but the audit log and what a page reads, health data included', async () => {
     const tables = await asOwner(
       ownerUrl,
       `select attrelid::regclass::text as table from pg_attribute a
@@ -206,10 +206,23 @@ describe('the console refused', () => {
         'select 1 from wellness.check_ins',
         'select 1 from athletes.interruptions',
         'select 1 from planning.pain_reports',
-        'select 1 from planning.proposals',
         'select 1 from coaching.insights',
       ])
     )
+    expect(await codesOf(reads)).toEqual(allRefused(reads))
+  })
+
+  it('what a plan holds, what a Proposal changes and why, and the words of the Athlete, on tables it reads in part', async () => {
+    const reads = [
+      'select plan from planning.season_plan_versions',
+      'select engine_input from planning.season_plan_versions',
+      'select engine_input from planning.proposals',
+      'select changes from planning.proposals',
+      'select reasons from planning.proposals',
+      'select name from planning.goal_events',
+      'select name from training.activities',
+    ]
+
     expect(await codesOf(reads)).toEqual(allRefused(reads))
   })
 
