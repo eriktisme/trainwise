@@ -82,6 +82,7 @@ Nothing deploys it from here.
   It is a 1200 by 630 PNG of the hero's headline beside its example Week, in the light theme.
 - **The colours are the app's.**
   `globals.css` imports `@repo/brand/web.css`, shared with the console, which imports `quiet.css`, maps its `light` and `dark` themes to the visitor's own setting, and names every token so Tailwind knows them.
+  The form's field and button are `@repo/ui`'s, shadcn/ui on Radix shared with the console, sized for the page through `className`.
   The lockups and favicon are imported from `packages/brand/src/logo` at build time, not copied.
 - **The zone's rules are in the deploy.**
   The rate limit on `/waitlist`, 10 requests in 10 seconds by IP, is in `backend/workers/api/src/edge.ts`, since Cloudflare's Free plan has one rate limiting rule for the whole zone.

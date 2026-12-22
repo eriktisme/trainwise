@@ -1,14 +1,4 @@
 @import 'tailwindcss';
 
 @import '@repo/brand/web.css';
-
-/* shadcn's component names, each one a Quiet token, so its components wear the app's colours in both themes. */
-@theme inline {
-  --color-primary: var(--color-accent);
-  --color-primary-foreground: var(--color-accent-foreground);
-  --color-secondary: var(--color-surface);
-  --color-secondary-foreground: var(--color-foreground);
-  --color-destructive: var(--color-danger);
-  --color-input: var(--color-border);
-  --color-ring: var(--color-accent);
-}
+@import '@repo/ui/theme.css';

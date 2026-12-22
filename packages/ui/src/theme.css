@@ -1,0 +1,13 @@
+/* Tailwind does not look inside node_modules, where the apps find this package, so it is told to read the components' classes here. */
+@source './components';
+
+/* shadcn's colour names, each one a Quiet token from @repo/brand/web.css, so its components wear TrainWise's colours in both themes. */
+@theme inline {
+  --color-primary: var(--color-accent);
+  --color-primary-foreground: var(--color-accent-foreground);
+  --color-secondary: var(--color-surface);
+  --color-secondary-foreground: var(--color-foreground);
+  --color-destructive: var(--color-danger);
+  --color-input: var(--color-border);
+  --color-ring: var(--color-accent);
+}

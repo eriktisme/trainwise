@@ -8,6 +8,6 @@ These are the rules that cost the most when missed.
 - Nothing the console shows about an Athlete is cached: every response stays `Cache-Control: no-store`.
 - Its logs carry no personal or health data, like the API's.
 - vinext builds the console, so never add `next`, `@cloudflare/vite-plugin` or a Wrangler config; Alchemy's `Website.Vinext` deploys `worker/index.ts`.
-- Components come from shadcn/ui on Radix, into `src/components/ui/`; after `shadcn add`, check its imports use `@/lib/utils` and its colours and radii are ones `globals.css` and Quiet define, as `README.md` says.
-- Every colour is a Quiet token, which `src/app/globals.css` gets through `@repo/brand/web.css`, shared with the site; the console's own stylesheet adds only shadcn's names for them.
+- A button, field or badge comes from `@repo/ui`, shared with the site; add a new one there, as its README says, never into `console/`.
+- Every colour is a Quiet token, from `@repo/brand/web.css` and `@repo/ui/theme.css`, which `src/app/globals.css` imports.
 - Publish nothing: the Deploy workflow deploys the console, and a person starts it.

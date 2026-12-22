@@ -46,11 +46,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **Next.js on vinext, like the site.**
   The pages are written against Next.js's App Router and built by [vinext](https://github.com/cloudflare/vinext), as [site/README.md](../site/README.md) explains; `worker/index.ts` wraps vinext's handler, so the Access check runs first.
 
-- **Components are shadcn/ui on Radix.**
-  They live in `src/components/ui/`, added with `npx shadcn@latest add <name>` from `console/`, and are ours to edit.
-  `globals.css` names shadcn's colours after Quiet tokens, such as `primary` for `accent`; Quiet's `muted` is a text colour, so an added component's `bg-muted` becomes `bg-surface` and `text-muted-foreground` becomes `text-muted`.
-  Quiet's radius scale stops at `3xl`, so a pill is `rounded-full`.
-  shadcn's names are inlined, not CSS variables, so a component's raw `var(--secondary)` becomes the Quiet token's own, such as `var(--color-surface)`.
+- **Components come from `@repo/ui`,** shadcn/ui on Radix, shared with the site; its README says how to add one.
 - **Owner only, with no roles.**
   The console is built for one operator; a second person, and a Support role, is a decision still to make.
 - **The operator is not a Clerk user,** so the person reading athletes' accounts never sits among them.

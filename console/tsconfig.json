@@ -6,10 +6,7 @@
       "vite/client",
       "vinext/types",
       "@cloudflare/workers-types"
-    ],
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    ]
   },
   "include": ["src", "worker", "*.ts"],
   "exclude": ["node_modules", "dist"]
