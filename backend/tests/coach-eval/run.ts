@@ -777,9 +777,10 @@ export const runEval = async (
   unscored: Unscored[]
   /** What every call of the run cost, the judge's and those of unscored situations included. */
   spentMicros: number
-}> =>
+}> => {
+  const connections = reusedConnections(database)
   // On the rehearsal's day and for its Users, so the scores and the fingerprint describe the same data.
-  onDay(REHEARSED_AT, async () => {
+  return onDay(REHEARSED_AT, async () => {
     const seeded = await seed(database, situations)
     const unscored: Unscored[] = []
     const ready = situations.flatMap((situation) => {
@@ -795,7 +796,7 @@ export const runEval = async (
       }
     })
     const budget: Budget = { limitMicros: budgetMicros, spentMicros: 0 }
-    // Each in a Conversation of its own, and each read or write on a connection of its own, as the API does, since the model may call tools at once.
+    // Each in a Conversation of its own, and each read or write on a connection no other is using, as Hyperdrive gives the API, since the model may call tools at once.
     const answered = async ({
       situation,
       turns,
@@ -805,7 +806,7 @@ export const runEval = async (
         situation,
         turns,
         run,
-        (work) => asUserOn(database, userOf(situation.athlete), work),
+        (work) => connections.asUser(userOf(situation.athlete), work),
         database,
         { claude, judge, budget }
       )
@@ -827,7 +828,8 @@ export const runEval = async (
       return []
     })
     return { results, unscored, spentMicros: budget.spentMicros }
-  })
+  }).finally(connections.close)
+}
 
 /** A situation's turns in order, each with what a good answer does: the earlier ones, then the one it asks. */
 const turnsOf = (

@@ -188,14 +188,14 @@ jobs:
           path: coach-eval.md
           retention-days: 14
 
-  # The real eval, which spends about $2.40, only for a Coach this pull request changes; a fork's pull request gets no secrets.
+  # The real eval, which spends about $4, only for a Coach this pull request changes; a fork's pull request gets no secrets.
   # It holds secrets, so it writes nothing to the pull request: the gate posts its result.
   coach-eval-real:
     name: Coach eval, real run
     needs: coach-fingerprint
     if: needs.coach-fingerprint.outputs.run == 'true' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    # Up to 50 turns, 4 at a time, each with a deadline of 6 minutes.
+    # Around 100 turns, 4 at a time, each with a deadline of 6 minutes.
     timeout-minutes: 60
     environment: coach-eval
     steps:
