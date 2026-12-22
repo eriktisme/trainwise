@@ -117,13 +117,13 @@ describe('the list of Conversations', () => {
   })
 })
 
-describe('an Athlete left without an answer', () => {
-  const ended = (id: string, outcome: TurnRow['outcome']): TurnRow => ({
-    ...turn,
-    id,
-    outcome,
-  })
+const ended = (id: string, outcome: TurnRow['outcome']): TurnRow => ({
+  ...turn,
+  id,
+  outcome,
+})
 
+describe('an Athlete left without an answer', () => {
   it.each([
     'declined',
     'failed',
@@ -151,7 +151,10 @@ describe('an Athlete left without an answer', () => {
   })
 
   it('sees none of what a declined turn had already written, such as one kept before TrainWise held it back', () => {
-    const declined = { ...ended('t1', 'declined'), answer: 'Run through it, and' }
+    const declined = {
+      ...ended('t1', 'declined'),
+      answer: 'Run through it, and',
+    }
 
     expect(shownTurn(declined, new Set())).toMatchObject({
       outcome: 'declined',

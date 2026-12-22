@@ -527,6 +527,7 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
   The box is given its text on every keystroke, outside a transition: iOS grows a field only from the text it is given, and text that lags the keyboard drops letters.
   The field spans the box in both shapes and only Send moves, since React Native kept the open shape's layout after sending when the field switched between sharing a wrapping row with Send and taking the full width, and the sent message was drawn over the end of the answer before it.
 - **No signal** is said in the composer, and nothing is kept as if sent.
+  That notice takes at most a third of the screen and scrolls within it, since at the largest text size it once covered the whole Coach tab, Something hurts included.
   "Why today's workout?" then opens the Workout, whose reasons are on the phone, and Something hurts opens the pain sheet, which works offline.
 - **This month's limit.** Once the Spend Cap is reached, the composer says the day the Coach answers again, and never what it costs.
 - **A Proposal the Coach drafts** is the same card as everywhere else, approved the same way.

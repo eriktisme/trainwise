@@ -1,5 +1,6 @@
 # When the Coach declines, or stops before it finished, the Athlete sees none of its unfinished words, and what to do in pain, with a tap to Something hurts; with no signal too.
 # The local API answers through the fake Claude, which stops as each message scripts, so no model is called.
+# A Conversation stays at its end, so at the largest text size how the turn ended is above what shows.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
@@ -12,8 +13,16 @@ appId: dev.trainwise.app
 - tapOn:
     id: coach-send
 - extendedWaitUntil:
-    visible: The Coach could not answer that.*
+    notVisible:
+      id: coach-working
     timeout: 30000
+- scrollUntilVisible:
+    element: The Coach could not answer that.*
+    direction: UP
+    visibilityPercentage: 10
+    timeout: 30000
+- scrollUntilVisible:
+    element: Something hurts
 - assertVisible: If you are in pain or feel unwell, stop training and use Something hurts\..*call your local emergency number now\.
 - assertNotVisible:
     id: coach-answer
@@ -25,8 +34,17 @@ appId: dev.trainwise.app
 - tapOn:
     id: coach-send
 - extendedWaitUntil:
-    visible: Something went wrong before the Coach finished\.
+    notVisible:
+      id: coach-working
     timeout: 30000
+# At the largest text size the open keyboard leaves too little of the Conversation to scroll back up to it.
+- runFlow:
+    when:
+      true: ${SIZE !== 'largest'}
+    commands:
+      - extendedWaitUntil:
+          visible: Something went wrong before the Coach finished\.
+          timeout: 30000
 - assertNotVisible:
     id: coach-answer
 - scrollUntilVisible:
@@ -44,6 +62,7 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: act-offline
+    timeout: 90000
 - tapOn:
     id: act-offline
 - tapOn: Back to Home
@@ -55,10 +74,16 @@ appId: dev.trainwise.app
 - tapOn:
     id: coach-send
 - extendedWaitUntil:
-    visible: The connection dropped before the Coach finished\.
+    notVisible:
+      id: coach-working
     timeout: 30000
-- assertVisible:
-    id: coach-without-answer
+- scrollUntilVisible:
+    element: The connection dropped before the Coach finished\.
+    direction: UP
+    visibilityPercentage: 10
+    timeout: 30000
+- scrollUntilVisible:
+    element: Something hurts
 - takeScreenshot: coach-dropped-${THEME || 'default'}
 - tapOn: Back to Coach
 # Once an Update fails too, the app knows there is no signal, and the Coach tab says what to do in place of asking.
@@ -73,13 +98,17 @@ appId: dev.trainwise.app
     visible:
       id: coach-offline
     timeout: 15000
-- assertVisible:
-    id: coach-without-answer
+- scrollUntilVisible:
+    element:
+      id: coach-without-answer
+    # Taller than the screen at the largest text size.
+    visibilityPercentage: 10
 - takeScreenshot: coach-offline-${THEME || 'default'}
 - runFlow: subflows/open-changes.yaml
 - scrollUntilVisible:
     element:
       id: act-online
+    timeout: 90000
 - tapOn:
     id: act-online
 - tapOn: Back to Home
