@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 /** An Athlete as the support console shows them, never with anything from their health data. */
 export interface ConsoleAthlete {
   readonly id: string
@@ -6,7 +8,88 @@ export interface ConsoleAthlete {
   readonly synthetic: boolean
 }
 
+/** Why an operator looks at an Athlete or acts for them: a closed list, since free text would gather personal data. */
+export const AUDIT_REASONS = [
+  'answering_ticket',
+  'incident',
+  'athlete_asked_by_email',
+  'checking_fix',
+] as const
+
+export type AuditReason = (typeof AUDIT_REASONS)[number]
+
+/** What an operator did in the console, as its audit line names it. */
+export const AUDIT_ACTIONS = [
+  'searched',
+  'opened_athlete',
+  'opened_audit_tab',
+] as const
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number]
+
+/** Why, as the operator chose it, which every look at an Athlete carries. */
+export const AuditWhy = z.object({
+  reason: z.enum(AUDIT_REASONS),
+  ticketNumber: z.number().int().positive().max(2_147_483_647).optional(),
+})
+
+export type AuditWhy = z.infer<typeof AuditWhy>
+
+/** One line of the audit log. */
+export interface AuditLine {
+  /** Higher for a later line. */
+  readonly id: number
+  readonly operator: string
+  /** An ISO time in UTC. */
+  readonly at: string
+  /** Null for a search that found no one; once erased, a random ID that points to no one. */
+  readonly athleteId: string | null
+  readonly erased: boolean
+  readonly action: AuditAction
+  readonly reason: AuditReason
+  readonly ticketNumber: number | null
+}
+
+/** Which lines the Audit log page shows; the days are in UTC, both included. */
+export const AuditFilter = z.object({
+  operator: z.string().max(254).optional(),
+  action: z.enum(AUDIT_ACTIONS).optional(),
+  from: z.iso.date().optional(),
+  until: z.iso.date().optional(),
+  /** Only lines older than this one, for the next page. */
+  before: z.number().int().positive().optional(),
+})
+
+export type AuditFilter = z.infer<typeof AuditFilter>
+
+/** One page of one Athlete's lines, newest first. */
+export interface AuditTab {
+  readonly lines: readonly AuditLine[]
+  /** What `before` takes for the next page; null on the last. */
+  readonly older: number | null
+}
+
+/** One page of the audit log. */
+export interface AuditPage extends AuditTab {
+  /** Everyone with a line in the whole log, to filter by. */
+  readonly operators: readonly string[]
+}
+
 /** What the console's Worker may ask the backend over its service binding; `operator` is the email Access verified, never one the browser sent. */
 export interface ConsoleBackend {
-  athlete(operator: string, athleteId: string): Promise<ConsoleAthlete | null>
+  /** Writes an audit line with the look; null, and no line, when there is no such Athlete. */
+  athlete(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<ConsoleAthlete | null>
+  /** One Athlete's lines, newest first, from `before` on when given; reading them writes a line of its own. */
+  auditLinesOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    before?: number
+  ): Promise<AuditTab | null>
+  /** Everyone's lines, which are what operators did, so reading them writes none. */
+  auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

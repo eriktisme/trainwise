@@ -214,7 +214,7 @@ A context has four layers:
 A Worker or another context reaches a context only through its `index.ts`.
 A change the Athlete makes in the app arrives as a Command, which `sync` hands to the context that owns it; [Adding a Command](domain/contexts/sync/README.md#adding-a-command) lists what a new one touches.
 
-Two parts sit outside the contexts: the [Training Engine](domain/engine/README.md), a pure library that builds a Season Plan the same way from the same inputs, and [erasing an account](domain/erasure/README.md), which reaches into every context.
+Three parts sit outside the contexts: the [Training Engine](domain/engine/README.md), a pure library that builds a Season Plan the same way from the same inputs, [erasing an account](domain/erasure/README.md), which reaches into every context, and [the audit log](domain/console/README.md), the record of what operators did in the support console.
 
 ### Schemas
 
@@ -294,10 +294,11 @@ The console's Worker holds no database login: it checks who the operator is, the
   A query that forgets to filter gets that one Athlete, and one in a transaction that named no one gets nothing.
 - **It trusts the name it is given.** Everywhere else a policy works out the Athlete from the signed-in User; an operator has none, and naming someone else's Athlete is what the console is for.
   So its policies ask a function of their own, `athletes.console_athlete_id()`, which no other role may call: no athlete's request can reach a policy that believes a name.
-- **It writes to none of our tables.** On them the role holds `SELECT` and nothing else, and it can take no other role.
+- **It writes to one table, the [audit log](domain/console/README.md).** Every look at an Athlete adds a line there, in its own transaction; on our other tables the role holds `SELECT` at most, and it can take no other role.
   Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
   A change goes through the domain's own Commands.
 - **Only what the console shows today.** That is the Athlete's own row in `athletes.athletes`: their ID, their User, when they signed up and whether they are synthetic.
+  Beside it, the audit log lists what every operator did.
   Every other table is refused until a page needs it.
 - **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
 - **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.
@@ -513,7 +514,7 @@ So a transaction never holds two roles' privileges at once, and a job that forge
 | `trainwise_jobs`    | Read across real Athletes                                                                           |
 | `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                      |
 | `trainwise_mirror`  | Write an Athlete's Thresholds and Zones, which no other role may, since TrainWise only mirrors them |
-| `trainwise_erasure` | Delete every row of one Athlete, and remember their User for a day                                  |
+| `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day  |
 
 - **Acting for an Athlete.** A job first finds the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens that Athlete's transaction, so a job cannot act for a Synthetic Athlete at all.
 - **The API and the outbox.** The API's role may only add a waiting message for its own Athlete, and never read one back.
