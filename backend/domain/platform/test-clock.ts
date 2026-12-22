@@ -4,12 +4,17 @@ import { AsyncLocalStorage } from 'node:async_hooks'
  * A clock for tests that need a weekday other than today's, such as a
  * Season Plan whose first Week is one Sunday long. Inside `withDaysAhead`
  * every `new Date()` and `Date.now()` reads that many days later, in the
- * test's own process and, through TEST_CLOCK_HEADER, in the local API, so
- * both agree on the Athlete's today. Postgres's own now() is left alone.
+ * test's own process and, through TEST_CLOCK_HEADER, in the local API. A
+ * message recorded there carries it on through TEST_CLOCK_KEY to the local
+ * jobs Worker, so all three agree on the Athlete's today. Postgres's own
+ * now() is left alone: it orders rows and times leases, never picks a day.
  */
 
 /** Asks the local API to read its clock this many whole days ahead for one request; anywhere but locally it is ignored. */
 export const TEST_CLOCK_HEADER = 'Test-Clock-Days-Ahead'
+
+/** Carries the clock in a queued message's payload, and so in every message its handler records; anywhere but locally it is ignored. */
+export const TEST_CLOCK_KEY = 'testClockDaysAhead'
 
 const DAY_MS = 86_400_000
 
@@ -53,15 +58,20 @@ export const testClockHeaders = (): Record<string, string> => {
   return days === undefined ? {} : { [TEST_CLOCK_HEADER]: String(days) }
 }
 
-/** Runs `run` with the clock the request asks for, only when the Worker runs locally. */
+/** What a message recorded now carries of the clock `withDaysAhead` set, or nothing outside it. */
+export const testClockPayload = (): Record<string, number> => {
+  const days = ahead.getStore()
+  return days === undefined ? {} : { [TEST_CLOCK_KEY]: days }
+}
+
+/** Runs `run` with the clock the request or message asks for, only when the Worker runs locally. */
 export const withRequestedClock = <T>(
   environment: string | undefined,
-  requested: string | null,
+  requested: string | number | boolean | null | undefined,
   run: () => T
 ): T => {
   const days = Number(requested)
   return environment === 'local' &&
-    requested !== null &&
     Number.isInteger(days) &&
     days > 0 &&
     days < 366

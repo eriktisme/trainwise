@@ -41,6 +41,7 @@ import {
 } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
+import { TEST_CLOCK_KEY, withRequestedClock } from '@/domain/platform/test-clock'
 import { utcDayOf } from '@/domain/platform/time-zone'
 
 import { beat } from './heartbeat'
@@ -342,9 +343,11 @@ const deliver = async (
           const deliverIt = deliveryOf(env, type)
           if (deliverIt === undefined)
             throw new MessageFailed('UnknownMessageType', type)
-          const { delivered, outcome } = await deliverIt(
-            connection,
-            message.body
+          // Locally a test may have asked for another weekday; deployed, what the message carries is ignored.
+          const { delivered, outcome } = await withRequestedClock(
+            env.ENVIRONMENT,
+            message.body.payload[TEST_CLOCK_KEY],
+            () => deliverIt(connection, message.body)
           )
           log({
             service: SERVICE,
