@@ -223,7 +223,12 @@ export const redraftFirstDay = (
     ? newest.input.startsOn
     : today
 
-/** The days of Activities a Draft reads before its first day: the engine's four Weeks before the first day's Week. */
+/**
+ * The days of Activities and Pain Reports a Draft reads before its first
+ * day: the engine's four Weeks before the first day's Week. Pain from before
+ * it can still restrict the first days or keep them easy, and reports made
+ * again over a week are how the engine sees that pain lasts.
+ */
 export const RECENT_DAYS = 35
 
 export const daysBefore = (day: string, days: number): string =>

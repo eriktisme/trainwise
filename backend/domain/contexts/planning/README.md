@@ -57,9 +57,14 @@ So it is kept as Versions, and the current Season Plan is the Version approved l
   Test: `takes a Draft that leaves today out or eases it, and never one that makes it harder`.
 - **A later Workout already done stays too**, such as one moved off today, or the Athlete would be asked to do it twice.
   Test: `keeps a later day whole when a Workout on it was done, as one an Activity replaced`.
-- **A kept day makes a Version of its own.** When the Draft planned a kept day differently, the Version approved is the Draft with those days put back, and `kept_until` says up to which day they are the Athlete's.
+- **For example**, the Athlete adds time off from today this morning and accepts the Draft that follows.
+  If they have not run yet, today's run leaves the plan; if they already ran, it stays, and only later days change.
+- **Keeping a day makes a new Version.** A Version never changes, so when the Draft planned a kept day differently, TrainWise stores a second one, the Draft with those days put back, and approves that instead.
+  Its `kept_until` says up to which day it holds the Athlete's own days.
 - **Pain can still ease a kept today.** Accepting a Draft leaves a waiting pain Proposal stale, so it is offered again against the new Version, as [Pain](#pain) describes.
-- **The phone keeps the same days by the same rule** when the Athlete accepts offline, as [the app's README](../../../../mobile/README.md#the-season-plan) describes, so a change to the rule changes both.
+- **The phone keeps the same days, but always today too.** Accepting on the phone applies the rule there, as `daysKept` in the app, so it works offline.
+  It keeps today as the current plan has it even when the server lets the Draft ease or empty it, and shows the server's today once the next Update brings the Version approved.
+  A change to the rule here needs one there.
 - **The plan keeps its past.** A Draft starts on today, so what shows the Athlete their plan reads `seasonPlanWithPastOf` or `seasonPlansOf`, which put the earlier days back.
   A change to the plan is still made to the Version itself.
 - **Accepting catches up.** When the inputs moved on while the Draft waited, or the Athlete's recovery Week rhythm did, accepting drafts again on top at once.
@@ -182,7 +187,7 @@ The Athlete can ask "what if?" about their season and see what would change, wit
 - **One that would break a rule is refused**, with each rule and day, rather than shown.
 - **What it shows is what its Proposal makes.**
   Test: `made a Proposal and approved, gives exactly the plan it showed`.
-- **A Proposal changes the plan, never the Athlete's settings.** So a what-if past their Availability cannot become one.
+- **A Scenario's Proposal changes the plan, never the Athlete's settings.** So a what-if past their Availability cannot become one.
 - **One over a whole season is often too large for a Proposal.** Until it can become a Draft, which is not built yet ([#289](https://github.com/eriktisme/trainwise/issues/289)), the Athlete changes the setting itself, which drafts the whole plan.
 
 ## Race Week
@@ -195,7 +200,7 @@ It is not stored: each Update works it out again, so a changed Target, Threshold
 When the Athlete says something hurts, TrainWise stops pushing: it offers a Proposal that takes what is hard or painful out of the coming days, says to see a professional when it may matter, and never names a diagnosis, as section 7 of the [product brief](../../../../PRODUCT.md) asks.
 
 - **One way in.** Everything that hears pain hands it to `reportPain` in `index.ts`: the `reportPain` Command, "it hurt" to an [Activity Question](../training/README.md#activity-questions), soreness that hurts in a Check-in, and what the [Coach](../coaching/README.md) heard.
-  The Coach only drafts a Pain Report; nothing is kept until the Athlete confirms it in the app.
+  The Coach only drafts a Pain Report, held with its answer; no Pain Report is kept, and nothing is eased, until the Athlete confirms it in the app.
 - **No model decides what is safe.** The [engine's rule](../../engine/README.md#pain) turns a report into a Restriction, by fixed choices.
 - **When it stops training.** Severe pain, pain that changes how they move, pain in the chest and pain that lasts a week stop it and say to see a professional, in fixed words that name no condition.
   Test: `says to stop and see a professional for severe pain, pain that changes how they move, in the chest, or that lasts a week`.
@@ -208,10 +213,12 @@ When the Athlete says something hurts, TrainWise stops pushing: it offers a Prop
 - **Reported again, it lasts longer**, and is never lifted.
   Test: `lengthens a Restriction when pain is reported again, and never lifts it`.
 - **It waits for approval too.** Nothing in the plan changes until the Athlete accepts it.
+- **With preparing Proposals off, it is still offered**, since the Athlete reported the pain.
 - **It can ease today**, while no Activity stands in for one of today's Workouts: eased in place or taken out, never made harder.
   A Goal Event today stays, marked for the Athlete to confirm.
   Test: `keeps a race on today, only marked for the Athlete to confirm, and never lets it leave`.
-- **Offered again after a Draft is accepted**, since that leaves it stale, and never once the Athlete answered it.
+- **Offered again after a Draft is accepted**, since that leaves it stale while today may stay as it was planned, and never once the Athlete answered it.
+  Accepting another Proposal, or a change by hand, leaves it stale too, and does not offer it again: when the plan does not hold the report yet, a new Draft under its Restriction follows instead, unless the Athlete declined one and has changed nothing since.
   Test: `offers a report again after a Draft is approved, never once a Proposal for it was declined`.
 
 ## Threshold Proposals
@@ -353,7 +360,7 @@ This answers the first: after two such Weeks in a row, TrainWise asks whether th
 ## Limits
 
 The numbers an athlete notices, each changed only together with its constant.
-They are defaults, with no record that the owner decided them, except the three days that show a moved Threshold: those are [the owner's](../../engine/README.md#owner-choices).
+They are defaults, with no record that the owner decided them, except two: the 80% of a kept Week is under [Owner choices](#owner-choices), and the three days that show a moved Threshold are under [the engine's](../../engine/README.md#owner-choices).
 
 | What                                                        | Limit                                              | Held by                                       |
 | ----------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------- |
@@ -374,11 +381,14 @@ They are defaults, with no record that the owner decided them, except the three 
 
 ## Owner choices
 
+- A change the Athlete makes by hand takes effect at once, with Undo, and is no Proposal to accept, since they chose it and the engine checked it (`applyWorkoutOption`). #529
+- Changing a strength Workout's exercises by hand is no Proposal either, and needs Hevy; no reason is recorded for needing it, so ask before changing it (`changeWorkoutExercises`). #506
+- A Week counts as kept from 80% of its planned Training Load; no reason is recorded, so ask before changing it (`KEPT_SHARE`).
 - The Coach's word alone never keeps a Pain Report: the Athlete confirms it with a tap, since health data is theirs to share (`reportPain`). #286
 - Pain never takes a Goal Event out of the plan: the training around it eases and the race is marked to confirm (`keeps its Restriction in every later plan, and keeps a Goal Event inside it for the Athlete to confirm`). #140
 - A pain Proposal may ease or take out today's Workout until an Activity is matched to it, even when accepting a Draft kept today (`offers to take an unstarted run off today for pain, still once a Draft keeping today is approved`). #235
 - Time off from today changes today while nothing is done, although a session not yet synced can then be taken off, the trade-off Proposals already make (`takes an unstarted run off today for time off from today, as soon as its Draft is approved`). #566
-- A day of time off opens only on the Athlete's own word to the Coach, since time off is their word that they cannot train (`outOfInterruption`).
+- A day of time off opens only on the Athlete's own word to the Coach, since time off is their word that they cannot train (`outOfInterruption`); the record is the comment on `TIME_OFF` in the Coach's instructions, from #469.
 - An easier day may swap the session with a later easy one, as the last resort after easing and shortening (`easierDay`). #214
 - A new Threshold value is a kind of Proposal, so it never changes without the Athlete (`approveThresholdProposal`). #142
 - A change is drafted by comparing inputs, not times, so none is missed around an approval (`inputsMoved`). #235

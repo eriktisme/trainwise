@@ -46,7 +46,7 @@ export const reportPain = async (
   )
 }
 
-// Drafts the Proposal easing the days of a report against the current Season Plan.
+// Drafts the Proposal easing the days of a report against the current Season Plan, with preparing Proposals off too, since the Athlete reported it.
 const offerEasing = async (
   ports: PainPorts,
   report: PainReport,
