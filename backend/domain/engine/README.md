@@ -98,7 +98,7 @@ Then `week.ts` places the sessions that matter most first.
 4. **Easy sessions**, spread over the days left.
 5. **Mobility**, last.
 
-- **Most of a Week stays easy**, near the 80 to 20 split of easy to hard that Seiler and Kjerland (2006) found in elite endurance athletes.
+- **Most of a Week stays easy**, near the 80 to 20 split of easy to hard that Seiler and Kjerland (2006) found in well-trained endurance athletes.
 - **A Week gives up a session rather than its rules**, and says which and why.
   A long session too short to be one is left out, and hard sessions that do not fit are shortened before one is dropped.
 - **Hard sessions come before strength across a Week's edge too.**
