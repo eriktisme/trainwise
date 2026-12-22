@@ -198,10 +198,13 @@ export { athletesWithGoalEventsFrom, goalEventsOf } from './queries/goal-events'
 export { type PlanStanding, planStandingOf } from './queries/plan-standing'
 export {
   goalEventDatesFrom,
+  proposalReasonsOf,
   type ProposalStanding,
   proposalStandingsOf,
+  type Reasoned,
   type VersionStanding,
   versionStandingsOf,
+  versionTradeOffsOf,
 } from './queries/support'
 export { weekOf } from './domain/forecast'
 export { racesOf } from './queries/races'
@@ -257,7 +260,7 @@ export {
 } from './domain/workouts'
 
 /**
- * Works out each Goal Event's Forecast today and keeps it as today's, and
+ * Works out each Goal Event's Forecast today and keeps it as this week's, and
  * deletes those of any Goal Event past; given `weeksBefore`, also on the
  * same weekday of as many weeks before, as seeding does for a history.
  */
@@ -581,13 +584,14 @@ const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   now: () => new Date(),
 })
 
-// An approval asks, in its own transaction, for the Workouts to be sent to the watch, and matched again.
+// Every Version becomes current here, so what each one needs follows in its own transaction: unanswered pain offered again, the Workouts sent to the watch and matched again.
 const approvingSeasonPlans = (athlete: AthleteScope) => {
   const stored = postgresAthletesSeasonPlans(athlete)
   return {
     ...stored,
     approve: async (id: string) => {
       await stored.approve(id)
+      await easePainAgain(athlete)
       if ((await currentAthlete(athlete)).synthetic) return
       await recordMessage(athlete, { type: 'deliver workouts', payload: {} })
       await recordMessage(athlete, { type: 'match activities', payload: {} })
@@ -831,12 +835,7 @@ const thresholdTestPortsFor = (athlete: AthleteScope, at?: Date) => {
   }
 }
 
-/**
- * Offers again, against the Version a Draft's approval made current, pain
- * Proposals the one it replaced left stale, since that Version keeps today.
- * It runs in a savepoint and only logs a failure, so it never undoes the
- * approval.
- */
+// In a savepoint that only logs a failure, so it never undoes the approval that called it.
 const easePainAgain = async (athlete: AthleteScope): Promise<void> => {
   try {
     await athlete.tx.transaction((tx) => {
@@ -1191,7 +1190,9 @@ export const thresholdProposalsOf = (
 
 /**
  * The safety rule for pain, and the only way in for it: the `reportPain`
- * Command and, later, the Coach hand pain here. It keeps the report, on the
+ * Command, which also carries what the Coach heard once the Athlete confirms
+ * it, "it hurt" to an Activity Question and soreness that hurts in a
+ * Check-in all hand pain here. It keeps the report, on the
  * Athlete's own day when it was made, and offers a Proposal that eases the
  * coming days as the Training Engine's Restriction allows.
  */
@@ -1255,12 +1256,6 @@ export const checkInDayOf = async (
   })),
 })
 
-/**
- * Answers the Missed Workouts of the Week holding `day` together, in one
- * Proposal whose ID the caller names, and withdraws a waiting one that no
- * longer answers them, as the jobs Worker does once a Workout is missed or
- * no longer missed.
- */
 const missedWorkoutPortsFor = (athlete: AthleteScope) => ({
   ...proposalPortsFor(athlete),
   preparesProposals: () => preparesProposals(athlete),
@@ -1272,6 +1267,12 @@ const missedWorkoutPortsFor = (athlete: AthleteScope) => ({
   workoutIdOf: (key: string) => workoutIdOf(athlete.athleteId, key),
 })
 
+/**
+ * Answers the Missed Workouts of the Week holding `day` together, in one
+ * Proposal whose ID the caller names, and withdraws a waiting one that no
+ * longer answers them, as the jobs Worker does once a Workout is missed or
+ * no longer missed.
+ */
 export const answerMissedWorkouts = (
   athlete: AthleteScope,
   answer: { readonly id: string; readonly day: string }
@@ -1295,14 +1296,8 @@ export const planningCommands = {
     useCases.removeGoalEvent(portsFor(athlete), id),
   draftSeasonPlan: (athlete, payload) =>
     seasonPlans.draftSeasonPlan(seasonPlanPortsFor(athlete), payload),
-  approveSeasonPlan: async (athlete, { id }) => {
-    const answer = await seasonPlans.approveSeasonPlan(
-      approvalPortsFor(athlete),
-      id
-    )
-    if (answer.status === 'accepted') await easePainAgain(athlete)
-    return answer
-  },
+  approveSeasonPlan: (athlete, { id }) =>
+    seasonPlans.approveSeasonPlan(approvalPortsFor(athlete), id),
   declineSeasonPlan: (athlete, { id }) =>
     seasonPlans.declineSeasonPlan(seasonPlanPortsFor(athlete), id),
   approveProposal: (athlete, { id }) =>

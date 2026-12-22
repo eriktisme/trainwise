@@ -113,7 +113,7 @@ export const deliveries = providersSchema
   )
   .enableRLS()
 
-// The one run sending to a Provider for an Athlete, and until when, so two never interleave; apart from the Connection, which an Import holds FOR SHARE.
+// The one run sending to a Provider for an Athlete, and until when, so two never interleave; apart from the Connection, which an Import holds FOR SHARE while it fetches a page, so a lease there would wait for it.
 export const deliveryLeases = providersSchema
   .table(
     'delivery_leases',

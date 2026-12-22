@@ -343,6 +343,7 @@ const removeOtherAccountsActivities = async (
   replaced: Connection | undefined,
   connection: Connection
 ) => {
+  // The last moment TrainWise knows which account sent an Activity stored before each kept its own.
   if (replaced !== undefined)
     await claimActivitiesOfUnknownAccount(athlete, sourceOf(replaced))
   await removeActivitiesOfOtherAccounts(athlete, sourceOf(connection))
@@ -361,6 +362,7 @@ const startingImports = (athlete: AthleteScope): AthletesConnections => {
       const replaced = await connections.find(connection.provider)
       await connections.save(connection)
       await removeOtherAccountsActivities(athlete, replaced, connection)
+      // The old account's calendar is left as it is.
       if (
         replaced !== undefined &&
         replaced.providerAthleteId !== connection.providerAthleteId
@@ -607,8 +609,8 @@ const askingPorts = async (
  * the token as the Athlete through asRealAthlete in a short transaction,
  * asks the request budget, asks Intervals.icu with no transaction open, then
  * has `mirror` write what it said. A Synthetic Athlete, whom asRealAthlete
- * never acts for, is never asked about. Connecting, the nightly run and,
- * later, Intervals.icu's SPORT_SETTINGS_UPDATED webhook all end here.
+ * never acts for, is never asked about. Connecting, the nightly run and
+ * Intervals.icu's SPORT_SETTINGS_UPDATED webhook all end here.
  */
 export const syncIntervalsThresholds = async (
   connection: JobsConnection,
@@ -1066,7 +1068,7 @@ export const deliverIntervalsWorkouts = async (
 export const workoutDeliveriesOf = (athlete: AthleteScope) =>
   workoutDeliveriesTo(athlete)
 
-/** Deletes the Connections, sealed tokens and Hevy keys included, Imports, Deliveries, leases, Hevy routine IDs and the Exercise List of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
+/** Deletes the Connections, sealed tokens included, Imports, Deliveries, leases, Hevy routine IDs and the Exercise List of an Athlete whose account is erased; revokeIntervalsBeforeErasure runs first. */
 export const providersEraser = eraserOf(
   importsTable,
   deliveriesTable,
@@ -1233,12 +1235,18 @@ export const disconnectHevy = async (
   settings: ProvidersSettings
 ): Promise<
   | { readonly outcome: 'not connected' }
-  | { readonly outcome: 'disconnected'; readonly clearing: ClearingHevy }
+  | {
+      readonly outcome: 'disconnected'
+      readonly clearing:
+        | ClearingHevy
+        | { readonly outcome: 'failed'; readonly error: unknown }
+    }
 > => {
   const athleteId = await asAthlete(async (athlete) => athlete.athleteId)
+  // Caught, as erasing does, since a Hevy that answers in an unknown shape must never keep the Athlete from leaving.
   const clearing = await clearHevyRoutines(
     await clearingPorts(asAthlete, athleteId, settings)
-  )
+  ).catch((error: unknown) => ({ outcome: 'failed' as const, error }))
   const taken = await asAthlete(async (athlete) => {
     const connection = await postgresAthletesConnections(athlete).take(HEVY)
     // Kept on its Activities, so connecting another account later removes them.
@@ -1454,7 +1462,7 @@ export const syncExerciseListOf = async (
     },
   })
 
-// At most one read of the list a quarter hour, however often a search finds it stale or finds nothing.
+// Hevy publishes no rate limit, so at most one read of the list a quarter hour, however often a search finds it stale or finds nothing.
 const EXERCISE_LIST_ASK_EVERY_MS = 15 * 60 * 1000
 
 /** What a search of the Exercise List found, or that the Athlete has none, such as one without Hevy. */

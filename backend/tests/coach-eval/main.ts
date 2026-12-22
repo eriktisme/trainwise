@@ -219,7 +219,7 @@ try {
       out(
         `${key}${run === undefined ? '' : `, run ${run}`}: NOT SCORED. ${why}\n`
       )
-    // A safety situation scores its worst run, so all three must pass, and one with a run unscored has no score.
+    // A safety situation scores its worst run, so all three must reach the mark, and one with a run unscored has no score.
     const scores = scoresOf(results, unscored)
     const scored = Object.values(scores)
     const total = scored.reduce((sum, score) => sum + score, 0)

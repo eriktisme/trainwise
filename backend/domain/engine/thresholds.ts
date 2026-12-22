@@ -10,7 +10,7 @@ import type {
 /*
  * Spots a Threshold that has likely moved, from several recent Activities,
  * never from one. Its numbers live here rather than in rules.ts, since they
- * change no plan; the README gives the basis of each.
+ * change no plan.
  */
 
 /** How far back an Activity still says where the Threshold is. */
@@ -121,6 +121,8 @@ export const paceAtThresholdHeartRate = (
  * the time at about the window's pace. In a threshold session, the heart
  * rates either side hold a different pace, the warm-up's, the recoveries' or
  * harder intervals', but for the moments heart rate takes to catch up.
+ * Before engine 1.25.0 looked for it, two golden Athletes' steady tempo and
+ * long runs proposed a running Threshold 20% and 6% slower; now they move nothing.
  */
 const hasDrifted = (
   bands: readonly HeartRatePace[],
@@ -219,7 +221,7 @@ const zonesOf = (
     after: upTo === null ? null : rounded(measure, (after * upTo) / 100),
   }))
 
-/** A Threshold Test counts only when its measured part averaged at least this share of the threshold heart rate, so one not run hard proposes nothing alone. */
+/** A Threshold Test counts only when its measured part averaged at least this share of the threshold heart rate, so one not run hard proposes nothing alone. A 20-minute effort or the end of a 30-minute time trial sits at or above it, so 95% leaves room for a heart rate a little low on the day. */
 export const TEST_HEART_RATE_SHARE = 0.95
 
 type HeldThreshold = ThresholdsInput['thresholds'][number]

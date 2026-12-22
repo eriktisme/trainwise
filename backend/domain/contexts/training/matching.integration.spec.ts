@@ -26,6 +26,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 import { postgresAthletesMatches } from './adapters/matches-postgres'
 import { postgresAthletesQuestions } from './adapters/questions-postgres'
@@ -81,6 +82,8 @@ const announced = async (workout: PlannedWorkout) =>
 
 const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
   connection.asUser(USER, async (user) => work(await signIn(user)))
+
+onFixedWeekday()
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {

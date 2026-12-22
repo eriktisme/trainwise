@@ -223,7 +223,12 @@ export const redraftFirstDay = (
     ? newest.input.startsOn
     : today
 
-/** The days of Activities a Draft reads before its first day: the engine's four Weeks before the first day's Week. */
+/**
+ * The days of Activities and Pain Reports a Draft reads before its first
+ * day: the engine's four Weeks before the first day's Week. Pain from before
+ * it can still restrict the first days or keep them easy, and reports made
+ * again over a week are how the engine sees that pain lasts.
+ */
 export const RECENT_DAYS = 35
 
 export const daysBefore = (day: string, days: number): string =>
@@ -268,7 +273,9 @@ const sum = (workouts: readonly Workout[], of: (w: Workout) => number) =>
  * out, as one moved off today or one an Activity replaced, so it is neither
  * lost nor asked for twice. Each kept Workout keeps its key, so its ID, and
  * each Week's Training Load and minutes move by what it lost and kept, past
- * its ceiling when a kept day holds more; a Week a kept day changed keeps
+ * its ceiling when a kept day holds more, which never refuses the approval,
+ * since that load is planned or done already, though a later Proposal may
+ * make that Week no heavier; a Week a kept day changed keeps
  * only its reasons that still hold. The same plan when nothing differs.
  */
 export const keepingDaysPlanned = (

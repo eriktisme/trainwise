@@ -7,8 +7,9 @@ import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
 import { approveAt } from '@/tests/intervals'
-import { asOwner, waitForRows } from '@/tests/jobs'
+import { asOwner, leaseFreed, waitForRows } from '@/tests/jobs'
 import { command, sendCommands, today } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const USER = 'user_with_a_narrow_hevy_app'
 
@@ -16,6 +17,8 @@ const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
 let athletes: ReturnType<typeof importing>
+
+onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
@@ -116,5 +119,33 @@ describe('a Hevy app without a scope TrainWise uses', () => {
       [athleteId]
     )
     expect(copy).toEqual({ exercises: 0 })
+  })
+})
+
+describe('leaving Hevy', () => {
+  it('works even when Hevy answers a token renewal in a shape TrainWise does not know', async () => {
+    const athleteId = Athlete.parse(
+      await (await athletes.as(USER, '/v1/me')).json()
+    ).id
+    await leaseFreed(ownerUrl, athleteId)
+    await asOwner(
+      ownerUrl,
+      `update providers.connections set expires_at = now() where athlete_id = $1 and provider = 'hevy'`,
+      [athleteId]
+    )
+    await athletes.fake('/_fake/hevy/fail', { status: 200, times: 1 })
+
+    const left = await athletes.as(USER, '/v1/providers/hevy', {
+      method: 'DELETE',
+    })
+
+    expect(left.status).toBe(200)
+    expect(HevyConnection.parse(await left.json()).status).toBe('not connected')
+    const kept = await asOwner(
+      ownerUrl,
+      `select 1 from providers.connections where athlete_id = $1 and provider = 'hevy'`,
+      [athleteId]
+    )
+    expect(kept).toEqual([])
   })
 })

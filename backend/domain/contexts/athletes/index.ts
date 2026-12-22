@@ -120,7 +120,10 @@ export {
   agreedToHealthData,
   consentsOf,
 } from './queries/consents'
-export { interruptionsOf } from './queries/interruptions'
+export {
+  interruptionsOf,
+  medicalInterruptionsOf,
+} from './queries/interruptions'
 export { asRealAthlete } from './queries/real-athlete'
 export { trackedUserOf } from './queries/tracking-choice'
 export type {

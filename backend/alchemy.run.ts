@@ -150,6 +150,7 @@ const POSTHOG_API_URL = 'https://eu.posthog.com'
 const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
 const CONSOLE_ROLE = 'trainwise_console'
+const CONSOLE_HEALTH_ROLE = 'trainwise_console_health'
 
 // By name, never by position: reordering a wrangler.json must not give one queue another's settings.
 const named = <Key extends string, Entry extends Readonly<Record<Key, string>>>(
@@ -282,7 +283,7 @@ export default Alchemy.Stack(
       }
     )
 
-    // Seals Intervals.icu tokens and Hevy API keys at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
+    // Seals Intervals.icu and Hevy tokens at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
     const providerTokenKey = (yield* Alchemy.Random('provider-token-key')).text
 
     const messages = yield* Cloudflare.Queues.Queue('messages')
@@ -639,6 +640,31 @@ export default Alchemy.Stack(
         caching: { disabled: true },
       }
     )
+    // Its own login, since the one above can read no health data; this one reads only what an operator has open.
+    const consoleHealthPassword = yield* SetWorkerPassword(
+      'console-health-login-password',
+      {
+        owner: database.origin,
+        role: CONSOLE_HEALTH_ROLE,
+        password: (yield* Alchemy.Random('console-health-database-password'))
+          .text,
+      }
+    )
+    const consoleHealthHyperdrive = yield* Cloudflare.Hyperdrive.Connection(
+      'console-health-hyperdrive',
+      {
+        origin: {
+          scheme: 'postgres',
+          host: database.origin.host,
+          port: database.origin.port,
+          database: database.origin.database,
+          user: CONSOLE_HEALTH_ROLE,
+          password: consoleHealthPassword,
+        },
+        // A cached read would outlive the 15 minutes.
+        caching: { disabled: true },
+      }
+    )
     const consoleApi = yield* Cloudflare.Worker('console-api', {
       main: `./workers/console/${consoleWrangler.main}`,
       compatibility: {
@@ -650,8 +676,10 @@ export default Alchemy.Stack(
       observability: jobsObservability(telemetry),
       env: {
         HYPERDRIVE: consoleHyperdrive,
+        HEALTH_HYPERDRIVE: consoleHealthHyperdrive,
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
+        HEALTH_DATABASE_URL: '',
         SENTRY_DSN: sentryDsn,
         // Emails live at Clerk, so the console's search asks it for the User behind one.
         CLERK_API_URL: 'https://api.clerk.com',

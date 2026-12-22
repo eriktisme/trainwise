@@ -25,6 +25,7 @@ import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { command, longRunOn, sendCommands } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const USER = 'user_keeps_today_targets'
 
@@ -34,6 +35,8 @@ let worker: Connection
 let jobs: JobsConnection
 let ownerUrl: string
 let athleteId: string
+
+onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {

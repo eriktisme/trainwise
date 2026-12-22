@@ -10,10 +10,11 @@ import type {
  * Judges how ready the Athlete is to train today, from each part set against
  * their own usual range. It only ever says to ease off, never to add, and
  * names no illness. Its numbers live here rather than in rules.ts, since
- * they change no plan; the README gives the basis of each.
+ * they change no plan: our conservative defaults, read against the Athlete's
+ * own rolling range as Plews and others (2013) read HRV.
  */
 
-/** How many days before today make a part's usual range. */
+/** How many days before today make a part's usual range, as many as Fitness counts; the range is the default issue #170 recommended. */
 export const USUAL_RANGE_DAYS = 42
 /** How many of those days need a value before a usual range is shown. */
 export const LEAST_USUAL_DAYS = 14
@@ -24,7 +25,7 @@ const HIGH_SHARE = 0.9
 export const EARLIER_DAYS = 7
 /** How many days in a row a resting heart rate or HRV off its usual range counts as held. */
 export const HELD_DAYS = 3
-/** The Provider a part reads first when another has a value of the same day, as the product brief trusts it most. */
+/** The Provider a part reads first when another has a value of the same day, as the product brief trusts it most; the default issue #178 recommended. */
 const FIRST_PROVIDER = 'intervals.icu'
 /**
  * How far apart two Providers' values of one day may be before they truly
@@ -223,7 +224,7 @@ interface Judged {
   readonly rule: PartRule
 }
 
-/** One part, from its values of the window, each on its own day. */
+/** One part, from its values of the window, each on its own day; a value from an earlier day is shown but never judged. */
 const judgePart = (
   rule: PartRule,
   source: { measure: WellnessMeasure; provider: string } | null,
@@ -296,7 +297,8 @@ const judgePart = (
 
 /**
  * The Provider and measure a part reads, so its values and Usual Range come
- * from one source: the one with the newest plausible value; on the same day
+ * from one source, since two devices often differ steadily and a mixed range
+ * would read a usual morning as off: the one with the newest plausible value; on the same day
  * the one with a Usual Range, so Readiness never goes blank while a source
  * can judge, then Intervals.icu, as the product brief trusts it most, then
  * the most history, the preferred measure, and the Provider's name last,
@@ -453,6 +455,7 @@ export const judgeReadiness = (input: ReadinessInput): Readiness => {
   const far = all.filter((judged) => judged.far).length
   const held = all.some((judged) => judged.held)
   const farAlone = all.some((judged) => judged.far && judged.rule.farAlone)
+  // One sign alone, which one day in ten brings by chance, is not enough, unless it is far off or held.
   const judgement: Judgement =
     held || off >= 3 || far >= 2
       ? 'easy-only'

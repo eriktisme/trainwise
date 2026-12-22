@@ -13,10 +13,13 @@ import { connect, type Connection } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { AVAILABILITY, halfMarathon, inDays, today } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let worker: Connection
+
+onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {

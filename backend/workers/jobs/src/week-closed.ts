@@ -7,6 +7,7 @@ import {
   type PostHogSettings,
 } from '@/domain/platform/posthog'
 
+import type { Delivered } from './handled'
 import { RetryLater } from './retry'
 
 const noWork = async () => {}
@@ -25,10 +26,7 @@ export const deliverWeekClosed = async (
   connection: JobsConnection,
   settings: PostHogSettings,
   message: QueuedMessage
-): Promise<{
-  readonly delivered: 'handled' | 'duplicate'
-  readonly outcome: string
-}> => {
+): Promise<Delivered> => {
   const { weekOf } = message.payload
   const judged =
     typeof weekOf === 'string'

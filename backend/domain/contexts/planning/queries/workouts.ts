@@ -1,7 +1,11 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 
 import type { PlannedDay } from '@/domain/contexts/training'
-import type { AthleteScope, Transaction } from '@/domain/db/connection'
+import type {
+  AthleteScope,
+  ConsoleScope,
+  Transaction,
+} from '@/domain/db/connection'
 import type { SeasonPlan, Workout } from '@/domain/engine'
 
 import { seasonPlanApprovals, seasonPlanVersions } from '../adapters/tables'
@@ -21,7 +25,7 @@ import {
  * first as they were planned.
  */
 export const workoutsPlannedBetween = async (
-  athlete: AthleteScope,
+  athlete: AthleteScope | ConsoleScope,
   from: string,
   until: string
 ): Promise<PlannedDay[]> =>
@@ -63,7 +67,7 @@ export const daysPlannedBetween = async (
 
 /** Each approved Version that decides some of the days from `from` to `until`, with the days it decides. */
 export const plansDeciding = async (
-  { tx, athleteId }: AthleteScope,
+  { tx, athleteId }: AthleteScope | ConsoleScope,
   from: string,
   until: string
 ): Promise<{ plan: SeasonPlan; from: string; until: string }[]> => {

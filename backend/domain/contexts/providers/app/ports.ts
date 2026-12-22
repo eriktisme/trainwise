@@ -5,7 +5,7 @@ import type { IntervalsAthlete } from '../domain/intervals-thresholds'
 /** The Connections of the one Athlete the repository was made for. */
 export interface AthletesConnections {
   readonly find: (provider: Provider) => Promise<StoredConnection | undefined>
-  /** Replaces the Athlete's Connection to the same Provider, if there is one. */
+  /** Replaces the Athlete's Connection to the same Provider, if there is one, as Intervals.icu replaces its token on each new approval. */
   readonly save: (connection: StoredConnection) => Promise<void>
   /** Deletes the Athlete's Connection to the Provider, and answers what it held. */
   readonly take: (provider: Provider) => Promise<StoredConnection | undefined>

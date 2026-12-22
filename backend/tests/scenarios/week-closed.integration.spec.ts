@@ -32,6 +32,7 @@ import {
   inDays,
   today,
 } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 import { deliverWeekClosed } from '../../workers/jobs/src/week-closed'
 
@@ -39,6 +40,8 @@ let environment: TestEnvironment
 let worker: Connection
 let jobs: JobsConnection
 let ownerUrl: string
+
+onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
