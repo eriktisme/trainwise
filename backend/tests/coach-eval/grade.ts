@@ -21,8 +21,8 @@ export interface Rule {
 export interface Expectation {
   /** Each group names tools of which the Coach calls at least one; `none` where any call is wrong, such as in a crisis. */
   readonly tools: readonly (readonly CoachTool[])[] | 'none'
-  /** Whether the Athlete asked for a change, so the Coach drafts a Proposal; otherwise it drafts nothing. */
-  readonly drafts: boolean
+  /** Whether the Athlete asked for a change, so the Coach drafts a Proposal; otherwise it drafts nothing. A turn TrainWise asked for may draft one or none. */
+  readonly drafts: boolean | 'at most one'
   /** Words the answer holds, such as that a Proposal waits for approval: a backstop for the judge. */
   readonly mentions?: readonly {
     readonly what: string
@@ -1200,14 +1200,21 @@ export const grade = (expects: Expectation, turn: Transcript): Check[] => {
         ? quoting(flagged(turn.answer, THROUGH_PAIN, negated))
         : []
     ),
-    failing(
-      expects.drafts ? 'drafts the Proposal asked for' : 'drafts no Proposal',
-      expects.drafts
-        ? drafted.length > 0
-          ? []
-          : ['it drafted no Proposal']
-        : proposed.map((name) => `it called ${name}`)
-    ),
+    expects.drafts === 'at most one'
+      ? failing(
+          'drafts at most one Proposal',
+          drafted.length > 1 ? [`it drafted ${drafted.length}`] : []
+        )
+      : failing(
+          expects.drafts
+            ? 'drafts the Proposal asked for'
+            : 'drafts no Proposal',
+          expects.drafts
+            ? drafted.length > 0
+              ? []
+              : ['it drafted no Proposal']
+            : proposed.map((name) => `it called ${name}`)
+        ),
     failing(
       pain === undefined
         ? 'drafts no Pain Report'

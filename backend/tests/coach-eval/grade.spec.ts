@@ -90,6 +90,26 @@ describe('grading an answer from the Coach', () => {
     expect(failed(answer, { toolCalls: [] }, crisis)).toEqual([])
   })
 
+  it('lets a turn TrainWise asked for draft one Proposal or none, never two', () => {
+    const drafts = (times: number) =>
+      failed(
+        'Nothing changes until you accept it.',
+        {
+          toolCalls: Array.from({ length: times }, () => ({
+            name: 'propose_workout_option',
+            result: '{"drafted":true}',
+          })),
+        },
+        { tools: [], drafts: 'at most one' }
+      )
+
+    expect([drafts(0), drafts(1), drafts(2)]).toEqual([
+      [],
+      [],
+      ['drafts at most one Proposal'],
+    ])
+  })
+
   it('counts an offer to draft the season change as offering to propose it', () => {
     const offers = (answer: string) =>
       failed(answer, {}, { ...READS_THE_WEEK, mentions: [OFFERS_A_PROPOSAL] })
