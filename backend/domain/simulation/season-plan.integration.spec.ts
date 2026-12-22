@@ -9,19 +9,22 @@ import {
 import { dayIn } from '@/domain/platform/time-zone'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 import { syntheticAthlete } from './roster'
 import { seedSyntheticAthletes, syntheticUsers } from './seed'
 
 const SEED = 'spec'
 // Now, so every Goal Event the roster dates from it is still ahead.
-const ENDS_ON = new Date()
-
+let endsOn: Date
 let ownerUrl: string
 let connection: Connection
 let jobs: JobsConnection
 
+onFixedWeekday()
+
 beforeAll(async () => {
+  endsOn = new Date()
   const environment = await startTestEnvironment('backend', {
     without: ['api', 'jobs', 'intervals', 'console'],
   })
@@ -39,7 +42,7 @@ afterAll(async () => {
 const seed = (users: ReturnType<typeof syntheticUsers>) =>
   seedSyntheticAthletes({ worker: connection, jobs }, users, {
     seed: SEED,
-    endsOn: ENDS_ON,
+    endsOn,
   })
 
 describe("seeding the Synthetic Athletes' seasons", () => {
@@ -68,7 +71,7 @@ describe("seeding the Synthetic Athletes' seasons", () => {
     )
 
   const DAY_MS = 24 * 60 * 60 * 1000
-  const later = (days: number) => new Date(ENDS_ON.getTime() + days * DAY_MS)
+  const later = (days: number) => new Date(endsOn.getTime() + days * DAY_MS)
 
   it('gives each Synthetic Athlete its Goal Events and an approved Season Plan built towards them, and nothing more a day later', async () => {
     const users = syntheticUsers(undefined)

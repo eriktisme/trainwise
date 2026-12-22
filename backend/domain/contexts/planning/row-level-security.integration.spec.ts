@@ -20,6 +20,7 @@ import {
 import { connect, type Connection } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { halfMarathon } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 // None of these queries filters by athlete: they are the buggy ones row-level security exists for.
 let connection: Connection
@@ -55,6 +56,8 @@ const draftAndApprove = async (athlete: Awaited<ReturnType<typeof signIn>>) => {
   await approveSeasonPlan(athlete, { id })
   return id
 }
+
+onFixedWeekday()
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {

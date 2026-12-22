@@ -9,6 +9,7 @@ import { importing } from '@/tests/importing'
 import { approveAt } from '@/tests/intervals'
 import { asOwner, leaseFreed, waitForRows } from '@/tests/jobs'
 import { command, sendCommands, today } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const USER = 'user_with_a_narrow_hevy_app'
 
@@ -16,6 +17,8 @@ const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
 let athletes: ReturnType<typeof importing>
+
+onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
