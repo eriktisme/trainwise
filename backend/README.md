@@ -33,6 +33,11 @@ flowchart LR
   jobs -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|deletes an erased User| clerk[Clerk]
+  api -->|asks for the season log's confirmation| brevo[Brevo]
+  brevo -.->|confirms, unsubscribes| api
+  betterstack[Better Stack] -.->|checks every 10 minutes| api
+  jobs -->|each run that completed| betterstack
+  betterstack --> status[status.trainwise.dev]
 ```
 
 ## Running it
@@ -40,7 +45,7 @@ flowchart LR
 From the repository root:
 
 ```bash
-pnpm env:start backend   # Postgres in Docker, migrated and seeded, and the Workers in Miniflare
+pnpm env:start backend   # Postgres in Docker, migrated and seeded, Loki, and the Workers in Miniflare
 pnpm env:info --json     # each Worker's address; never assume a port
 pnpm env:stop
 pnpm env:reset backend   # wipe the local data
@@ -48,6 +53,7 @@ pnpm env:reset backend   # wipe the local data
 
 The first start gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of training each, so the app has something to show without anyone's real data.
 Locally there is no Hyperdrive: each Worker connects straight to the environment's own Postgres, with the same restricted login it uses when deployed.
+Loki runs once for the whole machine, shared by every checkout, only for the integration tests that check the [objectives' queries](#the-objectives-in-grafana); nothing writes to it otherwise.
 
 A few routes exist only locally, for tests, such as one that records a message that does nothing.
 Each Worker's own config says `production`, and only the local environment overrides it, so deploying a Worker directly never turns them on.
@@ -66,13 +72,14 @@ To reach the real one locally, add its switch and its values to `backend/.env`, 
 A test environment always uses the fakes.
 Where each deployed value comes from is in [`first_deploy.md`](first_deploy.md).
 
-| Service       | What it is for                                   | Switch           | Values                                                                              |
-| ------------- | ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------- |
-| Clerk         | Sign-in, deleting an erased User, the waitlist   | `CLERK=real`     | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
-| Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real` | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_WEBHOOK_SECRET`        |
-| Hevy          | Strength sessions                                | `HEVY=real`      | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                              |
-| PostHog       | One product event, and deleting an erased person | `POSTHOG=real`   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY`             |
-| Claude        | The Coach                                        | `CLAUDE=real`    | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                                    |
+| Service       | What it is for                                   | Switch            | Values                                                                              |
+| ------------- | ------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------- |
+| Clerk         | Sign-in, deleting an erased User, the waitlist   | `CLERK=real`      | `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` |
+| Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real`  | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_WEBHOOK_SECRET`        |
+| Hevy          | Strength sessions                                | `HEVY=real`       | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                              |
+| PostHog       | One product event, and deleting an erased person | `POSTHOG=real`    | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY`             |
+| Claude        | The Coach                                        | `CLAUDE=real`     | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                                    |
+| Brevo         | The season log's list, for the waitlist          | none, always fake | `BREVO_API_KEY`, `BREVO_LIST_ID`, `BREVO_DOI_TEMPLATE_ID`, `BREVO_WEBHOOK_SECRET`   |
 
 ### Sessions
 
@@ -87,9 +94,38 @@ The site calls the API's `Waitlist` entrypoint through a service binding, which 
 The API first asks Cloudflare Turnstile whether a person sent the form, with the token the page got and the visitor's IP, and only then calls Clerk.
 Locally the fake Intervals.icu's Worker answers both: its fake Turnstile takes Cloudflare's always-passing testing secret and the dummy token a testing site key makes, `POST {"times": 1}` to `/_fake/turnstile/fail` fails the next check, and `POST {"status": 503, "times": 1}` to `/_fake/clerk/waitlist/fail` fails the next join.
 
+### Export Tokens
+
+An Athlete may make an Export Token, so a script of their own can fetch their Export without a Clerk session, as [`athletes`](domain/contexts/athletes/README.md#export-tokens) keeps it and [`@repo/contracts`](../packages/contracts/README.md#the-export) shapes the Export.
+It opens `GET /v1/export` and nothing else.
+
+- **Refused before any route runs.** The `/v1` session middleware tells an Export Token from a Clerk session by its `tw_export.` prefix, and refuses it with 401 on every other route and method before the route's budget or handler, so no Command, Coach, Scenario or Proposal route ever sees one, and a route added later is closed to it without a change; `workers/api/src/export.spec.ts` sends one to every route `app.ts` registers.
+- **Checked as its User.** On the Export, it is checked against the fingerprint its User's Athlete keeps, in that User's transaction; then the request is that User's, as a session's would be, and the Export reads, then notes when the token was last used.
+- **Made with a session.** `GET`, `POST`, `POST /renew` and `DELETE` on `/v1/export-token` need a Clerk session, so a token can never make, renew or keep itself.
+- **The owner's command.** `pnpm --filter backend export:weeks --from <day> --to <day> --out <path>` fetches the Export with `TRAINWISE_EXPORT_TOKEN`, from `https://api.trainwise.dev` or `TRAINWISE_API_URL`, checks it against the contract and writes it readable by its owner alone; it refuses a path git would commit, so a person's training never lands in a repository, while an ignored folder such as `.private/` is fine.
+  The token stays in 1Password and reaches it through `op run`, such as `op run --env-file=<file naming op://...> -- pnpm --filter backend export:weeks ...`.
+
 To look at TrainWise's Clerk instance, its Users and its logs, the repository's `.mcp.json` gives Claude Code a Clerk connection, `clerk`.
 The first time, run `/mcp`, choose it, choose Authenticate, and select only TrainWise's workspace.
 It acts as the person who signed in, with the right to change and delete Users, so ask before it changes anything in production.
+
+### Brevo
+
+Someone joining the waitlist can also tick "Send me the season log", a separate choice, since consent to email must be its own under the GDPR.
+Brevo, a newsletter service in the EU, sends the season log and keeps the list it sends to, with a one-click unsubscribe in every email that needs no sign-in.
+Cloudflare's Email Service, which the rest of TrainWise would have suggested, is for transactional email only: its FAQ answers "Can I use Email Service for marketing emails?" with no.
+
+- **Double opt-in.** Ticking the box makes the `Waitlist` entrypoint ask Brevo to email its confirmation link, from the owner's double opt-in template; the address joins the list only once its owner follows the link, which lands on trainwise.dev's `/season-log/confirmed`.
+  Failing to ask fails the join, and joining again asks again.
+- **TrainWise keeps only confirmed consent.** Brevo's marketing webhook, with a bearer token, calls `/webhooks/brevo` when an address joins the list, and the API writes it to `season_log.subscribers` with when it was confirmed.
+  Writing on the ask instead would keep addresses nobody confirmed, possibly typed in by someone else.
+- **Unsubscribing reaches both.** The same webhook says when someone unsubscribes, marks an email as spam, hard-bounces or is deleted in Brevo, and the address leaves `season_log.subscribers` too.
+- **Its own role.** The list belongs to no Athlete, so the API's login takes `trainwise_season_log` only for that transaction, a role that may add an address and remove one, and reach nothing else.
+- **Erasing an account does not touch it**, since the list is tied to no account; its owner leaves from any season log email.
+- **Its own subdomain.** The log sends from `marketing.trainwise.dev`, which two NS records in `alchemy.run.ts` hand to Brevo, so a complaint about marketing email never harms `trainwise.dev`, which sends the app's own email.
+
+The owner writes and sends each season log in Brevo.
+Locally the fake Intervals.icu's Worker answers as Brevo and sends no email: `GET /_fake/brevo/confirmations` shows the confirmation emails it would have sent, `POST {"status": 503, "times": 1}` to `/_fake/brevo/fail` fails the next ask, and a test confirms an address by posting Brevo's `list_addition` event to the webhook itself.
 
 ### Intervals.icu
 
@@ -281,6 +317,9 @@ Cloudflare sends what it records as it is, and cannot remove a field first, so w
 
 An exception that escapes a Worker is recorded with its message, so code catches what it can and logs it by `errorIdentity`, as the API's error handler does.
 
+To read these logs, traces and alerts, the repository's `.mcp.json` gives Claude Code a Grafana connection, `grafana`, which only reads.
+It runs `mcp-grafana` through `op run`, with a Viewer service account's token read from 1Password each time it starts; [`first_deploy.md`](first_deploy.md#8e-grafana-cloud-the-service-level-objectives-and-their-alerts), step 8e, says how to set it up.
+
 ### Service level objectives
 
 Sentry reports one error at a time, but not whether TrainWise keeps its promises to athletes overall, such as a share of failed syncs or Workouts that quietly reach the watch too late.
@@ -289,7 +328,7 @@ Each line has the one log shape of `domain/platform/log.ts`, with IDs, reasons, 
 
 | Line                            | Worker | Written                                                                                                    | Carries                                                                                                                           |
 | ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `request answered`              | API    | For every request under `/v1/`, refusals and faults included                                               | `route`, the route's pattern, `status`, `ms`, and `athleteId` and `synthetic` once the request signed its Athlete in              |
+| `request answered`              | API    | For every request under `/v1/`, refusals and faults included                                               | `route`, the route's pattern, `status`, `ms`, `statements`, `athleteId` and `synthetic` once the request signed its Athlete in    |
 | `command answered`              | API    | For each Command a request answered, and the one that failed                                               | `command`, its name, `outcome`: `applied`, `refused` or `failed`, `reason` for the last two, `count`, the Commands in the request |
 | `activity synced`               | jobs   | When a webhook's `sync activity` ends, once per message, not for one a later message covers                | `outcome`, `synced` or why not, `delayMs` from the webhook's `timestamp`, kept as `happenedAt`, to the commit, `athleteId`        |
 | `activities missed by webhooks` | jobs   | When the [nightly catch-up](domain/contexts/providers/README.md#noticing-silent-webhooks) found any        | `count`, each one late by definition, `athleteId`                                                                                 |
@@ -304,6 +343,61 @@ A `sync activity` message recorded before it carried its webhook's `happenedAt` 
 An alert reads a line by its exact name, so a renamed line would silently stop its objective and start its 28 days again.
 So the names are listed once, in `OBJECTIVE_EVENTS` in `domain/platform/log.ts`, every line is written through it, and `log.spec.ts` pins each name.
 Each line is also checked where its path is tested end to end, through `objectiveLine` in `tests/logs.ts`, so a Worker that stops writing one fails its integration test.
+`statements` counts every statement a request sent to Postgres, `begin` and `commit` included, each a round trip to Neon.
+The Update the app waits on every time it opens has a ceiling, in `tests/scenarios/updates.integration.spec.ts`, so a pull request that adds a round trip to it raises that number in its diff.
+
+#### The objectives in Grafana
+
+Each objective starts from something an athlete relies on and cannot check themselves.
+They are defined once, in [`deploy/objectives.ts`](deploy/objectives.ts), as LogQL, Loki's query language, over the lines above, and the deploy puts them in Grafana Cloud in `prod`.
+
+| Objective                           | Good                                                            | Out of                                                                                              | Left out                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The app stays in step               | `request answered` on `/v1/updates` or `/v1/commands` below 500 | Every such request                                                                                  | A 401 or 429, a Synthetic Athlete's, and the health check, which is outside `/v1/`                      |
+| A change is taken                   | `command answered` `applied` or `refused`                       | Every Command                                                                                       | A Synthetic Athlete's                                                                                   |
+| Activities arrive soon              | `activity synced` `synced` with `delayMs` of 15 minutes or less | Every webhook's Sync, plus each Activity `activities missed by webhooks` counts, late by definition | The Import, which writes no line; a Connection the Athlete removed or revoked; a line with no `delayMs` |
+| The Workout is on the watch in time | `workout delivery ended` `sent` with `inTime`                   | Every Delivery that ended                                                                           | `no calendar access` and `not connected`, which the Athlete must fix                                    |
+| The Coach answers                   | `coach answered` `answered`                                     | Every turn the Athlete asked for                                                                    | `over cap`, the Spend Cap working, and a Synthetic Athlete's                                            |
+
+A failed Delivery that a later run sends counts once as bad and once as good: each line is one attempt, and the failure still risked an empty watch.
+
+What the deploy makes, through the custom Alchemy resource in [`deploy/grafana-objectives.ts`](deploy/grafana-objectives.ts), which calls Grafana's API as [`deploy/posthog-feature-flag.ts`](deploy/posthog-feature-flag.ts) does PostHog's:
+
+- **Recording rules** that count each objective's good events and all its events every minute, from Loki into the stack's Prometheus, since Grafana's SLOs read only metrics.
+  Each counts the minute that ended two minutes before, so a line Cloudflare exports late still counts, once.
+- **An SLO each**, over 28 days, and **one dashboard**, TrainWise objectives, with each objective's share over 28 days and its good and bad events each hour.
+- **Two alert rules each**, both email: a fast burn, the 28 days' error budget spent 14 times too fast, gone in about two days, over 6 hours, labelled `P1`; and a slow burn, 3 times too fast, over 3 days, labelled `P2`.
+  TrainWise sees few events, 63 Intervals.icu webhooks in a week, so one failure can be 1.6% of a week, and a burn rate alone would email about one blip.
+  So each alert also needs at least 3 bad events from at least 2 Athletes in its window; a bad event with no Athlete, such as a request that failed before it signed one in, counts as an Athlete of its own, so an outage before sign-in still alerts.
+  A quiet window has no events and raises nothing; the quiet hours are for Better Stack's checks and heartbeats, under [Watching from outside](#watching-from-outside).
+- **The whole notification policy**, sending every alert to one email contact point, so an alert made by hand still reaches the owner, and a policy changed by hand is put back by the next deploy with drift repair.
+  The `severity` label stays on every alert, so paging `P1` can be added later without touching the rules.
+
+Grafana's own SLO alerts can require a minimum number of failures, but not that they come from more than one Athlete, and their windows are Grafana's.
+So the SLOs make no alerts of their own, and the alert rules above are written here, reading Loki directly.
+
+The targets start at 99%, a guess, and every alert rule is paused: for four weeks the objectives run in shadow.
+Then each target is set just under what those weeks showed and `ALERTS_ON` turns on, in one change, since a target guessed before any traffic either cries wolf or never fires.
+
+Cloudflare's export puts each line the code writes in the body of a Loki log line, which the queries read with `| json`, from every stream, `{service_name=~".+"}`.
+Each objective's queries are checked against real lines: the integration test of each path sends the lines its test made to a local Loki, which `dev-env` runs once for the machine, and asserts the good and bad events Grafana would count, through `countedBy` in `tests/objectives.ts`.
+Every LogQL query the deploy puts in Grafana also runs on that Loki in `tests/scenarios/objective-queries.integration.spec.ts`, since a rule Loki cannot parse records nothing and reports it only in Grafana.
+
+### Watching from outside
+
+Grafana and Sentry see only what the Workers do and log, so an API no one can reach, or a scheduled run that never starts, looks like a quiet hour.
+So Better Stack, on its free plan, watches from outside, emails the owner within minutes, and shows athletes a public status page at `status.trainwise.dev`.
+The deploy makes all of it, the `status` CNAME included, only in `prod`, through the custom Alchemy resources in [`deploy/better-stack.ts`](deploy/better-stack.ts), which call Better Stack's Uptime API.
+A `prod` deploy fails without `BETTER_STACK_API_TOKEN`, a secret of the production Environment alone; another stage needs no token, makes nothing in Better Stack, and its jobs Worker pings nothing.
+
+- **Monitors** request `https://trainwise.dev/` and the docs website every 3 minutes, and `https://api.trainwise.dev/health`, which answers only once the database does, every 10 minutes.
+  A 3-minute check of `/health` would keep Neon's compute, which sleeps after 5 idle minutes, awake all day.
+- **Heartbeats** listen for the hourly Cron Trigger and the [nightly run](#the-nightly-run), which ping theirs only once they completed, so a run that fails or never starts goes quiet.
+  The hourly one allows 15 minutes past the hour, the longest Cloudflare lets a scheduled run last; the nightly one allows 3 hours, since its steps retry on their own.
+  Each address is a secret, since anyone holding it could keep its heartbeat green: the deploy hands both to the jobs Worker as secrets, and locally there are none, so nothing is pinged, except in a test, which pings the fake Better Stack.
+- **The status page** has three parts: the API, from its monitor; Sync, from the hourly heartbeat, since that run relays the outbox every Sync waits in; and the nightly run, from its heartbeat.
+  Only these turn it red, never a Grafana alert, which is meant for the owner alone.
+  Its address is a CNAME to Better Stack, DNS only, so Better Stack can issue its certificate.
 
 ## Background work
 
@@ -391,6 +485,9 @@ A new role, grant or membership needs its guard in the roles spec, which fails u
 3. For a new schema or table, `pnpm --filter backend exec drizzle-kit generate --custom --name <name>_access` makes an empty migration; write its grants, policies and `FORCE` there, as [the pattern](#the-pattern-a-new-context-copies) shows, since drizzle-kit writes none of them.
 4. Read the SQL, and commit it with the schema.
 
+A deploy refuses a migration that sorts before one the database already holds, so a new migration must sort after the newest on `master`, which CI checks on every pull request.
+If `master` gained a later one while your branch was open, rename yours to a later timestamp, keeping their order.
+
 `pnpm env:start backend` applies it locally, and a deploy applies it to Neon before the Workers are updated.
 
 A migration must work with the code that is live when it runs, because the old Workers keep serving until the new ones go live, and phones keep old app versions for weeks.
@@ -408,10 +505,11 @@ The workflow migrates the database, updates the Workers, and waits for `https://
 It also builds the trainwise.dev home page in [`site/`](../site/README.md) with vinext and deploys it as its own Worker on `trainwise.dev`, through Alchemy's `Website.Vinext`, which also makes a KV namespace for vinext's cache.
 The deploy makes the waitlist form's Turnstile widget, a managed one shown only when Cloudflare needs the visitor to act; its site key is built into the page, and its secret goes only to the API.
 The site's Worker gets no secret, only the binding to the API's `Waitlist` entrypoint.
+The support console in [`console/`](../console/README.md) deploys as its own Worker too, built with vinext through `Website.Vinext`, on a route at `console.trainwise.dev` with no DNS record, behind the account's Zero Trust team, its Access applications and a Gateway DNS rule that only the owner's enrolled device resolves; it needs the owner's email in `CONSOLE_OWNER_EMAIL`.
 Switching the production Clerk instance to waitlist mode, so the app accepts only invited people, is done by hand in Clerk's dashboard at launch.
 Two deploys never run at once, and only the `prod` stage is deployed; any other stage gets its own copy of every resource.
 
-- **Drift.** A deploy first puts back anything changed in Cloudflare or Neon by hand since the last one, to the last deploy's config, not the new one.
+- **Drift.** A deploy first puts back anything changed in Cloudflare, Neon, Grafana's notification policy or Better Stack by hand since the last one, to the last deploy's config, not the new one.
   When a hand change has to stay, such as the Secrets Store that adding the Coach's Anthropic key attaches to its gateway, change the config to match and deploy once with Repair drift turned off.
 - **Approval.** The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to.
   The repository's plan does not allow required reviewers, so starting the workflow is the approval.
@@ -478,6 +576,7 @@ Each costly operation has a budget per signed-in athlete, keyed by their Clerk u
 | Every Coach request, waiting on an answer included | 60       | The app asks again every 3 seconds while another request answers, which only reads  |
 | Drafts of a Season Plan                            | 3        | Room to ask again after a refusal, while a loop stores at most 180 Versions an hour |
 | What-ifs                                           | 20       | Each plans the season twice; enough to try one after another                        |
+| Exports and Export Token changes                   | 10       | Each Export reads a range of every Week's records; a person or a script needs few   |
 
 - An athlete past a budget gets a 429 with `Retry-After` set to the budget's whole period, since the limiter does not say when its window ends.
 - The Draft budget counts Commands, not requests, so a Draft past it is refused on its own as `too many drafts`, the rest of its batch is handled as usual, and the same Draft can be accepted when sent again.
@@ -487,8 +586,9 @@ Each costly operation has a budget per signed-in athlete, keyed by their Clerk u
 ## Testing
 
 Unit tests, `*.spec.ts`, run in plain Node with no Docker, so `pnpm --filter backend tests` runs every one in seconds.
-Integration tests, `*.integration.spec.ts`, start a real Postgres in Docker and the Workers in Miniflare, Cloudflare's local runtime, through [dev-env](https://github.com/eriktisme/dev-env#readme), and drive them as the app would.
+Integration tests, `*.integration.spec.ts`, start a real Postgres, and Loki, in Docker and the Workers in Miniflare, Cloudflare's local runtime, through [dev-env](https://github.com/eriktisme/dev-env#readme), and drive them as the app would.
 They take seconds each, so they are kept for what only the real thing can prove.
+Each night the Seasons workflow fast-forwards every Synthetic Athlete's season over ten seeds and every policy, more than a pull request should wait for, as [Checking a season](domain/simulation/README.md#checking-a-season) describes.
 
 ### What becomes an integration test
 
@@ -520,8 +620,12 @@ pnpm tests:integration            # every spec
   The budget covers what the spec decides, its import, hooks and tests, not starting or resetting its environment.
   When a file goes over, make it faster, split it, or move what it checks into a unit test; raising the budget only hides the cost from the next person.
   On a laptop running more than its cores carry, the overrun is printed and left to CI, where it always fails.
+  A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary, so the margin is seen before a busy runner fails it.
 - **Wait for a signal, never a time.** A test waits for a row or the end of an Import, up to 30 seconds, and stops the moment it comes.
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
+- **Every weekday, in every run.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day, so a spec that sets up today would pass six days a week.
+  `onEveryWeekday`, in `tests/weekdays.ts`, runs a check once for each of the seven weekdays, with the clock that many days ahead in the test and, through the `Test-Clock-Days-Ahead` header, in the API Worker for that request.
+  The Worker honours the header only when it runs locally, as `domain/platform/test-clock.ts` describes; the jobs Worker and Postgres keep the real clock, so a check that needs either still runs on today's weekday alone.
 
 ## Where to start
 

@@ -15,6 +15,7 @@ import {
   RESTRICTED_MOST_MINUTES,
   restartDays,
   runningRestAfter,
+  stillTrains,
 } from './rules'
 
 /** What one day allows, before a Week is filled. */
@@ -92,19 +93,41 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     interrupted = true
     const untilCleared = covering.find((each) => each.endsOn === null)
     const stopping = covering.find(
-      (each) => each.restriction === null || each.restriction === 'no-training'
+      (each) =>
+        (each.restriction === null && !stillTrains(each)) ||
+        each.restriction === 'no-training'
     )
     const away = untilCleared ?? stopping
+    const restricted = covering.filter((each) => each.restriction !== null)
+    const limiting = covering.filter(stillTrains)
+    // Only the Sports every limiting time off still allows.
+    const possible = (sport: EnduranceSport): boolean =>
+      limiting.every((each) => each.stillPossible?.includes(sport) === true)
     if (away !== undefined) {
       off = true
       strengthOut = reason('strength-time-off', {
         ...limitOf(away),
         kind: away.type,
       })
+    } else if (restricted.length === 0) {
+      // The Athlete is healthy and keeps training, only in the Sports Still Possible and never in one they do not train, so the day counts as no time off.
+      interrupted = false
+      allowed = sports.filter(possible)
+      for (const each of limiting)
+        reasons.push(
+          reason('sports-still-possible', {
+            interruption: each.id,
+            kind: each.type,
+            sports: allowed.join(','),
+          })
+        )
+      // Away from home a day holds one session; gear out of use leaves the Athlete's days as they are.
+      if (limiting.some((each) => each.type !== 'gear'))
+        slots = Math.min(slots, 1)
     } else {
-      let only: readonly EnduranceSport[] = ENDURANCE_SPORTS
+      let only: readonly EnduranceSport[] = ENDURANCE_SPORTS.filter(possible)
       let short = false
-      for (const each of covering) {
+      for (const each of restricted) {
         const restriction = each.restriction as Exclude<
           Restriction,
           'no-training'
@@ -118,9 +141,9 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
         }
         reasons.push(reason('restriction', { ...limitOf(each), restriction }))
       }
-      // The Athlete's own Sports where the Restriction allows them, or else what it allows, such as cycling for a runner.
+      // The Athlete's own Sports where the Restriction allows them, or else what it allows, such as cycling for a runner; time off with Sports Still Possible never brings in another.
       const own = only.filter((sport) => sports.includes(sport))
-      allowed = own.length > 0 ? own : only
+      allowed = own.length > 0 || limiting.length > 0 ? own : only
       for (const sport of allowed)
         if (!sports.includes(sport))
           reasons.push(reason('cross-training', { sport }))

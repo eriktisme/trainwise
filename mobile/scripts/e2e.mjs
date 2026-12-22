@@ -63,6 +63,25 @@ if (!portGiven && port === undefined) {
 }
 const bundler = port === undefined ? [] : ['-e', `BUNDLER_PORT=${port}`]
 
+// The simulator's own appearance names the screenshots, so a dark run never files them as `-default`; an explicit THEME= still wins.
+const deviceAt = args.findIndex((arg) => /^--(device|udid)(=|$)/.test(arg))
+const device =
+  deviceAt === -1
+    ? undefined
+    : args[deviceAt].includes('=')
+      ? args[deviceAt].split('=')[1]
+      : args[deviceAt + 1]
+const appearance =
+  device === undefined || args.some((arg) => arg.startsWith('THEME='))
+    ? undefined
+    : spawnSync('xcrun', ['simctl', 'ui', device, 'appearance'], {
+        encoding: 'utf8',
+      }).stdout?.trim()
+const theme =
+  appearance === 'light' || appearance === 'dark'
+    ? ['-e', `THEME=${appearance}`]
+    : []
+
 // Names this run in the address of each User a flow signs up, through maestro/scripts/test-address.js, so the run deletes only its own.
 const runTag = `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`
 // Stopping the run stops Maestro, but this script carries on, to delete the run's test Users below.
@@ -79,6 +98,7 @@ const { status } = spawnSync(
     '-e',
     `RUN_TAG=${runTag}`,
     ...bundler,
+    ...theme,
     ...(args.length === 0 ? ['maestro'] : args),
   ],
   { cwd: mobile, stdio: 'inherit' }

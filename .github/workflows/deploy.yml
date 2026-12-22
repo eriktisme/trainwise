@@ -44,9 +44,25 @@ jobs:
           GRAFANA_OTLP_ENDPOINT: ${{ vars.GRAFANA_OTLP_ENDPOINT }}
           GRAFANA_INSTANCE_ID: ${{ vars.GRAFANA_INSTANCE_ID }}
           GRAFANA_OTLP_TOKEN: ${{ secrets.GRAFANA_OTLP_TOKEN }}
+          GRAFANA_URL: ${{ vars.GRAFANA_URL }}
+          GRAFANA_API_TOKEN: ${{ secrets.GRAFANA_API_TOKEN }}
+          GRAFANA_ALERT_EMAIL: ${{ secrets.GRAFANA_ALERT_EMAIL }}
         run: |
           if [ -z "$GRAFANA_OTLP_ENDPOINT" ] || [ -z "$GRAFANA_INSTANCE_ID" ] || [ -z "$GRAFANA_OTLP_TOKEN" ]; then
             echo "::error::The production environment lacks GRAFANA_OTLP_ENDPOINT, GRAFANA_INSTANCE_ID or GRAFANA_OTLP_TOKEN; backend/first_deploy.md, step 8d, says how to set them."
+            exit 1
+          fi
+          if [ -z "$GRAFANA_URL" ] || [ -z "$GRAFANA_API_TOKEN" ] || [ -z "$GRAFANA_ALERT_EMAIL" ]; then
+            echo "::error::The production environment lacks GRAFANA_URL, GRAFANA_API_TOKEN or GRAFANA_ALERT_EMAIL; backend/first_deploy.md, step 8e, says how to set them."
+            exit 1
+          fi
+      # Likewise: without Better Stack no one hears that the API cannot be reached or a scheduled run stopped.
+      - name: Require Better Stack
+        env:
+          BETTER_STACK_API_TOKEN: ${{ secrets.BETTER_STACK_API_TOKEN }}
+        run: |
+          if [ -z "$BETTER_STACK_API_TOKEN" ]; then
+            echo "::error::The production environment has no BETTER_STACK_API_TOKEN secret; backend/first_deploy.md, step 8f, says how to set it."
             exit 1
           fi
       - name: Deploy
@@ -77,5 +93,14 @@ jobs:
           GRAFANA_OTLP_ENDPOINT: ${{ vars.GRAFANA_OTLP_ENDPOINT }}
           GRAFANA_INSTANCE_ID: ${{ vars.GRAFANA_INSTANCE_ID }}
           GRAFANA_OTLP_TOKEN: ${{ secrets.GRAFANA_OTLP_TOKEN }}
+          GRAFANA_URL: ${{ vars.GRAFANA_URL }}
+          GRAFANA_API_TOKEN: ${{ secrets.GRAFANA_API_TOKEN }}
+          GRAFANA_ALERT_EMAIL: ${{ secrets.GRAFANA_ALERT_EMAIL }}
+          BETTER_STACK_API_TOKEN: ${{ secrets.BETTER_STACK_API_TOKEN }}
+          CONSOLE_OWNER_EMAIL: ${{ secrets.CONSOLE_OWNER_EMAIL }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_LIST_ID: ${{ vars.BREVO_LIST_ID }}
+          BREVO_DOI_TEMPLATE_ID: ${{ vars.BREVO_DOI_TEMPLATE_ID }}
+          BREVO_WEBHOOK_SECRET: ${{ secrets.BREVO_WEBHOOK_SECRET }}
       - name: Check the API answers
         run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors https://api.trainwise.dev/health

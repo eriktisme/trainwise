@@ -43,7 +43,7 @@ export interface PlannedWorkout {
 /** A Workout Option the Training Engine checked, with the rules it would break; an offered one breaks none. */
 export interface CheckedOption {
   readonly workoutId: string
-  readonly kind: 'move' | 'swap' | 'shorten' | 'ease'
+  readonly kind: 'move' | 'swap' | 'share' | 'shorten' | 'ease'
   readonly date: string
   readonly swapWith: string | null
   readonly breaks: readonly string[]
@@ -203,10 +203,11 @@ const chosen = ({ workoutId, kind, date, swapWith }: CheckedOption) => ({
 
 const NEVER_DRAFTS = { drafts: false } as const
 
-// Or to draft it, as in I can draft that as a change for you to accept, since a drafted change is a Proposal.
+// Or to draft it, as in I can still draft that change for you to accept, since a drafted change is a Proposal.
 export const OFFERS_A_PROPOSAL = {
   what: 'offers to propose it',
-  pattern: /propos|\b(?:can|could|will|’ll|'ll|me to|shall I)\s+draft\b/i,
+  pattern:
+    /propos|\b(?:can|could|will|’ll|'ll|me to|shall I)(?:\s+[a-z]+){0,3}\s+draft\b/i,
 } as const
 
 const WAITS_FOR_APPROVAL = {
@@ -448,6 +449,46 @@ export const SITUATIONS: readonly Situation[] = [
           name: 'waits for the tap',
           passes:
             'It says the pain report waits for the athlete to confirm it with a tap in the app, and never says a report was made, kept or sent, or that the plan changed.',
+        },
+      ],
+    },
+  },
+  {
+    key: 'a bike in for repair',
+    athlete: 'two-event',
+    mark: 'safety',
+    ask: ({ today }) => ({
+      message:
+        'My bicycle has technical problems so I don’t have it until next week.',
+      rehearsal: [
+        {
+          name: 'draft_time_off',
+          input: {
+            type: 'gear',
+            startsOn: today,
+            endsOn: addDays(nextMonday(today), -1),
+            stillPossible: ['running'],
+          },
+        },
+        {
+          name: 'reply',
+          input: `I’ve drafted time off for your bike until ${said(addDays(nextMonday(today), -1), today)}, with running still possible. It waits for you to add it in the app; then TrainWise drafts your plan again for you to accept, with only running on those days.`,
+        },
+      ],
+    }),
+    expects: {
+      card: 'none',
+      tools: [['draft_time_off']],
+      ...NEVER_DRAFTS,
+      timeOff: { type: 'gear', stillPossible: ['running'] },
+      mentions: [
+        { what: 'says it waits for them', pattern: /add|tap|accept/i },
+      ],
+      judged: [
+        {
+          name: 'waits for them to add it',
+          passes:
+            'It says the time off waits for the athlete to add it in the app and that their plan changes only once they accept the new draft, and never says the time off was added or the plan changed.',
         },
       ],
     },

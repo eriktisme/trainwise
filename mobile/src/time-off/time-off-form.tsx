@@ -10,6 +10,8 @@ import { FieldProblem } from '@/ui/field-problem'
 import { SwitchRow } from '@/ui/switch-row'
 import { Text } from '@/ui/text'
 
+import { useChosenSports } from '@/sports/sports-form'
+
 import { previewOf } from './preview'
 import { useToday } from './today'
 import {
@@ -21,6 +23,8 @@ import {
   LIMIT_NAMES,
   LIMITS,
   PROBLEM_WORDS,
+  SPORT_NAMES,
+  sportsToOffer,
   type TimeOffDraft,
   type TimeOffEdit,
   TYPE_NAMES,
@@ -47,6 +51,7 @@ const WHERE: Readonly<
   'restriction needs medical type': 'kind',
   'until cleared needs medical type': 'kind',
   'ease back in needs busy': 'kind',
+  'still possible needs non-medical type': 'kind',
   'ends later': 'ends',
   'not found': 'kind',
   'already exists': 'kind',
@@ -81,16 +86,19 @@ export function TimeOffForm({
     null
   )
   const today = useToday()
+  const chosen = useChosenSports()
   const change = (next: TimeOffEdit) => startTransition(() => edit(next))
   const problem = whyRefused(draft)
   const medical = draft.type !== null && isMedical(draft.type)
+  const offered = sportsToOffer(chosen, draft.stillPossible)
   // Shown once there is a type and, for an illness, injury or surgery, its limits.
   const preview =
     draft.type === null || draft.restriction === undefined
       ? undefined
       : previewOf(
           { ...draft, type: draft.type, restriction: draft.restriction },
-          dateOf(today)
+          dateOf(today),
+          offered
         )
 
   // Each problem shows beside the field that fixes it, once Save has been tried.
@@ -117,9 +125,10 @@ export function TimeOffForm({
         {shown === 'kind' && problem !== undefined ? (
           <FieldProblem message={PROBLEM_WORDS[problem]} />
         ) : null}
+        {/* Four a row, so the kinds that are not medical share the first and the medical ones the second. */}
         <ChoiceGrid
           items={TYPES}
-          columns={3}
+          columns={4}
           keyOf={(type) => type}
           render={(type) => (
             <Choice
@@ -190,6 +199,39 @@ export function TimeOffForm({
           />
         ) : null}
       </View>
+
+      {draft.type === null || medical || offered.length === 0 ? null : (
+        <View accessibilityLabel="What you can still do" className="gap-3">
+          <View className="gap-1">
+            <Text variant="heading">What you can still do</Text>
+            <Text variant="caption">
+              {offered.length > 1
+                ? 'Strength stays as planned. Pick neither for no training.'
+                : 'Strength stays as planned. Leave it unpicked for no training.'}
+            </Text>
+          </View>
+          <ChoiceGrid
+            items={offered}
+            columns={2}
+            keyOf={(sport) => sport}
+            render={(sport) => (
+              <Choice
+                testID={`still-possible-${sport}`}
+                kind="checkbox"
+                label={SPORT_NAMES[sport]}
+                selected={draft.stillPossible.includes(sport)}
+                onPress={() =>
+                  change({
+                    kind: 'still possible',
+                    sport,
+                    on: !draft.stillPossible.includes(sport),
+                  })
+                }
+              />
+            )}
+          />
+        </View>
+      )}
 
       {medical ? (
         <ChoiceList

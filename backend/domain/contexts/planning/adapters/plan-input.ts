@@ -47,13 +47,25 @@ export const planInputOf =
         gymAccess: availability.gymAccess,
       },
       interruptions: (await interruptionsOf(athlete)).map(
-        ({ id, type, startsOn: from, endsOn, restriction, easeBack }) => ({
+        ({
           id,
           type,
           startsOn: from,
           endsOn,
           restriction,
           easeBack,
+          stillPossible,
+        }) => ({
+          id,
+          type,
+          startsOn: from,
+          endsOn,
+          restriction,
+          easeBack,
+          // Left out when empty, so an input with none reads as one stored before engine 1.34.0.
+          ...(stillPossible.length === 0
+            ? {}
+            : { stillPossible: [...stillPossible] }),
         })
       ),
       thresholds: (thresholds?.sports ?? []).map((each) => ({

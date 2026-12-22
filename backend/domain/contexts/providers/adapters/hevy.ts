@@ -113,11 +113,33 @@ const CreatedRoutine = z.object({
   ]),
 })
 
+// A field in a shape Hevy's spec does not give reads as not sent, so one odd set never stops the workouts around it.
+const loose = <T extends z.ZodType>(type: T) =>
+  type
+    .nullish()
+    .catch(null)
+    .transform((value) => value ?? null)
+
+const WorkoutSet = z.object({
+  type: loose(z.string()),
+  weight_kg: loose(z.number()),
+  reps: loose(z.number()),
+  duration_seconds: loose(z.number()),
+  distance_meters: loose(z.number()),
+})
+
+const WorkoutExercise = z.object({
+  title: loose(z.string()),
+  exercise_template_id: loose(z.string()),
+  sets: z.array(WorkoutSet).catch([]),
+})
+
 const Workout = z.object({
   id: z.string(),
   title: z.string().nullish(),
   start_time: z.string().nullish(),
   end_time: z.string().nullish(),
+  exercises: z.array(WorkoutExercise).nullish().catch(null),
 })
 
 const Events = Paged.extend({
@@ -190,10 +212,10 @@ export const httpHevy = (
       const body = (await response.json().catch(() => null)) as {
         error?: unknown
       } | null
-      // Free accounts hold 4 routines; any other 403 means the token may not do it.
+      // Free accounts hold 4 routines; any other 403 refuses this request, such as one outside the app's scopes, not the token.
       return body?.error === 'routine-limit-exceeded'
         ? { outcome: 'routine limit' }
-        : { outcome: 'refused' }
+        : { outcome: 'forbidden', status: 403 }
     }
     if (response.status === 404) return { outcome: 'missing' }
     if (!response.ok) return { outcome: 'unavailable' }
@@ -348,6 +370,7 @@ export const httpHevy = (
                             title: event.workout.title ?? null,
                             start_time: event.workout.start_time ?? null,
                             end_time: event.workout.end_time ?? null,
+                            exercises: event.workout.exercises ?? [],
                           },
                         },
                       ]

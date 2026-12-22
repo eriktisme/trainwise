@@ -39,10 +39,12 @@ appId: dev.trainwise.app
     element:
       id: home-date
     direction: UP
+    timeout: 90000
 - runFlow: subflows/home-updated.yaml
 - scrollUntilVisible:
     element:
       id: home-today-detail
+    timeout: 90000
 - copyTextFrom:
     id: home-today-detail
 - runScript:
@@ -76,6 +78,7 @@ appId: dev.trainwise.app
     element:
       id: workout-review-card
     centerElement: true
+    timeout: 90000
 - assertVisible: '.*E2E reviewed session.*|Workout Review · .*'
 - assertVisible: This session stood out against its plan.*
 - takeScreenshot: workout-review-card-${THEME || 'default'}
@@ -92,6 +95,7 @@ appId: dev.trainwise.app
     element:
       id: workout-review-ask
     centerElement: true
+    timeout: 90000
 # Read, it no longer waits once the sheet closes.
 - swipe:
     start: 50%, 15%
@@ -108,15 +112,18 @@ appId: dev.trainwise.app
     element:
       id: home-date
     direction: UP
+    timeout: 90000
 - scrollUntilVisible:
     element:
       id: home-today-activity
+    timeout: 90000
 - tapOn:
     id: home-today-activity
 - scrollUntilVisible:
     element:
       id: activity-workout-review
     centerElement: true
+    timeout: 90000
 - takeScreenshot: workout-review-activity-${THEME || 'default'}
 - tapOn:
     id: activity-workout-review
@@ -129,6 +136,7 @@ appId: dev.trainwise.app
     element:
       id: workout-review-ask
     centerElement: true
+    timeout: 90000
 - tapOn:
     id: workout-review-ask
 - extendedWaitUntil:

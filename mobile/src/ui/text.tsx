@@ -83,8 +83,14 @@ export interface TextProps extends NativeTextProps {
  * layout, such as `text-center`; the role sets the size and weight, and
  * `tone` the colour, since two colour classes on one element do not say which wins.
  * Text is never cut short with `numberOfLines`, so a number at the largest
- * text size wraps rather than losing its digits.
+ * text size wraps rather than losing its digits. Words may take no more
+ * lines than there are of them, so a word too long for the line at the
+ * largest text sizes, such as Zevenheuvelenloop, shrinks the text to fit
+ * rather than breaking at whatever letter reaches the edge.
  */
+// Each place a line may break between words: a space, a hyphen or a slash.
+const wordsIn = (text: string) => text.trim().split(/[\s/-]+/u).length
+
 export function Text({
   variant = 'body',
   tone,
@@ -95,12 +101,15 @@ export function Text({
   const isHeader = variant === 'title' || variant === 'heading'
   const words = typeof children === 'string' ? children : undefined
   const shown = words === undefined ? children : holdNames(words)
+  const fitted = words !== undefined
   return (
     <NativeText
       accessibilityRole={isHeader ? 'header' : undefined}
       // VoiceOver and Maestro read the words as written, without word joiners.
       accessibilityLabel={shown === words ? undefined : words}
       maxFontSizeMultiplier={MAX_SCALE[variant]}
+      adjustsFontSizeToFit={fitted}
+      numberOfLines={fitted ? wordsIn(words) : undefined}
       {...props}
       className={`font-sans ${VARIANTS[variant]} ${TONES[tone ?? DEFAULT_TONE[variant]]} ${className ?? ''}`}
     >

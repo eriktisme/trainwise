@@ -41,7 +41,9 @@ import {
 } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
+import { utcDayOf } from '@/domain/platform/time-zone'
 
+import { beat } from './heartbeat'
 import { importInstanceId } from './import-instance'
 import { afterFailure, RetryLater, tryTwice } from './retry'
 import { runOf } from './schedule'
@@ -580,10 +582,12 @@ const handler = {
       )
       // Last, so the run still fails where Cloudflare and Sentry show it.
       if (relayFailure !== undefined) throw relayFailure.error
+      // Only once the run completed, so a failed or missing run goes quiet at Better Stack.
+      await beat(env.HOURLY_HEARTBEAT_URL, 'hourly')
       return
     }
     // One instance a night, so a repeated trigger cannot start a second.
-    const id = `nightly-${new Date(controller.scheduledTime).toISOString().slice(0, 10)}`
+    const id = `nightly-${utcDayOf(controller.scheduledTime)}`
     try {
       await env.NIGHTLY_RUN.create({ id })
     } catch (error) {
@@ -732,7 +736,7 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       return types.length
     })
     log({ service: SERVICE, event: 'lost messages sent again', count: lost })
-    const day = event.timestamp.toISOString().slice(0, 10)
+    const day = utcDayOf(event.timestamp)
     const asked = await step.do('ask for every Sync of Thresholds', () =>
       withConnection(this.env, (connection) =>
         askForThresholds(connection, day)
@@ -781,6 +785,10 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       await step.do('relay the Syncs asked for', () =>
         relay(this.env, 'nightly')
       )
+    // Last, so a step that failed for good never reaches it, and Better Stack's heartbeat goes quiet.
+    await step.do('tell Better Stack the run completed', () =>
+      beat(this.env.NIGHTLY_HEARTBEAT_URL, 'nightly')
+    )
   }
 }
 

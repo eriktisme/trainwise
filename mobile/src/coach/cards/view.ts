@@ -93,6 +93,34 @@ const doneOfPlanned = (done: number, planned: number): string =>
     ? `${Math.round(done / 60)} of ${formatDuration(planned)}`
     : `${formatDuration(done)} of ${formatDuration(planned)}`
 
+/** Runs of days the Season Plan does not cover read as one row, such as Mon to Fri, rather than the same words five times. */
+const foldOutside = <
+  Day extends {
+    readonly weekday: string
+    readonly outside: string | undefined
+    readonly rows: readonly unknown[]
+  },
+>(
+  days: readonly Day[]
+): Day[] =>
+  days.reduce<Day[]>((folded, day) => {
+    const last = folded.at(-1)
+    if (
+      last === undefined ||
+      day.outside === undefined ||
+      day.rows.length > 0 ||
+      last.outside !== day.outside ||
+      last.rows.length > 0
+    ) {
+      return [...folded, day]
+    }
+    const first = last.weekday.split(' to ')[0]
+    return [
+      ...folded.slice(0, -1),
+      { ...last, weekday: `${first} to ${day.weekday}` },
+    ]
+  }, [])
+
 /** The Week card's days and rows, each Workout against what was done of it, and each extra Activity on its day. */
 export const weekCardView = (card: WeekCard, today: string): WeekCardView => {
   const rowsOf = (day: string, isToday: boolean) => {
@@ -237,7 +265,7 @@ export const weekCardView = (card: WeekCard, today: string): WeekCardView => {
     place,
     time,
     load,
-    days: shown,
+    days: foldOutside(shown),
     sports,
     notAsWritten:
       firstOff === undefined || firstOff.row.activityId === undefined
@@ -412,6 +440,7 @@ export const forecastRowOf = (card: ForecastCard) => ({
   improvements: [],
   history: [],
   phase: null,
+  judgement: null,
 })
 
 /** What the phone holds now of what a card drew, enough to tell whether it moved since. */

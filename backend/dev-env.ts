@@ -13,8 +13,10 @@ import {
 import {
   LOCAL_CLERK_WEBHOOK_SECRET,
   LOCAL_WEBHOOK_SECRET,
+  localBrevoBindings,
   localClaudeBindings,
   localClerkBindings,
+  localHeartbeatBindings,
   localHevyBindings,
   localIntervalsBindings,
   localPostHogBindings,
@@ -174,6 +176,8 @@ export default defineManifest({
   testSettings: { intervals: 'fake' },
   services: {
     postgres: { kind: 'compose', engine: 'postgres' },
+    // Once on the machine, as Grafana Cloud's Loki stands in for the objectives spec.
+    loki: { kind: 'compose', shared: true },
     // Before the Workers, whose bindings name its address.
     intervals: {
       kind: 'worker',
@@ -213,6 +217,13 @@ export default defineManifest({
         // The Coach prepares Proposals here on its own, reaching the same Claude as the API.
         ...(await claudeBindings(settings, addressOf)),
         ...(await posthogBindings(settings, addressOf)),
+        ...(await localHeartbeatBindings(settings, () =>
+          addressOf('backend', 'intervals').then(
+            (address) => `http://${address}`,
+            // A spec started without the fakes has no Better Stack to ping.
+            () => ''
+          )
+        )),
       }),
     },
     api: {
@@ -233,6 +244,12 @@ export default defineManifest({
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await localTurnstileBindings(() =>
+          addressOf('backend', 'intervals').then(
+            (address) => `http://${address}`,
+            () => ''
+          )
+        )),
+        ...(await localBrevoBindings(() =>
           addressOf('backend', 'intervals').then(
             (address) => `http://${address}`,
             () => ''

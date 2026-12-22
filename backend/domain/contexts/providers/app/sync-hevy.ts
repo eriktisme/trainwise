@@ -3,12 +3,11 @@ import type { ProviderActivity } from '@/domain/contexts/training'
 import { changesFromHevy, type HevyWorkoutEvent } from '../domain/hevy'
 import {
   type AskHevyPorts,
-  askHevy,
-  type HevyAnswer,
   type HevyApi,
-  type HevyKey,
+  type HevyFailure,
   hevyKey,
 } from './ask-hevy'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 export interface SyncHevyPorts extends AskHevyPorts {
   readonly hevy: Pick<HevyApi, 'workoutEvents'>
@@ -36,10 +35,7 @@ const MOST_PAGES = 20
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** What a read came to; only `synced` changed anything, and only `unavailable` is worth trying again. */
-export type SyncingHevy =
-  | { readonly outcome: 'synced' }
-  | Exclude<HevyKey, { outcome: 'opened' }>
-  | Exclude<HevyAnswer<unknown>, { outcome: 'answered' | 'missing' }>
+export type SyncingHevy = { readonly outcome: 'synced' } | HevyFailure
 
 /*
  * Brings the Athlete's Hevy workouts of the last fortnight into TrainWise as
@@ -54,14 +50,14 @@ export const syncHevyWorkouts = async (
   const timeZone = await ports.timeZone()
   const key = await hevyKey(ports)
   if (key.outcome !== 'opened') return key
-  const since = new Date(ports.now() - HEVY_LOOKS_BACK_DAYS * DAY_MS)
-    .toISOString()
-    .replace(/\.\d{3}Z$/, 'Z')
+  const since = isoInstant(ports.now() - HEVY_LOOKS_BACK_DAYS * DAY_MS).replace(
+    /\.\d{3}Z$/,
+    'Z'
+  )
   const events: HevyWorkoutEvent[] = []
   for (let page = 1; page <= MOST_PAGES; page += 1) {
-    const answer = await askHevy(
-      key,
-      ports.hevy.workoutEvents(key.accessToken, since, page)
+    const answer = await key.ask((accessToken) =>
+      ports.hevy.workoutEvents(accessToken, since, page)
     )
     if (answer.outcome === 'missing') break
     if (answer.outcome !== 'answered') return answer

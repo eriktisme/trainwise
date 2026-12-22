@@ -13,6 +13,7 @@ import {
 } from '@/domain/contexts/planning'
 import { matchActivities, recordActivities } from '@/domain/contexts/training'
 import { connect, type Connection } from '@/domain/db/connection'
+import { testClockHeaders } from '@/domain/platform/test-clock'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
@@ -22,10 +23,12 @@ import {
   goEasierOn,
   sendCommands,
 } from '@/tests/season-plans'
+import { onEveryWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
+let workerUrl: string
 let worker: Connection
 
 beforeAll(async () => {
@@ -35,7 +38,8 @@ beforeAll(async () => {
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
-  worker = await connect(database.workerUrl)
+  workerUrl = database.workerUrl
+  worker = await connect(workerUrl)
 })
 
 afterAll(async () => {
@@ -43,8 +47,8 @@ afterAll(async () => {
 })
 
 // Today, eased for Readiness, and its hard or long Workout's ID and minutes.
-const goEasierMorning = (userId: string) =>
-  worker.asUser(userId, async (user) => {
+const goEasierMorning = (userId: string, connection = worker) =>
+  connection.asUser(userId, async (user) => {
     const athlete = await signIn(user)
     await keepTimeZone(athlete, 'UTC')
     const today = await todayOf(athlete)
@@ -74,6 +78,7 @@ const updateOf = async (userId: string) =>
       await fetch(`${environment.services.api?.url}/v1/updates`, {
         headers: {
           Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+          ...testClockHeaders(),
         },
       })
     ).json()
@@ -179,5 +184,22 @@ describe('an easier day when Readiness is low', () => {
     expect(
       await answer('user_runs_anyway', 'approveProposal', offered[0]?.id ?? '')
     ).toMatchObject([{ status: 'refused', reason: 'proposal moved on' }])
+  })
+
+  it('is offered on every weekday, a Season Plan started on a Sunday included', async () => {
+    await onEveryWeekday(async (days) => {
+      const userId = `user_goes_easier_in_${days}_days`
+      // One connection each, since a connection holds one transaction at a time.
+      const connection = await connect(workerUrl)
+      try {
+        const { workoutId } = await goEasierMorning(userId, connection)
+        const [proposal] = (await updateOf(userId)).proposals ?? []
+        expect(proposal?.changes.map(({ before }) => before)).toContain(
+          workoutId
+        )
+      } finally {
+        await connection.close()
+      }
+    })
   })
 })

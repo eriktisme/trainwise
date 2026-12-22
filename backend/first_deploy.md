@@ -13,7 +13,8 @@ You need:
 
 - Owner access to the Cloudflare account that holds the `trainwise.dev` zone.
 - A Neon account.
-- A Grafana Cloud account; see step 8d.
+- A Grafana Cloud account; see steps 8d and 8e.
+- A Better Stack account; see step 8f.
 - The Clerk application TrainWise signs in with.
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
 - The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
@@ -73,23 +74,27 @@ The deploy needs a token that can change the Workers and the `trainwise.dev` zon
 3. Name it `trainwise-deploy`.
 4. Add these permissions, one row each:
 
-   | Type    | Permission            | Access |
-   | ------- | --------------------- | ------ |
-   | Account | Workers Scripts       | Edit   |
-   | Account | Hyperdrive            | Edit   |
-   | Account | Queues                | Edit   |
-   | Account | Secrets Store         | Edit   |
-   | Account | AI Gateway            | Edit   |
-   | Account | Turnstile             | Edit   |
-   | Account | Workers KV Storage    | Edit   |
-   | Account | Workers Observability | Edit   |
-   | Account | Account Settings      | Read   |
-   | Zone    | Workers Routes        | Edit   |
-   | Zone    | DNS                   | Edit   |
-   | Zone    | Zone WAF              | Edit   |
-   | Zone    | Bot Management        | Edit   |
-   | Zone    | Transform Rules       | Edit   |
-   | Zone    | Zone                  | Read   |
+   | Type    | Permission                                            | Access |
+   | ------- | ----------------------------------------------------- | ------ |
+   | Account | Workers Scripts                                       | Edit   |
+   | Account | Hyperdrive                                            | Edit   |
+   | Account | Queues                                                | Edit   |
+   | Account | Secrets Store                                         | Edit   |
+   | Account | AI Gateway                                            | Edit   |
+   | Account | Turnstile                                             | Edit   |
+   | Account | Workers KV Storage                                    | Edit   |
+   | Account | Workers Observability                                 | Edit   |
+   | Account | Access: Organizations, Identity Providers, and Groups | Edit   |
+   | Account | Access: Apps                                          | Edit   |
+   | Account | Access: Policies                                      | Edit   |
+   | Account | Zero Trust                                            | Edit   |
+   | Account | Account Settings                                      | Read   |
+   | Zone    | Workers Routes                                        | Edit   |
+   | Zone    | DNS                                                   | Edit   |
+   | Zone    | Zone WAF                                              | Edit   |
+   | Zone    | Bot Management                                        | Edit   |
+   | Zone    | Transform Rules                                       | Edit   |
+   | Zone    | Zone                                                  | Read   |
 
 5. Under Account Resources, choose Include and the TrainWise account.
 6. Under Zone Resources, choose Include, Specific zone, and `trainwise.dev`.
@@ -104,7 +109,7 @@ Keep it, with the token on the clipboard:
 pbpaste | tw_keep Cloudflare 'deploy token'
 ```
 
-Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Workers Observability for the destinations that send the Workers' logs and traces to Grafana, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
+Each row is the permission Cloudflare's API reference names for a call the deploy makes: Workers Scripts for the Workers, their Workflow, Cron Triggers and custom domain, Workers Routes for attaching `api.trainwise.dev` (as [Cloudflare's Workers authorization page](https://developers.cloudflare.com/workers/authorization/workers/) asks), Hyperdrive, Queues and Secrets Store for those resources and Alchemy's state store, AI Gateway for the Coach's gateway, Turnstile for the waitlist form's widget, Workers KV Storage for the KV namespace that `Cloudflare.Website.Vinext` makes to cache the site's pages, Workers Observability for the destinations that send the Workers' logs and traces to Grafana, the three Access rows and Zero Trust for the support console's team and login, its Access applications, their policies, and the device check and Gateway rule, Transform Rules for the site's security headers, DNS Edit for Clerk's records, Zone WAF and Bot Management for the edge rules, Zone Read to find the zone, and Account Settings Read to read the account.
 Cloudflare makes the DNS record and the certificate for a custom domain itself, so the token needs no SSL permission, and DNS Edit only for Clerk's records.
 The first deploy is still what proves the list.
 If the deploy fails on a permission, step 10 says what to do.
@@ -193,7 +198,7 @@ Making one needs Hevy Pro; the Athletes who connect need none.
    https://api.trainwise.dev/providers/hevy/callback
    ```
 
-3. Tick the scopes `read-workout` and `modify-routine`: TrainWise reads finished workouts back, and keeps its routines in a TrainWise folder.
+3. Tick the scopes `read-workout`, `modify-routine` and `read-exercise`: TrainWise reads finished workouts back, keeps its routines in a TrainWise folder, and reads the Athlete's exercise list for the Coach.
    They are fixed once the app is made, and Athletes see them before they connect.
 4. Set its webhook URL to `https://api.trainwise.dev/providers/hevy/webhook`.
    Hevy signs each webhook with the client secret, so there is no separate webhook secret.
@@ -387,6 +392,124 @@ So a deploy fails without it.
 The deploy adds `/v1/logs` and `/v1/traces` to the endpoint, and signs in with the instance ID and the token, as [Cloudflare's Grafana Cloud page](https://developers.cloudflare.com/observability/export/opentelemetry/grafana-cloud/) describes.
 Cloudflare checks the endpoint and the token when it creates each destination, so a wrong one fails the deploy rather than losing logs.
 
+## 8e. Grafana Cloud: the service level objectives and their alerts
+
+The deploy also puts the service level objectives in the same stack: their recording and alert rules, an SLO each, a dashboard, the email contact point and the notification policy, as [The objectives in Grafana](README.md#the-objectives-in-grafana) describes.
+It calls the stack's API with a service account token, so a deploy fails without it.
+
+1. In the stack, go to Administration, Users and access, Service accounts, and choose Add service account.
+   Name it `trainwise-deploy` and give it the Admin role: writing alert rules, contact points and the notification policy through the provisioning API needs Admin, and the folder, the dashboard and the SLOs need at least Editor.
+2. Choose Add service account token, name it `trainwise-deploy`, with no expiry date or one you will renew, and copy it.
+3. Keep it, then the stack's address, such as `https://trainwise.grafana.net`, then the address the alerts go to, one at a time, with each on the clipboard:
+
+   ```bash
+   pbpaste | tw_keep Grafana 'api token'
+   pbpaste | tw_keep Grafana 'url'
+   pbpaste | tw_keep Grafana 'alert email'
+   ```
+
+4. So Claude Code can read the same logs, traces and alerts, give it a service account of its own that can only look.
+   Add another service account, name it `trainwise-claude` and give it the Viewer role, then add a token to it named `trainwise-claude`, and copy it.
+   A token of its own can be revoked without breaking a deploy, and Viewer keeps it read-only even if a tool that writes slips past `--disable-write`.
+
+   ```bash
+   pbpaste | tw_keep Grafana 'mcp token'
+   ```
+
+   Then install the server Claude Code runs, `brew install mcp-grafana`, and keep the 1Password CLI signed in.
+   The repository's `.mcp.json` starts it through `op run`, which reads `url` and `mcp token` from this entry each time Claude Code starts, so the token is never written to disk.
+   Run `/mcp` in Claude Code and check that `grafana` shows as connected.
+
+The deploy reads the logs from the stack's own Loki data source, `grafanacloud-logs`, and writes the counts to its own Prometheus, `grafanacloud-prom`, which every Grafana Cloud stack has under those names; it stops and says so if either is missing.
+
+## 8f. Better Stack: watching TrainWise from outside
+
+Grafana and Sentry only see what the Workers log, so Better Stack checks the API, trainwise.dev and the docs website from outside, listens for the hourly and nightly runs, and shows them on the status page at `status.trainwise.dev`, as [Watching from outside](README.md#watching-from-outside) describes.
+The deploy makes all of it with an API token, so a deploy fails without one.
+
+1. Sign up at `https://betterstack.com` with the address the alerts should reach, on the free plan.
+   Its emails go to the account's members, and you are the only one.
+2. Go to API tokens, Team-based tokens, choose the team, and create a token with Incidents selected, named `trainwise-deploy`.
+3. Copy it and keep it:
+
+   ```bash
+   pbpaste | tw_keep 'Better Stack' 'api token'
+   ```
+
+Only the `prod` stage is watched, so only its deploy needs the token, which step 9 puts in the production Environment as `BETTER_STACK_API_TOKEN`; another stage makes nothing in Better Stack and pings nothing.
+
+The status page asks Better Stack for the subdomain `trainwise`, which must be free across all of Better Stack; if the deploy says it is taken, change `subdomain` in `alchemy.run.ts`.
+
+## 8g. Brevo: the season log's list
+
+Brevo, a newsletter service in the EU, sends the season log to the waitlist addresses that confirmed they want it, and keeps every email's unsubscribe link, as [`backend/README.md`](README.md#brevo) describes.
+The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it when someone confirms or leaves, so a deploy fails without the four values below.
+
+1. Sign up at `https://www.brevo.com` on the free plan.
+2. Under Senders, Domains, add `marketing.trainwise.dev`, and let Brevo verify it.
+   A deploy has already delegated that subdomain to Brevo with two NS records in `alchemy.run.ts`, so Brevo keeps its own email records there; never add them by hand in Cloudflare, since a deploy puts the zone back.
+   Marketing email sends from its own subdomain so that its reputation with inbox providers stays apart from `trainwise.dev`, which sends the app's own email, such as sign-in codes.
+   Then add the sender `season-log@marketing.trainwise.dev`, named TrainWise.
+   Leave Authorized IPs off for API keys: the API runs on Workers, which call out from no fixed address.
+3. Under Contacts, Lists, create the list `Season log`, and keep its ID, the number Brevo shows beside it:
+
+   ```bash
+   printf '%s' 3 | tw_keep Brevo 'list id'   # with the list's own number for 3
+   ```
+
+4. Under Campaigns, Templates, create the double opt-in template: the confirmation email someone gets after ticking the box.
+   From the sender above, with the subject `Confirm the TrainWise season log`, a line saying they asked for it on trainwise.dev and that nothing is sent until they confirm, and one button whose link is `{{ doubleoptin }}`, which Brevo needs to call it a double opt-in template.
+   Activate it, and keep its ID:
+
+   ```bash
+   printf '%s' 12 | tw_keep Brevo 'doi template id'   # with the template's own number for 12
+   ```
+
+5. Under SMTP and API, API keys, create one named `trainwise-api`, with access to contacts only, since the API only ever asks Brevo to send its confirmation email; copy it and keep it:
+
+   ```bash
+   pbpaste | tw_keep Brevo 'api key'
+   ```
+
+6. Make a long random token for the webhook, and keep it:
+
+   ```bash
+   openssl rand -hex 32 | tw_keep Brevo 'webhook secret'
+   ```
+
+7. Create the marketing webhook through Brevo's API, so it carries the token as a bearer token.
+   It needs a key with access to webhooks, which `trainwise-api` lacks, so it answers 403 with that one: give the key webhook access for this one call and take it away after, or use a temporary key and delete it.
+
+   ```bash
+   curl --fail -X POST https://api.brevo.com/v3/webhooks \
+     -H "api-key: $(op read -n 'op://TrainWise/Brevo/api key')" \
+     -H 'Content-Type: application/json' \
+     -d "{\"type\": \"marketing\", \"url\": \"https://api.trainwise.dev/webhooks/brevo\", \"description\": \"TrainWise season log\", \"events\": [\"listAddition\", \"unsubscribed\", \"spam\", \"hardBounce\", \"contactDeleted\"], \"auth\": {\"type\": \"bearer\", \"token\": \"$(op read -n 'op://TrainWise/Brevo/webhook secret')\"}}"
+   ```
+
+8. After the deploy, ask for the season log on trainwise.dev with an address you read.
+   The confirmation email arrives, and nothing is in `season_log.subscribers` yet; follow its link, which lands on `trainwise.dev/season-log/confirmed`, and the address is there.
+   Send a test campaign to the list and click its unsubscribe link: the address leaves the list in Brevo and `season_log.subscribers`.
+   If the address never reaches `season_log.subscribers`, Brevo sent no `listAddition` for a confirmed contact; its documentation does not say it does, so this step is the check.
+
+## 8h. The support console: your email and your Mac
+
+The support console at `console.trainwise.dev` opens only for you, on a Mac enrolled in the account's Zero Trust team, as [console/README.md](../console/README.md) explains.
+The deploy makes the team's login, the device check, the Access applications and the Gateway rule; it needs only the one email they let in.
+
+1. Keep the email you sign in to the console with:
+
+   ```bash
+   printf '%s' 'you@example.com' | tw_keep Console 'owner email'
+   ```
+
+2. After the first deploy with it, enrol the Mac: install the Cloudflare One Client with `brew install --cask cloudflare-warp`, open it, choose to log in with Cloudflare Zero Trust, and enter the team name `eriktisme`.
+   Cloudflare emails a one-time PIN to that address; enter it, and the client connects.
+3. Check that the name exists only on the enrolled Mac: with the client connected, `dig +short console.trainwise.dev` answers with Cloudflare's addresses; with it disconnected, `dig console.trainwise.dev` answers `NXDOMAIN`.
+4. Open `https://console.trainwise.dev`, enter the one-time PIN Access emails, and the console opens.
+
+The device check needs Gateway to filter the Mac's traffic, so under Zero Trust, Team & Resources, Devices, Device profiles, the account's settings keep the Gateway proxy on for TCP and UDP.
+
 ## 9. GitHub: fill in the production Environment
 
 The `production` Environment already exists, and only `master` may deploy to it.
@@ -407,6 +530,12 @@ op read -n 'op://TrainWise/Clerk/webhook signing secret' | gh secret set CLERK_W
 op read -n 'op://TrainWise/AI Gateway/token' | gh secret set AI_GATEWAY_TOKEN --env production
 op read -n 'op://TrainWise/PostHog/personal api key' | gh secret set POSTHOG_PERSONAL_API_KEY --env production
 op read -n 'op://TrainWise/Grafana/otlp token' | gh secret set GRAFANA_OTLP_TOKEN --env production
+op read -n 'op://TrainWise/Grafana/api token' | gh secret set GRAFANA_API_TOKEN --env production
+op read -n 'op://TrainWise/Grafana/alert email' | gh secret set GRAFANA_ALERT_EMAIL --env production
+op read -n 'op://TrainWise/Better Stack/api token' | gh secret set BETTER_STACK_API_TOKEN --env production
+op read -n 'op://TrainWise/Console/owner email' | gh secret set CONSOLE_OWNER_EMAIL --env production
+op read -n 'op://TrainWise/Brevo/api key' | gh secret set BREVO_API_KEY --env production
+op read -n 'op://TrainWise/Brevo/webhook secret' | gh secret set BREVO_WEBHOOK_SECRET --env production
 
 op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -419,14 +548,17 @@ op read -n 'op://TrainWise/PostHog/project id' | gh variable set POSTHOG_PROJECT
 op read -n 'op://TrainWise/PostHog/project key' | gh variable set POSTHOG_PROJECT_KEY --env production
 op read -n 'op://TrainWise/Grafana/otlp endpoint' | gh variable set GRAFANA_OTLP_ENDPOINT --env production
 op read -n 'op://TrainWise/Grafana/instance id' | gh variable set GRAFANA_INSTANCE_ID --env production
+op read -n 'op://TrainWise/Grafana/url' | gh variable set GRAFANA_URL --env production
+op read -n 'op://TrainWise/Brevo/list id' | gh variable set BREVO_LIST_ID --env production
+op read -n 'op://TrainWise/Brevo/doi template id' | gh variable set BREVO_DOI_TEMPLATE_ID --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 11 secrets
-gh variable list --env production   # 10 variables, or 11 after step 12
+gh secret list --env production     # 17 secrets
+gh variable list --env production   # 13 variables, or 14 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.
@@ -470,6 +602,12 @@ Then:
 3. In Cloudflare, `trainwise.dev`, Security rules: the API's custom rules and its one rate limiting rule are now there.
 4. In Grafana, Explore, a few minutes after the `curl` above: Tempo shows the API's trace of `GET /health`, and after the next hour's Cron Trigger the jobs Worker's trace of it, with Loki holding its log lines, such as `stalled imports failed`. Neither holds a person's data beyond the user agent and city a trace's first span carries.
    In Cloudflare, Observability, Destinations, both destinations say when they last sent.
+5. In Grafana, Dashboards, the TrainWise objectives folder holds the dashboard, and Observability, SLO, lists the five objectives.
+   Once the app has been used for a few minutes, the dashboard shows events; in Explore, the `trainwise_slo_` metrics are in `grafanacloud-prom`.
+   Under Alerting, Alert rules, every `fast burn` and `slow burn` rule is paused, for the four weeks of shadow, and the notification policy sends to `TrainWise owner`.
+   If the dashboard stays empty while Loki holds `request answered` lines, check in Explore that `{service_name=~".+"} | json` reads their fields, since the queries in `deploy/objectives.ts` rely on it.
+6. In Better Stack, the three monitors are up, and after the next hour's Cron Trigger and the next 03:30 UTC run, both heartbeats are up too.
+   Open `https://status.trainwise.dev`: once Better Stack has issued its certificate, the page shows the API, Sync and the nightly run, all green.
 
 ## 12. Cloudflare: the Anthropic key on the gateway
 

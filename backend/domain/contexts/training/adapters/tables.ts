@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   primaryKey,
+  real,
   smallint,
   pgSchema,
   text,
@@ -17,6 +18,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import {
+  type ActivityExercise,
   type ActivityInterval,
   type BestEffort,
   type HeartRatePace,
@@ -53,6 +55,8 @@ export const activities = trainingSchema
       startedOn: date('started_on'),
       // Null when the Provider sent no intervals, as a list of Activities never does.
       intervals: jsonb('intervals').$type<readonly ActivityInterval[]>(),
+      // A strength session's Exercises and sets; null when the Provider sent none, as Intervals.icu never does.
+      exercises: jsonb('exercises').$type<readonly ActivityExercise[]>(),
       // Null for an Activity no Provider sent, such as a Synthetic Athlete's.
       provider: text('provider'),
       providerActivityId: text('provider_activity_id'),
@@ -67,6 +71,7 @@ export const activities = trainingSchema
       best20MinutePower: integer('best_20_minute_power'),
       paceByHeartRate:
         jsonb('pace_by_heart_rate').$type<readonly HeartRatePace[]>(),
+      heartRateDrift: real('heart_rate_drift'),
       // Null until the Provider was asked, which measuring does for one stored before it was kept.
       timeInZones: jsonb('time_in_zones').$type<TimeInZones>(),
       bestEfforts: jsonb('best_efforts').$type<readonly BestEffort[]>(),

@@ -1,0 +1,76 @@
+# Without signal, an Athlete moves a Workout from its sheet of days: it moves at once, the Workouts that move could affect wait for an update, and the move reaches TrainWise on the next sync.
+# Acts offline through the development build's Try a change screen, as the simulator's network cannot be turned off.
+appId: dev.trainwise.app
+---
+# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: move
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: act-offline
+- tapOn:
+    id: act-offline
+- tapOn: Back to Home
+- runFlow: subflows/next-week.yaml
+- runFlow: subflows/open-move-sheet.yaml
+- runFlow: subflows/move-to-allowed-day.yaml
+# The send fails a moment later and the Plan says so above the Week, moving its rows down, so a tap before then lands beside the Workout.
+# Above the Week, so scrolled up to.
+- scrollUntilVisible:
+    element:
+      id: changes-waiting
+    direction: UP
+    timeout: 10000
+- waitForAnimationToEnd
+# Back on the Week; for a Workout the move placed, moving back stays open, even before an update.
+- runFlow: subflows/open-move-sheet.yaml
+- assertVisible:
+    id: move-day-back
+- takeScreenshot: move-offline-sheet-${THEME || 'default'}
+- swipe:
+    direction: DOWN
+- tapOn: Back to .*
+# Another Workout of the same Week could break a rule now, so it waits.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    centerElement: true
+- tapOn:
+    id: week-workout
+    index: 1
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: move-or-change
+- tapOn:
+    id: move-or-change
+- extendedWaitUntil:
+    visible: 'Waiting for an update.*'
+    timeout: 5000
+- takeScreenshot: move-offline-waiting-${THEME || 'default'}
+- swipe:
+    direction: DOWN
+# Signal again: the move is sent and the next update checks the Week anew.
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: act-online
+- tapOn:
+    id: act-online
+- extendedWaitUntil:
+    notVisible:
+      id: changes-waiting
+    timeout: 30000
+- assertNotVisible: A change was not saved
+- tapOn: Back to Home
+- runFlow: subflows/home-updated.yaml

@@ -62,6 +62,8 @@ export type InterruptionType =
   | 'surgery'
   /** Busy with work or life: never a Restriction, never until cleared. */
   | 'busy'
+  /** Gear out of use, such as a bike in for repair: never a Restriction, never until cleared. */
+  | 'gear'
   /** Made by the engine from a Pain Report's Restriction; never sent in an input. */
   | 'pain'
 
@@ -80,6 +82,11 @@ export interface Interruption {
   readonly restriction: Restriction | null
   /** For busy time off: whether the Athlete asked to ease back in afterwards. */
   readonly easeBack?: boolean
+  /**
+   * Non-medical time off only: the Sports Still Possible on its days, such as
+   * running while travelling without a bike. Absent or empty plans nothing.
+   */
+  readonly stillPossible?: readonly EnduranceSport[]
 }
 
 /** One Zone, by the top of its band: a percent of the Threshold, or beats per minute for heart rate; the top Zone may have none. */
@@ -155,6 +162,15 @@ export interface ForecastActivity {
   readonly elevationGainMeters?: number | null
   /** Whether the Athlete raced it: it carried out a Goal Event, or the Provider marks it a race. Absent is not. */
   readonly race?: boolean
+  /** How far heart rate drifted over its second half against its first, for the same pace or power, as a share such as 0.03; null or absent when it was not measured. */
+  readonly heartRateDrift?: number | null
+}
+
+/** One Week of the approved Season Plan, judged once it closed: kept or not. */
+export interface JudgedWeek {
+  /** Its Monday. */
+  readonly weekOf: Day
+  readonly kept: boolean
 }
 
 export interface ForecastInput {
@@ -175,6 +191,8 @@ export interface ForecastInput {
   readonly planFollowed: { readonly due: number; readonly done: number } | null
   /** The Athlete's own weight in kilograms, as the Provider holds it; null or absent when it does not say. */
   readonly weightKilograms?: number | null
+  /** The Weeks of the approved Season Plan judged before today, oldest first; absent from an input stored before engine 1.33.0, which judges nothing. */
+  readonly judgedWeeks?: readonly JudgedWeek[]
 }
 
 /** One set the Athlete lifted, from their strength history: the heaviest recent set of an exercise is enough. */

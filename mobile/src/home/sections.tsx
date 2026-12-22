@@ -4,6 +4,7 @@ import { Text as NativeText, Pressable, View } from 'react-native'
 
 import { formatDuration, formatWeekday, keepTogether } from '@/format/format'
 import { addDays, dateOf } from '@/plan/days'
+import { Movable } from '@/plan/move-board'
 import { TYPE_NAMES } from '@/time-off/rules'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
@@ -26,9 +27,12 @@ const workoutLine = (
 export function NextDays({
   days,
   today,
+  movable = false,
 }: {
   readonly days: readonly NextDay[]
   readonly today: string
+  /** Whether its Workouts move by a hold, which needs the phone database the gallery lacks. */
+  readonly movable?: boolean
 }) {
   if (days.length === 0) return null
   return (
@@ -41,6 +45,7 @@ export function NextDays({
             day={day}
             name={dayName(day.day, today)}
             last={index === days.length - 1}
+            movable={movable}
           />
         ))}
       </View>
@@ -52,10 +57,12 @@ function NextRow({
   day,
   name,
   last,
+  movable,
 }: {
   readonly day: NextDay
   readonly name: string
   readonly last: boolean
+  readonly movable: boolean
 }) {
   const divider = last ? '' : 'border-b border-border'
   if (day.workouts.length === 0) {
@@ -83,6 +90,7 @@ function NextRow({
           workout={workout}
           name={name}
           first={at === 0}
+          movable={movable}
           className={double ? 'py-1.5' : `py-3 ${divider}`}
         />
       ))}
@@ -125,12 +133,14 @@ function NextWorkout({
   workout,
   name,
   first,
+  movable,
   className,
 }: {
   readonly workout: NextDay['workouts'][number]
   readonly name: string
   /** Whether it is the day's first, beside which the day's name shows. */
   readonly first: boolean
+  readonly movable: boolean
   readonly className: string
 }) {
   const { opens, goalEventId } = workout
@@ -145,7 +155,7 @@ function NextWorkout({
           pathname: '/workout/[id]',
           params: { id: opens, from: 'Home' },
         })
-  return (
+  const row = (
     <Pressable
       testID={first ? 'home-next-workout' : 'home-next-also'}
       accessibilityRole="button"
@@ -161,6 +171,14 @@ function NextWorkout({
       </DayLine>
       <Icon name="forward" size={18} colorClassName="accent-muted" />
     </Pressable>
+  )
+  // A Goal Event never moves.
+  return opens === undefined || !movable ? (
+    row
+  ) : (
+    <Movable workoutId={opens} from="Home">
+      {row}
+    </Movable>
   )
 }
 

@@ -10,6 +10,7 @@ import { formatChange } from '@/format/format'
 /** Progress's sections in the one order its index lists them, which never changes by itself and cannot be rearranged. */
 export const SECTIONS = [
   'forecasts',
+  'what-to-work-on',
   'bests',
   'getting-fitter',
   'easy-and-hard',
@@ -20,6 +21,7 @@ export type Section = (typeof SECTIONS)[number]
 
 /** A section new to Progress waits behind its own flag, so it can be judged and removed on its own. */
 export const SECTION_FLAGS: Partial<Record<Section, Flag>> = {
+  'what-to-work-on': 'progress-what-to-work-on',
   bests: 'progress-bests',
   'getting-fitter': 'progress-getting-fitter',
   'easy-and-hard': 'progress-easy-and-hard',

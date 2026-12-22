@@ -5,6 +5,11 @@
 # Run it with `pnpm --filter mobile e2e maestro/planned-vs-done.yaml`, which passes the local API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
 ---
+# An earlier run's run leaves today's Workout done, which would skip the run below, so it is deleted first.
+- runScript:
+    file: scripts/delete-sessions.js
+    env:
+      PREFIXES: e2e-run-
 # Signs in, sets when the Athlete can train, and approves a plan.
 - runFlow: plan.yaml
 - runScript:
@@ -110,17 +115,24 @@ appId: dev.trainwise.app
             INTERVALS_JSON: '[{"type":"WARMUP","moving_time":900,"distance":2687},{"type":"WORK","moving_time":1200,"distance":3934},{"type":"COOLDOWN","moving_time":600,"distance":1765}]'
       - tapOn:
           id: tab-home
+      # Home's result row for today's run, picked by its title, since on a double day the other Workout can be done too.
       - repeat:
           times: 10
           while:
-            notVisible: .*${output.name}.*
+            notVisible:
+              id: home-today-activity
+              text: '.* run\. .*'
           commands:
             - swipe:
                 start: 50%, 30%
                 end: 50%, 80%
             - waitForAnimationToEnd
-      # Home's card for the newest Activity, which this run is.
-      - tapOn: See the run
+      - tapOn:
+          id: home-today-activity
+          text: '.* run\. .*'
+      - extendedWaitUntil:
+          visible: .*${output.name}.*
+          timeout: 10000
       # The Match comes with a later Update than the run itself, once the server has compared them.
       - repeat:
           times: 10

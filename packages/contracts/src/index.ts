@@ -1,5 +1,7 @@
 export {
   Activity,
+  ActivityExercise,
+  ActivitySet,
   BestEffort,
   Effort,
   EffortRefusal,
@@ -74,10 +76,25 @@ export {
   Forecast,
   ForecastReason,
   ForecastWeek,
+  LimiterJudgement,
   MOST_FORECAST_WEEKS,
   PhaseForecast,
   ResultRange,
 } from './forecasts'
+export {
+  AthleteExport,
+  EXPORT_TOKEN_DAYS,
+  EXPORT_VERSION,
+  ExportActivity,
+  ExportGoalEvent,
+  ExportProposal,
+  ExportReason,
+  ExportToken,
+  ExportTokenState,
+  ExportWeek,
+  ExportWorkout,
+  MadeExportToken,
+} from './export'
 export { ImportProgress } from './imports'
 export {
   Command,
@@ -136,6 +153,8 @@ export {
   InterruptionType,
   RemoveInterruption,
   Restriction,
+  STILL_POSSIBLE_PARAMETER,
+  StillPossibleSport,
 } from './interruptions'
 export {
   ActivityMatch,
@@ -243,7 +262,10 @@ export {
   MOST_LISTED_EXERCISES,
 } from './exercise-changes'
 export {
+  ApplyWorkoutOption,
   ChooseWorkoutOption,
+  HandKind,
+  UndoWorkoutChange,
   WorkoutOption,
   WorkoutOptions,
 } from './workout-options'

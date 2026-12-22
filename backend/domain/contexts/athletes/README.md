@@ -14,7 +14,8 @@ The Athlete Profile holds the Athlete's Thresholds and Zones, as [Thresholds and
 - **Its ID.** The API makes the Athlete's UUIDv7, since no request from the app makes an Athlete; records the app makes still get their IDs on the phone.
 - **Time zone.** `keepTimeZone` stores the IANA zone the phone sends with each Update, and `timeZoneOf` reads it, as [Time zone](#time-zone) describes.
 - **Consents.** `answerConsent` keeps what the Athlete agreed to, `agreedToHealthData` and `agreedToCoach` are the checks every import and every call to Claude go through, and `trackedUserOf` the one every server-side PostHog event goes through, as [Consents](#consents) describes.
-- **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.threshold_history`, `athletes.availabilities`, `athletes.chosen_sports` and `athletes.interruptions`, in the context's own `athletes` schema.
+- **Export Tokens.** `makeExportToken`, `renewExportToken`, `deleteExportToken`, `exportTokenOf` and `athleteOfExportToken` keep and check the Athlete's [Export Token](#export-tokens).
+- **Tables.** `athletes.athletes`, `athletes.athlete_profiles`, `athletes.sport_thresholds`, `athletes.threshold_history`, `athletes.availabilities`, `athletes.chosen_sports`, `athletes.interruptions` and `athletes.export_tokens`, in the context's own `athletes` schema.
   `athletes.athletes` is the one table a row is also found by its User, as [row-level security](../../../README.md#row-level-security) explains.
 - **Erasing.** `athletesEraser` deletes every row of these tables for an Athlete whose account is erased, the Athlete last, as [erasing an account](../../erasure/README.md) describes; `athleteOfUser` finds a User's Athlete without making one, for the retry of an erasure whose rows are already gone.
   `rememberErased` adds the erasing transaction's User to `athletes.erased_users`, and `forgetErased` deletes the rows older than a day.
@@ -43,8 +44,14 @@ Nothing here rebuilds a plan; the Training Engine reads these when it plans.
   Refusing the overlap would make the Athlete cut one Interruption in two to describe what happened.
 - **Restrictions are a closed list**, so the Training Engine can honour every one: `no-training`, `no-running`, `easy-only` and `easy-cycling-only`.
   Only an illness, injury or surgery may carry one, and it may carry none; no Goal Event or Target overrides it.
-- **Types are a closed list too**: `holiday`, `travel`, `busy`, `illness`, `injury` and `surgery`.
+- **Types are a closed list too**: `holiday`, `travel`, `busy`, `gear`, `illness`, `injury` and `surgery`.
   A busy period is time that work, family or the rest of life takes; like a holiday or travel, it has dates and never a restriction.
+  Gear is gear out of use, such as a bike in for repair; it has dates and never a restriction either.
+- **Time off that is not medical may name Sports Still Possible**, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names them: `running`, `cycling` or both, such as running while travelling or while the bike is in for repair.
+  None, the default, means no training, as before; the Training Engine plans only those Sports on its days, as its [README](../../engine/README.md#interruptions-and-restrictions) describes.
+  They are kept once each, in that order, so the same choice never counts as a change; a change that leaves them out keeps the stored ones, as phones older than them send none.
+  An illness, injury or surgery says what is allowed through its Restriction instead, so it is refused one, and the check `interruptions_still_possible_not_medical` refuses it too.
+  The Update sends them, and gear time off at all, only to a phone that asks with `stillPossible=1`, since an older phone would refuse the whole page for a type it does not know; it still gets the plan they shaped.
 - **Only a busy period may ease back in afterwards.** The Athlete chooses it, off by default, and the Training Engine then keeps the first days back easy, as it always does after an illness, injury or surgery, or a holiday or travel of 3 days or more.
   A change that leaves the choice out keeps the stored one, and the check `interruptions_ease_back_busy` refuses it on any other type.
 - **Only an illness, injury or surgery may run until cleared.** It has no last day until the Athlete ends it, however much time passes; a holiday, travel or a busy period always has dates.
@@ -196,3 +203,20 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 - **The past before it.** Its migration filled it from the Thresholds each [Season Plan Version](../planning/README.md#season-plans) and each weekly [Forecast](../planning/README.md#forecasts) was worked out from, as their stored `engine_input` holds them, each seen when it was drafted or worked out, and from those held then: a value is dated by the day Intervals.icu said it was set when that falls since it was last seen otherwise, and else by when it was first seen.
   So the past reaches back only as far as the Athlete's plans and Forecasts do; Intervals.icu's Activities carry the Threshold each was analysed with, which would reach further, but that they are the settings in force then is not stated in its documentation, so they are not read.
 - **In the Update.** `thresholdHistoryOf` answers the newest `MOST_THRESHOLD_CHANGES`, 200, oldest first, and the API sends them on an Update's last page as `thresholdHistory`, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+
+## Export Tokens
+
+An Athlete may let a script of their own fetch their [Export](../../../../GLOSSARY.md) without signing in, so the owner's Monday season log reads real numbers rather than screenshots, and any Athlete can keep their own log.
+The token is the one credential TrainWise makes itself, so it is built to be worth little when it leaks.
+
+- **One per Athlete.** `athletes.export_tokens` holds at most one row, keyed by the Athlete; `makeExportToken` deletes the last before adding the new one, so making a token replaces it.
+- **Only a fingerprint.** The row keeps the SHA-256 of the token, never the token, which `makeExportToken` answers once; with 256 random bits in it, a fingerprint cannot be turned back or guessed.
+- **It names its User.** A token reads `tw_export.<User>.<secret>`, each part base64url, so the API checks it as that User, under the same row-level security as a session: `athleteOfExportToken` reads only that User's Athlete's row, and a token naming another User finds only theirs, which its secret never matches.
+  Searching every Athlete's fingerprints instead would need a role that reads across Athletes, which the API never takes.
+  The User's Clerk ID is in the token in plain sight; it is an identifier, not a secret, and only its owner holds the token.
+- **90 days.** `expires_at` is 90 days, `EXPORT_TOKEN_DAYS`, from when it was made, and `renewExportToken` moves it 90 days from now; a token past it opens nothing.
+- **Last used.** `noteExportTokenUsed` sets `last_used_at` once an Export the token opened has been answered, in that Export's own transaction and only for the fingerprint that opened it, so the Athlete sees a use they do not recognise; a session's Export never sets it.
+  `expires_at` and `last_used_at` are the only columns the API may update.
+- **Never makes an Athlete.** Checking a token reads the User's Athlete without `signIn`, so a token for a User with no Athlete, or one erased, opens nothing.
+- **Erased with the account**, in `athletesEraser`, before the Athlete.
+- **What it opens** is the API's to decide, as [the backend](../../../README.md#export-tokens) describes.

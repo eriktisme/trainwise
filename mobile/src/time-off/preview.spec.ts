@@ -10,9 +10,36 @@ const injury: TimeOffShape = {
   endsOn: '2027-03-17',
   restriction: null,
   easeBack: false,
+  stillPossible: [],
 }
 
 const lines = (timeOff: TimeOffShape) => previewOf(timeOff, today)
+
+describe('what the plan will do with time off with Sports Still Possible', () => {
+  const travel: TimeOffShape = {
+    type: 'travel',
+    startsOn: '2027-02-08',
+    endsOn: '2027-02-12',
+    restriction: null,
+    easeBack: false,
+    stillPossible: ['running'],
+  }
+
+  it('plans only those Sports, one session a day, leaves the others out and eases nothing back', () => {
+    const said = previewOf(travel, today, ['running', 'cycling']).join(' ')
+
+    expect(said).toContain('Only running, one session a day,')
+    expect(said).toContain('Your rides are left out')
+    expect(said).not.toContain('No training')
+    expect(easyDaysBack(travel)).toBe(0)
+  })
+
+  it('keeps double days while only gear is out', () => {
+    const said = previewOf({ ...travel, type: 'gear' }, today, ['running'])
+
+    expect(said.join(' ')).not.toContain('one session a day')
+  })
+})
 
 describe('what the plan will do with time off', () => {
   it('keeps running out and caps cycling at 45 minutes a day when running is ruled out', () => {
@@ -121,6 +148,6 @@ describe('the easy days back', () => {
       3,
     ],
   ] as const)('after %s', (_, timeOff, expected) => {
-    expect(easyDaysBack(timeOff)).toBe(expected)
+    expect(easyDaysBack({ stillPossible: [], ...timeOff })).toBe(expected)
   })
 })

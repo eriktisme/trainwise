@@ -12,10 +12,22 @@ import * as Redacted from 'effect/Redacted'
 import { Client } from 'pg'
 
 import {
+  BetterStackProviders,
+  Heartbeat,
+  Monitor,
+  requireBetterStackToken,
+  StatusPage,
+} from './deploy/better-stack'
+import {
   apiObservability,
   grafanaDestinations,
   jobsObservability,
 } from './deploy/grafana'
+import {
+  GrafanaObjectives,
+  GrafanaObjectivesProvider,
+} from './deploy/grafana-objectives'
+import { grafanaObjectives } from './deploy/objectives'
 import { FeatureFlag, FeatureFlagProvider } from './deploy/posthog-feature-flag'
 import {
   API_HOST,
@@ -28,6 +40,8 @@ import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
 const SITE_HOST = 'trainwise.dev'
+// Never given a DNS record: console/README.md, under "Only on the owner's device".
+const CONSOLE_HOST = `console.${SITE_HOST}`
 
 // Read from disk, since the backend imports nothing from another app.
 const SITE_HEADERS: readonly { key: string; value: string }[] = JSON.parse(
@@ -99,6 +113,36 @@ const MINTLIFY_DNS = [
   },
 ] as const
 
+// Better Stack's status page, which Better Stack serves itself, so DNS only, and it can issue its certificate.
+const STATUS_HOST = 'status.trainwise.dev'
+const BETTER_STACK_DNS = [
+  {
+    id: 'better-stack-status-page',
+    type: 'CNAME',
+    name: 'status',
+    content: 'statuspage.betteruptime.com',
+  },
+] as const
+
+// marketing.trainwise.dev is delegated to Brevo, which sends the season log from it and keeps its own records for it.
+// Marketing email gets its own subdomain so its reputation with inbox providers stays apart from trainwise.dev, which sends the app's own email.
+const BREVO_DNS = [
+  {
+    id: 'brevo-ns-1',
+    type: 'NS',
+    name: 'marketing',
+    content: 'ns1.sendinblue.com',
+  },
+  {
+    id: 'brevo-ns-2',
+    type: 'NS',
+    name: 'marketing',
+    content: 'ns2.sendinblue.com',
+  },
+] as const
+
+const HOUR_S = 3600
+
 // PostHog EU's private API, for erasing a person and for the app's feature flags.
 const POSTHOG_API_URL = 'https://eu.posthog.com'
 
@@ -141,7 +185,9 @@ export default Alchemy.Stack(
     providers: Layer.mergeAll(
       Cloudflare.providers(),
       Neon.providers(),
-      FeatureFlagProvider(POSTHOG_API_URL)
+      FeatureFlagProvider(POSTHOG_API_URL),
+      GrafanaObjectivesProvider(),
+      BetterStackProviders()
     ),
     state: Cloudflare.state().pipe(
       Layer.provide(passphraseEncryption()),
@@ -152,8 +198,12 @@ export default Alchemy.Stack(
     // Required: without Sentry a dead message, a lost one or silent webhooks alert no one. A deploy with drift repair on repairs drift before this program reads it.
     const sentryDsn = yield* Config.NonEmptyString('SENTRY_DSN')
 
+    const stage = yield* Alchemy.Stage
+    // Required in prod: without Better Stack no one hears that the API cannot be reached or a scheduled run stopped.
+    yield* requireBetterStackToken(stage)
+
     // Destinations are the account's, not the stage's, so only prod exports; another stage's Workers keep their telemetry in Cloudflare.
-    const isProd = (yield* Alchemy.Stage) === 'prod'
+    const isProd = stage === 'prod'
     const telemetry = isProd
       ? yield* Effect.gen(function* () {
           const grafana = yield* grafanaDestinations
@@ -274,6 +324,27 @@ export default Alchemy.Stack(
     // The gateway's Anthropic endpoint, which the API's Coach and the jobs Worker's both reach.
     const claudeUrl = Output.interpolate`https://gateway.ai.cloudflare.com/v1/${coachGateway.accountId}/${coachGateway.gatewayId}/anthropic`
 
+    /*
+     * Each run pings its heartbeat once it completed, so one that fails or never starts goes quiet and Better Stack emails the owner.
+     * Every stage would share the one Better Stack account, so only prod has them; elsewhere the address is empty and nothing is pinged.
+     */
+    const heartbeats = isProd
+      ? {
+          // Cloudflare stops a scheduled run after 15 minutes, so that is the latest its ping can come.
+          hourly: yield* Heartbeat('hourly-heartbeat', {
+            name: 'TrainWise hourly run',
+            period: HOUR_S,
+            grace: HOUR_S / 4,
+          }),
+          // Started at 03:30 UTC; its steps retry on their own, so it may take hours on a bad night.
+          nightly: yield* Heartbeat('nightly-heartbeat', {
+            name: 'TrainWise nightly run',
+            period: 24 * HOUR_S,
+            grace: 3 * HOUR_S,
+          }),
+        }
+      : undefined
+
     const jobs = yield* Cloudflare.Worker('jobs', {
       main: `./workers/jobs/${jobsWrangler.main}`,
       compatibility: {
@@ -337,6 +408,9 @@ export default Alchemy.Stack(
         BATCH_POLL_MS: '60000',
         // How many times its per-second limits the Intervals.icu budget allows; locally a spec against the fake Intervals.icu may raise it.
         INTERVALS_PACE_FACTOR: '1',
+        // Secrets, since anyone holding one could keep its heartbeat green.
+        HOURLY_HEARTBEAT_URL: heartbeats?.hourly.url ?? '',
+        NIGHTLY_HEARTBEAT_URL: heartbeats?.nightly.url ?? '',
       },
     })
 
@@ -447,6 +521,15 @@ export default Alchemy.Stack(
         AI_GATEWAY_TOKEN: Config.Redacted('AI_GATEWAY_TOKEN'),
         TURNSTILE_URL: 'https://challenges.cloudflare.com',
         TURNSTILE_SECRET_KEY: turnstile.secret,
+        // Brevo, in the EU, sends the season log to the waitlist addresses that confirmed they want it; the API only asks it to send the double opt-in link.
+        BREVO_URL: 'https://api.brevo.com',
+        BREVO_API_KEY: Config.Redacted('BREVO_API_KEY'),
+        BREVO_LIST_ID: Config.String('BREVO_LIST_ID'),
+        BREVO_DOI_TEMPLATE_ID: Config.String('BREVO_DOI_TEMPLATE_ID'),
+        // Where the double opt-in link lands once followed, the site's page saying they're subscribed.
+        SEASON_LOG_CONFIRMED_URL: `https://${SITE_HOST}/season-log/confirmed`,
+        // The bearer token set on Brevo's webhook, which keeps a confirmed address and removes one that unsubscribed; empty refuses every call.
+        BREVO_WEBHOOK_SECRET: Config.Redacted('BREVO_WEBHOOK_SECRET'),
         ...rateLimits,
       },
       domain: API_HOST,
@@ -467,6 +550,91 @@ export default Alchemy.Stack(
     })
 
     /*
+     * The support console, for the owner alone and only from a device enrolled in the account's Zero Trust team:
+     * console.trainwise.dev has no DNS record, so elsewhere the name does not exist, and Access stands in front of it too.
+     * Every Zero Trust piece here is account-wide; console/README.md has why each exists.
+     */
+    const ownerEmail = yield* Config.NonEmptyString('CONSOLE_OWNER_EMAIL')
+    // The account's one team, renamed from Casefile's on 22 December 2026; its domain signs the console's Access tokens.
+    const team = yield* Cloudflare.Access.Organization('team', {
+      name: 'eriktisme',
+      authDomain: 'eriktisme.cloudflareaccess.com',
+      // Cloudflare refuses to turn this off, and alchemy sends false for a setting left out.
+      strictServiceTokenAuth: true,
+    })
+    const oneTimePin = yield* Cloudflare.Access.IdentityProvider(
+      'one-time-pin',
+      { name: 'One-time PIN', type: 'onetimepin' }
+    )
+    // Passes only for a device whose traffic Gateway filters for this team, which the consumer WARP app's does not.
+    const enrolledDevice = yield* Cloudflare.Devices.DevicePostureRule(
+      'enrolled-device',
+      {
+        name: 'TrainWise enrolled device',
+        type: 'gateway',
+        description:
+          "The device runs the Cloudflare One Client enrolled in this team, so Gateway filters its traffic. The console's policy requires it.",
+      }
+    )
+    // The account's one enrolment application, which the deploy takes over: it cannot require the enrolled device, which passes only once enrolled.
+    const enrolOwner = yield* Cloudflare.Access.Policy('device-enrolment', {
+      name: 'TrainWise owner device enrolment',
+      decision: 'allow',
+      include: [{ email: ownerEmail }],
+    })
+    yield* Cloudflare.Access.Application('warp-enrolment', {
+      type: 'warp',
+      name: 'Device enrolment',
+      allowedIdps: [oneTimePin.identityProviderId],
+      autoRedirectToIdentity: true,
+      policies: [enrolOwner.policyId],
+    })
+    const ownerOnEnrolledDevice = yield* Cloudflare.Access.Policy(
+      'console-owner',
+      {
+        name: 'TrainWise console owner',
+        decision: 'allow',
+        include: [{ email: ownerEmail }],
+        require: [{ devicePosture: enrolledDevice.postureRuleId }],
+      }
+    )
+    const consoleAccess = yield* Cloudflare.Access.Application(
+      'console-access',
+      {
+        type: 'self_hosted',
+        name: 'TrainWise console',
+        allowedIdps: [oneTimePin.identityProviderId],
+        autoRedirectToIdentity: true,
+        appLauncherVisible: false,
+        sessionDuration: '8h',
+        policies: [ownerOnEnrolledDevice.policyId],
+      }
+    )
+    yield* Cloudflare.Website.Vinext('console', {
+      rootDir: '../console',
+      // worker/index.ts checks Access's token before vinext renders a page or any file is served.
+      assets: { runWorkerFirst: true },
+      env: {
+        ACCESS_TEAM_DOMAIN: team.authDomain,
+        ACCESS_AUD: consoleAccess.aud,
+      },
+      access: consoleAccess,
+      // A route, never a custom domain, which would publish a DNS record for it.
+      routes: [{ pattern: `${CONSOLE_HOST}/*`, zoneName: SITE_HOST }],
+      workersDev: false,
+    })
+    // Only the owner's enrolled device finds the name, at the zone's own edge addresses, where the route above answers it.
+    yield* Cloudflare.Gateway.Rule('console-dns', {
+      name: 'TrainWise console for the owner',
+      action: 'override',
+      filters: ['dns'],
+      traffic: `any(dns.domains[*] == "${CONSOLE_HOST}")`,
+      identity: `identity.email == "${ownerEmail}"`,
+      ruleSettings: { overrideHost: SITE_HOST },
+      enabled: true,
+    })
+
+    /*
      * The zone exists outside this stack, but each Ruleset replaces its whole
      * phase zone-wide on every deploy: a custom or rate limiting rule for any
      * other hostname in trainwise.dev, such as the site's, must be added here.
@@ -474,7 +642,12 @@ export default Alchemy.Stack(
     const zone = Cloudflare.Zone.Zone.lookup({ name: 'trainwise.dev' })
 
     // DNS only: Clerk verifies each record by looking it up, and a proxied one answers with Cloudflare's addresses.
-    for (const record of [...CLERK_DNS, ...MINTLIFY_DNS])
+    // The status page's and Brevo's records only in prod, the one stage with a status page and a season log.
+    for (const record of [
+      ...CLERK_DNS,
+      ...MINTLIFY_DNS,
+      ...(isProd ? [...BETTER_STACK_DNS, ...BREVO_DNS] : []),
+    ])
       yield* Cloudflare.DNS.Record(record.id, {
         zoneId: zone.zoneId,
         type: record.type,
@@ -552,6 +725,53 @@ export default Alchemy.Stack(
     if (isProd)
       for (const [key, name] of Object.entries(FLAGS))
         yield* FeatureFlag(`feature-flag-${key}`, { key, name })
+
+    // The service level objectives read prod's exported lines, so only prod has them; backend/README.md, under Service level objectives, has what each counts.
+    if (isProd) yield* GrafanaObjectives('objectives', grafanaObjectives())
+
+    /*
+     * Watched from outside, since an API no one can reach logs nothing; only prod, as Better Stack is one account.
+     * The status page shows only these, so no alert meant for the owner alone turns it red.
+     */
+    if (heartbeats !== undefined) {
+      const apiMonitor = yield* Monitor('api-monitor', {
+        name: 'TrainWise API',
+        url: `https://${API_HOST}/health`,
+        // /health asks Postgres, and Neon sleeps after 5 idle minutes, so a 3-minute check would keep it awake all day.
+        checkFrequency: 600,
+      })
+      yield* Monitor('site-monitor', {
+        name: 'trainwise.dev',
+        url: `https://${SITE_HOST}/`,
+        checkFrequency: 180,
+      })
+      yield* Monitor('docs-monitor', {
+        name: 'TrainWise docs',
+        url: 'https://docs.trainwise.dev/',
+        checkFrequency: 180,
+      })
+      yield* StatusPage('status-page', {
+        companyName: 'TrainWise',
+        companyUrl: `https://${SITE_HOST}`,
+        subdomain: 'trainwise',
+        customDomain: STATUS_HOST,
+        timezone: 'UTC',
+        parts: [
+          { name: 'API', type: 'Monitor', id: apiMonitor.monitorId },
+          // The hourly run relays the outbox every Sync waits in, so its silence says Syncs have stopped.
+          {
+            name: 'Sync',
+            type: 'Heartbeat',
+            id: heartbeats.hourly.heartbeatId,
+          },
+          {
+            name: 'Nightly run',
+            type: 'Heartbeat',
+            id: heartbeats.nightly.heartbeatId,
+          },
+        ],
+      })
+    }
 
     return { apiUrl: api.url, siteUrl: site.url }
   })

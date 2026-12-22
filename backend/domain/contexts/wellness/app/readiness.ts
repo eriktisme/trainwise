@@ -1,4 +1,5 @@
 import {
+  addDays,
   type CheckInInput,
   checkInFor,
   CONDITION_DAYS,
@@ -10,20 +11,15 @@ import {
   USUAL_RANGE_DAYS,
   type WellnessMeasure,
 } from '@/domain/engine'
-import { dayIn, todayFor } from '@/domain/platform/time-zone'
+import { dayIn, recordedZone, todayFor } from '@/domain/platform/time-zone'
 
 import type { WellnessDay } from '../domain/wellness'
 import type { CheckInStore, StoredCheckIn } from './check-ins'
 
-const DAY_MS = 86_400_000
-
 /** How many days the Readiness screen shows of each part, today included. */
 export const WELLNESS_WEEK_DAYS = 7
 
-export const addDays = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+export { addDays }
 
 // The measures Readiness reads; a sleep score or quality is shown elsewhere, never judged.
 const READ: ReadonlySet<string> = new Set<WellnessMeasure>([
@@ -140,7 +136,7 @@ export const readinessToday = async (
     ),
     form: formBetween(
       activities.map(({ startedAt, trainingLoad }) => ({
-        day: dayIn(startedAt, timeZone ?? 'UTC'),
+        day: dayIn(startedAt, recordedZone(timeZone)),
         trainingLoad,
       })),
       addDays(today, -USUAL_RANGE_DAYS - 1),

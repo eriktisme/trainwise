@@ -13,7 +13,7 @@ The person TrainWise coaches, who owns their **Workouts** and **Activities**.
 _Avoid_: user, client, member
 
 **Athlete Profile**:
-What TrainWise currently knows about the **Athlete**'s abilities, such as their **Thresholds**, **Zones**, recent training and strengths and weaknesses, each with how sure it is.
+What TrainWise currently knows about the **Athlete**'s abilities, such as their **Thresholds**, **Zones**, recent training, and the **Strong Point** and **Limiter** for each **Goal Event**, each with how sure it is.
 _Avoid_: athlete model, performance model
 
 **User**:
@@ -65,11 +65,21 @@ What the **Athlete** could likely do at a **Goal Event**, today and on its day i
 It is never a single number or a promise, and it says how likely each **Target** is.
 _Avoid_: prediction, projection, event readiness, race estimate
 
+**Strong Point**:
+What most helps the **Athlete** towards a **Goal Event**, judged by the **Training Engine** against what that **Goal Event** needs, such as a long run already as long as the distance needs.
+Each **Goal Event** has at most one, and none until enough of the **Season Plan** is behind the **Athlete** to judge.
+_Avoid_: strength, asset, since strength is a **Sport**
+
+**Limiter**:
+What holds a **Goal Event**'s **Forecast** back most, judged by the **Training Engine** against what that **Goal Event** needs, such as a long run shorter than the distance needs, with what would help.
+Each **Goal Event** has at most one, and none when nothing falls short.
+_Avoid_: weakness, weak point, gap
+
 ## Planning
 
 **Season Plan**:
 All the training the **Athlete** is meant to do towards their **Goal Events**, made of **Phases**.
-It is what the **Athlete** accepts, and only a **Draft** or a **Proposal** they accept changes it, from its first day on, so each past day keeps what the **Version** current then planned.
+It is what the **Athlete** accepts, and only a **Draft** or a **Proposal** they accept, or a **Workout Option** they choose themselves, changes it, from its first day on, so each past day keeps what the **Version** current then planned.
 _Avoid_: plan, training plan, programme, schedule
 
 **Version**:
@@ -119,8 +129,9 @@ The **Athlete** accepts one, the word other training apps use; the code's comman
 _Avoid_: recommendation, suggestion, plan change; approve, to the **Athlete**
 
 **Workout Option**:
-One way the **Athlete** may change a **Workout** by hand: move it to another day of its **Week**, swap days with another **Workout**, shorten it or make it easier.
-The **Training Engine** checks each one first, so only those that break no rule are offered, and choosing one drafts a **Proposal**.
+One way the **Athlete** may change a **Workout** by hand, from today to the end of next **Week**: move it to another day of its **Week** or the next, put it on a day beside another **Workout**, swap days with another **Workout**, shorten it or make it easier.
+The **Training Engine** checks each one first, so only those that break no rule are offered.
+Choosing one changes the **Season Plan** at once, with no **Proposal** to accept, and the plan's history of changes shows it as the **Athlete**'s own; one the **Coach** prepares still waits as a **Proposal**.
 _Avoid_: adjustment, alternative, change option
 
 **Scenario**:
@@ -146,11 +157,17 @@ The **Training Engine** builds every strength **Workout** for it, keeping the sa
 _Avoid_: strength type, strength goal, split, program
 
 **Interruption**:
-A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, an illness, an injury or surgery.
-An illness, injury or surgery may carry a **Restriction**.
+A dated period that limits training below the **Athlete**'s **Availability**: a holiday, travel, a busy period of work, family or the rest of life, gear out of use, such as a bike in for repair, an illness, an injury or surgery.
+An illness, injury or surgery may carry a **Restriction**; any other kind may name **Sports Still Possible**.
 On screen it is called time off, a plainer word for the person reading it; code and the Coach's tools say Interruption.
 The **Athlete** changes one themselves, or by accepting a **Proposal** the **Coach** drafted after they said they can train on one of its days after all, which takes that day out of it.
 _Avoid_: absence, break, exception
+
+**Sports Still Possible**:
+The **Athlete**'s **Chosen Sports** they can still do during a holiday, travel, a busy period or gear out of use, such as running while their bike is in for repair.
+The **Training Engine** plans only those **Sports** on its days, one session a day except when only gear is out, keeps hard sessions, long sessions and strength, and lets each **Sport** grow only as far as is safe from one **Week** to the next, dropping what does not fit.
+When it names none, nothing is planned on those days.
+_Avoid_: open sports, allowed sports, remaining sports
 
 **Restriction**:
 What the **Athlete** may still do during an illness, injury or surgery **Interruption**, or in the days after a **Pain Report**, from one closed list: no training, no running, easy only, or easy cycling only.
@@ -186,6 +203,7 @@ _Avoid_: planned workout, session, training
 
 **Exercise**:
 One movement of a strength or mobility **Workout**, such as a back squat, a plank or a hamstring stretch, with its sets, the reps or time of each, the rest between them and the weight to lift, if it takes one.
+A strength **Activity** keeps its **Exercises** too, as the **Athlete** did them: each set's reps or time and the weight lifted, warm-ups told apart.
 _Avoid_: movement, lift, drill
 
 **Exercise List**:
@@ -393,6 +411,16 @@ One change the **Athlete** made on the phone, such as adding a **Goal Event**, s
 Where an **Update** brings TrainWise's changes to the phone, a **Command** carries the **Athlete**'s change to TrainWise.
 On screen it is called a change, a plainer word for the person reading it; code says Command.
 _Avoid_: sync, mutation, write, upload, edit
+
+**Export**:
+A copy of the **Athlete**'s own training story for a range of **Weeks**, as one file: each **Weekly Review** and whether it was a **Kept Week**, every **Proposal** with its answer, each **Goal Event**'s **Forecast** week by week, and the **Activities** TrainWise counted.
+Making one changes nothing.
+_Avoid_: download, backup, dump, report
+
+**Export Token**:
+A personal key the **Athlete** makes on the phone so a script of their own can fetch their **Export** without signing in.
+It can read the **Export** and nothing else, lasts 90 days unless renewed, and is deleted at any time; TrainWise keeps only a fingerprint of it, so it is shown once, and when it last fetched the **Export**, so a use the **Athlete** does not recognise shows.
+_Avoid_: API key, access token, password
 
 **Tracking Choice**:
 Whether the **Athlete** lets TrainWise track them, as they set it on their iPhone: allowed, denied, or never asked.

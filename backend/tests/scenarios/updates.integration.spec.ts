@@ -3,32 +3,39 @@ import {
   type Availability,
   type Command,
   CommandAnswers,
+  FOREGROUND_PARAMETER,
   heldSeasonPlans,
   type Interruption,
   SEASON_PLAN_FORMAT,
   SEASON_PLAN_FORMAT_KNOWN_PARAMETER,
   SEASON_PLAN_FORMAT_PARAMETER,
+  STILL_POSSIBLE_PARAMETER,
+  TIME_ZONE_HEADER,
   UpdatePage,
 } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
-import { recordActivitiesFrom } from '@/domain/contexts/training'
-import { connect } from '@/domain/db/connection'
-import { syntheticAthlete } from '@/domain/simulation/roster'
 import {
-  seasonFor,
-  seedSyntheticAthletes,
-  syntheticUsers,
-} from '@/domain/simulation/seed'
+  type Activity,
+  activitiesOf,
+  recordActivitiesFrom,
+} from '@/domain/contexts/training'
+import { connect } from '@/domain/db/connection'
+import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { objectiveLine } from '@/tests/logs'
+import { longRunOn } from '@/tests/season-plans'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
+let workerUrl: string
+// What seeding gave the Athlete, before the import.
+let season: Activity[] = []
 
 const SEEDED = 'user_updates_seeded'
 // More than a page of 1,000 together with the season, as a full history brings, so an Update takes several pages.
@@ -46,6 +53,7 @@ beforeAll(async () => {
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
+  workerUrl = database.workerUrl
   await withSeedConnections(database, (connections) =>
     seedSyntheticAthletes(
       connections,
@@ -55,9 +63,11 @@ beforeAll(async () => {
   )
   const connection = await connect(database.workerUrl)
   try {
-    await connection.asUser(SEEDED, async (user) =>
-      recordActivitiesFrom(
-        await signIn(user),
+    await connection.asUser(SEEDED, async (user) => {
+      const athlete = await signIn(user)
+      season = await activitiesOf(athlete)
+      await recordActivitiesFrom(
+        athlete,
         { provider: 'intervals.icu', account: 'i100001' },
         Array.from({ length: IMPORTED }, (_, index) => ({
           providerActivityId: `i${index}`,
@@ -72,7 +82,7 @@ beforeAll(async () => {
           trainingLoad: 30,
         }))
       )
-    )
+    })
   } finally {
     await connection.close()
   }
@@ -125,12 +135,6 @@ const ids = (pages: readonly UpdatePage[]) =>
 
 describe('an Update', () => {
   it("gives an Athlete every one of their Activities once, page by page, and nobody else's", async () => {
-    const season = seasonFor(
-      syntheticAthlete('two-event'),
-      SEEDED,
-      SEASON
-    ).activities
-
     const pages = await everyPage(SEEDED)
 
     const all = ids(pages)
@@ -239,6 +243,52 @@ describe('an Update to a phone with nothing on it', () => {
     expect(first?.interruptions).toEqual([{ ...timeOff, endsOn: '2026-03-20' }])
     expect(someoneElse?.availability).toBeNull()
     expect(someoneElse?.interruptions).toEqual([])
+  })
+})
+
+describe('time off with Sports Still Possible', () => {
+  it('reaches a phone that asks for it, and an older phone gets what it can read', async () => {
+    const travel: Interruption = {
+      id: uuidv7(),
+      type: 'travel',
+      startsOn: '2026-12-08',
+      endsOn: '2026-12-12',
+      restriction: null,
+      easeBack: false,
+      stillPossible: ['running'],
+    }
+    const gear: Interruption = {
+      id: uuidv7(),
+      type: 'gear',
+      startsOn: '2026-12-19',
+      endsOn: '2026-12-27',
+      restriction: null,
+      easeBack: false,
+      stillPossible: ['running'],
+    }
+    await send(
+      'user_updates_still_possible',
+      { name: 'addInterruption', payload: travel },
+      { name: 'addInterruption', payload: gear }
+    )
+    const asked = async (query: Record<string, string>) => {
+      const response = await fetch(
+        `${apiUrl()}/v1/updates?${new URLSearchParams(query).toString()}`,
+        {
+          headers: {
+            Authorization: `Bearer ${await clerk.sessionToken('user_updates_still_possible')}`,
+          },
+        }
+      )
+      return UpdatePage.parse(await response.json()).interruptions
+    }
+
+    expect(await asked({ [STILL_POSSIBLE_PARAMETER]: '1' })).toEqual([
+      travel,
+      gear,
+    ])
+    const { stillPossible: _, ...travelAsBefore } = travel
+    expect(await asked({})).toEqual([travelAsBefore])
   })
 })
 
@@ -400,5 +450,42 @@ describe('an Update with Missed Workouts', () => {
     expect(first?.missedWorkouts).toEqual([
       { workoutId: workout.id, date: workout.date },
     ])
+  })
+})
+
+// Each statement is a round trip to Postgres every time the app opens, so raising this is a line a pull request shows.
+const FOREGROUND_UPDATE_STATEMENTS = 79
+
+describe('a foreground Update', () => {
+  it('sends Postgres no more statements than the ceiling', async () => {
+    const user = 'user_updates_statements'
+    const connection = await connect(workerUrl)
+    const athleteId = await connection
+      .asUser(user, async (signedIn) => {
+        const athlete = await signIn(signedIn)
+        await longRunOn(athlete, new Date().toISOString().slice(0, 10))
+        return athlete.athleteId
+      })
+      .finally(() => connection.close())
+
+    const response = await fetch(
+      `${apiUrl()}/v1/updates?${FOREGROUND_PARAMETER}=1`,
+      {
+        headers: {
+          Authorization: `Bearer ${await clerk.sessionToken(user)}`,
+          [TIME_ZONE_HEADER]: 'UTC',
+        },
+      }
+    )
+
+    expect(response.status).toBe(200)
+    const answered = await objectiveLine(
+      'api',
+      'request answered',
+      (line) => line.athleteId === athleteId && line.route === '/v1/updates'
+    )
+    expect(answered.statements).toBeLessThanOrEqual(
+      FOREGROUND_UPDATE_STATEMENTS
+    )
   })
 })

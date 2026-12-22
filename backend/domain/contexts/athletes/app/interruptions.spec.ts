@@ -43,6 +43,7 @@ const injury: Interruption = {
   endsOn: null,
   restriction: 'no-running',
   easeBack: false,
+  stillPossible: [],
 }
 
 const holiday: Interruption = {
@@ -52,6 +53,7 @@ const holiday: Interruption = {
   endsOn: '2026-08-14',
   restriction: null,
   easeBack: false,
+  stillPossible: [],
 }
 
 describe('an Interruption until cleared', () => {
@@ -177,6 +179,16 @@ describe('refusing', () => {
       { type: 'busy', endsOn: null },
       'until cleared needs medical type',
     ],
+    [
+      'Sports Still Possible during an illness',
+      { type: 'illness', stillPossible: ['running'] },
+      'still possible needs non-medical type',
+    ],
+    [
+      'gear out of use until cleared',
+      { type: 'gear', endsOn: null },
+      'until cleared needs medical type',
+    ],
   ])('%s, when it is added or changed', async (_, change, reason) => {
     const { port, rows } = inMemory()
     await addInterruption(port, holiday)
@@ -273,6 +285,41 @@ describe('easing back in after a busy period', () => {
     await changeInterruption(port, { ...withoutIt, endsOn: '2026-08-10' })
 
     expect(rows.get(busy.id)).toEqual({ ...busy, endsOn: '2026-08-10' })
+  })
+})
+
+describe('Sports Still Possible', () => {
+  const gear: Interruption = {
+    ...holiday,
+    type: 'gear',
+    stillPossible: ['running'],
+  }
+
+  it('keeps the stored Sports when a change leaves them out', async () => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, gear)
+
+    const { stillPossible: _, ...withoutThem } = gear
+    await changeInterruption(port, { ...withoutThem, endsOn: '2026-08-10' })
+
+    expect(rows.get(gear.id)).toEqual({ ...gear, endsOn: '2026-08-10' })
+  })
+
+  it('stores each Sport once, in one order, so a repeated choice writes nothing', async () => {
+    const { port, rows, writes } = inMemory()
+    await addInterruption(port, {
+      ...gear,
+      stillPossible: ['cycling', 'running', 'cycling'],
+    })
+    const before = writes()
+
+    await changeInterruption(port, {
+      ...gear,
+      stillPossible: ['running', 'cycling'],
+    })
+
+    expect(rows.get(gear.id)?.stillPossible).toEqual(['running', 'cycling'])
+    expect(writes()).toBe(before)
   })
 })
 

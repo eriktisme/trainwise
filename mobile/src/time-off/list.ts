@@ -5,7 +5,7 @@ import type { Database } from '@/db/database'
 import { interruptions } from '@/db/schema'
 import { formatDayOfYear, formatDays } from '@/format/format'
 
-import { dateOf, LIMIT_NAMES, TYPE_NAMES } from './rules'
+import { dateOf, LIMIT_NAMES, SPORT_NAMES, TYPE_NAMES } from './rules'
 
 export const TIME_OFF_TABLES = [interruptions]
 
@@ -37,17 +37,26 @@ export const splitByToday = (
   past: all.filter(({ endsOn }) => endsOn !== null && endsOn < today),
 })
 
-/** A row in the list: "Injury · No running", "From 3 March, until you're cleared". */
+/** A row in the list: "Injury · No running", "Gear · Running", "From 3 March, until you're cleared". */
 export const describeTimeOff = (
-  { type, startsOn, endsOn, restriction, easeBack }: Interruption,
+  {
+    type,
+    startsOn,
+    endsOn,
+    restriction,
+    easeBack,
+    stillPossible,
+  }: Interruption,
   today: Date
 ): { title: string; detail: string } => ({
   title:
     restriction !== null
       ? `${TYPE_NAMES[type]} · ${LIMIT_NAMES[restriction]}`
-      : easeBack === true
-        ? `${TYPE_NAMES[type]} · Easing back in`
-        : TYPE_NAMES[type],
+      : stillPossible !== undefined && stillPossible.length > 0
+        ? `${TYPE_NAMES[type]} · ${stillPossible.map((sport) => SPORT_NAMES[sport]).join(' and ')}`
+        : easeBack === true
+          ? `${TYPE_NAMES[type]} · Easing back in`
+          : TYPE_NAMES[type],
   detail:
     endsOn === null
       ? `From ${formatDayOfYear(dateOf(startsOn), today)}, until you're cleared`

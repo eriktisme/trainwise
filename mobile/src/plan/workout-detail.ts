@@ -805,7 +805,9 @@ export interface WatchLine {
 export const watchLine = (
   workout: Pick<PlannedWorkout, 'id' | 'sport' | 'date'>,
   delivery: DeliveryRow | undefined,
-  { today, done, connected }: WatchContext
+  { today, done, connected }: WatchContext,
+  /** The day a change by hand not yet sent took it from, which the watch keeps until it is. */
+  movedFrom?: string
 ): WatchLine | undefined => {
   if (workout.date < today) return undefined
   if (workout.id !== undefined && done.has(workout.id)) return undefined
@@ -833,7 +835,12 @@ export const watchLine = (
   if (workout.date > lastWatchDay(today))
     return { text: 'Goes to your watch in the week before it', tone: 'muted' }
   if (where.status === 'on-watch')
-    return { text: 'On your watch', tone: 'positive' }
+    return movedFrom === undefined
+      ? { text: 'On your watch', tone: 'positive' }
+      : {
+          text: `Still on ${formatWeekday(dateOf(movedFrom))} on your watch until this change reaches TrainWise`,
+          tone: 'muted',
+        }
   if (where.status === 'not-sent')
     return {
       text: `Not on your watch: ${notSentReason(where.failure)}`,

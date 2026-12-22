@@ -4,6 +4,7 @@ import {
 } from '@repo/contracts'
 
 import { canonical } from '@/domain/platform/canonical'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 /** The Sports whose Thresholds and Zones the Athlete Profile holds. */
 export const THRESHOLD_SPORTS = ['running', 'cycling'] as const
@@ -66,7 +67,7 @@ export const canCarry = (thresholds: Thresholds): boolean =>
     (each) =>
       SportThresholdsShape.safeParse({
         ...each,
-        setAt: each.setAt?.toISOString() ?? null,
+        setAt: each.setAt === null ? null : isoInstant(each.setAt),
       }).success
   )
 
@@ -75,7 +76,10 @@ const comparable = (thresholds: Thresholds): string =>
     restingHeartRate: thresholds.restingHeartRate,
     weightKilograms: thresholds.weightKilograms,
     sports: thresholds.sports
-      .map((each) => ({ ...each, setAt: each.setAt?.toISOString() ?? null }))
+      .map((each) => ({
+        ...each,
+        setAt: each.setAt === null ? null : isoInstant(each.setAt),
+      }))
       .toSorted(
         (a, b) =>
           THRESHOLD_SPORTS.indexOf(a.sport) - THRESHOLD_SPORTS.indexOf(b.sport)

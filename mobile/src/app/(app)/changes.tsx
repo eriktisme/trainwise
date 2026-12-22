@@ -1,6 +1,7 @@
 import { View } from 'react-native'
 
 import { lookDaysAhead } from '@/api/test-days-ahead'
+import { actOffline } from '@/api/test-offline'
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
@@ -14,8 +15,8 @@ import { Text } from '@/ui/text'
  * screen makes real changes. Development builds only, like the gallery:
  * `src/providers/connected-stack.tsx` guards it with `__DEV__`, and only the
  * local API accepts the noop, draftTestProposal, planTestWorkoutToday,
- * judgeTestWeek and raceTestGoalEvent Commands, and the header that looks
- * days ahead.
+ * judgeTestWeek, raceTestGoalEvent and seedTestSeason Commands, and the
+ * header that looks days ahead. Acting without signal stays on the phone.
  */
 export default function TryAChange() {
   const db = useDatabase()
@@ -29,6 +30,8 @@ export default function TryAChange() {
         Each button saves a change on this phone at once, and sends it when
         there is signal.
       </Text>
+      {/* Above the buttons, as on Home and Plan, since they run past the fold. */}
+      <ChangesNotice />
       <View className="gap-3">
         <Button label="Save a change" onPress={() => save('accept')} />
         <Button
@@ -152,6 +155,15 @@ export default function TryAChange() {
         }}
       />
       <Button
+        testID="seed-test-season"
+        label="Give me a season with a month of my plan behind me"
+        variant="outline"
+        onPress={() => {
+          saveChange(db, { name: 'seedTestSeason', payload: {} })
+          return updateNow(db)
+        }}
+      />
+      <Button
         testID="look-a-month-ahead"
         label="Notice what a month from now brings"
         variant="outline"
@@ -160,7 +172,21 @@ export default function TryAChange() {
           return updateNow(db)
         }}
       />
-      <ChangesNotice />
+      <Button
+        testID="act-offline"
+        label="Act as if there were no signal"
+        variant="outline"
+        onPress={() => actOffline(true)}
+      />
+      <Button
+        testID="act-online"
+        label="Have signal again"
+        variant="outline"
+        onPress={() => {
+          actOffline(false)
+          return updateNow(db)
+        }}
+      />
     </Screen>
   )
 }

@@ -47,6 +47,8 @@ import {
   SAMPLE_RACE_SLOWER,
 } from '@/race-recap/samples'
 import { shareCardOf } from '@/race-recap/share'
+import { limiterFirst, workOnOf } from '@/progress/what-to-work-on'
+import { GoalEventWorkView } from '@/progress/what-to-work-on-view'
 import { ShareCard } from '@/race-recap/share-card'
 import {
   CLOSE_HALF,
@@ -133,6 +135,7 @@ import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
 import { DeclinedDraft, DraftCard, StaleDraft } from '@/coach/pain-draft-card'
+import { DraftedTimeOff } from '@/coach/time-off-draft-card'
 import { DraftCard as PlanDraftCard } from '@/plan/draft-card'
 import { NotPlannedNote } from '@/plan/not-planned-note'
 import {
@@ -165,7 +168,9 @@ import { SwitchRow } from '@/ui/switch-row'
 import { TimeRow } from '@/ui/time-row'
 import { Chip } from '@/ui/chip'
 import { type Tab, TabBar } from '@/ui/tab-bar'
+import { WidgetSamples } from '@/widgets/widget-samples'
 import { Text } from '@/ui/text'
+import { ToastNote } from '@/ui/toast'
 import { TextField } from '@/ui/text-field'
 import { ZoneChip } from '@/ui/zone-chip'
 import { Waiting } from '@/ui/waiting'
@@ -1026,6 +1031,27 @@ function RaceSamples() {
   })
 }
 
+const GALLERY_WORK = [
+  {
+    id: 'half',
+    name: 'Utrecht Half',
+    when: 'Sun 31 Jan · A race · 6 weeks',
+    work: workOnOf(HALF_MARATHON.judgement),
+  },
+  {
+    id: 'ride',
+    name: 'Ronde van Drenthe',
+    when: 'Sat 22 May · B race · 22 weeks',
+    work: workOnOf(RIDE_NO_POWER.judgement),
+  },
+  {
+    id: 'ten',
+    name: 'Zevenheuvelenloop',
+    when: 'Sun 21 Nov · B race · 11 months',
+    work: workOnOf(THIN_TEN_K.judgement),
+  },
+] as const
+
 function Section({
   title,
   children,
@@ -1046,6 +1072,16 @@ const SAMPLE_PAIN_DRAFT = {
   area: 'knee',
   severity: 'moderate',
   changesMovement: false,
+} as const
+
+const SAMPLE_TIME_OFF_DRAFT = {
+  id: '0193a1b2-0000-7000-8000-0000000000c2',
+  type: 'gear',
+  startsOn: '2026-12-21',
+  endsOn: '2026-12-27',
+  restriction: null,
+  easeBack: false,
+  stillPossible: ['running'],
 } as const
 
 const SAMPLE_CHANGES: ProposalView['changes'] = [
@@ -1638,6 +1674,17 @@ export default function Gallery() {
             />
           </Section>
 
+          <Section title="Undo note">
+            <ToastNote
+              message="Swapped: tempo run Saturday, long run Tuesday."
+              onUndo={nothing}
+            />
+            <ToastNote
+              message="Moved: tempo run to Tuesday."
+              onUndo={undefined}
+            />
+          </Section>
+
           <Section title="Chips">
             <View className="flex-row flex-wrap gap-2">
               <Chip label="Why today’s workout?" onPress={nothing} />
@@ -2052,7 +2099,12 @@ export default function Gallery() {
                 changed:
                   'An activity arrived after it. Opens your week as it is now.',
               },
-              { title: 'Week, nothing done yet', card: SAMPLE_WEEK_AHEAD },
+              {
+                title: 'Week, nothing done yet',
+                card: SAMPLE_WEEK_AHEAD,
+                // On its Monday, since a Week with nothing done has no days gone by.
+                today: '2026-12-14',
+              },
               {
                 title: 'Workout',
                 card: SAMPLE_WORKOUT_CARD,
@@ -2064,7 +2116,7 @@ export default function Gallery() {
                 title: 'Forecast, no range yet',
                 card: SAMPLE_FORECAST_NO_RANGE,
               },
-            ].map(({ title, card, changed, workoutTitle }) => (
+            ].map(({ title, card, changed, workoutTitle, today }) => (
               <View
                 key={title}
                 testID={`gallery-coach-card-${title}`}
@@ -2073,7 +2125,7 @@ export default function Gallery() {
                 <Text variant="caption">{title}</Text>
                 <CoachCardView
                   card={card}
-                  today={CARD_TODAY}
+                  today={today ?? CARD_TODAY}
                   changed={changed}
                   workoutTitle={workoutTitle}
                   onOpen={nothing}
@@ -2081,6 +2133,10 @@ export default function Gallery() {
               </View>
             ))}
           </Section>
+          <Section title="Today widget">
+            <WidgetSamples />
+          </Section>
+
           <Section title="Empty, loading and error">
             <EmptyState
               title="No plan yet"
@@ -2365,6 +2421,16 @@ export default function Gallery() {
             />
           </Section>
 
+          <Section title="Time off the Coach drafted">
+            <DraftedTimeOff
+              draft={{ ...SAMPLE_TIME_OFF_DRAFT, stillPossible: ['running'] }}
+              today="2026-12-21"
+              onAdd={nothing}
+              onChange={nothing}
+              onDecline={nothing}
+            />
+          </Section>
+
           {SAMPLE_PLAN_WEEK === undefined ? null : (
             <>
               <Section title="A ride">
@@ -2526,7 +2592,7 @@ export default function Gallery() {
                   <ForecastTargets targets={described.targets} />
                   <ForecastReasons
                     title="Holding it back"
-                    items={described.reasons.gaps}
+                    items={limiterFirst(forecast.gaps, forecast.judgement)}
                     sport={sport}
                   />
                 </View>
@@ -2562,6 +2628,27 @@ export default function Gallery() {
               onOpen={nothing}
             />
             <RaceForecastCard forecast="changed" onOpen={nothing} />
+          </Section>
+
+          <Section title="What to work on">
+            {GALLERY_WORK.map((event) => (
+              <GoalEventWorkView
+                key={event.id}
+                event={event}
+                askLater={undefined}
+                onAsk={
+                  event.work?.kind === 'judged' &&
+                  event.work.limiter !== undefined
+                    ? nothing
+                    : undefined
+                }
+              />
+            ))}
+            <GoalEventWorkView
+              event={GALLERY_WORK[0]}
+              askLater="Turn the Coach on in Privacy to ask it."
+              onAsk={nothing}
+            />
           </Section>
 
           <Section title="A Workout's goal event">

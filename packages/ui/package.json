@@ -1,0 +1,30 @@
+{
+  "name": "@repo/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./components/*": "./src/components/*.tsx",
+    "./lib/*": "./src/lib/*.ts",
+    "./theme.css": "./src/theme.css"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "radix-ui": "1.9.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@repo/config": "workspace:*",
+    "@types/react": "19.3.4",
+    "react": "19.3.1",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  }
+}

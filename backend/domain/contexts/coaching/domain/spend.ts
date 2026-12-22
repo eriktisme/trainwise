@@ -1,3 +1,4 @@
+import { utcDayOf } from '@/domain/platform/time-zone'
 /** The model the Coach runs on, and the only one: never another Opus. */
 export const COACH_MODEL = 'claude-opus-5-5'
 
@@ -108,9 +109,7 @@ export const monthStartOf = (now: Date): Date =>
 
 /** The first day of the next month, when the Spend Cap starts over, as YYYY-MM-DD. */
 export const resumesOn = (now: Date): string =>
-  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
-    .toISOString()
-    .slice(0, 10)
+  utcDayOf(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
 
 /** Whether spending moved from below the alert share of the Spend Cap to at or past it. */
 export const crossesAlert = (before: number, after: number): boolean =>

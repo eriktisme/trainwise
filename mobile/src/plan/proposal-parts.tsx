@@ -172,7 +172,7 @@ function LoadBar({
   const bar = (
     <View className="h-2.5 flex-1 justify-center">
       <View
-        className={`h-2.5 rounded ${after ? 'bg-foreground' : 'bg-band'}`}
+        className={`h-2.5 rounded-full ${after ? 'bg-foreground' : 'bg-band'}`}
         style={{ width: `${(100 * load) / most}%` }}
       />
     </View>

@@ -17,6 +17,7 @@ import {
 import {
   missedWorkoutsOf,
   noteMissedWorkout,
+  trainedOn,
   trainingLoadDoneBetween,
   workoutDoneOn,
   workoutsDoneBetween,
@@ -127,6 +128,14 @@ import {
   forecastsOf as storedForecastsOf,
   latestTodayRangesOf,
 } from './queries/forecasts'
+import {
+  type GoalEventOfRange,
+  goalEventsForecastBetween,
+  type ProposalOfRange,
+  proposalsDraftedBetween,
+  type ThresholdAnswerOfRange,
+  thresholdAnswersBetween,
+} from './queries/export'
 import { keptWeeksOf } from './queries/kept-weeks'
 import { racesOf } from './queries/races'
 import {
@@ -471,6 +480,93 @@ export const weeklyReviewOf = async (
   })
 }
 
+export type {
+  GoalEventOfRange,
+  ProposalOfRange,
+  ThresholdAnswerOfRange,
+} from './queries/export'
+
+/** A Week judged, with what its Weekly Review looked back on. */
+export interface ReviewedWeek {
+  readonly week: KeptWeek
+  readonly phase: WeeklyReview['phase']
+  readonly forecastMoves: WeeklyReview['forecasts']
+}
+
+/** What planning gives an Export of the Weeks from the Monday `from` to the Sunday `to`. */
+export interface PlanningOfRange {
+  readonly weeks: readonly ReviewedWeek[]
+  readonly proposals: readonly ProposalOfRange[]
+  readonly thresholdProposals: readonly ThresholdAnswerOfRange[]
+  readonly goalEvents: readonly GoalEventOfRange[]
+}
+
+/**
+ * Planning's part of the Athlete's Export, only read: each Week judged in
+ * the range with its Weekly Review's look back, worked out by the same rule
+ * as on its Monday against the current Season Plan's Phases, every Proposal
+ * and Threshold Proposal answer of the range, and each Goal Event's Forecast
+ * week by week. A Weekly Review's look ahead is left out, since it names
+ * the Workouts and Proposals of a plan that has moved on since.
+ */
+export const planningOfRange = async (
+  athlete: AthleteScope,
+  from: string,
+  to: string,
+  timeZone: string | null
+): Promise<PlanningOfRange> => {
+  const judged = await keptWeeksOf(athlete)
+  const phases = (await seasonPlanWithPastOf(athlete))?.plan.phases ?? []
+  // From the week before, which the first Week's move compares with.
+  const events = await goalEventsForecastBetween(
+    athlete,
+    daysBefore(from, 7),
+    to
+  )
+  const weeks = judged
+    .filter(({ weekOf: monday }) => from <= monday && monday <= to)
+    .map((week) => {
+      const review = reviewOf({
+        athleteId: athlete.athleteId,
+        today: daysBefore(week.weekOf, -7),
+        judged: judged.filter(({ weekOf: monday }) => monday <= week.weekOf),
+        phases,
+        forecasts: events.map(({ id, forecasts: history }) => ({
+          goalEventId: id,
+          history,
+        })),
+        ahead: [],
+        waiting: [],
+      })
+      return {
+        week,
+        phase: review?.phase ?? null,
+        forecastMoves: review?.forecasts ?? [],
+      }
+    })
+  return {
+    weeks,
+    proposals: await proposalsDraftedBetween(athlete, from, to, timeZone),
+    thresholdProposals: await thresholdAnswersBetween(
+      athlete,
+      from,
+      to,
+      timeZone
+    ),
+    goalEvents: events
+      .map((event) => ({
+        ...event,
+        forecasts: event.forecasts.filter(
+          ({ weekOf: monday }) => from <= monday
+        ),
+      }))
+      .filter(
+        (event) =>
+          (from <= event.date && event.date <= to) || event.forecasts.length > 0
+      ),
+  }
+}
+
 const portsFor = (athlete: AthleteScope): GoalEventPorts => ({
   goalEvents: postgresAthletesGoalEvents(athlete),
   now: () => new Date(),
@@ -499,12 +595,13 @@ const seasonPlanPortsFor = (athlete: AthleteScope): SeasonPlanPorts => ({
   seasonPlans: approvingSeasonPlans(athlete),
   inputFor: planInputOf(athlete),
   now: () => new Date(),
+  today: () => todayOf(athlete),
 })
 
 const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
   ...seasonPlanPortsFor(athlete),
-  today: () => todayOf(athlete),
   daysPlanned: (from, until) => daysPlannedBetween(athlete, from, until),
+  todayDone: async () => trainedOn(athlete, await todayOf(athlete)),
   daysDoneAfter: async (today) => {
     const [from, until] = [
       daysBefore(today, -1),
@@ -518,6 +615,27 @@ const approvalPortsFor = (athlete: AthleteScope): ApprovalPorts => ({
     )
   },
 })
+
+/**
+ * Drafts and approves a Season Plan as if the Athlete had done both on
+ * `startsOn`, a day already past, so a Synthetic Athlete's season has Weeks
+ * of the plan behind it to judge. A real Athlete's plan always starts when
+ * they approve it.
+ */
+export const seedSeasonPlan = async (
+  athlete: AthleteScope,
+  { id, startsOn }: { readonly id: string; readonly startsOn: string }
+): Promise<SeasonPlanAnswer> => {
+  const at = new Date(`${startsOn}T12:00:00Z`)
+  const ports: ApprovalPorts = {
+    ...approvalPortsFor(athlete),
+    now: () => at,
+    today: async () => startsOn,
+  }
+  const drafted = await seasonPlans.draftSeasonPlan(ports, { id, startsOn })
+  if (drafted.status !== 'accepted') return drafted
+  return seasonPlans.approveSeasonPlan(ports, id)
+}
 
 /** What the plan leaves out after the Athlete declined a Draft: the declined Draft, and how the inputs now differ from the plan they kept. */
 export interface NotPlanned {
@@ -698,6 +816,7 @@ const thresholdTestPortsFor = (athlete: AthleteScope, at?: Date) => {
     thresholdsInput: async (today: string) =>
       inputOf(today, await thresholdsOf(athlete)),
     thresholdAnswers: () => postgresAthletesThresholdAnswers(athlete).all(),
+    timeZone: () => timeZoneOf(athlete),
     idOf: (sport: string, versionId: string, day: string) =>
       thresholdTestIdOf(athlete.athleteId, sport, versionId, day),
   }
@@ -893,6 +1012,7 @@ const draftTestTimeOffMove = async (
     endsOn: daysBefore(move.date, -1),
     restriction: null,
     easeBack: false,
+    stillPossible: [],
   })
   await approveTestTimeOff(athlete, id)
   const answer = await chooseWorkoutOptionAt(athlete, {
@@ -1236,6 +1356,14 @@ export const planningCommands = {
   },
   chooseWorkoutOption: (athlete, payload) =>
     chooseWorkoutOptionAt(athlete, payload),
+  applyWorkoutOption: (athlete, payload) =>
+    workoutOptionCases.applyWorkoutOption(
+      proposalPortsFor(athlete),
+      (key) => workoutIdOf(athlete.athleteId, key),
+      payload
+    ),
+  undoWorkoutChange: (athlete, payload) =>
+    workoutOptionCases.undoWorkoutChange(proposalPortsFor(athlete), payload),
   proposeScenario: (athlete, payload) => proposeScenarioAt(athlete, payload),
   approveThresholdProposal: (athlete, { id }) =>
     thresholdProposalCases.answerThresholdProposal(
@@ -1266,6 +1394,8 @@ export const {
   approveProposal,
   declineProposal,
   chooseWorkoutOption,
+  applyWorkoutOption,
+  undoWorkoutChange,
   proposeScenario,
 } = planningCommands
 

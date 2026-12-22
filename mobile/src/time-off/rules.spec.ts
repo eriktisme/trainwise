@@ -4,6 +4,7 @@ import {
   canEndToday,
   editTimeOff,
   newDraft,
+  sportsToOffer,
   type TimeOffEdit,
   whyRefused,
 } from './rules'
@@ -17,7 +18,7 @@ describe('the form for time off', () => {
     expect(whyRefused(after({ kind: 'type', type: 'holiday' }))).toBeUndefined()
   })
 
-  it.each(['holiday', 'travel', 'busy'] as const)(
+  it.each(['holiday', 'travel', 'busy', 'gear'] as const)(
     'gives %s no limits and no "until cleared", as TrainWise refuses both',
     (type) => {
       const draft = after(
@@ -102,6 +103,35 @@ describe('the form for time off', () => {
     expect(whyRefused({ ...busy, type: 'travel' })).toBe(
       'ease back in needs busy'
     )
+  })
+
+  it('names Sports Still Possible only for time off that is not medical, and drops them for an illness, injury or surgery', () => {
+    const gear = after(
+      { kind: 'type', type: 'gear' },
+      { kind: 'still possible', sport: 'cycling', on: true },
+      { kind: 'still possible', sport: 'running', on: true },
+      { kind: 'still possible', sport: 'cycling', on: false }
+    )
+    const ill = editTimeOff(gear, { kind: 'type', type: 'illness' })
+
+    expect(gear.stillPossible).toEqual(['running'])
+    expect(ill.stillPossible).toEqual([])
+    expect(
+      editTimeOff(ill, { kind: 'still possible', sport: 'running', on: true })
+        .stillPossible
+    ).toEqual([])
+    expect(
+      whyRefused({ ...ill, restriction: null, stillPossible: ['running'] })
+    ).toBe('still possible needs non-medical type')
+  })
+
+  it("offers the Athlete's own running and cycling, both before they chose, and any already named", () => {
+    expect(sportsToOffer(['running', 'strength'], [])).toEqual(['running'])
+    expect(sportsToOffer(undefined, [])).toEqual(['running', 'cycling'])
+    expect(sportsToOffer(['running'], ['cycling'])).toEqual([
+      'running',
+      'cycling',
+    ])
   })
 
   it('moves the last day along when the first moves past it', () => {

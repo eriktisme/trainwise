@@ -1,4 +1,9 @@
-import { CoachCard, type CoachTurn, ReportPain } from '@repo/contracts'
+import {
+  CoachCard,
+  type CoachTurn,
+  Interruption,
+  ReportPain,
+} from '@repo/contracts'
 import { z } from 'zod'
 
 import { PREPARED_QUESTION } from './prepare'
@@ -7,6 +12,7 @@ import {
   REVIEW_QUESTION,
   workoutReviewIdsOf,
 } from './workout-review'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 /** One tool the Coach called in a turn, as the turn keeps it. */
 export interface CalledTool {
@@ -17,6 +23,7 @@ export interface CalledTool {
 // A tool answers JSON text; only what it drafted is read back out of it.
 const Drafted = z.object({ proposalId: z.uuid() })
 const PainDrafted = z.object({ draft: ReportPain })
+const TimeOffDrafted = z.object({ draft: Interruption })
 const Shown = z.object({ shown: z.literal(true), card: CoachCard })
 
 const parsed = <T>(schema: z.ZodType<T>, result: unknown): T[] => {
@@ -29,7 +36,21 @@ const parsed = <T>(schema: z.ZodType<T>, result: unknown): T[] => {
   }
 }
 
-/** A settled turn as the phone keeps it: the tools it called, in order, each Proposal and Pain Report they drafted, and the card it showed. */
+const draftsOf = <T extends { readonly id: string }>(
+  toolCalls: readonly CalledTool[],
+  tool: string,
+  schema: z.ZodType<{ draft: T }>
+): T[] => [
+  ...new Map(
+    toolCalls.flatMap(({ name, result }) =>
+      name === tool
+        ? parsed(schema, result).map(({ draft }) => [draft.id, draft] as const)
+        : []
+    )
+  ).values(),
+]
+
+/** A settled turn as the phone keeps it: the tools it called, in order, each Proposal, Pain Report and time off they drafted, and the card it showed. */
 export const turnForPhone = (turn: {
   readonly id: string
   readonly conversationId: string
@@ -43,7 +64,7 @@ export const turnForPhone = (turn: {
 }): CoachTurn => ({
   id: turn.id,
   conversationId: turn.conversationId,
-  askedAt: turn.askedAt.toISOString(),
+  askedAt: isoInstant(turn.askedAt),
   // The message the model read for a turn TrainWise asked for stays on the server, as its thinking does.
   question:
     turn.insightId !== null
@@ -66,17 +87,8 @@ export const turnForPhone = (turn: {
     ),
   ],
   // A draft drafted again in the turn has the same ID, and is shown once.
-  painDrafts: [
-    ...new Map(
-      turn.toolCalls.flatMap(({ name, result }) =>
-        name === 'report_pain'
-          ? parsed(PainDrafted, result).map(
-              ({ draft }) => [draft.id, draft] as const
-            )
-          : []
-      )
-    ).values(),
-  ],
+  painDrafts: draftsOf(turn.toolCalls, 'report_pain', PainDrafted),
+  timeOffDrafts: draftsOf(turn.toolCalls, 'draft_time_off', TimeOffDrafted),
   // The last one shown, since an answer holds one card.
   card:
     turn.toolCalls

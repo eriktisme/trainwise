@@ -1,0 +1,68 @@
+# On the Week scrolled to its foot, drags a Workout of next Saturday onto next Tuesday's day in the list it opens out to.
+# The list's days share its height, from 13.5% to 96% of the screen, one each from today to next Sunday, so next Tuesday's place follows from today's weekday.
+# Maestro reads a swipe's places before it runs any script, so each weekday has its own; the start sits in Saturday's two rows on an iPhone 17 Pro and Pro Max alike, away from the drop so the drag is never still.
+appId: dev.trainwise.app
+---
+# Monday.
+- runFlow:
+    when:
+      true: ${new Date().getDay() === 1}
+    commands:
+      - swipe:
+          start: 50%, 53%
+          end: 50%, 64%
+          duration: 4000
+# Tuesday.
+- runFlow:
+    when:
+      true: ${new Date().getDay() === 2}
+    commands:
+      - swipe:
+          start: 50%, 53%
+          end: 50%, 61%
+          duration: 4000
+# Wednesday.
+- runFlow:
+    when:
+      true: ${new Date().getDay() === 3}
+    commands:
+      - swipe:
+          start: 50%, 53%
+          end: 50%, 58%
+          duration: 4000
+# Thursday.
+- runFlow:
+    when:
+      true: ${new Date().getDay() === 4}
+    commands:
+      - swipe:
+          start: 50%, 53%
+          end: 50%, 55%
+          duration: 4000
+# Friday.
+- runFlow:
+    when:
+      true: ${new Date().getDay() === 5}
+    commands:
+      - swipe:
+          start: 50%, 58%
+          end: 50%, 51%
+          duration: 4000
+# Saturday.
+- runFlow:
+    when:
+      true: ${new Date().getDay() === 6}
+    commands:
+      - swipe:
+          start: 50%, 58%
+          end: 50%, 46%
+          duration: 4000
+# Sunday.
+- runFlow:
+    when:
+      true: ${new Date().getDay() === 0}
+    commands:
+      - swipe:
+          start: 50%, 58%
+          end: 50%, 39%
+          duration: 4000

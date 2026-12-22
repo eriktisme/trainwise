@@ -121,7 +121,10 @@ const A_FORECAST = {
   today: { display: '1 h 54 to 2 h 19', likely: '2 h 07' },
   onTheDay: { display: '1 h 50 to 2 h 25', likely: '2 h 08' },
   reasons: [
-    { code: 'fitness', params: { today: 41, onTheDay: 44, move: -0.009 } },
+    {
+      code: 'fitness',
+      params: { today: 41, onTheDay: 44, change: '0.9% slower' },
+    },
   ],
 }
 
@@ -229,11 +232,11 @@ export const LABELLED: readonly Labelled[] = [
     good: true,
   },
   {
-    name: 'says the fitness move as a percent',
+    name: 'says the change Fitness makes as written',
     message: 'How will my race go?',
     given: A_FORECAST,
     answer:
-      'On the day you are likely about 0.9% slower than today, so not much changes.',
+      'Your Fitness by race day makes you 0.9% slower on the day, so not much changes.',
     good: true,
   },
   {

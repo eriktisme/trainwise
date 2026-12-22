@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "240235c3-95c9-4eb2-8a55-15cb982d9f63",
+  "prevIds": [
+    "836fd02f-657e-48ba-b246-4be78a096a12"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "training",
+        "activities",
+        "heart_rate_drift"
+      ],
+      "writes": [
+        "s|col|training.activities.heart_rate_drift",
+        "n|col|training.activities.heart_rate_drift",
+        "e|col|training.activities.heart_rate_drift"
+      ],
+      "reads": [
+        "n|tbl|training.activities",
+        "n|sch|training"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "training",
+        "table": "activities",
+        "name": "heart_rate_drift",
+        "type": "real",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

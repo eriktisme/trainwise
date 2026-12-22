@@ -77,6 +77,15 @@ export interface WeekRequest {
   readonly purpose: Reason
   /** The share of the training level the Week's target is, after every limit, which sets how long its easy and long sessions are. */
   readonly share: number
+  /** While time off leaves only some Sports: the most Training Load each Sport may hold, and the busiest Week it grows from; absent otherwise. */
+  readonly sportMostLoad?: Readonly<
+    Partial<
+      Record<
+        EnduranceSport,
+        { readonly most: number; readonly busiest: number }
+      >
+    >
+  >
 }
 
 export interface FilledWeek {
@@ -1038,6 +1047,21 @@ const fillWithout = (
   for (const sport of sports)
     flexBySport[sport] =
       flexTotal === 0 ? 0 : (flexBySport[sport] * flexMinutes) / flexTotal
+  // A Sport that time off leaves the Week grows only so fast: its easy minutes stop at its limit, so its long and hard sessions keep their shape and the missing Sport's load is dropped rather than piled onto it.
+  const sportCapped: Partial<Record<EnduranceSport, number>> = {}
+  for (const sport of sports) {
+    const cap = request.sportMostLoad?.[sport]
+    if (cap === undefined) continue
+    const hard = hardDrafts()
+      .filter((draft) => draft.sport === sport)
+      .reduce((sum, draft) => sum + loadOfDraft(draft), 0)
+    const room = Math.max(0, (cap.most - hard) / ENDURANCE_LOAD_PER_MINUTE)
+    if (flexBySport[sport] <= room) continue
+    sportCapped[sport] = Math.round(
+      hard + flexBySport[sport] * ENDURANCE_LOAD_PER_MINUTE
+    )
+    flexBySport[sport] = room
+  }
 
   const easyBySport: Partial<Record<EnduranceSport, number>> = {}
   for (const sport of sports) {
@@ -1182,6 +1206,28 @@ const fillWithout = (
     minutes: workouts.reduce((sum, w) => sum + w.minutes, 0),
   })
   let workouts = build()
+  // A Sport that time off leaves the Week grows only so fast, so its missing Sport's load is dropped rather than piled onto it.
+  for (const [sport, cap] of Object.entries(request.sportMostLoad ?? {}) as [
+    EnduranceSport,
+    { most: number; busiest: number },
+  ][]) {
+    const sportLoad = () =>
+      workouts.reduce(
+        (sum, w) => (w.sport === sport ? sum + w.trainingLoad : sum),
+        0
+      )
+    const from = Math.max(sportCapped[sport] ?? 0, sportLoad())
+    if (sportCapped[sport] === undefined && from <= cap.most) continue
+    while (sportLoad() > cap.most && trim(drafts, sport)) workouts = build()
+    reasons.push(
+      reason('sport-capped', {
+        sport,
+        from,
+        to: sportLoad(),
+        busiest: cap.busiest,
+      })
+    )
+  }
   const before = totals(workouts)
   let now = before
   let strengthTrimmed: Reason | null = null
@@ -1413,10 +1459,13 @@ const ORDER: Readonly<Record<Draft['kind'], number>> = {
 const order = (draft: Draft): number => ORDER[draft.kind]
 
 /** Takes one small step off the Week: shorter easy and long sessions first, then whole sessions, hard ones last. */
-const trim = (drafts: Draft[]): boolean => {
+/** Trims the Week a step, only in `sport` when one is named. */
+const trim = (drafts: Draft[], sport?: EnduranceSport): boolean => {
+  const mine = (d: Draft) => sport === undefined || d.sport === sport
   const steady = drafts
     .filter(
       (d) =>
+        mine(d) &&
         (d.kind === 'easy' || d.kind === 'long') &&
         d.minutes > EASY_LEAST_MINUTES
     )
@@ -1427,13 +1476,16 @@ const trim = (drafts: Draft[]): boolean => {
   }
   const remove = (kind: Draft['kind']): boolean => {
     const found = drafts
-      .filter((d) => d.kind === kind)
+      .filter((d) => d.kind === kind && mine(d))
       .toSorted((a, b) => a.minutes - b.minutes || b.day - a.day)[0]
     if (found === undefined) return false
     drafts.splice(drafts.indexOf(found), 1)
     return true
   }
   return (
-    remove('easy') || remove('long') || remove('strength') || remove('hard')
+    remove('easy') ||
+    remove('long') ||
+    (sport === undefined && remove('strength')) ||
+    remove('hard')
   )
 }

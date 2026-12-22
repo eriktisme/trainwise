@@ -225,8 +225,17 @@ It is the common "10% rule", whose evidence is weaker than its fame; we use it a
 
 No Goal Event or Target overrides an Interruption or its Restriction: a Goal Event inside one is left out of the plan, as [The season](#the-season) says, unless only pain covers it.
 
-- **No Workouts in the period.** A holiday, travel, busy time off, or an illness, injury or surgery without a Restriction, or with `no-training`, gets nothing at all.
-  Busy time off never carries a Restriction and is never until cleared.
+- **No Workouts in the period.** A holiday, travel, busy time off, gear out of use, or an illness, injury or surgery without a Restriction, or with `no-training`, gets nothing at all, unless it names Sports Still Possible.
+  Busy time off and gear out of use never carry a Restriction and are never until cleared.
+- **Sports Still Possible.** Time off that is not medical may name the Sports the Athlete can still do on its days, `stillPossible`, such as running while travelling or while their bike is in for repair, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them.
+  The Athlete is healthy and keeps training, so those days plan only those of their own Sports, never one they do not train, and keep hard sessions, long sessions and strength (`sports-still-possible`).
+  Away from home a day holds one session, even a double day; gear out of use leaves the Athlete's days as they are.
+  The days do not count as time off: the training level does not drop and nothing restarts after them.
+  A Week holding them sets the level the Weeks after grow from as the same Week without them would, which the engine plans a second time to know, so the level follows the Athlete's availability as in any Week, never the Sports the time off left out.
+  The 10% step from the busiest recent Week still counts the load the Athlete really did, so the Weeks after a lighter Week grow from it and nothing missed is made up.
+  In such a Week each Sport holds at most 10% more Training Load than its busiest of the four Weeks before, the same step that caps a whole Week, or an hour of easy training if that is more, since a Sport's load that jumps at once, running above all, is what injures people (Gabbett, 2016, on spikes in load against what was done in the weeks before).
+  Its easy minutes stop there, so its long and hard sessions keep their shape, and the load of the Sport left out is dropped rather than piled onto the others (`sport-capped`).
+  The scenarios `bike-out` and `travel-running` show both.
 - **Until cleared** means nothing is planned from its first day to the end of the plan, whatever it allows, until the Athlete ends it.
 - **A Restriction limits what is planned**, to easy sessions only, one a day even on a double day, with no long session and no strength, since the engine cannot know which part of the body is hurt.
   - `easy-only` plans easy running or cycling at their usual lengths.
@@ -505,7 +514,13 @@ When a Workout does not fit the day, the Athlete can change it, and TrainWise of
 A moved Workout drops the reasons for its old day and a shortened one those for its length, since they no longer hold; an eased one also drops those for its hard work.
 Nothing lands on `today` or a day before it, since today's Workout may already be done, so today's Workout may only move to a later day of its Week, which the planning context offers only while no Activity has stood in for a Workout of today; a Goal Event has none.
 Each option carries its Week's Training Load and minutes once made, and the rules it would break, so the app can show why one is left out.
-Choosing one drafts a Proposal of exactly its changes, as [`planning`](../contexts/planning/README.md#workout-options) describes.
+The Coach's options stay inside the Workout's Week, and choosing one drafts a Proposal of exactly its changes, as [`planning`](../contexts/planning/README.md#workout-options) describes.
+
+With `until`, the last day in reach, the options are those the Athlete applies by hand on the phone: every day after today up to `until`, the end of next Week, in either Week, so a Workout may move into the next Week or back from it.
+A move onto a day that already has a Workout is then a **share** (`share`, with `moved`), both kept on that day, so the app can ask whether to swap them or keep both; a plain move lands only on a day with nothing planned.
+The rules are the same on both sides of a Week's edge, since `checkChange` checks the whole plan: a hard session moved to the Monday after a Sunday long run breaks `hard-days-together`, and one moved into a full next Week breaks `hours` there.
+`withChanges` puts each changed Workout in the Week its new day falls in, and moves both Weeks' totals.
+The engine checks a Week's hours, never the time on one day, so no day is refused for being too short.
 
 Options are not part of a Version, so they need no new engine version: a Proposal stores its changes whole.
 Their golden file, below, is still how a changed option is approved.
@@ -727,6 +742,26 @@ It plans nothing and stores nothing; the planning context stores each Forecast w
 
 Every number here is a documented default, our choice within what the sources give, or unsourced where it says so, and lives in `forecast.ts` rather than `rules.ts`, since it changes no plan.
 The weather, the course's exact profile and the gain a taper itself brings are left out; a ride with no course given names it as a gap instead, with adding it as an improvement.
+
+### Strong Point and Limiter
+
+An Athlete wants to know what to work on for a Goal Event, not only how it will likely go.
+From engine 1.33.0 each Forecast also carries its `judgement`: the Goal Event's Strong Point, what most helps the Athlete towards it, and its Limiter, what holds its Forecast back most, as [`GLOSSARY.md`](../../../GLOSSARY.md) names them, each with its numbers, and for the Limiter what would help.
+The engine judges them, so the Coach explains them rather than inventing them, and the app's What to work on and the Forecast's Holding it back read the same judgement, so the two never disagree.
+
+- **The candidates.** Each is set against what the Goal Event needs, as a margin: the share it is above that, or below when negative.
+  - `long-session`: the longest session in the Sport over the last 42 days against the `neededMinutes` of `long-session-short` above, its longest over what it needs.
+  - `threshold`: the Threshold's own time for the Goal Event, scaled as the Forecast scales it, against the Target's time, the minimum Target first and only a Target with a time; it names the pace or power the Target needs, Riegel's formula turned round for a run and the power that rides the course in that time for a ride.
+  - `durability`: heart-rate drift over the latest 4 long sessions in the Sport of the last 42 days, a run of at least 60 minutes or a ride of at least 90, as [measuring](../contexts/providers/README.md#measuring-activities) finds it: how much heart rate rose over the second half for the same pace or power, against 5%, Friel's bar for aerobic decoupling, so its margin is 5% less the drift.
+  - `consistency`: the share of the current Phase's judged Weeks that were [Kept Weeks](../contexts/planning/README.md#kept-weeks), against 80%, as for following the plan.
+- **One of each.** The Limiter is the candidate furthest below what the Goal Event needs, the one that moves the Forecast most, and the Strong Point the one furthest above it, on equal margins in the order above; a candidate with no evidence, such as no time Target, no Threshold or no judged Week in the Phase, is left out.
+  With every candidate met there is no Limiter, and with none met no Strong Point.
+  Setting the margins side by side as shares is our choice, unsourced: a long run 20% short outweighs a drift 3% over its bar.
+- **What would help.** The Limiter says what would, from the approved Season Plan's Workouts between today and the Goal Event: the first long session that reaches what is needed (`plan-reaches`), or else the plan's longest (`plan-longest`), the next hard session in the Sport (`next-hard-session`), the next long session (`next-long-session`), or the Weeks left in the current Phase (`keep-weeks`); with nothing in the plan, the general advice (`build-long-session`, `hard-sessions`, `steady-long-sessions`).
+- **Waiting.** Nothing is judged until 3 Weeks of the plan have been judged, a long session in the Sport has its drift, and the Forecast has a range; until then the judgement is `waiting`, with the Weeks so far and what is missing, so the app says what it waits for rather than guessing.
+
+Its input adds the Weeks of the approved Season Plan judged before today, `judgedWeeks`, and each Activity's `heartRateDrift`; an input stored before 1.33.0 has neither, and waits.
+`golden/forecasts.ts` renders, after the Forecasts, each Synthetic Athlete's judgement at its fifth checkpoint with three Weeks kept and every session drifting 3%, then 8%, then with one Week behind it and no heart rate, so a reviewer sees each Strong Point and Limiter, and the waiting.
 
 ## Readiness
 

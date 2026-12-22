@@ -181,6 +181,34 @@ export const sendWaiting = async ({
   }
 }
 
+/**
+ * Takes a Command not yet sent out of the outbox, and its change off the
+ * screens, so taking it back never reaches TrainWise. False once it was
+ * sent, when only another Command can take it back.
+ */
+export const withdrawWaiting = (
+  db: PhoneDatabase,
+  id: string,
+  applies: AnyApplies = COMMAND_APPLIES
+): boolean =>
+  db.transaction((tx) => {
+    const unsent = and(
+      eq(schema.outbox.id, id),
+      eq(schema.outbox.status, 'waiting')
+    )
+    if (
+      tx
+        .select({ id: schema.outbox.id })
+        .from(schema.outbox)
+        .where(unsent)
+        .get() === undefined
+    )
+      return false
+    tx.delete(schema.outbox).where(unsent).run()
+    rebuild(tx, applies)
+    return true
+  })
+
 /** Forgets a refused Command once the Athlete has seen why. */
 export const dismissRefused = (db: PhoneDatabase, id: string): void => {
   db.delete(schema.outbox)

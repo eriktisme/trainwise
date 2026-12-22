@@ -1,0 +1,18 @@
+# Opens next Week on the Plan tab, the last a Workout may move into, as this Week may hold only days gone.
+appId: dev.trainwise.app
+---
+- runFlow:
+    file: plan-view.yaml
+    env:
+      VIEW: Week
+# Below the fold at the largest text size, under the Proposals.
+- scrollUntilVisible:
+    element:
+      id: next-week
+    timeout: 30000
+- tapOn:
+    id: next-week
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    timeout: 30000

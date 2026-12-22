@@ -12,7 +12,11 @@ import type { CoachDrafted, ToolCall } from '../app/ports'
 import { v5 as uuidv5 } from 'uuid'
 import { z } from 'zod'
 
-import { interruptionsOf, timeZoneOf } from '@/domain/contexts/athletes'
+import {
+  chosenSportsOf,
+  interruptionsOf,
+  timeZoneOf,
+} from '@/domain/contexts/athletes'
 import {
   type HevyExerciseTemplate,
   listedExercisesOf,
@@ -61,7 +65,12 @@ import {
   type Workout,
   workoutFuelling,
 } from '@/domain/engine'
-import { clockIn, dayIn, todayFor } from '@/domain/platform/time-zone'
+import {
+  clockIn,
+  dayIn,
+  recordedZone,
+  todayFor,
+} from '@/domain/platform/time-zone'
 
 import { cardFrom, READ_FIRST } from '../domain/card'
 import { conditionAt } from '../domain/condition'
@@ -69,6 +78,7 @@ import {
   activityMeasures,
   comparisonShown,
   condition as conditionShown,
+  factorsShown,
   fuellingShown,
   goalEventShown,
   historyShown,
@@ -84,6 +94,7 @@ import {
   targetTimes,
   trainingLoad,
   workoutShown,
+  whatToWorkOnShown,
   workoutStatus,
   type WorkoutStatus,
 } from '../domain/display'
@@ -207,7 +218,7 @@ export const breaksShown = (violations: readonly Violation[], today: string) =>
 
 // Where the Provider gave no day, an Activity's day in the Athlete's zone, or in UTC without one.
 const activityZoneOf = async (athlete: AthleteScope) =>
-  (await timeZoneOf(athlete)) ?? 'UTC'
+  recordedZone(await timeZoneOf(athlete))
 
 const addDays = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
@@ -391,7 +402,7 @@ const outlookOf = (
           })),
         }
       : {}),
-    factors: forecast.factors,
+    factors: factorsShown(forecast.factors),
     gaps: forecast.gaps,
     improvements: forecast.improvements,
   },
@@ -745,7 +756,7 @@ export const coachTools = (
             timeZone: kept,
             loads,
           })
-          const condition = conditionAt(loads, today, kept ?? 'UTC')
+          const condition = conditionAt(loads, today, recordedZone(kept))
           return {
             today: shownDay(today, today),
             condition: condition === null ? null : conditionShown(condition),
@@ -760,7 +771,7 @@ export const coachTools = (
   betaZodTool({
     name: 'forecast',
     description:
-      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it stood at the end of each of the last 12 weeks. Use these numbers; never work out a forecast of your own.',
+      'The stored Forecast of each Goal Event not yet past, or of one: what the athlete could likely do today and on the day if the plan goes as planned, each a range of times with the likely middle, how sure TrainWise is, how likely each Target is, what it rests on, what holds it back, what would most help, and how it stood at the end of each of the last 12 weeks. Its whatToWorkOn is the Training Engine’s judgement, as the app’s What to work on shows it: strongPoint, what most helps towards the Goal Event (“Going well”), limiter, the one thing holding its Forecast back most (“Holds you back most”), each a code with its numbers or null, and whatWouldHelp the limiter; or, with judged false, waitingFor: the weeks of the plan judged so far against weeksNeeded, whether a long session has heart rate, and whether the Forecast has a range. Name the Limiter first when asked what holds a Goal Event back, and call it what holds it back most, never a weakness. Use these numbers; never work out a forecast of your own.',
     inputSchema: z.object({
       goalEventId: z
         .uuid()
@@ -830,7 +841,7 @@ export const coachTools = (
                         })),
                     }
                   : {}),
-                factors: forecast.factors,
+                factors: factorsShown(forecast.factors),
                 gaps: forecast.gaps,
                 improvements: forecast.improvements.map((each) => {
                   const proposal =
@@ -839,6 +850,7 @@ export const coachTools = (
                       : undefined
                   return proposal === undefined ? each : { ...each, proposal }
                 }),
+                whatToWorkOn: whatToWorkOnShown(forecast.judgement, today),
                 history: historyShown(history, today, HISTORY_WEEKS),
               }
             }
@@ -1196,5 +1208,58 @@ export const coachTools = (
         waits: 'for the athlete to confirm it in the app',
       })
     },
+  }),
+  betaZodTool({
+    name: 'draft_time_off',
+    description:
+      'Drafts time off that is not medical, for the athlete to check and add with a tap in the app: a holiday, travel, a busy period, or gear out of use, such as a bike in for repair. stillPossible names the Sports Still Possible on its days, only from the running and cycling they chose to train, such as running while their bike is in for repair; none means no training. The Training Engine then plans only those Sports on its days, one session a day unless only gear is out, and lets each grow at most 10% over its busiest recent Week, dropping what does not fit rather than moving it. Nothing is added or changed until they add it; then TrainWise drafts their plan again for them to accept.',
+    inputSchema: z
+      .object({
+        type: z.enum(['holiday', 'travel', 'busy', 'gear']),
+        startsOn: Day,
+        endsOn: Day.describe('Its last day, as YYYY-MM-DD.'),
+        stillPossible: z.array(z.enum(['running', 'cycling'])).max(2),
+      })
+      .refine(({ startsOn, endsOn }) => startsOn <= endsOn, {
+        message: 'endsOn is before startsOn',
+        path: ['endsOn'],
+        when: bothDays,
+      }),
+    // Kept only with the turn: the Athlete's tap sends it as addInterruption with this ID, so nothing is kept on the Coach's word.
+    run: async (asked) =>
+      json(
+        await asAthlete(async (athlete) => {
+          if (asked.endsOn < (await todayAt(athlete, now)))
+            return { drafted: false, reason: 'it is already over' }
+          // Before they first choose, the Training Engine works their Sports out, and plans only those of the named ones.
+          const chosen = (await chosenSportsOf(athlete))?.sports
+          // In the order TrainWise keeps them, so a repeated draft names the same time off.
+          const stillPossible = (['running', 'cycling'] as const).filter(
+            (sport) => asked.stillPossible.includes(sport)
+          )
+          const other = stillPossible.find(
+            (sport) => chosen !== undefined && !chosen.includes(sport)
+          )
+          if (other !== undefined)
+            return {
+              drafted: false,
+              reason: `${other} is not one of the Sports they chose to train`,
+            }
+          const timeOff = { ...asked, stillPossible }
+          const draft = {
+            id: draftIdOf(turnId, 'draft_time_off', timeOff),
+            ...timeOff,
+            restriction: null,
+            easeBack: false,
+          }
+          drafted({ type: 'timeOff', draft })
+          return {
+            drafted: true,
+            draft,
+            added: false,
+            waits: 'for the athlete to add it in the app',
+          }
+        })
+      ),
   }),
 ]

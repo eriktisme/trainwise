@@ -1,8 +1,12 @@
 # An Athlete opens a Goal Event's Forecast from Goal Events: the range on the day and how sure, today and the day on one axis, the Targets in words, what would help, what holds it back, and how it moved, also as a table; then from Progress's Forecasts.
-# Run it signed in as an Athlete with a Forecast, such as the Synthetic Athlete `rising` named in backend/.env, whose half marathon is 12 weeks away.
+# At the largest text size a Forecast is many screens long, so each scroll may take a while.
+# It signs up an Athlete of its own with a Synthetic Athlete's season, so its Goal Events have Forecasts with history.
 appId: dev.trainwise.app
 ---
-- runFlow: sign-in.yaml
+- runFlow:
+    file: subflows/test-season.yaml
+    env:
+      PREFIX: forecast
 - runFlow: subflows/open-goal-events.yaml
 # Each row reads its range on the day, never one time.
 - assertVisible:
@@ -18,8 +22,11 @@ appId: dev.trainwise.app
     timeout: 15000
 - assertVisible:
     id: forecast-sure
-- assertVisible:
-    id: forecast-ruler
+# Below the fold at the largest text size.
+- scrollUntilVisible:
+    element:
+      id: forecast-ruler
+    timeout: 90000
 - takeScreenshot: forecast-top-${THEME || 'default'}
 - runFlow:
     when:
@@ -30,6 +37,9 @@ appId: dev.trainwise.app
 - scrollUntilVisible:
     element:
       id: forecast-rests
+    # Taller than the screen at the largest text size, so part of it is enough.
+    visibilityPercentage: 10
+    timeout: 90000
 - takeScreenshot: forecast-reasons-${THEME || 'default'}
 # Its history, once it has two weeks, swaps for a table and back.
 - runFlow:
@@ -40,16 +50,23 @@ appId: dev.trainwise.app
       - scrollUntilVisible:
           element:
             id: forecast-history-toggle
+          timeout: 90000
       - takeScreenshot: forecast-history-${THEME || 'default'}
       - tapOn:
           id: forecast-history-toggle
       - assertVisible:
           id: forecast-history-table
       - takeScreenshot: forecast-history-table-${THEME || 'default'}
+      # A season of weeks pushes the toggle below the fold.
+      - scrollUntilVisible:
+          element:
+            id: forecast-history-toggle
+          timeout: 90000
       - tapOn:
           id: forecast-history-toggle
 - scrollUntilVisible:
     element: A forecast is never a promise.*
+    timeout: 90000
 - assertVisible:
     id: change-goal-event
 - tapOn: Back to Goal events

@@ -43,7 +43,10 @@ import { outboxWorkoutReviews } from './adapters/reviews-outbox'
 export type {
   Activity,
   ActivityBests,
+  ActivityExercise,
   ActivityInterval,
+  ActivitySet,
+  ActivitySetKind,
   ActivityMeasures,
   ActivitySource,
   ActivityToMeasure,
@@ -96,6 +99,7 @@ export { noteMissedWorkout } from './adapters/missed-workouts-postgres'
 export type { MissedReason } from './app/ports'
 export {
   activitiesDoing,
+  trainedOn,
   trainingLoadDoneBetween,
   workoutDoneOn,
   workoutsCompletedBetween,
@@ -105,6 +109,8 @@ export {
   type ActivityChanges,
   type ChangedActivity,
   activitiesOf,
+  activitiesOfRange,
+  type ActivityOfRange,
   activityBestsBetween,
   activitiesOnDaysBetween,
   activitiesStartedBetween,

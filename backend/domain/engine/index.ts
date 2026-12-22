@@ -1,4 +1,4 @@
-export type { Day, Weekday } from './days'
+export { addDays, type Day, type Weekday } from './days'
 export type * from './inputs'
 export type * from './plan'
 export { type BuildBackChange, buildBackGradually } from './build-back'
@@ -9,7 +9,7 @@ export {
   type ViolationCode,
 } from './check'
 export { type EasierDay, easierDay } from './easier-day'
-export { type ChangeOfWorkout, keepsTodayNoHarder } from './today'
+export { type ChangeOfWorkout, keepsTodayNoHarder, noHeavier } from './today'
 export {
   catalogueKeyOf,
   closestExercise,
@@ -60,6 +60,11 @@ export {
   type ForecastConfidence,
   type ForecastReason,
   forecastGoalEvent,
+  type Help,
+  type HelpCode,
+  type Judged,
+  type JudgedCode,
+  type LimiterJudgement,
   type NoForecast,
   RIEGEL_EXPONENT,
   type RangeForecast,

@@ -7,6 +7,8 @@ export interface LogEntry {
   readonly route?: string
   readonly status?: number
   readonly ms?: number
+  /** The SQL statements a request sent to Postgres, each a round trip. */
+  readonly statements?: number
   readonly messageId?: string
   readonly messageType?: string
   readonly proposalId?: string

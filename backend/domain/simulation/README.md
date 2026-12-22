@@ -171,6 +171,10 @@ Each limit is written out in `checks.ts` rather than imported from the engine, s
 The scorecard also lists each Goal Event's Forecast on the first and last day it was forecast, reported and not judged, since the simulation tests coaching decisions, not physiology.
 
 `fast-forward/run.spec.ts` checks every Synthetic Athlete's season, and `fast-forward/checks.spec.ts` breaks each rule in a season made to break it.
+The unit tests run seed 1 only, the default policy plus one season declining everything, while a Plan Version bug can show only in another season, after several approvals over weeks.
+So the Seasons workflow, `.github/workflows/seasons.yml`, runs `sim:season` each night on `master` for every Synthetic Athlete, seeds 1 to 10, under every policy, and fails naming the athlete, seed and policy of each season that broke a rule, with its scorecard, on the run's page.
+It needs no Docker and calls no paid service, and it is not a pull request check.
+Run the same seasons locally with `.github/scripts/simulated-seasons.sh`, from the repository's root.
 The two Insight rules live in `fast-forward/insight-checks.ts`, and the seasons raise each kind: `two-event` and `time-crunched` low mornings, `time-crunched` a weekday's Missed Workouts, `rising` a moved Threshold and a drifting Forecast, and `two-event` doing a block ever longer than planned rising Fatigue, which a healthy season following its plan never does.
 Every season reaches its longest long session and completes Phases, and `rising` also raises a Threshold up and reaches a Forecast's Target, so each of those Wins is raised once there.
 Every season but `novice` also sets a new best, from the Best Efforts its Activities come measured with, so that Win is raised once there too.
@@ -198,6 +202,7 @@ Each later start adds the mornings since the last one stored, up to that start's
 Each User holds at most one Synthetic Athlete, and a pair that is not `key=user_id` is refused.
 
 `seedSyntheticAthletes` writes through the athletes, training and wellness contexts' entry points, logged in as the Workers are, so row-level security holds as it does for a request and a job.
+It seeds only the Synthetic Athletes it is given a User for, so a spec that needs one waits for no other season; each season comes from its own User, so leaving one out changes no other.
 It writes Thresholds through the jobs Worker's login as `trainwise_mirror`, the one role that may, on every start, so a Synthetic Athlete seeded before Thresholds existed gets them too.
 On every start it also keeps their roster time zone, as a phone sends its own, so the Coach and the plan count today where their season was lived rather than in the furthest-east zone TrainWise falls back on.
 On every start it also works out each Goal Event's [Forecast](../contexts/planning/README.md#forecasts), today and on the same weekday of each of the 23 weeks before, since no job does for a Synthetic Athlete, so a screen has a season of history to draw.
@@ -208,6 +213,11 @@ So a fresh database gets them all, one seeded before they existed gets them too,
 Each is dated from the start's day where the athlete lives, as their phone counts today, or from today when a spec seeds a season that ended earlier, so one is always ahead.
 Its ID comes from the User, the roster entry, its name and its date, never from the day seeding runs, so seeding again never adds a second copy.
 
-Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan starting on the athlete's own day of the start that seeds it, through the planning context's own Commands, unless they already have one and a Goal Event ahead.
+Each Synthetic Athlete also gets the Availability its roster entry gives, the same as its golden scenario's, and an approved Season Plan, unless they already have one and a Goal Event ahead.
+Their first one starts on the Monday four Weeks before the Week of the athlete's own day of the start that seeds it, drafted and approved as of that Monday through the planning context's `seedSeasonPlan`, so its Weeks behind are judged as the start closes them and each Goal Event's [Strong Point and Limiter](../engine/README.md#strong-point-and-limiter) is judged from the first start, as for an athlete a month into their season.
+A fresh Synthetic Athlete's season stops at that Monday, and from there they carry out that plan's Workouts as reliably as their roster entry says, as `fast-forward` does, each recorded as their watch would and named as it names them, such as Tempo run, and seeding matches those Activities to the Workouts, as the jobs Worker does for a real Athlete; so each Forecast counts most of the plan as followed, as the Coach then says, rather than nothing done.
+Following the plan is the whole story: a Goal Event whose plan gives no session long enough to measure heart-rate drift, such as `time-crunched`'s 100 km sportive with rides of at most 80 minutes, waits for one, as it would for any Athlete; and `rising`'s first plan holds no hard rides, so its own hard sessions no longer show a Threshold that moved up, which `threshold-proposals.integration.spec.ts` adds back for itself.
+`seedTestSeason`, a Command only the local API accepts, gives a signed-in Athlete with no approved plan the `two-event` season, with its Availability, the same way, in their own time zone, so `maestro/what-to-work-on.yaml` sees a judged Strong Point and Limiter from a new test Athlete of its own, with no Clerk User to name.
+A later one, after a Goal Event passed, starts on that day, through the planning context's own Commands.
 That Season Plan is built towards their Goal Events, as a real Athlete's is.
 The jobs Worker never drafts for a Synthetic Athlete, since it acts for an Athlete only through `asRealAthlete`, so seeding is how their Season Plan is made; `pnpm env:reset backend` makes a fresh one.

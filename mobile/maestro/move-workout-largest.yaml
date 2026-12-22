@@ -1,0 +1,44 @@
+# At the largest text size, holding a Workout opens its sheet of days rather than the drag, and the sheet does all the hold does, each day labelled for VoiceOver.
+# Run with the simulator at its largest text size: xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large.
+appId: dev.trainwise.app
+---
+# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: move
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow: subflows/next-week.yaml
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    centerElement: true
+- longPressOn:
+    id: week-workout
+- extendedWaitUntil:
+    visible: Move or change
+    timeout: 5000
+- takeScreenshot: move-largest-${THEME || 'default'}
+# Each day reads as its date, what it holds and what a tap does or why it is refused; at this size they run below the fold.
+- scrollUntilVisible:
+    element: '.*, refused\. .*'
+    visibilityPercentage: 10
+# An allowed day says what a tap does.
+- scrollUntilVisible:
+    element:
+      id: 'move-day-(allowed-.*|back)'
+    visibilityPercentage: 10
+    # Slowly, or a swipe carries a tall row at the largest text size past the check.
+    speed: 10
+    timeout: 60000
+- assertVisible:
+    id: 'move-day-(allowed-.*|back)'
+    text: '.*, (Move here|Swap|Both on .*|Swap, or both on .*|Back where it was)'
+- runFlow: subflows/move-to-allowed-day.yaml
+- tapOn:
+    id: toast-undo
+- assertNotVisible:
+    id: toast

@@ -194,6 +194,8 @@ export const postgresAthletesActivities = (
           or (excluded.started_on is not null and excluded.started_on is distinct from ${activities.startedOn})
           or (excluded.intervals is not null and excluded.intervals is distinct from ${activities.intervals}))`
       const zonesChanged = sql`(excluded.time_in_zones is not null and excluded.time_in_zones is distinct from ${activities.timeInZones})`
+      // Exercises arriving changes nothing measured, but the phone is sent them, as for a workout stored before they were kept.
+      const exercisesChanged = sql`(excluded.exercises is not null and excluded.exercises is distinct from ${activities.exercises})`
       const stored = await tx
         .insert(activities)
         .values(
@@ -231,11 +233,12 @@ export const postgresAthletesActivities = (
             startedOn: sql`coalesce(excluded.started_on, ${activities.startedOn})`,
             // A list of Activities carries no intervals, so it never clears those a single fetch brought.
             intervals: sql`coalesce(excluded.intervals, ${activities.intervals})`,
+            exercises: sql`coalesce(excluded.exercises, ${activities.exercises})`,
             // Numbered again, so the phone is sent the change.
             storedSeq: null,
           },
           // An unchanged Activity keeps its place, so fetching it again sends the phone nothing.
-          setWhere: sql`${otherChanges} or ${zonesChanged}`,
+          setWhere: sql`${otherChanges} or ${zonesChanged} or ${exercisesChanged}`,
         })
         .returning({ id: activities.id, day: DAY })
       if (stored.length === 0) return 0
@@ -293,6 +296,7 @@ export const postgresAthletesActivities = (
           providerActivityId: activities.providerActivityId,
           sport: activities.sport,
           startedAt: activities.startedAt,
+          durationSeconds: activities.durationSeconds,
           day: DAY,
           averageHeartRate: activities.averageHeartRate,
           averagePower: activities.averagePower,
@@ -325,6 +329,9 @@ export const postgresAthletesActivities = (
           ...(each.paceByHeartRate === undefined
             ? {}
             : { paceByHeartRate: each.paceByHeartRate }),
+          ...(each.heartRateDrift === undefined
+            ? {}
+            : { heartRateDrift: each.heartRateDrift }),
           ...(each.timeInZones === undefined
             ? {}
             : { timeInZones: each.timeInZones }),
@@ -351,15 +358,16 @@ export const postgresAthletesActivities = (
                   paceTries: sql`${activities.paceTries} + 1`,
                 }
               : { measuredAt: sql`now()` }),
-            // Numbered again only when the phone would show something new.
-            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.timeInZones}, ${activities.bestEfforts}, ${activities.powerCurve}, ${activities.elevationGainMeters}, ${activities.deviceName})
+            // Numbered again only when the phone would show something new, or a Forecast would read it, as heart-rate drift.
+            storedSeq: sql`case when (${activities.best20MinutePower}, ${activities.paceByHeartRate}, ${activities.timeInZones}, ${activities.bestEfforts}, ${activities.powerCurve}, ${activities.elevationGainMeters}, ${activities.deviceName}, ${activities.heartRateDrift})
               is distinct from (${each.best20MinutePower === undefined ? activities.best20MinutePower : each.best20MinutePower}::integer,
                 ${each.paceByHeartRate === undefined ? activities.paceByHeartRate : jsonOf(each.paceByHeartRate)}::jsonb,
                 ${each.timeInZones === undefined ? activities.timeInZones : jsonOf(each.timeInZones)}::jsonb,
                 ${each.bestEfforts === undefined ? activities.bestEfforts : jsonOf(each.bestEfforts)}::jsonb,
                 ${each.powerCurve === undefined ? activities.powerCurve : jsonOf(each.powerCurve)}::jsonb,
                 ${each.elevationGainMeters === undefined ? activities.elevationGainMeters : each.elevationGainMeters}::integer,
-                ${each.deviceName === undefined ? activities.deviceName : each.deviceName}::text)
+                ${each.deviceName === undefined ? activities.deviceName : each.deviceName}::text,
+                ${each.heartRateDrift === undefined ? activities.heartRateDrift : each.heartRateDrift}::real)
               then null else ${activities.storedSeq} end`,
           })
           .where(

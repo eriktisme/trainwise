@@ -230,7 +230,11 @@ export const postgresAthletesInterruptions = ({
     // Another Athlete's row with this ID is hidden by row-level security, yet still blocks the insert.
     const [added] = await tx
       .insert(interruptions)
-      .values({ ...interruption, athleteId })
+      .values({
+        ...interruption,
+        stillPossible: [...interruption.stillPossible],
+        athleteId,
+      })
       .onConflictDoNothing({ target: interruptions.id })
       .returning({ id: interruptions.id })
     if (added !== undefined) return 'added'
@@ -245,10 +249,25 @@ export const postgresAthletesInterruptions = ({
       )
     return own === undefined ? 'taken' : 'already-added'
   },
-  replace: async ({ id, type, startsOn, endsOn, restriction, easeBack }) => {
+  replace: async ({
+    id,
+    type,
+    startsOn,
+    endsOn,
+    restriction,
+    easeBack,
+    stillPossible,
+  }) => {
     await tx
       .update(interruptions)
-      .set({ type, startsOn, endsOn, restriction, easeBack })
+      .set({
+        type,
+        startsOn,
+        endsOn,
+        restriction,
+        easeBack,
+        stillPossible: [...stillPossible],
+      })
       .where(
         and(eq(interruptions.id, id), eq(interruptions.athleteId, athleteId))
       )

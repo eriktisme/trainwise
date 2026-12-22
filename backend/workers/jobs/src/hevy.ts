@@ -18,6 +18,15 @@ import { RetryLater } from './retry'
 
 const noWork = async () => {}
 
+/** How a run with Hevy ended, for the log, with Hevy's status when it refused a request, and never a token. */
+export const hevyOutcomeOf = (ended: {
+  readonly outcome: string
+  readonly status?: number
+}): string =>
+  ended.status === undefined
+    ? ended.outcome
+    : `${ended.outcome} ${ended.status}`
+
 // Reading the same workouts twice stores nothing new, so a second delivery that gets this far does no harm.
 export const deliverHevyRead = async (
   connection: JobsConnection,
@@ -42,7 +51,7 @@ export const deliverHevyRead = async (
     throw new RetryLater('HevyUnavailable', reading.retryAfterSeconds)
   return {
     delivered: await handleOnce(connection, message, noWork),
-    outcome: reading.outcome,
+    outcome: hevyOutcomeOf(reading),
   }
 }
 
@@ -69,7 +78,7 @@ export const deliverExerciseListRead = async (
     throw new RetryLater('HevyUnavailable', reading.retryAfterSeconds)
   return {
     delivered: await handleOnce(connection, message, noWork),
-    outcome: reading.outcome,
+    outcome: hevyOutcomeOf(reading),
   }
 }
 

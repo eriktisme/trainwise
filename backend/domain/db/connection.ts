@@ -27,6 +27,8 @@ export interface ConnectOptions {
    * a User takes the API's role for its one transaction.
    */
   readonly login?: 'api' | 'jobs'
+  /** Called for every statement sent to Postgres, so a request can say how many round trips it took. */
+  readonly onStatement?: () => void
 }
 
 type AsUser = <T>(
@@ -69,6 +71,8 @@ export interface AnyConnection {
 /** The API's login, which acts for the signed-in User. */
 export interface Connection extends AnyConnection {
   readonly asUser: AsUser
+  /** For the waitlist: adds and removes season log addresses as trainwise_season_log, which reaches no Athlete's data. */
+  readonly asSeasonLog: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>
 }
 
 /** The jobs Worker's login. */
@@ -116,6 +120,15 @@ export async function connect(
 ): Promise<Connection | JobsConnection> {
   const client = new Client({ connectionString: url })
   await client.connect()
+  // Every statement, Drizzle's and the transaction's own begin and commit, goes through the client's query.
+  const { onStatement } = options
+  if (onStatement !== undefined) {
+    const query = client.query.bind(client)
+    client.query = ((...args: Parameters<typeof query>) => {
+      onStatement()
+      return query(...args)
+    }) as typeof client.query
+  }
   const db = drizzle({ client })
   let busy = false
   const inTransaction = async <T>(
@@ -176,5 +189,10 @@ export async function connect(
   }
   return options.login === 'jobs'
     ? { ...shared, [actForUser]: asUser }
-    : { ...shared, asUser: (userId, work) => asUser(userId, work) }
+    : {
+        ...shared,
+        asUser: (userId, work) => asUser(userId, work),
+        asSeasonLog: (work) =>
+          inTransaction([sql`set local role trainwise_season_log`], work),
+      }
 }

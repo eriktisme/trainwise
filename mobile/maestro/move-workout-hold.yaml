@@ -1,0 +1,63 @@
+# An Athlete holds a Workout in the Week: held still, it offers to shorten it, make it easier or move it; dragged, the list opens out to every day to the end of next week, and a drop on a day with a Workout asks to swap them or keep both.
+appId: dev.trainwise.app
+---
+# An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: move
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${output.email}
+- runFlow: subflows/next-week.yaml
+# A new Athlete's Workouts move once an Update has checked their days, which can come some seconds after the plan, and a hold before then does nothing; the sheet shows those days as they come.
+- runFlow: subflows/open-move-sheet.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'move-day-allowed-.*'
+    timeout: 30000
+- swipe:
+    direction: DOWN
+- tapOn: Back to .*
+# Dragged, the list opens out to every day to the end of next week and the drop applies there.
+# Swipes by place, since Maestro cannot drop on an element, from the plan the flows' Athlete gets: a tempo run next Tuesday, and a long and an easy run next Saturday, either of which may swap with it.
+# Scrolled to the foot of the Week, which is too short to centre a row, so its rows sit at the same place each run.
+- scrollUntilVisible:
+    element: 'Your availability.*'
+- scroll
+- waitForAnimationToEnd
+- runFlow: subflows/drag-to-next-tuesday.yaml
+# A drop on a day with a Workout asks; both is offered only where the rules allow two that day.
+- extendedWaitUntil:
+    visible:
+      id: board-swap
+    timeout: 5000
+- takeScreenshot: move-drop-asks-${THEME || 'default'}
+- assertVisible:
+    id: board-day-allowed-busy
+- tapOn:
+    id: board-swap
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- assertVisible: '(Moved|Swapped|Both on .*): .*'
+- takeScreenshot: move-dropped-${THEME || 'default'}
+- tapOn:
+    id: toast-undo
+- assertNotVisible:
+    id: toast
+
+# Held without a drag, the menu.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+    centerElement: true
+- longPressOn:
+    id: week-workout
+- extendedWaitUntil:
+    visible: Move to another day
+    timeout: 5000
+- takeScreenshot: move-hold-menu-${THEME || 'default'}
+- tapOn: Cancel

@@ -1,7 +1,9 @@
 {
   "compilerOptions": {
     "paths": {
+      "@/deploy/*": ["./deploy/*"],
       "@/domain/*": ["./domain/*"],
+      "@/scripts/*": ["./scripts/*"],
       "@/tests/*": ["./tests/*"]
     }
   }

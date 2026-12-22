@@ -131,10 +131,10 @@ appId: dev.trainwise.app
 - tapOn:
     id: goal-event-name
 - inputText: Maestro next race
-- tapOn:
-    id: goal-event-date
-- tapOn: Next Month
-- tapOn: '15'
+- runFlow:
+    file: subflows/goal-event-day.yaml
+    env:
+      DAY: '15'
 - scrollUntilVisible:
     element:
       id: goal-event-distance

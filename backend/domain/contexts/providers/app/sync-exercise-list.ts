@@ -1,10 +1,8 @@
 import type { HevyExerciseTemplate } from '../domain/exercise-list'
 import {
   type AskHevyPorts,
-  askHevy,
-  type HevyAnswer,
   type HevyApi,
-  type HevyKey,
+  type HevyFailure,
   hevyKey,
 } from './ask-hevy'
 
@@ -23,8 +21,7 @@ const MOST_PAGES = 20
 /** What a read came to; only `synced` changed anything, and only `unavailable` is worth trying again. */
 export type SyncingExerciseList =
   | { readonly outcome: 'synced'; readonly exercises: number }
-  | Exclude<HevyKey, { outcome: 'opened' }>
-  | Exclude<HevyAnswer<unknown>, { outcome: 'answered' | 'missing' }>
+  | HevyFailure
 
 /*
  * Copies the Athlete's Exercise List from Hevy, built-in and custom
@@ -38,9 +35,8 @@ export const syncExerciseList = async (
   if (key.outcome !== 'opened') return key
   const templates: HevyExerciseTemplate[] = []
   for (let page = 1; page <= MOST_PAGES; page += 1) {
-    const answer = await askHevy(
-      key,
-      ports.hevy.exerciseTemplates(key.accessToken, page)
+    const answer = await key.ask((accessToken) =>
+      ports.hevy.exerciseTemplates(accessToken, page)
     )
     if (answer.outcome === 'missing') break
     if (answer.outcome !== 'answered') return answer

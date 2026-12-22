@@ -62,7 +62,10 @@ const askedWaitOf = (headers: Headers): number | undefined => {
 // Resolves after `ms`, or rejects as soon as the call is aborted, so a turn's deadline still ends the wait.
 const waitFor = (ms: number, signal: AbortSignal | null | undefined) =>
   new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason)
+    if (signal?.aborted) {
+      reject(signal.reason)
+      return
+    }
     const timer = setTimeout(() => {
       signal?.removeEventListener('abort', stop)
       resolve()

@@ -3,6 +3,7 @@ packages:
   - mobile
   - docs
   - site
+  - console
   - packages/*
 
 allowBuilds:
@@ -24,29 +25,29 @@ catalog:
   '@alchemy.run/cloudflare': 2.0.0-beta.88
   '@alchemy.run/frontend-frameworks': 2.0.0-beta.88
   '@alchemy.run/neon': 2.0.0-beta.88
-  '@clerk/backend': 3.36.2
-  '@cloudflare/workers-types': 5.20261203.1
-  '@effect/platform-node': 4.2.0
+  '@clerk/backend': 3.40.0
+  '@cloudflare/workers-types': 5.20261217.1
+  '@effect/platform-node': 4.2.1
   '@evandam93/dev-env': 0.7.0
-  '@sentry/cloudflare': 11.23.0
-  '@types/node': ^24.0.0
+  '@sentry/cloudflare': 11.28.0
+  '@types/node': ^26.6.12
   '@types/pg': 8.23.1
   alchemy: 2.0.0-beta.88
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
-  effect: 4.2.0
-  hono: 4.13.23
-  jose: 6.3.0
-  oxfmt: 0.81.0
-  oxlint: 1.96.0
-  oxlint-tsgolint: 7.0.2009
+  effect: 4.2.1
+  hono: 5.0.3
+  jose: 6.3.1
+  oxfmt: 0.83.0
+  oxlint: 1.98.0
+  oxlint-tsgolint: 7.1.2000
   pg: 8.23.1
-  tsx: 4.23.15
-  turbo: 2.11.14
-  typescript: 7.0.2
+  tsx: 4.23.16
+  turbo: 2.11.17
+  typescript: 7.1.2
   uuid: 14.0.3
   vitest: 5.1.2
-  wrangler: 4.171.0
+  wrangler: 4.176.0
   zod: 4.6.7
 
 minimumReleaseAgeExclude:
@@ -72,3 +73,7 @@ minimumReleaseAgeExclude:
 
 patchedDependencies:
   '@alchemy.run/neon@2.0.0-beta.88': patches/@alchemy.run__neon@2.0.0-beta.88.patch
+
+overrides:
+  # Expo's prebuild reads Xcode projects through simple-plist, whose plist 3 has a high advisory (GHSA-rwwr-mcmf-whxp) fixed only in 5; simple-plist's require() loads plist 5's ESM build.
+  simple-plist>plist: ^5.0.1

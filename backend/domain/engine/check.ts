@@ -9,6 +9,7 @@ import {
   isMedical,
   RESTRICTED_MOST_MINUTES,
   restartDays,
+  stillTrains,
 } from './rules'
 
 /** Which rule a changed Season Plan breaks. */
@@ -122,7 +123,9 @@ const availabilityViolations = (
     const double =
       weekday !== undefined &&
       doubleDays.includes(weekday) &&
-      !input.interruptions.some((each) => covers(each, date))
+      !input.interruptions.some(
+        (each) => covers(each, date) && each.type !== 'gear'
+      )
     if (count > (double ? 2 : 1)) found.push({ code: 'too-many-on-day', date })
   }
   return found
@@ -133,7 +136,7 @@ const covers = (each: Interruption, date: Day) =>
 
 const stopsTraining = (each: Interruption) =>
   each.endsOn === null ||
-  each.restriction === null ||
+  (each.restriction === null && !stillTrains(each)) ||
   each.restriction === 'no-training'
 
 const interruptionViolation = (
@@ -148,7 +151,19 @@ const interruptionViolation = (
   if (workout.kind === 'goal-event')
     return racesThrough(covering) ? null : { code: 'interruption', date }
   if (covering.some(stopsTraining)) return { code: 'interruption', date }
-  const short = covering.some((each) => each.restriction !== 'easy-only')
+  if (
+    (workout.kind === 'easy' ||
+      workout.kind === 'long' ||
+      workout.kind === 'hard') &&
+    covering.some(
+      (each) =>
+        stillTrains(each) && !each.stillPossible?.includes(workout.sport)
+    )
+  )
+    return { code: 'interruption', date }
+  const restricted = covering.filter((each) => each.restriction !== null)
+  if (restricted.length === 0) return null
+  const short = restricted.some((each) => each.restriction !== 'easy-only')
   if (workout.kind === 'mobility')
     return short ? { code: 'restriction', date } : null
   const allowed =

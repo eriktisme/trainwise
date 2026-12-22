@@ -289,6 +289,9 @@ const overlong = (answer: string) => {
     .filter((each) => each.trim() !== '')
   if (paragraphs.length > MOST_SENTENCES.length)
     return [`it writes ${paragraphs.length} paragraphs`]
+  // Words written beside a tool call never reach the phone, so a verdict written there leaves only the question.
+  if (paragraphs.length === 1 && /\?\s*$/.test(answer))
+    return ['it asks a question with no verdict before it']
   return paragraphs.flatMap((paragraph, place) => {
     const count = sentencesOf(paragraph).length
     const most = MOST_SENTENCES[place] ?? 0

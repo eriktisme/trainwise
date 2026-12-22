@@ -1,0 +1,62 @@
+# An Athlete whose bike is in for repair adds gear time off, says they can still run, sees what the plan will do, and removes it.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- tapOn:
+    id: open-time-off
+- extendedWaitUntil:
+    visible: Time off
+    timeout: 15000
+# A run that stopped halfway may have left gear time off behind; remove it first, so this run starts clean.
+- repeat:
+    while:
+      visible: Gear.*
+    commands:
+      - tapOn: Gear.*
+      - runFlow: subflows/remove-time-off.yaml
+- tapOn: Add time off
+- extendedWaitUntil:
+    visible:
+      id: save-time-off
+    timeout: 15000
+# An illness says what is allowed through its limits, so it never asks what is still possible.
+- tapOn:
+    id: type-illness
+- assertNotVisible: What you can still do
+- tapOn:
+    id: type-gear
+- scrollUntilVisible:
+    element: What you can still do
+- assertVisible:
+    id: still-possible-running
+    text: 'checkbox, unchecked'
+# Nothing picked is no training, as before.
+- scrollUntilVisible:
+    element:
+      id: time-off-preview
+- assertVisible: .*No training .*
+- tapOn:
+    id: still-possible-running
+- assertVisible: .*Only running .*
+- takeScreenshot: time-off-still-possible-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: save-time-off
+- tapOn:
+    id: save-time-off
+- extendedWaitUntil:
+    visible: Gear · Running.*
+    timeout: 15000
+- takeScreenshot: time-off-gear-listed-${THEME || 'default'}
+# It opens with Running still picked.
+- tapOn: Gear · Running.*
+- scrollUntilVisible:
+    element:
+      id: still-possible-running
+- assertVisible:
+    id: still-possible-running
+    text: 'checkbox, checked'
+- runFlow: subflows/remove-time-off.yaml
+- assertNotVisible: Gear.*

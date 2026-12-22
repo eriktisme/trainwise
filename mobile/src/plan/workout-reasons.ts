@@ -639,6 +639,7 @@ export const TIME_OFF_WHY: Readonly<Record<InterruptionType, string>> = {
   holiday: 'Time off for your holiday.',
   travel: 'Time off while you travel.',
   busy: 'Time off for your busy days.',
+  gear: 'Time off while your gear is out of use.',
 }
 
 /**

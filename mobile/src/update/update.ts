@@ -75,6 +75,7 @@ const toRow = (activity: Activity): typeof schema.activities.$inferInsert => ({
   timeInZones: activity.timeInZones ?? null,
   bestEfforts: activity.bestEfforts ?? null,
   powerCurve: activity.powerCurve ?? null,
+  exercises: activity.exercises ?? null,
   effort: activity.effort ?? null,
   bestsHidden: activity.bestsHidden ?? false,
   hiddenEfforts: activity.hiddenEfforts ?? [],
@@ -180,8 +181,11 @@ const replaceInterruptions = (
   tx: PhoneDatabase,
   interruptions: readonly Interruption[]
 ): void => {
-  // Hermes has no toSorted, so a copy is sorted in place.
-  const rows = [...interruptions]
+  // Hermes has no toSorted, so a copy is sorted in place; an API older than Sports Still Possible sends none.
+  const rows = interruptions.map((each) => ({
+    ...each,
+    stillPossible: each.stillPossible ?? [],
+  }))
   rows.sort((a, b) => (a.id < b.id ? -1 : 1))
   const held = tx
     .select()

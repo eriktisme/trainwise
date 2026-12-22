@@ -29,12 +29,18 @@ export const screenOf = (state: ShownState | undefined): string | undefined => {
   return `/${parts.join('/')}`
 }
 
-/** How the athlete reached a Progress section: its index, or a Win in the bell. */
-export type ScreenFrom = 'progress' | 'bell'
+/** How the athlete reached a screen: a Progress section from its index or a Win in the bell, or today's Workout or Home from the Today widget. */
+export type ScreenFrom = 'progress' | 'bell' | 'widget'
+
+const FROM: readonly ScreenFrom[] = ['progress', 'bell', 'widget']
+
+const isFrom = (word: unknown): word is ScreenFrom =>
+  FROM.some((each) => each === word)
 
 /**
- * How the athlete reached the screen showing, `progress` or `bell`, as a
- * Progress section says in its link; never any other word a link carries.
+ * How the athlete reached the screen showing, `progress`, `bell` or
+ * `widget`, as the link that opened it says; never any other word a link
+ * carries.
  */
 export const fromOf = (
   state: ShownState | undefined
@@ -46,5 +52,5 @@ export const fromOf = (
     route?.params !== undefined && 'from' in route.params
       ? route.params.from
       : undefined
-  return from === 'progress' || from === 'bell' ? from : undefined
+  return isFrom(from) ? from : undefined
 }

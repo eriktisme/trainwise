@@ -2,8 +2,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRef, useState, type MouseEvent } from 'react'
-import { useForm, type FieldErrors } from 'react-hook-form'
+import { useForm, useWatch, type FieldErrors } from 'react-hook-form'
 
+import { Button } from '@repo/ui/components/button'
+import { Input } from '@repo/ui/components/input'
+
+import { SEASON_LOG_FIELD } from './answer'
 import type { Place } from './place'
 import { WaitlistAnswer, WaitlistRequest, type JoinResult } from './schema'
 import { TURNSTILE_FIELD, turnstileIn } from './turnstile'
@@ -38,6 +42,7 @@ const START_ERRORS: Readonly<
 const post = async (request: WaitlistRequest, token: string) => {
   const body = new FormData()
   body.set('email', request.email)
+  if (request.seasonLog) body.set(SEASON_LOG_FIELD, 'on')
   body.set(TURNSTILE_FIELD, token)
   const response = await fetch('/waitlist', {
     method: 'POST',
@@ -127,10 +132,12 @@ export const WaitlistForm = ({
   place,
   start = 'ready',
   email: startEmail = '',
+  seasonLog: startSeasonLog = false,
 }: {
   readonly place: Place
   readonly start?: Start
   readonly email?: string
+  readonly seasonLog?: boolean
 }) => {
   const {
     register,
@@ -139,19 +146,22 @@ export const WaitlistForm = ({
     clearErrors,
     setError,
     getValues,
+    control,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<WaitlistRequest>({
     resolver: zodResolver(WaitlistRequest),
     mode: 'onSubmit',
     reValidateMode: 'onSubmit',
-    defaultValues: { email: startEmail },
+    defaultValues: { email: startEmail, seasonLog: startSeasonLog },
     errors: START_ERRORS[start],
   })
+  const askingForLog = useWatch({ control, name: 'seasonLog' })
   const [sentBack, setSentBack] = useState(start === 'joined')
   const takeCursor = useRef(false)
   const inputId = `email-${place}`
   const noteId = `note-${place}`
   const checkId = `check-${place}`
+  const seasonLogId = `season-log-${place}`
   const [turnstile] = useState(() =>
     turnstileIn(() => document.getElementById(checkId))
   )
@@ -181,11 +191,12 @@ export const WaitlistForm = ({
     event.preventDefault()
     takeCursor.current = true
     setSentBack(false)
-    reset({ email: '' })
+    reset({ email: '', seasonLog: false })
   }
 
   if (sentBack || isSubmitSuccessful) {
     const email = getValues('email')
+    const askedForLog = getValues('seasonLog')
     return (
       <div
         id={`waitlist-${place}`}
@@ -201,9 +212,10 @@ export const WaitlistForm = ({
           >
             You&apos;re on the list
           </p>
-          <p className="m-0 text-md leading-[1.5] wrap-anywhere text-muted">
-            We&apos;ll email {email === '' ? 'you' : email} when your invite is
-            ready. Nothing else.
+          <p className="m-0 text-md leading-[1.5] wrap-anywhere text-pretty text-muted">
+            {askedForLog
+              ? `We'll email ${email === '' ? 'you' : email} when your invite is ready. For the season log, confirm with the link we've just sent.`
+              : `We'll email ${email === '' ? 'you' : email} when your invite is ready. Nothing else.`}
           </p>
           {/* A link, so without JavaScript it still leads back to an empty form. */}
           <a
@@ -226,8 +238,11 @@ export const WaitlistForm = ({
       ? (errors.root?.message ?? UNREACHABLE)
       : isSubmitting
         ? 'Adding you to the list…'
-        : 'We only use your email to send your invite.'
+        : askingForLog
+          ? 'We only use your email to send your invite and, once you confirm, the season log.'
+          : 'We only use your email to send your invite.'
   const email = register('email', { onChange: () => clearErrors() })
+  const seasonLog = register('seasonLog')
 
   return (
     <form
@@ -244,7 +259,7 @@ export const WaitlistForm = ({
         Email address
       </label>
       <div className="flex flex-wrap gap-2">
-        <input
+        <Input
           {...email}
           ref={(element) => {
             email.ref(element)
@@ -266,23 +281,46 @@ export const WaitlistForm = ({
           aria-disabled={isSubmitting}
           aria-invalid={invalid}
           aria-describedby={noteId}
-          className={`h-12 min-w-0 flex-[1_1_220px] rounded-lg border bg-background px-3.5 text-[16px] text-foreground placeholder:text-muted aria-disabled:opacity-75 ${invalid ? 'border-danger' : 'border-muted'}`}
+          // A stronger border than shadcn's, so the empty field stands out against the page; aria-invalid turns it red.
+          className="h-12 flex-[1_1_220px] border-muted bg-background px-3.5 text-[16px] text-foreground aria-disabled:opacity-75 md:text-[16px] dark:bg-background"
         />
-        <button
+        <Button
           type="submit"
           onFocus={turnstile.prepare}
           onPointerEnter={turnstile.prepare}
           aria-disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="flex h-12 cursor-pointer items-center justify-center gap-2 max-sm:w-full rounded-lg border-0 bg-accent px-5 text-base font-semibold text-accent-foreground aria-disabled:cursor-default aria-disabled:opacity-75"
+          className="h-12 cursor-pointer gap-2 border-0 px-5 text-base font-semibold aria-disabled:cursor-default aria-disabled:opacity-75 max-sm:w-full"
         >
           {isSubmitting ? <Spinner /> : null}
           <span>
             {isSubmitting ? 'Joining…' : failed ? 'Try again' : 'Join the beta'}
           </span>
-        </button>
+        </Button>
       </div>
       <div id={checkId} className="data-shown:mt-2.5" />
+      <label
+        htmlFor={seasonLogId}
+        className="mt-3 flex cursor-pointer items-start gap-2.5 self-start text-sm leading-[1.5]"
+      >
+        <input
+          {...seasonLog}
+          id={seasonLogId}
+          // In the HTML too, so a browser without JavaScript keeps the box as it was sent.
+          defaultChecked={startSeasonLog}
+          type="checkbox"
+          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-accent"
+        />
+        <span>
+          <span className="font-medium text-foreground">
+            Send me the season log
+          </span>
+          <span className="block text-muted">
+            A weekly account of one real season coached by TrainWise. You
+            confirm by email, and can unsubscribe from any issue.
+          </span>
+        </span>
+      </label>
       <div
         id={noteId}
         role="status"
@@ -290,7 +328,7 @@ export const WaitlistForm = ({
         className={`mt-2.5 flex min-h-5 items-start gap-2 text-sm leading-[1.5] ${invalid || failed ? 'text-danger' : 'text-muted'}`}
       >
         {invalid || failed ? <AlertIcon /> : null}
-        <span>{note}</span>
+        <span className="text-pretty">{note}</span>
       </div>
     </form>
   )

@@ -1,4 +1,8 @@
-import { FOREGROUND_PARAMETER, UpdatePage } from '@repo/contracts'
+import {
+  FOREGROUND_PARAMETER,
+  STILL_POSSIBLE_PARAMETER,
+  UpdatePage,
+} from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
 import { AppState } from 'react-native'
 
@@ -19,6 +23,7 @@ import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
 import * as haptics from '@/ui/haptics'
 import { afterUpdate } from '@/product-events/follow'
+import { writeWidget } from '@/widgets/write'
 
 import { coalesced, nextFollow, type Seen } from './follow'
 import { land, newlyDone } from './landed'
@@ -94,6 +99,8 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
           ...(cursor === null ? {} : { cursor }),
           ...held,
           coachTurns: '1',
+          // This build knows gear time off and Sports Still Possible, so TrainWise may send them.
+          [STILL_POSSIBLE_PARAMETER]: '1',
           // Only an Update the Athlete opened the app for may decide today's Check-in before the night is in.
           ...(AppState.currentState === 'active'
             ? { [FOREGROUND_PARAMETER]: '1' }
@@ -105,6 +112,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   if (updated.ok) {
     forgetClosedAnswers(db, dayOf(new Date()))
     afterUpdate(db)
+    writeWidget(db)
     // A Workout done while the Athlete has the app open lands with one tap; one the phone held already stays quiet.
     const landed = newlyDone(before, doneToday(db))
     if (landed.length > 0 && AppState.currentState === 'active') {

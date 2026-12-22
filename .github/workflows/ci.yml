@@ -54,12 +54,21 @@ jobs:
         uses: ./.github/actions/setup
       - if: matrix.task == 'lint'
         run: pnpm format:check && pnpm secrets:check && pnpm boundaries
+      # A high advisory in a dependency the app, the Workers or the site ship fails the pull request.
+      # Dev and docs tooling is left to Dependabot's pull requests, so its moderate noise blocks nothing.
+      - if: matrix.task == 'lint'
+        run: pnpm audit --prod --audit-level high
       # An engine version master approved keeps its golden plans; a changed decision needs a new version.
       - if: matrix.task == 'lint' && github.event_name == 'pull_request'
         run: .github/scripts/engine-fingerprints.sh
         env:
           BASE_REF: ${{ github.base_ref }}
           GH_TOKEN: ${{ github.token }}
+      # The deploy refuses a migration that sorts before one the database already holds.
+      - if: matrix.task == 'lint' && github.event_name == 'pull_request'
+        run: .github/scripts/migration-order.sh
+        env:
+          BASE_REF: ${{ github.base_ref }}
       - if: steps.affected.outputs.tasks != ''
         run: |
           # shellcheck disable=SC2086 # Split on purpose: each word is one task.

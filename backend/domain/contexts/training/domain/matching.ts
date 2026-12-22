@@ -1,4 +1,5 @@
-import { dayIn } from '@/domain/platform/time-zone'
+import { addDays } from '@/domain/engine'
+import { dayIn, FURTHEST_WEST, utcDayOf } from '@/domain/platform/time-zone'
 
 import type { Sport } from './activity'
 import { type DoneActivity, workDoneIn, workRepeatsOf } from './comparison'
@@ -80,25 +81,14 @@ export const pair = (
   return paired
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
-// The last time zone, twelve hours behind UTC, ends a day at noon UTC the day after.
-const BEHIND_MS = 12 * 60 * 60 * 1000
-
 /** The last day that has ended where the Athlete is, or everywhere on Earth while their phone has sent no time zone. */
 export const lastDayEnded = (now: Date, timeZone: string | null): string =>
-  timeZone === null
-    ? new Date(now.getTime() - BEHIND_MS - DAY_MS).toISOString().slice(0, 10)
-    : addDays(dayIn(now, timeZone), -1)
+  addDays(dayIn(now, timeZone ?? FURTHEST_WEST), -1)
 
-export const dayOf = (at: Date): string => at.toISOString().slice(0, 10)
+export const dayOf = (at: Date): string => utcDayOf(at)
 
 /** The Athlete's day at `at`, or with no time zone the earliest day anywhere, so nothing closes before their day ends. */
 export const dayWhere = (at: Date, timeZone: string | null): string =>
-  timeZone === null
-    ? new Date(at.getTime() - BEHIND_MS).toISOString().slice(0, 10)
-    : dayIn(at, timeZone)
+  dayIn(at, timeZone ?? FURTHEST_WEST)
 
-export const addDays = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+export { addDays } from '@/domain/engine'

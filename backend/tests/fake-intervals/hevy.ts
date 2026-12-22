@@ -279,6 +279,19 @@ const exerciseTemplates = [
   },
 ]
 
+// Hevy's OAuth scopes that TrainWise could use, each modify scope holding its read scope, as Hevy's developer dashboard lists them.
+const SCOPES = [
+  'read-workout',
+  'modify-workout',
+  'read-routine',
+  'modify-routine',
+  'read-exercise',
+  'modify-exercise',
+  'read-profile',
+] as const
+
+type Scope = (typeof SCOPES)[number]
+
 // A free account's limit, from the spec's 403 on POST /v1/routines.
 const FREE_ROUTINES = 4
 
@@ -300,9 +313,83 @@ interface Workout {
   routine_id: string | null
   start_time: string
   end_time: string
+  exercises: WorkoutExercise[]
   updated_at: string
   readonly created_at: string
 }
+
+interface WorkoutSet {
+  readonly index: number
+  readonly type: 'warmup' | 'normal' | 'failure' | 'dropset'
+  readonly weight_kg: number | null
+  readonly reps: number | null
+  readonly distance_meters: number | null
+  readonly duration_seconds: number | null
+  readonly rpe: number | null
+  readonly custom_metric: number | null
+}
+
+interface WorkoutExercise {
+  readonly index: number
+  readonly title: string
+  readonly notes: string | null
+  readonly exercise_template_id: string
+  readonly superset_id: number | null
+  readonly sets: WorkoutSet[]
+}
+
+interface RoutineSet {
+  readonly weight_kg?: number | null
+  readonly reps?: number | null
+  readonly duration_seconds?: number | null
+}
+
+interface RoutineExercise {
+  readonly exercise_template_id?: string
+  readonly sets?: RoutineSet[]
+}
+
+// Each planned set done as planned, after one warm-up set at half the weight, as an Athlete following the routine would.
+const doneAsPlanned = (exercises: unknown[]): WorkoutExercise[] =>
+  (exercises as RoutineExercise[]).map((exercise, index) => {
+    const planned = exercise.sets ?? []
+    const first = planned[0]
+    const set = (
+      at: number,
+      type: WorkoutSet['type'],
+      from: RoutineSet,
+      share = 1
+    ): WorkoutSet => ({
+      index: at,
+      type,
+      // A set planned by reps in reserve names no weight, so the Athlete picks one, 20 kg here.
+      weight_kg:
+        from.weight_kg === null || from.weight_kg === undefined
+          ? from.reps === null || from.reps === undefined
+            ? null
+            : 20 * share
+          : from.weight_kg * share,
+      reps: from.reps ?? null,
+      distance_meters: null,
+      duration_seconds: from.duration_seconds ?? null,
+      rpe: null,
+      custom_metric: null,
+    })
+    const id = exercise.exercise_template_id ?? ''
+    return {
+      index,
+      title:
+        exerciseTemplates.find((template) => template.id === id)?.title ??
+        'Exercise',
+      notes: null,
+      exercise_template_id: id,
+      superset_id: null,
+      sets: [
+        ...(first === undefined ? [] : [set(0, 'warmup', first, 0.5)]),
+        ...planned.map((each, at) => set(at + 1, 'normal', each)),
+      ],
+    }
+  })
 
 type Event =
   | { readonly at: string; readonly type: 'updated'; readonly workout: Workout }
@@ -321,9 +408,10 @@ type Event =
  * token endpoint sit under /hevy, with single-use codes and single-use
  * refresh tokens; it lists the same exercise templates to every account, one
  * of them custom, and keeps routine folders, routines and workouts per account,
- * ten to a page as Hevy pages them, and its `/_fake/hevy` paths let a test
- * finish a workout, send a signed webhook, take TrainWise's access away or
- * fail the next requests.
+ * ten to a page as Hevy pages them, refuses a request outside the scopes of
+ * TrainWise's OAuth app, and its `/_fake/hevy` paths let a test finish a
+ * workout, send a signed webhook, take TrainWise's access away, narrow the
+ * app's scopes or fail the next requests.
  */
 export const addFakeHevy = (app: Hono): void => {
   const codes = new Map<
@@ -348,6 +436,9 @@ export const addFakeHevy = (app: Hono): void => {
   const workouts: Workout[] = []
   const events: Event[] = []
   const failing: number[] = []
+  // TrainWise's OAuth app, which asks for every scope it uses unless a test says otherwise.
+  let scopes: ReadonlySet<Scope> = new Set(SCOPES)
+  let outOfScope = 403
   let nextFolderId = 1000
   let counter = 0
 
@@ -370,12 +461,15 @@ export const addFakeHevy = (app: Hono): void => {
     return working(held) ? held?.user : undefined
   }
 
-  // Answers as Hevy would before doing anything: a failure a test asked for, or 401 for a token it does not take.
-  const refusal = (c: Context): Response | undefined => {
+  // Answers as Hevy would before doing anything: a failure a test asked for, 401 for a token it does not take, or a refusal outside the app's scopes.
+  const refusal = (c: Context, scope: Scope): Response | undefined => {
     const status = failing.shift()
     if (status !== undefined) return c.json({ error: 'failing' }, status as 500)
     if (userOf(c) === undefined)
       return c.json({ error: 'Invalid access token' }, 401)
+    const modify = scope.replace(/^read-/, 'modify-') as Scope
+    if (!scopes.has(scope) && !scopes.has(modify))
+      return c.json({ error: 'Insufficient scope' }, outOfScope as 403)
     return undefined
   }
 
@@ -548,7 +642,7 @@ export const addFakeHevy = (app: Hono): void => {
   }: T) => rest
 
   app.get('/v1/user/info', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-profile')
     if (refused !== undefined) return refused
     const user = userOf(c) ?? ''
     return c.json({
@@ -565,13 +659,13 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.get('/v1/exercise_templates', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-exercise')
     if (refused !== undefined) return refused
     return paged(c, exerciseTemplates, 'exercise_templates', 100)
   })
 
   app.get('/v1/routine_folders', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-routine')
     if (refused !== undefined) return refused
     return paged(
       c,
@@ -581,7 +675,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.post('/v1/routine_folders', async (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'modify-routine')
     if (refused !== undefined) return refused
     const user = userOf(c) ?? ''
     const body = await c.req.json<{ routine_folder?: { title?: string } }>()
@@ -603,7 +697,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.get('/v1/routines', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-routine')
     if (refused !== undefined) return refused
     return paged(c, own(routines, userOf(c) ?? '').map(withoutUser), 'routines')
   })
@@ -618,7 +712,7 @@ export const addFakeHevy = (app: Hono): void => {
   }
 
   app.post('/v1/routines', async (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'modify-routine')
     if (refused !== undefined) return refused
     const user = userOf(c) ?? ''
     const { routine } = await c.req.json<RoutineBody>()
@@ -647,7 +741,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.get('/v1/routines/:id', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-routine')
     if (refused !== undefined) return refused
     const found = own(routines, userOf(c) ?? '').find(
       (each) => each.id === c.req.param('id')
@@ -657,7 +751,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.put('/v1/routines/:id', async (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'modify-routine')
     if (refused !== undefined) return refused
     const found = own(routines, userOf(c) ?? '').find(
       (each) => each.id === c.req.param('id')
@@ -679,7 +773,7 @@ export const addFakeHevy = (app: Hono): void => {
   })
 
   app.get('/v1/workouts/events', (c) => {
-    const refused = refusal(c)
+    const refused = refusal(c, 'read-workout')
     if (refused !== undefined) return refused
     const user = userOf(c) ?? ''
     const since = c.req.query('since') ?? '1970-01-01T00:00:00Z'
@@ -699,7 +793,7 @@ export const addFakeHevy = (app: Hono): void => {
     return paged(c, mine, 'events')
   })
 
-  // For tests and the simulator: finishes a workout in `user`'s account, from a routine of its TrainWise folder, the first unless named.
+  // For tests and the simulator: finishes a workout in `user`'s account, from a routine of its TrainWise folder, the first unless named, or from `exercises` when given.
   app.post('/_fake/hevy/workouts', async (c) => {
     const body = await c.req.json<{
       user?: string
@@ -707,6 +801,8 @@ export const addFakeHevy = (app: Hono): void => {
       title?: string
       startTime?: string
       minutes?: number
+      // Routine-shaped exercises to follow in place of the routine's, as for a session the Athlete planned themselves.
+      exercises?: unknown[]
     }>()
     const user = body.user ?? FAKE_HEVY_USER
     const trainWise = own(folders, user).find(
@@ -727,6 +823,7 @@ export const addFakeHevy = (app: Hono): void => {
       routine_id: routine?.id ?? null,
       start_time: new Date(end - minutes * 60_000).toISOString(),
       end_time: new Date(end).toISOString(),
+      exercises: doneAsPlanned(body.exercises ?? routine?.exercises ?? []),
       updated_at: now(),
       created_at: now(),
     }
@@ -796,6 +893,17 @@ export const addFakeHevy = (app: Hono): void => {
       body,
     })
     return c.json({ status: response.status })
+  })
+
+  /*
+   * For tests: the scopes TrainWise's OAuth app holds from now on, and the
+   * status a request outside them gets, since Hevy does not document it.
+   */
+  app.post('/_fake/hevy/scopes', async (c) => {
+    const body = await c.req.json<{ scopes: Scope[]; status?: number }>()
+    scopes = new Set(body.scopes)
+    outOfScope = body.status ?? 403
+    return c.json({ scopes: [...scopes], status: outOfScope })
   })
 
   // For tests: the next `times` requests fail with `status`, such as 503 or 429.

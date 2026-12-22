@@ -41,6 +41,7 @@ import {
   type Workout,
   workoutFuelling,
 } from '@/domain/engine'
+import { isoInstant } from '@/domain/platform/time-zone'
 
 const reasonForPhone = ({ code, params }: Reason): PlannedReason => ({
   code,
@@ -59,7 +60,8 @@ const reasonsForPhone = (
     ? { reasons: workout.reasons.map(reasonOf) }
     : {}
 
-const zoneOf = (step: Step): number | null => step.targets.zone?.number ?? null
+export const zoneOf = (step: Step): number | null =>
+  step.targets.zone?.number ?? null
 
 // The phone names a catalogue exercise itself and needs no Hevy ID; one from the Exercise List comes with its title.
 export const exerciseForPhone = ({
@@ -337,8 +339,8 @@ const versionForPhone = (
   return {
     id: version.id,
     basedOnId: version.basedOnId,
-    draftedAt: version.draftedAt.toISOString(),
-    approvedAt: approvedAt?.toISOString() ?? null,
+    draftedAt: isoInstant(version.draftedAt),
+    approvedAt: approvedAt == null ? null : isoInstant(approvedAt),
     startsOn: version.plan.startsOn,
     phases,
     ...shared.parts(),
@@ -353,7 +355,9 @@ const versionForPhone = (
  * matched by IDs alone; one older than `seasonPlanFormatKnown` keeps this
  * API's. Any other format, newer after a rollback too, sends them again.
  */
-export const holdsFormat = (query: Record<string, string>): boolean => {
+export const holdsFormat = (
+  query: Record<string, string | undefined>
+): boolean => {
   const held = query[SEASON_PLAN_FORMAT_PARAMETER]
   if (held === undefined) return true
   const known = Number(
@@ -373,7 +377,7 @@ export const exerciseChangesForPhone = (
       exercises: [...edits],
       changed: changed.map(exerciseForPhone),
       trainingLoad,
-      changedAt: changedAt.toISOString(),
+      changedAt: isoInstant(changedAt),
     })
   )
 
@@ -414,7 +418,7 @@ export const notPlannedForPhone = (
     ? null
     : {
         draftId: notPlanned.draftId,
-        declinedAt: notPlanned.declinedAt.toISOString(),
+        declinedAt: isoInstant(notPlanned.declinedAt),
         changes: notPlanned.changes.map(changeForPhone),
       }
 
@@ -430,7 +434,7 @@ export const proposalsForPhone = (
     const sent = {
       id: proposal.id,
       seasonPlanId: proposal.draftedAgainstId,
-      draftedAt: proposal.draftedAt.toISOString(),
+      draftedAt: isoInstant(proposal.draftedAt),
       reasons: proposal.reasons.map(reasonForPhone),
       changes: changes.map(({ before, after }) => ({
         before: before === null ? null : workoutIdOf(athleteId, before),

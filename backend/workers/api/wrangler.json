@@ -28,7 +28,13 @@
     "CLAUDE_URL": "",
     "AI_GATEWAY_TOKEN": "",
     "TURNSTILE_URL": "",
-    "TURNSTILE_SECRET_KEY": ""
+    "TURNSTILE_SECRET_KEY": "",
+    "BREVO_URL": "",
+    "BREVO_API_KEY": "",
+    "BREVO_LIST_ID": "",
+    "BREVO_WEBHOOK_SECRET": "",
+    "BREVO_DOI_TEMPLATE_ID": "",
+    "SEASON_LOG_CONFIRMED_URL": ""
   },
   "services": [
     {
@@ -106,6 +112,14 @@
       "namespace_id": "1006",
       "simple": {
         "limit": 20,
+        "period": 60
+      }
+    },
+    {
+      "name": "EXPORTS_LIMIT",
+      "namespace_id": "1008",
+      "simple": {
+        "limit": 10,
         "period": 60
       }
     }

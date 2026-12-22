@@ -5,6 +5,7 @@ import type { AthleteScope } from '@/domain/db/connection'
 import type {
   Activity,
   ActivityBests,
+  ActivityExercise,
   ActivityMeasures,
   BestEffort,
   HeartRatePace,
@@ -171,6 +172,7 @@ export const measuredActivitiesBetween = (
       paceByHeartRate: activities.paceByHeartRate,
       workoutId: activityMatches.workoutId,
       comparison: activityMatches.comparison,
+      heartRateDrift: activities.heartRateDrift,
     })
     .from(activities)
     .leftJoin(
@@ -211,6 +213,8 @@ export type ChangedActivity = Activity &
     readonly bestsHidden: boolean
     readonly hiddenEfforts: readonly number[]
     readonly question: ActivityQuestion | null
+    /** A strength session's Exercises and sets, or null when its Provider sent none. */
+    readonly exercises: readonly ActivityExercise[] | null
   }
 
 export interface ActivityChanges {
@@ -244,6 +248,7 @@ interface ChangeRow extends Record<string, unknown> {
   readonly power_curve: readonly PowerCurvePoint[] | null
   readonly bests_hidden: boolean | null
   readonly hidden_efforts: readonly number[] | null
+  readonly exercises: readonly ActivityExercise[] | null
   readonly effort: number | null
   readonly stored_seq: string | number
   readonly status: MatchStatus | null
@@ -276,6 +281,7 @@ const changedOf = (row: ChangeRow, athleteId: string): ChangedActivity => ({
   powerCurve: row.power_curve,
   bestsHidden: row.bests_hidden ?? false,
   hiddenEfforts: row.hidden_efforts ?? [],
+  exercises: row.exercises,
   effort: row.effort,
   match: toMatch({
     status: row.status,
@@ -315,7 +321,7 @@ export const activityChangesAfter = async (
       select a.id, false as removed, a.sport, a.name, a.started_at, a.duration_seconds,
         a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
         a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
-        a.time_in_zones, a.best_efforts, a.power_curve, a.bests_hidden, a.hidden_efforts, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
+        a.time_in_zones, a.best_efforts, a.power_curve, a.bests_hidden, a.hidden_efforts, a.exercises, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
         ${QUESTION_COLUMNS}
       from ${activities} a
       left join ${activityMatches} m on m.activity_id = a.id
@@ -324,7 +330,7 @@ export const activityChangesAfter = async (
       where a.athlete_id = ${athleteId} and a.stored_seq > ${from}
       union all
       select id, true, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null, null, null, null, stored_seq, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null, null, null, stored_seq, null, null, null, null,
         null, null, null
       from ${removedActivities}
       where athlete_id = ${athleteId} and stored_seq > ${from}
@@ -356,7 +362,7 @@ export const activitiesWithMatchesBetween = async (
     select a.id, false as removed, a.sport, a.name, a.started_at, a.started_on::text, a.duration_seconds,
       a.distance_meters, a.average_heart_rate, a.average_power, a.training_load,
       a.elevation_gain_meters, a.provider, a.device_name, a.best_20_minute_power, a.pace_by_heart_rate,
-      a.time_in_zones, a.best_efforts, a.power_curve, a.bests_hidden, a.hidden_efforts, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
+      a.time_in_zones, a.best_efforts, a.power_curve, a.bests_hidden, a.hidden_efforts, a.exercises, e.effort, a.stored_seq, m.status, m.workout_id, m.workout_date::text, m.comparison,
       ${QUESTION_COLUMNS}
     from ${activities} a
     left join ${activityMatches} m on m.activity_id = a.id
@@ -369,5 +375,78 @@ export const activitiesWithMatchesBetween = async (
   return rows.map((row) => ({
     ...changedOf(row, athleteId),
     startedOn: row.started_on,
+  }))
+}
+
+/** An Activity as the Export shows it, with what matching made of it. */
+export interface ActivityOfRange {
+  readonly id: string
+  /** The Athlete's own day it started on. */
+  readonly on: string
+  readonly startedAt: Date
+  readonly sport: string
+  readonly name: string
+  readonly durationSeconds: number
+  readonly distanceMeters: number | null
+  readonly elevationGainMeters: number | null
+  readonly trainingLoad: number
+  readonly averageHeartRate: number | null
+  readonly averagePower: number | null
+  readonly race: boolean | null
+  /** Null before matching. */
+  readonly match: {
+    readonly status: MatchStatus
+    readonly workoutId: string | null
+  } | null
+}
+
+/**
+ * The Activities whose own day, where the Athlete was, is from `from` to
+ * `to`, both included, oldest first, each with what matching made of it, as
+ * the Export shows them.
+ */
+export const activitiesOfRange = async (
+  { tx, athleteId }: AthleteScope,
+  from: string,
+  to: string
+): Promise<ActivityOfRange[]> => {
+  const rows = await tx
+    .select({
+      id: activities.id,
+      on: dayOfActivity,
+      startedAt: activities.startedAt,
+      sport: activities.sport,
+      name: activities.name,
+      durationSeconds: activities.durationSeconds,
+      distanceMeters: activities.distanceMeters,
+      elevationGainMeters: activities.elevationGainMeters,
+      trainingLoad: activities.trainingLoad,
+      averageHeartRate: activities.averageHeartRate,
+      averagePower: activities.averagePower,
+      race: activities.race,
+      status: activityMatches.status,
+      workoutId: activityMatches.workoutId,
+    })
+    .from(activities)
+    .leftJoin(
+      activityMatches,
+      and(
+        eq(activityMatches.athleteId, athleteId),
+        eq(activityMatches.activityId, activities.id)
+      )
+    )
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        // A day either side of the UTC days reaches every time zone, through the index on startedAt.
+        gte(activities.startedAt, sql`(${from}::date - 1)::timestamptz`),
+        sql`${activities.startedAt} < (${to}::date + 2)::timestamptz`,
+        sql`${dayOfActivity} between ${from} and ${to}`
+      )
+    )
+    .orderBy(asc(activities.startedAt), asc(activities.id))
+  return rows.map(({ status, workoutId, ...activity }) => ({
+    ...activity,
+    match: status === null ? null : { status, workoutId },
   }))
 }

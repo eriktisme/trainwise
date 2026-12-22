@@ -80,6 +80,13 @@ describe('the roles', () => {
         unconfigured: true,
       },
       {
+        role: 'trainwise_season_log',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
+      {
         role: 'trainwise_worker',
         login: true,
         bypass: false,
@@ -143,6 +150,14 @@ describe('the roles', () => {
         set: true,
         admin: false,
       },
+      // Taken only for a transaction about the season log, so a request for an Athlete never holds it.
+      {
+        member: 'trainwise_worker',
+        role: 'trainwise_season_log',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
     ])
   })
 })
@@ -167,7 +182,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay')
+          not in ('trainwise_api', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_season_log')
     `)
 
     expect(offenders).toEqual([])
@@ -430,6 +445,38 @@ describe('the API', () => {
     ])
   })
 
+  // Renewing moves only when it runs out, so a token never moves to another Athlete or takes another fingerprint.
+  it('can read, make, renew and delete an Export Token, but never change its fingerprint', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
+    )
+
+    expect(
+      privileges.filter(({ table }) => table === 'athletes.export_tokens')
+    ).toEqual([
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'UPDATE',
+        columns: 'expires_at, last_used_at',
+      },
+    ])
+  })
+
   // An update that could set athlete_id or id would move a row to another Athlete.
   // An Interruption may be removed, since the Update sends them whole; Availability never is.
   it('can read, add and change Availability, Chosen Sports, Coach Settings and Interruptions, and remove an Interruption, but never move one', async () => {
@@ -511,7 +558,8 @@ describe('the API', () => {
       {
         table: 'athletes.interruptions',
         privilege: 'UPDATE',
-        columns: 'ease_back, ends_on, restriction, starts_on, type',
+        columns:
+          'ease_back, ends_on, restriction, starts_on, still_possible, type',
       },
     ])
   })
@@ -795,6 +843,58 @@ describe('the relay', () => {
   })
 })
 
+// The waitlist's season log list belongs to no Athlete, so its role reaches nothing else.
+describe('the season log', () => {
+  it('only adds and removes an address, never reading when it was given', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_season_log', APP_SCHEMAS)
+    )
+
+    expect(privileges).toEqual([
+      {
+        table: 'season_log.subscribers',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'season_log.subscribers',
+        privilege: 'INSERT',
+        columns: 'email',
+      },
+      {
+        table: 'season_log.subscribers',
+        privilege: 'SELECT',
+        columns: 'email',
+      },
+    ])
+  })
+
+  it('can use the season_log schema and no other, call no function, hold no role, and create nothing', async () => {
+    const reach = await query(`
+      select n.nspname as reach, a.privilege_type as privilege
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_season_log'::regrole
+      union
+      select n.nspname, 'CREATE' from pg_namespace n
+      where n.oid in (${APP_SCHEMAS})
+        and has_schema_privilege('trainwise_season_log', n.oid, 'CREATE')
+      union
+      select current_database(), 'CREATE'
+      where has_database_privilege('trainwise_season_log', current_database(), 'CREATE')
+      union
+      select p.oid::regprocedure::text, 'EXECUTE' from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_season_log', p.oid, 'EXECUTE')
+      union
+      select roleid::regrole::text, 'MEMBER' from pg_auth_members
+      where member = 'trainwise_season_log'::regrole
+      order by 1, 2
+    `)
+
+    expect(reach).toEqual([{ reach: 'season_log', privilege: 'USAGE' }])
+  })
+})
+
 const OWN_ATHLETE =
   '(athlete_id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))'
 
@@ -867,6 +967,16 @@ describe('the erasure', () => {
         table: 'athletes.erased_users',
         privilege: 'SELECT',
         columns: 'erased_at',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.export_tokens',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
       },
       {
         table: 'athletes.interruptions',

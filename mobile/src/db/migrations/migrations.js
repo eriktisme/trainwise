@@ -64,6 +64,10 @@ import m0060 from './20261218122801_not-planned/migration.sql';
 import m0061 from './20261219093126_exercise_changes/migration.sql';
 import m0062 from './20261219095315_exercise_marks/migration.sql';
 import m0063 from './20261219131245_coach-cards/migration.sql';
+import m0064 from './20261219182217_forecast-judgement/migration.sql';
+import m0065 from './20261220124027_activity-exercises/migration.sql';
+import m0066 from './20261221105508_still-possible/migration.sql';
+import m0067 from './20261221111538_coach-time-off/migration.sql';
 
   export default {
     migrations: {
@@ -130,7 +134,11 @@ import m0063 from './20261219131245_coach-cards/migration.sql';
 "20261218122801_not-planned": m0060,
 "20261219093126_exercise_changes": m0061,
 "20261219095315_exercise_marks": m0062,
-"20261219131245_coach-cards": m0063
+"20261219131245_coach-cards": m0063,
+"20261219182217_forecast-judgement": m0064,
+"20261220124027_activity-exercises": m0065,
+"20261221105508_still-possible": m0066,
+"20261221111538_coach-time-off": m0067
 }
   }
   

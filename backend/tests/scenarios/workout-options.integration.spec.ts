@@ -12,9 +12,13 @@ import {
   addGoalEvent,
   approveSeasonPlan,
   chooseWorkoutOptionAt,
+  currentSeasonPlanOf,
   draftSeasonPlan,
+  workoutIdOf,
+  workoutOptionsOf,
 } from '@/domain/contexts/planning'
 import { connect, type Connection } from '@/domain/db/connection'
+import { testClockHeaders } from '@/domain/platform/test-clock'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import {
@@ -25,6 +29,7 @@ import {
   sendCommands,
   today,
 } from '@/tests/season-plans'
+import { onEveryWeekday } from '@/tests/weekdays'
 
 const WEEKDAYS = [
   'monday',
@@ -38,6 +43,7 @@ const WEEKDAYS = [
 
 const clerk = await localClerk()
 let environment: TestEnvironment
+let workerUrl: string
 let worker: Connection
 
 beforeAll(async () => {
@@ -46,15 +52,16 @@ beforeAll(async () => {
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
-  worker = await connect(database.workerUrl)
+  workerUrl = database.workerUrl
+  worker = await connect(workerUrl)
 })
 
 afterAll(async () => {
   await worker.close()
 })
 
-const withSeasonPlan = (userId: string) =>
-  worker.asUser(userId, async (user) => {
+const withSeasonPlan = (userId: string, connection = worker) =>
+  connection.asUser(userId, async (user) => {
     const athlete = await signIn(user)
     const plan = uuidv7()
     await setAvailability(athlete, AVAILABILITY)
@@ -68,48 +75,58 @@ const withSeasonPlan = (userId: string) =>
 
 const updateOf = async (userId: string) => {
   const response = await fetch(`${environment.services.api?.url}/v1/updates`, {
-    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
+    headers: {
+      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      ...testClockHeaders(),
+    },
   })
   return UpdatePage.parse(await response.json())
 }
 
+const planOf = (userId: string) =>
+  worker.asUser(
+    userId,
+    async (user) => (await currentSeasonPlanOf(await signIn(user)))?.id ?? null
+  )
+
 describe('a Workout Option', () => {
-  it('reaches the phone, and chosen, drafts a Proposal that reaches it too', async () => {
-    await withSeasonPlan('user_chooses_option')
-    const { workoutOptions = [] } = await updateOf('user_chooses_option')
+  it('reaches the phone, and applied by hand, changes the plan at once with nothing to accept, until Undo puts it back', async () => {
+    const userId = 'user_applies_option'
+    await withSeasonPlan(userId)
+    const first = await planOf(userId)
+    const { workoutOptions = [] } = await updateOf(userId)
     const [chosen] = workoutOptions.flatMap(({ workoutId, options }) =>
       options
-        .filter(({ breaks }) => breaks.length === 0)
+        .filter(({ kind, breaks }) => kind === 'swap' && breaks.length === 0)
         .map((option) => ({ workoutId, ...option }))
     )
-    if (chosen === undefined) throw new Error('No Workout Option is offered.')
-    const proposalId = uuidv7()
+    if (chosen === undefined) throw new Error('No swap is offered.')
+    const changeId = uuidv7()
 
-    const [answer] = await sendCommands(
-      environment,
-      clerk,
-      'user_chooses_option',
-      [
-        command('chooseWorkoutOption', {
-          proposalId,
-          workoutId: chosen.workoutId,
-          kind: chosen.kind as 'move' | 'swap' | 'shorten' | 'ease',
-          date: chosen.date,
-          swapWith: chosen.swapWith,
-        }),
-      ]
-    )
+    const [applied] = await sendCommands(environment, clerk, userId, [
+      command('applyWorkoutOption', {
+        changeId,
+        workoutId: chosen.workoutId,
+        kind: 'swap',
+        date: chosen.date,
+        swapWith: chosen.swapWith,
+      }),
+    ])
+    const swapped = await updateOf(userId)
+    const [undone] = await sendCommands(environment, clerk, userId, [
+      command('undoWorkoutChange', { id: uuidv7(), changeId }),
+    ])
 
-    expect(answer?.status).toBe('accepted')
-    const { proposals = [] } = await updateOf('user_chooses_option')
-    // A swap changes the Workout it trades days with too.
-    const changed = [chosen.workoutId, chosen.swapWith ?? []].flat()
-    expect(
-      proposals.map(({ id, changes }) => ({
-        id,
-        changed: new Set(changes.map(({ before }) => before)),
-      }))
-    ).toEqual([{ id: proposalId, changed: new Set(changed) }])
+    expect([applied?.status, undone?.status]).toEqual(['accepted', 'accepted'])
+    expect(swapped.proposals ?? []).toEqual([])
+    const moved = swapped.seasonPlans?.current?.phases
+      .flatMap(({ weeks }) => weeks)
+      .flatMap(({ workouts }) => workouts)
+      .find(({ id }) => id === chosen.workoutId)
+    // It left its day, so its ID went with it, and the plan moved on twice.
+    expect(moved).toBeUndefined()
+    const last = await planOf(userId)
+    expect(new Set([first, last]).size).toBe(2)
   })
 
   it('moves into time off the Athlete says they can train in, and accepted, takes that day out of it', async () => {
@@ -122,12 +139,20 @@ describe('a Workout Option', () => {
         preferredDays: WEEKDAYS.map((day) => ({ day, times: ['morning'] })),
       })
     )
-    const { workoutOptions = [] } = await updateOf(userId)
-    const [move] = workoutOptions.flatMap(({ workoutId, options }) =>
-      options
-        .filter(({ kind, breaks }) => kind === 'move' && breaks.length === 0)
-        .map((option) => ({ workoutId, ...option }))
-    )
+    // The Coach's options, each inside its Workout's Week.
+    const [move] = await worker.asUser(userId, async (user) => {
+      const athlete = await signIn(user)
+      return (await workoutOptionsOf(athlete)).flatMap(({ key, options }) =>
+        options
+          .filter(
+            ({ kind, violations }) => kind === 'move' && violations.length === 0
+          )
+          .map(({ workout }) => ({
+            workoutId: workoutIdOf(athlete.athleteId, key),
+            date: workout.date,
+          }))
+      )
+    })
     if (move === undefined) throw new Error('No move is offered.')
     // Travel from the day the move lands on, as the Coach drafts it once the Athlete says they can train then.
     const travel = uuidv7()
@@ -182,8 +207,8 @@ describe('a Workout Option', () => {
       clerk,
       'user_chooses_unknown',
       [
-        command('chooseWorkoutOption', {
-          proposalId: uuidv7(),
+        command('applyWorkoutOption', {
+          changeId: uuidv7(),
           workoutId: uuidv7(),
           kind: 'shorten',
           date: today(),
@@ -195,6 +220,28 @@ describe('a Workout Option', () => {
     expect(answer).toMatchObject({
       status: 'refused',
       reason: 'workout not found',
+    })
+  })
+
+  it('reaches the phone with a swap that breaks no rule on every weekday, a Season Plan started on a Sunday included', async () => {
+    await onEveryWeekday(async (days) => {
+      const userId = `user_sees_options_in_${days}_days`
+      // One connection each, since a connection holds one transaction at a time.
+      const connection = await connect(workerUrl)
+      try {
+        await withSeasonPlan(userId, connection)
+      } finally {
+        await connection.close()
+      }
+
+      const { workoutOptions = [] } = await updateOf(userId)
+      expect(
+        workoutOptions.flatMap(({ options }) =>
+          options.filter(
+            ({ kind, breaks }) => kind === 'swap' && breaks.length === 0
+          )
+        )
+      ).not.toEqual([])
     })
   })
 })

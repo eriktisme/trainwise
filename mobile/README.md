@@ -221,7 +221,7 @@ Each answer is an `answerConsent` Command, so it saves offline and the other pho
 - **Athletes who set up before these were asked** see the health step at their next launch, titled TrainWise now asks first and without the step bar, and the app-use step after it with a line saying it used to follow the iPhone's tracking setting.
   Setup's own steps show the step bar instead: the phone notes, outside the athlete's database, that this person agreed in Setup's first step, so a restart halfway through still shows it, and forgets it once the last step is answered.
 - **Privacy**, opened from the account menu, shows each answer: the health data agreement as Agreed, the Coach as a switch whose turning off asks first, and app use as a switch, with a line while an offline change waits to send.
-  A row may promise only what is built, so the data export and the privacy policy join it when they exist.
+  A row may promise only what is built, so the privacy policy joins it when it exists; the data export has its own row in the account menu, beside Delete my account, under [Exporting your data](#exporting-your-data).
 
 ### Intervals.icu
 
@@ -302,7 +302,7 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   Once it is done, it shrinks to a result row that opens its Activity and asks how hard it felt, and tomorrow's Workout or rest day takes the card under it, so Home always shows what comes next, and the coming days start the day after.
   It finds today by the phone's own calendar day, the same way the Plan tab does, so the two never disagree.
 - **Progress** is a short index rather than one long page: a soft green card with the month's clearest good news, then one row per section, each with its latest number, opening its own screen.
-  The rows keep one fixed order, Forecasts, Bests, Getting fitter, Easy and hard, then Fitness and fatigue, which never changes by itself and cannot be rearranged, since movable cards drew the most complaints in other apps.
+  The rows keep one fixed order, Forecasts, What to work on, Bests, Getting fitter, Easy and hard, then Fitness and fatigue, which never changes by itself and cannot be rearranged, since movable cards drew the most complaints in other apps.
   A section stays hidden until it has data, so a new athlete never sees an empty chart, and with none shown Progress shows its empty state.
   A Win about a Forecast, in the bell, opens the Forecasts section, whose link back then reads Waiting for you.
   The good news comes from rules, never the Coach: the next Goal Event's Forecast that came down since the last one worked out before the month began, or held when nothing improved, then a Threshold that got better this month, then the Workouts done so far; it never names what got worse, and shows no card without good news.
@@ -321,6 +321,12 @@ The tab bar is drawn by the app rather than the system, because native tabs allo
   An Activity that set a best carries the same green card while the best is still new, the same four weeks as the pill, so a beginner's early Activities do not all say New best.
   The server raises a smaller Win for an Activity of the last week that set one, by the same rule, so it waits in the bell and the Weekly Review without a Notification: "New 10 km best", with the time against the best it beat, and Bests opened from its sheet, whose link back reads Waiting for you.
   While the flag is off the Win still shows, since the good news stands on its own, but without the link, so it never opens a section that is hidden.
+- **What to work on**, behind the `progress-what-to-work-on` flag, shows each Goal Event ahead, soonest first, with its Strong Point under "Going well", with the burst icon and green label Wins use, and its Limiter under "Holds you back most", in plain text with its number and what would help.
+  Both are the Training Engine's, carried by the Goal Event's Forecast, so this screen and the Forecast never disagree: the Forecast's Holding it back list puts the Limiter first, in the same words, and drops the gap that said the same.
+  With no Limiter only the Strong Point shows, and before there is enough to judge, it says what it waits for and how far along it is, such as "Judged once 3 weeks of your plan are behind you and a long run has heart rate. 1 week so far."
+  Each judged Goal Event with a Limiter has one outline button, "Ask the Coach about this", which starts a Conversation asking why that Limiter holds it back and what would help; while the Coach cannot answer, the button stays in place, held back, and says when it can.
+  The index row names the soonest judged Goal Event's Limiter, such as "Rotterdam Marathon: your long run".
+  How the engine judges is in [its README](../backend/domain/engine/README.md#strong-point-and-limiter).
 - **Getting fitter** shows three signs that the athlete is improving, a point a month over the season, the last twelve months, since a Season Plan starts again with each Version.
   The Threshold, threshold pace or, when the next Goal Event is a ride, threshold power, says how often it moved and how many of those moves the athlete approved; the phone only knows an approval made on it, since TrainWise stops sending a Threshold Proposal once it is answered.
   The next Goal Event's Forecast takes each month's last week and draws the aim, from the minimum Target to the stretch Target, as a green band.
@@ -380,9 +386,21 @@ A Proposal is a change to part of the plan that TrainWise offers and the athlete
 - **Waiting is not refused.** While another approval made on the phone has not reached TrainWise, a Proposal or Draft it would replace says it waits, since TrainWise still accepts it if it refuses the other.
 - **A refusal**, such as an approval made offline after the plan moved on, puts the Proposal back as waiting and says why.
 - **When pain stops training**, the advice to see a doctor or physiotherapist shows on the card as well as on the screen, marked so it never reads as one more reason.
-- **Changing a Workout** is a Proposal too: the server checks which options a Workout has, the phone keeps them so the screen opens offline, and choosing one changes nothing until the Proposal comes back and is approved.
-  One choice drafts one Proposal, and an option not offered says which rule it would break.
+- **Changing a Workout by hand is not a Proposal.**
+  See [Changing a Workout by hand](#changing-a-workout-by-hand).
 - **A what-if is never stored.** A Scenario changes nothing, so the answer lives only in memory, and exploring needs a connection, since the Training Engine runs on the server.
+
+### Changing a Workout by hand
+
+A hold on a Workout of Home's Next list or the Week lifts it, and a drag opens the list out to every day from today to the end of next week; the Workout's own screen opens the same days as a sheet, which the hold opens instead at the accessibility text sizes.
+
+- **The server checks, the phone only reads.** Each Update brings, for every Workout in reach, each day it may go to and the rules every other day would break, so the phone needs no Training Engine of its own and works offline.
+- **A choice applies at once,** with no Proposal: `applyWorkoutOption` rewrites the shown Version as the option says, days, Week totals and what a shortened or eased Workout becomes, until the Update that brings what TrainWise made of it.
+- **Undo** is the one toast in the app, for 6 seconds, or 12 with VoiceOver or at the accessibility text sizes, since the drag or sheet that made the change is gone. A change still waiting for signal is taken out of the outbox; one already sent is undone by `undoWorkoutChange`.
+- **After a change not yet confirmed,** the Workouts it could affect, on the same and the neighbouring days and in the same Week, wait for the next Update, since their checked days were checked against the Week before it; the others still move.
+- **Days checked on an earlier day are not used,** so nothing moves until an Update brings today's.
+- **Moving back is always allowed,** the day a change took a Workout from: undoing that change while it waits, or moving it back once confirmed.
+- **A refusal** puts the Workout back, as a rebuild leaves out a refused Command, and Home's "A change was not saved" names the rule.
 
 ### Activities
 
@@ -595,6 +613,31 @@ An athlete can erase everything TrainWise keeps about them, as [erasing an accou
   If the answer never arrives, because the app was killed after the server finished, a note kept outside the person's file finishes the job at the next launch.
 - **Signed out counts as erased only when Clerk itself says the User is gone**; otherwise the phone keeps its file and says it is not finished.
 
+### Exporting your data
+
+An athlete can take a copy of their own Weeks, Proposals, Forecasts and Activities as one file, the Export, which [`@repo/contracts`](../packages/contracts/README.md#the-export) describes, and make an Export Token so a script of their own can fetch it.
+
+- **Like deleting, it waits on the network**, since only the server holds what the Export reads and the token's fingerprint; with no connection it says so and changes nothing.
+- **Share a copy** asks for the whole Export, from the week the athlete joined, writes it to the app's cache as `trainwise-export-<day>.json` and opens iOS's own share sheet, so the athlete chooses where it goes.
+  The file is checked against the contract first, so a broken Export is never shared.
+- **The token is shown once**, right after it is made, with Copy token, and is kept only while the screen is open: the server keeps its fingerprint alone.
+  After that the screen shows until when it works and when a script last used it, with Renew for 90 days and Delete token, which asks first.
+  Whether one exists is asked each time the screen opens, in `src/export/export-token.ts`, so its last use is current; what it showed stays on screen until TrainWise answers.
+
+## The Today widget
+
+The Today widget shows today's Workout on the iPhone's home screen, small and medium, and on the Lock Screen, so the athlete sees what to train without opening the app.
+It is a smaller Home: it shows nothing Home does not, and nothing more.
+
+- **The app writes, the widget draws.** `expo-widgets` builds the widget from `src/widgets/today-widget.tsx`, which runs in the widget's own runtime, with no imports and no module scope, and only puts the words it is given on screen.
+  Every word and number comes from the same functions as Home, in `src/widgets/today-entries.ts`, which has the spec.
+  Its colours are the Quiet tokens written out, since it can import nothing, and a spec keeps them equal to `quiet.css`.
+- **A week ahead.** On opening the database, each time the app comes to the front, and after each Update, including one the system wakes the app for, the app writes one entry for each of the next 7 days from local midnight, so the day turns over with the app closed.
+  An entry for a day after the one it was written on says how old it is, "As of Mon", since a Workout done that day shows as done only after an Update.
+- **Signing out**, or deleting the account, closes the database, which leaves the widget showing a sign-in line and nothing about the person.
+- **Its link** is always `trainwise://today?from=widget`, which opens the Workout the widget shows for today, or Home on a rest day or without a plan, worked out as it opens, so an entry written days ago still opens today.
+- **Native setup** is the `expo-widgets` plugin in `app.config.ts`, with the App Group `group.dev.trainwise.app` the two share, and `modules/widget-families`, a local Expo module that asks WidgetKit which sizes are added, for the `widget_installed` product event; `expo-widgets` cannot say.
+
 ## Product events and feature flags
 
 TrainWise counts how athletes use the app, so activation and retention can be measured, and turns a new feature on for one athlete before everyone, without a new build.
@@ -627,9 +670,12 @@ PostHog adds the app's version and the phone's system, language and time zone; G
 | `proposal_declined`     | The athlete declines one, with the same `kind`                                        |
 | `coach_asked`           | The athlete sends the Coach a message; not Try again                                  |
 | `opened_on_workout_day` | The app comes to the front on a day the Season Plan holds a Workout, once a day       |
+| `widget_installed`      | The app comes to the front with a Today widget added, once a day, with its `sizes`    |
 | `$screen`               | A screen opens, named by its route pattern, such as `/conversation/[id]`, never an ID |
 
 A Progress section's `$screen` also carries `from`, `progress` or `bell`, so the index can be told from a Win as the way in: a Win about a Forecast opens the Forecasts section from its sheet with `from` `bell`, and a Win about a new best opens Bests the same way.
+Today's Workout or Home opened from the Today widget carries `from` `widget`, and `widget_installed` lists the sizes added, `small`, `medium` and `lock`, and is sent only while one is.
+The widget earns its place when athletes who add it keep it, still sending `widget_installed` 8 weeks later, and tap through on days with a Workout; if fewer than 1 in 5 who added it still have it after 8 weeks, it is removed or rethought.
 How often athletes open a section, and open it again, says whether it earns its place: one that fewer than 1 in 5 of the athletes who opened it open again within 8 weeks is merged into another or removed.
 Opening it again means opening it on a later day, so the count is of distinct days, never of events: coming back to a section from a screen it opened, such as a Forecast, sends its `$screen` again on the same day.
 
@@ -641,7 +687,7 @@ It asks again at launch and after every Update that worked.
 
 Read a flag in one place, the screen that shows the feature.
 A new flag goes in `FLAGS` in [`@repo/contracts`](../packages/contracts/README.md), with a plain name, and the next deploy makes it in PostHog, off for everyone, as [the backend's README](../backend/README.md#the-apps-feature-flags) describes; the owner turns it on there.
-A new Progress section waits behind its own flag, `progress-bests`, `progress-getting-fitter` or `progress-easy-and-hard`, which the Progress index reads, so each can be judged and removed on its own.
+A new Progress section waits behind its own flag, `progress-what-to-work-on`, `progress-bests`, `progress-getting-fitter` or `progress-easy-and-hard`, which the Progress index reads, so each can be judged and removed on its own.
 Once it has been on for everyone, remove it from `FLAGS` with every check that reads it.
 The deploy leaves it in PostHog, since builds already on phones still read it and would hide the feature without it; delete it there by hand once no installed build reads it.
 
@@ -705,12 +751,13 @@ TrainWise should feel like a coach you trust: calm, quick and precise, with a li
 - **The bundler** is this checkout's own: `pnpm --filter mobile e2e` asks each running one which project it serves and passes its port as `BUNDLER_PORT`, and stops when none serves this checkout.
   A flow run without it opens the bundler on 8081, which may be another checkout's, so the app runs that checkout's code and its settings, such as which Clerk instance it signs in to.
   Pass `--device <udid>` to run on this checkout's simulator rather than whichever booted first.
+  With it, the script passes the simulator's appearance as `THEME`, so screenshots are named `-light` or `-dark`; `-e THEME=<name>` overrides it.
 - **Flows share one Athlete**, the usual test address, on one local backend, so a flow must leave nothing that changes what a later flow sees.
   Pain is the case that bites: a Pain Report's Restriction takes the coming days' running or training out of every plan drafted after it, so the flows that report pain, `pain.yaml` and `coach-pain.yaml`, sign up an Athlete of their own.
 - **A session synced today makes today's Workout done**, and every Athlete connected to the fake Intervals.icu gets it, as does each new one through its history.
   So `workout-review.yaml` and `activity-question.yaml`, which need today's run or ride still to do, first delete from the fake the sessions earlier runs synced today, and sign up an Athlete of their own, whose day starts clean even after a restart has made the fake forget them.
 - **TrainWise asks what is next once for each race**, and `race-recap.yaml` races the same Goal Event all day, so it signs up an Athlete of its own too.
-- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account, ask for consent, report pain, add mobility, review today's session or race sign up a new `maestro-` test address each run.
+- **The development Clerk instance** must sign people in with an email code alone and allow sign-ups, since the flows that delete an account, ask for consent, report pain, add time off or mobility, move a Workout, review today's session or race sign up a new `maestro-` test address each run.
   Each makes its address with `maestro/scripts/test-address.js`, such as `maestro-pain-<run tag>-<time>+clerk_test@trainwise.dev`, where the run tag is one `pnpm --filter mobile e2e` makes for each run and passes as `RUN_TAG`.
   The instance holds at most 100 Users, so once Maestro exits, pass or fail, the runner deletes through Clerk's Backend API the Users whose address holds its own run tag, and no other, so another checkout's run keeps its Users.
   The local API cannot do it when a flow deletes its account, since it deletes Users at the fake Clerk.

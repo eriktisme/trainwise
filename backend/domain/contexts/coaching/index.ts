@@ -42,7 +42,7 @@ import {
 } from '@/domain/engine'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
 import { log } from '@/domain/platform/log'
-import { dayIn, todayFor } from '@/domain/platform/time-zone'
+import { dayIn, recordedZone, todayFor } from '@/domain/platform/time-zone'
 
 import { askCoach as ask, type Asked, startsAnew } from './app/ask-coach'
 import {
@@ -352,7 +352,7 @@ export const noticeInsights = async (
   try {
     return await athlete.tx.transaction(async (tx) => {
       const inner = { ...athlete, tx }
-      const zone = (await timeZoneOf(inner)) ?? 'UTC'
+      const zone = recordedZone(await timeZoneOf(inner))
       const changes = await noticeInsightsToday({
         insights: postgresInsights(inner),
         today: () => todayOf(inner, at),
@@ -444,7 +444,7 @@ const preparingPorts = (
   insightId: string
 ) => {
   const { id } = preparedIdsOf(insightId)
-  // Nobody reads a prepared turn as it is answered, and its explanation is about the change, so it shows no card.
+  // Nobody reads a prepared turn as it is answered, and its explanation is about the change, so it shows no card; time off is the Athlete's own word, so it drafts none.
   return {
     id,
     ports: coachPortsOf(
@@ -452,7 +452,7 @@ const preparingPorts = (
       services,
       id,
       new Date(),
-      (tool) => tool !== 'show_card'
+      (tool) => tool !== 'show_card' && tool !== 'draft_time_off'
     ),
   }
 }
@@ -683,9 +683,10 @@ export const writeWorkoutReview = async (
     return 'written already'
   const first = found.written === 'not yet'
   const id = first ? ids.id : ids.againId
-  // The review shows the Workout's planned against done itself, so the turn shows no card of its own.
+  // The review shows the Workout's planned against done itself, so the turn shows no card of its own; time off is the Athlete's own word, so it drafts none.
   const uses = (tool: string) =>
     tool !== 'report_pain' &&
+    tool !== 'draft_time_off' &&
     tool !== 'show_card' &&
     (first && found.mayPropose ? true : !PROPOSING.has(tool))
   return ask(

@@ -18,7 +18,8 @@ import {
   recordMessage,
 } from '@/domain/outbox'
 
-import { dayIn } from '@/domain/platform/time-zone'
+import { addDays } from '@/domain/engine'
+import { dayIn, utcDayOf } from '@/domain/platform/time-zone'
 
 import { askEach, reachedMatchingHour } from './matching'
 
@@ -78,12 +79,7 @@ export const deliverUpdateForecasts = async (
   return { delivered: 'handled', outcome }
 }
 
-const DAY_MS = 86_400_000
-
-const twoDaysBefore = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - 2 * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+const twoDaysBefore = (day: string): string => addDays(day, -2)
 
 const recordAsk =
   (connection: JobsConnection) =>
@@ -149,7 +145,7 @@ export const askForDailyForecasts = async (
 ): Promise<number> => {
   const ahead = await unplannedWithGoalEventsFrom(
     connection,
-    twoDaysBefore(at.toISOString().slice(0, 10))
+    twoDaysBefore(utcDayOf(at))
   )
   const zones = await connection.acrossAthletes(timeZonesAcrossAthletes)
   return askEach(

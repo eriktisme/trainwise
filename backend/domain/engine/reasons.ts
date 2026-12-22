@@ -128,6 +128,10 @@ export const WORKOUT_REASONS = {
     params: ['interruption', 'pain', 'restriction'],
     says: 'Easy and short because of a Restriction, from time off, `interruption`, or from a Pain Report, `pain`',
   },
+  'sports-still-possible': {
+    params: ['interruption', 'kind', 'sports'],
+    says: 'The day falls in time off, `interruption`, of that `kind`, that leaves the Athlete only these `sports`, a comma-separated list that may be empty, so only those are planned, one session a day unless only gear is out',
+  },
   'no-threshold': {
     params: ['sport'],
     says: 'By feel, since the Athlete has no Threshold in the Sport',
@@ -380,6 +384,10 @@ export const WEEK_REASONS = {
     params: ['from', 'to'],
     says: 'Trimmed from `from` to `to` Training Load to stay under the Week’s load limit',
   },
+  'sport-capped': {
+    params: ['sport', 'from', 'to', 'busiest'],
+    says: 'Time off left only some Sports this Week, so `sport` was trimmed from `from` to `to` Training Load: 10% over `busiest`, its busiest Week of the four before, since a Sport grows only so fast safely',
+  },
   'trimmed-to-availability': {
     params: ['from', 'to'],
     says: 'Trimmed from `from` to `to` minutes to fit the Athlete’s hours',
@@ -424,6 +432,7 @@ const SAYS_WHAT_IT_HOLDS = {
   'no-long-before-b-race': true,
   'trimmed-to-ceiling': true,
   'trimmed-to-availability': true,
+  'sport-capped': true,
   'no-session-fits': true,
   'mobility-no-room': true,
 } as const satisfies Record<WeekReasonCode, boolean>

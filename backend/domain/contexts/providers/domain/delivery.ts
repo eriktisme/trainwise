@@ -1,15 +1,16 @@
-import type {
-  EnduranceWorkout,
-  GoalEvent,
-  IntervalSet,
-  SeasonPlan,
-  Step,
-  Targets,
-  TemplateName,
+import {
+  addDays,
+  type EnduranceWorkout,
+  type GoalEvent,
+  type IntervalSet,
+  type SeasonPlan,
+  type Step,
+  type Targets,
+  type TemplateName,
 } from '@/domain/engine'
 import { keyedWorkoutsOf } from '@/domain/contexts/planning'
 import { canonical } from '@/domain/platform/canonical'
-import { dayIn } from '@/domain/platform/time-zone'
+import { dayIn, FURTHEST_WEST, todayFor } from '@/domain/platform/time-zone'
 
 /** Where a Workout's Delivery stands: on its way, at Intervals.icu, or not there. */
 export const DELIVERY_STATUSES = ['sending', 'sent', 'failed'] as const
@@ -62,20 +63,12 @@ export interface Wanted {
 export const mayWriteCalendar = (scope: string): boolean =>
   scope.split(',').some((each) => each.trim() === 'CALENDAR:WRITE')
 
-const DAY_MS = 24 * 60 * 60 * 1000
-const BEHIND_MS = 12 * 60 * 60 * 1000
-const AHEAD_MS = 14 * 60 * 60 * 1000
-
-const dayAt = (ms: number): string => new Date(ms).toISOString().slice(0, 10)
-
 /** Whether a day has not begun for the Athlete yet; with no zone, not anywhere, the furthest east included. */
 export const beforeDayOf = (
   date: string,
   now: Date,
   timeZone: string | null
-): boolean =>
-  date >
-  (timeZone === null ? dayAt(now.getTime() + AHEAD_MS) : dayIn(now, timeZone))
+): boolean => date > todayFor(now, timeZone)
 
 /** The days a Delivery may change, and the day before which its records are forgotten. */
 export interface DeliveryWindow {
@@ -94,19 +87,12 @@ export const deliveryWindow = (
   timeZone: string | null,
   todayDone = false
 ): DeliveryWindow => {
-  if (timeZone === null)
-    return {
-      from: dayAt(now.getTime() + AHEAD_MS),
-      to: dayAt(now.getTime() + AHEAD_MS + 6 * DAY_MS),
-      forgetBefore: dayAt(now.getTime() - BEHIND_MS),
-    }
-  const today = dayIn(now, timeZone)
-  const start = Date.parse(`${today}T00:00:00Z`)
+  const today = todayFor(now, timeZone)
   return {
-    from: todayDone ? dayAt(start + DAY_MS) : today,
-    to: dayAt(start + 6 * DAY_MS),
+    from: todayDone && timeZone !== null ? addDays(today, 1) : today,
+    to: addDays(today, 6),
     // Past everywhere, not only here, so an Athlete who flies west still has its Deliveries to remove.
-    forgetBefore: dayAt(now.getTime() - BEHIND_MS),
+    forgetBefore: dayIn(now, FURTHEST_WEST),
   }
 }
 

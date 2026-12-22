@@ -11,9 +11,9 @@ import {
 } from '../domain/hevy'
 import {
   type AskHevyPorts,
-  askHevy,
-  type HevyAnswer,
   type HevyApi,
+  type HevyAsked,
+  type HevyFailure,
   type HevyKey,
   hevyKey,
 } from './ask-hevy'
@@ -56,17 +56,14 @@ export interface DeliverHevyPorts extends AskHevyPorts {
   readonly release: (lease: Lease) => Promise<void>
 }
 
-type Failure =
-  | Exclude<HevyKey, { outcome: 'opened' }>
-  | Exclude<HevyAnswer<unknown>, { outcome: 'answered' | 'missing' }>
-
 /** What sending to Hevy came to; `unavailable` and `busy` are worth trying again, and `superseded` asked again itself. */
 export type DeliveringToHevy =
   | { readonly outcome: 'delivered' | 'in step' | 'busy' | 'superseded' }
-  | Failure
+  | HevyFailure
 
-const failureOf = (outcome: Failure['outcome']): DeliveryFailure => {
-  if (outcome === 'unavailable') return 'unreachable'
+// A refused request is tried again each night, as one Hevy did not answer is.
+const failureOf = (outcome: HevyFailure['outcome']): DeliveryFailure => {
+  if (outcome === 'unavailable' || outcome === 'forbidden') return 'unreachable'
   if (outcome === 'routine limit') return 'routine limit'
   return 'not connected'
 }
@@ -86,11 +83,13 @@ const findFolder = async (
   key: Opened
 ): Promise<
   | { outcome: 'found'; folderId: number; routineIds: string[] }
-  | Exclude<HevyAnswer<unknown>, { outcome: 'answered' }>
+  | Exclude<HevyAsked<unknown>, { outcome: 'answered' }>
 > => {
   let folderId: number | undefined
   for (let page = 1; page <= MOST_PAGES && folderId === undefined; page += 1) {
-    const listed = await askHevy(key, ports.hevy.folders(key.accessToken, page))
+    const listed = await key.ask((accessToken) =>
+      ports.hevy.folders(accessToken, page)
+    )
     if (listed.outcome !== 'answered') return listed
     folderId = listed.value.folders
       .filter(({ title }) => title === HEVY_FOLDER)
@@ -99,18 +98,16 @@ const findFolder = async (
     if (page >= listed.value.pageCount) break
   }
   if (folderId === undefined) {
-    const made = await askHevy(
-      key,
-      ports.hevy.createFolder(key.accessToken, HEVY_FOLDER)
+    const made = await key.ask((accessToken) =>
+      ports.hevy.createFolder(accessToken, HEVY_FOLDER)
     )
     if (made.outcome !== 'answered') return made
     return { outcome: 'found', folderId: made.value.id, routineIds: [] }
   }
   const inFolder: { id: string; createdAt: string }[] = []
   for (let page = 1; page <= MOST_PAGES; page += 1) {
-    const listed = await askHevy(
-      key,
-      ports.hevy.routines(key.accessToken, page)
+    const listed = await key.ask((accessToken) =>
+      ports.hevy.routines(accessToken, page)
     )
     if (listed.outcome !== 'answered') return listed
     inFolder.push(
@@ -186,7 +183,7 @@ export const deliverHevyWorkouts = async (
       return { outcome: 'superseded' }
     const done = new Set<SlotChange>()
     // What already reached Hevy says so; only the rest failed.
-    const failed = async (failure: Failure): Promise<DeliveringToHevy> => {
+    const failed = async (failure: HevyFailure): Promise<DeliveringToHevy> => {
       await ports.mark(
         lease,
         changes.flatMap((change) =>
@@ -209,7 +206,7 @@ export const deliverHevyWorkouts = async (
     const gone = new Set<string>()
     const create = async (
       change: SlotChange
-    ): Promise<HevyAnswer<unknown> | undefined> => {
+    ): Promise<HevyAsked<unknown> | undefined> => {
       if (folder === undefined) {
         const found = await findFolder(ports, key)
         if (found.outcome !== 'found') return found
@@ -230,13 +227,9 @@ export const deliverHevyWorkouts = async (
         })
         return undefined
       }
-      const made = await askHevy(
-        key,
-        ports.hevy.createRoutine(
-          key.accessToken,
-          folder.folderId,
-          change.routine
-        )
+      const { folderId } = folder
+      const made = await key.ask((accessToken) =>
+        ports.hevy.createRoutine(accessToken, folderId, change.routine)
       )
       if (made.outcome !== 'answered') return made
       await keep({
@@ -250,7 +243,7 @@ export const deliverHevyWorkouts = async (
     const send = async (
       change: SlotChange,
       routine: HevyRoutine
-    ): Promise<HevyAnswer<unknown>> => {
+    ): Promise<HevyAsked<unknown>> => {
       let slot = kept.get(change.slot)
       if (slot === undefined) {
         const made = await create(change)
@@ -258,10 +251,9 @@ export const deliverHevyWorkouts = async (
         slot = kept.get(change.slot)
         if (slot === undefined) throw new Error('A Hevy slot was not kept.')
       }
-      const updated = await askHevy(
-        key,
+      const updated = await key.ask((accessToken) =>
         ports.hevy.updateRoutine(
-          key.accessToken,
+          accessToken,
           slot.routineId,
           slot.folderId,
           routine

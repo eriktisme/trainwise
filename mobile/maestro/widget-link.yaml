@@ -1,0 +1,26 @@
+# Tapping the Today widget opens the app at its link, trainwise://today: today's Workout, with Back to Home under it, or Home on a rest day or with no plan.
+# The widget itself lives on the home screen, out of Maestro's reach, so the flow opens the same link the widget carries.
+# Run it signed in as an Athlete with training, such as a Synthetic Athlete named in backend/.env.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow: subflows/home-updated.yaml
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://today?from=widget
+- extendedWaitUntil:
+    visible:
+      id: workout-summary|home-date
+    timeout: 15000
+- takeScreenshot: widget-link-${THEME || 'default'}
+- runFlow:
+    when:
+      visible:
+        id: workout-summary
+    commands:
+      - tapOn: Back to Home
+      - extendedWaitUntil:
+          visible:
+            id: home-date
+          timeout: 10000

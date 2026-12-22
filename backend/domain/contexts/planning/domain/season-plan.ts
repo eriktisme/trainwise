@@ -1,12 +1,19 @@
 import { v5 as uuidv5 } from 'uuid'
 
 import {
+  addDays,
+  noHeavier,
   type PlanInput,
   type SeasonPlan,
   weekReasonsAfterChange,
   type Workout,
 } from '@/domain/engine'
 import { canonical } from '@/domain/platform/canonical'
+import {
+  dayIn,
+  FURTHEST_EAST,
+  FURTHEST_WEST,
+} from '@/domain/platform/time-zone'
 
 import { furthestDate } from './goal-event'
 import { type KeyedWorkout, keyedWorkoutsOf } from './workouts'
@@ -72,6 +79,10 @@ const REFUSALS = {
   'workout not found': 'That Workout is no longer in your plan.',
   'option not offered':
     'That change no longer fits your plan, so it was not proposed.',
+  'change not made':
+    'That change no longer fits your plan, so it was put back.',
+  'change not undone':
+    'Your plan has changed since, so that change could not be undone.',
   'scenario not proposed':
     'This what-if no longer fits your plan as it is now, so it was not proposed. Explore it again to see why.',
   'scenario too large':
@@ -95,11 +106,11 @@ export type SeasonPlanAnswer =
 
 export const ACCEPTED: SeasonPlanAnswer = { status: 'accepted' }
 
-export const refused = (reason: SeasonPlanRefusal): SeasonPlanAnswer => ({
-  status: 'refused',
-  reason,
-  message: REFUSALS[reason],
-})
+/** The refusal, with its own sentence or, for one that names the rule it breaks, `message`. */
+export const refused = (
+  reason: SeasonPlanRefusal,
+  message: string = REFUSALS[reason]
+): SeasonPlanAnswer => ({ status: 'refused', reason, message })
 
 /**
  * Why a Draft cannot become the current Season Plan, or null when it can.
@@ -181,51 +192,42 @@ const withoutCourses = (input: PlanInput): PlanInput => ({
   ),
 })
 
-const DAY_MS = 24 * 60 * 60 * 1000
-// Every time zone is within 12 hours behind and 14 hours ahead of UTC.
-const BEHIND_MS = 12 * 60 * 60 * 1000
-const AHEAD_MS = 14 * 60 * 60 * 1000
-
 /**
  * The first day a Draft plans, from the phone's today: never before it is
  * today anywhere, since a Draft made offline days ago must not plan the
  * past, and never after.
  */
 export const firstDayOf = (phoneToday: string, now: Date): string => {
-  const earliest = new Date(now.getTime() - BEHIND_MS)
-    .toISOString()
-    .slice(0, 10)
-  const latest = new Date(now.getTime() + AHEAD_MS).toISOString().slice(0, 10)
+  const earliest = dayIn(now, FURTHEST_WEST)
+  const latest = dayIn(now, FURTHEST_EAST)
   // ISO calendar dates order as text.
   if (phoneToday < earliest) return earliest
   if (phoneToday > latest) return latest
   return phoneToday
 }
 
-const utcToday = (now: Date): string => now.toISOString().slice(0, 10)
-
 /*
  * The first day of a Draft made after a change, which no phone names. The
  * newest Version's first day was the Athlete's own today, so it is kept
- * while it is still today somewhere; TrainWise does not know their time zone
- * otherwise, so an older one gives way to today in UTC.
+ * while it is still today somewhere; an older one gives way to their today
+ * now, in their time zone, so a redraft never plans a day already past for
+ * them nor leaves out the one they are in.
  */
 export const redraftFirstDay = (
   newest: SeasonPlanVersion | null,
-  now: Date
+  now: Date,
+  today: string
 ): string =>
   newest !== null &&
   firstDayOf(newest.input.startsOn, now) === newest.input.startsOn
     ? newest.input.startsOn
-    : utcToday(now)
+    : today
 
 /** The days of Activities a Draft reads before its first day: the engine's four Weeks before the first day's Week. */
 export const RECENT_DAYS = 35
 
 export const daysBefore = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - days * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
+  addDays(day, -days)
 
 export { todayFor } from '@/domain/platform/time-zone'
 
@@ -334,6 +336,52 @@ export interface PlanDeciding {
 
 type Phase = SeasonPlan['phases'][number]
 type Week = Phase['weeks'][number]
+
+/**
+ * Today as approving a Draft leaves it while nothing today is done, from
+ * the Workouts approved Versions plan on it: so time off from today, or a
+ * Sport it rules out, reaches today, yet today never gets harder, as for a
+ * Proposal. A Workout the Draft leaves out of today leaves, one it plans in
+ * place no heavier takes the Draft's form, and any other keeps its own; of
+ * the Draft's new Workouts, only easy ones arrive, while today's Training
+ * Load and minutes stay within what it held. A Goal Event stays as it is.
+ */
+export const todayAsDrafted = (
+  planned: DayPlanned,
+  draft: SeasonPlan
+): DayPlanned => {
+  const drafted = keyedWorkoutsOf(draft).filter(
+    ({ workout }) => workout.date === planned.date
+  )
+  const draftedAs = new Map(drafted.map((each) => [each.key, each]))
+  const stays = planned.workouts.flatMap((each) => {
+    if (each.workout.kind === 'goal-event') return [each]
+    const as = draftedAs.get(each.key)
+    if (as === undefined) return []
+    return [noHeavier(each.workout, as.workout) ? as : each]
+  })
+  const size = (workouts: readonly KeyedWorkout[]) => ({
+    load: sum(
+      workouts.map(({ workout }) => workout),
+      loadOf
+    ),
+    minutes: sum(
+      workouts.map(({ workout }) => workout),
+      minutesOf
+    ),
+  })
+  const most = size(planned.workouts)
+  const held = new Set(planned.workouts.map(({ key }) => key))
+  const workouts = drafted
+    .filter(({ key, workout }) => !held.has(key) && workout.kind === 'easy')
+    .reduce((day, each) => {
+      const next = size([...day, each])
+      return next.load <= most.load && next.minutes <= most.minutes
+        ? [...day, each]
+        : day
+    }, stays)
+  return { date: planned.date, workouts }
+}
 
 /**
  * The Season Plan as the Athlete has it: the current Version's plan, with
