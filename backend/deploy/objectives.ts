@@ -144,8 +144,15 @@ export const OBJECTIVES: readonly Objective[] = [
  */
 export const DEPLOYED_LINES = '{service_name=~".+"}'
 
-/** A LogQL range, such as `1h`, or `1m] offset 2m` to count a minute in the past. */
-type Range = string
+/** The lines a count reads: those over `range`, such as `1h`, ending `offset` before now, such as `2m`. */
+export interface TimeWindow {
+  readonly range: string
+  readonly offset?: string
+}
+
+// LogQL puts the offset after the range's brackets: `[1m] offset 2m`.
+const rangeOf = ({ range, offset }: TimeWindow): string =>
+  offset === undefined ? `[${range}]` : `[${range}] offset ${offset}`
 
 const pipeline = (stream: string, line: Counted, bad: boolean): string =>
   [
@@ -160,9 +167,9 @@ const over = (
   stream: string,
   line: Counted,
   bad: boolean,
-  range: Range
+  window: TimeWindow
 ): string =>
-  `${line.unwrap === undefined ? 'count_over_time' : 'sum_over_time'}(${pipeline(stream, line, bad)} [${range}])`
+  `${line.unwrap === undefined ? 'count_over_time' : 'sum_over_time'}(${pipeline(stream, line, bad)} ${rangeOf(window)})`
 
 const alsoCounting = (line: Counted, filter: string): Counted => ({
   ...line,
@@ -176,34 +183,34 @@ const orZero = (query: string): string => `(${query} or vector(0))`
 const sumOf = (parts: readonly string[]): string =>
   parts.map((part) => orZero(`sum(${part})`)).join(' + ')
 
-/** LogQL for an objective's counts over a range, read from the lines `stream` selects. */
+/** LogQL for an objective's counts over a window, read from the lines `stream` selects. */
 export const queriesOf = (objective: Objective, stream: string) => {
-  const events = (range: Range) =>
-    sumOf(objective.lines.map((line) => over(stream, line, false, range)))
-  const bad = (range: Range) =>
-    sumOf(objective.lines.map((line) => over(stream, line, true, range)))
+  const events = (window: TimeWindow) =>
+    sumOf(objective.lines.map((line) => over(stream, line, false, window)))
+  const bad = (window: TimeWindow) =>
+    sumOf(objective.lines.map((line) => over(stream, line, true, window)))
   return {
     events,
     bad,
-    good: (range: Range) => `(${events(range)}) - (${bad(range)})`,
+    good: (window: TimeWindow) => `(${events(window)}) - (${bad(window)})`,
     /*
      * How many Athletes the bad events came from. A bad line with no Athlete,
      * such as a request that failed before it signed one in, counts as one of
      * its own, so an outage that fails everyone before sign-in still counts.
      */
-    athletesWithBad: (range: Range) =>
+    athletesWithBad: (window: TimeWindow) =>
       [
         orZero(
           `count(${objective.lines
             .map(
               (line) =>
-                `sum by (athleteId) (${over(stream, alsoCounting(line, 'athleteId!=""'), true, range)})`
+                `sum by (athleteId) (${over(stream, alsoCounting(line, 'athleteId!=""'), true, window)})`
             )
             .join(' or ')})`
         ),
         sumOf(
           objective.lines.map((line) =>
-            over(stream, alsoCounting(line, 'athleteId=""'), true, range)
+            over(stream, alsoCounting(line, 'athleteId=""'), true, window)
           )
         ),
       ].join(' + '),
@@ -279,7 +286,7 @@ const ruleOf = (group: string, uid: string, title: string) => ({
 })
 
 // Counts the minute that ended two minutes ago, so a line Cloudflare exports late is still counted, once.
-const RECORDED_MINUTE = '1m] offset 2m'
+const RECORDED_MINUTE: TimeWindow = { range: '1m', offset: '2m' }
 
 const recordingRules = (stream: string): AlertRuleGroup => ({
   title: 'objective-counts',
@@ -310,6 +317,7 @@ const alertRules = (
   burn: (typeof BURNS)[number]
 ): AlertRuleGroup => {
   const group = `objectives-${burn.speed}-burn`
+  const window: TimeWindow = { range: burn.range }
   return {
     title: group,
     interval: burn.interval,
@@ -324,9 +332,9 @@ const alertRules = (
         ),
         condition: 'D',
         data: [
-          lokiQuery('A', queries.bad(burn.range), burn.seconds),
-          lokiQuery('B', queries.events(burn.range), burn.seconds),
-          lokiQuery('C', queries.athletesWithBad(burn.range), burn.seconds),
+          lokiQuery('A', queries.bad(window), burn.seconds),
+          lokiQuery('B', queries.events(window), burn.seconds),
+          lokiQuery('C', queries.athletesWithBad(window), burn.seconds),
           {
             refId: 'D',
             datasourceUid: '__expr__',
