@@ -1,20 +1,31 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
-import type { AuditWhy } from '@repo/contracts'
+import type { HealthWhy } from '@repo/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { openAthlete, openAuditTab, recordAudit } from '@/domain/console'
-import { connect, type ConsoleConnection } from '@/domain/db/connection'
+import {
+  openAthlete,
+  openAuditTab,
+  openHealthData,
+  readHealthData,
+  recordAudit,
+} from '@/domain/console'
+import {
+  connect,
+  type ConsoleConnection,
+  type HealthConnection,
+} from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
 import { asOwner, waitForRows } from '@/tests/jobs'
 
 const OPERATOR = 'owner@example.com'
-const WHY: AuditWhy = { reason: 'answering_ticket', ticketNumber: 12 }
+const WHY: HealthWhy = { reason: 'answering_ticket', ticketNumber: 12 }
 
 const clerk = await localClerk()
 let ownerUrl: string
 let connection: ConsoleConnection
+let health: HealthConnection
 let athletes: ReturnType<typeof importing>
 
 beforeAll(async () => {
@@ -25,10 +36,12 @@ beforeAll(async () => {
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
   connection = await connect(database.consoleUrl, { login: 'console' })
+  health = await connect(database.consoleHealthUrl, { login: 'console-health' })
   athletes = importing(environment, clerk)
 })
 
 afterAll(async () => {
+  await health.close()
   await connection.close()
 })
 
@@ -75,6 +88,8 @@ describe('erasing an Athlete an operator looked at', () => {
     const kept = await signUp('user_kept')
     await open(erased)
     await openAuditTab(connection, OPERATOR, WHY, erased)
+    await openHealthData(connection, OPERATOR, WHY, erased)
+    const whileOpen = await readHealthData(health, OPERATOR, erased)
     await open(kept)
     const lines = await linesOf(erased)
     // The Athlete's own row goes last, so this fails once the lines have moved.
@@ -93,7 +108,7 @@ describe('erasing an Athlete an operator looked at', () => {
     const finished = await erase('user_erased')
 
     expect(failed).toBeGreaterThanOrEqual(500)
-    expect(lines).toHaveLength(2)
+    expect(lines).toHaveLength(4)
     expect(between).toEqual(lines)
     expect(finished).toBe(200)
     expect(named).toContainEqual({ table: 'console.audit_lines' })
@@ -103,8 +118,10 @@ describe('erasing an Athlete an operator looked at', () => {
       'select athlete_id, erased from console.audit_lines where id = any($1)',
       [lines.map(({ id }) => id)]
     )
-    expect(after.map((line) => line.erased)).toEqual([true, true])
+    expect(after.every((line) => line.erased)).toBe(true)
     expect(new Set(after.map((line) => line.athlete_id)).size).toBe(1)
+    expect(whileOpen).not.toBeNull()
+    expect(await readHealthData(health, OPERATOR, erased)).toBeNull()
     expect(await linesOf(kept)).toMatchObject([{ erased: false }])
   })
 

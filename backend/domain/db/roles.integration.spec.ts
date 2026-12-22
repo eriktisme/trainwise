@@ -52,6 +52,13 @@ describe('the roles', () => {
         unconfigured: true,
       },
       {
+        role: 'trainwise_console_health',
+        login: true,
+        bypass: false,
+        inherit: false,
+        unconfigured: true,
+      },
+      {
         role: 'trainwise_erasure',
         login: false,
         bypass: false,
@@ -194,7 +201,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_console', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_season_log')
+          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_season_log')
     `)
 
     expect(offenders).toEqual([])
@@ -951,7 +958,7 @@ describe('the console', () => {
           p.polrelid = 'console.audit_lines'::regclass
           and (p.polcmd = 'r'
             or p.polcmd = 'a'
-            and pg_get_expr(p.polwithcheck, p.polrelid) = $$((athlete_id IS NULL) OR ${LOOKED_AT})$$)
+            and pg_get_expr(p.polwithcheck, p.polrelid) = $$(((athlete_id IS NULL) OR ${LOOKED_AT}) AND (action <> ALL (ARRAY['read_health_data'::text, 'closed_health_data'::text])))$$)
         )
         and not (
           p.polcmd = 'r'
@@ -1010,6 +1017,57 @@ describe('the console', () => {
     `)
 
     expect(others).toEqual([])
+  })
+})
+
+// The one role that reads health data for an operator, so each column, and what lets it be read, is written out here.
+describe("the console's health data gate", () => {
+  it('reads only what it shows, and of the audit log adds only that it read', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_console_health', APP_SCHEMAS)
+    )
+
+    expect(
+      privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
+    ).toEqual([
+      'SELECT athletes.athlete_profiles: athlete_id, time_zone',
+      'SELECT athletes.athletes: id, user_id',
+      'SELECT athletes.interruptions: athlete_id, ends_on, restriction, starts_on, type',
+      'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
+      'SELECT console.audit_lines: action, at, athlete_id, id, operator, reason, ticket_number',
+      'SELECT planning.proposals: athlete_id, drafted_at, id, reasons',
+      'SELECT planning.season_plan_approvals: every column',
+      'SELECT planning.season_plan_versions: athlete_id, drafted_at, id, plan',
+      'SELECT training.activities: athlete_id, id, started_at, started_on, training_load',
+      'SELECT training.activity_matches: activity_id, athlete_id, status',
+      'SELECT wellness.check_ins: answers, athlete_id, day, questions',
+      'SELECT wellness.readiness: athlete_id, day, readiness',
+    ])
+  })
+
+  it('reads through no policy but those that ask what is open, and holds no role', async () => {
+    const offenders = await query(`
+      select p.polrelid::regclass::text || ' policy ' || p.polname as offender
+      from pg_policy p
+      where ('trainwise_console_health'::regrole = any (p.polroles) or 0 = any (p.polroles))
+        and p.polrelid <> 'console.audit_lines'::regclass
+        and not (
+          p.polcmd = 'r'
+          and pg_get_expr(p.polqual, p.polrelid) ~ '^\\(+(athlete_)?id = \\( SELECT console\\.open_health_athlete_id\\(\\) AS open_health_athlete_id\\)\\)( AND [^|]*)?$'
+          and pg_get_expr(p.polqual, p.polrelid) !~ ' OR '
+        )
+      union all
+      select roleid::regrole::text from pg_auth_members
+      where 'trainwise_console_health'::regrole in (member, roleid)
+        and not (select rolsuper from pg_roles where oid = member)
+      union all
+      select p.oid::regprocedure::text from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_console_health', p.oid, 'EXECUTE')
+        and p.oid not in ('console.open_health_athlete_id()'::regprocedure, 'console.open_health_line_id()'::regprocedure, 'console.health_closes_at(timestamptz)'::regprocedure)
+    `)
+
+    expect(offenders).toEqual([])
   })
 })
 
