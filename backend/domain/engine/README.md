@@ -223,148 +223,79 @@ The Athlete can ask the Coach to swap, add or take out Exercises of one strength
 
 ## Checking a change
 
-A change to part of the plan, a Proposal, as [`planning`](../contexts/planning/README.md#proposals) keeps it, is offered to the Athlete only once the engine finds it breaks no rule.
-`checkChange(input, before, after)` checks the plan with the change made and answers each rule it breaks that the plan did not already break, each a code and a day:
+A change to part of a plan, a [Proposal](../contexts/planning/README.md#proposals), is offered only once `checkChange` finds it breaks no rule: the load limit and hours, hard days apart, the Athlete's days and gym, Interruptions, Restrictions and the easy restart.
 
-- `load-limit`, a Week over [the load limit](#the-load-limit) worked out again from the Weeks before it, and `hours`, a Week over the Athlete's hours;
-- `hard-days-together`, a hard session the day after another hard session or a long one, or next to a Goal Event, as [Filling a Week](#filling-a-week) keeps them apart;
-- `interruption`, a Workout or Goal Event in an Interruption that stops training, and `restriction`, one its Restriction does not allow, as [Interruptions and Restrictions](#interruptions-and-restrictions) sets out;
-- `easy-restart`, a hard session in the easy days after time off, or a long or strength one after an illness, injury or surgery;
-- `rest-day`, a Workout on a day the Athlete does not train, `too-many-on-day`, a second Workout on a day that is not one of their double days or that an Interruption covers, and `no-gym`, a strength Workout with weights without gym access, as [Filling a Week](#filling-a-week) keeps them.
-
-It judges only what the change breaks, counting each Workout that breaks a rule, so a second one breaking it on a day that already did counts, while a Version an older engine made, which may break a rule this engine keeps, never blocks every change to it.
-A Week already over its load limit or hours still may not grow: a change that raises its Training Load or minutes breaks that rule again.
-`properties.spec.ts` checks that no plan `planSeason` makes breaks any of them, so a change is judged by what it breaks alone.
-It decides nothing about a plan, so it needs no new engine version; a change to what it allows does.
+- **It judges only what the change breaks**, so a Version an older engine made, which may break a rule kept now, never blocks every change to it.
+- **A Week already over its load limit or hours may not grow.**
+- **No plan the engine makes breaks one.**
+  Test: `makes a plan its own checks find nothing wrong with, so a change is judged only by what it breaks`.
 
 ### Building back gradually
 
-A change that only takes load away, such as easing a Workout for pain or by hand, can leave the Week after it ramping faster than the load limit allows from the lower base, since that Week was planned from the old one.
-The owner decided such a change is never refused for that: `buildBackGradually(input, before, after)` trims each later Week that is now over its new ceiling and was not before, the longest easy or long session first, five minutes at a time down to 30, then hard sessions to their Template's shortest, and marks each trimmed Workout `builds-back`.
-Of two alike it trims the one on the earlier day, so the same change always gets the same trims, whatever order its Week holds them in.
-Every Week from the change on is trimmed, the Weeks it touched too, but only the Workouts the change left as they were, never one it set; a Week that cannot fit without those stays over, so the change is refused.
-A change that adds load to any Week gets no trims, so it is checked exactly as before.
-The planning context adds the trims to every Proposal it drafts, so every drafter gets them.
+Easing one Week can leave the next one ramping faster than the load limit allows, since it was planned from the higher base.
+Such a change is never refused for that: `buildBackGradually` trims the later Weeks instead, and never the Workouts the change itself set.
+The planning context adds those trims to every Proposal it drafts.
 
 ## Changing a strength Workout by hand
 
-An Athlete with Hevy may change a strength Workout's Exercises themselves, on the phone and offline, as [Planning](../contexts/planning/README.md#changing-a-strength-workout-by-hand) stores it.
-The rules live in [`@repo/strength`](../../../packages/strength/README.md), so the phone and the server judge a change alike; the engine plans from the same catalogue and templates.
+An Athlete with Hevy may change a strength Workout's sets, reps and Exercises on the phone, offline, as [Planning](../contexts/planning/README.md#changing-a-strength-workout-by-hand) stores it.
+The rules live in [`@repo/strength`](../../../packages/strength/README.md), so the phone and the server judge a change alike.
 
-- **Sets and reps within a range.** Each strength Exercise has a range in `ranges.ts`: two to four sets, since two keep strength and four is about the most an endurance athlete recovers from before their next hard ride or run; and reps that stay in the band the Exercise is there for, 4 to 8 for the back squat and Romanian deadlift, which train heavy strength, and higher for single-leg and bodyweight work, which train the muscle's endurance and control; holds move in 5 seconds.
-  An exercise from the Exercise List takes the range of the catalogue Exercise it was sized from.
-- **A swap is sized as the engine sizes it.** A swap for one of the Exercise List gets the sets, reps and rest a template of the Workout's length gives its closest catalogue Exercise, as [above](#changing-one-workouts-exercises), and the close matches the phone offers first are those whose closest three include the one swapped out.
-- **Within the Week's load.** Each Exercise carries an equal share of the Workout's planned Training Load, scaled by its sets times reps against what was planned; a change that adds load must keep the Week within `loadLimitOf`, its ceiling less what is done, which the Update carries as each Week's `loadLimit`, and `mostThatFits` tells the Athlete how much does.
-  Taking load away is always allowed.
-
-The change is no Version: the engine never sees it, and a Draft that plans the Workout's Exercises otherwise drops it.
+- **Sets and reps stay within each Exercise's range**, in `ranges.ts`.
+- **A swap is sized as the engine sizes one.**
+- **More work must fit the Week's load limit**, less what is already done; less work is always allowed.
+- **The change is no Version.**
+  The engine never sees it, and a Draft that plans the Workout's Exercises otherwise drops it.
 
 ## Liked and avoided exercises
 
-`withPreferences` honours the exercises of the Athlete's Exercise List they like and avoid, as `PlanInput.exercisePreferences` carries them, from engine 1.32.0, in every strength Workout the engine plans, eases or offers as an option:
-
-- A liked exercise takes the place of the Exercise whose key is its `closestExercise`, sized from it as any exercise from the list, with the reason `exercise-liked`; each liked one goes in once per Workout, oldest mark first.
-- An avoided exercise, by its Hevy ID, a catalogue Exercise or one from the list, is never planned: the first of its `closestExercises` that is not avoided, needs no gym the Athlete lacks and is not in the Workout already takes its place, with the reason `exercise-avoided`, or the Workout goes without it.
-- An Athlete may like at most `MOST_LIKES` exercises, five with a lower-body Strength Focus and six with a full-body one, the places of a session, which the planning context checks.
-
-The `exercise-preferences` golden scenario likes Leg Press (Machine) and avoids the Romanian deadlift and the plank.
+In every strength Workout planned, eased or offered, a liked exercise takes the place of the one it is closest to, and an avoided one is never planned.
+An avoided one is replaced by the closest that is not avoided and needs no gym the Athlete lacks, or left out.
+An Athlete may like at most the places of a session, five with a lower-body Strength Focus and six with a full-body one, which planning checks (`MOST_LIKES`).
 
 ## Changing a Workout by hand
 
-When a Workout does not fit the day, the Athlete can change it, and TrainWise offers only the ways the engine has checked, each a Workout Option, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it.
-`optionsFor(input, plan, workout, today)`, or `optionsMaker(input, plan, today)` for many Workouts of one plan, which checks the plan once, drafts every option for one Workout and checks each with `checkChange`, after [building back gradually](#building-back-gradually) where it takes load away:
+When a Workout does not fit the day, the Athlete can move, swap, shorten or ease it, and TrainWise offers only the ways the engine has checked.
 
-- **Move** it to each other day of its Week (`moved`, with the day it came from).
-- **Swap** days with each other Workout of its Week (`swapped`), but not with the same session, alike in all but its day and reasons, since trading their days changes nothing the Athlete does.
-- **Shorten** an easy or long session to two thirds of its minutes, rounded to 5 and never below 30, or a hard session to its Template's shortest intervals (`shortened`, with the minutes it had).
-  It is offered only when it takes at least 5 minutes off (`LEAST_CUT_MINUTES`), the smallest step the engine ever changes a session's length by, since it rounds lengths to 5 and trims 5 at a time; a 46-minute tempo run whose shortest is 45 minutes is not worth asking the Athlete to accept.
-- **Ease** a hard session into an easy one of its Sport, as long as it was but at most as long as an easy session may be, or a 45-minute strength session into the 30-minute one (`eased`, with the Template it had).
-
-A moved Workout drops the reasons for its old day and a shortened one those for its length, since they no longer hold; an eased one also drops those for its hard work.
-Nothing lands on `today` or a day before it, since today's Workout may already be done, so today's Workout may only move to a later day of its Week, which the planning context offers only while no Activity has stood in for a Workout of today; a Goal Event has none.
-Each option carries its Week's Training Load and minutes once made, and the rules it would break, so the app can show why one is left out.
-The Coach's options stay inside the Workout's Week, and choosing one drafts a Proposal of exactly its changes, as [`planning`](../contexts/planning/README.md#workout-options) describes.
-
-With `until`, the last day in reach, the options are those the Athlete applies by hand on the phone: every day after today up to `until`, the end of next Week, in either Week, so a Workout may move into the next Week or back from it.
-A move onto a day that already has a Workout is then a **share** (`share`, with `moved`), both kept on that day, so the app can ask whether to swap them or keep both; a plain move lands only on a day with nothing planned.
-The rules are the same on both sides of a Week's edge, since `checkChange` checks the whole plan: a hard session moved to the Monday after a Sunday long run breaks `hard-days-together`, and one moved into a full next Week breaks `hours` there.
-`withChanges` puts each changed Workout in the Week its new day falls in, and moves both Weeks' totals.
-The engine checks a Week's hours, never the time on one day, so no day is refused for being too short.
-
-Options are not part of a Version, so they need no new engine version: a Proposal stores its changes whole.
-Their golden file, below, is still how a changed option is approved.
+- **Nothing lands on today or before it**, since today's Workout may already be done.
+- **An option that breaks a rule carries the rule**, so the app can show why it is left out.
+- **The Coach's options stay inside the Workout's Week.**
+  By hand on the phone a Workout may also move into the next Week or back, by the same rules.
+- **A move onto a day that has a Workout is a `share`**, so the app can ask whether to swap them or keep both.
+- **The engine checks a Week's hours, never one day's**, so no day is refused for being too short.
 
 ## Scenarios
 
-An Athlete asking "what if?" gets an answer the engine planned, never a guess.
-A Scenario, as [`GLOSSARY.md`](../../../GLOSSARY.md) names it, is a what-if planned on a copy of the Athlete's inputs by the same `planSeason` that plans their real Season Plan; the planning context compares it with the plan as it is and can make it a [Proposal](../contexts/planning/README.md#scenarios).
-`planScenario(input, change, plan, today)` takes the inputs from the current plan's first day, so with nothing changed it plans that plan again, and answers the inputs with the change made and the plan, or why it cannot be planned.
-It changes nothing it is given.
+An Athlete asking "what if?" gets an answer the engine planned, never a guess: `planScenario` plans the what-if on a copy of their inputs with the same `planSeason`.
+They can explore more or fewer hours of a Sport, a missed week, another Priority, another strength session, less volume, or another Strength Focus.
 
-- **More or fewer hours of a Sport** (`sport-hours`): the Availability's hours move by that many, and the Sport's share of the endurance time moves with them, the other Sport's shrinking or growing in proportion, so the hours go to that Sport.
-  Hours for a Sport the Athlete does not train yet bring it in, starting from none of the time.
-  The [load limit](#the-load-limit) still holds, so where the Week's Training Load, not the Athlete's hours, sets how much they train, more of one Sport means less of the other.
-  It is refused under one hour a week (`too-few-hours`), and for fewer hours of a Sport the plan does not train (`sport-not-trained`).
-- **Missing a week** (`miss-week`): busy time off from that Monday to its Sunday, ID `scenario`, so the week holds nothing and the restart after it is planned as after any time off, as [Interruptions and Restrictions](#interruptions-and-restrictions) describes.
-  The week must be a whole week still to come (`week-not-ahead`), one of the plan's (`week-outside-plan`), and not already off (`week-off-already`).
-- **Another Priority for a Goal Event** (`goal-event-priority`): the Goal Event with that Priority, so the season is worked back from its Anchors again, as [The season](#the-season) describes.
-  It is refused for a Goal Event the inputs do not hold, one already past, one with that Priority already, and one inside an Interruption (`goal-event-during-interruption`), since no Priority trains through time off.
-- **Another strength session** (`another-strength`): strength chosen alongside the Sports the plan trains where it plans none, or a second session a week where it plans one.
-  The second is placed as the first is, on a hard day with room for two or an easy day away from the days that matter, with a day between it and the first; a week with no such day, or that trims it to its limits, keeps one.
-  From engine 1.21.0 a Week whose two sessions would leave it no riding or running keeps one before it gives up both.
-- **Less volume overall** (`less-volume`): each Week aims for that share of its usual target and of the Athlete's hours, while the training level each later Week grows from stays the usual one, so the cut never compounds.
-- **Another Strength Focus** (`strength-focus`): every strength session built for that focus, from engine 1.22.0, as [Full-body strength](#full-body-strength) describes; it changes the Strength Focus in the inputs, so nothing else of the plan moves.
-  It is refused when the plan holds no strength (`no-strength`) or already has that focus (`same-strength-focus`).
-
-Moving a Sport's share, a second strength session and less volume need what no input of the Athlete says, so `planSeason` takes them as an optional `WhatIf`, which a Version never holds; without one it plans exactly as before, so every stored Version's input still gives the same plan.
-The decisions it makes with one arrived in engine 1.20.0.
-`golden/what-ifs.ts` explores every what-if for each Synthetic Athlete on the first day of their season into `golden/plans/what-ifs.txt`: only the Weeks it changes, before and after, with the Scenario's reasons and new trade-offs, or why it is refused, and the fingerprint covers it like a plan.
+- **The load limit still holds**, so where Training Load rather than hours sets how much they train, more of one Sport means less of the other.
+- **Less volume never compounds**, since the level each Week grows from stays the usual one.
+- **What no input of the Athlete says is a `WhatIf`**, which a Version never holds.
 
 ## Spotting a moved Threshold
 
-Workouts are set from the Athlete's Thresholds, so a Threshold left behind by their fitness sets every Workout too easy or too hard.
-`likelyThresholds(input)` spots a Threshold that recent Activities show has likely moved, so TrainWise can propose the new value, as [`planning`](../contexts/planning/README.md#threshold-proposals) offers it; it never changes one itself, and never from one Activity alone, as [`GLOSSARY.md`](../../../GLOSSARY.md) says.
-Its input is the Athlete's today, each Sport's Thresholds with the day they were last set, and the Activities of the last six weeks with what [measuring](../contexts/providers/README.md#measuring-activities) found in them.
+Workouts are set from the Athlete's Thresholds, so one left behind by their fitness sets every Workout too easy or too hard.
+`likelyThresholds` spots one that has likely moved, so planning can [propose it](../contexts/planning/README.md#threshold-proposals); it never changes one itself, and never from one ordinary Activity.
 
-- **What each Activity says.** A ride's best 20 minutes of power points to a threshold power of 95% of it, as Coggan and Allen give it.
-  A run that held the threshold heart rate, within 2.5 beats of it, for at least 10 minutes points to the pace it held there.
-  Measuring keeps heart rate in bands 5 beats wide around multiples of 5, so each band counts by the share of its 5 beats inside that window, and the window stays centred on a threshold heart rate of 172 or 176 as it is on 175; from engine 1.25.0, before which a threshold heart rate off a multiple of 5 read only the band nearest it.
-- **Drift.** Through a long even effort heart rate creeps up while pace does not, cardiac drift, so a tempo run, a long run or a race late in its course reaches the threshold heart rate at a pace below threshold, the commonest false sign of a slower Threshold.
-  A run has drifted when the 5 beats just below or just above the window hold at least half as long as the window, at a pace within 3% of its pace there; in a threshold session the heart rates either side hold the warm-up's, the recoveries' or harder intervals' pace, but for the moments heart rate takes to catch up.
-  Drift only ever makes a run look slower, so a drifted run still shows a faster Threshold, never a slower one; from engine 1.25.0.
-- **Which way.** Best 20-minute power is only a floor, since an easy ride says nothing of a lower Threshold, so threshold power only ever moves up; a run's pace at the threshold heart rate moves the threshold pace either way, and evidence both ways moves it neither.
-- **Several days.** A day counts once, by its strongest Activity, and only days after the Threshold was last set and within the last 42 days count.
-  The Threshold has likely moved once at least 3 days each show it at least 3% past where it is, and the likely value is the third strongest day's, so two exceptional days alone never set it.
-- **How sure.** 3 or 4 agreeing days make TrainWise moderately sure, `moderate`, and 5 or more highly sure, `high`.
-- **What it moves.** Each likely Threshold carries the Activities that show it, newest first, and each of its Zones' ceilings in the Athlete's own numbers before and after.
+- **A ride's power comes from its best 20 minutes, a run's pace from what it held at the threshold heart rate.**
+- **Heart-rate drift is left out.**
+  Late in a tempo run, a long run or a race, heart rate reaches the threshold at a slower pace, the commonest false sign of a slower Threshold, so a drifted run never shows one.
+- **A hard Threshold Test decides alone**, either way.
+  One that finds the Threshold where it is counts as setting it that day, which keeps it from going stale and which a Forecast counts as its age.
 
-- **A Threshold Test.** An Activity that carried out a [Threshold Test](#offering-a-threshold-test) to the end carries `thresholdTest`: the average speed and heart rate over its measured 20 minutes, a run's last 20 and a ride's effort, which planning reads from the test's step comparison.
-  The newest one decides on its own, either way, with `high` confidence, as long as it was run hard: its heart rate averaged at least 95% of the threshold heart rate, `TEST_HEART_RATE_SHARE`.
-  A 20-minute effort or the end of a 30-minute time trial sits at or above the threshold heart rate, so 95% leaves room for a heart rate a little low on the day, and a test held well below it, or with no heart rate or threshold heart rate to judge it by, counts only as an ordinary Activity.
-  A ride's threshold power is its best 20 minutes times 0.95, so a test can lower it too; a run's gives the threshold pace from its speed and the threshold heart rate from its heart rate, each proposed on its own when it moved at least 3%.
-  A test within 3% of the Threshold proposes nothing and counts as setting it on its day: `thresholdsConfirmed` gives that day, which keeps the Threshold from going stale and which a Forecast counts as its age; from engine 1.31.0.
-
-It plans nothing, but a Threshold Proposal's answer stores the engine version so the decision can be replayed, so its golden file, below, is part of the fingerprint and a changed decision bumps the version, as for a plan.
-Running power, a heart-rate Threshold from anything but a run's Threshold Test, and a first Threshold for a Sport without one are left out until a slice needs them.
+Running power, and a first Threshold for a Sport without one, are left out until something needs them.
 
 ## Offering a Threshold Test
 
-A Threshold set long ago and not shown since by the Athlete's training may be far from where they are, and the ordinary evidence above needs efforts at threshold they may not be doing.
-`thresholdTests(input, plan, ask)` offers a Threshold Test in its place, as [`planning`](../contexts/planning/README.md#threshold-tests) offers it as a Proposal.
+A Threshold set long ago and not shown since may be far from where the Athlete is, and spotting a move needs hard efforts they may not be doing.
+`thresholdTests` offers a test in place of a hard session within two weeks, as a [Proposal](../contexts/planning/README.md#threshold-tests).
 
-- **Which Threshold.** `staleThresholds` finds each Sport with a threshold pace or power set more than 42 days ago, `TEST_EVERY_DAYS`, or on an unknown day, that `likelyThresholds` does not already propose, no hard Threshold Test confirmed in those 42 days, and no Threshold Proposal was answered for with evidence in them.
-- **Where.** It replaces the first hard session of that Sport, `threshold-test-run` or `threshold-test-ride` in its place, from tomorrow to 14 days ahead, in a Base or Build Week that holds no Goal Event, so never in Peak, Taper or a race's Week.
-  Today stays as it is, as every Proposal keeps it no harder.
-  The change must pass `checkChange` and leave no rule broken on its day.
-- **Making room.** The test is longer and harder than the session it replaces, so in a Week planned up to the Athlete's hours or load limit it would break them.
-  Then the Week's later easy sessions are shortened five minutes at a time, the test's own Sport first, then the longest and earliest, never below 30 minutes, until the change passes; each carries `room-for-test`, with the minutes it had `from` and the test's day `on`, and the Proposal holds them with the test, so the Athlete sees the whole change.
-  Only the hours or load limit of the test's own Week are made room for; any other broken rule, or easy sessions that cannot shrink enough, means no test that day.
-- **When not.** Never while a Restriction covers any day from today to the test, never on a morning Readiness says `go-easier` or `easy-only`, and at most once a Sport in 42 days, whether it was approved, declined or let pass.
-  Readiness is judged only on the morning it is offered, as for every Proposal, never again on the test's own day, when the easier day of [Readiness](#readiness) offers its own change.
-- **Why.** The test Workout carries `threshold-test`, with `sport`, `measure` and `days` since the Threshold was set, absent when unknown, and the Proposal the same with `on`, the day it replaces.
-
-Its work steps set no targets, since the Athlete holds them as hard as they can, and the run's 30 minutes are three 10-minute parts with no recovery between, so its last 20 minutes are told apart.
-`threshold-test.spec.ts` checks it against every rule; the 42 days follow the six-week window the evidence above uses, and are revisited with the owner's first season.
+- **Only in a Base or Build Week without a Goal Event**, so never in Peak, Taper or a race's Week.
+- **Never while a Restriction covers any day up to it, or on a morning Readiness says to ease off.**
+  Readiness is judged on the morning of the offer, not again on the test's day, when [an easier day](#an-easier-day) makes its own offer.
+- **It is longer and harder than the session it replaces**, so the Week's later easy sessions may be shortened to make room, and the Proposal shows them too.
+- **It sets no targets**, since the Athlete holds it as hard as they can and the old Threshold is the one in doubt.
 
 ## Race Week
 
