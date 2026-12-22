@@ -199,63 +199,25 @@ TrainWise puts them on the Intervals.icu calendar, and Intervals.icu passes them
 
 ## Sending strength sessions to Hevy
 
-An Athlete who lifts with [Hevy](https://www.hevy.com) finds their next strength sessions there as routines, with each exercise, set, rep, rest and weight, and the sessions they finish there come back to TrainWise as Activities, so they never type a workout twice.
-Hevy is the second Provider, `hevy`, beside Intervals.icu, and uses the same `providers.connections`, `providers.deliveries` and `providers.delivery_leases` rows, keyed by Provider.
-Its public API is described by its [OpenAPI document](https://developers.hevy.com/openapi.json).
+An Athlete who lifts with [Hevy](https://www.hevy.com) finds their next strength sessions there as routines, and the sessions they finish come back as Activities, so they never type a workout twice.
+Hevy's [OpenAPI document](https://developers.hevy.com/openapi.json) describes its API and its [authentication guide](https://developers.hevy.com/authentication) its OAuth, which takes no PKCE.
 
-- **Connecting.** Hevy grants access through OAuth, as its [authentication guide](https://developers.hevy.com/authentication) describes, with the same steps as [Intervals.icu](#connecting): `POST /v1/providers/hevy/authorize` answers `https://hevy.com/oauth/authorize` with a sealed state, Hevy returns the browser to `/providers/hevy/callback`, which hands the code and state on to `trainwise://hevy`, and the app sends them with `PUT /v1/providers/hevy`.
-  The API exchanges the code at `https://hevy.com/api/token` with the client secret, form-encoded; Hevy takes no PKCE, so the sealed state alone ties the return to the Athlete who started it.
-  The answer carries an access token that lasts an hour, a refresh token, and the account's `user_id`, kept as `provider_athlete_id`, which Hevy's webhook names.
-  Both tokens are sealed as a [token is sealed](#sealing-tokens); a code Hevy refuses answers 409 `refused`, a state too old or someone else's 409 `expired`, and Hevy not answering 502 `unavailable`, and neither token reaches a log line or a refusal, which `no-token-leaks.spec.ts` proves.
-  The scopes, `read-workout`, `modify-routine` and `read-exercise`, are fixed on the OAuth app, so the Connection's `scope` says what the app asks for.
-  Connecting a different Hevy account removes the Activities and routine IDs of the one before; its Activities go even when the Athlete disconnected in between, as with [Intervals.icu](#connecting).
-  A Connection made before OAuth, with a pasted API key, was marked lost and its key forgotten by the `hevy_oauth` migration, so its Athlete connects again.
-- **Renewing.** Each job opens the access token, and one that runs out within 5 minutes is renewed first, with the refresh token at the same endpoint.
-  Each refresh token works once and the answer brings the next, so only the job that claims the Connection, by setting `refreshing_until` 30 seconds ahead, renews it, and saves the new pair before using it; a job that finds it claimed tries again later, and a claim a crashed job left runs out by itself.
-  Only a refresh Hevy refuses marks the Connection [lost](#a-lost-connection).
-  A request Hevy answers 401 is sent once more with a token renewed then, though it had not run out, and one refused even then was refused alone, as a 403 other than the routine limit is: Hevy does not say which a request outside the OAuth app's scopes gets.
-  Such a request fails as `forbidden`, with Hevy's status in the jobs Worker's log line, such as `forbidden 403`, and the Connection, the routines and the reading of workouts go on.
-  A renewal reads the Connection again once it holds the claim, so a job never spends a refresh token another job has already used.
-  A job that crashes after Hevy renewed but before saving loses the only working refresh token, so that Connection is lost at the next renewal and the Athlete connects again.
-- **What is sent.** The next two strength Workouts of the approved Season Plan, from the same first day as [Sending Workouts to the watch](#sending-workouts-to-the-watch), each as a routine in a folder named `TrainWise`.
-  Two, because a free Hevy account holds 4 routines in all, and the Athlete may keep their own.
-  Each routine is named by its day and template, such as `Tue 15 Dec · Strength maintenance`, and each exercise carries its Hevy exercise template, sets with reps or seconds, rest, and the planned kilograms, or a note to pick a weight that leaves a number of reps in reserve.
-- **Once each.** The two routines are fixed slots, kept in `providers.hevy_routines` with Hevy's routine and folder IDs and what was last sent, and updated in place with `PUT /v1/routines/{id}`.
-  A slot with no routine ID first adopts the routines already in the `TrainWise` folder, oldest first, and only then makes one, so sending again after a lost answer, or after reconnecting, never adds a routine.
-  A routine the Athlete deleted in Hevy answers 404, and is made again.
-  A slot whose Workout left the plan becomes `TrainWise: nothing planned`, rather than being deleted, since Hevy's API cannot delete a routine.
-- **When.** The same `deliver workouts` message that sends to Intervals.icu sends to Hevy after it, on approval, on connecting and every night, under its own lease.
-- **Statuses.** Each strength Workout sent has a Delivery, which the app shows as on Hevy, waiting, or failed with its reason; `routine limit` means Hevy refused a new routine because the account already holds 4.
-- **Reading back.** A `sync hevy workouts` message reads `GET /v1/workouts/events?since=` for the last 14 days.
-  It is recorded when Hevy's webhook says a workout was saved, every night, and when the phone asks for an [Update](../../../README.md), at most once each 5 minutes, since the webhook says nothing of a workout changed or deleted.
-  Each finished workout becomes a strength Activity, its load from its minutes at the strength factor of the [engine](../../engine/README.md), and a deleted one is removed, so reading again changes nothing; [matching](../training/README.md#matching-activities-to-workouts) then pairs it with its Workout.
-  The Activity keeps the workout's exercises in the order done, each with its Hevy exercise template and every set's kind, reps, kilograms, seconds and metres, so the phone can show what was lifted.
-  A field in a shape Hevy's spec does not give reads as not recorded rather than failing the read, and a set kind Hevy adds later counts as a working set.
-  A workout stored before exercises were kept gets them the next time it is read, which the 14 days of each read reach.
-- **Disconnecting.** `DELETE /v1/providers/hevy` renames each routine `TrainWise: disconnected` and empties it, best effort, then forgets both tokens, the Deliveries and the routine IDs; Hevy documents no way to revoke a token, so the Athlete removes TrainWise and the routines in Hevy.
-- **The webhook.** Hevy sends `POST /providers/hevy/webhook` with `{"type": "workout.created", "workoutId", "userId"}` whenever a connected account saves a new workout, signed in `Hevy-Signature` as `sha256=` and the hex HMAC-SHA256 of the raw body, keyed with the client secret.
-  The API checks the signature over the body as it arrived, in constant time, and refuses anything else with a 401; with no client secret set, every webhook is refused.
-  As with [Intervals.icu's webhooks](#webhooks), it never trusts who the webhook is about: it hands `userId` to the jobs Worker's `receiveHevy`, on the same `WEBHOOKS` binding, which records a `sync hevy workouts` message for every real Athlete holding that account, named after the workout, so Hevy sending it again records nothing new.
-  Hevy wants a 200 within 5 seconds and sends again after 1, 5 and 15 minutes otherwise; once the last fails it removes the app's webhook URL and emails its owner, who adds it again on [the app's page](../../../first_deploy.md#5b-hevy-the-oauth-app).
-  Any other `type` is answered and ignored.
+- **A refresh token works once.** Only the job that claims the Connection renews it, and it saves the new pair before using it.
+  Test: `is left to the job already renewing it, so no single-use refresh token is spent twice`.
+- **TrainWise keeps two routines and reuses them**, in a `TrainWise` folder.
+  A free Hevy account holds only 4, and Hevy's API cannot delete one, so a routine with no Workout is emptied.
+  Test: `puts the next two in the TrainWise folder once, even when sent again after TrainWise lost their IDs`.
+- **Hevy's webhook speaks only of new workouts**, so TrainWise also reads the last 14 days every night and when the phone asks for an Update, which finds what was changed or deleted.
+- **Hevy removes the webhook URL after its retries fail**, 1, 5 and 15 minutes later, and emails the app's owner, who adds it again on [the app's page](../../../first_deploy.md#5b-hevy-the-oauth-app).
 
 ### The Athlete's Exercise List
 
-An Athlete who connected Hevy can have the Coach put any exercise from their Hevy exercise list into a strength session, their own custom exercises included, not only the twenty or so of the [engine's catalogue](../../engine/README.md#strength-exercises).
-The list, the Exercise List in [`GLOSSARY.md`](../../../../GLOSSARY.md), comes from `GET /v1/exercise_templates` with the Athlete's own access token, a hundred to a page, and TrainWise keeps a copy of it, so a search never waits on Hevy.
-Hevy answers it only for an OAuth app with the `read-exercise` scope; for one without, the read fails as `forbidden`, the Athlete has no copy, and the Coach keeps to the catalogue.
+An Athlete who connected Hevy can have any exercise from their Hevy list in a strength session, their own custom ones included, not only those of the [engine's catalogue](../../engine/README.md#strength-exercises).
 
-- **The copy.** `providers.hevy_exercises` holds one row per exercise: Hevy's ID, title, type, primary and secondary muscle groups, equipment and whether it is custom, each as Hevy says it, since its list uses types such as `bodyweight_weighted` that its spec does not name.
-  Each read replaces the copy whole, so an exercise deleted in Hevy goes too, and only while the Connection it read with still stands; a read that fails partway keeps the copy as it was.
-- **When it is read.** A `sync hevy exercises` message, which the jobs Worker handles as it does `sync hevy workouts`, is recorded on connecting, and by a search that finds the copy over a week old or finds nothing, so an exercise just made in Hevy turns up on the next search.
-  The search's message is named after the Athlete and the quarter hour, so however often the Coach searches, Hevy is asked for the list at most four times an hour; Hevy publishes no rate limit, and a 429 waits as long as its `Retry-After` says.
-  A Synthetic Athlete never asks.
-- **Searching.** `searchExerciseListOf` finds the titles holding every word of the search in any order, each whole, as the start of a word, or within a typo or two by length, or the search written together over whole words, such as `pushup` for Push Up; it narrows by Hevy's muscle group, primary or secondary, and equipment, and answers the best fits first.
-  With no copy, such as for an Athlete without Hevy, it answers that there is no list, so the Coach keeps to the catalogue.
-- **Choosing one.** `listedExercisesOf` answers the exercises of the copy with the IDs the Coach names, which the engine sizes from its closest catalogue Exercise, as [Changing one Workout's Exercises](../../engine/README.md#changing-one-workouts-exercises) describes; the routine sent to Hevy names it by its own ID.
-- **To the phone.** `exerciseListOf` answers the copy while `hevyInUse` says the Connection works, which the Update sends on its last page whenever it was read again since the copy the phone names, so the phone can swap and search offline.
-- **Marks.** Disconnecting keeps the Athlete's [liked and avoided exercises](../planning/README.md#liking-and-avoiding-exercises) but leaves them unused, and connecting again puts them to use, in the same transaction as the Connection.
-- **Leaving.** Disconnecting, connecting another Hevy account and erasing the account delete the copy.
+- **A search never waits on Hevy.** It reads TrainWise's copy, and one that is old or finds nothing asks for a fresh copy for the next search.
+- **Without a copy, the Coach keeps to the catalogue**, as for an Athlete without Hevy or an OAuth app without the `read-exercise` scope.
+  Test: `keeps the Connection when Hevy refuses the exercise list, so strength sessions still go to Hevy and finished ones come back`.
+- **Leaving Hevy deletes the copy but keeps the [liked and avoided exercises](../planning/README.md#liking-and-avoiding-exercises)**, unused until they connect again.
 
 ## Background jobs
 
