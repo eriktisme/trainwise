@@ -437,203 +437,132 @@ Each reason is a code in [`reasons.ts`](reasons.ts), which the Coach's instructi
 - **Once a Proposal changes a Week**, `weekReasonsAfterChange` keeps only the reasons for what the Week aims for, not those for what it held.
 - **Old Versions keep their old codes**, such as `strength-needs-gym`.
 
+## Limits
+
+These are the numbers an Athlete notices.
+The ones the owner decided are under [Owner choices](#owner-choices); every other one here and in the code is a default, chosen conservatively within what its source gives.
+Each constant's comment names its source.
+A default stands until the owner revisits it, and a change to one goes through the [golden scenarios](#golden-scenarios).
+
+| What the Athlete notices                  | The limit                                                                                    | Held by                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| How fast the weeks grow                   | 7% a Week, never over 10% above the busiest of the last four                                 | `GROWTH`, `RAMP_CAP`                                  |
+| The lighter week                          | Every 4th, at 65%                                                                            | `RECOVERY_WEEK_EVERY`, `WEEK_SHARE`                   |
+| Hard sessions a week                      | 1 or 2, and 1 below 4 hours a week                                                           | `hardSessionsWanted`, `FEW_HOURS`                     |
+| How long a long run gets                  | 90 minutes for a 10 km, 120 for a half marathon, 180 for a marathon                          | `longMostMinutes`                                     |
+| How long a long ride gets                 | 210 minutes, or 330 for 150 km or more                                                       | `longMostMinutes`                                     |
+| The shortest long session                 | 50 minutes running, 90 riding                                                                | `LONG_LEAST_MINUTES`                                  |
+| How long an easy session is               | 30 to 75 minutes running, 30 to 120 riding                                                   | `EASY_LEAST_MINUTES`, `EASY_MOST_MINUTES`             |
+| Time split between two Sports             | 60 to 40 when both have a Goal Event, else 75 to 25                                          | `OTHER_SHARE_WITH_EVENT`, `OTHER_SHARE_WITHOUT_EVENT` |
+| A season without a Goal Event             | 12 Weeks of Base                                                                             | `NO_GOAL_EVENT_WEEKS`                                 |
+| The day before a Goal Event               | Easy, at most 40 minutes                                                                     | `DAY_BEFORE_EVENT_MOST_MINUTES`                       |
+| No running after a race                   | 7 days after a marathon, 4 after a half marathon, 2 after a shorter race, 1 after any C race | `runningRestAfter`                                    |
+| Where training restarts after time off    | 90% after up to 3 days, 80% to 7, 70% to 14, 60% to 28, then 50%                             | `restartFactor`                                       |
+| A day under `no-running`                  | At most 45 minutes of easy cycling                                                           | `RESTRICTED_MOST_MINUTES`                             |
+| A Workout shortened by hand               | To two thirds, and by at least 5 minutes                                                     | `SHORTENED_SHARE`, `LEAST_CUT_MINUTES`                |
+| Exercises in a strength Workout           | At most 6                                                                                    | `MOST_EXERCISES`                                      |
+| Weights planned                           | Two reps in reserve, in steps of 2.5 kg                                                      | `REPS_IN_RESERVE`, `WEIGHT_STEP_KG`                   |
+| Fewer hours in a what-if                  | No lower than 1 a week                                                                       | `LEAST_HOURS`                                         |
+| A new Threshold proposed                  | 3 days within 42, each 3% past it                                                            | `AGREEING_DAYS`, `SMALLEST_MOVE`                      |
+| A Threshold Test offered                  | After 42 days, at most once in 42, within the next 14                                        | `TEST_EVERY_DAYS`, `TEST_WITHIN_DAYS`                 |
+| Race Week                                 | From 7 days before                                                                           | `RACE_WEEK_DAYS`                                      |
+| Carbohydrate during                       | 30 to 60 g an hour past 60 minutes, 60 to 90 past 150                                        | `CARBOHYDRATE`                                        |
+| Drinking during                           | 400 to 800 ml an hour past 60 minutes, to thirst                                             | `FLUID_MILLILITRES`                                   |
+| Easy days after a race                    | 4 for each hour run, 1.5 for each hour ridden, from 2 to 28                                  | `RECOVERY_DAYS_PER_HOUR`                              |
+| Readiness needs before it judges          | 14 of the last 42 days                                                                       | `LEAST_USUAL_DAYS`, `USUAL_RANGE_DAYS`                |
+| A resting heart rate or HRV that has held | 3 days in a row                                                                              | `HELD_DAYS`                                           |
+| Two sources that disagree                 | Over an hour of sleep or 5 beats a minute                                                    | `DISAGREEING`                                         |
+
 ## Owner choices
 
-The owner approved these decisions, which the sections above describe:
+The owner decided these: ask before changing one.
 
-- 1 hard session in Base, 2 in Build, Peak and Taper, 1 opener in a Goal Event's Week, and at most 1 below 4 hours a Week.
-- The load limit of 10% over the busiest of the last four Weeks, growth of 7% a Week, three loading Weeks to one recovery Week at 65%, and two easy hours always allowed.
-- The Restrictions and the return to training, with no strength under any Restriction and the 45-minute limit under `no-running` and `easy-cycling-only`.
-- Anchoring on Goal Events, and showing the trade-off between A Goal Events rather than refusing.
-- No running in the days after a running race.
-- Hard sessions at most 40% of a Week's target, with the approved number of them kept first by shortening them.
-- A long session as a key day for spacing hard days.
-- Strength the day before a long session when no other day is free, rather than none, but never the day before a hard session or a Goal Event, also across the end of a Week, and never at the cost of a long or hard session or more than 5% of the Week's Training Load.
-- Strength on a day the hard-share cap freed under the same rule, never as a Week's only Workout where riding or running could have that time, and alone only when the Week's target is below one easy session.
-- No Goal Event planned inside an Interruption.
-- A Restriction's own Sports planned for an Athlete without history in them, only when it rules out all of theirs, and one session a day under every Restriction.
-- No long session before a B race in its Week.
-- Busy time off resuming normally, with 3 easy days only when the Athlete asks to ease back in.
-- A change that only takes load away never refused for a later Week's load limit; the later Weeks are trimmed so the load builds back gradually instead.
-- A moved Threshold: at least 3 days within the last 42, since it was last set, each at least 3% past it, the third strongest day's value, highly sure from 5 days, 95% of a ride's best 20 minutes, 10 minutes at the threshold heart rate for a run's pace, and threshold power only ever moving up.
-
-Every other coaching number is a documented default, chosen within what the sources give or, where they give nothing, conservatively.
-They stand until the owner revisits them, and any change goes through the [golden scenarios](#golden-scenarios) and a new engine version.
-
-| Default                                      | Value                                                                                                                                                                                                                                                                                                                                            | Basis                                                                                                                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Taper length                                 | 3 Weeks for a marathon, 2 for a half marathon or an A ride of 150 km or more, 1 otherwise                                                                                                                                                                                                                                                        | Bosquet and others (2007); Pfitzinger and Douglas for the marathon                                                                                                 |
-| Taper shares of the training level           | 80, 65 and 45% over 3 Weeks; 70 and 50% over 2; 55% over 1                                                                                                                                                                                                                                                                                       | Bosquet and others (2007), a 41 to 60% cut in volume; Mujika and Padilla (2003)                                                                                    |
-| Peak and Build                               | Up to 2 Weeks of Peak, 2 once 6 Weeks are left before the Taper and 1 once 3 are, and up to 8 Weeks of Build, Base taking the rest                                                                                                                                                                                                               | Bompa and Haff, a specific phase after a general one                                                                                                               |
-| Recovery after an Anchor                     | 2 Weeks after a marathon, 1 after any other A or B, none after a C; 50% of the training level, then 90% of it to build from                                                                                                                                                                                                                      | Pfitzinger and Douglas on recovering from a marathon; the rest is our choice                                                                                       |
-| B and C Goal Events inside the season        | A B Week at 80% with the 2 days before and the day after easy; a C trained through with the day before and after easy; either counted as a hard session                                                                                                                                                                                          | The A, B and C race priorities of Friel's _Training Bible_; the numbers are our choice                                                                             |
-| Two close Goal Events                        | The higher Priority, or the first of two in one Sport, keeps its whole Recovery and the second's Taper takes what is left, raced at the end of the Recovery with none left; equal Priority in different Sports keeps one Week of Recovery and gives the rest to the second's Taper; a Taper given way costs its Forecast 2% times the share lost | Pfitzinger and Douglas on recovering from a marathon; Mujika and Padilla (2003) on what a taper adds; the rest is our choice                                       |
-| Days around a Goal Event                     | The day before easy and at most 40 minutes; the 2 days before an A or B easy; 3 easy days after an A and 1 after a B or C                                                                                                                                                                                                                        | Pfitzinger and Douglas's race weeks; our choice                                                                                                                    |
-| Training level after time off                | 90% after up to 3 days, 80% up to 7, 70% up to 14, 60% up to 28, 50% beyond                                                                                                                                                                                                                                                                      | Our conservative choice; no single source sets it                                                                                                                  |
-| Time off as rest                             | A recovery Week becomes a loading Week while the restart after 4 or more days off still runs                                                                                                                                                                                                                                                     | Our choice: the time off already gave the rest                                                                                                                     |
-| Strength after an illness, injury or surgery | None for the 7 days of the restart                                                                                                                                                                                                                                                                                                               | Our conservative choice                                                                                                                                            |
-| No Goal Event                                | 12 Weeks of Base                                                                                                                                                                                                                                                                                                                                 | Bompa and Haff's general preparation; our choice of length                                                                                                         |
-| Sport split                                  | 60 to 40 when the other Sport has a Goal Event, 75 to 25 when it does not                                                                                                                                                                                                                                                                        | Section 4.2 of the [product brief](../../../PRODUCT.md)                                                                                                            |
-| Long session shares                          | A long run 30% of the Week's running, 40% below 5 hours; a long ride 40% of the Week's riding; the other Sport's long session once it has 150 minutes                                                                                                                                                                                            | Daniels, 25 to 30% at higher mileage; beginner half-marathon plans for the 40%                                                                                     |
-| Long session caps                            | A long run 90 minutes towards a 10 km, 120 a half marathon, 180 a marathon, 75 otherwise; a long ride 210, or 330 towards 150 km or more, and 150 otherwise                                                                                                                                                                                      | Pfitzinger and Douglas; Coggan and Allen                                                                                                                           |
-| Work in a hard run                           | Threshold work at most 10% of the Week's running, VO2max work 8%, race-pace work 20%                                                                                                                                                                                                                                                             | Daniels for threshold and interval pace; race pace is our choice                                                                                                   |
-| A Goal Event's own Training Load             | Left out of its Week's Training Load                                                                                                                                                                                                                                                                                                             | Our simplification until the engine estimates it                                                                                                                   |
-| Strength weight                              | Two reps in reserve: a cue without history, and with it the weight that leaves them, by Epley's estimate from sets of 1 to 10 reps, at most the heaviest lifted, rounded down to 2.5 kg                                                                                                                                                          | Helms and others (2016) for reps in reserve; Epley (1985) for the estimate                                                                                         |
-| Strength rest                                | 180 s after a squat or Romanian deadlift set, 90 s after a split squat set, 60 s after a calf raise or plank set                                                                                                                                                                                                                                 | The two to three minutes common for heavy compound lifts; our choice for the rest                                                                                  |
-| A Workout shortened or eased by hand         | An easy or long session to two thirds, at least 30 minutes; a hard one to its Template's shortest; each only when it takes at least 5 minutes off; an easy one in place of a hard one; strength to 30 minutes                                                                                                                                    | Our choice                                                                                                                                                         |
-| A Missed Workout                             | Easy sessions, strength and Goal Events skipped; a hard or long session in place of a later easy session of its Sport in its Week, as planned or shortened, the other later easy sessions trimmed to make room, or else skipped                                                                                                                  | Our choice, within the brief's rule never to cram a missed session into the Week                                                                                   |
-| Race Week                                    | A and B Goal Events on their day in the approved plan, from 7 days before to the day itself; none under an Interruption but pain, and under pain a race to confirm with no stretch pacing                                                                                                                                                        | Our choice; Pfitzinger and Douglas's race weeks; section 7 of the brief for pain                                                                                   |
-| Run pacing                                   | Even, at each Target's pace, splits every 5 km; to finish, the middle of the endurance band, 78 to 87% of threshold speed                                                                                                                                                                                                                        | Abbiss and Laursen (2008) on even pacing; Daniels for long runs at easy pace                                                                                       |
-| Ride pacing                                  | At most 95% of threshold power up to 1 hour, 90% up to 2, 85% up to 4, 80% up to 6 and 75% beyond, by each Target's time; the first hour 10 points lower and the second 5; heart rate in step through the bands                                                                                                                                  | Coggan and Allen's intensity factors for races, about 0.95 to 1.05 up to an hour and 0.85 to 0.95 for two to four hours; beyond four hours our choice              |
-| Estimated speeds                             | 25 km/h for a ride and 2.5 m/s for a run, only where no time Target or threshold pace says                                                                                                                                                                                                                                                       | Our choice                                                                                                                                                         |
-| Carbohydrate                                 | Carbohydrate-rich meals for 2 days before past 90 minutes; breakfast 3 hours before; 30 to 60 g an hour during past 60 minutes, and 60 to 90 past 150 up to what has been practised, every 20 minutes                                                                                                                                            | Thomas, Erdman and Burke (2016); Jeukendrup (2014)                                                                                                                 |
-| Readiness's Usual Range                      | The middle 80% of the 42 days before today, at least 30 minutes, 4 bpm, 5 ms or 5 of Form wide, shown from 14 days of values; a value up to 7 days old shown as from an earlier day, never judged                                                                                                                                                | The owner's recommended default in #170; 42 days, as Fitness counts                                                                                                |
-| Readiness's sources                          | The source with the newest value, on the same day the one that can judge, then Intervals.icu, each against its own Usual Range; a disagreement is more than 60 minutes of sleep or 5 beats a minute apart                                                                                                                                        | The owner's recommended default in #178, as section 11 of the product brief trusts Intervals.icu                                                                   |
-| Readiness's judgement                        | Off outside the Usual Range on the worse side, far off past half its width; go easier with two off, or a resting heart rate, HRV or Form far off, never one short night alone, easy only with three off, two far off, or a resting heart rate or HRV off 3 days in a row                                                                         | Our conservative choice, and the owner's that a short night alone is not enough; Plews and others (2013) on reading HRV against the Athlete's own rolling baseline |
-| Fluid and electrolytes                       | Drinking with breakfast; 400 to 800 ml an hour during past 60 minutes, to thirst; electrolytes past 120 minutes                                                                                                                                                                                                                                  | Sawka and others (2007)                                                                                                                                            |
+- One hard session a Week in Base and two in Build, Peak and Taper, to keep most of the Week easy (`hardSessionsWanted`).
+- One opener in a Goal Event's Week: `puts the opener before the Goal Event in its Week, and none after it`.
+- At most one hard session a Week below 4 hours (`FEW_HOURS`).
+- No Week over 10% above the busiest of the last four, to stay well inside what the sources tie to injury (`RAMP_CAP`).
+- Growth of 7% a Week, under the limit so rounding never meets it (`GROWTH` in `rules.ts`).
+- Three loading Weeks to one recovery Week (`RECOVERY_WEEK_EVERY`), at 65% (`WEEK_SHARE`).
+- Two easy hours always allowed, so a restart is never stuck at zero (`FLOOR_LOAD`).
+- What each Restriction plans (`RESTRICTED_SPORTS`), and how training returns after time off (`restartDays`, `restartFactor`).
+- No strength under any Restriction, since the engine cannot know which part of the body is hurt (`dayRule`).
+- At most 45 minutes under `no-running` and `easy-cycling-only` (`RESTRICTED_MOST_MINUTES`).
+- One session a day under every Restriction: `keeps easy sessions their usual length under easy-only, one a day even on a double day`.
+- A Restriction brings in a Sport the Athlete has no history in only when it rules out all of theirs: `plans easy cycling for a runner who never rides, under no-running, and says why`.
+- The season is anchored on Goal Events (`anchorsOf`).
+- Two A Goal Events too close are planned and the trade-off shown, rather than refused: `shows the trade-off rather than refusing when two A Goal Events are too close to recover and taper between`.
+- No running in the days after a running race (`runningRestAfter`).
+- Hard sessions hold at most 40% of a Week's target (`HARD_MOST_LOAD_SHARE`).
+- The approved number of hard sessions comes first, by shortening them: `keeps the approved hard sessions under the 40% cap by shortening them, dropping one only when its shortest form does not fit`.
+- A long session is a key day when spacing hard days: `plans no hard session the day after a long one, across Sports and Weeks`.
+- Strength goes the day before a long session when no other day is free, rather than none: `puts strength before a long session when no other day is free, and never says a Week that turned it back had no room`.
+- Strength never goes the day before a hard session or a Goal Event: `keeps strength off the day before a hard session or a Goal Event, across the end of a Week too`.
+- Strength before a long session never costs a long or hard session, or more than 5% of the Week's Training Load (`FALLBACK_LEAST_LOAD_SHARE`).
+- Strength takes a day the hard-share limit freed by the same rule (`withStrength`).
+- Strength is never a Week's only Workout where riding or running could have that time: `gives riding or running the only time a Week has, where strength would otherwise stand alone, and counts a race as that time`.
+- Strength stands alone when the Week's target is below one easy session, since that beats nothing (`chosenFill`).
+- No Goal Event is planned inside an Interruption: `plans no Goal Event inside an Interruption, and names the trade-off so the Athlete can move or drop it`.
+- A race inside a Pain Report's Restriction alone stays in the plan, for the Athlete to confirm (`racesThrough`).
+- No long session before a B race in its Week, since the race is that Week's long effort: `plans no long session before a B race in its Week, since the race is that Week’s long effort`.
+- Busy time off resumes as normal, with 3 easy days only when the Athlete asks: `resumes training straight after busy time off, unless the Athlete asked to ease back in`.
+- A change that only takes load away is never refused for a later Week's load limit; the later Weeks are trimmed instead (`buildBackGradually`).
+- A Threshold has moved once 3 days show it (`AGREEING_DAYS`), so one good day never does.
+- Those days fall within the last 42 (`THRESHOLD_WINDOW_DAYS`) and since the Threshold was last set: `counts only what was done since the Threshold was set, in the last six weeks`.
+- Each of those days shows it at least 3% past where it is (`SMALLEST_MOVE`).
+- The new Threshold is the third strongest day's, so two exceptional days never set it: `proposes the third best day of several, with the Activities and Zones it moves`.
+- TrainWise is highly sure from 5 days (`SURE_DAYS`).
+- A ride points to 95% of its best 20 minutes, as Coggan and Allen give it (`SHARE_OF_20_MINUTES`).
+- A run counts once it held the threshold heart rate for 10 minutes (`HELD_SECONDS`).
+- Threshold power only ever moves up, since an easy ride says nothing of a lower one; a hard Threshold Test decides alone (`estimateOf`).
+- Thresholds stand in for recent easy and long efforts when pacing a run to finish (`FINISHING` in `race-week.ts`).
+- One far-short night alone stays `ready`: `stays ready after one far-short night alone`.
 
 ## Golden scenarios
 
-The Synthetic Athletes' seasons, from [`domain/simulation`](../simulation/README.md), run through the engine on every change, in `golden/golden.spec.ts`.
-Each one's engine inputs were made from its roster entry, its body as Thresholds and Zones, a simulated month as its recent Training Load, and the Goal Events, Availability and Interruptions it describes, then frozen as data in `golden/inputs/`.
-Frozen, so a change to the simulator never changes a golden plan; only a change to the engine does.
-`golden/scenarios.ts` names each scenario and says what it tests.
-`two-a-events` adds the two-event Athlete aiming at a marathon and a 200 km ride eleven days apart, both A, to keep that trade-off in view.
-Three more weigh [two close Goal Events](#two-close-goal-events) for the same Athlete: `a-events-a-week-apart`, the marathon and the ride a week apart, both A; `a-then-b`, the ride as a B two weeks after the marathon; and `b-before-a`, a B half marathon two weeks before the marathon.
-`golden/close-goal-events.ts` renders into `golden/plans/close-goal-events.txt` each of those four plans from four weeks before the marathon, with the two-event Athlete's frozen season from `golden/inputs/forecasts.json`, then each Goal Event with the other Priority as a Scenario plans it: the trade-offs and both Goal Events' Forecasts each time, so a reviewer sees one Goal Event's Priority move the other's Forecast; a ride of 200 km gets no range, as [Forecasting a Goal Event](#forecasting-a-goal-event) says, so the running pairs show it.
-The fingerprint covers it like a plan.
-`chosen-sports` gives the two-event Athlete running and strength as their Chosen Sports with no gym, so the sportive brings cycling back and strength is bodyweight.
-`golden/one-day-free.ts` renders into `golden/plans/one-day-free.txt` the novice starting on a Thursday with only Saturday and an hour a week, as [Filling a Week](#filling-a-week) describes; the fingerprint covers it like a plan.
-`mobility` gives the time-crunched Athlete every Sport and mobility as their Chosen Sports, so a reviewer sees where mobility finds room in their few hours, and that the sore foot's Restriction takes it out.
-`running-with-gym` gives the novice running alone as their Chosen Sports with a gym, so it plans as the novice did: gym access says what strength could use, and changes nothing when strength is not chosen.
-`golden/redraft.ts` renders into `golden/plans/redrafts.txt` the novice's season drafted again on the Wednesday of each Week of its Base and Build: the kind of each Week lived, then of each Week of the Draft, so a reviewer sees each Draft carry on the recovery Week rhythm, as [The season](#the-season) describes; before engine 1.28.0, the Draft from 2027-01-27 planned six loading Weeks in a row.
-The fingerprint covers it like a plan.
+The seasons of made-up athletes, the Synthetic Athletes of [`domain/simulation`](../simulation/README.md), run through the engine on every change, and each answer is compared with the text a reviewer last approved.
+Their inputs are frozen in `golden/inputs/`, so a change to the simulator never changes a golden file; `golden/scenarios.ts` says what each season tests.
 
-`golden/options.spec.ts` renders the Workout Options each Synthetic Athlete gets into `golden/options/<scenario>.txt`, for the plan's second Week and the Week after each Interruption, seen from the Sunday before: each option, its Week's load, and whether it is offered or left out and why.
-A changed option fails it until `-u` rewrites the file and a reviewer reads the diff; it is not part of the engine's fingerprint, since no Version holds options, so it needs no new engine version.
-The Coach reads options through its `workout_options` tool, so a change to what they hold still asks for a new run of [the Coach's eval](../contexts/coaching/README.md#scoring-the-coach), whose own fingerprint hashes what the Coach's tools answer.
+A change that alters any decision fails until it is approved:
 
-`golden/forecasts.ts` renders each Synthetic Athlete's Forecasts into `golden/plans/forecasts.txt`, from 60 weeks of their season up to their first Goal Event, so Fitness has its 252 days before the first day forecast.
-`golden/freeze-forecasts.ts` made `golden/inputs/forecasts.json` from the simulation, with the Goal Events of their roster entry, their Thresholds as set 24 weeks before the first Goal Event, their weight, and how much of their plan each followed; run it again only to change the frozen data on purpose.
-It forecasts every Goal Event ahead on every fourth Monday of those 24 weeks and three days before the first, against the Season Plan the engine makes on that day, and a 100 km run and a 300 km ride for the two-event Athlete, which get no range.
-`rising` gets faster over its season, so its likely 10 km and half marathon times come down; a Goal Event far off gets a wider range and lower confidence than one close by; time-crunched, which follows its plan loosely, gets wider ranges.
-Time-crunched's 100 km sportive has its course, 1,200 m of climbing, so it gets a range with no 20% slow end and is `medium` where the evidence allows, while the two-event Athlete's 180 km sportive has none and stays `low`, with adding the course as an improvement.
-The last part races time-crunched in a hilly 60 km ride two weeks before their last checkpoint, 4% faster than their training said, and forecasts their sportive that day again: about 4% faster than without the race, with a narrower range and the race among what it rests on.
-The fingerprint covers it like a plan.
-
-`golden/thresholds.ts` renders the likely Thresholds of two Synthetic Athletes into `golden/plans/thresholds.txt`, from the last six weeks of their seasons frozen in `golden/inputs/thresholds.json`.
-`rising` gets 8% faster and stronger over its season while its Thresholds stay as set, so both its Thresholds move; `one-good-day` is the steady two-event Athlete with one ride far above the rest, which moves nothing.
-`novice-drifting` and `two-event-drifting` are their runs of the six weeks before their seasons, from the simulation with heart rate drifting, at threshold heart rates of 176 and 174: steady tempo and long runs drift into the window at a pace below threshold, which before engine 1.25.0 proposed a running Threshold 20% and 6% slower, and now moves nothing.
-The fingerprint covers it like a plan, since a stored answer names the engine version it was worked out under.
-
-`golden/readiness.ts` renders each Synthetic Athlete's Readiness on every morning of the 24 Weeks before the golden scenarios' first day into `golden/plans/readiness.txt`, from their own simulated Wellness and Training Load, which `golden/freeze-readiness.ts` froze into `golden/inputs/readiness.json`; run it again only to change the frozen data on purpose.
-Both freeze scripts end a season as the day it leads up to begins where the athlete lives, and date each session by the athlete's own day, as the simulation does; the frozen files were made before that, by UTC days, and stay as they are until refrozen on purpose.
-`two-sources` is `two-event` wearing a second watch that reaches Apple Health, reading a steady 50 minutes less sleep and 4 beats more, with HRV as SDNN, while Intervals.icu misses every seventh day and ten days in the middle: each part names its Provider in brackets and any `disagrees`, so a change to which source is read, or when two disagree, fails until approved.
-`two-event` goes easier and then easy only, with `rest-if-unwell`, in the days around its two weeks off ill; `novice` is judged without HRV, which its device never records; and every Synthetic Athlete is ready on most mornings, going easier on a few, such as a resting heart rate and HRV both off the morning after a hard day.
-The fingerprint covers it like a plan, since a stored Readiness names the engine version it was worked out under.
-
-`golden/check-ins.ts` renders into `golden/plans/check-ins.txt` the mornings of the same 24 Weeks each Synthetic Athlete would be asked a Check-in, with the sessions they did that day as its Workouts, the doubts and the questions, and how many mornings it asked of those with a hard or long Workout, so a change in how often it asks is seen in review.
-`freeze-readiness.ts` froze the kind of each session beside the Wellness, from its name, so an easy run the roster runs a little hard is still easy.
-It asks on few mornings: 21 of 161 for `two-event`, about one a week, 18 for `time-crunched`, 10 for `rising` and 3 for `novice`, which has few hard or long days.
-The fingerprint covers it too.
-`golden/easier-days.spec.ts` renders into `golden/easier-days/<scenario>.txt` the Proposals each Synthetic Athlete's season would get from Readiness: each of their frozen mornings of going easier or easy only, laid whole weeks later onto their golden plan weekday for weekday, from the Monday of their first morning to the Monday the plan starts, with the easier day offered against the plan as it is, or why none, or `outside the plan` for a morning that lands past its end.
-Each Proposal is run through the checks drafting runs, and one they would refuse says so.
-`two-event` gets its long runs and a long ride shortened, one of them with two later long sessions trimmed to build back, and a hard run eased, `time-crunched` a hard ride eased, `novice` a long run shortened, and most low mornings fall on an easy day and get nothing; none needs the swap.
-Like the options file, it fails until `-u` rewrites it and a reviewer reads the diff, and it is not part of the engine's fingerprint.
-
-Each plan is rendered as text into `golden/plans/<scenario>.txt`, one Workout to a line, and compared with the committed file.
-A change that alters any decision fails the spec until it is approved:
-
-1. Run `pnpm --filter backend tests domain/engine -u`, which rewrites the plan files.
+1. Run `pnpm --filter backend tests domain/engine -u`, which rewrites the golden files.
 2. Read their diff: it shows each changed Workout, Week and reason, line by line.
-3. Bump `ENGINE_VERSION` in `version.ts` and add the new version's fingerprint, which the failing fingerprint test prints, to `golden/fingerprints.json`.
-4. Commit the plans, the version and the fingerprint together, so the reviewer approves the change in the diff.
+3. Bump `ENGINE_VERSION` in `version.ts` and add the new version's fingerprint, which the failing test prints, to `golden/fingerprints.json`.
+4. Commit the files, the version and the fingerprint together, so the reviewer approves the change in the diff.
 
-The fingerprint test fails while the plans change and the version does not.
-Writing a new fingerprint under the old version would get past that test, so CI also checks, in `.github/scripts/engine-fingerprints.sh`, that every version `master` already holds keeps its fingerprint: a change may only add a version.
-Together they mean a changed decision can never ship under an old version.
-CI never writes a plan file, so a missing or changed one fails there too.
+- **A changed decision never ships under an old version.**
+  CI also checks, in `.github/scripts/engine-fingerprints.sh`, that every version `master` holds keeps its fingerprint.
+- **The fingerprint covers `golden/plans/` only.**
+  Workout Options, easier days and Race Weeks have golden files too, which need the diff read but no new version.
+- **A changed Workout Option still needs a new run of [the Coach's eval](../contexts/coaching/README.md#scoring-the-coach)**, since the Coach reads them.
+- **Run `golden/freeze-forecasts.ts` or `golden/freeze-readiness.ts` only to change the frozen data on purpose.**
+  They now date each session by the athlete's own day, and the frozen files were made before that, by UTC days.
+- **CI never writes a golden file**, so a missing one fails there too.
 
 ## Tests
 
-All of them are unit tests, with no database.
+All are unit tests, with no database, through what `index.ts` offers.
+`properties.spec.ts` checks the rules on random inputs, with a fixed seed in CI.
+For a wider search, or a seed a failure printed, run it with `ENGINE_SEED`:
 
-- `season.spec.ts`, `load.spec.ts`, `week.spec.ts`, `sports.spec.ts`, `interruptions.spec.ts`, `targets.spec.ts`, `exercises.spec.ts` and `render.spec.ts` test each rule through `planSeason`.
-- `properties.spec.ts` uses fast-check on random inputs, with start dates across a dozen years, leap days and the weeks the clocks change among them:
-  - nothing inside an Interruption that stops training, no Goal Event inside any Interruption, and only easy, allowed Workouts under a Restriction;
-  - no Week over the load limit, and no limit below two easy hours;
-  - hard days apart from each other, from Goal Events and from the day after a long session, and the opener before its Goal Event;
-  - no running in the days after a running Goal Event;
-  - no long session before a B race in its Week;
-  - restart days that stay easy;
-  - mobility only on a day holding nothing else or only easy sessions, at most two a Week, with every other Workout and the Week's Training Load as without mobility, no rule broken that the plan without it keeps, and a Week without mobility saying why unless it holds no training;
-  - Workouts only on the Athlete's days, slots and hours;
-  - reasons that hold for the Week as planned: a `long-too-short` whose minutes are the Week's easy time of that Sport and under its least, `long-session` only at its least, each `hard-session` counting the hard sessions its Week holds, each strength reason true of its day and the day after, and every Week that would hold strength but has none, unless it is fully off, carrying exactly one reason, and a true one: `strength-no-room` only where every day of the Athlete's holds a long session or Goal Event, a hard session it cannot share, or comes the day before a hard session or Goal Event, `strength-turned-back` only beside a free day before a long session or a day the cap freed, `strength-made-way` never in a race Week, time off, pain or a race only where they fall, and named ahead of a turned-back day wherever time off took a free day, a trim's `limit` of `load` only in a Week trimmed to its load limit, and of `hours` only in one that was over its minutes then and fits them now, for an Athlete with a gym, one who chose bodyweight strength, and one with pain;
-  - no Week holding strength alone, or nothing at all, where the same Week without a gym holds riding or running, and every `strength-made-way` Week holding the same Workouts as without a gym, with no race among them;
-  - no strength the day before a hard session or a Goal Event, across the end of a Week too;
-  - no more than three loading Weeks in a row when the plan is drafted again on any day of it, counting the Weeks lived before;
-  - and the same plan for the same inputs with every list shuffled.
+```sh
+ENGINE_SEED=random pnpm --filter backend tests domain/engine/properties.spec.ts
+```
 
-  CI runs them with a fixed seed.
-  Each has 5 seconds of CPU time, as `process.threadCpuUsage` counts it, rather than a wall-clock timeout, so a slower engine fails them and a busy machine does not.
-  For a wider search now and then, run them with `ENGINE_SEED=random`, or a seed a failure printed, such as `ENGINE_SEED=random pnpm --filter backend tests domain/engine/properties.spec.ts`.
-
-- `purity.spec.ts` checks that the engine's own files import only each other and read no clock, randomness, network or environment.
-- `check.spec.ts` tests checking a change, through `checkChange`.
-- `options.spec.ts` tests the Workout Options, through `optionsFor`, and `build-back.spec.ts` building back gradually.
-- `pain.spec.ts` tests Pain Reports through `planSeason`, `painEasings` and `easePain`.
-- `missed.spec.ts` tests Missed Workouts through `resolveMissed`.
-- `thresholds.spec.ts` tests spotting a moved Threshold, through `likelyThresholds`.
-- `threshold-test.spec.ts` tests offering a Threshold Test, through `thresholdTests`.
-- `race-week.spec.ts` tests Race Week, through `raceWeeks`, and `golden/race-week.spec.ts` renders each Synthetic Athlete's.
-- `forecast.spec.ts` tests forecasting a Goal Event, through `forecastGoalEvent`.
-- `readiness.spec.ts` tests Readiness, through `judgeReadiness` and `formBetween`, and asking a Check-in, through `checkInFor`.
-- `insights.spec.ts` tests each Insight's rule at its limits, through `noticeInsights`.
-- `golden/golden.spec.ts` holds the golden scenarios and the version fingerprint; `golden/pain.ts` adds each place and severity of pain, and pain reported again, eased on the two-event Athlete's season, into `golden/plans/pain.txt`, `golden/thresholds.ts` each likely Threshold into `golden/plans/thresholds.txt`, and `golden/missed.ts` the time-crunched Athlete's Missed Workouts into `golden/plans/missed.txt`, all of which the fingerprint covers too.
+Each property has 5 seconds of CPU time rather than of the clock, so a slower engine fails and a busy machine does not.
 
 ## What it leaves out
 
-- Adapting to what happened beyond a Missed Workout and pain, which is Stage 3; it checks a change, as [Checking a change](#checking-a-change) describes, eases pain, as [Pain](#pain) does, and answers Missed Workouts, as [Missed Workouts](#missed-workouts) does.
-- Storing a Season Plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts to the watch (#27), and any screen.
-- Mobility sessions, which no Template covers yet, and recovery days from Availability, which the athletes context does not hold yet.
-- Estimating a Goal Event's own Training Load: the Goal Event is a Workout without a template, and a Week's Training Load leaves it out.
-- Choosing Exercises for the Athlete beyond gym or no gym and their Strength Focus: every strength Workout of a template has the same Exercises, the weight grows only as the history does, and a bodyweight Exercise grows only from one Phase to the next.
-
-## Layout
-
-| File                | What it holds                                                           |
-| ------------------- | ----------------------------------------------------------------------- |
-| `index.ts`          | What callers use: `planSeason`, `renderPlan`, the types and the version |
-| `inputs.ts`         | The engine's own input types                                            |
-| `plan.ts`           | The Season Plan's types and the reason codes                            |
-| `rules.ts`          | Every number the engine decides with                                    |
-| `season.ts`         | Phases and Weeks, worked back from the Anchors                          |
-| `calendar.ts`       | What each day allows, from Availability, Interruptions and Goal Events  |
-| `week.ts`           | Filling one Week                                                        |
-| `plan-season.ts`    | The season Week by Week, with the training level and the load limit     |
-| `templates.ts`      | The Workout Templates                                                   |
-| `exercises.ts`      | The Exercises the strength templates use, and their weights             |
-| `intensity.ts`      | Intensity bands and Training Load                                       |
-| `targets.ts`        | Targets in the Athlete's own numbers and Zones                          |
-| `render.ts`         | The plan as text                                                        |
-| `check.ts`          | Checking a change to a plan against the rules it must keep              |
-| `options.ts`        | The Workout Options: moving, swapping, shortening and easing a Workout  |
-| `build-back.ts`     | Trimming later Weeks after a change that takes load away                |
-| `pain.ts`           | Pain Reports into Restrictions, the Proposal easing them, their numbers |
-| `missed.ts`         | The Resolution of Missed Workouts                                       |
-| `scenario.ts`       | A what-if planned on a copy of the inputs                               |
-| `thresholds.ts`     | Spotting a Threshold that moved, and its numbers                        |
-| `threshold-test.ts` | Offering a Threshold Test for a stale Threshold, and its numbers        |
-| `race-week.ts`      | Race Week: pacing and the rest of the Taper, and its numbers            |
-| `fuelling.ts`       | Fuelling for a Goal Event and a long Workout, and its numbers           |
-| `forecast.ts`       | Forecasting a Goal Event as a range, and its numbers                    |
-| `condition.ts`      | Fitness, Fatigue and Form, as the app works them out                    |
-| `readiness.ts`      | Judging today's Readiness against the Usual Range, and its numbers      |
-| `check-in.ts`       | Whether to ask a Check-in today, and which questions                    |
-| `insights.ts`       | What TrainWise notices the Athlete should know, and its numbers         |
-| `golden/`           | The golden scenarios, their frozen inputs, their plans and fingerprints |
+- Storing a plan, which [`planning`](../contexts/planning/README.md#season-plans) does, sending Workouts anywhere, and any screen.
+- Adapting to what happened beyond Missed Workouts, pain, races, Readiness and Thresholds.
+- Recovery days from Availability, which the athletes context does not hold yet.
+- A strength or hard session done the day before the plan starts, so its first Monday may follow one.
+- Choosing Exercises beyond the gym, the Strength Focus, and what the Athlete likes, avoids or asks for.
+  A weight grows only as the history does, and a bodyweight Exercise only from one Phase to the next.
 
 ## Sources
+
+The sources set the shape, and the exact numbers are our choices within the ranges they give.
+The golden scenarios test the software, not physiology, as section 15 of the brief says.
 
 - Abbiss and Laursen (2008), "Describing and understanding pacing strategies during athletic competition", _Sports Medicine_.
 - Bompa and Haff, _Periodization: Theory and Methodology of Training_.
@@ -661,6 +590,3 @@ All of them are unit tests, with no database.
 - Spurrs, Murphy and Watsford (2003), "The effect of plyometric training on distance running performance", _European Journal of Applied Physiology_.
 - Stöggl and Sperlich (2014), "Polarized training has greater impact on key endurance variables than threshold, high intensity, or high volume training", _Frontiers in Physiology_.
 - Thomas, Erdman and Burke (2016), "American College of Sports Medicine joint position statement: nutrition and athletic performance", _Medicine and Science in Sports and Exercise_.
-
-The sources set the shape: the split of easy and hard, the taper, the load limit, the place of strength, even pacing and how much to eat and drink.
-The exact numbers in `rules.ts` are our choices within the ranges they give, and the golden scenarios test the software, not physiology, as section 15 of the brief says.

@@ -80,7 +80,7 @@ Which source Readiness reads, and when the two disagree, is the Training Engine'
 ## Readiness
 
 Each morning the Athlete learns how ready they are to train today, and why: one of three words, ready, go easier or easy only, never a score, with each part set against their Usual Range, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names it.
-The judgement itself is the Training Engine's `judgeReadiness`, whose rules and numbers [the engine README](../../engine/README.md#readiness) gives; this context gathers its input and keeps what it said.
+The judgement itself is the Training Engine's `judgeReadiness`, whose rules [the engine README](../../engine/README.md#readiness) gives and whose numbers are in `readiness.ts`; this context gathers its input and keeps what it said.
 
 `readinessToday` works out today's Readiness, in the Athlete's time zone, or with none the day it is furthest east, as the plan counts today, from their Wellness of today and the 42 days before, their answers to today's Check-in, and from Form at the end of each of the 43 days before today, which it works out with the engine's `formBetween` from 252 more days of Activities read through [`training`](../training/README.md).
 It stores the answer in `wellness.readiness`, one row per Athlete and day, with the engine version, the input it read and a SHA-256 of that input, so a judgement can always be explained and worked out again.
