@@ -419,6 +419,7 @@ type ParamsOf<T> = Readonly<Record<string, Readonly<Record<string, T>>>>
 // Reason params in minutes whose names do not say so.
 const MINUTE_PARAMS: ParamsOf<true> = {
   'long-capped': { most: true },
+  'run-capped': { most: true, longest: true },
   'long-session-trimmed': { least: true },
   'long-too-short': { least: true },
   'strength-trimmed': { most: true },

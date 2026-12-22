@@ -31,12 +31,14 @@ import {
   EASY_AIM_MINUTES,
   EASY_LEAST_MINUTES,
   EASY_MOST_MINUTES,
+  GROWN_LONG_RUN_MOST_SHARE,
   LONG_LEAST_MINUTES,
   HARD_MOST_LOAD_SHARE,
   longShare,
   longMostMinutes,
   OTHER_LONG_FROM_MINUTES,
 } from './rules'
+import { longestRunBefore, mostRunMinutes, type RunOn } from './run-length'
 import { hasTargets, targetsFor } from './targets'
 import { TEMPLATES, type IntervalShape, type TemplateName } from './templates'
 
@@ -77,6 +79,10 @@ export interface WeekRequest {
   readonly purpose: Reason
   /** The share of the training level the Week's target is, after every limit, which sets how long its easy and long sessions are. */
   readonly share: number
+  /** The runs of the 30 days before the Week, which how long its own may be grows from; absent limits none. */
+  readonly runsBefore?: readonly RunOn[]
+  /** What the long run aims for as it grows towards an A half marathon or marathon; absent where it does not grow. */
+  readonly longRunAim?: number
   /** While time off leaves only some Sports: the most Training Load each Sport may hold, and the busiest Week it grows from; absent otherwise. */
   readonly sportMostLoad?: Readonly<
     Partial<
@@ -89,6 +95,8 @@ export interface WeekRequest {
 }
 
 export interface FilledWeek {
+  /** Whether a run was held to 10% over the longest of the 30 days before it. */
+  readonly runsCapped: boolean
   readonly workouts: readonly Workout[]
   /** Mobility left out, so it never moves the training level or the load limit of the Weeks after. */
   readonly trainingLoad: number
@@ -96,7 +104,9 @@ export interface FilledWeek {
   readonly reasons: readonly Reason[]
 }
 
+const STEP_MINUTES = 5
 const round5 = (minutes: number): number => Math.round(minutes / 5) * 5
+const floor5 = (minutes: number): number => Math.floor(minutes / 5) * 5
 
 const thresholdsOf = (
   request: WeekRequest,
@@ -141,6 +151,10 @@ interface Draft {
   readonly sport: EnduranceSport | 'strength'
   readonly template: TemplateName
   minutes: number
+  /** At this many minutes or fewer, the trim shortens the easy sessions before this long run: what it aims for as it grows, or all it has once the limit on one run holds it. */
+  readonly keptAt?: number
+  /** The minutes a run would have had without the limit on one run; absent when it asked for no more. */
+  wished?: number
   /** A hard session's intervals. */
   readonly form: Form
   readonly reasons: Reason[]
@@ -628,6 +642,7 @@ const withOneSession = (request: WeekRequest, week: FilledWeek): FilledWeek => {
     ),
   }
   return {
+    runsCapped: week.runsCapped,
     workouts: [workout],
     trainingLoad: workout.trainingLoad,
     minutes: workout.minutes,
@@ -771,6 +786,29 @@ const fillWithout = (
       days.some((d) => d.slots > 0 && d.sports.includes(sport))
   )
   const usedSlots = days.map(() => 0)
+  // The runs so far: those before the Week, then each of its own once it has its length.
+  let runs = [...(request.runsBefore ?? [])]
+  const mostOn = (sport: EnduranceSport, day: number): number =>
+    sport === 'running' && request.runsBefore !== undefined
+      ? mostRunMinutes(longestRunBefore(runs, days[day]?.n ?? 0))
+      : Infinity
+  // A Week that eases never holds the longest run yet.
+  const eases = !['loading', 'peak'].includes(
+    String(request.purpose.params.weekKind)
+  )
+  const longestLong = (sport: EnduranceSport, day: number): number =>
+    sport === 'running' && request.runsBefore !== undefined && eases
+      ? Math.min(
+          longMostMinutes(sport, request.anchor),
+          Math.max(
+            LONG_LEAST_MINUTES[sport],
+            floor5(longestRunBefore(runs, days[day]?.n ?? 0))
+          )
+        )
+      : longMostMinutes(sport, request.anchor)
+  const ran = (sport: Draft['sport'], day: number, minutes: number) => {
+    if (sport === 'running') runs.push({ n: days[day]?.n ?? 0, minutes })
+  }
   const estimate = Math.min(
     request.target / ENDURANCE_LOAD_PER_MINUTE,
     request.mostMinutes
@@ -975,6 +1013,13 @@ const fillWithout = (
       ],
     }
   }
+  // A hard run keeps to the limit on one run by getting shorter, and stays at its shortest rather than being dropped.
+  for (const draft of hardDrafts().toSorted((a, b) => a.day - b.day)) {
+    const most = mostOn(draft.sport as EnduranceSport, draft.day)
+    const wished = draft.minutes
+    while (draft.minutes > most && shorten(draft)) draft.wished = wished
+    ran(draft.sport, draft.day, draft.minutes)
+  }
   // Most of a Week stays easy: hard sessions hold at most their share of the target, shortened last first, and dropped only if even their shortest form does not fit.
   const mostHardLoad = HARD_MOST_LOAD_SHARE * request.target
   const loadOfDraft = (draft: Draft) =>
@@ -1017,6 +1062,9 @@ const fillWithout = (
     draft.reasons.push(
       reason('hard-shortened', { mostShare: HARD_MOST_LOAD_SHARE })
     )
+  // The cap can have shortened or dropped a hard run that later ones would have grown from.
+  runs = [...(request.runsBefore ?? [])]
+  for (const { sport, day, minutes } of hardDrafts()) ran(sport, day, minutes)
   if (capFirst && request.strength !== null) placeStrength(request.strength)
   let fixedMinutes = 0
   let fixedLoad = 0
@@ -1071,39 +1119,72 @@ const fillWithout = (
     flexBySport[sport] = room
   }
 
+  const sessionsFor = (sport: EnduranceSport, minutes: number): number =>
+    minutes < EASY_LEAST_MINUTES
+      ? 0
+      : Math.max(
+          1,
+          Math.round(minutes / EASY_AIM_MINUTES[sport]),
+          Math.ceil(minutes / EASY_MOST_MINUTES[sport])
+        )
   const easyBySport: Partial<Record<EnduranceSport, number>> = {}
+  const easyWithoutGrowth: Partial<Record<EnduranceSport, number>> = {}
   for (const sport of sports) {
     const longDay = [...longDays].find(([, each]) => each === sport)?.[0]
     let easy = flexBySport[sport]
     if (longDay !== undefined) {
-      const most = longMostMinutes(sport, request.anchor)
-      const minutes = Math.min(
+      const usual = Math.min(
         easy,
-        Math.min(
-          most,
-          Math.max(
-            LONG_LEAST_MINUTES[sport],
-            longShare(sport, enduranceMinutes * shareOf(sport)) *
-              enduranceMinutes *
-              shareOf(sport)
-          )
+        longestLong(sport, longDay),
+        Math.max(
+          LONG_LEAST_MINUTES[sport],
+          longShare(sport, enduranceMinutes * shareOf(sport)) *
+            enduranceMinutes *
+            shareOf(sport)
         )
       )
-      if (round5(minutes) >= LONG_LEAST_MINUTES[sport]) {
+      const ofSport = (hardBySport[sport] ?? 0) + easy
+      const aim = sport === 'running' ? (request.longRunAim ?? 0) : 0
+      // It grows on the Week's easy runs, down to the shortest each, and never past its share of the Week's running.
+      const easyDays = days.filter(
+        (rule, i) =>
+          rule.slots > (usedSlots[i] ?? 0) && rule.sports.includes(sport)
+      ).length
+      const grown = floor5(
+        Math.min(
+          aim,
+          GROWN_LONG_RUN_MOST_SHARE * ofSport,
+          easy -
+            EASY_LEAST_MINUTES *
+              Math.min(sessionsFor(sport, easy - usual), easyDays)
+        )
+      )
+      const wished = Math.max(usual, grown)
+      const minutes = Math.min(wished, mostOn(sport, longDay))
+      if (
+        round5(minutes) >= LONG_LEAST_MINUTES[sport] &&
+        mostOn(sport, longDay) >= LONG_LEAST_MINUTES[sport]
+      ) {
         drafts.push({
           day: longDay,
           kind: 'long',
           sport,
           template: sport === 'running' ? 'long-run' : 'long-ride',
           minutes: round5(minutes),
+          ...(round5(wished) > round5(minutes) ? { wished } : {}),
+          keptAt: wished > minutes ? round5(minutes) : aim,
           form: NO_FORM,
           reasons: [
             reason('long-session', {
-              share: longShare(sport, enduranceMinutes * shareOf(sport)),
+              share:
+                grown > usual
+                  ? Math.round((100 * grown) / ofSport) / 100
+                  : longShare(sport, enduranceMinutes * shareOf(sport)),
             }),
           ],
         })
         easy -= minutes
+        if (grown > usual) easyWithoutGrowth[sport] = flexBySport[sport] - usual
       } else
         droppedLong.push(
           reason('long-too-short', {
@@ -1133,17 +1214,19 @@ const fillWithout = (
       const minutes = easyBySport[sport] ?? 0
       return [
         sport,
-        minutes < EASY_LEAST_MINUTES
-          ? 0
-          : Math.max(
-              1,
-              Math.round(minutes / EASY_AIM_MINUTES[sport]),
-              Math.ceil(minutes / EASY_MOST_MINUTES[sport])
-            ),
+        Math.max(
+          sessionsFor(sport, minutes),
+          // A long run that grew makes the easy runs shorter, and never takes one away.
+          sessionsFor(sport, easyWithoutGrowth[sport] ?? 0)
+        ),
       ]
     })
   ) as Record<EnduranceSport, number>
-  const nominalLeft = { ...easyBySport } as Record<EnduranceSport, number>
+  // Shared out as if the long run had not grown, so no ride takes a day an easy run had.
+  const nominalLeft = { ...easyBySport, ...easyWithoutGrowth } as Record<
+    EnduranceSport,
+    number
+  >
   const placed: { day: number; sport: EnduranceSport }[] = []
   for (const day of slots) {
     const rule = days[day]
@@ -1161,11 +1244,14 @@ const fillWithout = (
     placed.push({ day, sport })
   }
   for (const sport of sports) {
-    const mine = placed.filter((each) => each.sport === sport)
+    const mine = placed
+      .filter((each) => each.sport === sport)
+      .toSorted((a, b) => a.day - b.day)
     const per = (easyBySport[sport] ?? 0) / Math.max(1, mine.length)
     let left = easyBySport[sport] ?? 0
+    const long = drafts.find((d) => d.kind === 'long' && d.sport === sport)
     for (const { day } of mine) {
-      const minutes = Math.max(
+      const wished = Math.max(
         EASY_LEAST_MINUTES,
         Math.min(
           round5(per),
@@ -1173,6 +1259,13 @@ const fillWithout = (
           days[day]?.mostMinutes ?? Infinity
         )
       )
+      const minutes = Math.min(
+        wished,
+        mostOn(sport, day),
+        // What a long run held shorter gives up never makes an easy run the longer one.
+        long?.wished === undefined ? Infinity : long.minutes
+      )
+      ran(sport, day, minutes)
       left -= minutes
       drafts.push({
         day,
@@ -1180,21 +1273,24 @@ const fillWithout = (
         sport,
         template: sport === 'running' ? 'easy-run' : 'endurance-ride',
         minutes,
+        ...(wished > mostOn(sport, day) ? { wished } : {}),
         form: NO_FORM,
         reasons: [reason('easy-session')],
       })
     }
     // What the easy days cannot hold goes to the long session, up to its limit, but never in a taper, which cuts volume: a Taper whose running days a B race takes would pile them onto a three-hour long run a week before a marathon.
-    const long = drafts.find((d) => d.kind === 'long' && d.sport === sport)
     if (
       long !== undefined &&
       left >= 5 &&
       request.purpose.params.phase !== 'taper'
-    )
-      long.minutes = Math.min(
-        longMostMinutes(sport, request.anchor),
+    ) {
+      const wished = Math.min(
+        longestLong(sport, long.day),
         round5(long.minutes + left)
       )
+      long.minutes = Math.min(wished, mostOn(sport, long.day))
+      if (wished > long.minutes) long.wished = wished
+    }
   }
 
   // The load limit and the Athlete's hours are hard limits: trim until both hold.
@@ -1271,9 +1367,11 @@ const fillWithout = (
     const why = whyNoStrength(request.days, drafts, fallback, trimmed)
     if (why !== null) reasons.push(why)
   }
-  // Only the reasons change, so the Workouts stay as filled and trimmed.
+  const runsCapped = holdRuns(request, drafts, noLong.has('running'))
+  // Only the reasons change, so the Workouts stay as filled, trimmed and held.
   keepReasonsTrue(drafts)
   workouts = build()
+  now = totals(workouts)
   if (before.load > request.ceiling)
     reasons.push(
       reason('trimmed-to-ceiling', { from: before.load, to: now.load })
@@ -1300,6 +1398,7 @@ const fillWithout = (
     }))
   )
   return {
+    runsCapped,
     workouts: [...workouts, ...events].toSorted((a, b) =>
       byText(a.date, b.date)
     ),
@@ -1309,6 +1408,44 @@ const fillWithout = (
     droppedLong,
     noRoom,
   }
+}
+
+/**
+ * Holds each run to 10% over the longest of the 30 days before it, in day
+ * order, once the trim has set the lengths the later ones grow from, and
+ * gives each run held the reason. It only shortens, so the load limit and the
+ * Athlete's hours still hold. True when it held any.
+ */
+const holdRuns = (
+  request: WeekRequest,
+  drafts: readonly Draft[],
+  noLongRun: boolean
+): boolean => {
+  if (request.runsBefore === undefined) return false
+  const runs = [...request.runsBefore]
+  let held = false
+  for (const draft of drafts
+    .filter(({ sport }) => sport === 'running')
+    .toSorted((a, b) => a.day - b.day)) {
+    const n = request.days[draft.day]?.n ?? 0
+    const longest = longestRunBefore(runs, n)
+    const most = mostRunMinutes(longest)
+    const wished = draft.wished ?? draft.minutes
+    if (draft.kind === 'hard') while (draft.minutes > most && shorten(draft));
+    else draft.minutes = Math.min(draft.minutes, most)
+    if (
+      draft.minutes <= most &&
+      // The trim can have taken a run further down than the limit did.
+      ((wished > draft.minutes &&
+        (draft.kind === 'hard' || draft.minutes > most - STEP_MINUTES)) ||
+        (noLongRun && most < LONG_LEAST_MINUTES.running))
+    ) {
+      draft.reasons.push(reason('run-capped', { most, longest }))
+      held = true
+    }
+    runs.push({ n, minutes: draft.minutes })
+  }
+  return held
 }
 
 /**
@@ -1470,16 +1607,29 @@ const order = (draft: Draft): number => ORDER[draft.kind]
 /** Trims the Week a step, only in `sport` when one is named. */
 const trim = (drafts: Draft[], sport?: EnduranceSport): boolean => {
   const mine = (d: Draft) => sport === undefined || d.sport === sport
-  const steady = drafts
+  const running = drafts.reduce(
+    (sum, d) => (d.sport === 'running' ? sum + d.minutes : sum),
+    0
+  )
+  const steadies = drafts
     .filter(
       (d) =>
         mine(d) &&
         (d.kind === 'easy' || d.kind === 'long') &&
         d.minutes > EASY_LEAST_MINUTES
     )
-    .toSorted((a, b) => b.minutes - a.minutes || b.day - a.day)[0]
+    .toSorted((a, b) => b.minutes - a.minutes || b.day - a.day)
+  const longest = steadies[0]
+  // Or it would never grow; unless that would put it past its share of the Week's running.
+  const keeps =
+    longest !== undefined &&
+    longest.minutes <= (longest.keptAt ?? 0) &&
+    longest.minutes <= GROWN_LONG_RUN_MOST_SHARE * (running - STEP_MINUTES)
+  const steady =
+    (keeps ? steadies.find(({ kind }) => kind === 'easy') : undefined) ??
+    longest
   if (steady !== undefined) {
-    steady.minutes -= 5
+    steady.minutes = Math.max(EASY_LEAST_MINUTES, steady.minutes - STEP_MINUTES)
     return true
   }
   const remove = (kind: Draft['kind']): boolean => {

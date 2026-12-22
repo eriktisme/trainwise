@@ -1,4 +1,5 @@
-import { countedLoad, doneOf } from './check'
+import { countedLoad, doneOf, overlongRuns, runsOf } from './check'
+import { dayNumber } from './days'
 import { BANDS, loadOf } from './intensity'
 import type { PlanInput } from './inputs'
 import {
@@ -12,7 +13,8 @@ import {
 } from './plan'
 import { ceilingAfter, historyLoads } from './plan-season'
 import { EASY_LEAST_MINUTES } from './rules'
-import { TEMPLATES } from './templates'
+import { longestRunBefore, mostRunMinutes } from './run-length'
+import { atShortest } from './shortest'
 
 /** A Workout of a later Week, as it is and as building back gradually leaves it. */
 export interface BuildBackChange {
@@ -26,6 +28,7 @@ const STEP_MINUTES = 5
 const LENGTH_CODES: ReadonlySet<ReasonCode> = new Set([
   'week-load',
   'long-capped',
+  'run-capped',
   'intervals-grow',
   'work-capped',
   'hard-shortened',
@@ -43,53 +46,37 @@ const overEach = (input: PlanInput, weeks: readonly Week[]): boolean[] => {
   })
 }
 
-const marked = (reasons: readonly Reason[], ceiling: number): Reason[] => [
-  ...reasons.filter(
-    ({ code }) => !LENGTH_CODES.has(code) && code !== 'builds-back'
-  ),
-  reason('builds-back', { ceiling }),
+const marked = (reasons: readonly Reason[], by: Reason): Reason[] => [
+  ...reasons.filter(({ code }) => !LENGTH_CODES.has(code) && code !== by.code),
+  by,
 ]
+
+// A steady session at this many minutes.
+const steadyAt = (
+  w: EnduranceWorkout,
+  minutes: number,
+  by: Reason
+): EnduranceWorkout | null =>
+  'repeats' in w.main
+    ? null
+    : {
+        ...w,
+        minutes,
+        trainingLoad: Math.round(
+          loadOf(minutes, BANDS[w.main.intensity].factor)
+        ),
+        main: { ...w.main, minutes },
+        reasons: marked(w.reasons, by),
+      }
 
 // Five minutes off a steady session, never below the shortest easy one.
 const trimmedSteady = (
   w: EnduranceWorkout,
   ceiling: number
-): EnduranceWorkout | null => {
-  if ('repeats' in w.main || w.minutes - STEP_MINUTES < EASY_LEAST_MINUTES)
-    return null
-  const minutes = w.minutes - STEP_MINUTES
-  return {
-    ...w,
-    minutes,
-    trainingLoad: Math.round(loadOf(minutes, BANDS[w.main.intensity].factor)),
-    main: { ...w.main, minutes },
-    reasons: marked(w.reasons, ceiling),
-  }
-}
-
-/** A hard session at its Template's shortest intervals, which the engine never goes below; null when it is already there. */
-export const atShortest = (w: EnduranceWorkout): EnduranceWorkout | null => {
-  const { shape } = TEMPLATES[w.template]
-  const { main, warmUp, coolDown } = w
-  if (shape.kind !== 'intervals' || !('repeats' in main)) return null
-  const repeats = Math.min(main.repeats, shape.repeats[0])
-  const workMinutes = Math.min(main.work.minutes, shape.workMinutes[0])
-  const recovery = repeats > 1 ? main.recovery : null
-  const easyMinutes = (warmUp?.minutes ?? 0) + (coolDown?.minutes ?? 0)
-  const recoveryMinutes = (repeats - 1) * (recovery?.minutes ?? 0)
-  const minutes = easyMinutes + repeats * workMinutes + recoveryMinutes
-  if (minutes >= w.minutes) return null
-  return {
-    ...w,
-    minutes,
-    trainingLoad: Math.round(
-      loadOf(easyMinutes, BANDS.endurance.factor) +
-        loadOf(repeats * workMinutes, BANDS[main.work.intensity].factor) +
-        loadOf(recoveryMinutes, BANDS.recovery.factor)
-    ),
-    main: { repeats, work: { ...main.work, minutes: workMinutes }, recovery },
-  }
-}
+): EnduranceWorkout | null =>
+  w.minutes - STEP_MINUTES < EASY_LEAST_MINUTES
+    ? null
+    : steadyAt(w, w.minutes - STEP_MINUTES, reason('builds-back', { ceiling }))
 
 // A Workout as the plan had it, whatever key a change gave it.
 const sameAs = (a: Workout, b: Workout): boolean => {
@@ -138,9 +125,37 @@ const nextTrim = (
   for (const { w, index } of endurance) {
     const to = atShortest(w)
     if (to !== null)
-      return { index, to: { ...to, reasons: marked(w.reasons, ceiling) } }
+      return {
+        index,
+        to: {
+          ...to,
+          reasons: marked(w.reasons, reason('builds-back', { ceiling })),
+        },
+      }
   }
   return null
+}
+
+// A run at the most it may take after those before it; null for one already within that.
+const heldRun = (
+  input: PlanInput,
+  workouts: readonly Workout[],
+  w: Workout
+): Workout | null => {
+  if (
+    (w.kind !== 'easy' && w.kind !== 'long' && w.kind !== 'hard') ||
+    w.sport !== 'running'
+  )
+    return null
+  const runs = runsOf(input, workouts)
+  if (runs === null) return null
+  const longest = longestRunBefore(runs, dayNumber(w.date))
+  const most = mostRunMinutes(longest)
+  if (w.minutes <= most) return null
+  const by = reason('run-capped', { most, longest })
+  if (w.kind !== 'hard') return steadyAt(w, most, by)
+  const to = atShortest(w)
+  return to === null ? null : { ...to, reasons: marked(w.reasons, by) }
 }
 
 /**
@@ -153,6 +168,10 @@ const nextTrim = (
  * so checking it is unchanged. Every Week from the change on is trimmed,
  * but only the Workouts the change left as they were, never one it set; a
  * Week that cannot fit without those is left over, so the change is refused.
+ *
+ * Any change can also leave a later run more than 10% longer than the
+ * longest of the 30 days before it. Those are shortened in the same way,
+ * each marked `run-capped`, unless they were already too long.
  */
 export const buildBackGradually = (
   input: PlanInput,
@@ -162,38 +181,56 @@ export const buildBackGradually = (
   const was = weeksOf(before)
   const now = weeksOf(after)
   const changed = now.flatMap((week, i) => (week === was[i] ? [] : [i]))
-  if (
-    was.length !== now.length ||
-    changed.length === 0 ||
-    now.some((week, i) => week.trainingLoad > (was[i]?.trainingLoad ?? 0))
+  if (was.length !== now.length || changed.length === 0) return []
+  const addsLoad = now.some(
+    (week, i) => week.trainingLoad > (was[i]?.trainingLoad ?? 0)
   )
-    return []
   const overBefore = overEach(input, was)
+  const allBefore = was.flatMap((week) => week.workouts)
+  const tooLongBefore = new Set(overlongRuns(input, allBefore))
   const first = Math.min(...changed)
   const loads = [...historyLoads(input)]
+  const done: Workout[] = []
   const trims: BuildBackChange[] = []
   now.forEach((week, i) => {
     const ceiling = Math.max(ceilingAfter(loads), doneOf(week))
     let load = countedLoad(week)
-    if (i >= first && load > ceiling && overBefore[i] !== true) {
-      const workouts = [...week.workouts]
+    const workouts = [...week.workouts]
+    if (i >= first) {
       const left = was[i]?.workouts ?? []
-      const trimmable = new Set(
-        workouts.flatMap((w, index) =>
-          left.some((each) => sameAs(each, w)) ? [index] : []
-        )
+      // Each Workout the change left as it was, by the one the plan had.
+      const kept = new Map(
+        workouts.flatMap((w, index) => {
+          const same = left.find((each) => sameAs(each, w))
+          return same === undefined ? [] : [[index, same] as const]
+        })
       )
-      let step = nextTrim(workouts, trimmable, ceiling)
-      while (step !== null && load > ceiling) {
-        load += sizeOf(step.to) - sizeOf(workouts[step.index] ?? step.to)
-        workouts[step.index] = step.to
-        step = nextTrim(workouts, trimmable, ceiling)
+      const put = (index: number, to: Workout) => {
+        load += sizeOf(to) - sizeOf(workouts[index] ?? to)
+        workouts[index] = to
+      }
+      if (!addsLoad && overBefore[i] !== true)
+        while (load > ceiling) {
+          const step = nextTrim(workouts, new Set(kept.keys()), ceiling)
+          if (step === null) break
+          put(step.index, step.to)
+        }
+      const mayShorten = [...kept.keys()].toSorted((a, b) =>
+        byDay(workouts[a] as Workout, workouts[b] as Workout)
+      )
+      for (const index of mayShorten) {
+        const w = workouts[index] as Workout
+        const same = kept.get(index)
+        if (same !== undefined && tooLongBefore.has(same)) continue
+        const to = heldRun(input, [...done, ...workouts], w)
+        if (to !== null) put(index, to)
       }
       week.workouts.forEach((from, index) => {
         const to = workouts[index]
         if (to !== undefined && to !== from) trims.push({ from, to })
       })
     }
+    done.push(...workouts)
     loads.push(load)
   })
   return trims

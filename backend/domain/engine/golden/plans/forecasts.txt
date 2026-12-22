@@ -74,7 +74,7 @@ novice
     gaps: no-recent-efforts sport=running days=42, long-session-short sport=running longestMinutes=89 neededMinutes=90
     improve: show-effort sport=running, build-long-session sport=running neededMinutes=90
   2026-12-28, First half marathon: low
-    today 2:06:32 (1:54:38 to 2:18:27), on the day 2:09:34 (1:52:14 to 2:26:54)
+    today 2:06:32 (1:54:38 to 2:18:27), on the day 2:09:34 (1:52:15 to 2:26:54)
     targets: minimum finish likely, stretch 2:10:00 likely
     rests on: recent-efforts sport=running days=0, threshold sport=running days=56, fitness today=32 onTheDay=24.5 move=-0.023, plan-followed due=16 done=16, weeks-to-go weeks=15.9
     gaps: no-recent-efforts sport=running days=42
@@ -148,7 +148,7 @@ time-crunched
     gaps: no-recent-efforts sport=running days=42, threshold-old sport=running days=112, plan-followed-loosely due=20 done=15
     improve: show-effort sport=running, refresh-threshold sport=running, follow-plan
   2027-01-18, 100 km sportive: low
-    today 4:12:19 (3:54:58 to 4:29:39), on the day 4:17:21 (3:43:01 to 4:51:40)
+    today 4:12:19 (3:54:58 to 4:29:39), on the day 4:17:21 (3:43:02 to 4:51:41)
     targets: minimum finish likely
     rests on: recent-efforts sport=cycling days=9, threshold sport=cycling days=112, fitness today=39.9 onTheDay=32.1 move=-0.02, course sport=cycling meters=100000 climbingMeters=1200, weight kilograms=80, plan-followed due=20 done=15, weeks-to-go weeks=17.9
     gaps: threshold-old sport=cycling days=112, plan-followed-loosely due=20 done=15
@@ -180,51 +180,51 @@ time-crunched
 
 rising
   2026-08-24, Club 10 km: medium
-    today 42:19 (41:11 to 43:26), on the day 43:22 (40:04 to 46:39)
+    today 42:19 (41:11 to 43:26), on the day 43:22 (40:05 to 46:40)
     targets: minimum 44:00 likely, stretch 42:00 possible
     rests on: recent-efforts sport=running days=6, threshold sport=running days=28, fitness today=48.9 onTheDay=37 move=-0.024, plan-followed due=16 done=16, weeks-to-go weeks=19.7
   2026-08-24, Half marathon: medium
-    today 1:33:21 (1:30:42 to 1:36:00), on the day 1:36:39 (1:28:07 to 1:45:12)
+    today 1:33:21 (1:30:42 to 1:36:00), on the day 1:36:40 (1:28:08 to 1:45:13)
     targets: minimum 1:40:00 likely, stretch 1:34:00 possible
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=28, fitness today=48.9 onTheDay=32.2 move=-0.034, plan-followed due=16 done=16, weeks-to-go weeks=31
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=28, fitness today=48.9 onTheDay=32.1 move=-0.034, plan-followed due=16 done=16, weeks-to-go weeks=31
   2026-09-21, Club 10 km: medium
-    today 42:19 (41:11 to 43:26), on the day 43:21 (40:30 to 46:12)
+    today 42:19 (41:11 to 43:26), on the day 43:23 (40:31 to 46:14)
     targets: minimum 44:00 likely, stretch 42:00 possible
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=56, fitness today=49 onTheDay=37.3 move=-0.024, plan-followed due=16 done=16, weeks-to-go weeks=15.7
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=56, fitness today=49 onTheDay=37 move=-0.025, plan-followed due=16 done=16, weeks-to-go weeks=15.7
   2026-09-21, Half marathon: medium
-    today 1:33:21 (1:30:42 to 1:36:00), on the day 1:36:40 (1:28:08 to 1:45:12)
+    today 1:33:21 (1:30:42 to 1:36:00), on the day 1:36:42 (1:28:09 to 1:45:14)
     targets: minimum 1:40:00 likely, stretch 1:34:00 possible
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=56, fitness today=49 onTheDay=32.2 move=-0.034, plan-followed due=16 done=16, weeks-to-go weeks=27
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=56, fitness today=49 onTheDay=32.1 move=-0.035, plan-followed due=16 done=16, weeks-to-go weeks=27
   2026-10-19, Club 10 km: high
-    today 41:52 (40:45 to 43:00), on the day 42:51 (40:27 to 45:16)
+    today 41:52 (40:45 to 43:00), on the day 42:55 (40:31 to 45:19)
     targets: minimum 44:00 likely, stretch 42:00 possible
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=84, fitness today=49.2 onTheDay=37.9 move=-0.023, plan-followed due=16 done=16, weeks-to-go weeks=11.7
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=84, fitness today=49.2 onTheDay=37.2 move=-0.024, plan-followed due=16 done=16, weeks-to-go weeks=11.7
   2026-10-19, Half marathon: medium
-    today 1:32:23 (1:29:47 to 1:34:59), on the day 1:35:40 (1:27:29 to 1:43:52)
+    today 1:32:23 (1:29:47 to 1:34:59), on the day 1:35:42 (1:27:31 to 1:43:54)
     targets: minimum 1:40:00 likely, stretch 1:34:00 possible
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=84, fitness today=49.2 onTheDay=32.3 move=-0.034, plan-followed due=16 done=16, weeks-to-go weeks=23
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=84, fitness today=49.2 onTheDay=32.1 move=-0.035, plan-followed due=16 done=16, weeks-to-go weeks=23
   2026-11-16, Club 10 km: medium
     today 41:45 (39:48 to 43:42), on the day 42:34 (39:45 to 45:23)
     targets: minimum 44:00 likely, stretch 42:00 possible
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=112, fitness today=49.6 onTheDay=39.4 move=-0.019, plan-followed due=16 done=16, weeks-to-go weeks=7.7
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=112, fitness today=49.6 onTheDay=39.6 move=-0.019, plan-followed due=16 done=16, weeks-to-go weeks=7.7
     gaps: threshold-old sport=running days=112
     improve: refresh-threshold sport=running
   2026-11-16, Half marathon: medium
-    today 1:32:07 (1:27:41 to 1:36:33), on the day 1:35:24 (1:26:17 to 1:44:31)
+    today 1:32:07 (1:27:41 to 1:36:33), on the day 1:35:25 (1:26:18 to 1:44:32)
     targets: minimum 1:40:00 likely, stretch 1:34:00 possible
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=112, fitness today=49.6 onTheDay=32.5 move=-0.034, plan-followed due=16 done=16, weeks-to-go weeks=19
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=112, fitness today=49.6 onTheDay=32.4 move=-0.035, plan-followed due=16 done=16, weeks-to-go weeks=19
     gaps: threshold-old sport=running days=112
     improve: refresh-threshold sport=running
   2026-12-14, Club 10 km: medium
-    today 41:38 (39:41 to 43:35), on the day 41:48 (39:27 to 44:09)
+    today 41:38 (39:41 to 43:35), on the day 41:47 (39:26 to 44:08)
     targets: minimum 44:00 likely, stretch 42:00 likely
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=140, fitness today=49.2 onTheDay=47.3 move=-0.004, plan-followed due=16 done=16, weeks-to-go weeks=3.7
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=140, fitness today=49.2 onTheDay=47.5 move=-0.003, plan-followed due=16 done=16, weeks-to-go weeks=3.7
     gaps: threshold-old sport=running days=140
     improve: refresh-threshold sport=running
   2026-12-14, Half marathon: medium
-    today 1:31:52 (1:27:27 to 1:36:17), on the day 1:34:58 (1:26:50 to 1:43:05)
+    today 1:31:52 (1:27:27 to 1:36:17), on the day 1:35:06 (1:26:58 to 1:43:15)
     targets: minimum 1:40:00 likely, stretch 1:34:00 possible
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=140, fitness today=49.2 onTheDay=33.2 move=-0.033, plan-followed due=16 done=16, weeks-to-go weeks=15
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=140, fitness today=49.2 onTheDay=32.4 move=-0.034, plan-followed due=16 done=16, weeks-to-go weeks=15
     gaps: threshold-old sport=running days=140
     improve: refresh-threshold sport=running
   2027-01-06, Club 10 km: medium
@@ -234,9 +234,9 @@ rising
     gaps: threshold-old sport=running days=163
     improve: refresh-threshold sport=running
   2027-01-06, Half marathon: medium
-    today 1:30:11 (1:25:53 to 1:34:29), on the day 1:32:48 (1:25:39 to 1:39:56)
+    today 1:30:11 (1:25:53 to 1:34:29), on the day 1:32:50 (1:25:41 to 1:39:59)
     targets: minimum 1:40:00 likely, stretch 1:34:00 likely
-    rests on: recent-efforts sport=running days=6, threshold sport=running days=163, fitness today=48.7 onTheDay=34.9 move=-0.028, plan-followed due=16 done=16, weeks-to-go weeks=11.7
+    rests on: recent-efforts sport=running days=6, threshold sport=running days=163, fitness today=48.7 onTheDay=34.8 move=-0.029, plan-followed due=16 done=16, weeks-to-go weeks=11.7
     gaps: threshold-old sport=running days=163
     improve: refresh-threshold sport=running
 

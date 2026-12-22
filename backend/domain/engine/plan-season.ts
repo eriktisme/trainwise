@@ -1,6 +1,13 @@
 import { covers, type DayRule, dayRule } from './calendar'
 import { byText, type Day, dayNumber, dayOf, mondayOf } from './days'
 import type { EnduranceSport, GoalEvent, PlanInput } from './inputs'
+import {
+  growsLongRun,
+  longestRunBefore,
+  longRunAim,
+  mostRunMinutes,
+  type RunOn,
+} from './run-length'
 import { limitOf, racesThrough, withPain } from './pain'
 import type { Phase, Reason, SeasonPlan, Week } from './plan'
 import { reason } from './plan'
@@ -225,6 +232,26 @@ const shiftedShares = (
   )
 }
 
+/** How many loading Weeks come from this Week up to Peak, this one included; the last before a Taper with no Peak counts as Peak does. */
+const loadingWeeksToPeak = (
+  frames: readonly WeekFrame[],
+  index: number
+): number => {
+  const until = frames.findIndex(
+    ({ kind }, i) =>
+      i > index &&
+      kind !== 'loading' &&
+      kind !== 'recovery' &&
+      kind !== 'b-event'
+  )
+  const ahead = frames.slice(index, until === -1 ? frames.length : until)
+  return Math.max(
+    0,
+    ahead.filter(({ kind }) => kind === 'loading').length -
+      (frames[until]?.kind === 'peak' ? 0 : 1)
+  )
+}
+
 const isLoading = (week: Week): boolean =>
   week.kind === 'loading' &&
   // Time off already gave the rest of the recovery Week this one stands in for.
@@ -356,6 +383,21 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
   let lastDaysOff = daysOff
   let restartBefore = daysOff > 0
   const weeks: { frame: WeekFrame; week: Week }[] = []
+  // Every run done before the plan and planned so far, which the next ones grow from; none is known for an input from before they were passed.
+  const runs: RunOn[] | undefined = input.recentRuns?.map(
+    ({ on, minutes }) => ({ n: dayNumber(on), minutes })
+  )
+  // The longest run since the long run last started to grow, which the next Weeks never aim under.
+  let longestLongRun = 0
+  // The last day time off stopped all training, so the long run grows again from the runs since.
+  let lastDayOff = Math.max(
+    -Infinity,
+    ...input.interruptions.flatMap((each) =>
+      each.endsOn !== null && each.endsOn < input.startsOn && !stillTrains(each)
+        ? [dayNumber(each.endsOn)]
+        : []
+    )
+  )
 
   timeline.weeks.forEach((frame, index) => {
     const days: DayRule[] = Array.from({ length: 7 }, (_, i) =>
@@ -475,6 +517,36 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       0,
       hardSessionsWanted(frame.phase, kind, hours) - racesInWeek
     )
+    if (
+      interrupted.length > 0 ||
+      previousFrame?.anchor?.id !== frame.anchor?.id
+    )
+      longestLongRun = 0
+    lastDayOff = Math.max(lastDayOff, ...interrupted.map(({ n }) => n))
+    const growing =
+      runs !== undefined &&
+      growsLongRun(frame.anchor) &&
+      (kind === 'loading' || kind === 'peak')
+    const runAim =
+      growing && growsLongRun(frame.anchor)
+        ? Math.min(
+            Math.max(
+              longestLongRun,
+              longRunAim(
+                frame.anchor,
+                kind === 'peak' ? 0 : loadingWeeksToPeak(timeline.weeks, index)
+              )
+            ),
+            lastDayOff === -Infinity
+              ? Infinity
+              : mostRunMinutes(
+                  longestRunBefore(
+                    runs.filter(({ n }) => n > lastDayOff),
+                    frame.monday
+                  )
+                )
+          )
+        : undefined
     const request = (
       weekDays: readonly DayRule[],
       limits: WeekRequest['sportMostLoad']
@@ -541,20 +613,32 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       gymAccess: input.availability.gymAccess,
       purpose: purposeOf(timeline.weeks, index, kind),
       share: level > 0 ? Math.round((target / level) * 100) / 100 : 0,
+      ...(runs === undefined ? {} : { runsBefore: runs.slice() }),
+      ...(runAim === undefined ? {} : { longRunAim: runAim }),
       ...(limits === undefined ? {} : { sportMostLoad: limits }),
     })
     const filled = fillWeek(request(days, sportMostLoad))
-    // What the Week would have held without its Sports Still Possible, which the level follows, so time off that limits a Week never moves the Weeks after it.
-    const usualLoad = limited
-      ? fillWeek(
-          request(
-            Array.from({ length: 7 }, (_, i) =>
-              dayRule(unlimitedCalendar, frame.monday + i)
+    // What the Week would have held without its Sports Still Possible or the limit on one run, which the level follows, so neither ever lowers the Weeks after it.
+    const usualLoad =
+      limited || filled.runsCapped
+        ? fillWeek({
+            ...request(
+              limited
+                ? Array.from({ length: 7 }, (_, i) =>
+                    dayRule(unlimitedCalendar, frame.monday + i)
+                  )
+                : days,
+              undefined
             ),
-            undefined
-          )
-        ).trainingLoad
-      : filled.trainingLoad
+            runsBefore: undefined,
+          }).trainingLoad
+        : filled.trainingLoad
+    for (const w of filled.workouts)
+      if (w.kind !== 'goal-event' && w.sport === 'running') {
+        runs?.push({ n: dayNumber(w.date), minutes: w.minutes })
+        if (growing && w.kind === 'long')
+          longestLongRun = Math.max(longestLongRun, w.minutes)
+      }
 
     const lastDay = dayOf(frame.monday + 6)
     keyDayBefore = filled.workouts.some(

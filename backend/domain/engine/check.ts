@@ -3,6 +3,8 @@ import type { Interruption, PlanInput } from './inputs'
 import { exercisesOf } from './exercises'
 import type { SeasonPlan, StrengthWorkout, Week, Workout } from './plan'
 import { racesThrough, withPain } from './pain'
+import { longestRunBefore, mostRunMinutes } from './run-length'
+import { atShortest } from './shortest'
 import { ceilingAfter, historyLoads } from './plan-season'
 import {
   EASY_MOST_MINUTES,
@@ -15,6 +17,7 @@ import {
 /** Which rule a changed Season Plan breaks. */
 export type ViolationCode =
   | 'load-limit'
+  | 'run-length'
   | 'hours'
   | 'hard-days-together'
   | 'interruption'
@@ -71,6 +74,39 @@ const loadViolations = (input: PlanInput, weeks: readonly Week[]) => {
     loads.push(countedLoad(week))
   }
   return found
+}
+
+/** Every run done before the plan and in it, by day, as the limit on one run counts them; null for an input that does not know them. */
+export const runsOf = (input: PlanInput, workouts: readonly Workout[]) =>
+  input.recentRuns === undefined
+    ? null
+    : [
+        ...input.recentRuns.map(({ on, minutes }) => ({
+          n: dayNumber(on),
+          minutes,
+        })),
+        ...workouts.flatMap((w) =>
+          w.kind !== 'goal-event' && w.sport === 'running'
+            ? [{ n: dayNumber(w.date), minutes: w.minutes }]
+            : []
+        ),
+      ]
+
+/** The runs more than 10% longer than the longest of the 30 days before them. A hard one at its Template's shortest is not, since the engine never drops a hard session for it. */
+export const overlongRuns = (
+  input: PlanInput,
+  workouts: readonly Workout[]
+): Workout[] => {
+  const runs = runsOf(input, workouts)
+  if (runs === null) return []
+  return workouts.filter(
+    (w) =>
+      (w.kind === 'easy' ||
+        w.kind === 'long' ||
+        (w.kind === 'hard' && atShortest(w) !== null)) &&
+      w.sport === 'running' &&
+      w.minutes > mostRunMinutes(longestRunBefore(runs, dayNumber(w.date)))
+  )
 }
 
 const hardDayViolations = (workouts: readonly Workout[]): Violation[] => {
@@ -194,13 +230,17 @@ const restartViolation = (
   return null
 }
 
-/** Every rule the plan breaks: load limits, hard days apart, Availability, Interruptions and their Restrictions. */
+/** Every rule the plan breaks: load limits, runs growing too fast, hard days apart, Availability, Interruptions and their Restrictions. */
 export const checkPlan = (raw: PlanInput, plan: SeasonPlan): Violation[] => {
   const input = withPain(raw)
   const weeks = weeksOf(plan)
   const workouts = weeks.flatMap((week) => week.workouts)
   return [
     ...loadViolations(input, weeks),
+    ...overlongRuns(input, workouts).map(({ date }) => ({
+      code: 'run-length' as const,
+      date,
+    })),
     ...hardDayViolations(workouts),
     ...availabilityViolations(input, workouts),
     ...workouts.flatMap((workout) =>
@@ -212,7 +252,9 @@ export const checkPlan = (raw: PlanInput, plan: SeasonPlan): Violation[] => {
   ]
 }
 
-const keyOf = ({ code, date }: Violation) => `${code}/${date}`
+// A run too long already may move to another day, so those count over the whole plan.
+const keyOf = ({ code, date }: Violation) =>
+  code === 'run-length' ? code : `${code}/${date}`
 
 // What a load or hours rule measures in a Week, so a Week already over it may not grow.
 const measured = (plan: SeasonPlan, { code, date }: Violation) => {
@@ -243,7 +285,9 @@ export const checkChange = (
 
 /** `checkChange` against one plan for many changes, which checks that plan once. */
 export const changeChecker = (input: PlanInput, before: SeasonPlan) => {
-  const known = countsOf(checkPlan(input, before))
+  const broken = checkPlan(input, before)
+  const known = countsOf(broken)
+  const knownOn = new Set(broken.map(({ code, date }) => `${code}/${date}`))
   return (after: SeasonPlan): Violation[] => {
     const found = checkPlan(input, after)
     const counts = countsOf(found)
@@ -254,8 +298,12 @@ export const changeChecker = (input: PlanInput, before: SeasonPlan) => {
         (counts.get(key) ?? 0) > (known.get(key) ?? 0) ||
         ((each.code === 'load-limit' || each.code === 'hours') &&
           measured(after, each) > measured(before, each))
-      )
-        flagged.set(key, each)
+      ) {
+        // Of the runs too long, the day named is one the change made so.
+        const first = flagged.get(key)
+        if (first === undefined || knownOn.has(`${first.code}/${first.date}`))
+          flagged.set(key, each)
+      }
     }
     return [...flagged.values()]
   }

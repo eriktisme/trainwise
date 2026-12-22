@@ -1,4 +1,5 @@
-import { atShortest, buildBackGradually } from './build-back'
+import { buildBackGradually } from './build-back'
+import { atShortest } from './shortest'
 import { changeChecker, type Violation } from './check'
 import { type Day, dayNumber, dayOf } from './days'
 import { exercisesFor } from './exercises'
@@ -66,6 +67,7 @@ const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
 const LENGTH_CODES: ReadonlySet<ReasonCode> = new Set([
   'week-load',
   'long-capped',
+  'run-capped',
   'intervals-grow',
   'work-capped',
   'hard-shortened',

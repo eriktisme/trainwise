@@ -242,6 +242,9 @@ Week from 2027-04-26: load 292, 337 min
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
       builds back: Sun 2027-05-09 long-run 65' load 50
       builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
   Wed 2027-04-28 threshold-run 50' load 56
     move to Mon 2027-04-26 threshold-run 50' load 56, week load 292 337 min: left out: hard-days-together 2027-04-26, rest-day 2027-04-26
     move to Tue 2027-04-27 threshold-run 50' load 56, week load 292 337 min: left out: too-many-on-day 2027-04-27
@@ -257,6 +260,9 @@ Week from 2027-04-26: load 292, 337 min
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
       builds back: Sun 2027-05-09 long-run 65' load 50
       builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
   Wed 2027-04-28 strength-endurance 45' load 32
     move to Mon 2027-04-26 strength-endurance 45' load 32, week load 292 337 min: left out: rest-day 2027-04-26
     move to Tue 2027-04-27 strength-endurance 45' load 32, week load 292 337 min: left out: too-many-on-day 2027-04-27
@@ -270,6 +276,9 @@ Week from 2027-04-26: load 292, 337 min
     swap with Sun 2027-05-02 long-run 70' load 54, week load 292 337 min: offered
     ease to Wed 2027-04-28 strength-maintenance 30' load 21, week load 281 322 min: offered
       builds back: Sun 2027-05-09 long-run 70' load 54
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
   Thu 2027-04-29 easy-run 55' load 42
     move to Mon 2027-04-26 easy-run 55' load 42, week load 292 337 min: left out: rest-day 2027-04-26
     move to Tue 2027-04-27 easy-run 55' load 42, week load 292 337 min: left out: too-many-on-day 2027-04-27
@@ -286,6 +295,9 @@ Week from 2027-04-26: load 292, 337 min
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
       builds back: Sun 2027-05-09 long-run 65' load 50
       builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
   Fri 2027-04-30 threshold-ride 52' load 58
     move to Mon 2027-04-26 threshold-ride 52' load 58, week load 292 337 min: left out: hard-days-together 2027-04-26, rest-day 2027-04-26
     move to Tue 2027-04-27 threshold-ride 52' load 58, week load 292 337 min: left out: hard-days-together 2027-04-28, too-many-on-day 2027-04-27
@@ -300,10 +312,16 @@ Week from 2027-04-26: load 292, 337 min
     swap with Sun 2027-05-02 long-run 70' load 54, week load 292 337 min: offered
     shorten to Fri 2027-04-30 threshold-ride 46' load 48, week load 282 331 min: offered
       builds back: Sun 2027-05-09 long-run 70' load 54
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
     ease to Fri 2027-04-30 endurance-ride 50' load 39, week load 273 335 min: offered
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
       builds back: Sun 2027-05-09 long-run 65' load 50
       builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
   Sun 2027-05-02 long-run 70' load 54
     move to Mon 2027-04-26 long-run 70' load 54, week load 292 337 min: left out: rest-day 2027-04-26
     move to Tue 2027-04-27 long-run 70' load 54, week load 292 337 min: left out: hard-days-together 2027-04-28, too-many-on-day 2027-04-27
@@ -320,3 +338,6 @@ Week from 2027-04-26: load 292, 337 min
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
       builds back: Sun 2027-05-09 long-run 65' load 50
       builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 70' load 54
+      builds back: Sun 2027-05-23 long-run 75' load 58
+      builds back: Sun 2027-05-30 long-run 80' load 62

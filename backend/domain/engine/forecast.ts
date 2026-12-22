@@ -8,7 +8,7 @@ import type {
   Target,
 } from './inputs'
 import type { EnduranceWorkout, SeasonPlan } from './plan'
-import { longMostMinutes } from './rules'
+import { LONG_ENOUGH_SHARE, longMostMinutes } from './rules'
 import { paceAtThresholdHeartRate, SHARE_OF_20_MINUTES } from './thresholds'
 import { ENGINE_VERSION } from './version'
 
@@ -52,8 +52,6 @@ export const FITNESS_ELASTICITY = 0.1
 /** The most a result moves by the day, per 4 weeks to go, and in all: our choice, unsourced. */
 export const MOST_MOVE_PER_4_WEEKS = 0.01
 export const MOST_MOVE = 0.05
-/** A longest recent session below this share of what the Goal Event needs is a gap. */
-export const LONG_ENOUGH_SHARE = 0.75
 /** A share of the plan's due Workouts done below this is following it loosely. */
 export const FOLLOWED_SHARE = 0.8
 const LOOSELY_SHARE = 0.5
