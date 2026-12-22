@@ -287,7 +287,14 @@ export const goldenForecastInputs = (): ForecastInput[] =>
     ...afterARace(season),
   ])
 
-/** Each Synthetic Athlete's Forecasts across their season, as text, for the golden file. */
+/**
+ * Each Synthetic Athlete's Forecasts across their season, as text, for the
+ * golden file. A reviewer should see `rising` get faster; a Goal Event far off
+ * wider and less sure than one close by; time-crunched wider, since it follows
+ * its plan loosely, and `medium` where it can be, since its sportive has a
+ * course; the two-event sportive, which has none, stay `low`; and
+ * time-crunched's sportive about 4% faster and narrower after the race.
+ */
 export const renderForecasts = (): string => {
   const seasons = Object.entries(SEASONS).map(([key, season]) =>
     [

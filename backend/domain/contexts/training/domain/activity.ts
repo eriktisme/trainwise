@@ -70,7 +70,7 @@ export interface PowerCurvePoint {
   readonly watts: number
 }
 
-/** An Activity's Best Efforts, shortest first, each only for a distance or duration it covered; null until measured, or when there are none. */
+/** An Activity's Best Efforts, shortest first, each only for a distance or duration it covered; its own Sport's list is empty when measured with none, and null until measured. */
 export interface ActivityBests {
   readonly bestEfforts: readonly BestEffort[] | null
   readonly powerCurve: readonly PowerCurvePoint[] | null

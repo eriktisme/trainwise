@@ -3,7 +3,10 @@ import type { Range, Workout } from './plan'
 /*
  * Fuelling: what to eat and drink around a Goal Event or a long Workout, as
  * codes and numbers the app words. Race Week's Fuelling Checklist and each
- * Workout's fuelling read the same table here; the README gives the basis.
+ * Workout's fuelling read the same table here. General endurance guidance,
+ * never medical or dietary advice, as PRODUCT.md section 7 asks: carbohydrate
+ * from Thomas, Erdman and Burke (2016) and Jeukendrup (2014), fluid and
+ * electrolytes from Sawka and others (2007).
  */
 
 /**
@@ -39,7 +42,7 @@ const CARBOHYDRATE_EVERY_MINUTES = 20
 const LOADING_DAYS = 2
 const LOADING_FROM_MINUTES = 90
 
-/** Drinking during, in millilitres an hour, to thirst, from this many minutes. */
+/** Drinking during, in millilitres an hour, from this many minutes; to thirst, never a volume to force down, since drinking too much is a risk of its own. */
 const FLUID_MILLILITRES: Range = { low: 400, high: 800 }
 const FLUID_FROM_MINUTES = 60
 
