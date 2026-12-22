@@ -24,9 +24,10 @@ export interface ConnectOptions {
   readonly relay?: () => void
   /**
    * `jobs` for the jobs Worker's login, which inherits nothing, so acting for
-   * a User takes the API's role for its one transaction.
+   * a User takes the API's role for its one transaction; `console` for the
+   * support console's, which reads one Athlete at a time and holds no role.
    */
-  readonly login?: 'api' | 'jobs'
+  readonly login?: 'api' | 'jobs' | 'console'
   /** Called for every statement sent to Postgres, so a request can say how many round trips it took. */
   readonly onStatement?: () => void
 }
@@ -80,6 +81,35 @@ export interface JobsConnection extends AnyConnection {
   readonly [actForUser]: ActForUser
 }
 
+/** Who an operator looks at: an Athlete by ID, or by the User an email names at Clerk. */
+export type Looked =
+  | { readonly athleteId: string }
+  | { readonly userId: string }
+
+export interface ConsoleScope {
+  readonly tx: Transaction
+  readonly athleteId: string
+}
+
+/** The support console's login, trainwise_console. */
+export interface ConsoleConnection {
+  readonly ping: () => Promise<void>
+  readonly close: () => Promise<void>
+  /** One transaction naming one Athlete; undefined when there is none. Synthetic Athletes are found too. */
+  readonly lookAt: <T>(
+    who: Looked,
+    work: (scope: ConsoleScope) => Promise<T>
+  ) => Promise<T | undefined>
+  /** One transaction naming no Athlete, so every Athlete table reads empty. For audit lines. */
+  readonly withoutAthlete: <T>(
+    work: (tx: Transaction) => Promise<T>
+  ) => Promise<T>
+}
+
+// Both names are set every time, so one left on a pooled connection never stands.
+const nameForConsole = (athleteId: string, userId: string): SQL =>
+  sql`select set_config('app.console_athlete_id', ${athleteId}, true), set_config('app.console_user_id', ${userId}, true)`
+
 // Drizzle binds a query to its transaction when it is built, so every builder the transaction hands out is guarded too.
 const guarded = <T extends object>(target: T, isOpen: () => boolean): T =>
   new Proxy(target, {
@@ -112,12 +142,16 @@ export function connect(
 ): Promise<JobsConnection>
 export function connect(
   url: string,
+  options: ConnectOptions & { readonly login: 'console' }
+): Promise<ConsoleConnection>
+export function connect(
+  url: string,
   options?: ConnectOptions & { readonly login?: 'api' }
 ): Promise<Connection>
 export async function connect(
   url: string,
   options: ConnectOptions = {}
-): Promise<Connection | JobsConnection> {
+): Promise<Connection | JobsConnection | ConsoleConnection> {
   const client = new Client({ connectionString: url })
   await client.connect()
   // Every statement, Drizzle's and the transaction's own begin and commit, goes through the client's query.
@@ -177,15 +211,45 @@ export async function connect(
     if (relay) options.relay?.()
     return result
   }
+  const ping = async (): Promise<void> => {
+    await db.execute(sql`select 1`)
+  }
+  const close = () => client.end()
+  if (options.login === 'console')
+    return {
+      ping,
+      close,
+      lookAt: (who, work) =>
+        inTransaction(
+          [
+            'athleteId' in who
+              ? nameForConsole(who.athleteId, '')
+              : nameForConsole('', who.userId),
+          ],
+          async (tx) => {
+            // Shares the User's lock, as every transaction for them does, so nothing about an Athlete is written once they are erased.
+            const { rows } = await tx.execute<{ id: string }>(
+              sql`select id, pg_advisory_xact_lock_shared(hashtextextended(user_id, 0)) from athletes.athletes`
+            )
+            const athleteId = rows[0]?.id
+            if (athleteId === undefined) return undefined
+            await tx.execute(nameForConsole(athleteId, ''))
+            // Read again, since an erasure may have finished while this waited for the lock.
+            const still = await tx.execute<{ id: string }>(
+              sql`select id from athletes.athletes`
+            )
+            return still.rows.length === 0 ? undefined : work({ tx, athleteId })
+          }
+        ),
+      withoutAthlete: (work) => inTransaction([nameForConsole('', '')], work),
+    }
   const shared: AnyConnection = {
-    ping: async () => {
-      await db.execute(sql`select 1`)
-    },
+    ping,
     asRelay: (work) =>
       inTransaction([sql`set local role trainwise_relay`], work),
     acrossAthletes: (work) =>
       inTransaction([sql`set local role trainwise_jobs`], work),
-    close: () => client.end(),
+    close,
   }
   return options.login === 'jobs'
     ? { ...shared, [actForUser]: asUser }

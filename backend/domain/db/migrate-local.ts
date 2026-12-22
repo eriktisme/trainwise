@@ -19,6 +19,9 @@ export const localWorkerUrl = (address: string): string =>
 export const localJobsUrl = (address: string): string =>
   `postgres://trainwise_jobs_worker:${LOCAL_PASSWORD}@${address}/postgres`
 
+export const localConsoleUrl = (address: string): string =>
+  `postgres://trainwise_console:${LOCAL_PASSWORD}@${address}/postgres`
+
 const withClient = async (
   url: string,
   use: (client: Client) => Promise<unknown>
@@ -40,7 +43,11 @@ export const migrateLocal = (ownerUrl: string): Promise<void> =>
 // A database made before local-worker-login.sql named a login has that login without this password.
 export const setLocalWorkerPassword = (ownerUrl: string): Promise<void> =>
   withClient(ownerUrl, async (client) => {
-    for (const login of ['trainwise_worker', 'trainwise_jobs_worker'])
+    for (const login of [
+      'trainwise_worker',
+      'trainwise_jobs_worker',
+      'trainwise_console',
+    ])
       await client.query(
         `ALTER ROLE ${login} PASSWORD ${client.escapeLiteral(LOCAL_PASSWORD)}`
       )
