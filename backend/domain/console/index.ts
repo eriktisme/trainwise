@@ -8,6 +8,7 @@ import {
   type AuditTab,
   AuditWhy,
   type ConsoleAthlete,
+  type ConsoleSearch,
 } from '@repo/contracts'
 import { and, desc, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -21,6 +22,7 @@ import type {
 } from '@/domain/db/connection'
 import { isoInstant } from '@/domain/platform/time-zone'
 
+import { searchAthlete, type SearchPorts } from './search'
 import { auditLines } from './tables'
 
 const AuditEntry = AuditWhy.extend({
@@ -117,6 +119,41 @@ const lookAt = async <T>(
   return seen ?? null
 }
 
+const consoleAthlete = async (scope: ConsoleScope): Promise<ConsoleAthlete> => {
+  const athlete = await currentAthlete(scope)
+  return {
+    id: athlete.id,
+    signedUpAt: isoInstant(athlete.createdAt),
+    synthetic: athlete.synthetic,
+  }
+}
+
+/** Finds the one Athlete the operator named in full. The line holds the Athlete found, never what was typed. */
+export const search = (
+  connection: ConsoleConnection,
+  userByEmail: SearchPorts['userByEmail'],
+  operator: string,
+  why: AuditWhy,
+  typed: string
+): Promise<ConsoleSearch> => {
+  const line = { ...why, operator, action: 'searched' } as const
+  return searchAthlete(
+    {
+      userByEmail,
+      look: (who) =>
+        connection.lookAt(who, async (scope) => {
+          await recordAudit(scope.tx, { ...line, athleteId: scope.athleteId })
+          return consoleAthlete(scope)
+        }),
+      foundNoOne: () =>
+        connection.withoutAthlete((tx) =>
+          recordAudit(tx, { ...line, athleteId: null })
+        ),
+    },
+    typed
+  )
+}
+
 /** Opens an Athlete's page. */
 export const openAthlete = (
   connection: ConsoleConnection,
@@ -127,14 +164,7 @@ export const openAthlete = (
   lookAt(
     connection,
     { ...why, operator, action: 'opened_athlete', athleteId },
-    async (scope) => {
-      const athlete = await currentAthlete(scope)
-      return {
-        id: athlete.id,
-        signedUpAt: isoInstant(athlete.createdAt),
-        synthetic: athlete.synthetic,
-      }
-    }
+    consoleAthlete
   )
 
 /** Opens the Audit tab of an Athlete's page: one page of the lines about them, newest first, with this look's own. */
