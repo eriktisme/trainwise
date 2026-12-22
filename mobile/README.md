@@ -221,7 +221,7 @@ Each answer is an `answerConsent` Command, so it saves offline and the other pho
 - **Athletes who set up before these were asked** see the health step at their next launch, titled TrainWise now asks first and without the step bar, and the app-use step after it with a line saying it used to follow the iPhone's tracking setting.
   Setup's own steps show the step bar instead: the phone notes, outside the athlete's database, that this person agreed in Setup's first step, so a restart halfway through still shows it, and forgets it once the last step is answered.
 - **Privacy**, opened from the account menu, shows each answer: the health data agreement as Agreed, the Coach as a switch whose turning off asks first, and app use as a switch, with a line while an offline change waits to send.
-  A row may promise only what is built, so the data export and the privacy policy join it when they exist.
+  A row may promise only what is built, so the privacy policy joins it when it exists; the data export has its own row in the account menu, beside Delete my account, under [Exporting your data](#exporting-your-data).
 
 ### Intervals.icu
 
@@ -612,6 +612,16 @@ An athlete can erase everything TrainWise keeps about them, as [erasing an accou
 - **Once erased**, the app signs out and deletes that person's database file.
   If the answer never arrives, because the app was killed after the server finished, a note kept outside the person's file finishes the job at the next launch.
 - **Signed out counts as erased only when Clerk itself says the User is gone**; otherwise the phone keeps its file and says it is not finished.
+
+### Exporting your data
+
+An athlete can take a copy of their own Weeks, Proposals, Forecasts and Activities as one file, the Export, which [`@repo/contracts`](../packages/contracts/README.md#the-export) describes, and make an Export Token so a script of their own can fetch it.
+
+- **Like deleting, it waits on the network**, since only the server holds what the Export reads and the token's fingerprint; with no connection it says so and changes nothing.
+- **Share a copy** asks for the whole Export, from the week the athlete joined, writes it to the app's cache as `trainwise-export-<day>.json` and opens iOS's own share sheet, so the athlete chooses where it goes.
+  The file is checked against the contract first, so a broken Export is never shared.
+- **The token is shown once**, right after it is made, with Copy token, and is kept only while the screen is open: the server keeps its fingerprint alone.
+  After that the screen shows until when it works, with Renew for 90 days and Delete token, which asks first; whether one exists is asked once per session, as Hevy's Connection is, in `src/export/export-token.ts`.
 
 ## The Today widget
 

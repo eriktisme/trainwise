@@ -94,6 +94,17 @@ The site calls the API's `Waitlist` entrypoint through a service binding, which 
 The API first asks Cloudflare Turnstile whether a person sent the form, with the token the page got and the visitor's IP, and only then calls Clerk.
 Locally the fake Intervals.icu's Worker answers both: its fake Turnstile takes Cloudflare's always-passing testing secret and the dummy token a testing site key makes, `POST {"times": 1}` to `/_fake/turnstile/fail` fails the next check, and `POST {"status": 503, "times": 1}` to `/_fake/clerk/waitlist/fail` fails the next join.
 
+### Export Tokens
+
+An Athlete may make an Export Token, so a script of their own can fetch their Export without a Clerk session, as [`athletes`](domain/contexts/athletes/README.md#export-tokens) keeps it and [`@repo/contracts`](../packages/contracts/README.md#the-export) shapes the Export.
+It opens `GET /v1/export` and nothing else.
+
+- **Refused before any route runs.** The `/v1` session middleware tells an Export Token from a Clerk session by its `tw_export.` prefix, and refuses it with 401 on every other route and method before the route's budget or handler, so no Command, Coach, Scenario or Proposal route ever sees one, and a route added later is closed to it without a change; `workers/api/src/export.spec.ts` sends one to every route `app.ts` registers.
+- **Checked as its User.** On the Export, it is checked against the fingerprint its User's Athlete keeps, in that User's transaction; then the request is that User's, as a session's would be, and the Export only reads.
+- **Made with a session.** `GET`, `POST`, `POST /renew` and `DELETE` on `/v1/export-token` need a Clerk session, so a token can never make, renew or keep itself.
+- **The owner's command.** `pnpm --filter backend export:weeks --from <day> --to <day> --out <path>` fetches the Export with `TRAINWISE_EXPORT_TOKEN`, from `https://api.trainwise.dev` or `TRAINWISE_API_URL`, checks it against the contract and writes it readable by its owner alone; it refuses a path git would commit, so a person's training never lands in a repository, while an ignored folder such as `.private/` is fine.
+  The token stays in 1Password and reaches it through `op run`, such as `op run --env-file=<file naming op://...> -- pnpm --filter backend export:weeks ...`.
+
 To look at TrainWise's Clerk instance, its Users and its logs, the repository's `.mcp.json` gives Claude Code a Clerk connection, `clerk`.
 The first time, run `/mcp`, choose it, choose Authenticate, and select only TrainWise's workspace.
 It acts as the person who signed in, with the right to change and delete Users, so ask before it changes anything in production.
@@ -565,6 +576,7 @@ Each costly operation has a budget per signed-in athlete, keyed by their Clerk u
 | Every Coach request, waiting on an answer included | 60       | The app asks again every 3 seconds while another request answers, which only reads  |
 | Drafts of a Season Plan                            | 3        | Room to ask again after a refusal, while a loop stores at most 180 Versions an hour |
 | What-ifs                                           | 20       | Each plans the season twice; enough to try one after another                        |
+| Exports and Export Token changes                   | 10       | Each Export reads a range of every Week's records; a person or a script needs few   |
 
 - An athlete past a budget gets a 429 with `Retry-After` set to the budget's whole period, since the limiter does not say when its window ends.
 - The Draft budget counts Commands, not requests, so a Draft past it is refused on its own as `too many drafts`, the rest of its batch is handled as usual, and the same Draft can be accepted when sent again.

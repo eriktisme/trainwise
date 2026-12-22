@@ -1,0 +1,74 @@
+---
+title: 'Export your data'
+description: 'Get a copy of your weeks, changes, forecasts and activities as one file, or let a script of your own fetch it with a read-only token.'
+keywords:
+  [
+    'export',
+    'download data',
+    'data copy',
+    'JSON',
+    'token',
+    'API',
+    'script',
+    'data portability',
+  ]
+lastUpdatedDate: 2026-12-22
+---
+
+Your training in TrainWise is yours, so you can take a copy of it whenever you like, as one file.
+Making a copy changes nothing in your plan.
+
+## What is in it
+
+One JSON file, a plain text format most spreadsheets and scripts can read, with:
+
+- **Each week TrainWise judged**: whether you kept it, meaning you did at least about 80% of its planned training load, the load planned and done, how many weeks of its phase you kept by then, and how it moved each race forecast, as your [Weekly Review](/plan/weekly-review) showed it.
+- **Every change TrainWise proposed**, which TrainWise calls a Proposal: what it would change, workout by workout, why, and whether you accepted or declined it.
+- **Every new threshold TrainWise proposed** that you answered.
+- **Each goal event**, with its forecast week by week: the range today and on the day, how sure TrainWise was, and how likely each target was.
+- **Your activities**, with whether TrainWise counted each one towards your weeks and the workout it matched.
+
+It covers the weeks from the one you joined in to this one.
+A forecast is kept until a week after its race, so the forecasts of a race long past are no longer in it.
+Your activities' second-by-second records, such as heart rate and GPS, stay in Intervals.icu, which keeps them.
+
+## Share a copy
+
+1. Open the account menu and tap **Export your data**.
+2. Tap **Share a copy**.
+3. Choose where it goes, such as **Save to Files**, Mail or AirDrop.
+
+The copy is made on TrainWise's server, so it needs a signal.
+
+## Let a script fetch it
+
+If you keep your own training log, or write a script, a token lets it fetch the same copy without signing in.
+The token can only read your copy: it cannot change your plan, answer a change or talk to the [Coach](/coach/asking).
+
+1. On **Export your data**, tap **Make a token**.
+2. Tap **Copy token**, and keep it somewhere safe, such as a password manager.
+   TrainWise shows it only once.
+
+A token works for 90 days.
+Tap **Renew for 90 days** to give it 90 days again from today, or **Delete token** to stop it at once.
+Making a new token replaces the one before, which stops working.
+
+Your script asks for a range of weeks, each day as year, month and day:
+
+```bash
+curl -H "Authorization: Bearer $TRAINWISE_TOKEN" \
+  "https://api.trainwise.dev/v1/export?from=2027-01-04&to=2027-03-28"
+```
+
+TrainWise answers with the weeks holding those two days, Monday to Sunday.
+Without `from` and `to`, it answers from the week you joined to this one.
+It answers at most 10 requests a minute.
+
+Anyone holding your token can read your training, so treat it like a password.
+If you think someone else has it, delete it.
+
+## Related pages
+
+- [Your data and privacy](/getting-started/privacy)
+- [Your Weekly Review](/plan/weekly-review)
+- [Race forecast](/races/forecast)
