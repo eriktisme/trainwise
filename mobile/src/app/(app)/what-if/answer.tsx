@@ -5,8 +5,7 @@ import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { newId, saveChange } from '@/outbox/send'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
@@ -35,7 +34,6 @@ import {
 import { changeOf, paramsOf, questionOf } from '@/what-if/change'
 import { type Explored, explore, useExplored } from '@/what-if/explore'
 
-const GOAL_EVENT_TABLES = [goalEvents]
 const ACCEPT_FIRST = 'You accept it before anything changes.'
 
 const tryAnother = () => {

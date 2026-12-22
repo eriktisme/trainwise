@@ -4,8 +4,8 @@ import Animated from 'react-native-reanimated'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { confirmedSeasonPlanVersions, goalEvents, outbox } from '@/db/schema'
-import { readGoalEvents } from '@/goal-events/rows'
+import { confirmedSeasonPlanVersions, outbox } from '@/db/schema'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { NoticedBand, useRidingInsights } from '@/insights/insights'
 import type { InsightView } from '@/insights/view'
 import { saveChange } from '@/outbox/send'
@@ -31,7 +31,6 @@ import {
   SEASON_PLAN_TABLES,
 } from './rows'
 
-const GOAL_EVENT_TABLES = [goalEvents]
 const HELD_TABLES = [outbox, confirmedSeasonPlanVersions]
 
 /** Every Proposal on the phone in words, against the Season Plan it holds. */

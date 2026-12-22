@@ -2,16 +2,9 @@ import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { Text as NativeText, View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import {
-  activities,
-  goalEvents,
-  updateState,
-  workoutDeliveries,
-} from '@/db/schema'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import {
   canSend,
@@ -32,17 +25,9 @@ import { Screen } from '@/ui/screen'
 import { SPORT_FILLS } from '@/ui/sport'
 import { EmptyState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-const readDone = (db: Database) =>
-  db.select({ workoutId: activities.workoutId }).from(activities).all()
-const readDeliveries = (db: Database) =>
-  db.select().from(workoutDeliveries).all()
-
-const UPDATE_TABLES = [updateState]
-const DELIVERY_TABLES = [workoutDeliveries]
-const ACTIVITY_TABLES = [activities]
-const GOAL_EVENT_TABLES = [goalEvents]
+import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
+import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 // Each status in words and a mark, so none is told by colour alone.
 const STATUS: Readonly<

@@ -2,9 +2,8 @@ import { useLocalSearchParams } from 'expo-router'
 import { Text as NativeText, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
 import { keepTogether } from '@/format/format'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import { compareWeek, type DaySide, weekTitle } from '@/plan/draft-compare'
 import { ApproveFooter, NoDraft, Was } from '@/plan/draft-parts'
@@ -12,8 +11,6 @@ import { usePlans } from '@/plan/use-plans'
 import { Screen } from '@/ui/screen'
 import { SPORT_FILLS } from '@/ui/sport'
 import { Text } from '@/ui/text'
-
-const GOAL_EVENT_TABLES = [goalEvents]
 
 const spoken = (sides: readonly DaySide[]) =>
   sides.length === 0

@@ -2,10 +2,9 @@ import { router } from 'expo-router'
 import { View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
 import { useFlag } from '@/flags/use-flag'
 import { useToday } from '@/format/today'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { openInsight } from '@/insights/insights'
 import { INSIGHT_TABLES, readInsightInputs } from '@/insights/rows'
 import { type InsightView, insightView } from '@/insights/view'
@@ -29,8 +28,6 @@ import {
   type WeeklyReviewView,
   weeklyReviewView,
 } from './view'
-
-const GOAL_EVENT_TABLES = [goalEvents]
 
 /** Everything the Weekly Review shows, from the phone alone, or undefined while it holds none. */
 export interface WeeklyReviewShown {

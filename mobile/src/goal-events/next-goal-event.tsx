@@ -2,15 +2,12 @@ import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
 import { useToday } from '@/time-off/today'
 import { Icon } from '@/ui/icon'
 import { Text } from '@/ui/text'
 
 import { nextGoalEvent } from './next'
-import { readGoalEvents } from './rows'
-
-const TABLES = [goalEvents]
+import { GOAL_EVENT_TABLES, readGoalEvents } from './rows'
 
 const open = () => router.push('/goal-events?from=Plan')
 
@@ -20,7 +17,10 @@ const open = () => router.push('/goal-events?from=Plan')
  * Either opens every Goal Event.
  */
 export function NextGoalEvent() {
-  const next = nextGoalEvent(useLiveQuery(readGoalEvents, TABLES), useToday())
+  const next = nextGoalEvent(
+    useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES),
+    useToday()
+  )
   if (next === undefined)
     return (
       <Pressable
