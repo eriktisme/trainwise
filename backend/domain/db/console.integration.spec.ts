@@ -27,30 +27,6 @@ let second: string
 const newAthlete = (userId: string): Promise<string> =>
   api.asUser(userId, async (user) => (await signIn(user)).athleteId)
 
-const plant = async (athleteId: string): Promise<void> => {
-  for (const [table, columns, values] of [
-    [
-      'planning.goal_events',
-      'id, athlete_id, name, date, sport, distance_meters, priority',
-      `'${uuidv7()}', '${athleteId}', 'Marathon', '2027-04-25', 'running', 42195, 'A'`,
-    ],
-    [
-      'training.activities',
-      'id, athlete_id, sport, name, started_at, duration_seconds, training_load',
-      `'${uuidv7()}', '${athleteId}', 'running', 'Sore knee', now(), 1800, 30`,
-    ],
-    [
-      'providers.connections',
-      'athlete_id, provider, provider_athlete_id, scope, sealed_access_token, connected_at',
-      `'${athleteId}', 'intervals.icu', 'i1', 'ACTIVITY:READ', 'v1.x', now()`,
-    ],
-  ])
-    await asOwner(
-      ownerUrl,
-      `insert into ${table} (${columns}) values (${values})`
-    )
-}
-
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     without: ['api', 'jobs', 'intervals'],
@@ -63,8 +39,6 @@ beforeAll(async () => {
   binding = await consoleBinding()
   first = await newAthlete('user_first')
   second = await newAthlete('user_second')
-  await plant(first)
-  await plant(second)
 })
 
 afterAll(async () => {
@@ -73,42 +47,20 @@ afterAll(async () => {
   await support.close()
 })
 
-/** Every Athlete whose rows an unfiltered query of any table the role may read brings back, by table. */
-const athletesSeen = async (
-  tx: Transaction
-): Promise<Record<string, string[]>> => {
-  const { rows: tables } = await tx.execute<{ table: string }>(sql`
-    select distinct table_schema || '.' || table_name as table
-    from information_schema.column_privileges
-    where grantee = 'trainwise_console'
-    order by 1
-  `)
-  const seen: Record<string, string[]> = {}
-  for (const { table } of tables) {
-    const id = table === 'athletes.athletes' ? 'id' : 'athlete_id'
-    const { rows } = await tx.execute<{ id: string }>(
-      sql.raw(`select distinct ${id} as id from ${table}`)
-    )
-    if (rows.length > 0) seen[table] = rows.map((row) => row.id)
-  }
-  return seen
+const athletesSeen = async (tx: Transaction): Promise<string[]> => {
+  const { rows } = await tx.execute<{ id: string }>(
+    sql`select id from athletes.athletes`
+  )
+  return rows.map(({ id }) => id)
 }
 
-const onlyFor = (athleteId: string) => ({
-  'athletes.athlete_profiles': [athleteId],
-  'athletes.athletes': [athleteId],
-  'planning.goal_events': [athleteId],
-  'providers.connections': [athleteId],
-  'training.activities': [athleteId],
-})
-
 describe('the console looking at an Athlete', () => {
-  it('gets only their rows from every table, from queries that forget to filter', async () => {
+  it('gets only their row, from a query that forgets to filter', async () => {
     const seen = await support.lookAt({ athleteId: second }, ({ tx }) =>
       athletesSeen(tx)
     )
 
-    expect(seen).toEqual(onlyFor(second))
+    expect(seen).toEqual([second])
   })
 
   it('gets the same when their User is named', async () => {
@@ -116,7 +68,7 @@ describe('the console looking at an Athlete', () => {
       athletesSeen(tx)
     )
 
-    expect(seen).toEqual(onlyFor(first))
+    expect(seen).toEqual([first])
   })
 
   it('finds a Synthetic Athlete, and no one for an ID or User with none', async () => {
@@ -166,26 +118,28 @@ describe('the console looking at an Athlete', () => {
 })
 
 describe('the console naming no Athlete', () => {
-  it('reads every Athlete table empty', async () => {
-    expect(await support.withoutAthlete(athletesSeen)).toEqual({})
+  it('reads no Athlete', async () => {
+    expect(await support.withoutAthlete(athletesSeen)).toEqual([])
   })
 
-  it('reads them empty even on a connection a name was left on', async () => {
+  it('reads none even on a connection a name was left on', async () => {
     await support.withoutAthlete((tx) =>
       tx.execute(
         sql`select set_config('app.console_athlete_id', ${first}, false), set_config('app.console_user_id', 'user_first', false)`
       )
     )
 
-    expect(await support.withoutAthlete(athletesSeen)).toEqual({})
+    expect(await support.withoutAthlete(athletesSeen)).toEqual([])
     expect(
       await support.lookAt({ athleteId: second }, ({ tx }) => athletesSeen(tx))
-    ).toEqual(onlyFor(second))
+    ).toEqual([second])
   })
 })
 
 describe('the console refused', () => {
-  const codeOf = async (statement: string): Promise<unknown> => {
+  const codesOf = async (
+    statements: readonly string[]
+  ): Promise<Record<string, unknown>> => {
     const client = new Client({ connectionString: consoleUrl })
     await client.connect()
     try {
@@ -193,35 +147,51 @@ describe('the console refused', () => {
         "select set_config('app.console_athlete_id', $1, false)",
         [first]
       )
-      return await client.query(statement).then(
-        () => 'not refused',
-        (error: unknown) => Reflect.get(error as object, 'code')
-      )
+      const codes: Record<string, unknown> = {}
+      for (const statement of statements)
+        codes[statement] = await client.query(statement).then(
+          () => 'not refused',
+          (error: unknown) => Reflect.get(error as object, 'code')
+        )
+      return codes
     } finally {
       await client.end()
     }
   }
+  const allRefused = (statements: readonly string[]) =>
+    Object.fromEntries(statements.map((statement) => [statement, '42501']))
 
-  it.each([
-    'select 1 from wellness.measures',
-    'select 1 from wellness.readiness',
-    'select 1 from wellness.check_ins',
-    'select 1 from athletes.interruptions',
-    'select 1 from planning.pain_reports',
-    'select 1 from coaching.turns',
-    'select 1 from athletes.export_tokens',
-    'select reasons from planning.proposals',
-    'select plan from planning.season_plan_versions',
-    'select average_heart_rate from training.activities',
-    'select name from training.activities',
-    'select weight_kilograms from athletes.athlete_profiles',
-    'select sealed_access_token from providers.connections',
-    'delete from planning.goal_events',
-    "update planning.goal_events set name = 'Changed'",
-    'set role trainwise_api',
-    'set role trainwise_jobs',
-  ])('%s', async (statement) => {
-    expect(await codeOf(statement)).toBe('42501')
+  // From the catalogue, so a table added later is refused too until a guard names it.
+  it('every other table about an Athlete, health data included', async () => {
+    const tables = await asOwner(
+      ownerUrl,
+      `select attrelid::regclass::text as table from pg_attribute a
+       join pg_class c on c.oid = a.attrelid
+       where a.attname = 'athlete_id' and c.relkind in ('r', 'p')`
+    )
+    const reads = tables.map(({ table }) => `select 1 from ${table}`)
+
+    expect(reads).toEqual(
+      expect.arrayContaining([
+        'select 1 from wellness.readiness',
+        'select 1 from wellness.check_ins',
+        'select 1 from athletes.interruptions',
+        'select 1 from planning.pain_reports',
+      ])
+    )
+    expect(await codesOf(reads)).toEqual(allRefused(reads))
+  })
+
+  it('every write, and every other role', async () => {
+    const statements = [
+      'delete from athletes.athletes',
+      'update athletes.athletes set synthetic = true',
+      `insert into athletes.athletes (id, user_id, created_at) values ('${uuidv7()}', 'user_made', now())`,
+      'set role trainwise_api',
+      'set role trainwise_jobs',
+    ]
+
+    expect(await codesOf(statements)).toEqual(allRefused(statements))
   })
 })
 

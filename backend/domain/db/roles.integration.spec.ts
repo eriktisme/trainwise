@@ -921,21 +921,7 @@ describe('the console', () => {
 
     expect(
       privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
-    ).toEqual([
-      'SELECT athletes.athlete_profiles: athlete_id, coach_agreed, time_zone',
-      'SELECT athletes.athletes: every column',
-      'SELECT planning.goal_events: athlete_id, created_at, date, distance_meters, id, name, priority, sport',
-      'SELECT planning.proposal_answers: every column',
-      'SELECT planning.proposals: athlete_id, drafted_against_id, drafted_at, engine_version, id',
-      'SELECT planning.season_plan_approvals: every column',
-      'SELECT planning.season_plan_declines: every column',
-      'SELECT planning.season_plan_versions: athlete_id, based_on_id, drafted_at, engine_version, id, kept_until',
-      'SELECT providers.connections: athlete_id, connected_at, lost_at, provider',
-      'SELECT providers.deliveries: athlete_id, date, failure, key, provider, status, updated_at',
-      'SELECT providers.imports: activities, advanced_at, athlete_id, connected_at, finished_at, provider, status',
-      'SELECT training.activities: athlete_id, created_at, distance_meters, duration_seconds, id, provider, sport, started_at, started_on, training_load',
-      'SELECT training.activity_matches: activity_id, athlete_id, matched_at, status, workout_date, workout_id',
-    ])
+    ).toEqual(['SELECT athletes.athletes: every column'])
   })
 
   it('is scoped by every policy to the one Athlete named, PUBLIC ones included', async () => {
@@ -980,9 +966,6 @@ describe('the console', () => {
     expect(reach).toEqual([
       { reach: 'athletes', privilege: 'USAGE' },
       { reach: 'athletes.console_athlete_id()', privilege: 'EXECUTE' },
-      { reach: 'planning', privilege: 'USAGE' },
-      { reach: 'providers', privilege: 'USAGE' },
-      { reach: 'training', privilege: 'USAGE' },
     ])
   })
 
