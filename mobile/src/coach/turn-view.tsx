@@ -18,6 +18,7 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { type CoachTurnOutcome, updateState } from '@/db/schema'
 import { formatLongDay } from '@/format/format'
+import { WITHOUT_COACH } from '@/pain/advice'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
 
@@ -286,13 +287,32 @@ function Ending({
   return null
 }
 
+/** What to do in pain when the Coach gives no answer: TrainWise's own fixed words, so they show with no signal. */
+export function WithoutCoach() {
+  return (
+    <View testID="coach-without-answer">
+      <Text variant="caption" tone="foreground">
+        {WITHOUT_COACH}
+      </Text>
+      <Button
+        variant="plain"
+        label="Something hurts"
+        onPress={() => router.push('/pain?from=Coach')}
+      />
+    </View>
+  )
+}
+
 /** One message to the Coach and its answer, as it streams in and once settled. */
 export function TurnView({
   turn,
   superseded,
+  advised,
   onRetry,
 }: {
   readonly turn: TurnRow
+  /** Whether what to do in pain shows under it, as `adviceAfter` picks. */
+  readonly advised: boolean
   /** The Conversation's drafts a newer one from the same day stands in for. */
   readonly superseded: ReadonlySet<string>
   /** Sends the same message again; TrainWise never asks the model twice for it. */
@@ -345,6 +365,7 @@ export function TurnView({
       <TimeOffDrafts turn={turn} />
       <Drafted turn={turn} />
       <Ending turn={turn} onRetry={onRetry} />
+      {advised ? <WithoutCoach /> : null}
     </Animated.View>
   )
 }

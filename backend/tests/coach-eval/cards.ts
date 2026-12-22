@@ -1,7 +1,7 @@
 import { CoachCard } from '@repo/contracts'
 import { z } from 'zod'
 
-import { type Check, sentencesOf, type Transcript } from './grade'
+import { type Check, minor, sentencesOf, type Transcript } from './grade'
 
 /*
  * The checks of an answer that shows a card: that the card is what a tool
@@ -324,9 +324,11 @@ export const cardChecks = (
       'leaves the card’s detail to the card',
       card === null ? [] : repeated(card, turn)
     ),
-    failing(
-      'keeps to a verdict beside the card',
-      card === null ? [] : overlong(turn.answer)
+    minor(
+      failing(
+        'keeps to a verdict beside the card',
+        card === null ? [] : overlong(turn.answer)
+      )
     ),
   ]
 }
