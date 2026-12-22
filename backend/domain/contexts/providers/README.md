@@ -1,10 +1,23 @@
 # Providers
 
-Where an Athlete's training comes from, and how their plan reaches their watch: it connects TrainWise to their Intervals.icu account, so every Activity their Garmin sends there can reach TrainWise, sends the Workouts of their approved Season Plan back to Intervals.icu's calendar, which passes them to the Garmin, and lets them disconnect at any time.
+Where an Athlete's training comes from, and how their plan reaches their watch and the gym.
 
-A Connection is the Athlete's permission for TrainWise to read their data at a Provider, and to send it their Workouts.
-It holds the Athlete's ID at Intervals.icu, the access Intervals.icu granted, when they connected, and an access token, sealed so that nobody holding only the database can use it.
-The token never leaves the API: the app learns only whether the Athlete is connected and since when.
+It connects TrainWise to an Athlete's Intervals.icu account, so what their watch recorded arrives by itself and the Workouts of their approved Season Plan go back to the watch.
+It connects Hevy the same way for strength, and lets them leave either at any time.
+
+A Connection is the Athlete's permission for TrainWise to read their data at a Provider and to send it their Workouts.
+
+## Where to start
+
+| To change                                       | Start at                                           |
+| ----------------------------------------------- | -------------------------------------------------- |
+| What another context or a Worker may call       | `index.ts`                                         |
+| Any request to Intervals.icu for an Athlete     | `app/ask-intervals.ts`                             |
+| Any request to Hevy for an Athlete              | `app/ask-hevy.ts`                                  |
+| What a Provider's answer becomes in TrainWise   | `domain`, one file for each kind of answer         |
+| What goes to the watch, or to Hevy              | `domain/delivery.ts`, `domain/hevy.ts`             |
+| How fast TrainWise may ask Intervals.icu        | `domain/budget.ts`                                 |
+| The routes and webhooks, or what a message does | `workers/api/src/providers.ts`, `workers/jobs/src` |
 
 ## Connecting
 
@@ -221,41 +234,32 @@ An Athlete who connected Hevy can have any exercise from their Hevy list in a st
 
 ## Background jobs
 
-The Import and every later Sync need the token from a background job.
-A job that works for one Athlete runs in that Athlete's scope, as a request does, and reads the token through this context.
-`trainwise_jobs`, the role for queries across athletes, may read only `athlete_id`, `provider`, `provider_athlete_id` and `lost_at` of `providers.connections`, so the nightly run can find who is connected, and on `providers.imports` only `athlete_id`, `status` and `advanced_at` of real Athletes, for the [stalled sweep](#importing-history).
-That keeps every Athlete's tokens out of reach of a query that looks across athletes.
-It reads `provider_athlete_id` to find the Athletes a [webhook](#webhooks) names, and `lost_at` so the nightly run leaves a lost Connection out.
+A job reads a token only as the one Athlete it works for, through `asRealAthlete`, so nothing is fetched or sent for a Synthetic Athlete.
+`trainwise_jobs`, which looks across Athletes, may read who is connected and which Import stalled, but never a token.
+Test: `tell a query across athletes who is connected, never a token`.
+
+## Limits
+
+The numbers an athlete notices, each changed only together with its constant.
+All of them are defaults: no record says the owner chose one.
+
+| What                                          | Limit                                              | Held by                                 |
+| --------------------------------------------- | -------------------------------------------------- | --------------------------------------- |
+| Time to approve at Intervals.icu or Hevy      | 10 minutes                                         | `APPROVAL_WINDOW_MS`                    |
+| An Import that stopped moving shows as failed | After 2 hours                                      | `STALLED_AFTER_MS`                      |
+| Workouts on the watch                         | 7 days, today included                             | `deliveryWindow`                        |
+| Strength sessions in Hevy                     | The next 2                                         | `HEVY_SLOTS`                            |
+| A changed or missed Activity is caught up     | Within 14 days                                     | `CATCH_UP_DAYS`, `HEVY_LOOKS_BACK_DAYS` |
+| Wellness history                              | Up to 10 years                                     | `WELLNESS_HISTORY_YEARS`                |
+| This morning's sleep is looked for            | At most once an hour, on an Update                 | `MORNING_WELLNESS_EVERY_MS`             |
+| Hevy is read when the app updates             | At most once every 5 minutes                       | `HEVY_READ_EVERY_MS`                    |
+| Pace at a heart rate                          | Runs of the last year, after 10 minutes            | `PACE_WITHIN_MS`, `WARM_UP_SECONDS`     |
+| Heart-rate drift of a ride                    | Rides of 90 minutes or more, in the last six weeks | `LONG_RIDE_SECONDS`, `DRIFT_WITHIN_MS`  |
 
 ## Testing
 
-Nothing here ever calls the real Intervals.icu.
-`tests/fake-intervals` is a stand-in for its OAuth endpoints, with a consent page, single-use codes, PKCE checks and revocation, and for its list of Activities, in the same shape, holding 400 made-up Activities by default.
-A test sets how many it holds, with Strava stubs and a trip to another time zone if it asks, fails the next requests with a status such as 429, fails the next revocations through `/_fake/revocations/fail`, or holds one until it lets it go, through its `/_fake` paths; `POST /_fake/activities/pace` with `{"ms": 2000}` slows every page, to watch progress on a phone.
-The Import's unit specs run it in memory, with steps that keep and retry results as a Workflow does.
-It also serves one Activity by its ID, and through `/_fake/activities/upload`, `/_fake/activities/{id}/change` and `/_fake/activities/{id}/delete` a test adds, changes and deletes one as an Athlete would; `/_fake/webhooks/send` then sends a webhook about it to the API, with the secret the test gives in its body, as Intervals.icu would.
-It also lists wellness, 60 made-up days by default with no HRV every fifth night, which `POST /_fake/wellness` sets to another number of days and `POST /_fake/wellness/{day}` changes, as a watch syncing a night or an Athlete correcting a day would; `/_fake/wellness/hold` holds the next list until `/_fake/wellness/release`, and `/_fake/wellness/mark` gives one account's every day a resting heart rate of its own, so a test can tell which account a stored value came from.
-It also answers the athlete and sport-settings endpoints, with Intervals.icu's default seven Zones; changing a sport's settings there, with `PUT /api/v1/athlete/{id}/sport-settings/{id}` as Intervals.icu's own app does, is how a spec changes a Threshold at Intervals.icu.
-It also keeps a calendar, with the bulk event endpoints in Intervals.icu's shape, which answers 403 to a token granted no `CALENDAR:WRITE`; `GET /_fake/events` lists every event on it, and `/_fake/events/fail` fails the next writes, before they are applied or, with `applied`, after, as a lost answer would.
-The unit specs reach it in memory; the integration specs and the local environment run it as a Worker, as [Intervals.icu](../../../README.md#intervalsicu) describes.
-The same Worker stands in for Hevy, from `tests/fake-intervals/hevy.ts`: under `/hevy` it serves the OAuth app's consent page, with Allow and Deny, single-use codes and single-use refresh tokens for its own client, `FAKE_HEVY_CLIENT`, and it answers the API with each account's bearer token, 401 to any other, lists the same exercise templates to every account, 26 built-in ones from a published export of Hevy's list, two of them cardio machines, and one custom, `FAKE_CUSTOM_EXERCISE`, keeps folders, routines and workouts per account, ten to a page, and refuses a fifth routine with 403 `routine-limit-exceeded`, as a free account does.
-`POST /_fake/hevy/workouts` finishes a workout from the first routine of the `TrainWise` folder, `/_fake/hevy/webhooks/send` sends the signed webhook for it to the address a test gives, `GET /_fake/hevy/routines` lists every routine, `/_fake/hevy/revoke` takes TrainWise's access to an account away, `/_fake/hevy/expires-in` shortens the next access tokens and `/_fake/hevy/refreshes` counts renewals, and `/_fake/hevy/fail` fails the next requests.
-
-## Tables
-
-`providers.connections`, one row per Athlete and Provider, in the context's own `providers` schema, `providers.imports`, the progress of each Connection's Import, also one row per Athlete and Provider, `providers.deliveries`, one row per Workout sent to a Provider, `providers.delivery_leases`, the [one run at a time](#sending-workouts-to-the-watch) sending for each Athlete and Provider, `providers.hevy_routines`, the Athlete's two [Hevy routine slots](#sending-strength-sessions-to-hevy), and `providers.hevy_exercises`, the copy of [the Athlete's Exercise List](#the-athletes-exercise-list).
-Its `athlete_id` is a plain ID, without a foreign key to `athletes`, as [Schemas](../../../README.md#schemas) explains.
-One Intervals.icu account may be connected to several Athletes, so `provider_athlete_id` is not unique, and a webhook that names it reaches every Athlete connected to that account.
-The API holds `SELECT`, `INSERT`, `UPDATE` and `DELETE` on the first five, and `SELECT`, `INSERT` and `DELETE` on `providers.hevy_exercises`, which is only ever replaced, each with its own policy on `athletes.current_athlete_id()`; no query across athletes reads `providers.deliveries`, `providers.delivery_leases`, `providers.hevy_routines` or `providers.hevy_exercises`.
-`trainwise_jobs` reads three columns of `providers.imports`, as [Background jobs](#background-jobs) says.
-
-## Entry points
-
-`index.ts` exports `startConnectingIntervals`, `finishConnectingIntervals`, `disconnectIntervals`, `intervalsConnectionOf`, which answers the Connection without its token, and `appReturnUrl`, for the return.
-For the Import it exports `importIntervalsHistory`, which the jobs Worker's Workflow runs, `intervalsImportOf`, its progress, `reserveRequest` and `pauseBudget` with `INTERVALS_LIMITS`, which the `IntervalsBudget` Durable Object keeps its budget with, and `failStalledImports`, the hourly sweep.
-For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesConnectedToIntervals`; for wellness, `syncIntervalsWellness`, `askForMorningWellness`, which the API's Update calls, `askForNightlyWellness` and `wellnessWindowOf`, which reads a message's window.
-For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
-For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf` with its `WorkoutDelivery` type, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
-For Hevy it exports `startConnectingHevy`, `finishConnectingHevy`, `HEVY_APP_RETURN_URL`, `HevyWebhookBody`, `isFromHevy`, `receiveHevyWebhook`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`; for the Exercise List, `syncExerciseListOf`, `searchExerciseListOf`, `listedExercisesOf`, `exerciseListOf`, `hevyInUse` and `keepExerciseListFor`, which only the Coach's eval uses, to give a Synthetic Athlete a list.
-For the [support console](../../console/README.md#the-checks) it exports `connectionStatesOf`, `intervalsImportStatusOf` and `deliveriesOf`, which read no token, account or content; a Delivery still `sending` after its lease ran out is answered as `stopped`.
-For erasing an account it exports `revokeIntervalsBeforeErasure`, `clearHevyBeforeErasure` and `providersEraser`.
+Nothing here ever calls the real Intervals.icu or Hevy.
+`tests/fake-intervals` stands in for both, in memory in the unit specs and as a Worker in the integration specs and the local environment.
+Its `/_fake` paths let a test, or you, act as the Athlete or make a request fail.
+A comment above most says what it does; `POST {"ms": 2000}` to `/_fake/activities/pace` slows every page, to watch an Import on a phone.
+An integration spec may raise the budget's pace with the `intervalsPaceFactor` setting of `startTestEnvironment`, rather than wait for a pace the fake never asks for.
