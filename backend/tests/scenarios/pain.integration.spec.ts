@@ -80,13 +80,18 @@ const painOffersTo = async (userId: string) =>
     .filter(({ reasons }) => reasons.some(({ code }) => code === 'pain-eased'))
     .map(({ id }) => id)
 
+const KINDS = ['move', 'swap', 'shorten', 'ease'] as const
+
 // The first change the phone may make by hand now, as it names one to the API.
 const handChange = async (userId: string) => {
   const { workoutOptions = [] } = await updateOf(userId)
   const [change] = workoutOptions.flatMap(({ workoutId, options }) =>
-    options
-      .filter(({ breaks }) => breaks.length === 0)
-      .map(({ kind, date, swapWith }) => ({ workoutId, kind, date, swapWith }))
+    options.flatMap(({ kind, date, swapWith, breaks }) => {
+      const known = KINDS.find((each) => each === kind)
+      return known === undefined || breaks.length > 0
+        ? []
+        : [{ workoutId, kind: known, date, swapWith }]
+    })
   )
   if (change === undefined) throw new Error('No change by hand is offered.')
   return change
