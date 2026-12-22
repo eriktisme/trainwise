@@ -299,7 +299,11 @@ The console's Worker holds no database login: it checks who the operator is, the
   Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
   A change goes through the domain's own Commands.
 - **Only what the console shows today.** That is the Athlete's own row in `athletes.athletes`: their ID, their User, when they signed up and whether they are synthetic.
+  For [the checks](domain/console/README.md#the-checks) it also reads whether they turned the Coach on, what each turn cost and when, which Providers they connected and when one was lost, how the Import and each Delivery stand, and when each Season Plan Version was drafted, accepted or declined.
+  Never a word of a Conversation, a token, what was sent, or a plan and the input it was made from, which holds Interruptions and Restrictions.
   Beside it, the audit log lists what every operator did.
+  Beyond what the checks read, the Activities and Delivery tab reads an Activity's day, Sport, duration, Provider and when it was stored, what it matched without how it compared, and which Deliveries are Goal Events.
+  The Season Plan tab reads the Athlete's time zone, each Activity's Training Load, which engine made each Version and from which one, when each Proposal was drafted and how it was answered, and each Goal Event without its name.
   Every other table is refused until a page needs it.
 - **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
 - **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.
@@ -310,7 +314,7 @@ A page that needs another table adds its grant and policy with the query that re
 It grants single columns, never the whole table:
 
 ```sql
-GRANT SELECT (athlete_id, status) ON providers.imports TO trainwise_console;  -- only what the console shows
+GRANT SELECT (athlete_id, provider, status) ON providers.imports TO trainwise_console;  -- only what the console shows
 CREATE POLICY imports_console ON providers.imports FOR SELECT TO trainwise_console
   USING (athlete_id = (SELECT athletes.console_athlete_id()));
 ```
@@ -338,7 +342,7 @@ Some things are never granted, because they are health data, can show it, or ope
 - **Health data itself:** Readiness and the rest of `wellness`, Check-ins, Interruptions with their Restrictions, and Pain Reports.
 - **What is worked out from it:** a Season Plan Version's `plan`, any `engine_input`, and a Proposal's `changes` and `reasons`, since a Workout may be eased because of an illness or a Pain Report.
 - **What the body did:** heart rates and weight.
-- **The athlete's own words:** Conversations, and an Activity's `name`, which may say what hurts.
+- **The athlete's own words:** Conversations, and the `name` of an Activity or a Goal Event, which may say what hurts.
 - **Keys:** Export Tokens and a Connection's sealed tokens.
 
 ### Behind Hyperdrive
