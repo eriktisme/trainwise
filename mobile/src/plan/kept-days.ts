@@ -8,7 +8,7 @@ import type {
 
 import type * as schema from '@/db/schema'
 
-import { addDays } from './days'
+import { addDays, dayOf } from './days'
 import { bandsOf } from './workout-detail'
 
 type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
@@ -16,18 +16,72 @@ type PlanRow = typeof schema.seasonPlanVersions.$inferSelect
 /** As far as an Activity may stand in for a Workout, as TrainWise reads it. */
 const REPLACES_WITHIN_DAYS = 7
 
+/** An Activity, as far as it says what the Athlete trained and when. */
+export type Trained = Pick<
+  typeof schema.activities.$inferSelect,
+  'startedAt' | 'workoutId' | 'match'
+>
+
+// A Week's own Training Load leaves mobility out, and so does what today may hold.
+const loadOf = ({ kind, trainingLoad }: PlannedWorkout) =>
+  kind === 'mobility' ? 0 : (trainingLoad ?? 0)
+const minutesOf = ({ minutes }: PlannedWorkout) => minutes ?? 0
+
+// The same session in place, of its own kind or made easy, never heavier nor longer.
+const noHeavier = (from: PlannedWorkout, to: PlannedWorkout) =>
+  to.kind !== 'goal-event' &&
+  to.sport === from.sport &&
+  (to.kind === from.kind || to.kind === 'easy') &&
+  (to.trainingLoad ?? 0) <= (from.trainingLoad ?? 0) &&
+  minutesOf(to) <= minutesOf(from)
+
+/**
+ * Today as approving the Draft leaves it while the Athlete has not trained,
+ * by TrainWise's rule, `todayAsDrafted`: a Workout the Draft leaves out goes,
+ * one it plans no heavier takes the Draft's form, and only easy ones arrive,
+ * within the Training Load and minutes today held. A Goal Event stays.
+ */
+const todayAsDrafted = (
+  planned: readonly PlannedWorkout[],
+  drafted: readonly PlannedWorkout[]
+): PlannedWorkout[] => {
+  const stays = planned.flatMap((workout) => {
+    // One from an API older than IDs has nothing to find it by, so it stays.
+    if (workout.kind === 'goal-event' || workout.id === undefined)
+      return [workout]
+    const as = drafted.find(({ id }) => id === workout.id)
+    if (as === undefined) return []
+    return [noHeavier(workout, as) ? as : workout]
+  })
+  const held = new Set(planned.map(({ id }) => id))
+  return drafted
+    .filter(
+      ({ id, kind }) => id !== undefined && !held.has(id) && kind === 'easy'
+    )
+    .reduce((day, workout) => {
+      const next = [...day, workout]
+      return sum(next, loadOf) <= sum(planned, loadOf) &&
+        sum(next, minutesOf) <= sum(planned, minutesOf)
+        ? next
+        : day
+    }, stays)
+}
+
 /**
  * The days approving a Draft keeps as the current Season Plan has them, by
  * TrainWise's rule: every day it covers up to today, and every day before the
  * Draft's first, which the Draft never plans, so the plan keeps its past, and
- * a later day within a week holding a Workout an Activity carried out.
+ * a later day within a week holding a Workout an Activity carried out. Today
+ * takes what `todayAsDrafted` allows until the Athlete trained, matched or not.
  */
-export const daysKept = (
+const daysKept = (
   current: PlanRow,
-  draftStartsOn: string,
+  draft: PlanRow,
   today: string,
-  done: ReadonlySet<string>
+  trained: readonly Trained[]
 ): Map<string, PlannedWorkout[]> => {
+  const draftStartsOn = draft.startsOn
+  const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
   const workouts = current.phases.flatMap((phase) =>
     phase.weeks.flatMap((week) => week.workouts)
   )
@@ -48,6 +102,27 @@ export const daysKept = (
   for (const { date, id } of workouts)
     if (date > today && date <= last && id !== undefined && done.has(id))
       keep(date)
+  const planned = kept.get(today)
+  // TrainWise eases only a day the Draft plans, so one that starts tomorrow leaves today as it is.
+  if (planned === undefined || today < draftStartsOn) return kept
+  const trainedToday =
+    planned.some(({ id }) => id !== undefined && done.has(id)) ||
+    trained.some(
+      ({ startedAt, match }) =>
+        dayOf(startedAt) === today && match?.status !== 'not-training'
+    )
+  if (!trainedToday)
+    kept.set(
+      today,
+      todayAsDrafted(
+        planned,
+        draft.phases.flatMap(({ weeks }) =>
+          weeks.flatMap((week) =>
+            week.workouts.filter(({ date }) => date === today)
+          )
+        )
+      )
+    )
   return kept
 }
 
@@ -108,10 +183,12 @@ export const keepingDays = (
     )
   )
   if (days.size === 0 && past.length === 0) return draft
-  const fromCurrent = new Set([
-    ...[...days.values()].flat(),
-    ...past.flatMap((phase) => phase.weeks.flatMap((week) => week.workouts)),
-  ])
+  // A kept today may hold the Draft's own Workouts, whose parts are the Draft's.
+  const fromCurrent = new Set(
+    current.phases.flatMap((phase) =>
+      phase.weeks.flatMap((week) => week.workouts)
+    )
+  )
   const sourceOf = (workout: PlannedWorkout) =>
     fromCurrent.has(workout) ? current : draft
   const lists = placer<PlannedExercise[]>()
@@ -303,12 +380,8 @@ export const approving = (
   draft: PlanRow,
   current: PlanRow | undefined,
   today: string,
-  done: ReadonlySet<string>
+  trained: readonly Trained[]
 ): PlanRow =>
   current === undefined
     ? draft
-    : keepingDays(
-        draft,
-        current,
-        daysKept(current, draft.startsOn, today, done)
-      )
+    : keepingDays(draft, current, daysKept(current, draft, today, trained))

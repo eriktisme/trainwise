@@ -41,8 +41,9 @@ export interface ExamplePlan {
 
 export interface DraftApprovalExample {
   readonly name: string
-  /** The Athlete's today, on which they trained. */
   readonly today: string
+  /** Whether the Athlete trained today, whether or not it was matched to a Workout. */
+  readonly trainedToday: boolean
   /** The keys of the Workouts an Activity carried out. */
   readonly done: readonly string[]
   readonly current: ExamplePlan
@@ -172,6 +173,12 @@ const TODAY = '2026-12-09'
 const TODAYS_RUN = `${TODAY}/0`
 
 const longRun = run('2026-12-12', 70, { kind: 'long', aim: 'endurance' })
+// A hard session today, and an easy one at another place of the day.
+const hardRun = run(TODAY, 60, { kind: 'hard', aim: 'threshold' })
+const easyRun = (place: number, minutes: number): ExampleWorkout => ({
+  ...run(TODAY, minutes, { pace: 345 }),
+  key: `${TODAY}/${place}`,
+})
 const build = phase(
   'build',
   week('2026-12-21', 60, 60, [run('2026-12-22', 60)])
@@ -189,6 +196,7 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
     // #251, and #366: the Week's load, minutes and reasons stay true to the Workouts it holds.
     name: 'keeps today and a later day done early, and drops a Week reason judged on what the Draft planned there',
     today: TODAY,
+    trainedToday: true,
     done: [TODAYS_RUN, '2026-12-11/0'],
     current: plan(
       TODAY,
@@ -230,6 +238,7 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
     // #366.
     name: 'keeps the reasons of a Week whose kept day the Draft planned the same',
     today: TODAY,
+    trainedToday: true,
     done: [TODAYS_RUN],
     current: plan(
       TODAY,
@@ -257,6 +266,7 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
     // #266.
     name: "keeps today's paces on today's run, and the new Threshold's on the Draft's own",
     today: TODAY,
+    trainedToday: true,
     done: [TODAYS_RUN],
     current: plan(
       TODAY,
@@ -293,6 +303,7 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
     // #474.
     name: "keeps every day before the Draft's first, its Phase counting on",
     today: TODAY,
+    trainedToday: true,
     done: [TODAYS_RUN],
     current: plan(
       '2026-11-30',
@@ -335,6 +346,7 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
     // #474.
     name: 'ends the earlier Phase where a Draft that starts another begins',
     today: TODAY,
+    trainedToday: true,
     done: [TODAYS_RUN],
     current: plan(
       '2026-11-30',
@@ -355,6 +367,7 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
   {
     name: 'keeps a race today and a rest day before it, whatever the Draft plans there',
     today: TODAY,
+    trainedToday: true,
     done: [race(TODAY).key],
     current: plan(
       '2026-12-08',
@@ -379,6 +392,7 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
   {
     name: 'keeps a Workout done up to a week early, and leaves one done earlier still to the Draft',
     today: TODAY,
+    trainedToday: true,
     done: ['2026-12-16/0', '2026-12-17/0'],
     current: plan(
       TODAY,
@@ -411,6 +425,136 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
           run('2026-12-16', 45),
           run('2026-12-17', 30),
         ])
+      )
+    ),
+  },
+  {
+    // #566.
+    name: "takes today's Workout out with time off from its Sport, and lets no strength in, while nothing today is done",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 120, 120, [run(TODAY, 50), longRun]))
+    ),
+    draft: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 100, 110, [lift(TODAY), longRun]))
+    ),
+    approved: plan(TODAY, phase('base', week('2026-12-07', 70, 70, [longRun]))),
+  },
+  {
+    // #566.
+    name: 'keeps today with time off from today once the Athlete trained, matched to no Workout',
+    today: TODAY,
+    trainedToday: true,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 120, 120, [run(TODAY, 50), longRun]))
+    ),
+    draft: plan(TODAY, phase('base', week('2026-12-07', 70, 70, [longRun]))),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 120, 120, [run(TODAY, 50), longRun]))
+    ),
+  },
+  {
+    // #566.
+    name: 'eases today in place and lets an easy Workout in, within what today held',
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 90, 100, [hardRun, lift(TODAY)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week(
+          '2026-12-07',
+          125,
+          125,
+          [run(TODAY, 40, { pace: 345 }), easyRun(1, 20), easyRun(2, 65)],
+          ['strength-no-room']
+        )
+      )
+    ),
+    approved: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 60, 60, [
+          run(TODAY, 40, { pace: 345 }),
+          easyRun(1, 20),
+        ])
+      )
+    ),
+  },
+  {
+    // #566.
+    name: 'never makes today harder',
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 50, 50, [run(TODAY, 50)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 100, 110, [run(TODAY, 70), lift(TODAY)]))
+    ),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 50, 50, [run(TODAY, 50)]))
+    ),
+  },
+  {
+    // #566.
+    name: 'keeps a race today that the Draft leaves out',
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('taper', week('2026-12-07', 0, 0, [race(TODAY)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 100, 100, [run(TODAY, 30), longRun]))
+    ),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 70, 70, [race(TODAY), longRun]))
+    ),
+  },
+  {
+    name: 'keeps today as it is when the Draft starts tomorrow',
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      '2026-11-30',
+      phase(
+        'base',
+        pastWeek,
+        week('2026-12-07', 120, 120, [run(TODAY, 50), longRun])
+      )
+    ),
+    draft: plan(
+      '2026-12-10',
+      phase('base', week('2026-12-07', 60, 60, [run('2026-12-10', 60)]))
+    ),
+    approved: plan(
+      '2026-11-30',
+      phase(
+        'base',
+        pastWeek,
+        week('2026-12-07', 110, 110, [run(TODAY, 50), run('2026-12-10', 60)])
       )
     ),
   },
