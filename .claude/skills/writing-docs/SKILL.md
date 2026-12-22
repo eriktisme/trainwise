@@ -1,16 +1,16 @@
 ---
 name: writing-docs
-description: "TrainWise's voice, and the shape of each kind of doc in this repository - a README, an AGENTS.md and a design note - with a short good example of each and a before and after. Use when writing or rewriting any Markdown a person reads here. The rules themselves are in the root AGENTS.md under "Writing docs"."
+description: "TrainWise's voice, and the shape of each kind of doc in this repository - a README, an AGENTS.md and a design note - with a short good example of each and a before and after. Use when writing or rewriting any Markdown a person reads here. The rules themselves are in the root AGENTS.md under "How to change code" and "Writing docs"."
 ---
 
 # Writing docs
 
 Every doc here is read by someone who has not seen the code.
 They want to know what the thing does for the people using TrainWise, why it exists, and then how it works, in that order.
-The rules are in [`AGENTS.md`](../../../AGENTS.md) under "Writing docs"; this skill holds the voice and the shape of each kind of doc.
+The rules are in [`AGENTS.md`](../../../AGENTS.md) under "How to change code" and "Writing docs"; this skill holds the voice and the shape of each kind of doc.
 
 Code comes before docs here.
-Write a doc when a reader would otherwise have to reverse-engineer a reason from the code, and keep it next to that code.
+Write in a doc only what no single name, type, test or comment can say.
 
 ## Voice
 
@@ -42,8 +42,8 @@ Each one asks the reader to take your word for it.
 
 ## README
 
-What it does for the people using TrainWise and why it exists, how to run and test it, then the behaviour, reasons and contracts a newcomer cannot read from the code.
-It never tours what individual files or functions do: that belongs in the code, or in a one-line comment where it applies, and it rots the moment code moves.
+What it does for the people using TrainWise and why it exists, how to run and test it, then the rules that span files, each with its reason and the test that holds it, and the owner's choices.
+It never says what a file or function does: the code does, and the copy rots the moment code moves.
 A short table of where to start is enough of a map.
 
 ```markdown
@@ -65,6 +65,15 @@ From the repository root: `pnpm env:start backend`, then `pnpm env:info --json` 
 | `workers` | Every Worker                            |
 ```
 
+An owner's choice is one line: the choice, why, and the constant, file or test title that holds it.
+Leave the reason out only when the owner says it stays private, and say to ask before changing it.
+
+```markdown
+## Owner choices
+
+- The Coach runs only on Opus 5.5, for its cost, the quality of its answers and one model to test (`COACH_MODEL`).
+```
+
 ## AGENTS.md
 
 Only the rules that cost the most when missed, each one with its reason, at a normal volume: no bold, capitals or warnings, since a rule an agent can see the reason for needs no emphasis.
@@ -77,7 +86,7 @@ What is in the README, or in the root `AGENTS.md`, is not repeated.
 
 ## Design note
 
-What the part does for the people using TrainWise and the problem it solves, then how it works in plain sentences, then the specifics as a short list.
+What the part does for the people using TrainWise and the problem it solves, then how it works in plain sentences, then the rules that span files as a short list.
 It lives beside the code, such as `backend/domain/contexts/<name>/README.md`.
 
 ```markdown

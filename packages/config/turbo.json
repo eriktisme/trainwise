@@ -4,15 +4,21 @@
   "tags": ["package"],
   "tasks": {
     "tests": {
+      "cache": false,
       "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/backend/turbo.json",
-        "$TURBO_ROOT$/docs/turbo.json",
-        "$TURBO_ROOT$/mobile/turbo.json",
-        "$TURBO_ROOT$/packages/*/AGENTS.md",
-        "$TURBO_ROOT$/packages/*/README.md",
-        "$TURBO_ROOT$/packages/*/package.json",
-        "$TURBO_ROOT$/packages/*/turbo.json"
+        "$TURBO_ROOT$/*",
+        "$TURBO_ROOT$/.claude/skills/**",
+        "$TURBO_ROOT$/.github/**",
+        "$TURBO_ROOT$/backend/**",
+        "$TURBO_ROOT$/console/**",
+        "$TURBO_ROOT$/docs/**",
+        "$TURBO_ROOT$/mobile/**",
+        "$TURBO_ROOT$/packages/**",
+        "$TURBO_ROOT$/site/**",
+        "!$TURBO_ROOT$/**/node_modules/**",
+        "!$TURBO_ROOT$/**/.env",
+        "!$TURBO_ROOT$/mobile/android/**",
+        "!$TURBO_ROOT$/mobile/ios/**"
       ]
     }
   }

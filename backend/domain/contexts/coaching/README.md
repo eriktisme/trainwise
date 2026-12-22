@@ -144,7 +144,7 @@ The Coach sends the Athlete's words and what it looks up, health data among it, 
 
 - **An answer.** `POST /v1/coach/messages` answers 403 with `coach off` before anything is kept or spent; the app shows the composer off instead of sending.
 - **A Workout Review.** `writeWorkoutReview` answers `coach off` before it reads the Activity, so its message is handled with no turn.
-- **A Proposal it prepares on its own.** Noticing an Insight records no `prepare proposal`, and `prepareProposal` answers `coach off` for one recorded before the Athlete turned it off.
+- **A Proposal it prepares on its own.** Noticing an Insight records no `prepare proposal`, and `startPreparing` answers `coach off` for one recorded before the Athlete turned it off.
 
 Turning it off keeps every Conversation, and the plan still adapts through the Proposals TrainWise drafts by its rules; the Coach Settings stay and apply once it is on again.
 

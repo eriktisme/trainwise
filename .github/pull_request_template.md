@@ -1,7 +1,7 @@
 <!--
 Title: type(scope): summary, as the commit on master will read.
 Under 250 words in all: the owner reads it to decide whether to merge, not to learn the code.
-Bullets of one line each, never a paragraph per point. Say what changed, never how each file does it; the code, its comments and the READMEs hold the how.
+Bullets of one line each, never a paragraph per point. Say what changed, never how each file does it; the code and its comments hold the how.
 Leave out a section that does not apply; never leave one empty.
 -->
 
