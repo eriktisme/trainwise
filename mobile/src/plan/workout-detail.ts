@@ -493,7 +493,7 @@ export const withoutPowerMeter = (
     : `Ride ${what} at ${heartRate}, or at ${byFeel}.`
 }
 
-// What each Workout Template is for, in plain words, from the basis in backend/domain/engine/README.md.
+// What each Workout Template is for, in plain words, from the basis beside it in backend/domain/engine/templates.ts.
 const PURPOSES: Readonly<Record<string, string>> = {
   'easy-run':
     'Easy running builds the aerobic base everything else stands on, and is easy enough to recover from by tomorrow.',

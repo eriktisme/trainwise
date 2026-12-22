@@ -11,10 +11,10 @@ import {
 /*
  * Whether to ask the Athlete how they feel today, and what. It asks only when
  * an answer could move today's Readiness on a day it matters, so most days
- * ask nothing. The README gives the basis of each choice.
+ * ask nothing.
  */
 
-/** Which parts of Readiness each question speaks to, so only the questions about a part in doubt are asked. */
+/** Which parts of Readiness each question speaks to, so only the questions about a part in doubt are asked; Form is the load the Athlete carries. */
 const SPEAKS_TO: Readonly<
   Record<CheckInQuestion, readonly ReadinessPartName[]>
 > = {

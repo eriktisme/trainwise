@@ -6,8 +6,10 @@ import { EASY_AIM_MINUTES, EASY_LEAST_MINUTES } from './rules'
 
 /*
  * Recovery from a race, sized to how long it took rather than to the
- * distance planned, since a slower marathon costs more. Every number here
- * is our documented default; the README gives the basis of each.
+ * distance planned, since a slower marathon costs more. Pfitzinger and Douglas
+ * give a marathon about two weeks of easy running before hard training, built
+ * back with short runs; the numbers are our conservative choice within that,
+ * to revisit with the owner's first season.
  */
 
 /** A Goal Event the Athlete raced: its Sport, its day and how long it took. */

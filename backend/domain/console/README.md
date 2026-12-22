@@ -31,7 +31,7 @@ There is no free text, ever, since free text gathers personal data: a search rec
   A search has no such limit, since after its line it only reads again the one row it found.
   A tab whose query is stopped shows nothing and leaves no line, as when its read fails.
 - **No line is changed.**
-  `trainwise_console` may add a line and read them all, and holds no `UPDATE`, `DELETE` or `TRUNCATE`.
+  `trainwise_console` may add a line and read them all, `trainwise_console_health` may add only that it read or closed what is open, and neither holds `UPDATE`, `DELETE` or `TRUNCATE`.
   A line names the Athlete the same transaction looks at, or no one, so it cannot be about somebody else.
   The database's owner can still change anything, as with every table.
 - **No reason nobody gave.**
@@ -69,6 +69,30 @@ Most support questions come down to a handful of failures, so opening an Athlete
   The tab reads later than the page, so it may be newer.
 - **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
 - **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
+
+## The health data gate
+
+An athlete's health data is closed to every other page.
+When a question cannot be answered without it, an operator opens one Athlete's for a short while, with a reason and a ticket number.
+`health.integration.spec.ts` and `domain/db/roles.integration.spec.ts` hold these rules:
+
+- **The opening is an Audit Line,** `opened_health_data`, so there is no grant without its line, and nobody can lengthen, backdate or move one.
+  Opening again is a new line with its own reason, and an erasure closes what is open, since it moves the lines to a random ID.
+- **A closing is one too,** `closed_health_data`, and ends every opening by that operator of that Athlete with a lower number, so in every tab; numbers decide, since two lines can share a time.
+- **Two logins, and neither is enough alone.** `trainwise_console` writes the opening and can read no health data; `trainwise_console_health` reads and closes what is open and can open nothing.
+  They guard against a wrong query and one leaked login, not a compromised Worker: one Worker holds both, and the database trusts the operator's name it passes.
+  Both can also see how many rows a health table has from Postgres's own table counters, though never whose.
+- **The database refuses, not only the Worker.** Every policy of `trainwise_console_health` looks for an opening by this operator, of this Athlete, that was not closed and has not ended by the database's own clock; the console's countdown only shows it.
+- **Each read adds a line of its own,** `read_health_data`: the opening says it was allowed, and only a read says that something was shown.
+- **Judgements, not measurements.** What was measured, IDs and the athlete's own words stay in the backend.
+  A reason leaves it as a sentence, made only of days, numbers and words listed in `reasons.ts`.
+  That login can still read a Version's `plan` and the stored `readiness` whole while an opening lasts, since a grant cannot split JSON.
+- **Why a Draft was made is not shown,** since only `engine_input` says it, which no login of the console reads.
+
+### Owner choices
+
+- Health data opens for one operator and one Athlete, for 15 minutes, only with a reason and a ticket number, so that data stays out of sight of support unless there is a reason, and each look is limited and recorded: `console.health_closes_at` and `audit_lines_health_ticket`.
+- The operator can close it earlier, with one press: `closeHealthData`.
 
 ## Adding a look or an action
 

@@ -18,8 +18,8 @@ import { zoneAt } from './targets'
 /*
  * Race Week: the pacing, the rest of the Taper and the fuelling for an A or B
  * Goal Event. Its numbers live here, and the fuelling's in fuelling.ts,
- * rather than in rules.ts, since no plan uses them; the README gives the
- * basis of each.
+ * rather than in rules.ts, since no plan uses them; one that names no
+ * source is our own choice.
  */
 
 /** Days before a Goal Event its Race Week starts; the day itself is in it too. */
@@ -27,16 +27,16 @@ export const RACE_WEEK_DAYS = 7
 
 const RACE_WEEK_PRIORITIES: readonly Priority[] = ['A', 'B']
 
-/** A run's splits, every this many metres, and the finish. */
+/** A run's splits, every this many metres, and the finish, all at one pace: even pacing is the best plan for a run of this length (Abbiss and Laursen, 2008). */
 const SPLIT_METERS = 5000
 
 /** At most this many splits, so an ultra's are every 10 km or more rather than a list too long to send. */
 const MOST_SPLITS = 40
 
-/** A run built for finishing goes at the middle of the endurance band, the pace of the plan's easy and long runs. */
+/** A run built for finishing goes at the middle of the endurance band, the pace of the plan's easy and long runs (Daniels). The inputs hold no Activity's pace, so the Thresholds, which recent efforts set, stand in for recent easy and long efforts, as the owner chose. */
 const FINISHING = BANDS.endurance
 
-/** The most a ride's steady effort may be, in percent of threshold power, by how long it is likely to take: the low end of Coggan's race bands, and lower past them. */
+/** The most a ride's steady effort may be, in percent of threshold power, by how long it is likely to take: the low end of Coggan and Allen's intensity factors for races, about 0.95 to 1.05 up to an hour and 0.85 to 0.95 for two to four, and our own lower ones past them. */
 const RIDE_CAPS: readonly {
   readonly upToMinutes: number | null
   readonly share: number
@@ -51,7 +51,7 @@ const RIDE_CAPS: readonly {
 /** Points of threshold power below the cap in a ride's first hours, the first hour first, while the ride has hours after them. */
 const HELD_BACK = [10, 5] as const
 
-/** Speeds in metres per second to estimate how long it takes, only where neither a time Target nor a threshold pace says. */
+/** Speeds in metres per second to estimate how long it takes, only where neither a time Target nor a threshold pace says: our choice. */
 const ESTIMATED_SPEED: Readonly<Record<EnduranceSport, number>> = {
   running: 2.5,
   cycling: 25 / 3.6,

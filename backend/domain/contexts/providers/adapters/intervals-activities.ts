@@ -183,7 +183,7 @@ const PowerCurves = z.object({
     .nullish(),
 })
 
-// Intervals.icu documents no answer for pace curves; this is the shape a real one had, each curve's `secs` the best time for each distance it covered, in the order asked.
+// Intervals.icu documents no answer for pace curves; this is the shape a real one had (#442), `{ distances, gap, curves: [{ id, start_date_local, weight, secs }] }`, each curve's `secs` the best time for each distance it covered, in the order asked, stopping at the first it did not.
 const PaceCurves = z.object({
   distances: z.array(z.number()).nullish(),
   curves: z.array(
@@ -219,7 +219,11 @@ const Streams = z.array(
   })
 )
 
-/** What measuring asks Intervals.icu besides a list: power and pace curves across Activities, and one Activity's streams. */
+/*
+ * What measuring asks Intervals.icu besides a list: power and pace curves
+ * across Activities, and one Activity's streams. `.json` is our reading of the
+ * document, which names `{ext}` and says only that `.csv` gives CSV.
+ */
 export const httpIntervalsMeasures = (
   url: string,
   fetcher: typeof fetch = fetch,
@@ -301,7 +305,7 @@ export const httpIntervalsMeasures = (
       )
       const lastDay = Date.parse(`${newest.slice(0, 10)}T00:00:00Z`)
       at.search = new URLSearchParams({
-        // It takes only days; a day as `newest` may be read as its midnight, so the day after keeps the last day's runs in.
+        // Refused with a 422 without both, as calls by hand showed (#442). It takes only days; a day as `newest` may be read as its midnight, so the day after keeps the last day's runs in.
         oldest: oldest.slice(0, 10),
         newest: new Date(lastDay + DAY_MS).toISOString().slice(0, 10),
         type: 'Run',

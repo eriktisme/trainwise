@@ -42,7 +42,7 @@ export const startConnectingHevy = async (
   ports: ConnectHevyPorts,
   redirectUri: string
 ): Promise<string> => {
-  // Hevy takes no PKCE, so the verifier only fills the shape the sealed state shares with Intervals.icu's.
+  // Hevy takes no PKCE, so the sealed state alone ties the return to the Athlete who started it; the verifier only fills the shape the sealed state shares with Intervals.icu's.
   const approval: Approval = {
     athleteId: ports.athleteId,
     verifier: ports.secrets.newVerifier(),

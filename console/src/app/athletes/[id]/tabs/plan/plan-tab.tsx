@@ -18,32 +18,16 @@ import {
   TableHeader,
   TableRow,
 } from '@repo/ui/components/table'
-import { type ReactNode, use } from 'react'
+import { use } from 'react'
 
 import { formatDate, formatDay, formatTime } from '../../../../../audit/time'
 import { More } from '../more'
+import { Section } from '../section'
 import type { AthleteTab } from '../tab'
 import { readPlanTab } from './actions'
 
 const Gated = () => (
   <span className="text-muted">Behind the health data gate</span>
-)
-
-const Section = ({
-  id,
-  title,
-  children,
-}: {
-  readonly id: string
-  readonly title: string
-  readonly children: ReactNode
-}) => (
-  <section aria-labelledby={id}>
-    <h2 id={id} className="mb-3 text-base font-semibold">
-      {title}
-    </h2>
-    {children}
-  </section>
 )
 
 const Week = ({
@@ -77,7 +61,8 @@ const Week = ({
     </dl>
     {planned && (
       <p className="mt-3 max-w-2xl text-sm text-pretty text-muted">
-        The Activities and Delivery tab shows which of the coming days hold a
+        The Health data tab opens what is behind the health data gate. The
+        Activities and Delivery tab shows which of the coming days hold a
         Workout.
       </p>
     )}

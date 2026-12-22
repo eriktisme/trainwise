@@ -21,7 +21,7 @@ export interface PainEased {
 
 /**
  * The safety rule for pain, and the one way in for it, whether the Athlete
- * reports it or the Coach hears it: keeps the report, then offers a Proposal
+ * reports it or confirms what the Coach heard: keeps the report, then offers a Proposal
  * that takes out of the coming days what the Training Engine's Restriction
  * does not allow. The engine decides what is safe; nothing here names a
  * diagnosis. Reporting the same pain again keeps one report and one Proposal.
@@ -46,7 +46,7 @@ export const reportPain = async (
   )
 }
 
-// Drafts the Proposal easing the days of a report against the current Season Plan.
+// Drafts the Proposal easing the days of a report against the current Season Plan, with preparing Proposals off too, since the Athlete reported it.
 const offerEasing = async (
   ports: PainPorts,
   report: PainReport,
@@ -85,15 +85,15 @@ const offerEasing = async (
   return { easing: eased.easing, proposal }
 }
 
-/** Reports this many days back whose Proposal approving a Draft may leave stale. */
+/** Reports this many days back whose Proposal a new Version may leave stale. */
 const AGAIN_DAYS = 7
 
 /**
  * Offers again, against the Version now current, each recent report's
- * Proposal the Athlete has not answered, since approving a Draft leaves it
- * stale while that Version still keeps today as it was planned. Each offer
- * names the one before it, so the newest is found by following them, and a
- * report is never offered again once any of its Proposals was answered.
+ * Proposal the Athlete has not answered, since any new Version leaves it
+ * stale. A report that had nothing to ease until now gets its first. Each
+ * offer names the one before it, so the newest is found by following them,
+ * and a report is never offered again once any of its Proposals was answered.
  */
 export const easePainAgain = async (ports: PainPorts): Promise<void> => {
   const current = await ports.seasonPlans.current()
@@ -102,17 +102,18 @@ export const easePainAgain = async (ports: PainPorts): Promise<void> => {
   for (const report of await ports.painReports.since(
     daysBefore(today, AGAIN_DAYS)
   )) {
-    let last = await ports.proposals.find(proposalIdOf(report.id))
-    if (last === null) continue
-    for (;;) {
-      // Withdrawn only means it went stale, which offering it again answers.
-      if (last.answer === 'approved' || last.answer === 'declined') break
-      const next = await ports.proposals.find(proposalIdOf(report.id, last.id))
-      if (next === null) break
-      last = next
+    let id = proposalIdOf(report.id)
+    let last = await ports.proposals.find(id)
+    // Withdrawn only means it went stale, which offering it again answers.
+    while (
+      last !== null &&
+      last.answer !== 'approved' &&
+      last.answer !== 'declined' &&
+      last.draftedAgainstId !== current.id
+    ) {
+      id = proposalIdOf(report.id, last.id)
+      last = await ports.proposals.find(id)
     }
-    if (last.answer === 'approved' || last.answer === 'declined') continue
-    if (last.draftedAgainstId === current.id) continue
-    await offerEasing(ports, report, today, proposalIdOf(report.id, last.id))
+    if (last === null) await offerEasing(ports, report, today, id)
   }
 }

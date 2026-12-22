@@ -31,7 +31,7 @@ const WEIGHT_STEP_KG = 2.5
 /** Sets of more reps than this say too little about the heaviest weight, so they set none. */
 export const MOST_REPS_TO_ESTIMATE = 10
 
-// Epley's estimate of the most the Athlete could lift once; a single is what it is, which Epley overstates.
+// Epley's estimate (1985) of the most the Athlete could lift once; a single is what it is, which Epley overstates.
 const oneRepMax = (kilograms: number, reps: number): number =>
   reps === 1 ? kilograms : kilograms * (1 + reps / 30)
 
@@ -40,6 +40,8 @@ const oneRepMax = (kilograms: number, reps: number): number =>
  * best set of 1 to 10 reps the history holds, rounded down to the next plate
  * and never more than the heaviest of those sets, so a light set of many reps
  * never sets it and the estimate never asks for a weight not yet lifted.
+ * Without history it is a cue, reps in reserve as Helms and others (2016)
+ * describe it: a number the Athlete never lifted could be far too heavy.
  */
 export const weightFor = (
   exercise: string,
