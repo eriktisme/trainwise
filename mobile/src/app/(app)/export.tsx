@@ -59,10 +59,15 @@ function Section({
  */
 export default function ExportScreen() {
   const today = useToday()
-  const [notShared, share, sharing] = useActionState(
-    (): Promise<NotShared | undefined> => shareExport(today),
+  // The button shows it is working while the copy is made and the share sheet is open.
+  const [notShared, settle] = useActionState(
+    (_: NotShared | undefined, next: NotShared | undefined) => next,
     undefined
   )
+  const share = async () => {
+    const next = await shareExport(today)
+    startTransition(() => settle(next))
+  }
 
   return (
     <View testID="export" className="flex-1 bg-background">
@@ -77,16 +82,12 @@ export default function ExportScreen() {
             <ErrorState {...NOT_SHARED[notShared]} />
           </View>
         )}
-        {sharing ? (
-          <LoadingState label="Making your copy" />
-        ) : (
-          <Button
-            testID="share-export"
-            label="Share a copy"
-            hint="Opens the share sheet with your data as a JSON file"
-            onPress={() => startTransition(share)}
-          />
-        )}
+        <Button
+          testID="share-export"
+          label="Share a copy"
+          hint="Opens the share sheet with your data as a JSON file"
+          onPress={share}
+        />
         <Section label="Token for your own scripts">
           <Text variant="caption">
             Lets a script of yours fetch this copy without signing in. It can
