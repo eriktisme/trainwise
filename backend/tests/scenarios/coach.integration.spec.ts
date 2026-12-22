@@ -27,6 +27,7 @@ import {
 } from '@/tests/fake-intervals/claude'
 import { asOwner } from '@/tests/jobs'
 import { command, inDays, sendCommands } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 const fakeClaude = new Hono()
@@ -35,9 +36,11 @@ let environment: TestEnvironment
 let worker: Connection
 let ownerUrl: string
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'console'],
+    with: ['api', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)

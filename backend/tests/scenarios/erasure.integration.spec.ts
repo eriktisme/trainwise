@@ -26,7 +26,7 @@ let athletes: ReturnType<typeof importing>
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['console'],
+    with: ['api', 'jobs', 'intervals'],
     // Measuring every Activity paced as Intervals.icu asks would take most of this file's budget.
     settings: {
       clerkJwtKey: clerk.jwtKey,

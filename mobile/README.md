@@ -712,7 +712,7 @@ That answer is about counting what they do, while a crash report is how a bug th
   `sendDefaultPii` stays off, so a report asks Sentry to work out no IP address.
 - **A crash in native code** is written by the iPhone's Sentry SDK on the next launch, past `scrubEvent`, so it keeps the native error's own reason and the phone's full device details; its breadcrumbs and user ID follow the rules above.
 
-Report a caught error with `Sentry.captureException`, and give it a name and a code rather than words, since only those survive: `captureMessage`'s text never reaches Sentry.
+Report a caught error with `Sentry.captureException`, or `reportError` in logic a spec runs, with a name and a code: words, such as `captureMessage`'s, never reach Sentry.
 
 ## Building a screen
 

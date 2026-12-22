@@ -15,6 +15,7 @@ import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
 import { command, daysFrom, sendCommands } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 // Their ride Threshold of 240 W was set 75 days ago, and their rides since show no move.
 const USER = 'user_tests_threshold'
@@ -25,9 +26,11 @@ const clerk = await localClerk()
 let environment: TestEnvironment
 let worker: Connection
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'intervals', 'console'],
+    with: ['api'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)

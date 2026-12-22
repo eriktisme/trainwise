@@ -28,9 +28,10 @@ These are the rules that cost the most when missed.
   Only `trainwise_console`'s policies take a name, the Athlete an operator looks at, through `athletes.console_athlete_id()`; never grant that function to another role.
 - `trainwise_console` never reads health data: grant it single columns, only those the console shows, and never a reason, an input or a text that could hold some.
   `domain/db/roles.integration.spec.ts` lists every column it has.
+- Only `trainwise_console_health` reads health data for an operator, and each of its policies asks `console.open_health_athlete_id()`, never a name the code sets, so the database refuses a read once it is closed or the 15 minutes are over.
 - Every method of the console API that reads or changes an Athlete calls `recordAudit` first, in the same transaction, with the reason the operator chose, never a default.
   `domain/console/README.md` says how to add one.
-- A Worker connects as its own login, `trainwise_worker`, `trainwise_jobs_worker` or `trainwise_console`, never as the owner.
+- A Worker connects as its own login, `trainwise_worker`, `trainwise_jobs_worker`, `trainwise_console` or `trainwise_console_health`, never as the owner.
   The owner bypasses row-level security; only migrations use it.
 - The jobs Worker's login inherits nothing, and each transaction takes one role with `SET LOCAL ROLE`.
   A new role, grant or membership gets its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.
@@ -49,7 +50,7 @@ These are the rules that cost the most when missed.
 - Code in another top-level area is imported through its alias, `@/domain/...` or `@/tests/...`, from `tsconfig.aliases.json`.
 - A Worker's name, compatibility settings and variable names live in its `wrangler.json`.
   `alchemy.run.ts` reads them from there, so the local environment and the deploy cannot drift.
-  A binding added to one is added to the other in the same change.
+  A binding added to one is added to the other in the same change, and `deploy/settings.spec.ts` fails until it is.
 - Expected outcomes are returned as unions, and faults are thrown.
   A log line names an error through `errorIdentity`, never by its message, and never carries a person's data.
 - A line a service level objective counts is named through `OBJECTIVE_EVENTS` in `domain/platform/log.ts`, never renamed by accident, and checked by the integration test of its path, as `README.md` under Service level objectives describes.
@@ -67,13 +68,15 @@ They need Docker and take seconds each, so they are kept for what only the real 
 
 - An integration test only for what needs real Postgres or the Worker runtime.
   Every validation branch and error case of a use case is a unit test through its port with an in-memory adapter; an HTTP endpoint or sync command gets one integration test that it works and one that it is refused.
-- An integration spec starts its environment with one `startTestEnvironment` call whose `without` is a written-out list, so `dev-env affected` can read which Workers it starts.
-  A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec, and every spec that does not need it lists it in `without`.
+- An integration spec starts its environment with one `startTestEnvironment` call whose `with` is a written-out list of only the Workers it needs, so `dev-env affected` can read which it starts.
+  A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec.
 - An integration spec asserts what the system did, not what it set up.
   It drives the system through its own entry points, and waits for a positive signal, never a sleep, before asserting that something did not happen.
+- An integration spec that plans from today calls `onFixedWeekday()`, in `tests/weekdays.ts`, so it never fails on only some days of the week.
+  One whose result hangs on the nightly run or Postgres's `now()` cannot, since both keep the real clock.
 - Clerk, Intervals.icu and Claude are faked at their HTTP boundary, as `tests/clerk.ts` fakes Clerk.
   A test that reaches the network fails when a service is down, not when the code is wrong.
-- A spec file's own import, hooks and tests finish within 10 seconds, or it fails: always in CI, and on a laptop unless other work overloads it.
+- A spec file's own import, hooks and tests finish within 10 seconds, or it fails on a pull request, and on a laptop unless other work overloads it; on `master` it only warns.
   Make it faster, split it, or move what it checks into a unit test; never raise the budget in `tests/scenarios/budget.ts` to fit one file.
 - Nothing retries, so a flaky test is fixed or deleted the same day.
   A test that passes on its second try hides a fault in the code or in the test.

@@ -173,7 +173,12 @@ export const readinessSeasons = (): readonly (readonly [
       ] as const
   )
 
-/** Each Synthetic Athlete's Readiness through their season, as text, for the golden file. */
+/**
+ * Each Synthetic Athlete's Readiness through their season, as text, for the
+ * golden file. A reviewer should see most mornings ready; `two-event` go
+ * easier, then easy only with `rest-if-unwell`, around its two weeks off ill;
+ * and `novice` judged without HRV, which its device never records.
+ */
 export const renderReadinessSeasons = (): string => {
   const twoEvent = FROZEN_SEASONS['two-event']
   const twoSources =

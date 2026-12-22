@@ -14,6 +14,7 @@ import { localClerk } from '@/tests/clerk'
 import { agreeTo } from '@/tests/consents'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+import { objectiveLine } from '@/tests/logs'
 import {
   AVAILABILITY,
   command,
@@ -31,7 +32,7 @@ let worker: Connection
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['console'],
+    with: ['api', 'jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
@@ -226,5 +227,31 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     expect(await preparedTurns(athleteId)).toEqual([
       { outcome: 'over cap', cost_micros: 3 * 3000, suggests_id: null },
     ])
+  })
+
+  it('logs what the turn used when the Athlete dismisses the Insight part-way', async () => {
+    const athleteId = await missingOneWeekday('user_dismisses_part_way')
+    await update('user_dismisses_part_way')
+    await waitForRows(
+      ownerUrl,
+      `select 1 from coaching.batches where athlete_id = '${athleteId}' and id is not null`,
+      (rows) => rows.length > 0
+    )
+
+    // Between two of its calls, each at least 200 ms apart.
+    await asOwner(
+      ownerUrl,
+      'update coaching.insights set dismissed_at = now() where athlete_id = $1',
+      [athleteId]
+    )
+    const line = await objectiveLine(
+      'jobs',
+      'coach turn used',
+      ({ reason }) => reason === 'failed'
+    )
+    const [turn] = await preparedTurns(athleteId)
+
+    expect(turn?.outcome).toBe('failed')
+    expect(line.micros).toBe(turn?.cost_micros)
   })
 })

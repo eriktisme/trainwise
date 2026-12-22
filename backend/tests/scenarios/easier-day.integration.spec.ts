@@ -13,7 +13,6 @@ import {
 } from '@/domain/contexts/planning'
 import { matchActivities, recordActivities } from '@/domain/contexts/training'
 import { connect, type Connection } from '@/domain/db/connection'
-import { testClockHeaders } from '@/domain/platform/test-clock'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
@@ -23,7 +22,7 @@ import {
   goEasierOn,
   sendCommands,
 } from '@/tests/season-plans'
-import { onEveryWeekday } from '@/tests/weekdays'
+import { onEveryWeekday, onFixedWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -31,9 +30,11 @@ let ownerUrl: string
 let workerUrl: string
 let worker: Connection
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'intervals', 'console'],
+    with: ['api'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
@@ -78,7 +79,6 @@ const updateOf = async (userId: string) =>
       await fetch(`${environment.services.api?.url}/v1/updates`, {
         headers: {
           Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
-          ...testClockHeaders(),
         },
       })
     ).json()

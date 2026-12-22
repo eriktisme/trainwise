@@ -22,6 +22,7 @@ import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core'
 import type { ApiResult } from '@/api/client'
 import { storeCoachTurns } from '@/coach/rows'
 import { replaceConsents } from '@/consents/rows'
+import { reportError } from '@/crash-reports/report'
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
 import { replaceGoalEvents } from '@/goal-events/rows'
@@ -506,7 +507,12 @@ export const runUpdate = async ({
   // Only these: one accepted while the Update runs may come after the pages it fetches.
   const settled = acceptedIds(db)
   const fail = (failure: Failure): Failure => {
-    writeUpdateState(db, { failure: failure.reason })
+    try {
+      writeUpdateState(db, { failure: failure.reason })
+    } catch (error) {
+      // With a full disk nothing can be written, and the caller must still hear that it failed, to try again.
+      reportError(error)
+    }
     return failure
   }
   let restarted = false
@@ -526,7 +532,12 @@ export const runUpdate = async ({
     // A page that promises more without moving on would have the phone ask forever.
     if (result.data.hasMore && result.data.cursor === cursor)
       return fail({ ok: false, reason: 'failed' })
-    storePage(db, result.data, { now: now(), settled, applies })
+    try {
+      storePage(db, result.data, { now: now(), settled, applies })
+    } catch (error) {
+      reportError(error)
+      return fail({ ok: false, reason: 'failed' })
+    }
     if (!result.data.hasMore) return { ok: true }
   }
 }

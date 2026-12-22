@@ -10,7 +10,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { signIn } from '@/domain/contexts/athletes'
 import { recordWellnessFrom } from '@/domain/contexts/wellness'
 import { connect, type Connection } from '@/domain/db/connection'
-import { testClockHeaders } from '@/domain/platform/test-clock'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import {
@@ -20,12 +19,12 @@ import {
   sendCommands,
   today,
 } from '@/tests/season-plans'
-import { onEveryWeekday } from '@/tests/weekdays'
+import { onEveryWeekday, onFixedWeekday } from '@/tests/weekdays'
 
-// Pinned once, so a run across midnight in UTC still answers the day it set up.
-const DAY = today()
 const USER = 'user_checks_in'
 const clerk = await localClerk()
+// Pinned once, so a run across midnight in UTC still answers the day it set up.
+let pinned: string
 let environment: TestEnvironment
 let workerUrl: string
 let worker: Connection
@@ -38,7 +37,6 @@ const update = async (userId = USER) => {
       headers: {
         Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
         [TIME_ZONE_HEADER]: 'UTC',
-        ...testClockHeaders(),
       },
     }
   )
@@ -65,14 +63,17 @@ const checkInMorning = (connection: Connection, userId: string, day: string) =>
     )
   })
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'intervals', 'console'],
+    with: ['api'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   workerUrl = (await migratedDatabase(environment)).workerUrl
   worker = await connect(workerUrl)
-  await checkInMorning(worker, USER, DAY)
+  pinned = today()
+  await checkInMorning(worker, USER, pinned)
 })
 
 afterAll(async () => {
@@ -86,7 +87,7 @@ describe("today's Check-in", () => {
 
     const answers = await sendCommands(environment, clerk, USER, [
       command('recordCheckIn', {
-        day: before.checkIn?.day ?? DAY,
+        day: before.checkIn?.day ?? pinned,
         answers: questions.map((question) => ({
           question: CheckInQuestion.parse(question),
           answer: 'worse' as const,
@@ -107,7 +108,7 @@ describe("today's Check-in", () => {
   it('is no one else’s to answer', async () => {
     const [answer] = await sendCommands(environment, clerk, 'user_not_asked', [
       command('recordCheckIn', {
-        day: DAY,
+        day: pinned,
         answers: [{ question: 'energy', answer: 'usual' }],
       }),
     ])

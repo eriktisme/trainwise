@@ -29,6 +29,7 @@ import { migratedDatabase, withSeedConnections } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { objectiveLine } from '@/tests/logs'
 import { longRunOn } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -46,9 +47,11 @@ const SEASON = {
   endsOn: new Date('2026-12-07T00:00:00Z'),
 }
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'intervals', 'console'],
+    with: ['api'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)

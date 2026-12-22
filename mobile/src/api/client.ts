@@ -4,6 +4,7 @@ import Constants from 'expo-constants'
 import { fetch as streamingFetch } from 'expo/fetch'
 import type { z } from 'zod'
 
+import { appVersionHeader } from './app-version'
 import { failureOf } from './status'
 import { testDaysAheadHeader } from './test-days-ahead'
 import { testOffline } from './test-offline'
@@ -66,6 +67,7 @@ export const callApi = async <T>(
       headers: {
         Authorization: `Bearer ${token}`,
         [TIME_ZONE_HEADER]: phoneTimeZone(),
+        ...appVersionHeader(),
         ...testDaysAheadHeader(TEST_DAYS_AHEAD_HEADER),
         ...(json ? { 'Content-Type': 'application/json' } : {}),
       },
@@ -121,6 +123,7 @@ export const streamApi = async (
       headers: {
         Authorization: `Bearer ${token}`,
         [TIME_ZONE_HEADER]: phoneTimeZone(),
+        ...appVersionHeader(),
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
       },

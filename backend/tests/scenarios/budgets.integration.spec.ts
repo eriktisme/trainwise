@@ -22,7 +22,7 @@ let ownerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'console'],
+    with: ['api', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
@@ -138,8 +138,8 @@ describe('a message to the Coach sent again while it is answered', () => {
     const userId = `user_waiter_${run}`
     const ids = { id: uuidv7(), conversationId: uuidv7() }
     // As a phone that lost its signal sends it again, while the first request still waits on the model.
-    // Longer than the sends take, yet short enough to wait for: Miniflare keeps a request its client left running, so aborting it would not stop its writes.
-    const text = 'slowly 6000 Why is Tuesday easy?'
+    // Released once the sends are done: Miniflare keeps a request its client left running, so aborting it would not stop its writes.
+    const text = 'slowly 30000 Why is Tuesday easy?'
     const first = askCoach(environment, clerk, userId, text, ids)
     const endings: string[] = []
     try {
@@ -165,18 +165,17 @@ describe('a message to the Coach sent again while it is answered', () => {
       }
     } finally {
       // Settled before the test ends, so it writes nothing while others run.
+      await fetch(
+        `${environment.services.intervals?.url}/_fake/claude/release`,
+        {
+          method: 'POST',
+        }
+      )
       await first.catch(() => {})
     }
 
-    // Once the first request settles, a send replays its answer, which spends the Coach's budget no more than a wait.
-    expect(endings).toEqual(
-      endings.map((ending) =>
-        ending === 'answered' ? 'answered' : 'answering'
-      )
-    )
-    expect(
-      endings.filter((ending) => ending === 'answering').length
-    ).toBeGreaterThan(coach.limit)
+    expect(endings).toEqual(endings.map(() => 'answering'))
+    expect(endings).toHaveLength(2 * coach.limit + 1)
     expect((await first).events.at(-1)).toEqual({
       type: 'done',
       outcome: 'answered',

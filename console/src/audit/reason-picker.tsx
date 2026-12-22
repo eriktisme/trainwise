@@ -9,7 +9,11 @@ import { REASON_FIELD, TICKET_FIELD } from './why'
 import { REASON_WORDS } from './words'
 
 /** Asks why, inside any form that looks at an Athlete or acts for one; `whyOf` reads the answer. It starts with nothing chosen, so the audit log never holds a reason nobody gave. */
-export const ReasonPicker = () => {
+export const ReasonPicker = ({
+  ticketRequired = false,
+}: {
+  readonly ticketRequired?: boolean
+}) => {
   const id = useId()
   return (
     <div className="flex flex-wrap gap-4">
@@ -36,12 +40,16 @@ export const ReasonPicker = () => {
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-ticket`} className="text-sm font-medium">
-          Ticket number <span className="font-normal text-muted">optional</span>
+          Ticket number{' '}
+          {!ticketRequired && (
+            <span className="font-normal text-muted">optional</span>
+          )}
         </label>
         <Input
           id={`${id}-ticket`}
           name={TICKET_FIELD}
           type="number"
+          required={ticketRequired}
           inputMode="numeric"
           min={1}
           max={2_147_483_647}

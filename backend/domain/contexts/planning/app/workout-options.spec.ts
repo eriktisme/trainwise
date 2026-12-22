@@ -291,9 +291,17 @@ describe('choosing a Workout Option', () => {
       ],
     })
     const taken: unknown[] = []
+    const atApproval: unknown[] = []
     const memory = inMemory()
     const ports: ProposalPorts = {
       ...memory.ports,
+      seasonPlans: {
+        ...memory.ports.seasonPlans,
+        approve: async (id) => {
+          atApproval.push(taken.length, memory.proposals[0]?.answer)
+          await memory.ports.seasonPlans.approve(id)
+        },
+      },
       inputFor: async () => travelling,
       takeDayOutOfInterruption: async (change) => {
         taken.push(change)
@@ -329,6 +337,8 @@ describe('choosing a Workout Option', () => {
     expect(taken).toEqual([
       expect.objectContaining({ id: 'travel', day: '2027-01-08' }),
     ])
+    // Pain is offered again as the Version is approved, so it must see the day out of the time off and this one answered.
+    expect(atApproval).toEqual([1, 'approved'])
   })
 })
 

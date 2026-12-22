@@ -9,13 +9,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import Database from 'better-sqlite3'
-import { desc } from 'drizzle-orm'
+import { desc, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
+import { reportErrorsTo } from '@/crash-reports/report'
 import * as schema from '@/db/schema'
 import { readForecasts, readForecastStates } from '@/forecast/rows'
 import { saveCommand, sendWaiting } from '@/outbox/outbox'
@@ -299,6 +300,59 @@ describe('runUpdate', () => {
       { ok: true, data: page('c1', {}, true) },
       { ok: true, data: page('c1', {}, true) }
     )
+
+    expect(await runUpdate({ db, fetchPage })).toEqual({
+      ok: false,
+      reason: 'failed',
+    })
+  })
+})
+
+describe('a page the phone cannot store', () => {
+  const broken = page('c2', {
+    changed: [
+      { ...activity(LONG, 'Long run', '2026-12-06T08:00:00Z'), name: null },
+    ] as never,
+  })
+
+  it('keeps what the phone had, says so on the screen and to Sentry, and goes on once a page can be stored', async () => {
+    const db = openDatabase()
+    const reported: unknown[] = []
+    reportErrorsTo((error) => reported.push(error))
+    const first = page('c1', {
+      changed: [activity(EASY, 'Easy run', '2026-12-05T07:00:00Z')],
+    })
+    const mended = page('c3', {
+      changed: [activity(LONG, 'Long run', '2026-12-06T08:00:00Z')],
+    })
+    const { fetchPage, cursors } = api(
+      { ok: true, data: first },
+      { ok: true, data: broken },
+      { ok: true, data: mended }
+    )
+    await runUpdate({ db, fetchPage, now })
+
+    const outcome = await runUpdate({ db, fetchPage, now })
+
+    expect(outcome).toEqual({ ok: false, reason: 'failed' })
+    expect(names(db)).toEqual(['Easy run'])
+    expect(describeLastUpdated(updateState(db), now())).toContain(
+      'Could not update'
+    )
+    expect(reported).toHaveLength(1)
+
+    expect(await runUpdate({ db, fetchPage, now })).toEqual({ ok: true })
+    expect(cursors).toEqual([null, 'c1', 'c1'])
+    expect(names(db)).toEqual(['Long run', 'Easy run'])
+  })
+
+  it('still answers that it failed when the phone can write nothing at all, so the next try comes', async () => {
+    const db = openDatabase()
+    db.run(
+      sql`create trigger full before insert on update_state begin select raise(abort, 'full'); end`
+    )
+
+    const { fetchPage } = api({ ok: true, data: page('c1', {}) })
 
     expect(await runUpdate({ db, fetchPage })).toEqual({
       ok: false,

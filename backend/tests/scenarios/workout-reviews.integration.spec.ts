@@ -4,6 +4,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { setAvailability, signIn } from '@/domain/contexts/athletes'
+import { workoutReviewIdsOf } from '@/domain/contexts/coaching/domain/workout-review'
 import {
   addGoalEvent,
   approveSeasonPlan,
@@ -16,10 +17,12 @@ import {
   recordActivities,
 } from '@/domain/contexts/training'
 import { connect, type Connection } from '@/domain/db/connection'
+import { messageIdFor } from '@/domain/outbox'
 import { agreeTo } from '@/tests/consents'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner, waitForRows } from '@/tests/jobs'
+import { objectiveLine } from '@/tests/logs'
 import {
   AVAILABILITY,
   command,
@@ -28,15 +31,18 @@ import {
   sendCommands,
   today,
 } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
 let worker: Connection
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['console'],
+    with: ['api', 'jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
@@ -98,6 +104,9 @@ const cutShort = async (
     return { athleteId: athlete.athleteId, activityId, workout }
   })
 
+// Far from what the Workout intends, either way.
+const farFrom = ({ effort }: PlannedWorkout) => ((effort ?? 0) >= 6 ? 1 : 10)
+
 const update = async (userId: string): Promise<UpdatePage> => {
   const response = await fetch(
     `${environment.services.api?.url}/v1/updates?coachTurns=1`,
@@ -129,12 +138,8 @@ describe('the Coach, after a finished Workout stands out', () => {
       reviewTurns(athleteId),
       (rows) => rows.length === 1 && rows[0]?.outcome === 'answered'
     )
-    // Far from what the Workout intends, either way.
     await sendCommands(environment, clerk, user, [
-      command('rateEffort', {
-        activityId,
-        effort: (workout.effort ?? 0) >= 6 ? 1 : 10,
-      }),
+      command('rateEffort', { activityId, effort: farFrom(workout) }),
     ])
     await waitForRows(
       ownerUrl,
@@ -161,14 +166,89 @@ describe('the Coach, after a finished Workout stands out', () => {
     ).toBe(1)
   })
 
+  it('writes a review, and adds to it, whose first try stopped part-way, but only once that try can no longer be running', async () => {
+    const held = 500_000
+    const firstTryStopped = async (
+      user: string,
+      { athleteId, activityId, workout }: Awaited<ReturnType<typeof cutShort>>,
+      part: 'review' | 'review-again'
+    ) => {
+      const { id, againId, conversationId } = workoutReviewIdsOf(activityId)
+      const turnId = part === 'review' ? id : againId
+      const keepTurn = (turn: string, outcome: string | null, micros: number) =>
+        asOwner(
+          ownerUrl,
+          `insert into coaching.turns (id, athlete_id, conversation_id, question, activity_id, outcome, held_micros, asked_at, started_at)
+           values ($1, $2, $3, 'Asked before', $4, $5, $6, $7, $7)`,
+          [
+            turn,
+            athleteId,
+            conversationId,
+            activityId,
+            outcome,
+            micros,
+            // The test's clock, as the jobs Worker reads it, never Postgres's.
+            new Date(),
+          ]
+        )
+      if (part === 'review-again') await keepTurn(id, 'answered', 0)
+      // As a try that has just begun leaves it, one call to the model under way.
+      await keepTurn(turnId, null, held)
+      const turn = `select outcome, cost_micros, held_micros from coaching.turns where id = '${turnId}'`
+
+      await sendCommands(environment, clerk, user, [
+        command('answerActivityQuestion', { activityId, answer: 'on-purpose' }),
+        ...(part === 'review-again'
+          ? [command('rateEffort', { activityId, effort: farFrom(workout) })]
+          : []),
+      ])
+      const messageId = messageIdFor(`workout-${part}:${activityId}`)
+      await objectiveLine(
+        'jobs',
+        'message delayed',
+        (line) => line.messageId === messageId
+      )
+      const running = await asOwner(ownerUrl, turn)
+      await asOwner(
+        ownerUrl,
+        'update coaching.turns set started_at = $2 where id = $1',
+        [turnId, new Date(Date.now() - 11 * 60_000)]
+      )
+      const [settled] = await waitForRows(
+        ownerUrl,
+        turn,
+        (rows) => rows[0]?.outcome !== null
+      )
+      return { running, settled }
+    }
+
+    const reviewed = await cutShort('user_review_stopped')
+    const addedTo = await cutShort('user_addition_stopped')
+
+    // At once, since each waits out a retry.
+    const tries = await Promise.all([
+      firstTryStopped('user_review_stopped', reviewed, 'review'),
+      firstTryStopped('user_addition_stopped', addedTo, 'review-again'),
+    ])
+
+    for (const { running, settled } of tries) {
+      expect(running).toEqual([
+        { outcome: null, cost_micros: 0, held_micros: held },
+      ])
+      expect(settled).toMatchObject({ outcome: 'answered', held_micros: 0 })
+      // What the first try may have cost stays counted against the Spend Cap.
+      expect(settled?.cost_micros).toBeGreaterThan(held)
+    }
+  })
+
   it('asks the model nothing once the month’s spend is near the Spend Cap, and the Update says the cap stopped it', async () => {
     const user = 'user_reviewed_near_cap'
     const { athleteId, activityId } = await cutShort(user)
     await asOwner(
       ownerUrl,
-      `insert into coaching.turns (id, athlete_id, conversation_id, question, outcome, cost_micros)
-       values ($1, $2, $3, 'Why?', 'answered', 8000000)`,
-      [uuidv7(), athleteId, uuidv7()]
+      `insert into coaching.turns (id, athlete_id, conversation_id, question, outcome, cost_micros, asked_at, started_at)
+       values ($1, $2, $3, 'Why?', 'answered', 8000000, $4, $4)`,
+      [uuidv7(), athleteId, uuidv7(), new Date()]
     )
 
     await sendCommands(environment, clerk, user, [

@@ -2,3 +2,4 @@
 CREATE ROLE trainwise_worker LOGIN NOBYPASSRLS PASSWORD 'local-only';
 CREATE ROLE trainwise_jobs_worker LOGIN NOBYPASSRLS NOINHERIT PASSWORD 'local-only';
 CREATE ROLE trainwise_console LOGIN NOBYPASSRLS NOINHERIT PASSWORD 'local-only';
+CREATE ROLE trainwise_console_health LOGIN NOBYPASSRLS NOINHERIT PASSWORD 'local-only';

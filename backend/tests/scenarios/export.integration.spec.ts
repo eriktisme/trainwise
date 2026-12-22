@@ -32,6 +32,7 @@ import {
   sendCommands,
   today,
 } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const OWNER = 'user_export_owner'
 const VICTIM = 'user_export_victim'
@@ -42,9 +43,11 @@ let worker: Connection
 let ownerUrl: string
 let api: string
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'intervals', 'console'],
+    with: ['api'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
@@ -59,10 +62,11 @@ afterAll(async () => {
 
 // The Monday `weeksBack` weeks before this one, in SQL.
 const MONDAY = `date_trunc('week', $2::date)::date - 7 * $3::integer`
-const lastMonday = daysFrom(
-  today(),
-  -7 - ((new Date(`${today()}T00:00:00Z`).getUTCDay() + 6) % 7)
-)
+const lastMonday = () =>
+  daysFrom(
+    today(),
+    -7 - ((new Date(`${today()}T00:00:00Z`).getUTCDay() + 6) % 7)
+  )
 
 const range = (likelySeconds: number) => ({
   fastestSeconds: likelySeconds - 120,
@@ -80,7 +84,7 @@ const madeToken = async (userId: string): Promise<string> => {
 
 const exportWith = (
   token: string,
-  query = `from=${lastMonday}&to=${today()}`
+  query = `from=${lastMonday()}&to=${today()}`
 ) =>
   fetch(`${api}/v1/export?${query}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -117,7 +121,7 @@ const lastWeekOf = async (userId: string) => {
         id: uuidv7(),
         sport: 'running',
         name: 'Tuesday intervals',
-        startedAt: new Date(`${daysFrom(lastMonday, 1)}T17:00:00Z`),
+        startedAt: new Date(`${daysFrom(lastMonday(), 1)}T17:00:00Z`),
         durationSeconds: 3000,
         distanceMeters: 10_000,
         averageHeartRate: 160,
@@ -183,7 +187,7 @@ describe('the Export', () => {
     expect(await lastUsedOf(OWNER)).toEqual(expect.any(String))
     expect(exported.weeks).toEqual([
       expect.objectContaining({
-        weekOf: lastMonday,
+        weekOf: lastMonday(),
         kept: false,
         plannedLoad: 400,
         doneLoad: 250,
@@ -202,7 +206,7 @@ describe('the Export', () => {
         id: goalEventId,
         forecasts: [
           {
-            weekOf: lastMonday,
+            weekOf: lastMonday(),
             confidence: 'medium',
             today: range(6400),
             onTheDay: range(6100),
@@ -266,14 +270,14 @@ describe('the Export', () => {
     const written = await exportWeeks({
       apiUrl: api,
       token,
-      from: lastMonday,
+      from: lastMonday(),
       to: today(),
       out,
     })
     const refused = await exportWeeks({
       apiUrl: api,
       token,
-      from: lastMonday,
+      from: lastMonday(),
       to: today(),
       out: join(import.meta.dirname, 'export.json'),
     })

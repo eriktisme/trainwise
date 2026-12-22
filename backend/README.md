@@ -267,7 +267,7 @@ A table read across athletes also gets the policy under [Looking across athletes
 ### Roles and Neon
 
 One login, the owner, runs every migration: the login that creates a role administers it, so a second login running them fails with "permission denied to grant role".
-A deploy generates a password for each Worker's login, `trainwise_worker`, `trainwise_jobs_worker` and `trainwise_console`, sets it as the owner after the migrations, and only then points that Worker's Hyperdrive at its login rather than the owner.
+A deploy generates a password for each Worker's login, `trainwise_worker`, `trainwise_jobs_worker`, `trainwise_console` and `trainwise_console_health`, sets it as the owner after the migrations, and only then points the Worker's Hyperdrive at that login rather than the owner.
 
 - **The password is sent in plaintext.** Neon refuses a hashed one, because its control plane keeps every role's password.
   The statement may stay in `pg_stat_statements`, which only the owner can read, and the owner can reset the password anyway.
@@ -298,13 +298,9 @@ The console's Worker holds no database login: it checks who the operator is, the
 - **It writes to one table, the [audit log](domain/console/README.md).** Every look at an Athlete adds a line there, in its own transaction; on our other tables the role holds `SELECT` at most, and it can take no other role.
   Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
   A change goes through the domain's own Commands.
-- **Only what the console shows today.** That is the Athlete's own row in `athletes.athletes`: their ID, their User, when they signed up and whether they are synthetic.
-  For [the checks](domain/console/README.md#the-checks) it also reads whether they turned the Coach on, what each turn cost and when, which Providers they connected and when one was lost, how the Import and each Delivery stand, and when each Season Plan Version was drafted, accepted or declined.
-  Never a word of a Conversation, a token, what was sent, or a plan and the input it was made from, which holds Interruptions and Restrictions.
-  Beside it, the audit log lists what every operator did.
-  Beyond what the checks read, the Activities and Delivery tab reads an Activity's day, Sport, duration, Provider and when it was stored, what it matched without how it compared, and which Deliveries are Goal Events.
-  The Season Plan tab reads the Athlete's time zone, each Activity's Training Load, which engine made each Version and from which one, when each Proposal was drafted and how it was answered, and each Goal Event without its name.
+- **Only what the console shows today,** column by column, as `domain/db/roles.integration.spec.ts` lists.
   Every other table is refused until a page needs it.
+- **Health data has a login of its own,** `trainwise_console_health`, which reads nothing until an operator has opened one Athlete's, and then for 15 minutes or until they close it, as [the health data gate](domain/console/README.md#the-health-data-gate) describes.
 - **A name never outlives its look.** Each transaction sets both of the settings that can name someone, blank when it names no one, so a name left on a pooled connection is never read.
 - **An erasure is waited for.** `lookAt` shares the User's lock with every other transaction for them, then checks that the Athlete is still there, so nothing it writes can name an Athlete already erased.
 
@@ -337,7 +333,7 @@ Locally the fake Clerk knows no emails until it is given one: `POST {"id": "user
 
 #### What the console may never read
 
-Some things are never granted, because they are health data, can show it, or open something:
+Some things are never granted to `trainwise_console`, because they are health data, can show it, or open something:
 
 - **Health data itself:** Readiness and the rest of `wellness`, Check-ins, Interruptions with their Restrictions, and Pain Reports.
 - **What is worked out from it:** a Season Plan Version's `plan`, any `engine_input`, and a Proposal's `changes` and `reasons`, since a Workout may be eased because of an illness or a Pain Report.
@@ -405,14 +401,14 @@ Sentry reports one error at a time, but not whether TrainWise keeps its promises
 So each event a service level objective counts is logged when it ends, the good ones as well as the bad, and Grafana divides the good by all of them.
 Each line has the one log shape of `domain/platform/log.ts`, with IDs, reasons, outcomes and times, never a person's data.
 
-| Line                            | Worker | Written                                                                                                    | Carries                                                                                                                           |
-| ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `request answered`              | API    | For every request under `/v1/`, refusals and faults included                                               | `route`, the route's pattern, `status`, `ms`, `statements`, `athleteId` and `synthetic` once the request signed its Athlete in    |
-| `command answered`              | API    | For each Command a request answered, and the one that failed                                               | `command`, its name, `outcome`: `applied`, `refused` or `failed`, `reason` for the last two, `count`, the Commands in the request |
-| `activity synced`               | jobs   | When a webhook's `sync activity` ends, once per message, not for one a later message covers                | `outcome`, `synced` or why not, `delayMs` from the webhook's `timestamp`, kept as `happenedAt`, to the commit, `athleteId`        |
-| `activities missed by webhooks` | jobs   | When the [nightly catch-up](domain/contexts/providers/README.md#noticing-silent-webhooks) found any        | `count`, each one late by definition, `athleteId`                                                                                 |
-| `workout delivery ended`        | jobs   | For each Workout a run saved as `sent` or `failed`                                                         | `workoutId`, `outcome`, `reason` for a failure, `inTime`, whether it reached the calendar before its day began for the Athlete    |
-| `coach answered`                | API    | Once per turn of the Coach the Athlete asked for, by the request that took it, not by one reading the turn | `outcome`: `answered`, `over cap` when the Spend Cap stopped it, `declined` or `failed`, `athleteId`, `synthetic`                 |
+| Line                            | Worker | Written                                                                                                    | Carries                                                                                                                              |
+| ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `request answered`              | API    | For every request under `/v1/`, refusals and faults included                                               | `route`, its pattern, `status`, `ms`, `statements`, `appVersion`, `athleteId` and `synthetic` once the request signed its Athlete in |
+| `command answered`              | API    | For each Command a request answered, and the one that failed                                               | `command`, its name, `outcome`: `applied`, `refused` or `failed`, `reason` for the last two, `count`, the Commands in the request    |
+| `activity synced`               | jobs   | When a webhook's `sync activity` ends, once per message, not for one a later message covers                | `outcome`, `synced` or why not, `delayMs` from the webhook's `timestamp`, kept as `happenedAt`, to the commit, `athleteId`           |
+| `activities missed by webhooks` | jobs   | When the [nightly catch-up](domain/contexts/providers/README.md#noticing-silent-webhooks) found any        | `count`, each one late by definition, `athleteId`                                                                                    |
+| `workout delivery ended`        | jobs   | For each Workout a run saved as `sent` or `failed`                                                         | `workoutId`, `outcome`, `reason` for a failure, `inTime`, whether it reached the calendar before its day began for the Athlete       |
+| `coach answered`                | API    | Once per turn of the Coach the Athlete asked for, by the request that took it, not by one reading the turn | `outcome`: `answered`, `over cap` when the Spend Cap stopped it, `declined` or `failed`, `athleteId`, `synthetic`                    |
 
 The health check and the webhooks are outside `/v1/`, so neither a probe nor a Provider ever counts as an athlete.
 A Synthetic Athlete's requests, Commands and Coach turns carry `synthetic: true`, so an objective can leave made-up use out; it never reaches Intervals.icu, so its Activities and Workouts write no lines.
@@ -696,20 +692,22 @@ pnpm tests:integration            # every spec
 - **One run per checkout.** A second run in the same checkout waits for the first; a run in another worktree never waits.
 - **CI** runs the affected specs on a pull request and every spec on `master`, across 4 runners, each stopped after 10 minutes.
   Each runs one environment at a time, because two side by side on its 2 cores slowed every file.
-- **10 seconds a file.** A spec file that takes longer fails, even when every test in it passed.
+- **10 seconds a file.** A spec file that takes longer fails a pull request, even when every test in it passed; on `master` it only warns.
   The budget covers what the spec decides, its import, hooks and tests, not starting or resetting its environment.
   Each file prints that as its lane reset, longest for a runner's first file, which starts the containers too.
   When a file goes over, make it faster, split it, or move what it checks into a unit test; raising the budget only hides the cost from the next person.
-  On a laptop running more than its cores carry, the overrun is printed and left to CI, where it always fails.
-  A file past 7 seconds still passes but prints a warning, which CI shows on the run's summary.
+  On a laptop running more than its cores carry, the overrun is printed and left to CI.
+  A file past 7 seconds passes with a warning; CI shows every warning on the run's summary.
 - **Wait for a signal, never a time.** A test waits for a row or the end of an Import, up to 30 seconds, and stops the moment it comes.
 - **Nothing retries.** A test that passes on a second try hides a fault, so a flaky test is fixed or deleted the same day.
-- **Every weekday, in every run.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day, so a spec that sets up today would pass six days a week.
-  `onEveryWeekday`, in `tests/weekdays.ts`, runs a check once for each of the seven weekdays, with the clock that many days ahead in the test and, through the `Test-Clock-Days-Ahead` header, in the API Worker for that request.
-  A message that request records carries the clock in its payload to the jobs Worker, and so does every message its handler records, so a retry or a message asking again keeps the day.
-  Both Workers honour it only when they run locally, as `domain/platform/test-clock.ts` describes; deployed, a message that carries one is handled at the real time.
-  Cron Triggers, Workflows and the API's direct calls to the jobs Worker, such as clearing the calendar on a disconnect, keep the real clock.
-  So does Postgres, whose `now()` orders rows and times leases on the way to the watch but never picks a day there.
+- **The same weekday, every day.** What happens today can hang on the weekday, as a Season Plan started on a Sunday has a first Week of one day.
+  So a spec that plans from today calls `onFixedWeekday`, in `tests/weekdays.ts`, and a check about weekdays runs once on each of the seven through `onEveryWeekday`.
+  Both move the clock whole days ahead in the test, in each request it sends the API Worker, and in every message those record for the jobs Worker, as `domain/platform/test-clock.ts` describes; deployed, both Workers ignore it.
+  Cron Triggers, Workflows, the API's direct calls to the jobs Worker, the fake providers and Postgres's `now()` keep the real clock, so a spec whose result hangs on one of them keeps it too.
+
+## Owner choices
+
+- An integration spec over its time budget fails a pull request and only warns on `master`, because a slow runner is no fault in a change already merged (`onMaster`, `tests/scenarios/budget.ts`).
 
 ## Where to start
 

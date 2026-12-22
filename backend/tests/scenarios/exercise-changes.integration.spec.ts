@@ -20,6 +20,7 @@ import { importing } from '@/tests/importing'
 import { approveAt } from '@/tests/intervals'
 import { waitForRows } from '@/tests/jobs'
 import { command, sendCommands, today } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const USER = 'user_changing_a_session'
 
@@ -30,9 +31,11 @@ let athletes: ReturnType<typeof importing>
 
 const manual = (input: string) => fetch(input, { redirect: 'manual' })
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['console'],
+    with: ['api', 'jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

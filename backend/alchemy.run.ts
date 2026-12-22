@@ -150,6 +150,21 @@ const POSTHOG_API_URL = 'https://eu.posthog.com'
 const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
 const CONSOLE_ROLE = 'trainwise_console'
+const CONSOLE_HEALTH_ROLE = 'trainwise_console_health'
+
+// By name, never by position: reordering a wrangler.json must not give one queue another's settings.
+const named = <Key extends string, Entry extends Readonly<Record<Key, string>>>(
+  entries: readonly Entry[],
+  key: Key,
+  name: string
+): Entry => {
+  const found = entries.find((entry) => entry[key] === name)
+  if (found === undefined)
+    throw new Error(
+      `No entry in a wrangler.json has the ${key} ${name}, which alchemy.run.ts deploys; it has ${entries.map((entry) => entry[key]).join(', ')}.`
+    )
+  return found
+}
 
 // Neon.Role would add the login to neon_superuser. Call it with an id: without one, every call shares the id SetWorkerPassword and only one runs.
 const SetWorkerPassword = Alchemy.Action(
@@ -268,7 +283,7 @@ export default Alchemy.Stack(
       }
     )
 
-    // Seals Intervals.icu tokens and Hevy API keys at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
+    // Seals Intervals.icu and Hevy tokens at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
     const providerTokenKey = (yield* Alchemy.Random('provider-token-key')).text
 
     const messages = yield* Cloudflare.Queues.Queue('messages')
@@ -277,29 +292,21 @@ export default Alchemy.Stack(
     const measuring = yield* Cloudflare.Queues.Queue('measuring')
     // The Coach's turns prepared on its own, one at a time, since each may take minutes.
     const coaching = yield* Cloudflare.Queues.Queue('coaching')
-    const [workflow, importWorkflow, prepareWorkflow] = jobsWrangler.workflows
-    const [budget] = jobsWrangler.durable_objects.bindings
-    const [delivery, deadLettering, measuringDelivery, coachingDelivery] =
-      jobsWrangler.queues.consumers
-    const [relayBinding, webhooksBinding, erasureBinding, calendarBinding] =
-      wrangler.services
-    if (
-      workflow === undefined ||
-      importWorkflow === undefined ||
-      prepareWorkflow === undefined ||
-      budget === undefined ||
-      delivery === undefined ||
-      deadLettering === undefined ||
-      measuringDelivery === undefined ||
-      coachingDelivery === undefined ||
-      relayBinding === undefined ||
-      webhooksBinding === undefined ||
-      erasureBinding === undefined ||
-      calendarBinding === undefined
-    )
-      throw new Error(
-        "A wrangler.json has lost a jobs Workflow, the Intervals.icu budget, a queue consumer or one of the API's bindings to the jobs Worker."
-      )
+    const { workflows, durable_objects, queues } = jobsWrangler
+    const workflow = named(workflows, 'binding', 'NIGHTLY_RUN')
+    const importWorkflow = named(workflows, 'binding', 'HISTORY_IMPORT')
+    const prepareWorkflow = named(workflows, 'binding', 'PREPARE_PROPOSAL')
+    const budget = named(durable_objects.bindings, 'name', 'INTERVALS_BUDGET')
+    const consumerOf = (queue: string) =>
+      named(queues.consumers, 'queue', queue)
+    const delivery = consumerOf('trainwise-messages')
+    const deadLettering = consumerOf('trainwise-dead-letters')
+    const measuringDelivery = consumerOf('trainwise-measuring')
+    const coachingDelivery = consumerOf('trainwise-coaching')
+    const relayBinding = named(wrangler.services, 'binding', 'JOBS')
+    const webhooksBinding = named(wrangler.services, 'binding', 'WEBHOOKS')
+    const erasureBinding = named(wrangler.services, 'binding', 'ERASURE')
+    const calendarBinding = named(wrangler.services, 'binding', 'CALENDAR')
 
     /*
      * A thin pass-through to Claude for the Coach, with Bring Your Own Key:
@@ -633,6 +640,31 @@ export default Alchemy.Stack(
         caching: { disabled: true },
       }
     )
+    // Its own login, since the one above can read no health data; this one reads only what an operator has open.
+    const consoleHealthPassword = yield* SetWorkerPassword(
+      'console-health-login-password',
+      {
+        owner: database.origin,
+        role: CONSOLE_HEALTH_ROLE,
+        password: (yield* Alchemy.Random('console-health-database-password'))
+          .text,
+      }
+    )
+    const consoleHealthHyperdrive = yield* Cloudflare.Hyperdrive.Connection(
+      'console-health-hyperdrive',
+      {
+        origin: {
+          scheme: 'postgres',
+          host: database.origin.host,
+          port: database.origin.port,
+          database: database.origin.database,
+          user: CONSOLE_HEALTH_ROLE,
+          password: consoleHealthPassword,
+        },
+        // A cached read would outlive the 15 minutes.
+        caching: { disabled: true },
+      }
+    )
     const consoleApi = yield* Cloudflare.Worker('console-api', {
       main: `./workers/console/${consoleWrangler.main}`,
       compatibility: {
@@ -644,8 +676,10 @@ export default Alchemy.Stack(
       observability: jobsObservability(telemetry),
       env: {
         HYPERDRIVE: consoleHyperdrive,
+        HEALTH_HYPERDRIVE: consoleHealthHyperdrive,
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
+        HEALTH_DATABASE_URL: '',
         SENTRY_DSN: sentryDsn,
         // Emails live at Clerk, so the console's search asks it for the User behind one.
         CLERK_API_URL: 'https://api.clerk.com',

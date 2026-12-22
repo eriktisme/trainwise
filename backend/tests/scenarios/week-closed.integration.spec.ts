@@ -32,6 +32,7 @@ import {
   inDays,
   today,
 } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 import { deliverWeekClosed } from '../../workers/jobs/src/week-closed'
 
@@ -40,9 +41,11 @@ let worker: Connection
 let jobs: JobsConnection
 let ownerUrl: string
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'console'],
+    with: ['intervals'],
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl

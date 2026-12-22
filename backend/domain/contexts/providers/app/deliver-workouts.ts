@@ -146,7 +146,12 @@ export const windowFor = async (
   )
 }
 
-/** Brings the Athlete's Intervals.icu calendar in step with the next seven days of their approved Season Plan, one run at a time. */
+/**
+ * Brings the Athlete's Intervals.icu calendar in step with the next seven
+ * days of their approved Season Plan, one run at a time. A lease rather than
+ * a stamp the writes compare, which would find an older request out only
+ * after it had changed the calendar.
+ */
 export const deliverWorkouts = async (
   ports: DeliverWorkoutsPorts
 ): Promise<DeliveringWorkouts> => {
@@ -244,7 +249,7 @@ export const deliverWorkouts = async (
         date,
         status: 'sent',
         failure: null,
-        // An answer without the event's external ID still means it is there, under the ID it had.
+        // An answer without the event's external ID, which the OpenAPI document allows, still means it is there, under the ID it had.
         eventId: ids.get(event.external_id) ?? known.get(key)?.eventId ?? null,
         content,
       })),

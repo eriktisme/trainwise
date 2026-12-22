@@ -13,6 +13,7 @@ import { type QueuedMessage, recordMessage } from '@/domain/outbox'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { AVAILABILITY, seasonPlanVersionsOf, today } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 import { deliverSeasonPlanInputsChanged } from '../../workers/jobs/src/season-plans'
 
@@ -21,9 +22,11 @@ let ownerUrl: string
 let worker: Connection
 let jobs: JobsConnection
 
+onFixedWeekday()
+
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals', 'console'],
+    with: [],
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl

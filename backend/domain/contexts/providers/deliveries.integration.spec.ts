@@ -18,6 +18,7 @@ import {
 } from '@/domain/db/connection'
 import { localJobsUrl } from '@/domain/db/migrate-local'
 import { migratedDatabase } from '@/tests/database'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 import {
   postgresDeliveryLease,
@@ -122,9 +123,11 @@ const deliveriesOf = (userId: string) =>
     postgresAthletesDeliveries(await signIn(user), INTERVALS).list()
   )
 
+onFixedWeekday()
+
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals', 'console'],
+    with: [],
   })
   const database = await migratedDatabase(environment)
   api = await connect(database.workerUrl)

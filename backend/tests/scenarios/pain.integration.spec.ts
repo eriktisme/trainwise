@@ -21,15 +21,18 @@ import {
   sendCommands,
   today,
 } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let worker: Connection
 let ownerUrl: string
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['jobs', 'intervals', 'console'],
+    with: ['api'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
@@ -64,11 +67,37 @@ const report = (userId: string) =>
     }),
   ])
 
-const proposalsInUpdate = async (userId: string) => {
+const updateOf = async (userId: string) => {
   const response = await fetch(`${environment.services.api?.url}/v1/updates`, {
     headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
   })
-  return UpdatePage.parse(await response.json()).proposals ?? []
+  return UpdatePage.parse(await response.json())
+}
+
+const proposalsInUpdate = async (userId: string) =>
+  (await updateOf(userId)).proposals ?? []
+
+// The waiting Proposals easing pain, by their IDs.
+const painOffersTo = async (userId: string) =>
+  (await proposalsInUpdate(userId))
+    .filter(({ reasons }) => reasons.some(({ code }) => code === 'pain-eased'))
+    .map(({ id }) => id)
+
+const KINDS = ['move', 'swap', 'shorten', 'ease'] as const
+
+// The first change the phone may make by hand now, as it names one to the API.
+const handChange = async (userId: string) => {
+  const { workoutOptions = [] } = await updateOf(userId)
+  const [change] = workoutOptions.flatMap(({ workoutId, options }) =>
+    options.flatMap(({ kind, date, swapWith, breaks }) => {
+      const known = KINDS.find((each) => each === kind)
+      return known === undefined || breaks.length > 0
+        ? []
+        : [{ workoutId, kind: known, date, swapWith }]
+    })
+  )
+  if (change === undefined) throw new Error('No change by hand is offered.')
+  return change
 }
 
 describe('reporting pain', () => {
@@ -112,6 +141,62 @@ describe('reporting pain', () => {
     expect(
       proposals.map(({ reasons }) => reasons.map(({ code }) => code))
     ).toEqual([['pain-eased', 'see-a-professional']])
+  })
+
+  it('is offered again after each change by hand, though the Draft it caused was declined, and never once it was declined itself', async () => {
+    const userId = 'user_moves_in_pain'
+    const send = (...commands: Parameters<typeof sendCommands>[3][number][]) =>
+      sendCommands(environment, clerk, userId, commands)
+    const changeByHand = async () =>
+      command('applyWorkoutOption', {
+        changeId: uuidv7(),
+        ...(await handChange(userId)),
+      })
+    await withSeasonPlan(userId)
+    await report(userId)
+    const draft = uuidv7()
+    await send(
+      command('draftSeasonPlan', { id: draft, startsOn: today() }),
+      command('declineSeasonPlan', { id: draft })
+    )
+    const reported = await painOffersTo(userId)
+    const change = await changeByHand()
+
+    const [changed] = await send(change)
+    const offered = await painOffersTo(userId)
+    await send(change)
+    const repeated = await painOffersTo(userId)
+    await send(command('declineProposal', { id: offered[0] ?? '' }))
+    const [again] = await send(await changeByHand())
+
+    expect([changed?.status, again?.status]).toEqual(['accepted', 'accepted'])
+    expect([reported.length, offered.length]).toEqual([1, 1])
+    expect(offered).not.toEqual(reported)
+    expect(repeated).toEqual(offered)
+    expect(await painOffersTo(userId)).toEqual([])
+  })
+
+  it('is offered again after another Proposal is accepted, and not after its own is', async () => {
+    const userId = 'user_accepts_another_in_pain'
+    await withSeasonPlan(userId)
+    await report(userId)
+    const other = uuidv7()
+    await sendCommands(environment, clerk, userId, [
+      command('chooseWorkoutOption', {
+        proposalId: other,
+        ...(await handChange(userId)),
+      }),
+      command('approveProposal', { id: other }),
+    ])
+
+    const offered = await painOffersTo(userId)
+    const [accepted] = await sendCommands(environment, clerk, userId, [
+      command('approveProposal', { id: offered[0] ?? '' }),
+    ])
+
+    expect(offered).toHaveLength(1)
+    expect(accepted?.status).toBe('accepted')
+    expect(await painOffersTo(userId)).toEqual([])
   })
 
   it('is refused for a place outside the closed list', async () => {

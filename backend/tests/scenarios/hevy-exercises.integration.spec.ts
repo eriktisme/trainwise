@@ -20,6 +20,7 @@ import { importing } from '@/tests/importing'
 import { approveAt } from '@/tests/intervals'
 import { waitForRows } from '@/tests/jobs'
 import { command, sendCommands, today } from '@/tests/season-plans'
+import { onFixedWeekday } from '@/tests/weekdays'
 
 const USER = 'user_with_a_landmine'
 const WITHOUT_HEVY = 'user_without_hevy'
@@ -68,9 +69,11 @@ const connectHevy = async (userId: string) => {
   expect(HevyConnection.parse(await connected.json()).status).toBe('connected')
 }
 
+onFixedWeekday()
+
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['console'],
+    with: ['api', 'jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

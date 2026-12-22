@@ -13,8 +13,8 @@ import type { ScenarioRefusal } from './scenario'
 
 /*
  * What every code the Training Engine gives means, with the params it
- * carries: the one place they are written down, for the README and the
- * Coach's instructions alike. Each table satisfies a Record of its codes, so
+ * carries: the one place they are written down, which the Coach's instructions
+ * read. Each table satisfies a Record of its codes, so
  * a code added without a meaning, or a meaning left for a code removed, fails
  * to compile.
  */

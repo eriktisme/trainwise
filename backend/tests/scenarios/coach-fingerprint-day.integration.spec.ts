@@ -12,7 +12,7 @@ describe('the Coach’s fingerprint', () => {
     const rehearsed = await rehearse(
       await migratedDatabase(
         await startTestEnvironment('backend', {
-          without: ['api', 'jobs', 'intervals', 'console'],
+          with: [],
         })
       ),
       REHEARSED_AT - 3 * YEAR_MS
