@@ -1,0 +1,59 @@
+# The Athlete opens Export your data from the account menu, makes a token for a script of their own, sees it shown once, and deletes it.
+# Share a copy opens iOS's own share sheet, which is not the app's to check here; the backend's export spec checks the file.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: account-menu
+    timeout: 15000
+- tapOn:
+    id: open-export
+- extendedWaitUntil:
+    visible:
+      id: share-export
+    timeout: 15000
+# Another run may have left a token, so it starts from none.
+- runFlow:
+    when:
+      visible:
+        id: delete-export-token
+    commands:
+      - tapOn:
+          id: delete-export-token
+      - tapOn:
+          text: Delete
+          below: Delete your token\?
+- extendedWaitUntil:
+    visible:
+      id: make-export-token
+    timeout: 15000
+- takeScreenshot: export-${THEME || 'default'}
+- tapOn:
+    id: make-export-token
+- extendedWaitUntil:
+    visible:
+      id: export-token-made
+    timeout: 15000
+- assertVisible:
+    id: export-token-value
+    text: 'tw_export\..*'
+- takeScreenshot: export-token-made-${THEME || 'default'}
+- tapOn:
+    id: renew-export-token
+- extendedWaitUntil:
+    visible:
+      id: renew-export-token
+    timeout: 15000
+- tapOn:
+    id: delete-export-token
+- assertVisible: Delete your token?
+- tapOn:
+    text: Delete
+    below: Delete your token\?
+- extendedWaitUntil:
+    visible:
+      id: make-export-token
+    timeout: 15000

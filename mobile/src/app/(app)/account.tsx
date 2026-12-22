@@ -114,6 +114,12 @@ export default function AccountSheet() {
           ends="action"
         />
         <ListRow
+          testID="open-export"
+          title="Export your data"
+          detail="A copy as a file, and a token for scripts"
+          onPress={() => router.replace('/export')}
+        />
+        <ListRow
           testID="open-delete-account"
           title="Delete my account"
           detail="Erases everything TrainWise keeps about you"

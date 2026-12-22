@@ -1,0 +1,104 @@
+import { useAuth } from '@clerk/expo'
+import {
+  type ExportToken,
+  ExportTokenState,
+  MadeExportToken,
+} from '@repo/contracts'
+import { useSyncExternalStore } from 'react'
+
+import { callApi } from '@/api/client'
+
+/*
+ * The Athlete's Export Token, asked of TrainWise once per session, as Hevy's
+ * Connection is: it is not on the phone's database, since only the server
+ * holds it, and making, renewing or deleting it needs a signal anyway.
+ */
+
+export type ExportTokenStatus =
+  | { readonly status: 'checking' }
+  | { readonly status: 'none' }
+  | { readonly status: 'held'; readonly token: ExportToken }
+  /** No answer, such as with no signal. */
+  | { readonly status: 'unknown' }
+
+const CHECKING: ExportTokenStatus = { status: 'checking' }
+const UNKNOWN: ExportTokenStatus = { status: 'unknown' }
+
+let session: string | undefined
+let state: ExportTokenStatus = CHECKING
+const listeners = new Set<() => void>()
+
+const settle = (sessionId: string, next: ExportTokenStatus) => {
+  if (sessionId !== session) return
+  state = next
+  for (const listener of listeners) listener()
+}
+
+const statusOf = (token: ExportToken | null): ExportTokenStatus =>
+  token === null ? { status: 'none' } : { status: 'held', token }
+
+const check = async (): Promise<ExportTokenStatus> => {
+  const answer = await callApi('/v1/export-token', ExportTokenState)
+  return answer.ok ? statusOf(answer.data.token) : UNKNOWN
+}
+
+const startChecking = (sessionId: string) => {
+  if (session === sessionId) return
+  session = sessionId
+  state = CHECKING
+  void check().then((next) => settle(sessionId, next))
+}
+
+const checkAgain = async (sessionId: string): Promise<undefined> => {
+  settle(sessionId, CHECKING)
+  settle(sessionId, await check())
+  return undefined
+}
+
+/** Makes a new token, replacing any before it; answers it, shown this once, or undefined when TrainWise did not answer. */
+const make = async (sessionId: string): Promise<string | undefined> => {
+  const made = await callApi('/v1/export-token', MadeExportToken, {
+    method: 'POST',
+  })
+  if (!made.ok) return undefined
+  const { token, ...kept } = made.data
+  settle(sessionId, { status: 'held', token: kept })
+  return token
+}
+
+const renew = async (sessionId: string): Promise<boolean> => {
+  const renewed = await callApi('/v1/export-token/renew', ExportTokenState, {
+    method: 'POST',
+  })
+  if (renewed.ok) settle(sessionId, statusOf(renewed.data.token))
+  return renewed.ok
+}
+
+const remove = async (sessionId: string): Promise<boolean> => {
+  const removed = await callApi('/v1/export-token', ExportTokenState, {
+    method: 'DELETE',
+  })
+  if (removed.ok) settle(sessionId, statusOf(removed.data.token))
+  return removed.ok
+}
+
+/** The Athlete's Export Token; each action answers whether TrainWise did it. */
+export const useExportToken = () => {
+  const { sessionId } = useAuth()
+  const id = sessionId ?? ''
+  const current = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      startChecking(id)
+      return () => listeners.delete(listener)
+    },
+    () => (session === id ? state : CHECKING)
+  )
+  return {
+    state: current,
+    make: () => make(id),
+    renew: () => renew(id),
+    remove: () => remove(id),
+    recheck: () => checkAgain(id),
+  }
+}
