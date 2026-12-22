@@ -121,6 +121,8 @@ export const paceAtThresholdHeartRate = (
  * the time at about the window's pace. In a threshold session, the heart
  * rates either side hold a different pace, the warm-up's, the recoveries' or
  * harder intervals', but for the moments heart rate takes to catch up.
+ * Before engine 1.25.0 looked for it, two golden Athletes' steady tempo and
+ * long runs proposed a running Threshold 20% and 6% slower; now they move nothing.
  */
 const hasDrifted = (
   bands: readonly HeartRatePace[],

@@ -15,7 +15,7 @@ export const ENDURANCE_SPORTS: readonly EnduranceSport[] = [
 
 /*
  * Every number the engine decides with, in one place, each with its coaching
- * basis, whose sources the README lists; "our choice" means none settles it.
+ * basis, whose sources the README lists; one that names no source is our own choice.
  * A change here changes plans, so it bumps the version.
  */
 
@@ -187,7 +187,7 @@ export const strengthFor = (
   return full ? 'bodyweight-full-body-maintenance' : 'bodyweight-maintenance'
 }
 
-// Base is pyramidal, with tempo and sweet spot, and Build polarised, with threshold and VO2max (Kenneally and others, 2018).
+// Base is pyramidal, with tempo and sweet spot (Kenneally and others, 2018), and Build polarised, with threshold and VO2max.
 const HARD: Readonly<
   Record<
     EnduranceSport,

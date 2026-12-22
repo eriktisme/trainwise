@@ -82,7 +82,7 @@ When the Recovery after one Anchor and the Taper before the next do not both fit
 - **A higher Priority, or the same Sport again, keeps the whole Recovery**, and the second's Taper takes what is left.
 - **Equal Priority in different Sports** keeps one Week of Recovery and gives the rest to the second's Taper.
 - The second Sport's long session does not grow towards its own Goal Event.
-  That would change nothing: on the hours of the golden Athletes its share, not its cap, sets its length.
+  That would change nothing: on the hours of the golden Athletes, a long session is only ever a set part of the Week's time in its Sport (`longShare`), and that stays shorter than the longest it may get (`longMostMinutes`).
 - What it costs shows in each Goal Event's [Forecast](#forecasting-a-goal-event), as `gives-way`.
 
 `recoveryBetween` in `season.ts` gives the reasons.
@@ -92,7 +92,7 @@ When the Recovery after one Anchor and the Taper before the next do not both fit
 A Week's target Training Load comes from the training level: the load of the last full loading Week, or the average of the four weeks before the plan.
 Then `week.ts` places the sessions that matter most first.
 
-1. **Long sessions**, on the weekend where the Athlete has it: the long ride on Saturday and the long run on Sunday.
+1. **Long sessions**, on the weekend where the Athlete has it: the long ride on Saturday and the long run on Sunday, which may follow each other.
 2. **Hard sessions**, kept a day apart from each other, from the day after a long session and from Goal Events, across both Sports and the end of a Week.
 3. **Strength**, once a Week, on a hard day with room for two, which keeps hard days hard, or an easy day away from the days that matter.
 4. **Easy sessions**, spread over the days left.
@@ -132,14 +132,15 @@ A loading Week aims for 7% more, so the limit is a ceiling and not the target.
 
 No Goal Event or Target overrides an Interruption or its Restriction.
 
-- **Time off plans nothing**, unless it names Sports Still Possible or carries a Restriction.
+- **Time off plans nothing at all**: a holiday, travel, busy time, gear out of use, or an illness, injury or surgery that carries no Restriction, or carries `no-training`.
+  Only two things leave something to train: Sports Still Possible, or a Restriction other than `no-training`.
   Time off until cleared plans nothing to the end of the plan, whatever it allows.
 - **A Goal Event inside time off is left out**, and the plan names it so the Athlete can move or drop it.
 - **Sports Still Possible** are for an Athlete who is healthy but away or without their bike.
   They keep hard and long sessions and strength in those Sports, and the days do not count as time off.
   Each Sport grows at most 10% over its own busiest recent Week, and the missing Sport's load is dropped rather than piled onto the others.
   The Weeks after grow from what the Week would have held without the time off, so nothing missed is made up.
-- **A Restriction plans easy sessions only**, one a day, with no long session and no strength, since the engine cannot know which part of the body is hurt.
+- **A Restriction other than `no-training` plans easy sessions only**, one a day, with no long session and no strength, since the engine cannot know which part of the body is hurt.
   `no-running` and `easy-cycling-only` allow at most 45 minutes of easy cycling a day.
   It may plan a Sport the Athlete never trains when it rules out all of theirs, such as easy cycling for a runner.
 - **Two that overlap both hold.**
@@ -282,6 +283,7 @@ Workouts are set from the Athlete's Thresholds, so one left behind by their fitn
 - **Heart-rate drift is left out.**
   Late in a tempo run, a long run or a race, heart rate reaches the threshold at a slower pace, the commonest false sign of a slower Threshold, so a drifted run never shows one.
 - **A hard Threshold Test decides alone**, either way.
+  Hard means that its heart rate averaged at least 95% of the threshold heart rate (`TEST_HEART_RATE_SHARE`); any other counts as an ordinary Activity.
   One that finds the Threshold where it is counts as setting it that day, which keeps it from going stale and which a Forecast counts as its age.
 
 Running power, and a first Threshold for a Sport without one, are left out until something needs them.
@@ -440,38 +442,39 @@ Each reason is a code in [`reasons.ts`](reasons.ts), which the Coach's instructi
 ## Limits
 
 These are the numbers an Athlete notices.
-The ones the owner decided are under [Owner choices](#owner-choices); every other one here and in the code is a default, chosen conservatively within what its source gives.
-Each constant's comment names its source.
+The ones the owner decided are under [Owner choices](#owner-choices); every other one here and in the code is a default, chosen conservatively, and within what its source gives where it has one.
+A number whose comment names no source is our own choice.
 A default stands until the owner revisits it, and a change to one goes through the [golden scenarios](#golden-scenarios).
 
-| What the Athlete notices                  | The limit                                                                                    | Held by                                               |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| How fast the weeks grow                   | 7% a Week, never over 10% above the busiest of the last four                                 | `GROWTH`, `RAMP_CAP`                                  |
-| The lighter week                          | Every 4th, at 65%                                                                            | `RECOVERY_WEEK_EVERY`, `WEEK_SHARE`                   |
-| Hard sessions a week                      | 1 or 2, and 1 below 4 hours a week                                                           | `hardSessionsWanted`, `FEW_HOURS`                     |
-| How long a long run gets                  | 90 minutes for a 10 km, 120 for a half marathon, 180 for a marathon                          | `longMostMinutes`                                     |
-| How long a long ride gets                 | 210 minutes, or 330 for 150 km or more                                                       | `longMostMinutes`                                     |
-| The shortest long session                 | 50 minutes running, 90 riding                                                                | `LONG_LEAST_MINUTES`                                  |
-| How long an easy session is               | 30 to 75 minutes running, 30 to 120 riding                                                   | `EASY_LEAST_MINUTES`, `EASY_MOST_MINUTES`             |
-| Time split between two Sports             | 60 to 40 when both have a Goal Event, else 75 to 25                                          | `OTHER_SHARE_WITH_EVENT`, `OTHER_SHARE_WITHOUT_EVENT` |
-| A season without a Goal Event             | 12 Weeks of Base                                                                             | `NO_GOAL_EVENT_WEEKS`                                 |
-| The day before a Goal Event               | Easy, at most 40 minutes                                                                     | `DAY_BEFORE_EVENT_MOST_MINUTES`                       |
-| No running after a race                   | 7 days after a marathon, 4 after a half marathon, 2 after a shorter race, 1 after any C race | `runningRestAfter`                                    |
-| Where training restarts after time off    | 90% after up to 3 days, 80% to 7, 70% to 14, 60% to 28, then 50%                             | `restartFactor`                                       |
-| A day under `no-running`                  | At most 45 minutes of easy cycling                                                           | `RESTRICTED_MOST_MINUTES`                             |
-| A Workout shortened by hand               | To two thirds, and by at least 5 minutes                                                     | `SHORTENED_SHARE`, `LEAST_CUT_MINUTES`                |
-| Exercises in a strength Workout           | At most 6                                                                                    | `MOST_EXERCISES`                                      |
-| Weights planned                           | Two reps in reserve, in steps of 2.5 kg                                                      | `REPS_IN_RESERVE`, `WEIGHT_STEP_KG`                   |
-| Fewer hours in a what-if                  | No lower than 1 a week                                                                       | `LEAST_HOURS`                                         |
-| A new Threshold proposed                  | 3 days within 42, each 3% past it                                                            | `AGREEING_DAYS`, `SMALLEST_MOVE`                      |
-| A Threshold Test offered                  | After 42 days, at most once in 42, within the next 14                                        | `TEST_EVERY_DAYS`, `TEST_WITHIN_DAYS`                 |
-| Race Week                                 | From 7 days before                                                                           | `RACE_WEEK_DAYS`                                      |
-| Carbohydrate during                       | 30 to 60 g an hour past 60 minutes, 60 to 90 past 150                                        | `CARBOHYDRATE`                                        |
-| Drinking during                           | 400 to 800 ml an hour past 60 minutes, to thirst                                             | `FLUID_MILLILITRES`                                   |
-| Easy days after a race                    | 4 for each hour run, 1.5 for each hour ridden, from 2 to 28                                  | `RECOVERY_DAYS_PER_HOUR`                              |
-| Readiness needs before it judges          | 14 of the last 42 days                                                                       | `LEAST_USUAL_DAYS`, `USUAL_RANGE_DAYS`                |
-| A resting heart rate or HRV that has held | 3 days in a row                                                                              | `HELD_DAYS`                                           |
-| Two sources that disagree                 | Over an hour of sleep or 5 beats a minute                                                    | `DISAGREEING`                                         |
+| What the Athlete notices                  | The limit                                                                                       | Held by                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| How fast the weeks grow                   | 7% a Week, never over 10% above the busiest of the last four                                    | `GROWTH`, `RAMP_CAP`                                  |
+| The lighter week                          | Every 4th, at 65%                                                                               | `RECOVERY_WEEK_EVERY`, `WEEK_SHARE`                   |
+| Hard sessions a week                      | 1 or 2, and 1 below 4 hours a week                                                              | `hardSessionsWanted`, `FEW_HOURS`                     |
+| How long a long run gets                  | 90 minutes for a 10 km, 120 for a half marathon, 180 for a marathon                             | `longMostMinutes`                                     |
+| How long a long ride gets                 | 210 minutes, or 330 for 150 km or more                                                          | `longMostMinutes`                                     |
+| The shortest long session                 | 50 minutes running, 90 riding                                                                   | `LONG_LEAST_MINUTES`                                  |
+| How long an easy session is               | 30 to 75 minutes running, 30 to 120 riding                                                      | `EASY_LEAST_MINUTES`, `EASY_MOST_MINUTES`             |
+| Time split between two Sports             | 60 to 40 when both have a Goal Event, else 75 to 25                                             | `OTHER_SHARE_WITH_EVENT`, `OTHER_SHARE_WITHOUT_EVENT` |
+| A season without a Goal Event             | 12 Weeks of Base                                                                                | `NO_GOAL_EVENT_WEEKS`                                 |
+| The day before a Goal Event               | Easy, at most 40 minutes                                                                        | `DAY_BEFORE_EVENT_MOST_MINUTES`                       |
+| Easy days around a race                   | The 2 days before an A or B and the day before a C, then 3 days after an A and 1 after a B or C | `easyAfter` in `calendar.ts`                          |
+| No running after a race                   | 7 days after a marathon, 4 after a half marathon, 2 after a shorter race, 1 after any C race    | `runningRestAfter`                                    |
+| Where training restarts after time off    | 90% after up to 3 days, 80% to 7, 70% to 14, 60% to 28, then 50%                                | `restartFactor`                                       |
+| A day under `no-running`                  | At most 45 minutes of easy cycling                                                              | `RESTRICTED_MOST_MINUTES`                             |
+| A Workout shortened by hand               | To two thirds, and by at least 5 minutes                                                        | `SHORTENED_SHARE`, `LEAST_CUT_MINUTES`                |
+| Exercises in a strength Workout           | At most 6                                                                                       | `MOST_EXERCISES`                                      |
+| Weights planned                           | Two reps in reserve, in steps of 2.5 kg                                                         | `REPS_IN_RESERVE`, `WEIGHT_STEP_KG`                   |
+| Fewer hours in a what-if                  | No lower than 1 a week                                                                          | `LEAST_HOURS`                                         |
+| A new Threshold proposed                  | 3 days within 42, each 3% past it                                                               | `AGREEING_DAYS`, `SMALLEST_MOVE`                      |
+| A Threshold Test offered                  | After 42 days, at most once in 42, within the next 14                                           | `TEST_EVERY_DAYS`, `TEST_WITHIN_DAYS`                 |
+| Race Week                                 | From 7 days before                                                                              | `RACE_WEEK_DAYS`                                      |
+| Carbohydrate during                       | 30 to 60 g an hour past 60 minutes, 60 to 90 past 150                                           | `CARBOHYDRATE`                                        |
+| Drinking during                           | 400 to 800 ml an hour past 60 minutes, to thirst                                                | `FLUID_MILLILITRES`                                   |
+| Easy days after a race                    | 4 for each hour run, 1.5 for each hour ridden, from 2 to 28                                     | `RECOVERY_DAYS_PER_HOUR`                              |
+| Readiness needs before it judges          | 14 of the last 42 days                                                                          | `LEAST_USUAL_DAYS`, `USUAL_RANGE_DAYS`                |
+| A resting heart rate or HRV that has held | 3 days in a row                                                                                 | `HELD_DAYS`                                           |
+| Two sources that disagree                 | Over an hour of sleep or 5 beats a minute                                                       | `DISAGREEING`                                         |
 
 ## Owner choices
 
