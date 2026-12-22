@@ -71,9 +71,11 @@ They need Docker and take seconds each, so they are kept for what only the real 
   A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec, and every spec that does not need it lists it in `without`.
 - An integration spec asserts what the system did, not what it set up.
   It drives the system through its own entry points, and waits for a positive signal, never a sleep, before asserting that something did not happen.
+- An integration spec that plans from today calls `onFixedWeekday()`, in `tests/weekdays.ts`, so it never fails on only some days of the week.
+  One whose result hangs on the nightly run or Postgres's `now()` cannot, since both keep the real clock.
 - Clerk, Intervals.icu and Claude are faked at their HTTP boundary, as `tests/clerk.ts` fakes Clerk.
   A test that reaches the network fails when a service is down, not when the code is wrong.
-- A spec file's own import, hooks and tests finish within 10 seconds, or it fails: always in CI, and on a laptop unless other work overloads it.
+- A spec file's own import, hooks and tests finish within 10 seconds, or it fails on a pull request, and on a laptop unless other work overloads it; on `master` it only warns.
   Make it faster, split it, or move what it checks into a unit test; never raise the budget in `tests/scenarios/budget.ts` to fit one file.
 - Nothing retries, so a flaky test is fixed or deleted the same day.
   A test that passes on its second try hides a fault in the code or in the test.
