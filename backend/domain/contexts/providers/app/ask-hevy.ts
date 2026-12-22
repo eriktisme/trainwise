@@ -164,7 +164,8 @@ type NoKey = Exclude<HevyKey, { outcome: 'opened' }>
  * out; a Connection already lost is never used again until they connect
  * again. Only a refresh Hevy refuses marks it lost: a request Hevy refuses
  * gets a renewed token once, and one refused even then was refused alone,
- * such as one outside the scopes of TrainWise's OAuth app.
+ * such as one outside the scopes of TrainWise's OAuth app, since Hevy does not
+ * say whether that gets a 401 or a 403.
  */
 export const hevyKey = async (ports: AskHevyPorts): Promise<HevyKey> => {
   const found = await ports.connections.find(HEVY)
@@ -241,7 +242,7 @@ export const hevyKey = async (ports: AskHevyPorts): Promise<HevyKey> => {
       grant.accessToken,
       ports.athleteId
     )
-    // Saved before the new access token is used, since the old refresh token no longer works.
+    // Saved before the new access token is used, since the old refresh token no longer works; a crash before this loses the Connection at the next renewal.
     await ports.tokens.saveRefreshed(connection.connectedAt, {
       sealedAccessToken: renewed,
       sealedRefreshToken: await ports.secrets.sealToken(

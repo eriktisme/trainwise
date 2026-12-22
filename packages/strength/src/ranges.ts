@@ -26,8 +26,7 @@ const range = (
 })
 
 /*
- * Each strength Exercise's range, which the engine's README explains: two
- * sets keep strength, four is the most an endurance athlete recovers from
+ * Each strength Exercise's range: two sets keep strength, four is the most an endurance athlete recovers from
  * between sessions, and the reps stay in the band that trains what the
  * Exercise is there for, heavy for the squat and deadlift, higher for the
  * single-leg and bodyweight work.

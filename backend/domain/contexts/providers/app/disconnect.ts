@@ -18,7 +18,7 @@ export interface DisconnectPorts {
   readonly secrets: Secrets
 }
 
-// Deletes before revoking, so a slow Intervals.icu never holds the transaction open and the token goes whatever it answers.
+// Deletes before revoking, so a slow Intervals.icu never holds the transaction open and the token goes whatever it answers; TrainWise held the only copy, so nobody can use it then.
 export const disconnect = async (
   ports: DisconnectPorts
 ): Promise<Disconnecting> => {

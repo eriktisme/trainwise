@@ -77,7 +77,7 @@ export interface ApprovalPorts extends SeasonPlanPorts {
   readonly daysPlanned: (from: string, until: string) => Promise<DayPlanned[]>
   /** The days after `today`, as far as an Activity may stand in for a Workout, that an approved Version decides and that hold a Workout an Activity carried out. */
   readonly daysDoneAfter: (today: string) => Promise<DayPlanned[]>
-  /** Whether an Activity already stood in for one of today's Workouts, after which approving keeps today as it was. */
+  /** Whether the Athlete trained today, by an Activity matched to one of its Workouts or any training recorded on it, after which approving keeps today as it was. */
   readonly todayDone: () => Promise<boolean>
 }
 

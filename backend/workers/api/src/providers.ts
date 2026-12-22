@@ -130,7 +130,7 @@ providers.put('/intervals', intervalsBudget, async (c) => {
 })
 
 providers.delete('/intervals', intervalsBudget, async (c) => {
-  // Best effort: leaving TrainWise never waits on Intervals.icu, as revoking does not.
+  // Best effort: leaving TrainWise never waits on Intervals.icu, as revoking does not, and an event left behind is only a planned workout the Athlete can delete.
   const athleteId = await asSignedInAthlete(
     c,
     async (athlete) => athlete.athleteId
@@ -282,10 +282,11 @@ providerCallbacks.post('/providers/hevy/webhook', async (c) => {
  * Intervals.icu's webhooks. Only one carrying the secret set on the app's
  * management page, compared in constant time, is taken. Intervals.icu sends
  * it as `secret` in the JSON body; the Authorization header is still read, as
- * the page also offers one.
+ * the page also offers one, though no webhook has been seen to carry it.
  * Nothing here trusts who a webhook says it is about: the jobs Worker finds
  * every Athlete holding the account and records a message for each, and only
- * then is Intervals.icu answered, so a failure is sent again by Intervals.icu.
+ * then is Intervals.icu answered, so a failure is sent again by Intervals.icu,
+ * with a growing delay.
  */
 providerCallbacks.post('/providers/intervals/webhook', async (c) => {
   const sent: unknown = await c.req.json().catch(() => null)
@@ -306,7 +307,13 @@ providerCallbacks.post('/providers/intervals/webhook', async (c) => {
     for (let at = 0; at < events.length; at += WEBHOOK_EVENTS_AT_ONCE)
       await receiveTwice(c, events.slice(at, at + WEBHOOK_EVENTS_AT_ONCE))
   })()
-  // Intervals.icu hangs up after about 2 seconds, which waking Neon's compute can take; this keeps recording after it does.
+  /*
+   * Intervals.icu hangs up after about 2 seconds, which waking Neon's compute
+   * can take: in the week to 15 December 2026, 7 of 63 webhooks were hung up on
+   * after 1.3 to 2.0 seconds, each after at least 10 idle minutes, and none was
+   * recorded until Intervals.icu sent it again a second or two later. This
+   * keeps recording for the 30 seconds more Cloudflare allows.
+   */
   c.executionCtx.waitUntil(receiving.catch(() => {}))
   await receiving
   // A body, since Intervals.icu has sent an empty 204 again as if it failed.

@@ -27,7 +27,7 @@ import {
   thresholdsConfirmed,
 } from './thresholds'
 
-/** A Sport's test is offered at most once in this many days, a declined one included. */
+/** A Sport's test is offered at most once in this many days, a declined one included: the six weeks THRESHOLD_WINDOW_DAYS looks back, to revisit with the owner's first season. */
 export const TEST_EVERY_DAYS = 42
 /** How far ahead a test may take a hard session's place, so the offer is about the coming days. */
 export const TEST_WITHIN_DAYS = 14

@@ -269,7 +269,7 @@ export default Alchemy.Stack(
       }
     )
 
-    // Seals Intervals.icu tokens and Hevy API keys at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
+    // Seals Intervals.icu and Hevy tokens at rest; the API seals them and the jobs Worker opens them, for the Import and the Sync of Thresholds; replacing it means every Athlete connects again.
     const providerTokenKey = (yield* Alchemy.Random('provider-token-key')).text
 
     const messages = yield* Cloudflare.Queues.Queue('messages')

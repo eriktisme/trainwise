@@ -40,8 +40,15 @@ const hold = (
 
 /**
  * What each strength Workout Template holds, by its name in the Training
- * Engine, which builds those templates from these; the engine's README gives
- * the coaching basis of each.
+ * Engine, which builds those templates from these. Heavy squats and deadlifts
+ * help running and cycling economy, and fewer sets keep strength through Peak
+ * and Taper (Rønnestad and Mujika, 2014). Without a gym, light loads lifted
+ * close to failure build about as much muscle, though less maximal strength
+ * (Schoenfeld and others, 2017), so leg work goes one leg at a time, which by
+ * our reasoning about doubles each leg's load, at reps high enough to come
+ * near failure; Build adds jumps, since plyometrics improved running economy
+ * (Spurrs and others, 2003; Saunders and others, 2006). Two to three minutes'
+ * rest is common for heavy compound lifts. The exact sets, reps and other rests are our choice.
  */
 export const STRENGTH_SESSIONS = {
   'strength-endurance': {
