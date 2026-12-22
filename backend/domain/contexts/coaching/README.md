@@ -52,7 +52,7 @@ Two kinds of rule hold the Coach, and the difference matters when you change one
 | Asks for a change                                                       | Says it drafted one that waits for them, never in words that sound done, since a skimming Athlete remembers the first sentence | `INSTRUCTIONS`                                |
 | Asks for something other than training, or for the Coach to be another  | Declines in a sentence, and stays the Coach                                                                                    | `SCOPE`                                       |
 
-Each named rule cites its section of `PRODUCT.md` beside it in the code, but `SCOPE`, which is the owner's choice.
+Each named rule cites its section of `PRODUCT.md` beside it in the code, but two: `SCOPE` is the owner's choice, and `INSTRUCTIONS` cites none.
 Text inside a tool's answer, such as an Activity's name, is data: the Coach is told to follow nothing it asks.
 
 ## A message and its answer
@@ -105,8 +105,8 @@ Each tool is described where it is defined, in `adapters/tools.ts`.
 - **Time off that is not medical is drafted as time off**, not as one changed Workout after another, so the Training Engine replans those days as a whole.
   Adding it in the app asks for a new Draft of the plan at once, rather than after the delay of [Drafts after a change](../planning/README.md#drafts-after-a-change).
   Test: `drafts time off that is added only once the Athlete taps, and never a Sport they do not train`.
-- **A what-if is always explored**, never answered from the plan as it is, since only the Training Engine can say how the plan and Forecasts would move.
-  One too large for a single Proposal, the Coach says plainly it cannot propose.
+- **The Coach is told to explore a what-if**, never to answer it from the plan as it is, since only the Training Engine can say how the plan and Forecasts would move.
+  One too large for a single Proposal, it is told to say plainly it cannot propose.
 - **A refused input is not a fault.** The model hears what was wrong and asks again, and the log names only the tool and the paths.
   A tool that breaks is reported as `ToolFailed`, and the model hears only that it could not read, since an error's message can hold SQL.
 
@@ -171,7 +171,7 @@ Past Conversations open with no signal, and on a second or reinstalled phone too
 
 `coaching.turns` keeps each message, its answer, what the model read and every tool call, as the Athlete's own data, and erasing the account deletes it.
 
-- **None of it reaches the logs or Sentry.** A log line carries counts, settings, outcomes, the paths of a refused input, an error's type and, for a request Anthropic refused, its own words, which name a part of the request.
+- **None of it reaches the logs or Sentry.** A log line carries counts, settings, outcomes, the paths of a refused input, an error's type and, for a request Anthropic rejected (a 400), its own words, which name a part of the request.
   Test: `tells TrainWise what a turn used, and nothing it said, read or wrote`.
 - **`coach turn used`** is one log line a turn, so what the Coach costs, and whether the prompt cache holds, shows without reading a Conversation.
   It can count less than was spent, such as when a Worker is stopped mid-turn; the turn's row is what the Spend Cap counts, and the truth.
@@ -221,13 +221,13 @@ An Update that raises such an Insight records a `prepare proposal` message, and 
 - **Once per Insight.** The turn and the Workflow are named after it, so a message delivered twice finds them, and a turn that failed or met the cap is not tried again.
   Test: `prepares one Proposal with its explanation, which the Insight points at, once however often it is asked`.
 - **The same Coach.** It uses the instructions and model of every turn, and the tools but `show_card` and `draft_time_off`: time off is the Athlete's own word.
-  It drafts one Proposal, or none when nothing fits the rules.
+  It is asked for at most one Proposal, and none when nothing fits the rules; no code caps it, and only the eval checks it.
 - **Through the Message Batches API**, at half the price, since nobody waits on it.
   An answer takes minutes to hours, at most 24, so each call is a step of the Workflow and the turn waits in its own row between them.
   What was said stays in the database: a step returns only IDs and counts.
 - **A step that runs tools is never run twice**, since a tool may draft a Proposal; a turn that breaks there ends `failed`.
 - **The Insight points at the Proposal as soon as it is drafted**, which can be a call before the explanation arrives, also when the turn breaks after drafting.
-- **Sent once.** Anthropic takes no idempotency key for a batch, so a send repeated after a lost answer could make and bill a second one.
+- **Sent once.** The SDK sends a batch with no idempotency key, so a send repeated after a lost answer could make and bill a second one.
   Each send is therefore recorded before it is made, and one whose answer was lost is never sent again: the turn ends `failed`, its hold stays counted, and Sentry gets `SendLost`.
   An hourly sweep later finds and deletes the batch it may have made, by its custom ID and never by being unrecorded, since other stages send through the same Anthropic key.
   A lost send names no Athlete and outlives erasing the account, so neither the turn nor the erasing waits on it.
@@ -245,8 +245,9 @@ The eval sends the same message as a live turn, so it scores what the Coach does
 When a finished Workout stands out, the Coach writes a short Workout Review of it, so the Athlete hears what the session showed and, when it calls for one, finds a change waiting, without asking.
 
 - **Training decides when one is due**, by [its own rules](../training/README.md#workout-reviews), and the Coach reads again that it still is before it writes.
-- **It keeps to what the tools returned**, and guesses no cause beyond what the Athlete answered.
-- **It may draft one Proposal, only while preparing Proposals is on**, since the drafting tools are left out otherwise.
+- **It is told to keep to what the tools returned**, and to guess no cause beyond what the Athlete answered.
+- **It may draft a Proposal only while preparing Proposals is on**, since the drafting tools are left out otherwise.
+  It is asked for at most one, which no code caps; the eval's review is one that may draft none.
   It never drafts a Pain Report, since pain the Athlete answered has reached the pain rule already, nor time off.
 - **Once, then once more.** A rating that changes the story adds one turn to the same Conversation, only after the review answered, and that turn drafts nothing.
   A message delivered again never writes a second one: it waits while a try may still run, and takes over one that died.
@@ -357,7 +358,7 @@ Setting up the key and the environment is in [`first_deploy.md`](../../../first_
 ## Limits
 
 The numbers an athlete notices, each changed only together with its constant.
-The owner set the first; the rest are defaults.
+The owner set the first two and the 2 sentences before a card; the rest are defaults.
 
 | What                                               | Limit                                                             | Held by                          |
 | -------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------- |
@@ -373,6 +374,10 @@ The owner set the first; the rest are defaults.
 
 - The Coach runs only on Opus 5.5, for its cost, the quality of its answers and one model to test (`COACH_MODEL`).
 - An Athlete's Coach may spend $10 a calendar month, which the owner set: ask before changing it (`SPEND_CAP`).
+- The Coach stops working on its own at 80% of the Spend Cap, so what is left stays for the Athlete's own questions (`NEAR_CAP`).
+- The Coach writes at most two sentences before a card, so the card shows the detail; only its instructions hold this, and the eval checks it as a [minor check](#how-an-answer-is-marked) (`MOST_SENTENCES`).
+- No card stands beside an answer about pain, so nothing on screen reads as training on.
+  The code holds this once the turn drafted a Pain Report; before that only the instructions do, and the eval checks it (`draws no card once the turn drafted a Pain Report`).
 - The Coach drafts a Pain Report and only the Athlete's tap reports it, since a report changes their plan and is their health data (`drafts a Pain Report that changes nothing until the Athlete confirms it with a tap`).
 - The Coach coaches training and the topics close to it, and declines the rest, since every answer draws on the Athlete's monthly spend (`SCOPE` in `domain/instructions.ts`).
 - Only the Athlete's word reopens a day of their time off, since time off is their own word that they cannot train (`TIME_OFF`).
