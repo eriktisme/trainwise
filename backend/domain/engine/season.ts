@@ -166,7 +166,9 @@ const weighedBy = (
  * and the second's taper takes what is left; two equal Goal Events in
  * different Sports keep the week right after the first for recovery and give
  * the rest to the second's taper, since the second Sport can sharpen while
- * the first recovers.
+ * the first recovers. No one source settles it: Pfitzinger and Douglas give a
+ * marathon two weeks before hard racing, racing again on unrecovered legs is
+ * the bigger risk, and easy riding is the usual recovery from a marathon.
  */
 const recoveryBetween = (
   by: WeighedBy | null,

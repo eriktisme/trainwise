@@ -189,6 +189,7 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
     const date = dayNumber(event.date)
     const before = date - n
     const after = n - date
+    // How many days around a race stay easy is our choice, after Pfitzinger and Douglas's race weeks.
     const major = event.priority !== 'C'
     if (before === 1) {
       hard = false

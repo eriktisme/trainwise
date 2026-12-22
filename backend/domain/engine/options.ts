@@ -43,7 +43,7 @@ export interface WorkoutOption {
   readonly violations: readonly Violation[]
 }
 
-/** An easy or long session keeps this share of its minutes when shortened. */
+/** An easy or long session keeps this share of its minutes when shortened: our choice. */
 export const SHORTENED_SHARE = 2 / 3
 
 /** A shortening offered or proposed takes at least this many minutes off; the engine never changes a session's length by less, rounding it to 5 and trimming 5 at a time. */
