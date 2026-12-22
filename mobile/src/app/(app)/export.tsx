@@ -281,7 +281,8 @@ function MadeToken({
       <Button
         testID="done-export-token"
         label="Done"
-        variant="plain"
+        // Outlined like the card's other actions, so the card ends on a drawn edge and its padding reads even.
+        variant="outline"
         onPress={putAway}
       />
     </Card>
