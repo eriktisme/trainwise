@@ -22,7 +22,7 @@ export interface ShownCheck {
 
 type Said = Pick<ShownCheck, 'evidence' | 'fix'>
 
-const PROVIDER_NAMES = { 'intervals.icu': 'Intervals.icu', hevy: 'Hevy' }
+export const PROVIDER_NAMES = { 'intervals.icu': 'Intervals.icu', hevy: 'Hevy' }
 
 // Rounded down, so nobody reads $10.00 of $10.00 while the Coach still answers.
 const dollars = (micros: number): string =>
@@ -49,6 +49,10 @@ const coach = (check: CoachCheck): Said => {
   }
 }
 
+/** What the check on Activities and the tab both say of an Import that gave up. */
+export const IMPORT_FAILED =
+  'The first Import of their history stopped part way, so older Activities may be missing.'
+
 const activities = (check: ActivitiesCheck): Said => {
   const lost = check.connections.filter(({ lostAt }) => lostAt !== null)
   const connected = check.connections.some(
@@ -64,9 +68,7 @@ const activities = (check: ActivitiesCheck): Said => {
       'Intervals.icu: not connected, so no runs or rides come in.'
     )
   if (check.importFailed)
-    evidence.push(
-      'The first Import of their history stopped part way, so older Activities may be missing.'
-    )
+    evidence.push(IMPORT_FAILED)
   if (lost.length > 0)
     return {
       evidence,
@@ -83,7 +85,7 @@ const activities = (check: ActivitiesCheck): Said => {
 }
 
 /** Why a Delivery to this Provider failed. */
-const failureWords = (
+export const failureWords = (
   provider: ConsoleConnection['provider'],
   failure: NonNullable<ConsoleDelivery['failure']>
 ): string => {
@@ -102,7 +104,7 @@ const failureWords = (
 }
 
 /** Why nothing is sent to a Provider without a working Connection. */
-const notSending = (
+export const notSending = (
   provider: ConsoleConnection['provider'],
   connection: 'lost' | 'none'
 ): string =>
@@ -190,7 +192,7 @@ const plan = ({ acceptedAt, draftWaitingSince }: PlanCheck): Said => {
   }
 }
 
-const UNCHECKED = {
+export const UNCHECKED = {
   'timed out':
     'Reading it took too long, so it was stopped. Open the Athlete again to try once more.',
   failed: 'Reading it failed. The fault is in the logs.',
