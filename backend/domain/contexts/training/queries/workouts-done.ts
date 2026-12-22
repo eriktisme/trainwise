@@ -11,7 +11,7 @@ import {
   sql,
 } from 'drizzle-orm'
 
-import type { AthleteScope } from '@/domain/db/connection'
+import type { AthleteScope, ConsoleScope } from '@/domain/db/connection'
 
 import { dayOfActivity } from '../adapters/matches-postgres'
 import { activities, activityMatches } from '../adapters/tables'
@@ -141,7 +141,7 @@ export const activitiesDoing = async (
  * any they said was not training.
  */
 export const trainingLoadDoneBetween = async (
-  { tx, athleteId }: AthleteScope,
+  { tx, athleteId }: AthleteScope | ConsoleScope,
   from: string,
   until: string
 ): Promise<Map<string, number>> => {

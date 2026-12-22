@@ -8,6 +8,7 @@ These are the rules that cost the most when missed.
 - Nothing the console shows about an Athlete is cached: every response stays `Cache-Control: no-store`.
 - An Athlete is read only through `backend()`, and the operator it names comes from `operator()`, never from a form, a URL or anything else the browser sent.
 - A look at an Athlete is a `POST` from a form with a `ReasonPicker`, never part of rendering a page, or a reload or prefetch writes an audit line nobody meant.
+- A tab reads in its `open`, never while rendering, for the same reason.
 - An email is sent only in the body of a POST, never in a URL, which logs and browser history keep.
 - Its logs carry no personal or health data, like the API's.
 - vinext builds the console, so never add `next`, `@cloudflare/vite-plugin` or a Wrangler config; Alchemy's `Website.Vinext` deploys `worker/index.ts`.

@@ -502,6 +502,7 @@ For the Sync of Thresholds it exports `syncIntervalsThresholds` and `athletesCon
 For webhooks it exports `IntervalsWebhookBody` and `webhookEventsOf`, which the API reads a webhook with, and `receiveIntervalsWebhook`, which the jobs Worker records its messages with; for the Sync of Activities, `syncIntervalsActivity`, `catchUpIntervalsActivities` and `checkIntervalsAccess`.
 For sending Workouts it exports `deliverIntervalsWorkouts`, `workoutDeliveriesOf` with its `WorkoutDelivery` type, and `clearIntervalsCalendar`, which the jobs Worker's `IntervalsCalendar` entrypoint runs for a disconnect.
 For Hevy it exports `startConnectingHevy`, `finishConnectingHevy`, `HEVY_APP_RETURN_URL`, `HevyWebhookBody`, `isFromHevy`, `receiveHevyWebhook`, `disconnectHevy`, `hevyConnectionOf`, `deliverHevyWorkoutsOf`, `syncHevyWorkoutsOf`, `askForHevyWorkouts` and `athletesConnectedToHevy`; for the Exercise List, `syncExerciseListOf`, `searchExerciseListOf`, `listedExercisesOf`, `exerciseListOf`, `hevyInUse` and `keepExerciseListFor`, which only the Coach's eval uses, to give a Synthetic Athlete a list.
+For the [support console](../../console/README.md#the-checks) it exports `connectionStatesOf`, `intervalsImportStatusOf` and `deliveriesOf`, which read no token, account or content; a Delivery still `sending` after its lease ran out is answered as `stopped`.
 For erasing an account it exports `revokeIntervalsBeforeErasure`, `clearHevyBeforeErasure` and `providersEraser`.
 
 ## Testing

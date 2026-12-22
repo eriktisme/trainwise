@@ -616,12 +616,15 @@ Until the gateway holds an Anthropic key, every message to the Coach ends `faile
 The key lives only on the gateway, as a Provider Key in Secrets Store, as [Cloudflare's Bring Your Own Keys guide](https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/) describes.
 
 1. In the [Claude Console](https://platform.claude.com), make an API key named `trainwise-coach` in the workspace TrainWise bills to, and copy it.
-2. In Cloudflare, open AI, AI Gateway, and the `trainwise-coach` gateway the deploy made.
+2. Give that workspace a monthly spend limit in the Claude Console.
+   The Spend Cap holds one athlete's month, not everybody's together, so this limit is what caps the total; past it, every message to the Coach ends `failed` until the next month or a higher limit.
+   Keep it apart from the workspace of the eval's key, so a run of the eval never uses up what athletes need.
+3. In Cloudflare, open AI, AI Gateway, and the `trainwise-coach` gateway the deploy made.
    The account may hold other projects' gateways; a key added to one of those leaves the Coach without one.
-3. Under Provider Keys, add a key for Anthropic, paste it, and save it as the default.
-4. Under the gateway's Settings, turn off Unified Billing for third-party providers, so a missing key fails plainly rather than billing Cloudflare's own credits.
+4. Under Provider Keys, add a key for Anthropic, paste it, and save it as the default.
+5. Under the gateway's Settings, turn off Unified Billing for third-party providers, so a missing key fails plainly rather than billing Cloudflare's own credits.
    Turn off Multi-provider routing there too, so a Claude request can only go to Anthropic, never to another company that serves Claude.
-5. Check that Logs stay off and Authentication stays on.
+6. Check that Logs stay off and Authentication stays on.
 
 Then check the Coach with one real Conversation, as [Checking the Coach after a deploy](README.md#checking-the-coach-after-a-deploy) describes.
 If every message ends `failed`, production's logs say why: `PaymentRequiredError 402` with `payment_defaulted` from the gateway means it holds no key of its own.

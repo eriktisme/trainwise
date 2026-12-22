@@ -1,6 +1,10 @@
 import { eq, isNotNull } from 'drizzle-orm'
 
-import type { AthleteScope, Transaction } from '@/domain/db/connection'
+import type {
+  AthleteScope,
+  ConsoleScope,
+  Transaction,
+} from '@/domain/db/connection'
 import { rememberedPerTransaction } from '@/domain/db/remembered'
 
 import { athleteProfiles } from '../adapters/tables'
@@ -9,7 +13,9 @@ import { athleteProfiles } from '../adapters/tables'
 export const rememberedTimeZone = rememberedPerTransaction<string | null>()
 
 /** The IANA zone the Athlete's phone last sent, or null when none has, as on an older app. */
-export const timeZoneOf = (scope: AthleteScope): Promise<string | null> =>
+export const timeZoneOf = (
+  scope: AthleteScope | ConsoleScope
+): Promise<string | null> =>
   rememberedTimeZone.read(scope, async () => {
     const [profile] = await scope.tx
       .select({ timeZone: athleteProfiles.timeZone })

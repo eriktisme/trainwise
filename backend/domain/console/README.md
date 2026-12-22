@@ -38,10 +38,38 @@ There is no free text, ever, since free text gathers personal data: a search rec
 Reading the audit log itself writes no line, since it shows what operators did rather than an athlete's data.
 Opening the Audit tab of one Athlete does, and each older page read there is another look, so another line.
 
+## The checks
+
+Most support questions come down to a handful of failures, so opening an Athlete answers four questions first, `checksOf` in `checks.ts`, each from what the context that owns it exports.
+
+| Check                                | Passes when                                                                                                                    | Could not check when, beside a fault or a timeout                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `coach`: can the Coach answer?       | The Athlete has it on, and this month's spend is below the Spend Cap, counted as the Coach counts it                           | -                                                                                                |
+| `activities`: are they all arriving? | Intervals.icu is connected, no Connection is lost and the Import finished                                                      | The Import is still running, or none ever ran, as for a Synthetic Athlete                        |
+| `delivery`: is Delivery working?     | Intervals.icu is connected and works, so does Hevy if they connected it, and nothing sent to either failed or stopped half way | Nothing is on record as sent to one they connected, which may be right, as in a week of strength |
+| `plan`: is the plan in order?        | A Season Plan is accepted and no Draft waits                                                                                   | -                                                                                                |
+
+- **Never a guess.** A check that cannot be answered says "Could not check" and why, never pass or fail.
+- **One cannot spoil another.** All run in the look's own transaction, so no read comes without its Audit Line, and Postgres refuses everything after a failed query.
+  So each check has a savepoint, rolled back when it fails, and each of its queries at most a second, `QUERY_TIMEOUT_MS`, waiting for a lock included.
+  They run one after another, so a stalled one holds the page up by about that second.
+- **A fault is reported.** One that breaks is logged as `<name> check failed` and sent to Sentry; one that only took too long is not.
+- **No line of their own.** They are part of opening the page, `opened_athlete`; anything read later, such as a tab, is another look.
+- **Two are missing.** Whether the Athlete has access and whether their app is current wait until TrainWise stores a subscription and an app version.
+
+## The Activities and Delivery tab
+
+`openDeliveryTab` in `delivery.ts` answers where a missing run or a Workout that never reached the watch stopped.
+
+- **It never disagrees with the checks.** Both list Connections and Deliveries through `shownConnectionsOf` and `shownDeliveriesOf` in `checks.ts`, and the second alone decides which Delivery is `wrong`.
+  The tab reads later than the page, so it may be newer.
+- **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
+- **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
+
 ## Adding a look or an action
 
 1. Add its name to `AUDIT_ACTIONS`, and its words to `ACTION_WORDS` in the console, which fails to type-check until you do.
 2. Take `operator` and `why` as the first arguments of the method on `ConsoleBackend`.
-3. Call `recordAudit` first in the transaction that reads or changes the Athlete.
+3. Call `recordAudit` first in the transaction that reads or changes the Athlete, which `lookAt` in `look.ts` does for a look.
 
 The line goes in the transaction of the change it records, so an action done under another role than `trainwise_console` needs that role allowed to add a line, in the same change.
