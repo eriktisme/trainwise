@@ -5,6 +5,7 @@ import { Client } from 'pg'
 import { connect } from '@/domain/db/connection'
 
 import {
+  localConsoleUrl,
   localJobsUrl,
   localOwnerUrl,
   localWorkerUrl,
@@ -16,6 +17,7 @@ export interface LocalDatabase {
   readonly ownerUrl: string
   readonly workerUrl: string
   readonly jobsUrl: string
+  readonly consoleUrl: string
 }
 
 // A test environment skips the manifest's setup, so each file migrates its own empty database.
@@ -30,6 +32,7 @@ export const migratedDatabase = async (
     ownerUrl,
     workerUrl: localWorkerUrl(address),
     jobsUrl: localJobsUrl(address),
+    consoleUrl: localConsoleUrl(address),
   }
 }
 
@@ -65,6 +68,7 @@ export const copiedDatabase = async (
     ownerUrl: withDatabase(database.ownerUrl, name),
     workerUrl: withDatabase(database.workerUrl, name),
     jobsUrl: withDatabase(database.jobsUrl, name),
+    consoleUrl: withDatabase(database.consoleUrl, name),
   }
 }
 

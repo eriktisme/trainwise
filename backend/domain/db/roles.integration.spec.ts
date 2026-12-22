@@ -45,6 +45,13 @@ describe('the roles', () => {
         unconfigured: true,
       },
       {
+        role: 'trainwise_console',
+        login: true,
+        bypass: false,
+        inherit: false,
+        unconfigured: true,
+      },
+      {
         role: 'trainwise_erasure',
         login: false,
         bypass: false,
@@ -175,14 +182,19 @@ describe('every table', () => {
     expect(offenders).toEqual([])
   })
 
-  it('is granted to no one but the roles a guard covers, and never to PUBLIC', async () => {
+  it('is granted, whole or by column, to no one but the roles a guard covers, and never to PUBLIC', async () => {
     const offenders = await query(`
       select distinct coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC') as grantee
-      from pg_class c, aclexplode(c.relacl) a
+      from pg_class c
+      cross join lateral (
+        select grantee from aclexplode(c.relacl)
+        union all
+        select e.grantee from pg_attribute t, aclexplode(t.attacl) e where t.attrelid = c.oid
+      ) a
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_season_log')
+          not in ('trainwise_api', 'trainwise_console', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_season_log')
     `)
 
     expect(offenders).toEqual([])
@@ -892,6 +904,100 @@ describe('the season log', () => {
     `)
 
     expect(reach).toEqual([{ reach: 'season_log', privilege: 'USAGE' }])
+  })
+})
+
+const LOOKED_AT =
+  '(athlete_id = ( SELECT athletes.console_athlete_id() AS console_athlete_id))'
+const LOOKED_AT_ITSELF =
+  "((id = ( SELECT athletes.console_athlete_id() AS console_athlete_id)) OR (user_id = NULLIF(current_setting('app.console_user_id'::text, true), ''::text)))"
+
+// An operator reads any Athlete's rows, one Athlete at a time, so each column the role can read is written out here.
+describe('the console', () => {
+  it('only reads, and only columns that hold no health data, no token and no words of the Athlete', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_console', APP_SCHEMAS)
+    )
+
+    expect(
+      privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
+    ).toEqual([
+      'SELECT athletes.athlete_profiles: athlete_id, coach_agreed, time_zone',
+      'SELECT athletes.athletes: every column',
+      'SELECT planning.goal_events: athlete_id, created_at, date, distance_meters, id, name, priority, sport',
+      'SELECT planning.proposal_answers: every column',
+      'SELECT planning.proposals: athlete_id, drafted_against_id, drafted_at, engine_version, id',
+      'SELECT planning.season_plan_approvals: every column',
+      'SELECT planning.season_plan_declines: every column',
+      'SELECT planning.season_plan_versions: athlete_id, based_on_id, drafted_at, engine_version, id, kept_until',
+      'SELECT providers.connections: athlete_id, connected_at, lost_at, provider',
+      'SELECT providers.deliveries: athlete_id, date, failure, key, provider, status, updated_at',
+      'SELECT providers.imports: activities, advanced_at, athlete_id, connected_at, finished_at, provider, status',
+      'SELECT training.activities: athlete_id, created_at, distance_meters, duration_seconds, id, provider, sport, started_at, started_on, training_load',
+      'SELECT training.activity_matches: activity_id, athlete_id, matched_at, status, workout_date, workout_id',
+    ])
+  })
+
+  it('is scoped by every policy to the one Athlete named, PUBLIC ones included', async () => {
+    const offenders = await query(`
+      select p.polrelid::regclass::text || ' policy ' || p.polname as offender
+      from pg_policy p
+      where ('trainwise_console'::regrole = any (p.polroles) or 0 = any (p.polroles))
+        and not (
+          p.polcmd = 'r'
+          and pg_get_expr(p.polqual, p.polrelid) = case p.polrelid::regclass::text
+            when 'athletes.athletes' then $$${LOOKED_AT_ITSELF}$$
+            else $$${LOOKED_AT}$$
+          end
+        )
+    `)
+
+    expect(offenders).toEqual([])
+  })
+
+  it('can use the schemas it reads and no other, call one function, hold no role, and create nothing', async () => {
+    const reach = await query(`
+      select n.nspname as reach, a.privilege_type as privilege
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_console'::regrole
+      union
+      select n.nspname, 'CREATE' from pg_namespace n
+      where n.oid in (${APP_SCHEMAS})
+        and has_schema_privilege('trainwise_console', n.oid, 'CREATE')
+      union
+      select current_database(), 'CREATE'
+      where has_database_privilege('trainwise_console', current_database(), 'CREATE')
+      union
+      select p.oid::regprocedure::text, 'EXECUTE' from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_console', p.oid, 'EXECUTE')
+      union
+      select roleid::regrole::text, 'MEMBER' from pg_auth_members
+      where member = 'trainwise_console'::regrole
+      order by 1, 2
+    `)
+
+    expect(reach).toEqual([
+      { reach: 'athletes', privilege: 'USAGE' },
+      { reach: 'athletes.console_athlete_id()', privilege: 'EXECUTE' },
+      { reach: 'planning', privilege: 'USAGE' },
+      { reach: 'providers', privilege: 'USAGE' },
+      { reach: 'training', privilege: 'USAGE' },
+    ])
+  })
+
+  // It trusts the Athlete the code names, which no other role's policies may.
+  it('is alone in calling console_athlete_id(), and no other role holds it', async () => {
+    const others = await query(`
+      select rolname as role from pg_roles
+      where not rolsuper and rolname not like 'pg\\_%' and rolname <> 'trainwise_console'
+        and (
+          has_function_privilege(oid, 'athletes.console_athlete_id()', 'EXECUTE')
+          or pg_has_role(oid, 'trainwise_console', 'MEMBER')
+        )
+    `)
+
+    expect(others).toEqual([])
   })
 })
 
