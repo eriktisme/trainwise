@@ -43,7 +43,7 @@ sequenceDiagram
    If Intervals.icu does not answer, or the budget is spent for more than 5 seconds, nothing is deleted and the API answers 503 `unavailable` with `Retry-After`, so the token is still there to revoke on the retry.
    A request that will not wait that long reserves nothing, so it costs no Import a request.
    So while Intervals.icu is down, however long, every retry answers 503 and nothing is erased; the Athlete's rows stay whole until it answers again.
-   Then, if the Athlete connected Hevy, it renames and empties the two routines TrainWise made there, best effort: Hevy's API cannot revoke a key, so a Hevy that does not answer never holds erasing up, and the Athlete deletes the key in Hevy.
+   Then, if the Athlete connected Hevy, it renames and empties the two routines TrainWise made there, best effort: Hevy's API cannot revoke a token, so a Hevy that does not answer never holds erasing up, and the Athlete removes TrainWise in Hevy.
 3. **The product events.** The jobs Worker deletes the PostHog person named by the User's Clerk ID, with every event the app sent, through PostHog's `persons/bulk_delete` and `POSTHOG_PERSONAL_API_KEY`, as [PostHog](../../README.md#posthog) describes.
    PostHog queues the deletion and answers the same for a person it never had, such as a Synthetic Athlete's or one whose phone had no PostHog key, so a retry finishes.
    If PostHog does not answer, or is busy or failing, nothing is deleted and the API answers 503 `unavailable` with `Retry-After`, or a minute, so the Athlete is still there to say whose person to delete on the retry.
