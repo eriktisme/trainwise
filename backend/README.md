@@ -191,7 +191,7 @@ The gateway holds the Anthropic key itself, which Cloudflare calls Bring Your Ow
 The Spend Cap and the stored Conversations stay in TrainWise's code, so moving off the gateway changes only its address.
 A Proposal the Coach prepares on its own, which nobody waits on, goes through the gateway to the Message Batches API instead, at half the price, as [When the Coach acts on its own](domain/contexts/coaching/README.md#when-the-coach-acts-on-its-own) describes; every question an Athlete asks stays a live call.
 
-Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its BYOK only setting, which Alchemy cannot do yet.
+Two steps are done by hand, as [`first_deploy.md`](first_deploy.md) describes: adding the Anthropic key to the gateway, and turning on its Require provider credentials setting, which Alchemy cannot do yet.
 Without that setting, a gateway with no key bills Cloudflare's own credits, and with none bought every call ends `402 payment_defaulted`.
 
 CI's real run of the Coach eval reaches Anthropic directly, not through the gateway, with a key of its own from a Console workspace with a monthly spend limit: a gateway token works on every gateway in the account, so a leaked one could spend production's key, while a leaked eval key spends at most its workspace's limit.

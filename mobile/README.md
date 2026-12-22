@@ -48,7 +48,7 @@ pnpm --filter mobile ios --device   # pick the iPhone from the list, and the Per
   The database stays on the Mac only, and the next start without `--lan` puts the API back on the Mac alone, with the same data.
 - **The first time**, iOS will not open an app from a developer it does not know: open Settings, General, VPN & Device Management, and trust your Apple ID.
   Allow TrainWise to find devices on your local network, which is how it reaches the bundler and the API on the Mac.
-- **Google sign-in fails on the phone but works on the simulator**: set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
+- **Google sign-in, once it is turned on, fails on the phone but works on the simulator**: set the app's App ID Prefix on Clerk's Native applications page to your Personal Team's ID, which the build prints as it signs.
 - **Another Wi-Fi network** changes the Mac's address, and the app learns the API's address once, when the bundler starts, so stop the bundler and start it again.
 - **Each week**, when the app stops opening, run `pnpm --filter mobile exec expo prebuild --clean --platform ios` and build again.
   That regenerates the native project without a team, because Expo only lets Xcode renew the expired profile then; for the same reason, leave `ios.appleTeamId` unset while signing with a free Apple ID.
@@ -88,7 +88,7 @@ The app reads these at build time, from the environment or `mobile/.env`, which 
 
 ## Signing in
 
-People sign in with Clerk's native screens, which offer what the Clerk dashboard enables, such as Google and email.
+People sign in with Clerk's native screens, which offer what the Clerk dashboard enables: only email today.
 The Clerk instance needs, once, its Native API turned on and the app registered as `dev.trainwise.app`.
 Anyone signed out sees only the sign-in screen, so no signed-in screen checks for itself, and every call to the API carries the person's current session token.
 
