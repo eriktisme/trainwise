@@ -20,7 +20,7 @@ pnpm --filter console build   # vinext's production build, into dist/
 ## Deploying
 
 The Deploy workflow deploys it as its own Worker, through `Website.Vinext` in [`backend/alchemy.run.ts`](../backend/alchemy.run.ts), with the Zero Trust pieces below.
-Step 8g of [`backend/first_deploy.md`](../backend/first_deploy.md) is the owner's part: the email, and enrolling the Mac.
+Step 8h of [`backend/first_deploy.md`](../backend/first_deploy.md) is the owner's part: the email, and enrolling the Mac.
 
 ## Only on the owner's device
 

@@ -28,6 +28,7 @@ import {
   type V1,
 } from './requests'
 import { answerScenario } from './scenarios'
+import { brevoWebhook } from './season-log'
 import { answerUpdate } from './updates'
 
 export const app = new Hono<{ Bindings: ApiEnv }>()
@@ -97,6 +98,8 @@ app.route('/v1', v1)
 app.route('/', providerCallbacks)
 
 app.post('/webhooks/clerk', clerkWebhook)
+
+app.post('/webhooks/brevo', brevoWebhook)
 
 /*
  * Ready means the database answers, so a deploy or a local start that cannot

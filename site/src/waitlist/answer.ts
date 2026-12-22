@@ -12,3 +12,6 @@ const ANSWERS: readonly Start[] = [
 
 export const answerOf = (value: unknown): Start =>
   ANSWERS.find((answer) => answer === value) ?? 'ready'
+
+// The form's field, and the answer page's parameter that keeps the box ticked without JavaScript.
+export const SEASON_LOG_FIELD = 'seasonLog'
