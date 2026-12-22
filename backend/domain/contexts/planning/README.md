@@ -17,34 +17,19 @@ The app sends each change as a Command, `addGoalEvent`, `changeGoalEvent` or `re
 
 ## The rules
 
-- **More than one A.** An Athlete may have several Goal Events with Priority A, such as a spring and an autumn marathon.
-  Priority says which one wins when two compete for the same training, and when two A Goal Events do, the Season Plan has to say so and show the trade-off, rather than the Athlete being stopped from adding the second.
-- **No date in the past.** A Goal Event is refused when its date had already passed everywhere on Earth when the Athlete made the change, since no training can lead to it, and such a date is most likely a slip of the year.
-  The API does not know where the Athlete is, so it accepts any date that was still today in the time zone furthest behind UTC, twelve hours behind it.
-  It judges by when the Command was made on the phone, so a change made offline is not refused for arriving late; a phone clock ahead of the API's never counts, so the earlier of the two decides.
-  A phone may hold a change offline for at most 90 days, the longest TrainWise supports, so a phone clock set further back than that counts only as 90 days ago.
-  A change keeps a date that has since passed, so the Athlete can still correct the name or the Target of a Goal Event that is over; it is refused only when it moves the date into the past.
-- **No more than two years ahead.** A Goal Event is refused as `goal event too far ahead` when its date is more than two years after the latest calendar date anywhere on Earth when the Athlete made the change, fourteen hours ahead of UTC; the same day two years on is still accepted.
-  The Training Engine plans every Week from today to the last Goal Event, so a race decades away would make a Season Plan decades long: a race in 2099 made each Version about 428 KB and took seconds to draft, far more than an Update can carry to the phone.
-  Two years covers the furthest season anyone plans for, so the limit is a refusal rather than a plan that reaches only part of the way and grows later.
-  A change is refused for a date too far ahead even when the Goal Event already had it, since only an API from before this rule could have stored one.
-  A Draft leaves out every Goal Event the API would now refuse as too far ahead, so one stored before this rule waits until it comes within two years, and no Season Plan reaches further.
-- **Targets.** Every Goal Event has a minimum Target, and may have a stretch Target, as the glossary says.
-  A Target is either simply finishing, or finishing within a time, in whole seconds.
-  A minimum Target of simply finishing is what the app sends when the Athlete has no time in mind.
-  A stretch Target must be harder than the minimum, so it is always a time, and faster than the minimum when that is a time too; otherwise it is refused.
-  Other kinds of Target, such as a pace, a power or a place, are left out until a Goal Event needs one.
-- **Sports.** A Goal Event is in running or cycling, the endurance Sports; strength and mobility have no Goal Events to train towards.
-- **Changing.** A change replaces every detail of the Goal Event with the ones it carries.
-  A field added to the payload later is optional, so a change from an older app that leaves it out keeps the stored value rather than clearing it; none exists yet.
-- **Values no real Goal Event has.** The payload refuses a distance over 2,000 km, a Target over 14 days, a name with control characters and a date outside 2000 to 2999, as `invalid payload`, so nothing that reaches the database fails to fit it.
-- **At most 100.** An Athlete may have 100 Goal Events; an add past that is refused as `too many goal events`.
-  No real season has that many, and the cap keeps every Update able to carry them all.
-- **Removing.** A removed Goal Event is deleted, with every detail it held, since what an Athlete trains for can say more about them than they meant to keep.
-  A repeated add, which the app sends again whenever it did not hear the answer, cannot bring it back, because it carries the same Command ID and the ledger in `sync` answers it without running it.
-  Changing or removing it afterwards is refused as `goal event not found`.
-  The table's `removed_at` column, from when a removal only marked the row, is no longer written; the migration that made removing delete also deleted every row already marked.
-  A Worker still running the old code during a deploy can mark one more, so finding a Goal Event skips a marked row, and the later migration that drops the column deletes any marked row first.
+- **More than one A.** An Athlete may have several Goal Events with Priority A.
+  When two compete for the same training, the Season Plan says so and shows the trade-off, rather than the Athlete being stopped from adding the second.
+- **No date in the past, and none more than two years ahead.** Each is judged by when the Athlete made the change on the phone, so one made offline is not refused for arriving late.
+  Test: `judges the date on the day the Athlete made the change, offline`.
+- **Too far ahead is a refusal**, never a plan that reaches only part of the way and grows later.
+- **Running and cycling only.** Strength and mobility have no Goal Events to train towards.
+- **Two kinds of Target**: finishing, and finishing within a time.
+  A pace, a power or a place is left out until a Goal Event needs one.
+- **An older app never clears what it does not know.** A field added to a Goal Event later is optional, and a change that leaves it out keeps what is stored.
+  Test: `keeps a course when an older phone leaves it out`.
+- **A removed Goal Event is deleted**, with every detail and its Forecasts, since what an Athlete trains for can say more about them than they meant to keep.
+- **A Command that arrives twice changes nothing the second time.** The phone names each thing it makes with an ID of its own, and the ledger in [`sync`](../sync/README.md) answers a repeat.
+- **One phone per Athlete is assumed.** Its outbox sends Commands in the order they were made, but nothing orders changes from two phones: one that arrives later overwrites a newer one made on the other.
 
 ## Season Plans
 
