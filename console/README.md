@@ -70,9 +70,12 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   The header shows no name, since TrainWise stores none, and no access check, app version, subscription or open ticket, since nothing stores those yet.
 - **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
   None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
+- **The Season Plan tab shows what became of a plan, never what is in it.**
+  It has the Week's Training Load done, the Goal Events ahead without their names, and every Version and Proposal with what made it and how it was answered.
+  What was planned, and why anything changed, can come from an illness or a Pain Report, so each says "Behind the health data gate" and [the backend never reads it](../backend/README.md#what-the-console-may-never-read).
 - **The Activities and Delivery tab shows where something stopped:** Connections, recent Activities with what each matched, and what was sent to Intervals.icu and Hevy.
   It shows no Activity's name, since the athlete may have typed it, and says that Delivery ends at Intervals.icu; [the backend's README](../backend/domain/console/README.md#the-activities-and-delivery-tab) has the rules.
 - **`ReasonPicker` asks and `whyOf` reads the answer,** in `src/audit/`, for every form that looks at an Athlete or acts for one.
-  The Audit tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
+  Each tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
 - **Times are in UTC,** like the logs in Grafana, and so are the days the Audit log page filters by and the day the Spend Cap starts over.
-  Only a Workout's and an Activity's day are the Athlete's own.
+  Only a Workout's, an Activity's and a Goal Event's day are the Athlete's own.

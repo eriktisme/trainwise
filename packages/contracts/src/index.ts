@@ -338,6 +338,13 @@ export type {
   ConsoleProvider,
   DeliveryTab,
 } from './console-delivery'
+export type {
+  ConsoleGoalEvent,
+  ConsoleProposal,
+  ConsoleVersion,
+  ConsoleWeek,
+  SeasonPlanTab,
+} from './console-plan'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'
