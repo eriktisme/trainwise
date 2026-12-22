@@ -119,6 +119,11 @@ export const closeHealthData = async (
   })
 }
 
+// Postgres's insufficient_privilege, for a row its policy refuses as for a missing grant.
+const refused = (error: unknown): boolean =>
+  error instanceof Error &&
+  (Reflect.get(error, 'code') === '42501' || refused(error.cause))
+
 /**
  * Reads what an operator has open of an Athlete's health data, as
  * trainwise_console_health, writing a line for the read; null when nothing is
@@ -138,13 +143,22 @@ export const readHealthData = async (
       const opening = await openingOf(tx)
       if (opening === undefined) return null
       const { secondsLeft, reason, ticketNumber } = opening
-      await recordAudit(tx, {
-        operator,
-        athleteId,
-        action: 'read_health_data',
-        reason,
-        ticketNumber,
-      })
+      try {
+        // Its savepoint lets the opening be looked for again after a refusal.
+        await tx.transaction((line) =>
+          recordAudit(line, {
+            operator,
+            athleteId,
+            action: 'read_health_data',
+            reason,
+            ticketNumber,
+          })
+        )
+      } catch (error) {
+        // Closed since it was found, so the database refused the line; refused with it still open is a fault.
+        if (refused(error) && (await openingOf(tx)) === undefined) return null
+        throw error
+      }
       const most = MOST_ROWS + 1
       return {
         secondsLeft,

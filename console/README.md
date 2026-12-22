@@ -78,7 +78,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   It shows no Activity's name, since the athlete may have typed it, and says that Delivery ends at Intervals.icu; [the backend's README](../backend/domain/console/README.md#the-activities-and-delivery-tab) has the rules.
 - **The Health data tab is [the health data gate](../backend/domain/console/README.md#the-health-data-gate).**
   Pressing it reads nothing: it says what will be shown and asks for a reason and a ticket number, and only its button opens the data, for 15 minutes.
-  The page holds what it read in memory alone, counts down, and drops it at the end, also while another tab is showing, or at once when the operator presses Close now; loading the page again asks again.
+  The page holds what it read in memory alone, counts down, and drops it at the end, also while another tab is showing, or at once when the operator presses Close now, in any tab of the browser; loading the page again asks again.
 - **`ReasonPicker` asks and `whyOf` reads the answer,** in `src/audit/`, for every form that looks at an Athlete or acts for one.
   Each other tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
 - **Times are in UTC,** like the logs in Grafana, and so are the days the Audit log page filters by and the day the Spend Cap starts over.

@@ -42,7 +42,7 @@ describe('a reason behind the health data gate', () => {
     expect(said.join()).not.toMatch(/undefined|NaN|function/)
   })
 
-  it('reads as a sentence, and one without words as its code', () => {
+  it('reads as a sentence, even with nothing stored beside it, and never repeats a code without words', () => {
     const shortened = {
       change: 'shortened',
       sport: 'cycling',
@@ -55,12 +55,12 @@ describe('a reason behind the health data gate', () => {
     expect([
       reasonSentence({ code: 'off', params: hrv }),
       reasonSentence({ code: 'easier-day', params: shortened }),
-      reasonSentence({ code: 'brand-new', params: {} }),
-      reasonSentence({ code: 'my knee clicks', params: {} }),
+      reasonSentence({ code: 'moved', params: null }),
+      reasonSentence({ code: 'brand-new', params: null }),
     ]).toEqual([
       'Heart rate variability below their usual',
       'Long ride shortened from 2 h 00 to 1 h 15',
-      'A reason the console has no words for: brand-new',
+      'They chose moving the workout on an unknown day',
       'A reason the console has no words for',
     ])
   })

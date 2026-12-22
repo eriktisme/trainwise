@@ -302,16 +302,14 @@ const SENTENCES: Readonly<Record<Code, (p: Params) => string>> = {
     `Nothing planned from ${day(p, 'from')} until they end their time off`,
 }
 
-/** One reason in words; one without any names its code, unless that is no code of the engine's making. */
+/** One reason in words. A code without any is stored text like the rest, so it is not repeated. */
 export const reasonSentence = ({
   code,
   params,
 }: {
   readonly code: string
-  readonly params: Reason['params']
-}): string => {
-  if (Object.hasOwn(SENTENCES, code)) return SENTENCES[code as Code](params)
-  return /^[a-z]+(-[a-z]+)*$/.test(code) && code.length <= 40
-    ? `A reason the console has no words for: ${code}`
+  readonly params: Reason['params'] | null
+}): string =>
+  Object.hasOwn(SENTENCES, code)
+    ? SENTENCES[code as Code](params ?? {})
     : 'A reason the console has no words for'
-}

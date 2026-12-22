@@ -239,6 +239,40 @@ describe("an Athlete's health data", () => {
     expect(await read(athleteId)).not.toBeNull()
   })
 
+  it('answers a read that a closing overtakes as closed, and still fails on a missing grant', async () => {
+    const athleteId = await signUp('user_overtaken')
+    await open(athleteId)
+    const owner = new Client({ connectionString: ownerUrl })
+    await owner.connect()
+    try {
+      // Holds the read's own line back, after it found the opening and before it is judged.
+      await owner.query('begin; lock table console.audit_lines in share mode')
+      const overtaken = readHealthData(health, OPERATOR, athleteId)
+      await expect
+        .poll(async () => {
+          const { rowCount } = await owner.query(
+            `select from pg_locks where relation = 'console.audit_lines'::regclass and not granted`
+          )
+          return rowCount
+        })
+        .toBe(1)
+      await owner.query(
+        `insert into console.audit_lines (operator, athlete_id, action, reason) values ('${OPERATOR}', '${athleteId}', 'closed_health_data', 'incident'); commit`
+      )
+      expect(await overtaken).toBeNull()
+
+      await open(athleteId)
+      const grant = `insert (operator, athlete_id, action, reason, ticket_number) on console.audit_lines`
+      await owner.query(`revoke ${grant} from trainwise_console_health`)
+      await expect(
+        readHealthData(health, OPERATOR, athleteId)
+      ).rejects.toMatchObject({ cause: { code: '42501' } })
+      await owner.query(`grant ${grant} to trainwise_console_health`)
+    } finally {
+      await owner.end()
+    }
+  })
+
   it('is closed by no login for an operator it was not given', async () => {
     const athleteId = await signUp('user_other_closes')
     await open(athleteId)

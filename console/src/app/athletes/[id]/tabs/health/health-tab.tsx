@@ -198,6 +198,9 @@ const Shown = ({ data }: { readonly data: HealthData }) => (
 
 const secondNow = () => Math.floor(Date.now() / 1000)
 
+const timeOf = (second: number) =>
+  formatTime(new Date(second * 1000).toISOString())
+
 const everySecond = (tick: () => void) => {
   const timer = setInterval(tick, 1000)
   return () => clearInterval(timer)
@@ -210,7 +213,6 @@ const Open = ({
   onAgain,
   onClose,
   reading,
-  said,
   children,
 }: {
   /** In seconds, by the browser's clock. */
@@ -219,7 +221,6 @@ const Open = ({
   readonly onAgain: () => void
   readonly onClose: () => void
   readonly reading: boolean
-  readonly said: string | null
   readonly children: ReactNode
 }) => {
   const left = until - useSyncExternalStore(everySecond, secondNow, () => until)
@@ -246,7 +247,6 @@ const Open = ({
         >
           {reading ? 'Reading' : 'Read again'}
         </Button>
-        <p role="status">{said}</p>
       </div>
       {children}
     </>
@@ -265,10 +265,12 @@ const SAID = {
   'not found': 'This Athlete no longer exists.',
   closed:
     'Closed, and taken off this page. Open it again, with a reason, to see it.',
+  elsewhere: 'Taken off this page, since you pressed Close now in another tab.',
 }
 
 const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
   const [gate, setGate] = useState<Gate>({ open: null, said: null, busy: null })
+  const tabs = useRef<BroadcastChannel>(null)
   // Counts what the operator did, so an answer that arrives after a later step, such as a read after Close now, is dropped.
   const steps = useRef(0)
 
@@ -276,11 +278,11 @@ const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
   const show = async (
     busy: 'opening' | 'reading',
     ask: () => ReturnType<typeof openHealthData>,
-    failed: Omit<Gate, 'busy'>
+    failed: string
   ) => {
     steps.current += 1
     const step = steps.current
-    setGate({ open: failed.open, said: null, busy })
+    setGate(({ open }) => ({ open, said: null, busy }))
     // From before the request, so the page closes no later than the database does.
     const asked = secondNow()
     const next = await ask().then(
@@ -294,7 +296,7 @@ const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
               },
               said: null,
             },
-      () => failed
+      () => ({ open: null, said: failed })
     )
     if (steps.current === step) setGate({ ...next, busy: null })
   }
@@ -302,11 +304,28 @@ const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
   const open = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    void show('opening', () => openHealthData(athleteId, form), {
-      open: null,
-      said: 'Their health data could not be shown. If the audit log says it was opened, that access ends by itself after 15 minutes.',
-    })
+    void show(
+      'opening',
+      () => openHealthData(athleteId, form),
+      'Their health data could not be shown. If the audit log says it was opened, that access ends by itself after 15 minutes.'
+    )
   }
+
+  // A closing ends the access in every tab, so each of this browser's that shows the same Athlete clears too.
+  useEffect(() => {
+    const channel = new BroadcastChannel('health-data-closed')
+    channel.onmessage = ({ data }: MessageEvent<unknown>) => {
+      if (data !== athleteId) return
+      steps.current += 1
+      setGate((now) =>
+        now.open === null && now.busy !== 'opening'
+          ? now
+          : { open: null, said: SAID.elsewhere, busy: null }
+      )
+    }
+    tabs.current = channel
+    return () => channel.close()
+  }, [athleteId])
 
   const end = useCallback(() => {
     steps.current += 1
@@ -315,7 +334,7 @@ const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
 
   const close = async (until: number) => {
     steps.current += 1
-    const step = steps.current
+    tabs.current?.postMessage(athleteId)
     setGate({
       open: null,
       said: 'Taken off this page. Closing.',
@@ -324,9 +343,9 @@ const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
     const said = await closeHealthData(athleteId).then(
       () => SAID.closed,
       () =>
-        `Taken off this page, but closing it failed: the access lasts until ${formatTime(new Date(until * 1000).toISOString())} UTC.`
+        `Taken off this page, but closing it failed: the access lasts until ${timeOf(until)} UTC.`
     )
-    if (steps.current === step) setGate({ open: null, said, busy: null })
+    setGate({ open: null, said, busy: null })
   }
 
   if (gate.open !== null) {
@@ -335,12 +354,12 @@ const HealthGate = ({ athleteId }: { readonly athleteId: string }) => {
       <Open
         until={shown.until}
         reading={gate.busy === 'reading'}
-        said={gate.said}
         onAgain={() =>
-          void show('reading', () => readHealthData(athleteId), {
-            open: shown,
-            said: 'It could not be read again, so this is what was read before.',
-          })
+          void show(
+            'reading',
+            () => readHealthData(athleteId),
+            `It could not be read again, so it was taken off this page. The access lasts until ${timeOf(shown.until)} UTC.`
+          )
         }
         onClose={() => void close(shown.until)}
         onEnd={end}
