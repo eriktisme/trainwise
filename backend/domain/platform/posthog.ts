@@ -12,13 +12,11 @@ export interface PostHogSettings {
 
 const TIMEOUT_MS = 10_000
 
-// PostHog gave no Retry-After, so the call is tried again after a minute.
-const RETRY_AFTER_SECONDS = 60
-
 /** Worth trying again: PostHog was unreachable, busy or failing. */
 export interface PostHogUnavailable {
   readonly outcome: 'unavailable'
-  readonly retryAfterSeconds: number
+  /** Only when PostHog named one, so the queue's own growing wait outlasts an outage. */
+  readonly retryAfterSeconds?: number
 }
 
 export type PostHogDeletion =
@@ -40,11 +38,9 @@ export class PostHogRefused extends Error {
   }
 }
 
-const retryAfterOf = (response: Response): number => {
+const retryAfterOf = (response: Response): number | undefined => {
   const seconds = Number(response.headers.get('Retry-After'))
-  return Number.isInteger(seconds) && seconds > 0
-    ? seconds
-    : RETRY_AFTER_SECONDS
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : undefined
 }
 
 // The outcome of a call that reached PostHog or not, throwing on a refusal no retry fixes.
@@ -52,8 +48,7 @@ const outcomeOf = <T extends string>(
   response: Response | undefined,
   done: T
 ): { readonly outcome: T } | PostHogUnavailable => {
-  if (response === undefined)
-    return { outcome: 'unavailable', retryAfterSeconds: RETRY_AFTER_SECONDS }
+  if (response === undefined) return { outcome: 'unavailable' }
   if (response.ok) return { outcome: done }
   if (response.status === 429 || response.status >= 500)
     return { outcome: 'unavailable', retryAfterSeconds: retryAfterOf(response) }

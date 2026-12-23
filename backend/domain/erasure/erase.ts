@@ -8,13 +8,11 @@ export type Erasure =
       readonly outcome: 'unavailable'
       /** The outside service erasing waits on, for a log line and a report. */
       readonly waitingOn: 'PostHog' | 'Anthropic'
-      readonly retryAfterSeconds: number
+      /** Only when the service named one; each caller has its own wait otherwise. */
+      readonly retryAfterSeconds?: number
       /** Anthropic's status when it refused, TrainWise's own fault, which the caller reports. */
       readonly refused?: number
     }
-
-// Cancelling a batch ends it within moments, so a minute later it can be deleted.
-const BATCH_CANCEL_SECONDS = 60
 
 export interface ErasurePorts {
   /** Revokes what the Athlete let a Provider give TrainWise, before the token is deleted; `later` leaves that for later. */
@@ -51,7 +49,6 @@ export const erase = async (ports: ErasurePorts): Promise<Erasure> => {
   const waitOnAnthropic: Erasure = {
     outcome: 'unavailable',
     waitingOn: 'Anthropic',
-    retryAfterSeconds: BATCH_CANCEL_SECONDS,
   }
   const deleting = await ports.deleteBatches()
   if (deleting === false) return waitOnAnthropic
