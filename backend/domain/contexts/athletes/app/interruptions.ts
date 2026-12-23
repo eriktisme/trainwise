@@ -6,6 +6,7 @@ import {
   type InterruptionRefusal,
   type InterruptionToAdd,
   sameInterruption,
+  sparesAsMuch,
   stillPossibleOf,
   whyRefused,
   withoutDay,
@@ -30,12 +31,27 @@ export const addInterruption = async (
   return added === 'taken' ? refused('already exists') : accepted
 }
 
-export const changeInterruption = async (
+const added = (
   interruptions: AthletesInterruptions,
   change: InterruptionChange
+): Promise<Answer> =>
+  addInterruption(interruptions, {
+    ...change,
+    easeBack: change.easeBack ?? false,
+  })
+
+/**
+ * Changes an Interruption to what the phone sends. One another phone removed
+ * before this change was made is added again, so time off is never lost.
+ */
+export const changeInterruption = async (
+  interruptions: AthletesInterruptions,
+  change: InterruptionChange,
+  overtakes = false
 ): Promise<Answer> => {
   const current = await interruptions.find(change.id)
-  if (current === undefined) return refused('not found')
+  if (current === undefined)
+    return overtakes ? added(interruptions, change) : refused('not found')
   const changed = {
     ...change,
     easeBack: change.easeBack ?? current.easeBack,
@@ -48,6 +64,21 @@ export const changeInterruption = async (
   if (refusal !== undefined) return refused(refusal)
   if (!sameInterruption(current, changed)) await interruptions.replace(changed)
   return accepted
+}
+
+/**
+ * Keeps an illness, injury or surgery as one phone had it beside what another
+ * made of it later, unless that spares the Athlete as much, so a limit they
+ * reported is never dropped unseen; they remove the one that no longer holds.
+ */
+export const keepBesideNewer = async (
+  interruptions: AthletesInterruptions,
+  change: InterruptionChange,
+  id: string
+): Promise<Answer> => {
+  const newer = await interruptions.find(change.id)
+  if (newer !== undefined && sparesAsMuch(newer, change)) return accepted
+  return added(interruptions, { ...change, id })
 }
 
 export const endInterruption = async (

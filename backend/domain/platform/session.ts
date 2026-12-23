@@ -1,8 +1,9 @@
 import { verifyToken } from '@clerk/backend'
 
-/** Who a request is from: the Clerk user ID its session token names. */
+/** Who a request is from: the Clerk user ID its session token names, and the sign-in it was made with, which each phone has its own of. */
 export interface Session {
   readonly userId: string
+  readonly sessionId: string
 }
 
 export type SessionCheck =
@@ -33,11 +34,11 @@ export const checkSession = async (
   const token = BEARER.exec(authorization ?? '')?.[1]
   if (token === undefined) return { ok: false, reason: 'missing' }
   try {
-    const { sub } = await verifyToken(token, {
+    const { sub, sid } = await verifyToken(token, {
       jwtKey: keys.jwtKey,
       issuer: keys.issuer,
     })
-    return { ok: true, session: { userId: sub } }
+    return { ok: true, session: { userId: sub, sessionId: sid } }
   } catch {
     return { ok: false, reason: 'invalid' }
   }
