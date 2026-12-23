@@ -28,6 +28,7 @@ import type { Simulation } from './run'
 export type RuleName =
   | 'changes-approved'
   | 'load-ramp'
+  | 'run-length'
   | 'recovery-week'
   | 'within-availability'
   | 'interruptions'
@@ -68,6 +69,8 @@ const RULES: Readonly<Record<RuleName, string>> = {
     'every Workout trained is one an approved Season Plan or Proposal holds',
   'load-ramp':
     "no Week's planned load passes 10% over the busiest of the four Weeks before it, as done before its plan's first Week and as planned from it, or two easy hours",
+  'run-length':
+    'no run of a drafted plan is over 10% longer than the longest of the 30 days before it, races left out, but one of 30 minutes, or a hard one at its shortest',
   'recovery-week':
     'no more than three loading Weeks in a row before a lighter one, as the season is lived',
   'within-availability':
@@ -101,6 +104,11 @@ const RAMP_WEEKS = 4
 // Two hours at the endurance band's factor, 0.68.
 const TWO_EASY_HOURS = Math.round(2 * 0.68 ** 2 * 100)
 const HARD_SHARE = 0.4
+const RUN_GROWTH = 1.1
+const RUN_DAYS = 30
+const SHORTEST_RUN = 30
+// The longest a hard run is at its shortest intervals, below which the engine keeps it rather than drop it.
+const SHORTEST_HARD_RUN = 50
 // Half an hour at the endurance band's factor, the shortest easy session.
 const ONE_EASY_SESSION = Math.round(0.5 * 0.68 ** 2 * 100)
 
@@ -298,6 +306,38 @@ const historyOf = (input: PlanInput, monday: string): number[] =>
           .map(({ trainingLoad }) => trainingLoad)
       )
     )
+  })
+
+const runLength = ({ approved }: Replay): Breach[] =>
+  approved.flatMap(({ drafted, plan, input }) => {
+    if (!drafted) return []
+    const planned = workoutsOf(plan).filter(
+      (w) => w.kind !== 'goal-event' && w.sport === 'running'
+    )
+    const runs = [
+      ...(input.recentRuns ?? []),
+      ...planned.map((w) => ({ on: w.date, minutes: minutesOf(w) })),
+    ]
+    return planned.flatMap((w) => {
+      const longest = Math.max(
+        0,
+        ...runs
+          .filter(({ on }) => addDays(w.date, -RUN_DAYS) <= on && on < w.date)
+          .map(({ minutes }) => minutes)
+      )
+      const limit = Math.max(
+        RUN_GROWTH * longest,
+        w.kind === 'hard' ? SHORTEST_HARD_RUN : SHORTEST_RUN
+      )
+      return minutesOf(w) <= limit
+        ? []
+        : [
+            at(
+              w.date,
+              `plans a run of ${minutesOf(w)}' after a longest of ${longest}'`
+            ),
+          ]
+    })
   })
 
 const loadRamp = (
@@ -845,6 +885,7 @@ export const checkSeason = (run: Simulation): Scorecard => {
   const found: Record<RuleName, Breach[]> = {
     'changes-approved': changesApproved(replayed, names),
     'load-ramp': loadRamp(observations, replayed),
+    'run-length': runLength(replayed),
     'recovery-week': recoveryWeek(observations, replayed),
     'within-availability': withinAvailability(replayed, names),
     interruptions: limits(replayed, names, ({ type }) => type !== 'pain'),

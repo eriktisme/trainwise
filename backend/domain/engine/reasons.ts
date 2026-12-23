@@ -116,6 +116,10 @@ export const WORKOUT_REASONS = {
     params: ['most', 'goalEvent'],
     says: 'A long session held at its most minutes: those the Goal Event it builds towards needs, `goalEvent`, or else the most for any long session',
   },
+  'run-capped': {
+    params: ['most', 'longest'],
+    says: 'A run held to at most `most` minutes, since runs get longer in small steps: 10% over `longest`, the longest run of the 30 days before it in minutes, races left out, or the shortest session when that is under it or there was none, 0',
+  },
   'work-capped': {
     params: ['share'],
     says: 'A hard run’s work held to this share of the Week’s running',
@@ -728,6 +732,10 @@ export const BREAK_REASONS = {
   'load-limit': {
     params: [],
     says: 'The Week starting that day would build load faster than its load limit allows, a little above the busiest of the Weeks just before it',
+  },
+  'run-length': {
+    params: [],
+    says: 'The run on that day would be more than 10% longer than the longest run of the 30 days before it',
   },
   hours: {
     params: [],

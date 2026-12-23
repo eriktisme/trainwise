@@ -1,29 +1,32 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { joinWaitlist } from '@/domain/platform/waitlist'
 import { migratedDatabase } from '@/tests/database'
-import {
-  FAKE_BREVO_DOI_TEMPLATE,
-  FAKE_BREVO_KEY,
-  FAKE_BREVO_LIST,
-} from '@/tests/fake-intervals/brevo'
-import { FAKE_CLERK_SECRET } from '@/tests/fake-intervals/clerk'
+import { FAKE_BREVO_LIST } from '@/tests/fake-intervals/brevo'
 import { LOCAL_BREVO_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
-import {
-  TURNSTILE_DUMMY_TOKEN,
-  TURNSTILE_PASSING_SECRET,
-} from '@/tests/fake-intervals/turnstile'
+import { TURNSTILE_DUMMY_TOKEN } from '@/tests/fake-intervals/turnstile'
 import { asOwner } from '@/tests/jobs'
+import { localSentry } from '@/tests/sentry'
+import { serviceBinding } from '@/tests/service-binding'
+
+const sentry = await localSentry()
 
 let environment: TestEnvironment
 let ownerUrl: string
+let binding: Awaited<ReturnType<typeof serviceBinding<'Waitlist'>>>
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     with: ['api', 'intervals'],
+    settings: { sentryDsn: sentry.dsn },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
+  binding = await serviceBinding('Waitlist')
+})
+
+afterAll(async () => {
+  await binding.dispose()
+  await sentry.close()
 })
 
 const fakeUrl = (): string => {
@@ -34,27 +37,9 @@ const fakeUrl = (): string => {
 
 const LIST = Number(FAKE_BREVO_LIST)
 
-// What the API's Waitlist entrypoint does, with the fakes it reaches locally.
+// As the site's Worker asks it.
 const join = (email: string) =>
-  joinWaitlist(
-    {
-      email,
-      token: TURNSTILE_DUMMY_TOKEN,
-      ip: '203.0.113.7',
-      seasonLog: true,
-    },
-    {
-      clerk: { apiUrl: fakeUrl(), secretKey: FAKE_CLERK_SECRET },
-      turnstile: { url: fakeUrl(), secretKey: TURNSTILE_PASSING_SECRET },
-      brevo: {
-        url: fakeUrl(),
-        apiKey: FAKE_BREVO_KEY,
-        listId: FAKE_BREVO_LIST,
-        doiTemplateId: FAKE_BREVO_DOI_TEMPLATE,
-        confirmedUrl: 'https://trainwise.dev/season-log/confirmed',
-      },
-    }
-  )
+  binding.backend.join(email, TURNSTILE_DUMMY_TOKEN, '203.0.113.7', true)
 
 const subscribers = () =>
   asOwner(
@@ -124,5 +109,21 @@ describe('the season log list', () => {
     expect((await subscribers()).map(({ email }) => email)).toEqual([
       'kept@example.com',
     ])
+  })
+
+  it('reports to Sentry that Brevo refused, without the address, when joining fails', async () => {
+    await fetch(`${fakeUrl()}/_fake/brevo/fail`, {
+      method: 'POST',
+      body: JSON.stringify({ status: 400, times: 1 }),
+    })
+
+    expect(await join('refused@example.com')).toBe('failed')
+
+    const { event, raw } = await sentry.nextEvent()
+    expect(event.exception?.values?.at(-1)?.value).toBe(
+      'BrevoRefused 400.failing'
+    )
+    expect(event.transaction).toBe('waitlist join')
+    expect(raw).not.toContain('refused@example.com')
   })
 })

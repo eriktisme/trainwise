@@ -31,7 +31,7 @@ answered 2027-03-02
      [missed-workout(date=2027-03-01 sport=cycling kind=easy resolution=skip why=not-made-up)]
 
 answered 2027-03-11
-  missed Wed 2027-03-10  strength strength-endurance    45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Split squat 3x8 each side RIR2 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=build weekKind=loading week=1 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), strength-away-from-key-days, preferred-day(weekday=wednesday)]
+  missed Wed 2027-03-10  strength strength-power        45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Jump squat 3x8 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=build weekKind=loading week=1 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), strength-away-from-key-days, preferred-day(weekday=wednesday)]
      [missed-workout(date=2027-03-10 sport=strength kind=strength resolution=skip why=not-made-up)]
 
 answered 2027-03-16

@@ -31,6 +31,7 @@ const FIRST_PROVIDER = 'intervals.icu'
  * How far apart two Providers' values of one day may be before they truly
  * disagree. HRV has none: Apple Health's is SDNN and Intervals.icu's RMSSD,
  * which are never compared, and two sources of one kind have no default yet.
+ * A Provider can itself merge two devices, which cannot be told apart here.
  */
 const DISAGREEING: Readonly<Partial<Record<WellnessMeasure, number>>> = {
   'sleep duration': 60 * 60,

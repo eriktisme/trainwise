@@ -36,6 +36,19 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
   'chosen-sports': chosenSports as PlanInput,
   // The novice choosing running alone, with a gym: gym access says only what strength could use, so it plans as the novice did before 1.9.0.
   'running-with-gym': runningWithGym as PlanInput,
+  // The novice with six hours over five days and no holiday: one Sport, so each loading Week of Build holds its threshold and its VO2max session.
+  'one-sport': {
+    ...(novice as PlanInput),
+    interruptions: [],
+    availability: {
+      hoursPerWeek: 6,
+      preferredDays: (
+        ['tuesday', 'wednesday', 'thursday', 'saturday', 'sunday'] as const
+      ).map((day) => ({ day, times: ['evening'] })),
+      doubleDays: [],
+      gymAccess: false,
+    },
+  },
   // The two-event athlete with a full-body Strength Focus: strength keeps its days and minutes, with a push, a pull and a press.
   'full-body': { ...(twoEvent as PlanInput), strengthFocus: 'full body' },
   // The time-crunched athlete choosing every Sport and mobility: short mobility on rest and easy days where their hours leave room, and none under the sore foot's Restriction.

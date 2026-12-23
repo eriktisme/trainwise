@@ -191,7 +191,7 @@ export const longRunOn = async (
       sport: 'running' as const,
       name: 'Run',
       startedAt: new Date(`${daysFrom(day, -1 - i)}T07:00:00Z`),
-      durationSeconds: 2400,
+      durationSeconds: 3600,
       distanceMeters: null,
       averageHeartRate: null,
       averagePower: null,
