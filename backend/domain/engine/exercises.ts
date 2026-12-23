@@ -31,15 +31,14 @@ const WEIGHT_STEP_KG = 2.5
 /** Sets of more reps than this say too little about the heaviest weight, so they set none. */
 export const MOST_REPS_TO_ESTIMATE = 10
 
-// Epley's estimate (1985) of the most the Athlete could lift once; a single is what it is, which Epley overstates.
-const oneRepMax = (kilograms: number, reps: number): number =>
-  reps === 1 ? kilograms : kilograms * (1 + reps / 30)
-
 /*
  * The weight that leaves the same reps in reserve as the cue would, from the
- * best set of 1 to 10 reps the history holds, rounded down to the next plate
- * and never more than the heaviest of those sets, so a light set of many reps
- * never sets it and the estimate never asks for a weight not yet lifted.
+ * best set of 1 to 10 reps, or of as many as planned, the history holds. Such
+ * a set counts as done as planned, two reps in reserve, so doing it never
+ * plans a lighter one; a single counts as the most the Athlete can lift.
+ * Rounded down to a plate or a weight already lifted, and never more than the
+ * heaviest of those sets, so the estimate never asks for a weight not yet
+ * lifted. The estimate is Epley's (1985), who overstates a single.
  * Without history it is a cue, reps in reserve as Helms and others (2016)
  * describe it: a number the Athlete never lifted could be far too heavy.
  */
@@ -49,23 +48,29 @@ export const weightFor = (
   history: StrengthHistory
 ): Weight => {
   const cue: Weight = { kind: 'reps-in-reserve', reps: REPS_IN_RESERVE }
-  const lifts = history.filter(
-    (each) =>
-      each.exercise === exercise &&
-      each.reps >= 1 &&
-      each.reps <= MOST_REPS_TO_ESTIMATE
-  )
   const { reps } = set
-  if (reps === null || lifts.length === 0) return cue
+  if (reps === null) return cue
+  const most = Math.max(MOST_REPS_TO_ESTIMATE, reps)
+  const lifts = history.filter(
+    (each) => each.exercise === exercise && each.reps >= 1 && each.reps <= most
+  )
+  if (lifts.length === 0) return cue
+  const share = 1 + (reps + REPS_IN_RESERVE) / 30
   const best = Math.max(
-    ...lifts.map((each) => oneRepMax(each.kilograms, each.reps))
+    ...lifts.map(({ kilograms, reps: done }) =>
+      done === 1
+        ? kilograms / share
+        : (kilograms * (1 + (done + REPS_IN_RESERVE) / 30)) / share
+    )
   )
   const heaviest = Math.max(...lifts.map((each) => each.kilograms))
-  const kilograms =
-    Math.floor(
-      Math.min(heaviest, best / (1 + (reps + REPS_IN_RESERVE) / 30)) /
-        WEIGHT_STEP_KG
-    ) * WEIGHT_STEP_KG
+  const plate =
+    Math.floor(Math.min(heaviest, best) / WEIGHT_STEP_KG) * WEIGHT_STEP_KG
+  // At least as many reps as planned already lifted it with, on whatever plates that gym has.
+  const kilograms = Math.max(
+    plate,
+    ...lifts.filter((each) => each.reps >= reps).map((each) => each.kilograms)
+  )
   // Also catches a set of no or negative weight, which plans nothing to lift.
   return kilograms > 0 ? { kind: 'kilograms', kilograms } : cue
 }

@@ -1,9 +1,9 @@
 import type { ThresholdSport } from '@repo/contracts'
 
 import { useLiveQuery } from '@/db/live-query'
-import { activities, goalEvents } from '@/db/schema'
+import { activities } from '@/db/schema'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import {
   readThresholdHistory,
@@ -40,7 +40,6 @@ const readRuns = (db: PhoneDatabase) =>
     .all()
 
 const RUN_TABLES = [activities]
-const GOAL_EVENT_TABLES = [goalEvents]
 
 /** The signs that the athlete got fitter, in the screen's order, and the month's Threshold fact for the headline. */
 export const useGettingFitter = (): {

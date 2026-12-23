@@ -3,9 +3,8 @@ import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
 import { formatDayOfYear } from '@/format/format'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { Button } from '@/ui/button'
@@ -17,8 +16,6 @@ import { dateOf } from './days'
 import { draftedFrom } from './not-planned'
 import { DRAFT_WAITS, type PlanRow } from './rows'
 import { tradeOffLines } from './trade-offs'
-
-const GOAL_EVENT_TABLES = [goalEvents]
 
 /** The Draft's card as the phone holds it, answered in place: on the Plan tab, and in Waiting for you. */
 export function DraftToAnswer({

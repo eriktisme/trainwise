@@ -2,14 +2,13 @@ import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
+import { ACTIVITY_TABLES } from '@/activities/rows'
 import { useAvailability } from '@/availability/availability-form'
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents, outbox, updateState } from '@/db/schema'
 import { formatDayOfYear } from '@/format/format'
 import { NextGoalEvent } from '@/goal-events/next-goal-event'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
@@ -33,12 +32,7 @@ import {
   readSentApprovals,
   SEASON_PLAN_TABLES,
 } from '@/plan/rows'
-import {
-  ACTIVITY_TABLES,
-  doneOf,
-  PlanWeek,
-  readActivities,
-} from '@/plan/plan-week'
+import { PlanWeek, readActivities } from '@/plan/plan-week'
 import { SeasonView } from '@/plan/season-view'
 import { seasonPlace, seasonSpanOf } from '@/plan/week'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
@@ -51,15 +45,11 @@ import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
+import { OUTBOX_TABLES } from '@/outbox/outbox'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const VIEWS = ['Season', 'Week'] as const
 type PlanView = (typeof VIEWS)[number]
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-
-const UPDATE_TABLES = [updateState]
-const GOAL_EVENT_TABLES = [goalEvents]
-const OUTBOX_TABLES = [outbox]
 
 const choose = <T,>(_: T, next: T): T => next
 
@@ -90,8 +80,7 @@ export default function Plan() {
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
   // As approving makes it, so the card shows only what approving changes.
-  const draft =
-    plans.draft && approving(plans.draft, current, today, doneOf(trained))
+  const draft = plans.draft && approving(plans.draft, current, today, trained)
   const availability = useAvailability()
   const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
   const [, refresh, refreshing] = useActionState(async () => {

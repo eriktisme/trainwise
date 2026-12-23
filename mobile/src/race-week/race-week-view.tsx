@@ -2,8 +2,7 @@ import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { Button } from '@/ui/button'
 import { CheckList } from '@/ui/check-list'
@@ -19,8 +18,6 @@ import { type Fuelling, NOT_ADVICE } from '@/fuelling/fuelling'
 import type { PacingView } from './pacing'
 import { homeRaceWeek, type PacingGate } from './race-week'
 import { RACE_WEEK_TABLES, readRaceWeeks } from './rows'
-
-const GOAL_EVENT_TABLES = [goalEvents]
 
 /** Home's way in during a Race Week, from 7 days before the Goal Event to the day itself. */
 export function HomeRaceWeek({ today }: { readonly today: string }) {

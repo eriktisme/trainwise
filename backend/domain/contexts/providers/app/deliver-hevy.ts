@@ -1,3 +1,5 @@
+import type { LiftedSession } from '@repo/strength'
+
 import type { SeasonPlan } from '@/domain/engine'
 
 import type { Delivery, DeliveryFailure } from '../domain/delivery'
@@ -28,6 +30,8 @@ export interface HevyState {
   readonly deliveries: readonly Delivery[]
   readonly slots: readonly HevySlot[]
   readonly timeZone: string | null
+  /** The strength Activities recent enough to say what the Athlete lifted last time. */
+  readonly lifted: readonly LiftedSession[]
 }
 
 export interface DeliverHevyPorts extends AskHevyPorts {
@@ -140,10 +144,10 @@ export const deliverHevyWorkouts = async (
   if (claim.outcome !== 'claimed') return claim
   const lease: Lease = { id: leaseId, connectedAt: claim.connectedAt }
   try {
-    const { approved, deliveries, slots, timeZone } = await ports.read()
+    const { approved, deliveries, slots, timeZone, lifted } = await ports.read()
     const window = await windowFor(ports, timeZone)
     const wanted =
-      approved === null ? [] : wantedRoutines(approved.plan, window)
+      approved === null ? [] : wantedRoutines(approved.plan, window, lifted)
     const wantedKeys = new Set(wanted.map(({ key }) => key))
     // Its routine now carries another Workout, or rests.
     const forgotten = deliveries

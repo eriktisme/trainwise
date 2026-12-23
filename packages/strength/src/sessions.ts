@@ -47,8 +47,9 @@ const hold = (
  * (Schoenfeld and others, 2017), so leg work goes one leg at a time, which by
  * our reasoning about doubles each leg's load, at reps high enough to come
  * near failure; Build adds jumps, since plyometrics improved running economy
- * (Spurrs and others, 2003; Saunders and others, 2006). Two to three minutes'
- * rest is common for heavy compound lifts. The exact sets, reps and other rests are our choice.
+ * (Spurrs and others, 2003; Saunders and others, 2006). The exact sets, reps
+ * and rests are our choice: a rest under or over a minute made no difference
+ * to strength (Currier and others, 2026), so three minutes is for comfort.
  */
 export const STRENGTH_SESSIONS = {
   'strength-endurance': {

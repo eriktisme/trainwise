@@ -1,6 +1,4 @@
-import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import {
   MISSED_TABLES,
@@ -20,11 +18,8 @@ import { EasyShareCard, EasyWeeks } from '@/progress/easy-and-hard-view'
 import { SectionScreen } from '@/progress/section-screen'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 import { View } from 'react-native'
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-
-const UPDATE_TABLES = [updateState]
 
 /** Progress's Easy and hard section: how each week split between easy, steady and hard, against the plan. */
 export default function EasyAndHardScreen() {

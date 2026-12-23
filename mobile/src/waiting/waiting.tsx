@@ -32,6 +32,7 @@ import {
   useWaitingReviews,
   WaitingReviews,
 } from '@/workout-reviews/workout-reviews'
+import { ACTIVITY_TABLES, readActivities } from '@/activities/rows'
 
 // An Activity left unexplained longer than this has stopped waiting for an answer.
 const UNMATCHED_DAYS = 14
@@ -49,8 +50,6 @@ const readUnmatched = (db: Database) =>
     .orderBy(desc(activities.startedAt))
     .all()
     .filter(({ match }) => match?.status === 'unmatched')
-
-const TABLES = [activities]
 
 export interface WaitingItem {
   readonly key: string
@@ -73,13 +72,11 @@ export const insightItem = (
 })
 
 // All the Activities, newest first, for the question one of them may wait on.
-const readActivities = (db: Database) =>
-  db.select().from(activities).orderBy(desc(activities.startedAt)).all()
 
 /** The rows of what waits that have no card of their own: what TrainWise noticed, and Activities that matched nothing. */
 const useWaitingRows = (): WaitingItem[] => {
   const today = useToday()
-  const unmatched = useLiveQuery(readUnmatched, TABLES)
+  const unmatched = useLiveQuery(readUnmatched, ACTIVITY_TABLES)
   const standing = useStandingInsights()
   return [
     ...standing.map((insight) => insightItem(insight, openInsight)),
@@ -106,7 +103,7 @@ export const useWaitingCount = (): number => {
   const reviews = useWaitingReviews()
   const draft = useLiveQuery(readWaitingDraft, WAITING_DRAFT_TABLES)
   const question = newestWaiting(
-    useLiveQuery(readActivities, TABLES),
+    useLiveQuery(readActivities, ACTIVITY_TABLES),
     dayOf(today)
   )
   return (
@@ -130,7 +127,7 @@ export const useWaitingCount = (): number => {
 export function WaitingForYou() {
   const today = useToday()
   const rows = useWaitingRows()
-  const all = useLiveQuery(readActivities, TABLES)
+  const all = useLiveQuery(readActivities, ACTIVITY_TABLES)
   const count = useWaitingCount()
   // Kept while a card folds to its answer, so what was said shows as the list empties.
   return (

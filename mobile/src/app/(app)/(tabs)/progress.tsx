@@ -2,13 +2,11 @@ import { View } from 'react-native'
 
 import { conditionOf } from '@/condition/condition'
 import { readTraining, TRAINING_TABLES } from '@/condition/training'
-import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, goalEvents, updateState } from '@/db/schema'
 import { useFlag } from '@/flags/use-flag'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { useToday } from '@/format/today'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import {
   MISSED_TABLES,
   readMissed,
@@ -46,15 +44,8 @@ import { useToday as useCalendarDay } from '@/time-off/today'
 import { Screen } from '@/ui/screen'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-
-const readDone = (db: Database) =>
-  db.select({ workoutId: activities.workoutId }).from(activities).all()
-
-const UPDATE_TABLES = [updateState]
-const GOAL_EVENT_TABLES = [goalEvents]
-const ACTIVITY_TABLES = [activities]
+import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 /** Progress: the month's good news, then a short index of its sections, each opening its own screen. */
 export default function Progress() {

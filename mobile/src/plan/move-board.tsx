@@ -10,13 +10,13 @@ import Animated, {
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { activities } from '@/db/schema'
 import { useToday } from '@/time-off/today'
 import { Button } from '@/ui/button'
 import { crossed, lifted, refused } from '@/ui/haptics'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 import { formatWeekday } from '@/format/format'
+import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
 import { dateOf } from './days'
 
 import { applyHandChoice, moveBack } from './apply-hand'
@@ -63,13 +63,9 @@ const dayAt = (y: number) =>
     ([, { top, bottom }]) => y >= listTop + top && y < listTop + bottom
   )?.[0]
 
-const readDone = (db: Database) =>
-  db.select({ workoutId: activities.workoutId }).from(activities).all()
-const DONE_TABLES = [activities]
-
 const useMoveView = (workoutId: string | undefined): MoveView | undefined => {
   const state = useLiveQuery(readMoveState, MOVE_TABLES)
-  const done = useLiveQuery(readDone, DONE_TABLES)
+  const done = useLiveQuery(readDone, ACTIVITY_TABLES)
   const today = useToday()
   if (workoutId === undefined) return undefined
   const facts = moveFactsOf(

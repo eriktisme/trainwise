@@ -255,6 +255,12 @@ const NOT_COUNTED: readonly string[] = [
   'setTrackingChoice' satisfies CommandName,
 ]
 
+export const OUTBOX_TABLES = [schema.outbox]
+
+/** Every Command in the outbox, whatever became of it. */
+export const readCommands = (db: PhoneDatabase) =>
+  db.select().from(schema.outbox).all()
+
 /**
  * What `ChangesNotice` shows: how many Commands wait to send, the first one if
  * it is stuck, and each refused one until the Athlete dismisses it.
