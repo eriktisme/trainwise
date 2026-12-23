@@ -202,6 +202,11 @@ const easyRun = (place: number, minutes: number): ExampleWorkout => ({
   ...run(TODAY, minutes, { pace: 345 }),
   key: `${TODAY}/${place}`,
 })
+const easyRide = (place: number, minutes: number): ExampleWorkout => ({
+  ...ride(TODAY, minutes),
+  key: `${TODAY}/${place}`,
+  kind: 'easy',
+})
 const build = phase(
   'build',
   week('2026-12-21', 60, 60, [run('2026-12-22', 60)])
@@ -548,7 +553,7 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
     ),
   },
   {
-    name: "eases today's hard Workout with the easy one of its Sport at another place of the day",
+    name: "eases today's hard Workout with the easy one of its own Sport first, at another place of the day",
     today: TODAY,
     trainedToday: false,
     done: [],
@@ -560,15 +565,75 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
       TODAY,
       phase(
         'base',
-        week('2026-12-07', 90, 90, [
-          { ...ride(TODAY, 30), kind: 'easy' },
-          easyRun(1, 60),
-        ])
+        week('2026-12-07', 90, 90, [easyRide(0, 30), easyRun(1, 60)])
       )
     ),
     approved: plan(
       TODAY,
-      phase('base', week('2026-12-07', 54, 54, [easyRun(1, 54)]))
+      phase('base', week('2026-12-07', 54, 54, [easyRun(0, 54)]))
+    ),
+  },
+  {
+    name: "replaces today's hard run with an easy ride, cut to its minutes, when an injury rules out running",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 70, 54, [hardRunOf(54, 70)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 60, 60, [easyRide(0, 60)]))
+    ),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 54, 54, [easyRide(0, 54)]))
+    ),
+  },
+  {
+    name: "eases the hard Workout of the easy one's Sport, and takes out another the Draft leaves no Sport for",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 130, 99, [
+          { ...easyRide(0, 54), kind: 'hard', trainingLoad: 70 },
+          { ...hardRunOf(45, 60), key: `${TODAY}/1` },
+        ])
+      )
+    ),
+    draft: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 60, 60, [easyRun(0, 60)]))
+    ),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 45, 45, [easyRun(1, 45)]))
+    ),
+  },
+  {
+    name: "keeps today's hard run beside a new easy ride when the Draft still plans a hard run",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 70, 54, [hardRunOf(54, 70)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 110, 90, [hardRunOf(60, 80), easyRide(1, 30)])
+      )
+    ),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 70, 54, [hardRunOf(54, 70)]))
     ),
   },
   {
