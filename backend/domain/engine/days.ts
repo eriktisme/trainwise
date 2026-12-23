@@ -15,8 +15,9 @@ export const WEEKDAYS = [
 
 export type Weekday = (typeof WEEKDAYS)[number]
 
-// Parsing a date is slow next to checking a plan, which reads each date many times.
+// Parsing or writing a date is slow next to planning and checking a plan, which do it many times for each.
 const NUMBERS = new Map<Day, number>()
+const DAYS = new Map<number, Day>()
 // Far more days than any season holds, so a long-lived Worker never grows it without end.
 const MOST_KNOWN = 20_000
 
@@ -38,8 +39,14 @@ export const dayNumber = (day: Day): number => {
  * The one place a Day is cut from an instant at UTC midnight, which is day
  * arithmetic rather than a time zone; the lint keeps every other one out.
  */
-export const dayOf = (n: number): Day =>
-  new Date(n * DAY_MS).toISOString().slice(0, 10)
+export const dayOf = (n: number): Day => {
+  const known = DAYS.get(n)
+  if (known !== undefined) return known
+  const day = new Date(n * DAY_MS).toISOString().slice(0, 10)
+  if (DAYS.size >= MOST_KNOWN) DAYS.clear()
+  DAYS.set(n, day)
+  return day
+}
 
 /** The day `days` after `day`, or before it when negative. */
 export const addDays = (day: Day, days: number): Day =>
