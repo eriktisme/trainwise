@@ -420,6 +420,7 @@ export const seedSyntheticAthletes = async (
         )
         const { wellness } = season
         const recorded = await recordActivities(added.bound, activities)
+        // Rather than leave a part season.
         if (recorded !== activities.length)
           throw new Error(
             `Only ${recorded} of the ${athlete.key} season's ${activities.length} Activities were new; their IDs are already taken.`
