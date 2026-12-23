@@ -15,7 +15,7 @@ import type { InTransaction } from './ports'
 type Writes = string[]
 
 /** An in-memory store with a ledger, whose transactions keep nothing when they throw. */
-const store = () => {
+const store = (isLate: (part: string) => boolean = () => false) => {
   const ledger = new Map<string, CommandOutcome | null>()
   const committed: string[] = []
   const inTransaction: InTransaction<Writes> = async (work) => {
@@ -36,7 +36,12 @@ const store = () => {
       },
       attempt: async (handle) => {
         const attempted: Writes = []
-        const outcome = await handle(attempted)
+        const outcome = await handle(attempted, {
+          keep: async ({ parts }) => ({
+            late: parts.filter(isLate),
+            overtakes: false,
+          }),
+        })
         if (outcome.status === 'accepted') writes.push(...attempted)
         return outcome
       },
@@ -74,6 +79,7 @@ const send = async (
   const failed: string[] = []
   const answers = await handleCommands({
     commands,
+    sender: { phone: 'phone' },
     handlers: chosen,
     inTransaction,
     onError: (_, { id }) => failed.push(id),
@@ -194,5 +200,34 @@ describe('handleCommands', () => {
       reason: 'invalid payload',
     })
     expect(commands.committed).toEqual([])
+  })
+
+  it('passes on the pain of a late "it hurt", and keeps only the newer answer', async () => {
+    const commands = store((part) => part.startsWith('question:'))
+    const id = '0193a1b2-0000-7000-8000-000000000009'
+    const pain = { id, area: 'knee', severity: 'mild', changesMovement: false }
+    const write =
+      (name: string) =>
+      async (writes: Writes): Promise<CommandOutcome> => {
+        writes.push(name)
+        return ACCEPTED
+      }
+
+    const { answers } = await send(
+      commands,
+      [
+        {
+          ...command('1', 'accept', 'answerActivityQuestion'),
+          payload: { activityId: id, answer: 'it-hurt', pain },
+        },
+      ],
+      {
+        answerActivityQuestion: write('answer'),
+        reportPain: write('pain report'),
+      }
+    )
+
+    expect(statuses(answers)).toEqual(['accepted'])
+    expect(commands.committed).toEqual(['pain report'])
   })
 })

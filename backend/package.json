@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "cloud:destroy": "alchemy destroy --stage prod",
+    "cloud:isolation": "wrangler workflows trigger trainwise-isolation-check",
+    "cloud:isolation:result": "wrangler workflows instances describe trainwise-isolation-check latest",
     "cloud:plan": "alchemy plan --stage prod",
     "coach:calibrate": "tsx tests/coach-eval/calibrate.ts",
     "coach:eval": "tsx tests/coach-eval/main.ts",
@@ -16,8 +18,8 @@
     "tests": "vitest run --config vitest.unit.ts",
     "tests:integration": "vitest run --config vitest.integration.ts",
     "tests:integration:affected": "dev-env affected backend",
-    "type-check": "tsc --noEmit && tsc --noEmit -p workers/api && tsc --noEmit -p workers/jobs && tsc --noEmit -p workers/console",
-    "types": "wrangler types --strict-vars false -c workers/api/wrangler.json workers/api/worker-configuration.d.ts && wrangler types --strict-vars false -c workers/jobs/wrangler.json workers/jobs/worker-configuration.d.ts && wrangler types --strict-vars false -c workers/console/wrangler.json workers/console/worker-configuration.d.ts"
+    "type-check": "tsc --noEmit && tsc --noEmit -p workers/api && tsc --noEmit -p workers/jobs && tsc --noEmit -p workers/console && tsc --noEmit -p workers/isolation",
+    "types": "wrangler types --strict-vars false -c workers/api/wrangler.json workers/api/worker-configuration.d.ts && wrangler types --strict-vars false -c workers/jobs/wrangler.json workers/jobs/worker-configuration.d.ts && wrangler types --strict-vars false -c workers/console/wrangler.json workers/console/worker-configuration.d.ts && wrangler types --strict-vars false -c workers/isolation/wrangler.json workers/isolation/worker-configuration.d.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.22.0",

@@ -58,6 +58,24 @@ type ActForUser = <T>(
  */
 export const actForUser: unique symbol = Symbol('act for user')
 
+/** Whom one transaction of the isolation check names: a User for the API's login, an Athlete for the console's two. */
+export interface Named {
+  readonly userId: string
+  readonly athleteId: string
+}
+
+type Probe = <T>(
+  who: Named | undefined,
+  work: (tx: Transaction) => Promise<T>
+) => Promise<T>
+
+/**
+ * How the isolation check opens a transaction on a login that serves people,
+ * named by the same first statement as a request's, or naming no one at all.
+ * Kept off a connection's own methods, so nothing else reads this way.
+ */
+export const probe: unique symbol = Symbol('probe')
+
 /** What either login's connection can do. */
 export interface AnyConnection {
   readonly ping: () => Promise<void>
@@ -72,6 +90,7 @@ export interface AnyConnection {
 
 /** The API's login, which acts for the signed-in User. */
 export interface Connection extends AnyConnection {
+  readonly [probe]: Probe
   readonly asUser: AsUser
   /** For the waitlist: adds and removes season log addresses as trainwise_season_log, which reaches no Athlete's data. */
   readonly asSeasonLog: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>
@@ -94,6 +113,7 @@ export interface ConsoleScope {
 
 /** The support console's login, trainwise_console. */
 export interface ConsoleConnection {
+  readonly [probe]: Probe
   readonly ping: () => Promise<void>
   readonly close: () => Promise<void>
   /** One transaction naming one Athlete; undefined when there is none. Synthetic Athletes are found too. */
@@ -109,6 +129,7 @@ export interface ConsoleConnection {
 
 /** The health data gate's login, trainwise_console_health. */
 export interface HealthConnection {
+  readonly [probe]: Probe
   readonly ping: () => Promise<void>
   readonly close: () => Promise<void>
   /**
@@ -121,6 +142,12 @@ export interface HealthConnection {
     work: (scope: ConsoleScope) => Promise<T>
   ) => Promise<T | undefined>
 }
+
+// One statement, so one round trip; set_config is transaction-local, so it never reaches the next transaction on a pooled connection.
+const nameForUser = (userId: string, lock: UserLock): SQL =>
+  lock === 'exclusive'
+    ? sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0)), set_config('app.user_id', ${userId}, true)`
+    : sql`select pg_advisory_xact_lock_shared(hashtextextended(${userId}, 0)), set_config('app.user_id', ${userId}, true)`
 
 // Every name is set every time, so one left on a pooled connection never stands.
 const nameForConsole = (
@@ -227,10 +254,7 @@ export async function connect(
         ...(options.login === 'jobs'
           ? [sql`set local role trainwise_api`]
           : []),
-        // One statement, so one round trip; set_config is transaction-local, so it never reaches the next transaction on a pooled connection.
-        lock === 'exclusive'
-          ? sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0)), set_config('app.user_id', ${userId}, true)`
-          : sql`select pg_advisory_xact_lock_shared(hashtextextended(${userId}, 0)), set_config('app.user_id', ${userId}, true)`,
+        nameForUser(userId, lock),
       ],
       (tx) =>
         work({
@@ -269,8 +293,16 @@ export async function connect(
         return (await isThere(tx)) ? work({ tx, athleteId }) : undefined
       }
     )
+  const probing =
+    (name: (who: Named) => SQL): Probe =>
+    (who, work) =>
+      inTransaction(who === undefined ? [] : [name(who)], work)
+  const probeOneAthlete = probing(({ athleteId }) =>
+    nameForConsole(athleteId, '', 'isolation-check')
+  )
   if (options.login === 'console')
     return {
+      [probe]: probeOneAthlete,
       ping,
       close,
       lookAt: (who, work) => lookAt(who, work),
@@ -278,6 +310,7 @@ export async function connect(
     }
   if (options.login === 'console-health')
     return {
+      [probe]: probeOneAthlete,
       ping,
       close,
       whileOpen: ({ athleteId, operator }, work) =>
@@ -303,6 +336,7 @@ export async function connect(
     ? { ...shared, [actForUser]: asUser }
     : {
         ...shared,
+        [probe]: probing(({ userId }) => nameForUser(userId, 'shared')),
         asUser: (userId, work) => asUser(userId, work),
         asSeasonLog: (work) =>
           inTransaction([sql`set local role trainwise_season_log`], work),

@@ -111,6 +111,24 @@ describe('the outbox', () => {
     expect(sent.map((batch) => batch.length)).toEqual([50, 10])
   })
 
+  it('says what time this phone has as it sends, not when the change was made', async () => {
+    const { db } = openDatabase()
+    add(db, 1)
+    const { post } = api()
+    let clock: Date | undefined
+
+    const before = Date.now()
+    await sendWaiting({
+      db,
+      post: (commands, sentAt) => {
+        clock = sentAt
+        return post(commands)
+      },
+    })
+
+    expect(clock?.getTime()).toBeGreaterThanOrEqual(before)
+  })
+
   it('keeps what was not answered, and sends it first next time', async () => {
     const { db } = openDatabase()
     for (const n of [1, 2, 3]) add(db, n)

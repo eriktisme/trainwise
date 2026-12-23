@@ -1,0 +1,20 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "trainwise-isolation",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workflows": [
+    {
+      "name": "trainwise-isolation-check",
+      "binding": "ISOLATION_CHECK",
+      "class_name": "IsolationCheck"
+    }
+  ],
+  "vars": {
+    "JOBS_DATABASE_URL": "",
+    "API_DATABASE_URL": "",
+    "CONSOLE_DATABASE_URL": "",
+    "CONSOLE_HEALTH_DATABASE_URL": ""
+  }
+}

@@ -1,14 +1,16 @@
 import type { Command, CommandAnswer } from '@repo/contracts'
 import { eraserOf } from '@/domain/db/eraser'
-import { handledCommands } from './adapters/tables'
+import { handledCommands, latestChanges } from './adapters/tables'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
 import type { CommandHandlers } from './domain/command'
+import type { Sender } from './domain/order'
 import { handleCommands as handleWith } from './app/handle-commands'
 import { postgresCommandTransaction } from './adapters/postgres'
 import { noop } from './commands/noop'
 
+export { AVAILABILITY_PART, interruptionPart } from './domain/order'
 export {
   ACCEPTED,
   type CommandFacts,
@@ -28,11 +30,13 @@ export const syncCommands = { noop } satisfies CommandHandlers<AthleteScope>
  */
 export const handleCommands = ({
   commands,
+  sender,
   handlers,
   asAthlete,
   onError,
 }: {
   readonly commands: readonly Command[]
+  readonly sender: Sender
   readonly handlers: CommandHandlers<AthleteScope>
   readonly asAthlete: <T>(
     work: (athlete: AthleteScope) => Promise<T>
@@ -41,11 +45,12 @@ export const handleCommands = ({
 }): Promise<CommandAnswer[]> =>
   handleWith({
     commands,
+    sender,
     handlers,
     inTransaction: (work) =>
       asAthlete((athlete) => work(postgresCommandTransaction(athlete))),
     onError,
   })
 
-/** Forgets every Command an Athlete whose account is erased sent. */
-export const syncEraser = eraserOf(handledCommands)
+/** Forgets every Command an Athlete whose account is erased sent, and when they last changed what. */
+export const syncEraser = eraserOf(handledCommands, latestChanges)

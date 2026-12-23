@@ -38,6 +38,7 @@ import {
 
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 import consoleWrangler from './workers/console/wrangler.json' with { type: 'json' }
+import isolationWrangler from './workers/isolation/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
 const SITE_HOST = 'trainwise.dev'
@@ -684,6 +685,40 @@ export default Alchemy.Stack(
         // Emails live at Clerk, so the console's search asks it for the User behind one.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
+      },
+    })
+    /*
+     * Proves through the real pools that athletes stay apart, when the owner starts its Workflow from the Cloudflare account.
+     * A Worker of its own, so no Worker that answers anyone holds another's login; it has no address and nothing is bound to it.
+     */
+    const isolationCheck = named(
+      isolationWrangler.workflows,
+      'binding',
+      'ISOLATION_CHECK'
+    )
+    yield* Cloudflare.Worker('isolation', {
+      main: `./workers/isolation/${isolationWrangler.main}`,
+      compatibility: {
+        date: isolationWrangler.compatibility_date,
+        flags: isolationWrangler.compatibility_flags,
+      },
+      workersDev: false,
+      // Its Workflow's result says everything, in counts.
+      observability: { enabled: false },
+      env: {
+        // Only to pick the Athletes it names, as trainwise_jobs.
+        JOBS_HYPERDRIVE: jobsHyperdrive,
+        API_HYPERDRIVE: hyperdrive,
+        CONSOLE_HYPERDRIVE: consoleHyperdrive,
+        CONSOLE_HEALTH_HYPERDRIVE: consoleHealthHyperdrive,
+        JOBS_DATABASE_URL: '',
+        API_DATABASE_URL: '',
+        CONSOLE_DATABASE_URL: '',
+        CONSOLE_HEALTH_DATABASE_URL: '',
+        ISOLATION_CHECK: Cloudflare.Workflow(isolationCheck.class_name, {
+          workflowName: isolationCheck.name,
+          className: isolationCheck.class_name,
+        }),
       },
     })
     yield* Cloudflare.Website.Vinext('console', {

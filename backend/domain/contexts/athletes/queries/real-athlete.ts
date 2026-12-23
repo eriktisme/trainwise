@@ -1,9 +1,10 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 
 import {
   actForUser,
   type AthleteScope,
   type JobsConnection,
+  type Named,
 } from '@/domain/db/connection'
 
 import { athletes } from '../adapters/tables'
@@ -35,3 +36,16 @@ export const asRealAthlete = async <T>(
     erasingUserId === undefined ? 'shared' : 'exclusive'
   )
 }
+
+/** Up to `most` real Athletes with their Users, picked at random, for the isolation check to name. */
+export const someRealAthletes = (
+  connection: JobsConnection,
+  most: number
+): Promise<Named[]> =>
+  connection.acrossAthletes((tx) =>
+    tx
+      .select({ userId: athletes.userId, athleteId: athletes.id })
+      .from(athletes)
+      .orderBy(sql`random()`)
+      .limit(most)
+  )
