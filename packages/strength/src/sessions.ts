@@ -62,6 +62,17 @@ export const STRENGTH_SESSIONS = {
       hold('plank', 3, 40, 60),
     ],
   },
+  // For a runner in Build: jumps beside heavy lifts helped running economy most, on low certainty (Blagrove and others, 2018; Llanos-Lagos and others, 2024), and 24 jumps is the most for power (Currier and others, 2026).
+  'strength-power': {
+    minutes: 45,
+    exercises: [
+      reps('back-squat', 3, 6, 180),
+      reps('romanian-deadlift', 3, 6, 180),
+      reps('jump-squat', 3, 8, 90),
+      reps('calf-raise', 3, 12, 60),
+      hold('plank', 3, 40, 60),
+    ],
+  },
   'strength-maintenance': {
     minutes: 30,
     exercises: [
@@ -102,7 +113,7 @@ export const STRENGTH_SESSIONS = {
       hold('plank', 2, 40, 60),
     ],
   },
-  // The full-body Templates keep each lower-body one's minutes, trading leg accessories for a push, a pull and a press.
+  // The full-body Templates keep each lower-body one's minutes, trading leg accessories for a push, a pull and a press: our choice, one movement each way in the time an accessory took.
   'full-body-endurance': {
     minutes: 45,
     exercises: [

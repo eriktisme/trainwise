@@ -116,7 +116,13 @@ export const TEMPLATES = {
     recoveryMinutes: 2,
     workShareCap: 0.1,
   }),
-  // Daniels' interval pace, at most 8% of the week's running.
+  /*
+   * Daniels' interval pace, at most 8% of the week's running. Repeats of a few
+   * minutes raised VO2max where threshold running did not (Helgerud and
+   * others, 2007, "Aerobic high-intensity intervals improve VO2max more than
+   * moderate training"), and those of two minutes or more spend more time near
+   * it (Schoenmakers and others, 2026, PMC13480085, a review of single sessions).
+   */
   'vo2max-run': intervals('vo2max-run', 'running', {
     work: 'vo2max',
     repeats: [4, 6],
@@ -152,7 +158,14 @@ export const TEMPLATES = {
     recoveryMinutes: 5,
     workShareCap: null,
   }),
-  // Short intervals for shorter events (Stöggl and Sperlich, 2014).
+  /*
+   * Short intervals for shorter events (Stöggl and Sperlich, 2014). In 35
+   * recreational cyclists 4 x 8 minutes gained more than 4 x 4 (Seiler and
+   * others, 2013, "Adaptations to aerobic interval training"), and in 63 trained
+   * ones the order of 16, 8 and 4 minutes made no difference (Sylta and others,
+   * 2016, "The effect of different high-intensity periodization models on
+   * endurance adaptations"), so Build may take turns with threshold.
+   */
   'vo2max-ride': intervals('vo2max-ride', 'cycling', {
     work: 'vo2max',
     repeats: [4, 5],
@@ -177,6 +190,7 @@ export const TEMPLATES = {
     workShareCap: null,
   }),
   'strength-endurance': strength('strength-endurance'),
+  'strength-power': strength('strength-power'),
   'strength-maintenance': strength('strength-maintenance'),
   'bodyweight-strength': strength('bodyweight-strength'),
   'bodyweight-power': strength('bodyweight-power'),

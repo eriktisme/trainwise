@@ -34,7 +34,7 @@ export const RAMP_WINDOW_WEEKS = 4
  * No run is planned more than this much longer than the longest one of the 30
  * days before it. In Frandsen and others' cohort of 5,205 runners (2025) a
  * longer one went with more overuse injuries, while week to week growth did
- * not. They counted distance; at one easy pace minutes give the same share.
+ * not: one observational cohort, so a caution and not proof. They counted distance; at one easy pace minutes give the same share.
  */
 export const RUN_GROWTH_PERCENT = 10
 export const RUN_WINDOW_DAYS = 30
@@ -174,17 +174,19 @@ export const hardSessionsWanted = (
   return hoursPerWeek < FEW_HOURS ? 1 : 2
 }
 
-/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build, for their Strength Focus. */
+/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build, for their Strength Focus. `jumps` puts a jump in the split squat's place at the gym, which a full-body session has none of. */
 export const strengthFor = (
   phase: PhaseKind,
   kind: WeekKind,
   gymAccess: boolean,
-  focus: StrengthFocus = 'lower body'
+  focus: StrengthFocus = 'lower body',
+  jumps = false
 ): TemplateName | null => {
   if (kind === 'event' || kind === 'after-event') return null
   const loading = kind === 'loading'
   const full = focus === 'full body'
   if (gymAccess) {
+    if (loading && phase === 'build' && jumps && !full) return 'strength-power'
     if (loading && (phase === 'base' || phase === 'build'))
       return full ? 'full-body-endurance' : 'strength-endurance'
     return full ? 'full-body-maintenance' : 'strength-maintenance'

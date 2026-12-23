@@ -19,6 +19,7 @@ const TEMPLATE_NAMES: Readonly<Record<string, string>> = {
   'threshold-test-run': 'Threshold test',
   'threshold-test-ride': 'Threshold test',
   'strength-endurance': 'Strength',
+  'strength-power': 'Strength and power',
   'strength-maintenance': 'Strength, shorter',
   'bodyweight-strength': 'Bodyweight strength',
   'bodyweight-power': 'Bodyweight power',

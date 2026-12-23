@@ -11,6 +11,7 @@ import {
 import { limitOf, racesThrough, withPain } from './pain'
 import type { Phase, Reason, SeasonPlan, Week } from './plan'
 import { reason } from './plan'
+import { takesJump } from './preferences'
 import {
   AFTER_RECOVERY_LEVEL,
   ENDURANCE_SPORTS,
@@ -588,7 +589,15 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
             frame.phase,
             kind,
             input.availability.gymAccess,
-            input.strengthFocus
+            input.strengthFocus,
+            // Not in a Week with pain, a limit or the easy days after time off, which a jump lands hardest on.
+            sports.includes('running') &&
+              takesJump(input.exercisePreferences) &&
+              days.every(
+                (d) =>
+                  !d.interrupted &&
+                  d.reasons.every(({ code }) => code !== 'easy-restart')
+              )
           )
         : null,
       ...(whatIf.strengthTwice === true ? { strengthSessions: 2 } : {}),

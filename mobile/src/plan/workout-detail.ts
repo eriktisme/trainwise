@@ -521,6 +521,8 @@ const PURPOSES: Readonly<Record<string, string>> = {
     'Twenty minutes as hard as you can hold shows where your threshold power is now, so every workout after it is set from where you are.',
   'strength-endurance':
     'Heavy strength work makes running and cycling more economical, so the same pace costs you less.',
+  'strength-power':
+    'Heavy lifts make running more economical, and a few jumps teach your legs to push off fast.',
   'strength-maintenance':
     'Fewer sets keep the strength you built without tiring your legs before your goal event.',
   'bodyweight-strength':
