@@ -2,7 +2,12 @@ import type { PlannedPhase, PlannedWorkout } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import type { WeeklyReviewRow } from './rows'
-import { isCurrent, weeklyReviewView, type WeeklyReviewInputs } from './view'
+import {
+  isCurrent,
+  reviewedDays,
+  weeklyReviewView,
+  type WeeklyReviewInputs,
+} from './view'
 
 const GOAL = '0193a1b2-0000-7000-8000-00000000a001'
 
@@ -179,5 +184,21 @@ describe('the Weekly Review in words', () => {
     expect(isCurrent(review(), '2026-12-14')).toBe(true)
     expect(isCurrent(review(), '2026-12-20')).toBe(true)
     expect(isCurrent(review(), '2026-12-21')).toBe(false)
+  })
+})
+
+describe('the way back to the Weekly Review from a Week', () => {
+  const TODAY = '2026-12-16'
+
+  it('stays once it was opened, on the Week it judged and the Week it looks ahead to', () => {
+    const opened = review({ openedAt: '2026-12-14T07:30:00.000Z' })
+    const words = 'Looks back on 7 to 13 December'
+    expect(reviewedDays(opened, '2026-12-07', TODAY)).toBe(words)
+    expect(reviewedDays(opened, '2026-12-14', TODAY)).toBe(words)
+  })
+
+  it('is on no other Week, and on none without a review', () => {
+    expect(reviewedDays(review(), '2026-12-21', TODAY)).toBeUndefined()
+    expect(reviewedDays(undefined, '2026-12-14', TODAY)).toBeUndefined()
   })
 })

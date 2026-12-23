@@ -304,6 +304,34 @@ function Day({
   )
 }
 
+function LinkRow({
+  testID,
+  title,
+  detail,
+  onPress,
+}: {
+  readonly testID: string
+  readonly title: string
+  readonly detail: string
+  readonly onPress: () => void
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${detail}`}
+      onPress={onPress}
+      className="min-h-11 flex-row items-center gap-3 rounded-xl bg-surface px-3.5 py-3 active:opacity-70"
+    >
+      <View className="flex-1 gap-0.5">
+        <Text className="font-semibold">{title}</Text>
+        <Text variant="caption">{detail}</Text>
+      </View>
+      <Icon name="forward" size={18} colorClassName="accent-muted" />
+    </Pressable>
+  )
+}
+
 /** One Week of the season, day by day, with its load by Sport, and the way to the Weeks either side. */
 // Only the approved plan's Workouts move by hand; a Draft's open as they are.
 function MaybeMovable({
@@ -334,6 +362,8 @@ export function WeekView({
   availability,
   season,
   track,
+  review,
+  onOpenReview,
   watch,
   today,
   versionId,
@@ -355,6 +385,9 @@ export function WeekView({
   readonly isThisWeek: boolean
   readonly season: SeasonSpan
   readonly track: WeekTrack
+  /** The days the Weekly Review this Week opens looks back on; undefined when it has none to open. */
+  readonly review: string | undefined
+  readonly onOpenReview: () => void
   /** How the coming week stands on the watch, for the current plan only; a Draft is never sent. */
   readonly watch: string | undefined
   readonly onStep: (step: 'previous' | 'next' | 'today') => void
@@ -475,20 +508,21 @@ export function WeekView({
         ))}
       </View>
 
+      {review === undefined ? null : (
+        <LinkRow
+          testID="open-weekly-review"
+          title="Weekly Review"
+          detail={review}
+          onPress={onOpenReview}
+        />
+      )}
       {watch === undefined ? null : (
-        <Pressable
+        <LinkRow
           testID="open-watch"
-          accessibilityRole="button"
-          accessibilityLabel={`On your watch, ${watch}`}
+          title="On your watch"
+          detail={watch}
           onPress={() => router.push('/watch')}
-          className="min-h-11 flex-row items-center gap-3 rounded-xl bg-surface px-3.5 py-3 active:opacity-70"
-        >
-          <View className="flex-1 gap-0.5">
-            <Text className="font-semibold">On your watch</Text>
-            <Text variant="caption">{watch}</Text>
-          </View>
-          <Icon name="forward" size={18} colorClassName="accent-muted" />
-        </Pressable>
+        />
       )}
 
       <Stacking>
