@@ -590,18 +590,15 @@ The Anthropic key is replaced on the gateway, as [step 12](first_deploy.md#12-cl
 ### Restoring the database
 
 Neon can put the whole database back to an earlier moment, as far back as [its history window](https://neon.com/docs/introduction/branch-restore) reaches.
-Everything saved since is lost, for every Athlete, and anyone erased since is back.
-These steps come from Neon's and Clerk's documentation and from reading Alchemy's code; they have not been rehearsed.
+Everything saved since is lost, for every Athlete.
 
 1. Revert what did the damage on `master` and deploy, so it does not happen again.
 2. In Neon's console, on the branch's Backup & Restore page, restore it from its own history to just before the damage.
    The connection strings stay the same, and Neon keeps the state from before the restore as a branch with `_old_` in its name.
 3. If a migration ran after that moment, the database lacks it, and a deploy does not notice, since it compares the files with its own record.
    Merge a new migration and deploy: that applies every one the database lacks.
-4. Erase again everyone erased since that moment.
-   Clerk still knows them: in its dashboard, under Webhooks, open the endpoint for `/webhooks/clerk`, and replay each `user.deleted` message sent since, choosing the one that resends only that message.
+4. In Clerk's dashboard, under Webhooks, open the endpoint for `/webhooks/clerk`, and replay each `user.deleted` message sent since that moment, choosing the one that resends only that message.
    Each asks for [the erasure](domain/erasure/README.md#a-user-deleted-at-clerk) again.
-   Clerk [keeps them 7 days](https://clerk.com/docs/guides/development/webhooks/overview); someone erased earlier shows only as an Athlete whose User Clerk no longer has, and TrainWise has no command to erase them.
 5. Delete the `_old_` branch once nothing more is needed from it.
 
 ### Checking the Coach after a deploy
@@ -703,3 +700,6 @@ pnpm tests:integration            # every spec
 ## Owner choices
 
 - An integration spec over its time budget fails a pull request and only warns on `master`, because a slow runner is no fault in a change already merged (`onMaster`, `tests/scenarios/budget.ts`).
+- The support console opens only on the owner's enrolled device, so anywhere else it does not seem to exist (`ownerOnEnrolledDevice`, `alchemy.run.ts`).
+- No Grafana alert turns the public status page red, since those alerts are meant for the owner alone (`StatusPage`, `alchemy.run.ts`).
+- The deploy owns the whole notification policy, so an alert made by hand still reaches the owner and a policy set by hand is replaced (`deploy/objectives.ts`).
