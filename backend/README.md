@@ -161,8 +161,6 @@ Cloudflare's Email Service, which the rest of TrainWise would have suggested, is
 - **TrainWise keeps only confirmed consent.** Brevo emails a confirmation link, and an address reaches `season_log.subscribers` only once its owner follows it.
   Writing on the ask instead would keep addresses nobody confirmed, possibly typed in by someone else.
   Test: `keeps an address only once its owner confirms, keeps when they first did, and lets it go when Brevo says it unsubscribed`.
-- **A failed join is reported to Sentry**, whichever of Brevo, Clerk and Turnstile failed, since the visitor sees only that it failed.
-  Test: `reports to Sentry that Brevo refused, without the address, when joining fails`.
 - **Erasing an account does not touch it**, since the list is tied to no account; its owner leaves from any season log email.
 
 To confirm an address locally, post Brevo's `list_addition` event to `/webhooks/brevo`, as `tests/scenarios/season-log.integration.spec.ts` does.
