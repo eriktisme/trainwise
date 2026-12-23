@@ -268,7 +268,7 @@ Make one straight into 1Password, before you go on:
 openssl rand -base64 32 | tw_keep Alchemy 'state passphrase'
 ```
 
-If it is ever lost, nothing can read the secrets in the record again, and every deploy after that has to make them anew.
+If it is ever lost, nothing can read the secrets in the record again, and every deploy stops, as [Deploying](README.md#deploying) explains.
 
 ## 8. Sentry
 

@@ -253,10 +253,11 @@ Every table has row-level security switched on, forced, and policies: rules Post
 A query that forgets to filter still gets only those rows, and a record another athlete owns is answered "not found", the same as one that does not exist.
 
 - **The login.** The API connects as `trainwise_worker`, which owns no table, cannot bypass row-level security and is a member of `trainwise_api`, the role the grants and policies name.
+  For the season log it takes `trainwise_season_log` instead, only for that transaction.
   Only migrations run as the owner, which bypasses the policies.
 - **One transaction per request.** Its first statement names the signed-in User in a setting that ends with the transaction, so a query outside one sees no User and no rows.
 - **The database works out the Athlete.** A policy asks `athletes.current_athlete_id()`, which derives the Athlete from that User, so it never trusts an Athlete ID the code chose.
-  Only the policy on `athletes.athletes` reads by the User itself, since that is where the Athlete is found.
+  Only two tables are matched on the User itself: `athletes.athletes`, where the Athlete is found, and `athletes.erased_users`, which names Users just erased.
 - **Least privilege.** Each table gets only the privileges the code uses, and a policy per command.
   An Athlete is added and read but never changed, so no request can move its Athlete to another User.
 - **No rule or trigger on an app table.** Either runs as the table's owner, past every grant and policy.
@@ -400,7 +401,7 @@ Cloudflare sends what it records as it is, and removes nothing first but each UR
 - **From the API**, its log lines and traces, but no invocation logs, which would hold each request's headers, with the athlete's IP address.
   The first span of an API trace holds the phone's user agent and the city, timezone and country Cloudflare places the request in, which [the privacy page](../docs/getting-started/privacy.mdx) tells athletes.
 - **From the jobs Worker and the console API**, their invocation logs too, since no person calls either.
-  The jobs Worker's name the Athlete's ID at Intervals.icu, Hevy and PostHog, in the paths of its calls there.
+  The jobs Worker's hold the Athlete's Intervals.icu ID and Hevy routine IDs, in the paths of its calls.
 - **From the console's own Worker**, nothing: its URLs would name the Athlete an operator opened.
 
 [`deploy/grafana.ts`](deploy/grafana.ts) has the settings.
@@ -483,7 +484,23 @@ What each kind of message does is in the README of the context that handles it.
 A dead message is reported to Sentry as `MessageDeadLettered`, named by the message's type and its last failure, never by its IDs.
 That report is the only alert: Sentry emails a new issue, as [step 8 of `first_deploy.md`](first_deploy.md#8-sentry) sets up.
 The message stays in `outbox.messages` until someone has looked at it.
-Once what broke is fixed, clear its `relayed_at` and `dead_at`, and the next relay sends it again.
+Once what broke is fixed, send it again as the database's owner, in Neon's SQL editor.
+First find it, by the type and time Sentry gave:
+
+```sql
+SELECT id, type, created_at, dead_at FROM outbox.messages
+WHERE dead_at IS NOT NULL ORDER BY dead_at DESC;
+```
+
+Then clear that one message, which must answer with one row:
+
+```sql
+UPDATE outbox.messages SET relayed_at = NULL, dead_at = NULL
+WHERE id = '<its id>' AND dead_at IS NOT NULL
+RETURNING id, type;
+```
+
+The next relay sends it: at the top of the hour, or sooner when any Athlete's request records a message.
 
 A message relayed more than two days ago and neither handled nor dead was lost: the nightly run sends it again and reports `MessageLost`.
 
@@ -542,20 +559,50 @@ The workflow migrates the database, updates the Workers, the trainwise.dev [home
 - **Approval.** The workflow runs in a GitHub Environment named `production`, which only `master` may deploy to and which has no required reviewers, so starting the workflow is the approval.
 - **Secrets.** The Environment's values never reach the install, so no dependency's install script can read them.
 - **The state passphrase.** Alchemy's record of what is deployed holds secrets, encrypted with `ALCHEMY_STATE_PASSPHRASE`.
-  Losing the passphrase, or deploying with another, loses every secret in the record.
+  With it lost, or another in its place, every deploy stops at "Could not open the encrypted secrets", while the live Workers keep working.
+  The record holds `provider-token-key`, which seals Athletes' Intervals.icu and Hevy tokens and exists nowhere else it can be read, so a new record makes a new one, and every Athlete must connect both again.
 - **The Neon patch.** `@alchemy.run/neon` returns the owner's connection strings as plain text, so the record would hold the owner's password unencrypted, and the owner signs in past row-level security.
   A pnpm patch marks both as secrets, and pnpm fails the install when it no longer applies: drop it once Alchemy marks them itself, or move it to the new version.
 - **Going back** means reverting on `master` and deploying again.
   A revert keeps any migration that has already run, which is safe because the database only changes in ways the live code survives.
-  For data a deploy has damaged, Neon's point-in-time restore is the last resort.
+  For data a deploy has damaged, [restoring the database](#restoring-the-database) is the last resort.
 - **At launch**, switch the production Clerk instance to waitlist mode by hand, in Clerk's dashboard, so the app accepts only invited people.
 
 `pnpm cloud:plan`, from `backend/`, shows what a deploy would change without changing anything.
 It needs every value the Deploy step of `.github/workflows/deploy.yml` names:
 
-1. Copy `backend/.envrc.example` to `backend/.envrc`, which git ignores, and add what the example does not list yet: `CLOUDFLARE_SECRETS_STORE_ID` and the four values that start with `BREVO_`.
+1. Copy `backend/.envrc.example` to `backend/.envrc`, which git ignores, and fill in `CLOUDFLARE_SECRETS_STORE_ID`, which 1Password does not hold.
 2. Run `direnv allow`, and keep the 1Password CLI signed in.
 3. Sign Alchemy in once, with `pnpm exec alchemy profile edit --add Cloudflare` and `--add Neon`.
+
+### Replacing a key
+
+1. Make the new key at its service, as its step in [`first_deploy.md`](first_deploy.md) says, and leave the old one working if the service allows two.
+2. Update it in 1Password, with the command that step gives for keeping it.
+3. Run its line from [step 9](first_deploy.md#9-github-fill-in-the-production-environment), which hands it to GitHub.
+4. Deploy, then delete the old key at its service.
+
+Three keys do not work this way.
+A new `ALCHEMY_STATE_PASSPHRASE` cannot open the record the old one encrypted, so never replace it like this.
+Alchemy makes `provider-token-key` itself, and replacing it makes every Athlete connect Intervals.icu and Hevy again.
+The Anthropic key is replaced on the gateway, as [step 12](first_deploy.md#12-cloudflare-the-anthropic-key-on-the-gateway) says, with no deploy.
+
+### Restoring the database
+
+Neon can put the whole database back to an earlier moment, as far back as [its history window](https://neon.com/docs/introduction/branch-restore) reaches.
+Everything saved since is lost, for every Athlete, and anyone erased since is back.
+These steps come from Neon's and Clerk's documentation and from reading Alchemy's code; they have not been rehearsed.
+
+1. Revert what did the damage on `master` and deploy, so it does not happen again.
+2. In Neon's console, on the branch's Backup & Restore page, restore it from its own history to just before the damage.
+   The connection strings stay the same, and Neon keeps the state from before the restore as a branch with `_old_` in its name.
+3. If a migration ran after that moment, the database lacks it, and a deploy does not notice, since it compares the files with its own record.
+   Merge a new migration and deploy: that applies every one the database lacks.
+4. Erase again everyone erased since that moment.
+   Clerk still knows them: in its dashboard, under Webhooks, open the endpoint for `/webhooks/clerk`, and replay each `user.deleted` message sent since, choosing the one that resends only that message.
+   Each asks for [the erasure](domain/erasure/README.md#a-user-deleted-at-clerk) again.
+   Clerk [keeps them 7 days](https://clerk.com/docs/guides/development/webhooks/overview); someone erased earlier shows only as an Athlete whose User Clerk no longer has, and TrainWise has no command to erase them.
+5. Delete the `_old_` branch once nothing more is needed from it.
 
 ### Checking the Coach after a deploy
 
