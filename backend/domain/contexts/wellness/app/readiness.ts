@@ -88,10 +88,10 @@ const sha256 = async (text: string): Promise<string> =>
 /**
  * Today's Readiness, worked out again from what is stored now, and the
  * Wellness of the week up to it. It is stored only when its input or the
- * engine version moved, so reading it again changes nothing. Every reader
- * comes through here and so works it out afresh; nothing serves the stored
- * row as it is, so one stored by a request that read a moment before newer
- * Wellness committed is replaced by the next read, never shown.
+ * engine version moved, so reading it again changes nothing. What shows the
+ * Athlete today's, or acts on it, comes through here and so works it out
+ * afresh: a row stored by a request that read a moment before newer Wellness
+ * committed is replaced by the next read, never shown as today's.
  */
 export const readinessToday = async (
   ports: ReadinessPorts,

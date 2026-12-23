@@ -4,133 +4,104 @@ What an Athlete's body says each morning about how they recovered: how long and 
 TrainWise keeps one summary per day per measure, so Readiness can set this morning against what is usual for the Athlete, as [`PRODUCT.md`](../../../../PRODUCT.md) section 7 asks.
 It keeps no raw samples, such as a night's heart-rate trace.
 
-It also keeps each day's Readiness, the Training Engine's judgement of how ready the Athlete is to train that day, as [Readiness](#readiness) describes, and each day's Check-in, the one-tap question about how the Athlete feels that TrainWise asks only when the answer could change today, as [Check-ins](#check-ins) describes.
+It also keeps each day's [Readiness](#readiness), the Training Engine's judgement of how ready the Athlete is to train that day, and each day's [Check-in](#check-ins), the one-tap question about how the Athlete feels that TrainWise asks only when the answer could change today.
+
+## Where to start
+
+| To change                                                   | Start at                 |
+| ----------------------------------------------------------- | ------------------------ |
+| What another context or a Worker may call                   | `index.ts`               |
+| Which measures are kept, and what counts as plausible       | `domain/wellness.ts`     |
+| How a Provider's days are stored and corrected              | `adapters/postgres.ts`   |
+| What the phone may send                                     | `app/record-wellness.ts` |
+| How today's Readiness is worked out, and a Check-in decided | `app/readiness.ts`       |
+| How an answer to a Check-in is kept or refused              | `app/check-ins.ts`       |
 
 ## What is kept
 
-Each value is a row of `wellness.measures`: the Athlete, the Provider and the Athlete's account there, the day, the measure, the value as the Provider sent it, its unit, whether it is plausible, and when TrainWise stored it.
-
-| Measure              | Unit                               | Plausible       |
-| -------------------- | ---------------------------------- | --------------- |
-| `sleep duration`     | seconds                            | 1 s to 16 hours |
-| `sleep score`        | a device's score out of 100        | 0 to 100        |
-| `sleep quality`      | 1 great, 2 good, 3 average, 4 poor | 1 to 4, whole   |
-| `resting heart rate` | beats per minute                   | 25 to 120       |
-| `hrv rmssd`          | milliseconds                       | 5 to 250        |
-| `hrv sdnn`           | milliseconds                       | 5 to 300        |
-
-- **Two kinds of HRV.** RMSSD and SDNN are worked out differently from the same heartbeats and give different numbers, so each is a measure of its own and is never compared with the other.
-  Apple Health reports SDNN and Intervals.icu usually RMSSD, so the two are never set against each other, and each keeps its own Usual Range.
-- **Two sources.** Each row keeps its `provider`, so a night from Intervals.icu and from the phone is kept twice, each with where it came from, and neither is ever written over the other, as [Wellness from the phone](#wellness-from-the-phone) describes.
-- **The day.** Each value belongs to the Athlete's local date the Provider filed it under; a night's sleep belongs to the morning the Athlete woke on, as Intervals.icu files it.
+- **Two kinds of HRV are two measures.** RMSSD and SDNN are worked out differently from the same heartbeats and give different numbers, so they are never compared, and each keeps its own Usual Range.
+  Apple Health reports SDNN and Intervals.icu usually RMSSD.
+- **Two sources are kept side by side.** A night from Intervals.icu and from the phone is kept twice, each with where it came from, and neither is ever written over the other.
 - **As sent.** A value is never rounded, clamped or dropped.
-  One no body produces, such as a resting heart rate of 4, is kept with `plausible` false, so a reader can leave it out and a person can still see what arrived.
-  The ranges are wide on purpose, so they only catch what is wrong, not what is unusual; they live in `domain/wellness.ts`.
+  One no body produces, such as a resting heart rate of 4, is kept and marked not plausible, so a reader can leave it out and a person can still see what arrived.
+- **What is stored matches the Provider's newest answer**, for the days it was asked about and no others, so a value corrected or removed there follows here.
+  Two reads of the same days can cross, so one sent before what is stored writes nothing and is asked again.
+  Test: `never lets a fetch sent earlier, or at the same time, overwrite or remove what another stored`.
+- **Connecting another account at a Provider removes what the last one sent**, as it does Activities.
 
-## Storing it
-
-`recordWellnessFrom` takes what a Provider answered for a window of days, `oldest` to `newest`, both included, and makes what is stored from that Provider for those days match it, in one statement however many days:
-
-- a value not yet stored is added;
-- a value the Provider corrected replaces the stored one;
-- a value the Provider no longer holds for a day in the window is removed, and a day outside it is never touched;
-- a value unchanged is left as it was, `changed_at` included, so a repeat changes nothing and answers 0.
-
-It answers how many values changed, so a later reader, such as Readiness, can tell whether anything moved.
-
-Two reads of the same days can cross, so the later one to commit is not always the newer.
-`wellness.fetches` keeps, per Athlete and Provider, when the newest fetch stored was sent; each write takes that row `FOR UPDATE` first, and one sent before it, or at the same time, answers `stale` and stores nothing, so the caller asks again rather than leave an older answer over a newer one.
-`removeWellnessOfOtherAccounts` removes what another account at the same Provider sent, once the Athlete connects a different one, as [`providers`](../providers/README.md#connecting) does with Activities.
-
-[`providers`](../providers/README.md#wellness) brings it in from Intervals.icu: once with the Import, then each morning when the phone asks for an Update, until the night is in, and every night.
-Seeding gives each Synthetic Athlete a season of it under the Provider `synthetic`, as [the simulation](../../simulation/README.md#wellness) describes.
+[`providers`](../providers/README.md#wellness) says when it is brought in from Intervals.icu, and [the simulation](../../simulation/README.md#wellness) how a Synthetic Athlete gets a season of it.
 
 ## Wellness from the phone
 
 An Athlete whose watch does not reach Intervals.icu, such as an Apple Watch, still gets Readiness from the Wellness their iPhone holds.
-Apple Health can be read only on the phone, so the app works out one summary per day per measure there and sends it, as section 11 of [`PRODUCT.md`](../../../../PRODUCT.md) describes; the app's side is #180.
+Apple Health can be read only on the phone, so the app works out one summary per day per measure there and sends it, as section 11 of [`PRODUCT.md`](../../../../PRODUCT.md) describes.
 
-- **The Command.** `recordWellness` carries a batch of daily summaries from one phone Provider, `apple health`, each a day, a measure and a value: seconds of sleep filed under the morning the Athlete woke, a resting heart rate in beats per minute, or HRV as SDNN in milliseconds.
-  It is a [Command](../sync/README.md), so its ID, made on the phone, means sending it again changes nothing.
-- **Kept beside Intervals.icu's.** Each value is a row of `wellness.measures` under its own Provider, with `phone` as its account, since Apple Health has no account TrainWise can see.
-  A day and measure sent again replace only the phone's own value, and leave the row as it was when the value is the same; Intervals.icu's row of that day is never touched.
-  The outbox sends a phone's Commands in the order they were made, so a newer summary is never overwritten by an older one from the same phone.
-- **As sent.** A value no body produces is kept with `plausible` false, as a Provider's is, and the rest of its batch is kept too, so one bad night never costs the phone the others.
-- **Refused.** A day that has not begun anywhere yet, after the day it is furthest east, means the phone's clock or its sums are wrong, so the batch is refused as `wellness in the future` and none of it is kept.
-  It never reads the Athlete's stored time zone, which an Update moves only later, so a traveller whose phone sends before its first Update abroad is never refused.
-  More than `WELLNESS_BATCH_LIMIT` values, 150, three measures of the 43 days Readiness reads with room, is refused as `invalid payload`, so the phone sends a long history in several.
-- **Readiness.** The Update the phone asks for after sending takes it in, as it does any Wellness, so nothing more runs when it arrives.
+- **Only once the Athlete [agreed to the use of their health data](../athletes/README.md#consents).**
+- **A newer summary is never overwritten by an older one from the same phone**, since its outbox sends Commands in the order they were made.
+  With two phones, each day's value of a measure follows [`sync`'s rule](../sync/README.md#two-phones).
+- **One bad night never costs the others.** A value no body produces is marked, and the rest of its batch is kept too.
+  Test: `keeps a value no body produces, marked, beside the rest of its batch`.
+- **A day that has not begun anywhere yet refuses the whole batch**, since the phone's clock or its sums are wrong.
+  The Athlete's stored time zone is not asked, because it moves only with an Update, so a traveller is never refused.
+  Test: `refuses a day that has not begun anywhere, keeping none of the batch, but takes a traveller’s morning ahead of UTC`.
+- **Nothing more runs when it arrives**: the Update the phone asks for after sending works Readiness out from it.
 
-Which source Readiness reads, and when the two disagree, is the Training Engine's, as [the engine README](../../engine/README.md#readiness) gives:
+When both sources have this morning, [the engine](../../engine/README.md#readiness) chooses which one each part reads:
 
-- **The source that can judge.** When both have this morning, Readiness reads the one with a Usual Range, so it never goes blank while a source can judge, and when both can, Intervals.icu's, since section 11 trusts Intervals.icu most and Garmin's data reaching it directly is more complete.
+- **The source that can judge**, the one with a Usual Range, so Readiness never goes blank while a source can judge.
+  When both can, Intervals.icu's, since section 11 trusts it most and Garmin's data reaching it directly is more complete.
   The Athlete cannot choose for now.
-- **Each source its own Usual Range.** A value is judged only against a Usual Range made of its own Provider's days, so a morning only the phone has yet is judged against the phone's range, or reads `short-history` while the phone has fewer than 14 days.
-  Two devices often differ steadily, such as a watch that reads every night 50 minutes shorter, so a mixed range would read a usual morning as off.
-  Each part says which Provider its value came from.
-- **A real disagreement is flagged.** When the other source's value of the same day sits more than an hour of sleep or more than 5 beats a minute away, the part carries it as its `disagreement`, a data quality note the app can show, rather than silently choosing.
-  A smaller difference is two devices measuring the same night a little differently, and says nothing.
-  The judgement still reads only Intervals.icu's value.
-
-## Reading it
-
-`wellnessOf` answers the Athlete's days from one date to another, oldest first, each with its values, and leaves out a day with none.
-`hasMeasure` answers whether a Provider sent a measure for any day of a range, reading only the primary key, as the morning read asks on each Update.
+- **Each source against its own Usual Range**, since two devices often differ steadily, and a mixed range would read a usual morning as off.
+- **A real disagreement is flagged**, as a note beside the part, rather than silently choosing; a smaller difference is two devices measuring the same night a little differently.
+  The judgement reads only the source it chose.
+  Test: `keeps both sources of one night, reads Intervals.icu’s, and flags a real disagreement`.
 
 ## Readiness
 
-Each morning the Athlete learns how ready they are to train today, and why: one of three words, ready, go easier or easy only, never a score, with each part set against their Usual Range, as [`GLOSSARY.md`](../../../../GLOSSARY.md) names it.
-The judgement itself is the Training Engine's `judgeReadiness`, with its rules in [the engine README](../../engine/README.md#readiness); this context gathers its input and keeps what it said.
+Each morning the Athlete learns how ready they are to train today, in one of three words and never a score, and why.
+The judgement is the Training Engine's, with its rules in [the engine README](../../engine/README.md#readiness); this context gathers its input and keeps what it said.
 
-`readinessToday` works out today's Readiness, in the Athlete's time zone, or with none the day it is furthest east, as the plan counts today, from their Wellness of today and the 42 days before, their answers to today's Check-in, and from Form at the end of each of the 43 days before today, which it works out with the engine's `formBetween` from 252 more days of Activities read through [`training`](../training/README.md).
-It stores the answer in `wellness.readiness`, one row per Athlete and day, with the engine version, the input it read and a SHA-256 of that input, so a judgement can always be explained and worked out again.
-It stores again only when the hash or the engine version moved, so reading it again changes nothing, and never loads the input to tell.
-Every reader goes through `readinessToday`, which works the day out afresh before it answers; nothing reads the stored row as it is.
-So two requests that cross, one of which read just before newer Wellness committed, can leave the older answer stored for a moment, but never show it: the next read replaces it.
+- **What shows the Athlete today's Readiness, or acts on it, asks `readinessToday`**, which works it out afresh before it answers, so a row stored a moment before newer Wellness arrived is never shown as today's.
+  Two readers take the stored days as they are: Insights, to look back over several mornings, and the support console's health data gate.
+- **It is worked out whenever something may have moved it**: when a Provider's wellness changes what is stored, on an Update's last page, and when the Coach asks how the Athlete is.
+- **Each day keeps the engine version and the input it was judged on**, so a judgement can always be explained and worked out again.
 
-It runs whenever something may have moved it:
-
-- when a Provider's wellness changes what is stored, in [`providers`](../providers/README.md#wellness), so this morning's is stored the moment the night arrives;
-- on an Update's last page, which also takes in an Activity of an earlier day that arrived since, a new day with nothing new yet, and the Athlete's answers to today's Check-in;
-- and when the Coach's `condition` tool reads it.
-
-The first two also decide today's Check-in, as [Check-ins](#check-ins) describes; the Coach never does.
-
-The Update carries today's Readiness and the Wellness of the 7 days up to it, taken from what Readiness read.
-Right after the Update's last page and a night's arrival work it out, [`planning`](../planning/README.md#easier-days) offers an easier day from it when it says to go easier, or withdraws one once it recovers.
+[`planning`](../planning/README.md#easier-days) offers an easier day from it, or withdraws one once it recovers.
 
 ## Check-ins
 
 Most mornings TrainWise asks the Athlete nothing.
-On a morning when how they feel could change what they do, such as a hard session planned while their HRV sits a little low, it asks one short question or a few, about energy, soreness, motivation or how ready they feel, each answered with a tap from a short scale against how they usually feel: worse, as usual or better, and for soreness also that it hurts.
-Whether to ask, and what, is the Training Engine's `checkInFor`, whose rules [the engine README](../../engine/README.md#asking-a-check-in) gives; this context decides when, keeps the decision and the answers, and turns the answers into parts of Readiness.
+On a morning when how they feel could change what they do, such as a hard session planned while their HRV sits a little low, it asks one short question or a few, each answered with a tap.
+Whether to ask, and what, is [the engine's](../../engine/README.md#asking-a-check-in); this context decides when, keeps the decision and the answers, and turns the answers into parts of Readiness.
 
-- **When it is decided.** Once a day, the first time either happens: Readiness is worked out once last night's sleep is in, from [`providers`](../providers/README.md#wellness) or any Update, or the Athlete opens the app in front, an Update with `?foreground=1`, even with no night in yet.
-  The phone's background task never sends that flag, so an Update at 02:00 leaves the day open for the night.
-  A decision made with too little to judge is never kept, so the night arriving later still decides.
-  The decision reads today's Readiness before any answer, and from [`planning`](../planning/README.md) today's Workouts of the approved Season Plan, the Interruptions and the Pain Reports of the last four weeks, through `checkInDayOf`.
-- **Once.** It is kept in `wellness.check_ins`, one row per Athlete and day, with no questions when nothing is asked, so a day is decided once and asked at most once, however often Readiness is worked out, and two requests deciding at once keep the first.
+- **Decided once a day**, the first time either happens: Readiness is worked out once last night's sleep is in, or the Athlete opens the app in front, even with no night in yet.
   A later night or a changed plan never asks again that day.
-- **The Update.** The Update's last page carries today's `checkIn` while it has questions, with the doubts behind them and the answers so far, and null otherwise.
-- **Answers.** The `recordCheckIn` Command gives or changes answers to the Check-in of a day, each question at most once; a question it leaves out keeps its answer, and the same answers again change nothing.
-  Each answer keeps when it was made, so with two phones the one made last wins, and an older one arriving later is skipped.
-  Each answer becomes a part of that day's Readiness the next time it is worked out, which the same Update does, so the Athlete sees their answer move it.
-- **Expiring.** A Check-in waits until the end of its day where the Athlete is.
-  An answer made before then counts when it arrives later, as from a phone offline, since a Command carries when it was made, never later than the server's clock; with no time zone from their phone it counts until the day has ended everywhere.
-  One made after is refused as `check-in expired`, a day with no questions, or another Athlete's, as `check-in not found`, and an answer to a question not asked as `question not asked`, each with a sentence the phone shows.
-  An answer made offline for a day that has passed is kept, but changes no Readiness, since only today's is worked out.
-- **It hurts.** Soreness that hurts carries a Pain Report, as `reportPain` takes one, and the API's Command registry hands it to [planning's pain rule](../planning/README.md#pain) in the same transaction, so it leads to the same Proposal as reporting pain, as an [Activity Question](../training/README.md#activity-questions)'s "it hurt" does.
-  The pain reaches the pain rule even when the Check-in no longer waits, so it is accepted then and only the answer is not kept; the row keeps the ID of the last Pain Report an answer made.
-- **Their own account.** The answers are kept apart from what was measured, as the Athlete's own view, and a closed scale, never their own words, since they may be health data.
+- **A background Update leaves the day open until the night is in**, so one at 02:00 never settles it.
+  Test: `leaves the day open through a background Update before the night, then asks once the night arrives, and keeps that`.
+- **The Coach never decides one**, though it reads Readiness.
+- **A decision made with too little to judge is never kept**, so the night arriving later still decides.
+  Test: `never keeps a decision made with too little to judge`.
+- **What was asked never changes**, only the answers do; with two phones the answer made last wins.
+- **It waits until the end of its day where the Athlete is**, judged by when they answered, so an answer made offline counts when it arrives.
+  With no time zone from their phone, it waits until the day has ended everywhere.
+  An answer that arrives after its day is kept, but changes no Readiness, since only today's is worked out.
+- **Pain is always passed on.** Soreness that hurts carries a Pain Report to [planning's pain rule](../planning/README.md#pain), as an [Activity Question](../training/README.md#activity-questions)'s "it hurt" does, even when the Check-in no longer waits.
+  Test: `passes soreness that hurts to the pain rule, even once the Check-in has expired`.
+- **The answers are the Athlete's own account**, kept apart from what was measured, and a closed scale, never their own words, since they may be health data.
   No question names or asks about an illness.
 
 ## Keeping it the Athlete's own
 
-`wellness.measures`, `wellness.fetches`, `wellness.readiness` and `wellness.check_ins` carry `athlete_id`, with the API's role holding `SELECT`, `INSERT`, and `UPDATE` of the value's own columns, `DELETE` of a measure, `UPDATE` of a day's Readiness but never its Athlete or day, and `UPDATE` of a Check-in's answers, Pain Report and when they were given, never what was asked, each through a policy on `athletes.current_athlete_id()`, as [the backend README](../../../README.md#the-pattern-a-new-context-copies) shows.
-No query looks across Athletes, so `trainwise_jobs` holds nothing here.
-[`athletes`' row-level security spec](../athletes/row-level-security.integration.spec.ts) checks the four tables' policies with every other schema's.
-`wellnessEraser` deletes it when the Athlete erases their account, as [erasing an account](../../erasure/README.md) describes.
+No query looks across Athletes, so `trainwise_jobs` holds nothing here; a job reads or stores it only as the one Athlete it acts for.
+The API may correct a value, a day's Readiness or an answer, and never move one to another Athlete or day.
+The [row-level security spec](../athletes/row-level-security.integration.spec.ts) checks its tables with every other schema's.
 
-## Entry points
+## Limits
 
-`index.ts` exports `recordWellnessFrom`, `removeWellnessOfOtherAccounts`, `wellnessOf`, `hasMeasure`, `readinessToday`, `judgementsBetween`, each stored morning's Readiness judgement between two days, which the coaching context reads for [Insights](../coaching/README.md#insights), `readinessLoadsWindow`, `recordCheckIn`, `wellnessCommands`, with `recordWellness`, `wellnessEraser`, the `MEASURES` with their `MEASURE_RULES`, and the types `ProviderWellnessDay`, `WellnessDay`, `WellnessValue`, `WellnessSource`, `WellnessWindow`, `WellnessFetch`, `Recording`, `Measure`, `Loads`, `Deciding`, `StoredReadiness`, `StoredCheckIn`, `CheckInGiven`, `CheckInRecorded` and `CheckInRefusal`.
+The numbers an athlete notices, each changed only together with its constant.
+Both are defaults; those of the judgement itself are [the engine's](../../engine/README.md#limits).
+
+| What                                    | Limit                    | Held by                               |
+| --------------------------------------- | ------------------------ | ------------------------------------- |
+| Days of Wellness shown beside Readiness | 7, today included        | `WELLNESS_WEEK_DAYS`                  |
+| How long a Check-in waits               | Until the end of its day | `recordCheckIn` in `app/check-ins.ts` |
