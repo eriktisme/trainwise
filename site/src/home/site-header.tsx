@@ -46,7 +46,7 @@ export const SiteHeader = ({ current }: { readonly current?: Section }) => {
         <a
           href="/"
           aria-label="TrainWise home"
-          className="pointer-events-auto flex min-h-11 shrink-0 items-center"
+          className="flex min-h-11 shrink-0 items-center"
         >
           {/* Smaller on a phone, and again where the button and the menu leave it little room. */}
           <Lockup

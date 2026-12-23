@@ -39,7 +39,8 @@ export const PhoneMenu = ({
 }: {
   readonly links: readonly MenuLink[]
 }) => (
-  <Popover modal>
+  // Not modal, which would keep the cursor from the form when Join the beta is tapped over the open menu.
+  <Popover>
     <PopoverTrigger
       aria-label="Menu"
       className="group -mr-[11px] flex size-11 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-foreground sm:hidden"
@@ -47,6 +48,7 @@ export const PhoneMenu = ({
       <Icon />
     </PopoverTrigger>
     <PopoverContent
+      id="phone-menu"
       aria-label="Menu"
       align="end"
       // From the icon's foot to the header's.
