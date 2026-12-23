@@ -31,28 +31,72 @@ const noHeavier = (from: PlannedWorkout, to: PlannedWorkout) =>
   (to.trainingLoad ?? 0) <= (from.trainingLoad ?? 0) &&
   (to.minutes ?? 0) <= (from.minutes ?? 0)
 
+// Why an easy Workout is as long as it is, which no longer holds once it is cut.
+const LENGTH_CODES = new Set(['week-load', 'shortest-session'])
+
+// An easy Workout cut to the minutes of today's hard one, as TrainWise's `cutTo` does; its one step has no minutes of its own.
+const cutTo = (
+  hard: PlannedWorkout,
+  easy: PlannedWorkout,
+  reasons: PlanRow['reasons']
+): PlannedWorkout => {
+  const minutes = hard.minutes ?? 0
+  if (easy.minutes === null || easy.minutes <= minutes) return easy
+  const { fuelling: _, ...cut } = easy
+  return {
+    ...cut,
+    minutes,
+    trainingLoad: Math.round(
+      ((easy.trainingLoad ?? 0) * minutes) / easy.minutes
+    ),
+    // Fuelling follows a run's or ride's minutes alone, so the hard one's is right.
+    ...(hard.fuelling === undefined ? {} : { fuelling: hard.fuelling }),
+    ...(easy.reasons === undefined
+      ? {}
+      : {
+          reasons: easy.reasons.filter(
+            (at) => !LENGTH_CODES.has(reasons?.[at]?.code ?? '')
+          ),
+        }),
+  }
+}
+
 /**
  * Today as approving the Draft leaves it while the Athlete has not trained,
  * by TrainWise's rule, `todayAsDrafted`: a Workout the Draft leaves out goes,
- * one it plans no heavier takes the Draft's form, and only easy ones arrive,
- * within the Training Load and minutes today held. A Goal Event stays.
+ * one it plans no heavier takes the Draft's form, a hard one gives way to an
+ * easy one of its Sport, cut to its minutes when longer, and only easy ones
+ * arrive, within the Training Load and minutes today held. A Goal Event stays.
  */
 const todayAsDrafted = (
   planned: readonly PlannedWorkout[],
-  drafted: readonly PlannedWorkout[]
+  drafted: readonly PlannedWorkout[],
+  reasons: PlanRow['reasons']
 ): PlannedWorkout[] => {
+  const held = new Set(planned.map(({ id }) => id))
+  const taken = new Set<string | undefined>()
   const stays = planned.flatMap((workout) => {
     // One from an API older than IDs has nothing to find it by, so it stays.
     if (workout.kind === 'goal-event' || workout.id === undefined)
       return [workout]
     const as = drafted.find(({ id }) => id === workout.id)
-    if (as === undefined) return []
-    return [noHeavier(workout, as) ? as : workout]
+    if (as !== undefined && noHeavier(workout, as)) return [as]
+    if (workout.kind === 'hard')
+      for (const other of drafted) {
+        const { id, kind } = other
+        if (kind !== 'easy' || id === undefined) continue
+        if (id !== workout.id && (held.has(id) || taken.has(id))) continue
+        const cut = cutTo(workout, other, reasons)
+        if (!noHeavier(workout, cut)) continue
+        taken.add(id)
+        return [cut]
+      }
+    return as === undefined ? [] : [workout]
   })
-  const held = new Set(planned.map(({ id }) => id))
   return drafted
     .filter(
-      ({ id, kind }) => id !== undefined && !held.has(id) && kind === 'easy'
+      ({ id, kind }) =>
+        id !== undefined && !held.has(id) && !taken.has(id) && kind === 'easy'
     )
     .reduce((day, workout) => {
       const next = [...day, workout]
@@ -119,7 +163,8 @@ const daysKept = (
           weeks.flatMap((week) =>
             week.workouts.filter(({ date }) => date === today)
           )
-        )
+        ),
+        draft.reasons
       )
     )
   return kept

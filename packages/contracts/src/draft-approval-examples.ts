@@ -18,8 +18,12 @@ export interface ExampleWorkout {
   readonly pace?: number
   /** The one Exercise of a strength or mobility session. */
   readonly exercise?: string
-  /** What it trains, the one reason it carries. */
+  /** What it trains, the first reason it carries. */
   readonly aim?: string
+  /** Whether it says its Week's load set its length, the other reason it may carry. */
+  readonly byLoad?: true
+  /** The minutes of its one step, when they are not the Workout's own, which no true Workout has. */
+  readonly stepMinutes?: number
 }
 
 export interface ExampleWeek {
@@ -86,7 +90,11 @@ export const exampleOf = (
             : version.targets?.[step.targets]
         const [exercise] =
           version.exerciseLists?.[workout.exerciseList ?? -1] ?? []
-        const aim = version.reasons?.[workout.reasons?.[0] ?? -1]?.params.aim
+        const reasons = (workout.reasons ?? []).map(
+          (at) => version.reasons?.[at]
+        )
+        const aim = reasons[0]?.params.aim
+        const byLoad = reasons.some((reason) => reason?.code === 'week-load')
         return {
           key: keyOfId(workout.id ?? ''),
           kind: workout.kind,
@@ -96,6 +104,8 @@ export const exampleOf = (
           ...(bands?.pace === undefined ? {} : { pace: bands.pace.low }),
           ...(exercise === undefined ? {} : { exercise: exercise.exercise }),
           ...(aim === undefined ? {} : { aim: `${aim}` }),
+          ...(byLoad ? { byLoad } : {}),
+          ...(step?.minutes === undefined ? {} : { stepMinutes: step.minutes }),
         }
       }),
     })),
@@ -185,7 +195,9 @@ const TODAYS_RUN = `${TODAY}/0`
 
 const longRun = run('2026-12-12', 70, { kind: 'long', aim: 'endurance' })
 // A hard session today, and an easy one at another place of the day.
-const hardRun = run(TODAY, 60, { kind: 'hard', aim: 'threshold' })
+const hardRunOf = (minutes: number, trainingLoad: number) =>
+  run(TODAY, minutes, { kind: 'hard', aim: 'threshold', trainingLoad })
+const hardRun = hardRunOf(60, 60)
 const easyRun = (place: number, minutes: number): ExampleWorkout => ({
   ...run(TODAY, minutes, { pace: 345 }),
   key: `${TODAY}/${place}`,
@@ -503,6 +515,78 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
           easyRun(1, 20),
         ])
       )
+    ),
+  },
+  {
+    name: "cuts a longer easy Workout to the minutes of today's hard one, and drops why it was longer",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 140, 124, [hardRunOf(54, 70), longRun]))
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 116, 130, [
+          { ...easyRun(0, 60), trainingLoad: 46, byLoad: true },
+          longRun,
+        ])
+      )
+    ),
+    approved: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 111, 124, [
+          { ...easyRun(0, 54), trainingLoad: 41 },
+          longRun,
+        ])
+      )
+    ),
+  },
+  {
+    name: "eases today's hard Workout with the easy one of its Sport at another place of the day",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 70, 54, [hardRunOf(54, 70)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 90, 90, [
+          { ...ride(TODAY, 30), kind: 'easy' },
+          easyRun(1, 60),
+        ])
+      )
+    ),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 54, 54, [easyRun(1, 54)]))
+    ),
+  },
+  {
+    name: "keeps today's hard Workout when the easy one cut to its minutes would still be heavier",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 40, 54, [hardRunOf(54, 40)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 60, 60, [easyRun(0, 60)]))
+    ),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 40, 54, [hardRunOf(54, 40)]))
     ),
   },
   {
