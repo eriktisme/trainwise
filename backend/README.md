@@ -123,6 +123,7 @@ Cloudflare's Email Service, which the rest of TrainWise would have suggested, is
 
 - **Double opt-in.** Ticking the box makes the `Waitlist` entrypoint ask Brevo to email its confirmation link, from the owner's double opt-in template; the address joins the list only once its owner follows the link, which lands on trainwise.dev's `/season-log/confirmed`.
   Failing to ask fails the join, and joining again asks again.
+  Every failed call to Brevo, Clerk or Turnstile on joining is reported to Sentry, since the visitor sees only that it failed.
 - **TrainWise keeps only confirmed consent.** Brevo's marketing webhook, with a bearer token, calls `/webhooks/brevo` when an address joins the list, and the API writes it to `season_log.subscribers` with when it was confirmed.
   Writing on the ask instead would keep addresses nobody confirmed, possibly typed in by someone else.
 - **Unsubscribing reaches both.** The same webhook says when someone unsubscribes, marks an email as spam, hard-bounces or is deleted in Brevo, and the address leaves `season_log.subscribers` too.
