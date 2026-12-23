@@ -1,5 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { ErasedAccount, ErasureRefusal } from '@repo/contracts'
+import { ErasureRefusal } from '@repo/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { addSyntheticAthlete } from '@/domain/contexts/athletes'
@@ -39,13 +39,6 @@ const athleteOf = (userId: string) =>
     userId,
   ])
 
-const connectionOf = (athleteId: string) =>
-  asOwner(
-    ownerUrl,
-    'select provider from providers.connections where athlete_id = $1',
-    [athleteId]
-  )
-
 const clerkDeleted = async () =>
   ((await athletes.fake('/_fake/clerk/deleted')) as { deleted: string[] })
     .deleted
@@ -55,32 +48,6 @@ afterAll(async () => {
 })
 
 describe('erasing an account that fails part-way', () => {
-  it('deletes nothing while Intervals.icu cannot revoke the token, and the same request again finishes', async () => {
-    const connection = await athletes.connectAs('user_intervals_down')
-    await athletes.importEnded(connection)
-    // Connecting starts a run sending Workouts, and erasing while it holds the lease is put off for the lease's length.
-    await leaseFreed(ownerUrl, connection.athleteId)
-    await athletes.fake('/_fake/revocations/fail', { status: 503, times: 1 })
-
-    const first = await erase('user_intervals_down')
-    const kept = await connectionOf(connection.athleteId)
-    const second = await erase('user_intervals_down')
-
-    expect(first.status).toBe(503)
-    expect(first.headers.get('Retry-After')).toBe('60')
-    expect(ErasureRefusal.parse(await first.json())).toEqual({
-      error: 'unavailable',
-    })
-    expect(kept).toEqual([{ provider: 'intervals.icu' }])
-    expect(second.status).toBe(200)
-    expect(ErasedAccount.parse(await second.json())).toEqual({
-      status: 'erased',
-    })
-    expect(await connectionOf(connection.athleteId)).toEqual([])
-    expect(await athleteOf('user_intervals_down')).toEqual([])
-    expect(await clerkDeleted()).toContain('user_intervals_down')
-  })
-
   it("deletes nothing while Anthropic cannot delete the Coach's batches, and the same request again finishes", async () => {
     const connection = await athletes.connectAs('user_anthropic_down')
     await athletes.importEnded(connection)

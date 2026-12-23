@@ -48,7 +48,7 @@ const CLERK_RETRY_AFTER_SECONDS = 60
 
 /*
  * Erases the signed-in person's account, as domain/erasure/README.md
- * describes: the token is revoked and every row deleted in the jobs Worker,
+ * describes: the token is revoked, or kept to revoke later, and every row deleted in the jobs Worker,
  * then the User is deleted at Clerk. Each step done twice changes nothing,
  * so after any failure the same request finishes it. It never makes an
  * Athlete, so a retry after the rows are gone goes straight to Clerk.
@@ -148,7 +148,7 @@ const askToErase = async (
  * Clerk's webhooks, through Svix: a User deleted outside the app, such as in
  * Clerk's dashboard, is erased as Delete my account erases one, without
  * deleting them at Clerk, which already has. The jobs Worker erases them from
- * the outbox, retrying while Intervals.icu is unavailable, so the webhook
+ * the outbox, retrying while PostHog or Anthropic is unavailable, so the webhook
  * answers once that is asked for, and a second delivery changes nothing.
  */
 export const clerkWebhook = async (c: Context<{ Bindings: ApiEnv }>) => {
