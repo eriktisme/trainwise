@@ -246,6 +246,22 @@ export default defineManifest({
         ...(await clerkBackendBindings(settings, addressOf)),
       }),
     },
+    // Its own process, as it deploys; it does nothing until its Workflow is started by hand.
+    isolation: {
+      kind: 'worker',
+      configs: ['workers/isolation/wrangler.json'],
+      sources: ['workers/isolation'],
+      readinessPath: '/health',
+      bindings: async ({ addressOf }) => {
+        const address = await addressOf('backend', 'postgres')
+        return {
+          JOBS_DATABASE_URL: localJobsUrl(address),
+          API_DATABASE_URL: localWorkerUrl(address),
+          CONSOLE_DATABASE_URL: localConsoleUrl(address),
+          CONSOLE_HEALTH_DATABASE_URL: localConsoleHealthUrl(address),
+        }
+      },
+    },
     api: {
       kind: 'worker',
       configs: ['workers/api/wrangler.json'],

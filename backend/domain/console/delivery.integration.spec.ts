@@ -149,7 +149,8 @@ describe('the Activities and Delivery tab', () => {
       },
     })
     expect(tab.activities.rows).toHaveLength(2)
-    expect(JSON.stringify(tab)).not.toMatch(/secret|171/)
+    // As a JSON value, since a random ID may hold the same digits.
+    expect(JSON.stringify(tab)).not.toMatch(/secret|:171[,}\]]/)
     expect(
       await asOwner(
         ownerUrl,
