@@ -176,7 +176,7 @@ appId: dev.trainwise.app
       id: home-week
     # Home runs many screens long at the largest text size.
     timeout: 90000
-- scroll
+- runFlow: subflows/scroll-past-workouts.yaml
 - assertVisible:
     id: home-next
 - takeScreenshot: home-plan-${THEME || 'default'}
@@ -204,7 +204,7 @@ appId: dev.trainwise.app
           element:
             id: home-week
           timeout: 90000
-      - scroll
+      - runFlow: subflows/scroll-past-workouts.yaml
 # Each Workout of a coming day opens its own screen, so the second of a double day, such as availability.yaml's Saturday, opens itself rather than the first.
 - runFlow:
     when:
@@ -234,7 +234,7 @@ appId: dev.trainwise.app
           element:
             id: home-week
           timeout: 90000
-      - scroll
+      - runFlow: subflows/scroll-past-workouts.yaml
 # The week's line opens this Week's Workouts over Home, and leads back.
 - tapOn:
     id: home-week

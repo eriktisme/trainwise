@@ -2,6 +2,7 @@ import { v7 as uuidv7 } from 'uuid'
 
 import {
   addSyntheticAthlete,
+  type Availability,
   availabilityOf,
   keepTimeZone,
   mirrorThresholds,
@@ -311,6 +312,26 @@ const followFirstPlan = async (
   )
 }
 
+const LONG_WEEKDAY = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  timeZone: 'UTC',
+})
+
+const withDay = (availability: Availability, date: string): Availability => {
+  const day = LONG_WEEKDAY.format(
+    new Date(`${date}T00:00:00Z`)
+  ).toLowerCase() as Availability['preferredDays'][number]['day']
+  return availability.preferredDays.some((each) => each.day === day)
+    ? availability
+    : {
+        ...availability,
+        preferredDays: [
+          { day, times: ['morning'] },
+          ...availability.preferredDays,
+        ],
+      }
+}
+
 // The roster entry whose fresh season judges its sportive with both a Strong Point and a Limiter, its long ride well short of what the distance needs.
 const TEST_SEASON: Key = 'two-event'
 
@@ -344,8 +365,8 @@ export const seedTestSeason = async (
         startedOn < firstPlanDay(today)
     )
   )
-  // Theirs, not the Athlete's own, so the plan and its judgement are the roster's.
-  await setAvailability(athlete, synthetic.availability)
+  // Theirs, not the Athlete's own, so the plan and its judgement are the roster's, with today, so a flow always finds a Workout on Home.
+  await setAvailability(athlete, withDay(synthetic.availability, today))
   await draftSyntheticSeason(athlete, synthetic, athleteId, today)
   await followFirstPlan(athlete, synthetic, athleteId, {
     seed: LOCAL_SEED,
