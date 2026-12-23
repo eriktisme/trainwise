@@ -131,6 +131,7 @@ if (statuses[0] !== null && (files.length === 0 || largest.length > 0)) {
 }
 
 // Clerk's development instance holds at most 100 Users, so the test Users this run signed up go once it is over, pass or fail.
+// The local API cannot delete them, even in a flow that deletes its account, since it talks to a fake Clerk.
 const { key, refused } = developmentKey()
 if (key === undefined) {
   process.stderr.write(

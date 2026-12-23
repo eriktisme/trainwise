@@ -29,7 +29,8 @@ interface TabBarProps {
 
 /**
  * The five tabs along the bottom of the app, in reach of the thumb. It draws
- * the bar; the app shell decides what each tab opens.
+ * the bar; the app shell decides what each tab opens. Drawn here because native
+ * tabs let only their icons, labels and tint change, too little for the design.
  */
 export function TabBar({ tabs, current, onSelect }: TabBarProps) {
   return (

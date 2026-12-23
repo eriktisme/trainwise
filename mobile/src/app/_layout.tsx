@@ -22,6 +22,7 @@ import { useScreenViews } from '@/product-events/use-screen-views'
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   enabled: !__DEV__ && process.env.EXPO_PUBLIC_SENTRY_DSN !== undefined,
+  // On, Sentry would be asked to work out an IP address.
   sendDefaultPii: false,
   beforeSend: scrubEvent,
   beforeBreadcrumb: scrubBreadcrumb,
