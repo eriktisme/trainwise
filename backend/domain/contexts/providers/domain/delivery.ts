@@ -80,8 +80,8 @@ export interface DeliveryWindow {
 /**
  * The Athlete's seven days from their own today, or from tomorrow once
  * today's Workout is done, so its event stays as it was done; with no time
- * zone, from the first day not yet begun anywhere but in the furthest east,
- * so what a new Version changes for today then reaches the app, not the calendar.
+ * zone, from the day it is furthest east, so for part of the day what a new
+ * Version changes for today reaches the app, not the calendar.
  */
 export const deliveryWindow = (
   now: Date,
