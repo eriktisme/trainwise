@@ -2,7 +2,10 @@
 # Run it with `pnpm --filter mobile e2e maestro/strength-last-time.yaml`, which passes the local API_URL and INTERVALS_URL.
 appId: dev.trainwise.app
 ---
-- runFlow: subflows/strength-with-hevy.yaml
+- runFlow:
+    file: subflows/strength-with-hevy.yaml
+    env:
+      GYM: 'yes'
 - runScript:
     file: scripts/hevy-workout.js
 # The webhook starts the read on the server, and the Update after it brings the session.

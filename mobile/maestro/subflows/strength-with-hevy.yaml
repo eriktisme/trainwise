@@ -1,4 +1,4 @@
-# Leaves an Athlete who trains strength, with Hevy connected and an approved plan, on next week's strength Workout.
+# Leaves an Athlete who trains strength, with Hevy connected and an approved plan, on next week's strength Workout; with GYM: 'yes', one with weights.
 appId: dev.trainwise.app
 ---
 - runFlow: ../sign-in.yaml
@@ -79,6 +79,23 @@ appId: dev.trainwise.app
     commands:
       - tapOn:
           id: sunday-morning
+- runFlow:
+    when:
+      true: ${GYM == 'yes'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: gym
+          centerElement: true
+          timeout: 60000
+      - runFlow:
+          when:
+            visible:
+              id: gym
+              checked: false
+          commands:
+            - tapOn:
+                id: gym
 - scrollUntilVisible:
     element:
       id: save-availability
@@ -110,6 +127,9 @@ appId: dev.trainwise.app
             text: 'Accepted \d+ .*'
           direction: UP
           timeout: 30000
+- scrollUntilVisible:
+    element: Week
+    direction: UP
 - tapOn: Week
 # A Proposal waiting above the week can push it off the screen, so this scrolls to it.
 # Centred, since the arrow under the tab bar still counts as visible and the tap would land on the tab.
