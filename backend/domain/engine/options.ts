@@ -1,10 +1,9 @@
-import { atShortest, buildBackGradually } from './build-back'
+import { buildBackGradually } from './build-back'
+import { atShortest } from './shortest'
 import { changeChecker, type Violation } from './check'
 import { type Day, dayNumber, dayOf } from './days'
-import { exercisesFor } from './exercises'
-import { withPreferences } from './preferences'
 import type { EnduranceSport, PlanInput } from './inputs'
-import { BANDS, loadOf, STRENGTH_FACTOR } from './intensity'
+import { BANDS, loadOf } from './intensity'
 import {
   type EnduranceWorkout,
   type Reason,
@@ -16,8 +15,9 @@ import {
   type Workout,
 } from './plan'
 import { EASY_LEAST_MINUTES, EASY_MOST_MINUTES } from './rules'
+import { asTemplate } from './strength-session'
 import { hasTargets, targetsFor } from './targets'
-import { TEMPLATES, type TemplateName } from './templates'
+import type { TemplateName } from './templates'
 
 /** How a Workout Option changes a Workout: `share` moves it onto a day that already has a Workout, both kept there. */
 export type OptionKind = 'move' | 'swap' | 'share' | 'shorten' | 'ease'
@@ -66,6 +66,7 @@ const DAY_CODES: ReadonlySet<ReasonCode> = new Set([
 const LENGTH_CODES: ReadonlySet<ReasonCode> = new Set([
   'week-load',
   'long-capped',
+  'run-capped',
   'intervals-grow',
   'work-capped',
   'hard-shortened',
@@ -225,6 +226,7 @@ const easedHard = (input: PlanInput, workout: EnduranceWorkout): Workout => {
 // A 45-minute strength Template eases to 30 minutes, with the equipment and Strength Focus the Athlete has now, not when it was planned.
 const FULL_STRENGTH: readonly TemplateName[] = [
   'strength-endurance',
+  'strength-power',
   'bodyweight-strength',
   'bodyweight-power',
   'full-body-endurance',
@@ -245,30 +247,12 @@ export const eased = (input: PlanInput, workout: Workout): Workout | null => {
     : full
       ? 'bodyweight-full-body-maintenance'
       : 'bodyweight-maintenance'
-  const { shape } = TEMPLATES[shorter]
-  const preferred = withPreferences(
-    exercisesFor(shape.exercises, input.strengthHistory ?? []),
-    shape.minutes,
-    {
-      preferences: input.exercisePreferences,
-      gymAccess: input.availability.gymAccess,
-      history: input.strengthHistory ?? [],
-    }
+  return asTemplate(
+    input,
+    workout,
+    shorter,
+    reason('eased', { from: workout.template })
   )
-  return {
-    ...workout,
-    template: shorter,
-    minutes: shape.minutes,
-    trainingLoad: Math.round(loadOf(shape.minutes, STRENGTH_FACTOR)),
-    exercises: preferred.exercises,
-    reasons: [
-      ...workout.reasons.filter(
-        ({ code }) => code !== 'exercise-liked' && code !== 'exercise-avoided'
-      ),
-      reason('eased', { from: workout.template }),
-      ...preferred.reasons,
-    ],
-  }
 }
 
 // A Week's own Training Load leaves mobility out, as filling it does.

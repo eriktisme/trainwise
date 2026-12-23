@@ -27,10 +27,10 @@ const senderOf = (db: Database): Sender => {
   if (sender === undefined) {
     sender = createSender({
       db,
-      post: async (commands) => {
+      post: async (commands, sentAt) => {
         const result = await callApi('/v1/commands', CommandAnswers, {
           method: 'POST',
-          body: { commands },
+          body: { commands, sentAt: sentAt.toISOString() },
         })
         // The Athlete feels it as the change leaves the screen and ChangesNotice says why.
         if (result.ok && result.data.answers.some(isRefused)) refused()

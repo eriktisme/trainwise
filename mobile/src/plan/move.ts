@@ -134,6 +134,8 @@ const RULE_LINES: Readonly<
   restriction: () => 'In time off that limits what you train',
   'easy-restart': () => 'Your first days back after time off stay easy',
   'no-gym': () => 'You have no gym for this session',
+  'run-length': () =>
+    'Too big a step up from your longest run in the 30 days before it',
   'load-limit': ({ nextWeek }) =>
     `${nextWeek ? 'Next' : 'This'} week would build load faster than is safe`,
   hours: ({ nextWeek }) =>

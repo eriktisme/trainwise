@@ -14,11 +14,16 @@ export const localClerk = async (
 
   const sessionToken = (
     userId: string,
-    options: { readonly expiresIn?: number; readonly issuer?: string } = {}
+    options: {
+      readonly expiresIn?: number
+      readonly issuer?: string
+      /** The sign-in, which each phone has its own of. */
+      readonly sessionId?: string
+    } = {}
   ): Promise<string> => {
     const now = Math.floor(Date.now() / 1000)
     return (
-      new SignJWT({ sid: `sess_${userId}` })
+      new SignJWT({ sid: options.sessionId ?? `sess_${userId}` })
         // Clerk marks a session token by its category, and refuses one without it.
         .setProtectedHeader({
           alg: 'RS256',

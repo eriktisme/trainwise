@@ -12,8 +12,9 @@ import {
   weeksOf,
   workoutsOf,
 } from './examples'
+import { SCENARIOS } from './golden/scenarios'
 import type { GoalEvent, Interruption, PlanInput } from './inputs'
-import type { SeasonPlan, Week } from './plan'
+import type { SeasonPlan, Week, Workout } from './plan'
 import { historyLoads, loadingWeeksUpTo, planSeason } from './plan-season'
 import { EASY_MOST_MINUTES, FLOOR_LOAD, LONG_LEAST_MINUTES } from './rules'
 
@@ -140,6 +141,16 @@ const inputs: fc.Arbitrary<PlanInput> = startsOn.chain((first) => {
       { maxLength: 30 }
     ),
     strengthFocus: fc.constantFrom('lower body', 'full body'),
+    recentRuns: fc.option(
+      fc.array(
+        fc.record({
+          on: day(-34, -1),
+          minutes: fc.integer({ min: 5, max: 200 }),
+        }),
+        { maxLength: 12 }
+      ),
+      { nil: undefined }
+    ),
   })
 })
 
@@ -180,6 +191,9 @@ const STRENGTH_LEFT_OUT = [
 
 const covers = (each: Interruption, date: string) =>
   each.startsOn <= date && (each.endsOn === null || date <= each.endsOn)
+
+const minutesOf = (w: Workout | undefined): number =>
+  w === undefined || w.kind === 'goal-event' ? 0 : w.minutes
 
 const plannedEvents = (input: PlanInput, plan: SeasonPlan): GoalEvent[] => {
   const ids = new Set(
@@ -259,6 +273,110 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
       }),
       RUNS
     )
+  })
+
+  it('plans no run more than 10% longer than the longest of the 30 days before it, nor holds one under 30 minutes, save a hard one at its shortest', async () => {
+    await fc.assert(
+      fc.property(inputs, (input) => {
+        if (input.recentRuns === undefined) return
+        const planned = trainingOf(planSeason(input)).flatMap((w) =>
+          w.sport === 'running' ? [w] : []
+        )
+        const runs = [
+          ...input.recentRuns.map(({ on, minutes }) => ({ on, minutes })),
+          ...planned.map(({ date, minutes }) => ({ on: date, minutes })),
+        ]
+        for (const run of planned) {
+          const longest = Math.max(
+            0,
+            ...runs
+              .filter(({ on }) => {
+                const days = dayNumber(run.date) - dayNumber(on)
+                return days >= 1 && days <= 30
+              })
+              .map(({ minutes }) => minutes)
+          )
+          expect(run.minutes).toBeGreaterThanOrEqual(30)
+          if (run.kind !== 'hard' || run.minutes > 50)
+            expect(run.minutes).toBeLessThanOrEqual(Math.max(30, 1.1 * longest))
+        }
+      }),
+      RUNS
+    )
+  })
+
+  it('grows the long run towards an A half marathon or marathon, longest in Peak and never past half of the running unless its easy runs are full', async () => {
+    let grew = 0
+    await fc.assert(
+      fc.property(inputs, fc.constantFrom(21_097, 42_195), (made, meters) => {
+        const input: PlanInput = {
+          ...made,
+          recentRuns: made.recentRuns ?? [],
+          // A ride can take the day an easy run would have had, which leaves the long run more or less.
+          sports: ['running'],
+          interruptions: [],
+          goalEvents: [
+            {
+              id: 'race',
+              name: 'Race',
+              date: dayOf(dayNumber(made.startsOn) + 140),
+              sport: 'running',
+              distanceMeters: meters,
+              priority: 'A',
+              minimumTarget: { kind: 'finish' },
+              stretchTarget: null,
+            },
+          ],
+        }
+        const build = planSeason(input)
+          .phases.filter(({ kind }) => kind !== 'recovery')
+          .map(({ kind, weeks }) => ({
+            kind,
+            weeks: weeks.flatMap((week) => {
+              const runs = week.workouts.filter((w) => w.sport === 'running')
+              const long = runs.find((w) => w.kind === 'long')
+              const easy = runs.filter((w) => w.kind === 'easy').map(minutesOf)
+              const all = runs.reduce((sum, w) => sum + minutesOf(w), 0)
+              return long === undefined || week.kind === 'recovery'
+                ? []
+                : [
+                    {
+                      long: minutesOf(long),
+                      easy,
+                      all,
+                      codes: codesOf(long.reasons),
+                    },
+                  ]
+            }),
+          }))
+        const of = (...kinds: string[]) =>
+          build
+            .filter(({ kind }) => kinds.includes(kind))
+            .flatMap((p) => p.weeks)
+        const before = Math.max(0, ...of('base', 'build').map((w) => w.long))
+        const enough = meters === 42_195 ? 135 : 90
+        for (const { long, easy, all, codes } of of('peak')) {
+          if (long >= Math.max(before, enough)) grew += 1
+          // Shorter only where the Week's running, the limit on one run or the shortest easy runs leave no more.
+          else
+            expect(
+              long > all / 2 - 10 ||
+                codes.includes('run-capped') ||
+                easy.every((minutes) => minutes < 40),
+              `a long run of ${long} beside ${easy.join(' ')} of ${all}, before ${before}`
+            ).toBe(true)
+        }
+        // The Taper eases: no longer than a run of the weeks before it, a hard one of 80 minutes at most.
+        const longest = Math.max(80, before, ...of('peak').map((w) => w.long))
+        for (const { long } of of('taper'))
+          expect(long).toBeLessThanOrEqual(longest)
+        for (const { long, easy, all } of of('base', 'build', 'peak'))
+          if (all >= 105 && easy.some((minutes) => minutes < 75))
+            expect(long).toBeLessThanOrEqual(all / 2 + 5)
+      }),
+      RUNS
+    )
+    expect(grew).toBeGreaterThan(100)
   })
 
   it('keeps hard days, long days and Goal Events apart, and the opener before its Goal Event', async () => {
@@ -555,7 +673,9 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
         const sameWithoutGym = (week: Week) => {
           const without = withoutGym.get(week.startsOn)
           return without?.target === week.target &&
-            without.ceiling === week.ceiling
+            without.ceiling === week.ceiling &&
+            // The runs before it say how long its own may be.
+            input.recentRuns === undefined
             ? without
             : undefined
         }
@@ -819,6 +939,121 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
       RUNS
     )
   })
+
+  // The two hard sessions of each Week of Build, or none where it has fewer or time off made a recovery Week a loading one.
+  const buildPairs = (plan: SeasonPlan) =>
+    plan.phases
+      .filter(({ kind }) => kind === 'build')
+      .map(({ weeks }) =>
+        weeks.map((week) => {
+          const hard = week.workouts.flatMap((w) =>
+            w.kind === 'hard' ? [w.template] : []
+          )
+          const rested = week.reasons.some(
+            ({ code }) => code === 'rest-already-taken'
+          )
+          return {
+            on: week.startsOn,
+            pair: hard.length === 2 && !rested ? hard.toSorted().join() : null,
+            vo2maxShare: vo2maxShareOf(week),
+          }
+        })
+      )
+  const vo2maxShareOf = ({ workouts }: Week) => {
+    const runs = workouts.flatMap((w) =>
+      w.kind !== 'goal-event' && w.sport === 'running' ? [w] : []
+    )
+    const work = runs.flatMap((w) =>
+      w.kind === 'hard' && w.template === 'vo2max-run' && 'repeats' in w.main
+        ? [w.main.repeats * w.main.work.minutes]
+        : []
+    )
+    return (work[0] ?? 0) / (runs.reduce((sum, w) => sum + w.minutes, 0) || 1)
+  }
+  const TURNS = ['threshold-ride,vo2max-run', 'threshold-run,vo2max-ride']
+  const isTurn = (pair: string | null | undefined) => TURNS.includes(pair ?? '')
+  const twoSports = inputs.map((input) => ({
+    ...input,
+    sports: ['running', 'cycling'] as const,
+  }))
+
+  it('gives two Sports one threshold and one VO2max session in a loading Week of Build, swapped the next, or threshold in both', async () => {
+    let swapped = 0
+    await fc.assert(
+      fc.property(twoSports, (input) => {
+        for (const weeks of buildPairs(planSeason(input)))
+          weeks.forEach(({ pair, vo2maxShare }, i) => {
+            expect(vo2maxShare).toBeLessThanOrEqual(0.08)
+            if (pair === null) return
+            expect([...TURNS, 'threshold-ride,threshold-run']).toContain(pair)
+            const before = weeks[i - 1]?.pair
+            if (!isTurn(pair) || !isTurn(before)) return
+            expect(pair).not.toBe(before)
+            swapped++
+          })
+      }),
+      RUNS
+    )
+    expect(swapped).toBeGreaterThan(0)
+  })
+
+  it('swaps the turns across a recovery Week too', () => {
+    const plan = planSeason(SCENARIOS['two-a-events'] as PlanInput)
+    expect(buildPairs(plan)[0]?.map(({ pair }) => pair)).toEqual([
+      null,
+      TURNS[1],
+      TURNS[0],
+      TURNS[1],
+      null,
+      TURNS[0],
+      TURNS[1],
+      TURNS[0],
+    ])
+  })
+
+  it.each(['two-event', 'two-a-events'])(
+    'never swaps a Week’s turn in the %s plan drafted again on any day of Build',
+    (scenario) => {
+      const input = SCENARIOS[scenario] as PlanInput
+      const plan = planSeason(input)
+      const was = new Map(
+        buildPairs(plan)
+          .flat()
+          .map(({ on, pair }) => [on, pair])
+      )
+      const kept = plan.phases
+        .filter(({ kind }) => kind === 'build')
+        .flatMap(({ weeks }) => weeks)
+        .flatMap(({ startsOn: monday }) =>
+          [0, 1, 2, 3, 4, 5, 6].map((n) => dayOf(dayNumber(monday) + n))
+        )
+        .flatMap((day) => {
+          // The Athlete did what was planned, so the Draft goes on from the same training.
+          const done = trainingOf(plan).filter(({ date }) => date < day)
+          const again = planSeason({
+            ...input,
+            startsOn: day,
+            loadingWeeksBefore: loadingWeeksUpTo(input, plan, day),
+            recentActivities: [
+              ...input.recentActivities,
+              ...done.map((w) => ({ ...w, on: w.date })),
+            ],
+            recentRuns: [
+              ...(input.recentRuns ?? []),
+              ...done
+                .filter(({ sport }) => sport === 'running')
+                .map(({ date, minutes }) => ({ on: date, minutes })),
+            ],
+          })
+          return buildPairs(again)
+            .flat()
+            .filter(({ on, pair }) => isTurn(pair) && isTurn(was.get(on)))
+            .map(({ on, pair }) => ({ day, on, pair, was: was.get(on) }))
+        })
+      expect(kept.length).toBeGreaterThan(20)
+      expect(kept.filter((each) => each.pair !== each.was)).toEqual([])
+    }
+  )
 
   it('plans mobility only into what a Week leaves, keeping every other Workout as without it, and says why a Week has none', async () => {
     const chosen = fc.subarray(['running', 'cycling', 'strength'] as const, {

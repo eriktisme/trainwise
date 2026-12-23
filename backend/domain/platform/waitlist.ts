@@ -1,9 +1,12 @@
 import { z } from 'zod'
 
-import type { ClerkSettings } from './clerk'
-import { errorIdentity } from '@repo/contracts'
-import { log } from './log'
-import { askToConfirm, type BrevoSettings, isConfigured } from './season-log'
+import { ClerkRefused, type ClerkSettings } from './clerk'
+import {
+  askToConfirm,
+  type BrevoSettings,
+  isConfigured,
+  type OnFault,
+} from './season-log'
 
 export interface TurnstileSettings {
   readonly url: string
@@ -12,7 +15,18 @@ export interface TurnstileSettings {
 
 export type WaitlistJoin = 'joined' | 'invalid' | 'unverified' | 'failed'
 
-const SERVICE = 'waitlist'
+class TurnstileRefused extends Error {
+  override readonly name = 'TurnstileRefused'
+
+  constructor(readonly status: number) {
+    super('Turnstile did not check the token.')
+  }
+}
+
+class WaitlistUnconfigured extends Error {
+  override readonly name = 'WaitlistUnconfigured'
+}
+
 const TIMEOUT_MS = 10_000
 
 // RFC 5321 caps an address at 254 characters; the site checks the same.
@@ -26,6 +40,7 @@ const verified = async (
   turnstile: TurnstileSettings,
   token: string,
   ip: string,
+  onFault: OnFault,
   fetcher: typeof fetch
 ): Promise<boolean | 'failed'> => {
   const body = new FormData()
@@ -36,24 +51,15 @@ const verified = async (
     new URL('/turnstile/v0/siteverify', turnstile.url),
     { method: 'POST', body, signal: AbortSignal.timeout(TIMEOUT_MS) }
   ).catch((error: unknown) => {
-    log({
-      service: SERVICE,
-      event: 'turnstile unreachable',
-      reason: errorIdentity(error),
-    })
+    onFault('turnstile unreachable', error)
     return undefined
   })
+  if (response === undefined) return 'failed'
   const answer = Siteverify.safeParse(
-    response?.ok === true
-      ? await response.json().catch(() => undefined)
-      : undefined
+    response.ok ? await response.json().catch(() => undefined) : undefined
   )
   if (answer.success) return answer.data.success
-  log({
-    service: SERVICE,
-    event: 'turnstile refused',
-    status: response?.status,
-  })
+  onFault('turnstile refused', new TurnstileRefused(response.status))
   return 'failed'
 }
 
@@ -76,6 +82,7 @@ export const joinWaitlist = async (
     readonly turnstile: TurnstileSettings
     readonly brevo: BrevoSettings
   },
+  onFault: OnFault,
   fetcher: typeof fetch = fetch
 ): Promise<WaitlistJoin> => {
   const email = Email.safeParse(request.email)
@@ -88,11 +95,17 @@ export const joinWaitlist = async (
     turnstile.secretKey === '' ||
     (request.seasonLog && !isConfigured(brevo))
   ) {
-    log({ service: SERVICE, event: 'waitlist unconfigured' })
+    onFault('waitlist unconfigured', new WaitlistUnconfigured())
     return 'failed'
   }
   if (request.token === '') return 'unverified'
-  const human = await verified(turnstile, request.token, request.ip, fetcher)
+  const human = await verified(
+    turnstile,
+    request.token,
+    request.ip,
+    onFault,
+    fetcher
+  )
   if (human === 'failed') return 'failed'
   if (!human) return 'unverified'
   const response = await fetcher(
@@ -108,11 +121,7 @@ export const joinWaitlist = async (
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }
   ).catch((error: unknown) => {
-    log({
-      service: SERVICE,
-      event: 'clerk unreachable',
-      reason: errorIdentity(error),
-    })
+    onFault('clerk unreachable', error)
     return undefined
   })
   if (response === undefined) return 'failed'
@@ -121,10 +130,12 @@ export const joinWaitlist = async (
     response.ok ? await response.json().catch(() => undefined) : undefined
   )
   if (!entry.success) {
-    log({ service: SERVICE, event: 'clerk refused', status: response.status })
+    onFault('clerk refused', new ClerkRefused(response.status))
     return 'failed'
   }
   if (!request.seasonLog) return 'joined'
   // Nothing is kept yet: the address joins the list, and our table, only once its owner follows Brevo's link.
-  return (await askToConfirm(email.data, brevo, fetcher)) ? 'joined' : 'failed'
+  return (await askToConfirm(email.data, brevo, onFault, fetcher))
+    ? 'joined'
+    : 'failed'
 }

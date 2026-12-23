@@ -91,11 +91,10 @@ An Athlete can always leave, whatever Intervals.icu or Hevy answers.
 
 ## Erasing an account
 
-[Erasing](../../erasure/README.md) runs the other way round: the events still to come and the token at Intervals.icu go first, and the rows after, since nothing could revoke the token once it is gone.
+[Erasing](../../erasure/README.md) runs the other way round: the events still to come and the token at Intervals.icu go first, and the rows after.
 
-- **If Intervals.icu does not answer, nothing is erased yet**, so the Athlete's retry still has the token.
+- **If Intervals.icu does not answer, the rows go anyway**, and the hourly run [revokes the token later](../../erasure/README.md#a-token-revoked-later).
   A Workout being sent, or a budget more than 5 seconds away, counts the same.
-  Test: `deletes nothing while Intervals.icu cannot revoke, so a retry still holds the token to revoke`.
 - **A token that is refused or does not open stops nothing**, since nobody can use it.
 - **Events of days already past stay** in the Athlete's calendar, as their own record of what was planned.
 - **Hevy's routines are emptied best effort**, as for a disconnect.
@@ -141,7 +140,7 @@ A 401 in the API's logs for the webhook path means the secret differs; no reques
 Every webhook about an Activity is the same work: ask Intervals.icu for it again, and store, replace or remove it.
 Only this request brings the parts of an Activity, such as each repeat, which [matching](../training/README.md#matching-activities-to-workouts) compares step by step; a list never carries them.
 
-- **No transaction is open while a Provider answers**, for any job but the Import.
+- **No transaction is open while a Provider answers**, for any job but the Import and revoking a token.
   The write holds the Connection and stores nothing if it was replaced meanwhile, so a reconnect to another account gets nothing from the old one.
   Test: `stores nothing a request sent for a Connection since replaced brought back`.
 - **A slow fetch never brings back what a webhook removed since.**
@@ -261,6 +260,7 @@ All of them are defaults, not the owner's choices.
 | A Hevy workout changed or deleted             | Followed by the next night, when from the last 14 days                      | `HEVY_LOOKS_BACK_DAYS`                 |
 | Wellness history                              | Up to 10 years                                                              | `WELLNESS_HISTORY_YEARS`               |
 | This morning's sleep is looked for            | At most once an hour, on an Update                                          | `MORNING_WELLNESS_EVERY_MS`            |
+| A token of an erased Athlete                  | Kept until revoked, for at most 30 days                                     | `KEEP_REVOCATION_DAYS`                 |
 | Hevy is read when the app updates             | At most once every 5 minutes                                                | `HEVY_READ_EVERY_MS`                   |
 | Pace at a heart rate                          | Runs of the last year, after 10 minutes                                     | `PACE_WITHIN_MS`, `WARM_UP_SECONDS`    |
 | Heart-rate drift of a ride                    | Rides of 90 minutes or more, in the last six weeks                          | `LONG_RIDE_SECONDS`, `DRIFT_WITHIN_MS` |

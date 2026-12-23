@@ -94,6 +94,13 @@ describe('the roles', () => {
         unconfigured: true,
       },
       {
+        role: 'trainwise_revoker',
+        login: false,
+        bypass: false,
+        inherit: true,
+        unconfigured: true,
+      },
+      {
         role: 'trainwise_season_log',
         login: false,
         bypass: false,
@@ -158,6 +165,13 @@ describe('the roles', () => {
         admin: false,
       },
       {
+        member: 'trainwise_jobs_worker',
+        role: 'trainwise_revoker',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
+      {
         member: 'trainwise_worker',
         role: 'trainwise_api',
         inherit: true,
@@ -201,7 +215,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_season_log')
+          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_revoker', 'trainwise_season_log')
     `)
 
     expect(offenders).toEqual([])
@@ -286,6 +300,21 @@ describe('the API', () => {
         table: 'sync.handled_commands',
         privilege: 'UPDATE',
         columns: 'message, outcome, reason',
+      },
+      {
+        table: 'sync.latest_changes',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.latest_changes',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.latest_changes',
+        privilege: 'UPDATE',
+        columns: 'made_at, phone',
       },
     ])
   })
@@ -859,6 +888,50 @@ describe('the relay', () => {
     `)
 
     expect(privileges).toEqual([{ schema: 'outbox', privilege: 'USAGE' }])
+  })
+})
+
+// It reads the tokens of Athletes already erased, so no other role but the one that adds them reaches them.
+describe('the revoker', () => {
+  it('reads and forgets kept tokens only, which no other role reads', async () => {
+    const privileges = await query(
+      tablePrivileges('trainwise_revoker', APP_SCHEMAS)
+    )
+    const others = await query(`
+      select r.rolname || ' ' || p.privilege as offender from pg_roles r
+      cross join (values ('SELECT'), ('INSERT'), ('UPDATE')) as p (privilege)
+      where not r.rolsuper and r.rolname not like 'pg\\_%'
+        and r.rolname <> 'trainwise_revoker'
+        and has_any_column_privilege(r.oid, 'providers.revocations', p.privilege)
+    `)
+
+    expect(
+      privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
+    ).toEqual([
+      'DELETE providers.revocations: every column',
+      'SELECT providers.revocations: every column',
+      // Counting a run, never what is kept or since when.
+      'UPDATE providers.revocations: passes',
+    ])
+    expect(others).toEqual([{ offender: 'trainwise_erasure INSERT' }])
+  })
+
+  it('holds no role, function or other schema', async () => {
+    const offenders = await query(`
+      select p.oid::regprocedure::text as offender from pg_proc p
+      where p.pronamespace in (${APP_SCHEMAS})
+        and has_function_privilege('trainwise_revoker', p.oid, 'EXECUTE')
+      union all
+      select roleid::regrole::text from pg_auth_members
+      where member = 'trainwise_revoker'::regrole
+      union all
+      select n.nspname || ' ' || a.privilege_type
+      from pg_namespace n, aclexplode(n.nspacl) a
+      where n.oid in (${APP_SCHEMAS}) and a.grantee = 'trainwise_revoker'::regrole
+        and not (n.nspname = 'providers' and a.privilege_type = 'USAGE')
+    `)
+
+    expect(offenders).toEqual([])
   })
 })
 
@@ -1451,12 +1524,27 @@ describe('the erasure', () => {
         columns: 'athlete_id',
       },
       {
+        table: 'providers.revocations',
+        privilege: 'INSERT',
+        columns: 'id, sealed',
+      },
+      {
         table: 'sync.handled_commands',
         privilege: 'DELETE',
         columns: 'every column',
       },
       {
         table: 'sync.handled_commands',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'sync.latest_changes',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.latest_changes',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },
@@ -1582,6 +1670,9 @@ describe('the erasure', () => {
           -- Remembering its User was erased, which no other User's session can be refused by.
           (p.polrelid = 'athletes.erased_users'::regclass and p.polcmd = 'a' and p.polqual is null
             and pg_get_expr(p.polwithcheck, p.polrelid) = '(user_id = NULLIF(current_setting(''app.user_id''::text, true), ''''::text))')
+          -- Keeping a token to revoke later, only while the Athlete it erases is still there.
+          or (p.polrelid = 'providers.revocations'::regclass and p.polcmd = 'a'
+            and pg_get_expr(p.polwithcheck, p.polrelid) = '(( SELECT athletes.current_athlete_id() AS current_athlete_id) IS NOT NULL)')
           -- Moving the Athlete's own audit lines to an ID that is not theirs.
           or (p.polrelid = 'console.audit_lines'::regclass and p.polcmd = 'w'
             and pg_get_expr(p.polqual, p.polrelid) = '${OWN_ATHLETE}'

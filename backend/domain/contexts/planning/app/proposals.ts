@@ -65,7 +65,10 @@ export const todayOf = async (ports: ProposalPorts): Promise<Today> => ({
 /**
  * The changes with the Workouts of later Weeks trimmed, when they only take
  * load away, so the plan never ramps faster than the load limit from the
- * lower base; every drafter gets it, since every Proposal is drafted here.
+ * lower base, and with every run held to 10% over the longest before it,
+ * the change's own included, so an offer that eases training is never lost
+ * to a run a minute too long. Every drafter gets it, since every Proposal
+ * is drafted here.
  */
 export const withBuildBack = (
   input: PlanInput,
@@ -75,18 +78,29 @@ export const withBuildBack = (
 ): { changes: readonly WorkoutChange[]; changed: Changed } | UnfitChange => {
   const changed = applyChanges(plan, changes, today)
   if (typeof changed === 'string') return changed
-  const trims = buildBackGradually(input, plan, changed.plan)
+  const keyed = keyedWorkoutsOf(changed.plan)
+  const ownKeys = new Set(changed.keys)
+  const own = keyed.filter(({ key }) => ownKeys.has(key))
+  const trims = buildBackGradually(
+    input,
+    plan,
+    changed.plan,
+    new Set(own.map(({ workout }) => workout))
+  )
   if (trims.length === 0) return { changes, changed }
-  // A trim only changes a Workout the change left alone, which keeps the key it had.
-  const keyOf = new Map(
-    keyedWorkoutsOf(changed.plan).map(({ key, workout }) => [workout, key])
+  const keyOf = new Map(keyed.map(({ key, workout }) => [workout, key]))
+  const trimmedTo = new Map(
+    trims.map(({ from, to }) => [keyOf.get(from) ?? null, to])
   )
   const all = [
-    ...changes,
-    ...trims.map(({ from, to }) => ({
-      before: keyOf.get(from) ?? null,
-      after: to,
+    ...changes.map((change, i) => ({
+      ...change,
+      after: trimmedTo.get(changed.keys[i] ?? null) ?? change.after,
     })),
+    // The rest keep the key they had, since the change left them alone.
+    ...[...trimmedTo].flatMap(([before, after]) =>
+      ownKeys.has(before) ? [] : [{ before, after }]
+    ),
   ]
   const trimmed = applyChanges(plan, all, today)
   return typeof trimmed === 'string'

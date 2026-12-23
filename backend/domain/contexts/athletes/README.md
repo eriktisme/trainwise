@@ -72,9 +72,8 @@ Each use case is idempotent on its own, before the command ledger in `sync` sees
 An Interruption's ID is made on the phone, so a repeated add finds it already there and adds nothing, even after the Interruption was changed.
 An ID another Athlete's Interruption holds is refused as `already exists`, the reason the `sync` context gives any record whose ID is taken.
 A repeated set, change or end asks for what is already stored and writes nothing.
-An older command arriving after a newer one, such as a change that is retried once a later change has landed, would undo the later one; the ledger in `sync` stops that, since it never runs a Command ID twice.
-One phone's Commands keep the order the Athlete made them in, since the phone sends them in that order and the API stops at the first that fails.
-Two phones are not ordered against each other: whichever phone's change arrives last wins, such as an Availability set on a tablet replacing one set earlier on a phone.
+Of two phones, the newest change wins whatever order they arrive in, as [`sync`](../sync/README.md#two-phones) describes, except that a late illness, injury or surgery asking for more rest is kept beside the newer one.
+Time off one phone removed comes back when the other changed it later.
 
 ### Health data
 
