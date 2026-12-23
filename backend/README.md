@@ -50,6 +50,7 @@ flowchart LR
 | `workers/api`       | The API Worker: routes, sessions, budgets                               |
 | `workers/jobs`      | The jobs Worker: relay, handlers, Workflows, Cron Triggers              |
 | `workers/console`   | The console API, which the [support console](../console/README.md) asks |
+| `workers/isolation` | The isolation check, started by hand                                    |
 | `domain/contexts`   | The bounded contexts, each with a README                                |
 | `domain/engine`     | The Training Engine                                                     |
 | `domain/outbox`     | The outbox, its relay and handling once                                 |
@@ -73,7 +74,7 @@ pnpm env:stop
 pnpm env:reset backend   # wipe the local data
 ```
 
-The first start gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of training each, so the app has something to show without anyone's real data.
+The first start gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of training each.
 
 Nothing fires a Cron Trigger on its own locally, so ask for one by its expression on the jobs Worker's address:
 
@@ -81,15 +82,12 @@ Nothing fires a Cron Trigger on its own locally, so ask for one by its expressio
 curl "http://127.0.0.1:<port>/cdn-cgi/local/scheduled?cron=0+*+*+*+*"   # relay the outbox now
 ```
 
-Each Worker's `wrangler.json` says `production`, and only the local environment overrides it, so the routes and Commands made for tests are never on in a deployed Worker.
-
 ## Outside services
 
 Every service in the first table is faked in tests and locally, by one extra Worker, except PostHog, which gets nothing locally.
 So a `backend/.env` that holds a deploy's keys never sends local work to a real service, deletes a real Clerk User or spends on the model.
 To reach a real one locally, add its switch and its values to `backend/.env`, which git ignores, and restart the backend.
 A test environment always uses the fakes.
-Where each deployed value comes from is in [`first_deploy.md`](first_deploy.md).
 
 | Service       | What it is for                                   | Switch           | Values it then needs                                                    |
 | ------------- | ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------- |
@@ -363,9 +361,9 @@ Test: `only reads, and only columns that hold no health data, no token and no wo
 
 ### Behind Hyperdrive
 
-Hyperdrive pools by transaction: a client keeps one connection for the length of a transaction, according to [Cloudflare's documentation](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/).
+Hyperdrive pools by transaction, according to [Cloudflare's documentation](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/).
 
-- **The signed-in User is set inside the request's transaction**, never for the whole connection.
+- **The signed-in User is set inside the request's transaction**, as [the isolation check](#checking-that-athletes-stay-apart) proves.
 - **Caching of reads stays off**, since a cached read is keyed by the query, not by the User.
 
 ## Knowing when something breaks
@@ -535,12 +533,10 @@ If `master` gained a later one while your branch was open, rename yours to a lat
 A migration must work with the code that is live when it runs, because the old Workers keep serving until the new ones go live, and phones keep old app versions for weeks.
 So a change that would break old code comes in steps, each its own deploy: expand, then move, then contract.
 To rename a column, add the new one and write both; then read the new one; then, once no live code or app version uses the old one, drop it.
-No migration is ever run backwards.
 
 ## Deploying
 
 A person deploys by starting the Deploy workflow from `master`: on GitHub, Actions, Deploy, Run workflow.
-Nothing deploys on its own, since a deploy costs money and changes what athletes use.
 [`first_deploy.md`](first_deploy.md) sets up a new account, step by step.
 
 The workflow migrates the database, updates the Workers, the trainwise.dev [home page](../site/README.md) and the [support console](../console/README.md), and waits for `https://api.trainwise.dev/health` to answer.
@@ -559,12 +555,23 @@ The workflow migrates the database, updates the Workers, the trainwise.dev [home
   For data a deploy has damaged, [restoring the database](#restoring-the-database) is the last resort.
 - **At launch**, switch the production Clerk instance to waitlist mode by hand, in Clerk's dashboard, so the app accepts only invited people.
 
-`pnpm cloud:plan`, from `backend/`, shows what a deploy would change without changing anything.
+`pnpm cloud:plan`, from `backend/`, shows what a deploy would change.
 It needs every value the Deploy step of `.github/workflows/deploy.yml` names:
 
 1. Copy `backend/.envrc.example` to `backend/.envrc`, which git ignores, and fill in `CLOUDFLARE_SECRETS_STORE_ID`, which 1Password does not hold.
 2. Run `direnv allow`, and keep the 1Password CLI signed in.
 3. Sign Alchemy in once, with `pnpm exec alchemy profile edit --add Cloudflare` and `--add Neon`.
+
+### Checking that athletes stay apart
+
+The isolation check names real Athletes in overlapping, read-only transactions through the API's and the console's pools, and counts any row that is not theirs.
+After a deploy, from `backend/`, set up as for `pnpm cloud:plan`:
+
+1. `pnpm cloud:isolation` starts it.
+2. `pnpm cloud:isolation:result`, a minute later, shows how it ended.
+
+`Completed` is a pass; `Errored` says `fail`, `not enough to tell` or what broke.
+`Output` has the counts.
 
 ### Replacing a key
 

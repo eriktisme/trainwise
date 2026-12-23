@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import manifest from '../dev-env'
 import api from '../workers/api/wrangler.json' with { type: 'json' }
 import consoleApi from '../workers/console/wrangler.json' with { type: 'json' }
+import isolation from '../workers/isolation/wrangler.json' with { type: 'json' }
 import jobs from '../workers/jobs/wrangler.json' with { type: 'json' }
 
 // The stack's program alone: its providers and its state store reach the network.
@@ -31,13 +32,14 @@ interface WranglerConfig {
 }
 
 const WORKERS: readonly {
-  worker: 'api' | 'jobs' | 'console'
+  worker: 'api' | 'jobs' | 'console' | 'isolation'
   deployed: string
   config: WranglerConfig
 }[] = [
   { worker: 'api', deployed: 'api', config: api },
   { worker: 'jobs', deployed: 'jobs', config: jobs },
   { worker: 'console', deployed: 'console-api', config: consoleApi },
+  { worker: 'isolation', deployed: 'isolation', config: isolation },
 ]
 
 /** What a deploy to prod would ask for, and every setting it reads on the way; nothing leaves the machine. */
