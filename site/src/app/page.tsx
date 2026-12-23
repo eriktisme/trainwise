@@ -17,6 +17,30 @@ import { WaitlistForm } from '../waitlist/waitlist-form'
 // Bounds how long an old page outlives a deploy, with the hour in vite.config.ts's expireTime.
 export const revalidate = 300
 
+// Here rather than in the layout, so the pages kept out of search do not inherit it.
+export const metadata = {
+  robots: { index: true, follow: true, 'max-image-preview': 'large' },
+}
+
+const STRUCTURED_DATA = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': 'https://trainwise.dev/#organization',
+      name: 'TrainWise',
+      url: 'https://trainwise.dev/',
+      logo: 'https://trainwise.dev/apple-touch-icon.png',
+    },
+    {
+      '@type': 'WebSite',
+      name: 'TrainWise',
+      url: 'https://trainwise.dev/',
+      publisher: { '@id': 'https://trainwise.dev/#organization' },
+    },
+  ],
+})
+
 const Section = ({
   id,
   children,
@@ -31,6 +55,10 @@ const Section = ({
 
 const Home = () => (
   <>
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: STRUCTURED_DATA }}
+    />
     <SiteHeader />
 
     <main>
