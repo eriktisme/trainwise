@@ -111,6 +111,20 @@ describe('a Scenario', () => {
     }
   )
 
+  it('can propose a missed week in a plan that started midweek', async () => {
+    const { ports } = inMemory({
+      ...(SCENARIOS['two-event'] as PlanInput),
+      startsOn: '2027-01-06',
+    })
+
+    const explored = await exploreScenario(ports, {
+      kind: 'miss-week',
+      weekOf: '2027-01-11',
+    })
+
+    expect(explored).toMatchObject({ proposal: { status: 'possible' } })
+  })
+
   it('made a Proposal and approved, gives exactly the plan it showed', async () => {
     const input = SCENARIOS.novice as PlanInput
     const { ports, versions } = inMemory(input)

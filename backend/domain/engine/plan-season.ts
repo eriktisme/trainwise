@@ -214,6 +214,10 @@ export interface WhatIf {
   readonly volume?: number
   /** Strength twice a Week, rather than once. */
   readonly strengthTwice?: boolean
+  /** The Monday the what-if starts, the Weeks before it planned without it; every Week when left out. */
+  readonly from?: Day
+  /** Keeps a return from time off within the usual load limit too, for a missed Week the Athlete's own Interruptions will not hold. */
+  readonly withinLimit?: boolean
 }
 
 /** The Sport's share of the endurance time moved by the hours a Scenario moves to or from it, the others' shrinking or growing in proportion. */
@@ -302,7 +306,7 @@ export const loadingWeeksUpTo = (
  * The Season Plan for these inputs. Pure: the same inputs and engine version
  * always give the same plan, whatever order the lists arrive in.
  */
-export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
+export const planSeason = (raw: PlanInput, asked: WhatIf = {}): SeasonPlan => {
   const input = withPain(raw)
   const startDay = dayNumber(input.startsOn)
   const tradeOffs: Reason[] = []
@@ -334,13 +338,13 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         reason('until-cleared', { interruption: each.id, from: each.startsOn })
       )
 
-  const moved = whatIf.sportHours
   const own = sportsOf(input, startDay, ahead, tradeOffs)
+  const added = asked.sportHours
   // Hours moved to a Sport the Athlete does not train yet bring it in.
   const sports =
-    moved !== undefined && moved.hours > 0 && !own.includes(moved.sport)
+    added !== undefined && added.hours > 0 && !own.includes(added.sport)
       ? ENDURANCE_SPORTS.filter(
-          (sport) => own.includes(sport) || sport === moved.sport
+          (sport) => own.includes(sport) || sport === added.sport
         )
       : own
   if (sports.length === 0) tradeOffs.push(reason('no-sport-known'))
@@ -366,7 +370,6 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     ...calendar,
     interruptions: interruptions.filter((each) => !stillTrains(each)),
   }
-  const hours = input.availability.hoursPerWeek
   const preferredCount = input.availability.preferredDays.length
 
   const history = historyLoads(input)
@@ -473,6 +476,14 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       dayRule(calendar, frame.monday + i)
     )
     const reasons: Reason[] = [...frame.reasons]
+    const whatIf =
+      asked.from !== undefined && frame.monday < dayNumber(asked.from)
+        ? {}
+        : asked
+    const moved = whatIf.sportHours
+    const hours =
+      input.availability.hoursPerWeek -
+      (moved === undefined ? (added?.hours ?? 0) : 0)
     // Time off already rested the Athlete, so a recovery Week while its restart still runs is not needed.
     const rested =
       frame.kind === 'recovery' && restartBefore && lastDaysOff >= 4
@@ -499,7 +510,6 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       }
       daysOff += interrupted.length
       lastDaysOff = daysOff
-      held = []
       const lastOff = Math.max(...interrupted.map(({ n }) => n))
       if (returnShareOn(interruptions, lastOff + 1) < 1) {
         const firstOff = lastOff - daysOff + 1
@@ -520,13 +530,18 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         returning = null
         level = preLevel * restartFactor(daysOff)
       }
+      // After a short break only the first Week back starts lower; after a long one the level grows back from where it restarts.
+      held = [daysOff > RETURN_DAYS[1] ? level : preLevel]
       if (daysOff >= RETURN_DAYS[0]) lastLongOff = lastOff
       reasons.push(reason('interruption', { days: interrupted.length }))
     } else if (returnCap !== null) {
-      ceiling = returnCap.cap
+      ceiling =
+        asked.withinLimit === true
+          ? Math.min(returnCap.cap, ceiling)
+          : returnCap.cap
       reasons.push(
         reason('restart-capped', {
-          cap: returnCap.cap,
+          cap: ceiling,
           busiestBefore: returnCap.busiest,
           daysOff: returning?.days ?? daysOff,
         })
@@ -687,7 +702,12 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       anchorSport,
       shares:
         moved === undefined
-          ? sharesFor(anchorSport, sports, input, weekDays)
+          ? sharesFor(
+              anchorSport,
+              added === undefined ? sports : own,
+              input,
+              weekDays
+            )
           : shiftedShares(
               // A Sport the hours bring in starts from none of the time, not from the share the engine would give it.
               Object.fromEntries(

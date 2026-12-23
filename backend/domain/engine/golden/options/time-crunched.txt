@@ -82,6 +82,3 @@ Week from 2027-02-15: load 97, 125 min
     shorten to Sun 2027-02-21 easy-run 35' load 27, week load 85 110 min: offered
       builds back: Wed 2027-03-03 easy-run 38' load 29
       builds back: Wed 2027-03-10 easy-run 41' load 32
-      builds back: Mon 2027-03-22 easy-run 45' load 35
-      builds back: Mon 2027-04-19 easy-run 49' load 38
-      builds back: Mon 2027-05-17 easy-run 55' load 42

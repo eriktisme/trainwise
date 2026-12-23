@@ -113,8 +113,8 @@ export const exploreScenario = async (
   if ('refused' in planned)
     return refusedFor(planned.refused.code, planned.refused.params)
   // Made as drafting a Proposal makes it, later Weeks built back included, so the Proposal is the plan shown.
-  const madeAfter = (day: string) => {
-    const changes = scenarioChanges(current.plan, base, planned.plan, day)
+  const madeAfter = (day: string, scenario: SeasonPlan, from = base) => {
+    const changes = scenarioChanges(current.plan, from, scenario, day)
     const made =
       changes.length === 0
         ? { changes, changed: { plan: current.plan } }
@@ -125,35 +125,51 @@ export const exploreScenario = async (
       changes,
       made: made.changes,
       shown,
+      scenario,
       broken: checkChange(planned.input, current.plan, shown),
     }
   }
   // Today's Week keeps today as planned, which can leave it over a limit the Scenario's own Week keeps, so then it starts the Week after.
-  const fromTomorrow = madeAfter(today.date)
+  const fromTomorrow = madeAfter(today.date, planned.plan)
+  const startingAfter = () => {
+    const from = daysBefore(weekOf(today.date), -7)
+    const later = planScenario(input, change, base, today.date, from)
+    return madeAfter(
+      daysBefore(from, 1),
+      'refused' in later ? planned.plan : later.plan
+    )
+  }
   const tried =
     typeof fromTomorrow !== 'string' && fromTomorrow.broken.length > 0
-      ? madeAfter(daysBefore(weekOf(today.date), -6))
+      ? startingAfter()
       : fromTomorrow
-  if (typeof tried === 'string') return refusedFor(tried)
-  const { changes, shown, broken } = tried
+  // The current plan may not hold time off added since, so what the what-if changes does not fit it; then the whole season is planned with both.
+  const whole =
+    typeof tried !== 'string' && tried.broken.length > 0
+      ? madeAfter(today.date, planned.plan, current.plan)
+      : tried
+  const made =
+    typeof whole === 'string' || whole.broken.length > 0 ? tried : whole
+  if (typeof made === 'string') return refusedFor(made)
+  const { changes, shown, broken, scenario } = made
   if (broken.length > 0) return refusedFor('breaks-rules', {}, broken)
   return {
     status: 'explored',
     plan: shown,
-    weeks: scenarioWeeks(current.plan, shown, planned.plan, today.date),
+    weeks: scenarioWeeks(current.plan, shown, scenario, today.date),
     goalEvents: await goalEventsOn(
       ports,
       planned.input.goalEvents,
       today.date,
       { versionId: current.id, before: current.plan, after: shown }
     ),
-    tradeOffs: planned.plan.tradeOffs.filter(
+    tradeOffs: scenario.tradeOffs.filter(
       (each) =>
         !base.tradeOffs.some(
           (other) => JSON.stringify(other) === JSON.stringify(each)
         )
     ),
-    proposal: proposalOf(input, current.plan, shown, tried.made, change),
+    proposal: proposalOf(input, current.plan, shown, made.made, change),
     // Before building back, since drafting builds back again and would otherwise trim twice.
     changes,
   }

@@ -11,6 +11,7 @@ import {
   trainingOf,
   weeksOf,
 } from './examples'
+import { SCENARIOS } from './golden/scenarios'
 import type { PlanInput } from './inputs'
 import { planSeason } from './plan-season'
 import { beforeTimeOffOf, timeOffBefore } from './time-off-return'
@@ -116,6 +117,21 @@ describe('the return from time off', () => {
 })
 
 describe('the training level', () => {
+  it('is back where it was six weeks after two days away', () => {
+    const later = (interruptions: PlanInput['interruptions']) =>
+      loads(
+        planSeason({
+          ...(SCENARIOS['time-crunched'] as PlanInput),
+          interruptions,
+        }),
+        '2027-03-01'
+      )
+        .slice(0, 4)
+        .reduce((sum, load) => sum + load, 0)
+    const away = interruption({ startsOn: '2027-01-17', endsOn: '2027-01-18' })
+    expect(later([away])).toBeGreaterThan(0.95 * later([]))
+  })
+
   it('never falls because a Week could not hold what it aimed at', () => {
     const plan = planSeason(
       input({

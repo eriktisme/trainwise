@@ -1249,6 +1249,24 @@ const fillWithout = (
     easyBySport[sport] = easy
   }
 
+  // A Sport left with too few easy minutes for a session gives them to the other, or the Week falls short and holds the next ones down. Not while time off leaves a Sport out, whose load is dropped.
+  if (request.sportMostLoad === undefined)
+    for (const sport of sports) {
+      const few = easyBySport[sport] ?? 0
+      const other = sports.find(
+        (each) =>
+          each !== sport && (easyBySport[each] ?? 0) >= EASY_LEAST_MINUTES
+      )
+      if (
+        few >= EASY_LEAST_MINUTES ||
+        other === undefined ||
+        easyWithoutGrowth[sport] !== undefined
+      )
+        continue
+      easyBySport[other] = (easyBySport[other] ?? 0) + few
+      easyBySport[sport] = 0
+    }
+
   // Easy sessions on the free days, spread out, then on the second half of double days.
   const busy = days.flatMap((rule, i) =>
     (usedSlots[i] ?? 0) > 0 || rule.events.length > 0 ? [i] : []

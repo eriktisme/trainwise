@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { history, input as athlete, weeksOf } from './examples'
 import { SCENARIOS } from './golden/scenarios'
 import { planSeason } from './plan-season'
 import { planScenario } from './scenario'
@@ -38,5 +39,28 @@ describe('a Scenario', () => {
         params: { goalEvent: event.id, interruption: 'ill' },
       },
     })
+  })
+
+  it('starts more riding from the Weeks the Athlete keeps, so it grows from them', () => {
+    const base = athlete({
+      recentActivities: history(350),
+      availability: { ...athlete().availability, hoursPerWeek: 7.5 },
+    })
+    const plan = planSeason(base)
+    const from = '2027-01-18'
+    const more = planScenario(
+      base,
+      { kind: 'sport-hours', sport: 'cycling', hours: 2 },
+      plan,
+      base.startsOn,
+      from
+    )
+    if ('refused' in more) throw new Error('Refused.')
+    const until = (each: typeof plan) =>
+      weeksOf(each)
+        .filter(({ startsOn }) => startsOn < from)
+        .map(({ workouts }) => workouts)
+    expect(until(more.plan)).toEqual(until(plan))
+    expect(more.plan).not.toEqual(plan)
   })
 })

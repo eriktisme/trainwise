@@ -39,45 +39,49 @@ answered 2027-03-21
      [missed-workout(date=2027-03-20 sport=strength kind=strength resolution=skip why=not-made-up)]
 
 answered 2027-03-28
-  missed Sat 2027-03-27  strength strength-maintenance  30' load  21  Back squat 2x5 RIR2 rest 180s, Romanian deadlift 2x5 RIR2 rest 180s, Calf raise 2x12 RIR2 rest 60s, Plank 2x40s rest 60s  [purpose(phase=build weekKind=recovery week=3 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), strength-on-hard-day, double-day(weekday=saturday)]
-     [missed-workout(date=2027-03-27 sport=strength kind=strength resolution=skip why=not-made-up)]
+  missed Sat 2027-03-27  cycling  threshold-ride        46' load  48  wu 15' endurance 134-180 W 135-149 bpm Z2 | 2x(8' threshold 228-252 W 159-167 bpm Z4 / 5' recovery 108-132 W 117-134 bpm Z1) | cd 10' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=build weekKind=recovery week=3 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), hard-session(number=1 of=1), double-day(weekday=saturday), intensity(intensity=threshold zone=4 by=power), intervals-grow(repeats=2 workMinutes=8 progress=0)]
+     [missed-workout(date=2027-03-27 sport=cycling kind=hard resolution=skip why=no-room)]
 
-answered 2027-04-04
-  missed Sat 2027-04-03  strength strength-power        45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Jump squat 3x8 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=build weekKind=loading week=4 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), strength-away-from-key-days, preferred-day(weekday=saturday)]
-     [missed-workout(date=2027-04-03 sport=strength kind=strength resolution=skip why=not-made-up)]
+answered 2027-04-02
+  missed Thu 2027-04-01  running  easy-run              40' load  31  40' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=build weekKind=loading week=4 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1.07 target=209)]
+     [missed-workout(date=2027-04-01 sport=running kind=easy resolution=skip why=not-made-up)]
 
-answered 2027-04-09
-  missed Thu 2027-04-08  running  easy-run              40' load  31  40' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=build weekKind=loading week=5 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1.07 target=220)]
-     [missed-workout(date=2027-04-08 sport=running kind=easy resolution=skip why=not-made-up)]
+answered 2027-04-08
+  missed Wed 2027-04-07  cycling  endurance-ride        55' load  42  55' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=build weekKind=loading week=5 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=wednesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=220)]
+     [missed-workout(date=2027-04-07 sport=cycling kind=easy resolution=skip why=not-made-up)]
 
-answered 2027-04-15
-  missed Wed 2027-04-14  cycling  endurance-ride        60' load  46  60' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=build weekKind=loading week=6 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=wednesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=235)]
-     [missed-workout(date=2027-04-14 sport=cycling kind=easy resolution=skip why=not-made-up)]
+answered 2027-04-13
+  missed Mon 2027-04-12  cycling  threshold-ride        74' load  89  wu 15' endurance 134-180 W 135-149 bpm Z2 | 3x(13' threshold 228-252 W 159-167 bpm Z4 / 5' recovery 108-132 W 117-134 bpm Z1) | cd 10' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=build weekKind=loading week=6 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), hard-session(number=1 of=1), preferred-day(weekday=monday), intensity(intensity=threshold zone=4 by=power), intervals-grow(repeats=3 workMinutes=13 progress=0.71)]
+     [missed-workout(date=2027-04-12 sport=cycling kind=hard resolution=replace to=2027-04-14 goalEvent=0193a5d0-0000-7000-8000-000000000005)]
+  - Wed 2027-04-14  cycling  endurance-ride        60' load  46  60' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=build weekKind=loading week=6 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=wednesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=235)]
+  + Wed 2027-04-14  cycling  threshold-ride        46' load  48  wu 15' endurance 134-180 W 135-149 bpm Z2 | 2x(8' threshold 228-252 W 159-167 bpm Z4 / 5' recovery 108-132 W 117-134 bpm Z1) | cd 10' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=build weekKind=loading week=6 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), hard-session(number=1 of=1), intensity(intensity=threshold zone=4 by=power), shortened(from=74), rescheduled(from=2027-04-12)]
+  - Sun 2027-04-18  running  easy-run              45' load  35  45' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=build weekKind=loading week=6 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=sunday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1.07 target=235)]
+  + Sun 2027-04-18  running  easy-run              40' load  31  40' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=build weekKind=loading week=6 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=sunday), intensity(intensity=endurance zone=2 by=pace), makes-room(from=45)]
 
-answered 2027-04-20
-  missed Mon 2027-04-19  running  easy-run              55' load  42  55' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=build weekKind=recovery week=7 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, run-capped(most=55 longest=50), preferred-day(weekday=monday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.65 target=154)]
-     [missed-workout(date=2027-04-19 sport=running kind=easy resolution=skip why=not-made-up)]
+answered 2027-04-19
+  missed Sun 2027-04-18  running  easy-run              40' load  31  40' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=build weekKind=loading week=6 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=sunday), intensity(intensity=endurance zone=2 by=pace), makes-room(from=45)]
+     [missed-workout(date=2027-04-18 sport=running kind=easy resolution=skip why=not-made-up)]
 
-answered 2027-04-27
-  missed Mon 2027-04-26  cycling  threshold-ride        46' load  48  wu 15' endurance 134-180 W 135-149 bpm Z2 | 2x(8' threshold 228-252 W 159-167 bpm Z4 / 5' recovery 108-132 W 117-134 bpm Z1) | cd 10' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=build weekKind=loading week=8 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), hard-session(number=1 of=2), hard-shortened(mostShare=0.4), preferred-day(weekday=monday), hard-days-apart(days=3), intensity(intensity=threshold zone=4 by=power), intervals-grow(repeats=2 workMinutes=8 progress=1)]
-     [missed-workout(date=2027-04-26 sport=cycling kind=hard resolution=skip why=no-room)]
+answered 2027-04-25
+  missed Sat 2027-04-24  strength strength-maintenance  30' load  21  Back squat 2x5 RIR2 rest 180s, Romanian deadlift 2x5 RIR2 rest 180s, Calf raise 2x12 RIR2 rest 60s, Plank 2x40s rest 60s  [purpose(phase=build weekKind=recovery week=7 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), strength-on-hard-day, double-day(weekday=saturday)]
+     [missed-workout(date=2027-04-24 sport=strength kind=strength resolution=skip why=not-made-up)]
 
-answered 2027-05-03
-  missed Sun 2027-05-02  strength strength-power        45' load  32  Back squat 3x6 RIR2 rest 180s, Romanian deadlift 3x6 RIR2 rest 180s, Jump squat 3x8 rest 90s, Calf raise 3x12 RIR2 rest 60s, Plank 3x40s rest 60s  [purpose(phase=build weekKind=loading week=8 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), strength-away-from-key-days, preferred-day(weekday=sunday)]
-     [missed-workout(date=2027-05-02 sport=strength kind=strength resolution=skip why=not-made-up)]
+answered 2027-05-02
+  missed Sat 2027-05-01  cycling  long-ride             85' load  66  85' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=build weekKind=loading week=8 weeks=8 goalEvent=0193a5d0-0000-7000-8000-000000000005), long-session-trimmed(least=90), preferred-day(weekday=saturday), long-day(weekday=saturday wanted=saturday), intensity(intensity=endurance zone=2 by=power), week-load(share=1.07 target=253)]
+     [missed-workout(date=2027-05-01 sport=cycling kind=long resolution=skip why=no-room)]
 
-answered 2027-05-09
-  missed Sat 2027-05-08  strength strength-maintenance  30' load  21  Back squat 2x5 RIR2 rest 180s, Romanian deadlift 2x5 RIR2 rest 180s, Calf raise 2x12 RIR2 rest 60s, Plank 2x40s rest 60s  [purpose(phase=peak weekKind=peak week=1 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), strength-away-from-key-days, preferred-day(weekday=saturday)]
-     [missed-workout(date=2027-05-08 sport=strength kind=strength resolution=skip why=not-made-up)]
+answered 2027-05-07
+  missed Thu 2027-05-06  running  easy-run              50' load  39  50' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=peak weekKind=peak week=1 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1 target=237)]
+     [missed-workout(date=2027-05-06 sport=running kind=easy resolution=skip why=not-made-up)]
 
-answered 2027-05-14
-  missed Thu 2027-05-13  running  easy-run              50' load  39  50' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=peak weekKind=peak week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=pace), week-load(share=1 target=237)]
-     [missed-workout(date=2027-05-13 sport=running kind=easy resolution=skip why=not-made-up)]
+answered 2027-05-13
+  missed Wed 2027-05-12  cycling  endurance-ride        75' load  58  75' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=peak weekKind=peak week=2 weeks=2 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=wednesday), intensity(intensity=endurance zone=2 by=power), week-load(share=1 target=237)]
+     [missed-workout(date=2027-05-12 sport=cycling kind=easy resolution=skip why=not-made-up)]
 
-answered 2027-05-20
-  missed Wed 2027-05-19  cycling  endurance-ride        50' load  39  50' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=wednesday), intensity(intensity=endurance zone=2 by=power), week-load(share=0.55 target=130)]
-     [missed-workout(date=2027-05-19 sport=cycling kind=easy resolution=skip why=not-made-up)]
+answered 2027-05-18
+  missed Mon 2027-05-17  running  easy-run              55' load  42  55' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=taper weekKind=event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, run-capped(most=55 longest=50), preferred-day(weekday=monday), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.55 target=130)]
+     [missed-workout(date=2027-05-17 sport=running kind=easy resolution=skip why=not-made-up)]
 
-answered 2027-05-28
-  missed Thu 2027-05-27  cycling  endurance-ride        45' load  35  45' endurance 134-180 W 135-149 bpm Z2  [purpose(phase=recovery weekKind=after-event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=thursday), intensity(intensity=endurance zone=2 by=power), week-load(share=0.5 target=118)]
-     [missed-workout(date=2027-05-27 sport=cycling kind=easy resolution=skip why=not-made-up)]
+answered 2027-05-25
+  missed Mon 2027-05-24  running  easy-run              60' load  46  60' endurance 5:45-6:25/km 139-153 bpm Z2  [purpose(phase=recovery weekKind=after-event week=1 weeks=1 goalEvent=0193a5d0-0000-7000-8000-000000000005), easy-session, preferred-day(weekday=monday), around-goal-event(goalEvent=0193a5d0-0000-7000-8000-000000000005 days=1), intensity(intensity=endurance zone=2 by=pace), week-load(share=0.5 target=118)]
+     [missed-workout(date=2027-05-24 sport=running kind=easy resolution=skip why=not-made-up)]
