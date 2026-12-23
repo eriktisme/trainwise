@@ -10,6 +10,13 @@
     }
   }
 
+  /* The phone's menu covers the page, so the page stays still behind it. */
+  @media (max-width: 639px) {
+    html:has(#phone-menu[data-state='open']) {
+      overflow: hidden;
+    }
+  }
+
   /* The figures are pictures of the app, so a drag or double-click across them selects nothing. */
   figure {
     -webkit-user-select: none;

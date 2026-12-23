@@ -1,0 +1,20 @@
+# Made up, for the tests: no real race, date or time.
+title: A lake to run around, then a pass to ride over
+description: A made-up season, so the tests depend on nobody's real one.
+screenshot: screen.png
+starts: 2026-08-31
+phases:
+  - { name: Base, weeks: 4 }
+  - { name: Time off, weeks: 1 }
+  - { name: Build, weeks: 9 }
+  - { name: Peak, weeks: 2 }
+  - { name: Taper, weeks: 2 }
+  - { name: Recovery, weeks: 40 }
+races:
+  - key: lake
+    name: Lake Marathon
+    date: 2026-11-22
+    result: { time: '4:04:30', note: 15:30 slower than the range. }
+  - key: pass
+    name: Pass Ride
+    date: 2027-09-26

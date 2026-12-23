@@ -63,7 +63,12 @@ const vite = spawn(
             WRANGLER_REGISTRY_PATH: registry,
             CLOUDFLARE_DEV_REGISTRY_PATH: registry,
           }),
-      ...(mode === 'test' ? { VITE_CACHE_DIR: 'node_modules/.vite-test' } : {}),
+      ...(mode === 'test'
+        ? {
+            VITE_CACHE_DIR: 'node_modules/.vite-test',
+            SITE_CONTENT: 'test-content',
+          }
+        : { SITE_DRAFTS: 'shown' }),
     },
   }
 )

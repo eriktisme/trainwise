@@ -1,6 +1,7 @@
 # Site
 
 The home page at trainwise.dev, where someone who hears of TrainWise sees how it gets them ready for race day and joins the waitlist for an invite.
+Beside it are the season log, one real season told week by week, and articles that answer what endurance athletes search for.
 
 It exists because the [docs website](../docs/README.md) explains the app to people already using it, and nothing explained TrainWise to someone deciding whether to try it, or let them ask for an invite.
 It says only what the app does today, in the app's own words, and every number on it is an example and marked as one.
@@ -16,11 +17,25 @@ The waitlist form reaches the local API, which `pnpm env:start backend` starts, 
 Locally the site never reaches a real Clerk, and the page's Turnstile widget uses Cloudflare's always-passing testing key.
 To see the form's other answers, `POST {"status": 503, "times": 1}` to the fake Intervals.icu's `/_fake/clerk/waitlist/fail` and the next join fails, `POST {"times": 1}` to its `/_fake/turnstile/fail` and the next check fails, or start the site with `TURNSTILE_SITE_KEY=2x00000000000000000000AB` for the always-failing widget.
 
+## Publishing an article or a week of the log
+
+1. Add `content/articles/<address>.mdx`, or `content/season-log/<address>.mdx`, with the fields in `src/content/schema.ts` at its top and `status: draft`.
+   Put its `screenshot`, a PNG of the app, beside it.
+2. Read it in the browser: the local site shows drafts, and nothing else does.
+3. Once the owner approves it, set `status: published` and its `date`, and open a pull request.
+   The next deploy puts it on the site, in its section's RSS feed and in the sitemap.
+
+The first week of the log also needs a `season.yaml` beside it, like the one in `test-content/season-log/`: the season's title, its phases and its races.
+After a race, its `result` goes there, beside the last Forecast published before it.
+Time off joins the phases only once it has passed, and the build stops on one that has not, so the log never says when the athlete will be away.
+`test-content/` holds a made-up example of each file, which the tests read.
+Until something is published, `/season-log` and `/articles` are not found, and no page links to them.
+
 ## Checking it
 
 ```bash
 pnpm --filter site tests               # the waitlist route's answers: a good address, with and without the season log, a bad one, the API failing, a refused post, a browser without JavaScript
-pnpm --filter site tests:integration   # the page's title, description, canonical address, Open Graph tags and share image, the answer page keeping the address and the season log box, and the page the confirmation link lands on, from its running dev server
+pnpm --filter site tests:integration   # the articles, the season log, their feeds and the sitemap, the home page's title, description, canonical address, Open Graph tags and share image, the answer page keeping the address and the season log box, and the page the confirmation link lands on, from its running dev server
 pnpm --filter site build               # vinext's production build, into dist/, without the prerender Website.Vinext adds
 ```
 
@@ -31,13 +46,15 @@ Nothing deploys it from here.
 
 ## Where to start
 
-| Path                   | What it holds                                                         |
-| ---------------------- | --------------------------------------------------------------------- |
-| `src/app/page.tsx`     | The page, section by section                                          |
-| `src/home/figures.tsx` | The figures, drawn in HTML and SVG from the app's colours             |
-| `src/waitlist/`        | The waitlist form, its Zod schema, Turnstile and the API's binding    |
-| `src/app/waitlist/`    | The route the form posts to, and the answer page without JavaScript   |
-| `worker/index.ts`      | The Worker entry Alchemy deploys, which hands every request to vinext |
+| Path                   | What it holds                                                           |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `src/app/page.tsx`     | The page, section by section                                            |
+| `src/home/figures.tsx` | The figures, drawn in HTML and SVG from the app's colours               |
+| `src/content/`         | The articles' and the season log's layout, their fields and their feeds |
+| `content-plugin.ts`    | Reads `content/` at build, leaves out drafts and makes the share images |
+| `src/waitlist/`        | The waitlist form, its Zod schema, Turnstile and the API's binding      |
+| `src/app/waitlist/`    | The route the form posts to, and the answer page without JavaScript     |
+| `worker/index.ts`      | The Worker entry Alchemy deploys, which hands every request to vinext   |
 
 ## What a newcomer cannot read from the files
 
@@ -86,6 +103,9 @@ Nothing deploys it from here.
 - **The share image changes name when it changes.**
   Reddit and X keep the first image they saw at an address, so a new picture in `public/` gets a new file name, which `layout.tsx` names for Open Graph and X.
   It is a 1200 by 630 PNG of the hero's headline beside its example Week, in the light theme.
+- **An article's share image is made at build, not in the Worker.**
+  `share-image.ts` sets the title beside the page's screenshot, and Vite puts a hash of the image in its name.
+  Drawing it on request would need more CPU time than Workers' free plan gives.
 - **The colours are the app's.**
   `globals.css` imports `@repo/brand/web.css`, shared with the console, which imports `quiet.css`, maps its `light` and `dark` themes to the visitor's own setting, and names every token so Tailwind knows them.
   The form's field and button are `@repo/ui`'s, shadcn/ui on Radix shared with the console, sized for the page through `className`.
