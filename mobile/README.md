@@ -418,8 +418,8 @@ Without `EXPO_PUBLIC_POSTHOG_KEY` nothing is sent and every flag is off.
 
 Only once the athlete taps Allow, in Setup's last step or in Privacy; with no answer nothing is sent, from any build.
 
-- **An Allow waits for TrainWise to have it, and a Don't allow stops the phone at once**, so the phone and the server never disagree about whether events may go.
-  The server follows as [the `athletes` context](../backend/domain/contexts/athletes/README.md#tracking-choice) describes.
+- **An Allow waits for TrainWise to have it, and a Don't allow stops the phone at once**, so the phone never sends on an Allow TrainWise does not have.
+  The server follows a Don't allow once it arrives, as [the `athletes` context](../backend/domain/contexts/athletes/README.md#tracking-choice) describes.
 - **Feature flags load whatever the answer**, since they run TrainWise's experiments and asking for them sends only the user ID they are evaluated for, and no event; the step says so.
 - **A Synthetic Athlete sends nothing.**
 
@@ -567,4 +567,5 @@ The owner set the first three; the others are defaults.
 
 ## Not built yet
 
-Each of these arrives with the first feature that needs it: notifications sent from the server rather than posted by the phone, Health Connect on Android, Live Activities, a privacy policy for Privacy to link to, and connecting a watch directly rather than through Intervals.icu.
+Each of these arrives with the first feature that needs it: notifications sent from the server rather than posted by the phone, Health Connect on Android, Live Activities, and connecting a watch directly rather than through Intervals.icu.
+The privacy policy that Privacy and the Coach's question will link to is not written yet either.
