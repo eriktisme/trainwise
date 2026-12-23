@@ -38,13 +38,16 @@ export const answerMe = async (c: Context<V1>) => {
   )
 }
 
-const unavailable = (c: Context<V1>, retryAfterSeconds: number) =>
+// The service named no wait, so the Athlete is asked to try again after a minute; a batch being cancelled has ended by then.
+const RETRY_AFTER_SECONDS = 60
+
+const unavailable = (
+  c: Context<V1>,
+  retryAfterSeconds: number = RETRY_AFTER_SECONDS
+) =>
   c.json(ErasureRefusal.parse({ error: 'unavailable' }), 503, {
     'Retry-After': String(retryAfterSeconds),
   })
-
-// Clerk gave no Retry-After, so the Athlete is asked to try again after a minute.
-const CLERK_RETRY_AFTER_SECONDS = 60
 
 /*
  * Erases the signed-in person's account, as domain/erasure/README.md
@@ -85,7 +88,7 @@ export const eraseAccount = async (c: Context<V1>) => {
     // Deleting the User at Clerk cannot be undone, so it waits until nothing of theirs is left here.
     if ((await athleteNow()) !== undefined) {
       log({ service: SERVICE, event: 'erasure delayed', reason: 'rows left' })
-      return unavailable(c, CLERK_RETRY_AFTER_SECONDS)
+      return unavailable(c)
     }
   }
   const clerk = await deleteClerkUser(
@@ -98,7 +101,7 @@ export const eraseAccount = async (c: Context<V1>) => {
       event: 'erasure delayed',
       reason: 'clerk unavailable',
     })
-    return unavailable(c, clerk.retryAfterSeconds ?? CLERK_RETRY_AFTER_SECONDS)
+    return unavailable(c, clerk.retryAfterSeconds)
   }
   if (clerk.outcome === 'refused') {
     // A refusal is TrainWise's fault, such as a revoked key, so it is reported; the status names no one.
@@ -110,7 +113,7 @@ export const eraseAccount = async (c: Context<V1>) => {
     Sentry.captureException(new ClerkRefused(clerk.status), {
       contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
     })
-    return unavailable(c, CLERK_RETRY_AFTER_SECONDS)
+    return unavailable(c)
   }
   log({ service: SERVICE, event: 'account erased' })
   return c.json(ErasedAccount.parse({ status: 'erased' }))

@@ -34,7 +34,7 @@ describe('deleting a PostHog person', () => {
     ).toEqual({ outcome: 'skipped' })
   })
 
-  it('asks for a retry when PostHog is busy or failing, after the time it names or a minute', async () => {
+  it('asks for a retry when PostHog is busy or failing, after the time it names, or as the caller waits when it names none', async () => {
     expect(
       await deletePostHogPerson(
         SETTINGS,
@@ -44,7 +44,7 @@ describe('deleting a PostHog person', () => {
     ).toEqual({ outcome: 'unavailable', retryAfterSeconds: 30 })
     expect(
       await deletePostHogPerson(SETTINGS, 'user_busy', answering(502))
-    ).toEqual({ outcome: 'unavailable', retryAfterSeconds: 60 })
+    ).toEqual({ outcome: 'unavailable', retryAfterSeconds: undefined })
   })
 
   it('throws on a refusal of TrainWise itself, which no retry fixes', async () => {
