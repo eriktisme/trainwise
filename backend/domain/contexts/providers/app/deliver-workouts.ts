@@ -129,7 +129,7 @@ const failureOf = (outcome: Failed['outcome']): DeliveryFailure => {
   return 'not connected'
 }
 
-/** The days a run may change: today only with a zone, and only while its Workout is not done yet. */
+/** The days a run may change: with a zone, today only while its Workout is not done yet. */
 export const windowFor = async (
   ports: {
     readonly now: () => number

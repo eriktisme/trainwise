@@ -116,7 +116,7 @@ export const whyRefused = (
   return undefined
 }
 
-// Ending only ever shortens: a later last day is a change, not an end.
+// Ending only ever shortens: a later last day is a change, not an end. It may be in the past, as Athletes often say afterwards that they were cleared.
 export const ended = (
   current: Interruption,
   endsOn: string
