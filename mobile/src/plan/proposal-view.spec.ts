@@ -426,6 +426,42 @@ describe('a Proposal in words', () => {
     ])
   })
 
+  it("counts a mobility session it takes out in the Week's time, never in its load", () => {
+    const MOBILITY = '0193a1b2-0000-7000-8000-0000000000e5'
+    const mobility = workout('2026-12-09', 'mobility', 20, {
+      id: MOBILITY,
+      kind: 'mobility',
+    })
+    const plan: PlanRow = {
+      ...current,
+      phases: current.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((each, at) =>
+          at === 0
+            ? {
+                ...each,
+                minutes: each.minutes + 20,
+                workouts: [mobility, ...each.workouts],
+              }
+            : each
+        ),
+      })),
+    }
+
+    const view = proposalView(
+      proposal({ changes: [{ before: MOBILITY, after: null }] }),
+      plan,
+      facts
+    )
+
+    expect(view.weeks.map(({ load, time }) => [load, time])).toEqual([
+      [
+        { before: 235, after: 235 },
+        { before: '4 h 15', after: '3 h 55' },
+      ],
+    ])
+  })
+
   it('lists a Workout moved across Weeks under both, and keeps the drafter’s order within a day', () => {
     const added = Array.from({ length: 11 }, (_, n) => ({
       before: null,

@@ -80,7 +80,7 @@ const answersOf = async (situations: readonly Situation[]) => {
 beforeAll(async () => {
   database = await migratedDatabase(
     await startTestEnvironment('backend', {
-      without: ['api', 'jobs', 'intervals', 'console'],
+      with: [],
     })
   )
   again = await copiedDatabase(database, 'regraded')

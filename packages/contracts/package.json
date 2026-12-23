@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./draft-approval-examples": "./src/draft-approval-examples.ts"
   },
   "scripts": {
     "lint": "oxlint .",

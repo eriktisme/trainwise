@@ -30,7 +30,7 @@ let binding: Awaited<ReturnType<typeof consoleBinding>>
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals'],
+    with: ['console'],
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl

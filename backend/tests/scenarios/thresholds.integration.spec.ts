@@ -43,7 +43,7 @@ const thresholdPowerStored = () =>
 // Connects as a phone does; connecting asks the jobs Worker for the Thresholds.
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['console'],
+    with: ['api', 'jobs', 'intervals'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)

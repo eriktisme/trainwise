@@ -10,7 +10,7 @@ describe('the Coach’s fingerprint', () => {
     const [first, second] = await twoFingerprints(
       await migratedDatabase(
         await startTestEnvironment('backend', {
-          without: ['api', 'jobs', 'intervals', 'console'],
+          with: [],
         })
       ),
       situationsOf('first')

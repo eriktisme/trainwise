@@ -7,6 +7,15 @@
       "inputs": ["workers/*/wrangler.json"],
       "outputs": ["workers/*/worker-configuration.d.ts"]
     },
+    "tests": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/console/{src,worker}/**/*.ts",
+        "$TURBO_ROOT$/site/{src,worker}/**/*.ts",
+        "$TURBO_ROOT$/site/security-headers.json"
+      ]
+    },
     "lint": {
       "dependsOn": ["transit", "types"]
     },

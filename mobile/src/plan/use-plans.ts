@@ -33,7 +33,7 @@ export function usePlans() {
     db,
     today,
     current,
-    draft: draft && approving(draft, current, today, done),
+    draft: draft && approving(draft, current, today, trained),
     trained,
     done,
   }

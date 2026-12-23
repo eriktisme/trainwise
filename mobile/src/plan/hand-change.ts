@@ -13,6 +13,7 @@ import type { PhoneDatabase } from '@/update/update'
 
 import { addDays } from './days'
 import type { MoveFacts } from './move'
+import { totalOf } from './workout-size'
 
 /** A Version as a change by hand rewrites it: its Phases, and the reasons its Workouts name by place. */
 export interface HandPlan {
@@ -42,20 +43,8 @@ export const optionOf = (
 const inWeek = (startsOn: string, date: string) =>
   date >= startsOn && date <= addDays(startsOn, 6)
 
-// What a Workout adds to its Week, as TrainWise counts it: a Goal Event nothing, mobility only its minutes.
-const sizeOf = (workout: PlannedWorkout) => ({
-  load:
-    workout.kind === 'goal-event' || workout.kind === 'mobility'
-      ? 0
-      : (workout.trainingLoad ?? 0),
-  minutes: workout.kind === 'goal-event' ? 0 : (workout.minutes ?? 0),
-})
-
 // Where a Workout came from, which a later change of its day replaces, as the engine keeps only the newest.
 const DAY_CODES = new Set(['moved', 'swapped', 'swapped-for-readiness'])
-
-const total = (list: readonly PlannedWorkout[], of: 'load' | 'minutes') =>
-  list.reduce((sum, each) => sum + sizeOf(each)[of], 0)
 
 // Each arriving Workout after those already on its day, as Hermes has no toSorted.
 const placed = (
@@ -89,11 +78,11 @@ const withWorkouts = (
         ...week,
         trainingLoad: Math.max(
           0,
-          week.trainingLoad + total(gained, 'load') - total(lost, 'load')
+          week.trainingLoad + totalOf(gained, 'load') - totalOf(lost, 'load')
         ),
         minutes: Math.max(
           0,
-          week.minutes + total(gained, 'minutes') - total(lost, 'minutes')
+          week.minutes + totalOf(gained, 'minutes') - totalOf(lost, 'minutes')
         ),
         workouts: placed(
           week.workouts.filter(

@@ -44,7 +44,7 @@ const cannotBeSaved = {
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals', 'console'],
+    with: [],
   })
   connection = await connect((await migratedDatabase(environment)).workerUrl)
   expect(await addActivity('user_holds_the_id', taken)).toEqual(ACCEPTED)

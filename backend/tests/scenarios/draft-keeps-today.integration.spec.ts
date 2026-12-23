@@ -37,7 +37,7 @@ onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['intervals', 'console'],
+    with: ['api', 'jobs'],
     // Each test waits for one Draft, never a burst, so the delay would only add 2 s to each.
     settings: {
       clerkJwtKey: clerk.jwtKey,
