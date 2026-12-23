@@ -16,7 +16,7 @@ appId: dev.trainwise.app
 - tapOn: Continue
 # At the largest text size the title scrolls away as the code's field takes the keyboard, and the line under the field stays.
 - extendedWaitUntil:
-    visible: "Check your email|.*(receive a code|Resend).*"
+    visible: 'Check your email|.*(receive a code|Resend).*'
     timeout: 15000
 - inputText: '424242'
 # Signing up also asks for a name, which the Clerk instance requires; signing in does not.
