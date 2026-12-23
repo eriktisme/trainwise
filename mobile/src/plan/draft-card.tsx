@@ -14,7 +14,12 @@ import { approveDraft, declineDraft } from './approve'
 import { whatChanged } from './changes'
 import { dateOf } from './days'
 import { draftedFrom } from './not-planned'
-import { DRAFT_WAITS, type PlanRow } from './rows'
+import {
+  DRAFT_WAITS,
+  type PlanRow,
+  readSeasonPlans,
+  SEASON_PLAN_TABLES,
+} from './rows'
 import { tradeOffLines } from './trade-offs'
 
 /** The Draft's card as the phone holds it, answered in place: on the Plan tab, and in Waiting for you. */
@@ -32,6 +37,7 @@ export function DraftToAnswer({
   const today = useToday()
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
+  const { own } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   return (
     <DraftCard
       cannotAccept={cannotAccept}
@@ -39,6 +45,7 @@ export function DraftToAnswer({
       draft={draft}
       onApprove={() => approveDraft(db, draft.id)}
       onDecline={() => declineDraft(db, draft.id)}
+      own={own}
       today={today}
       tradeOffs={tradeOffLines(draft.tradeOffs, {
         goalEvents: events,
@@ -61,6 +68,7 @@ export function DraftCard({
   draft,
   onApprove,
   onDecline,
+  own,
   today,
   tradeOffs,
 }: {
@@ -70,13 +78,15 @@ export function DraftCard({
   readonly draft: PlanRow
   readonly onApprove: () => unknown
   readonly onDecline: () => unknown
+  /** The Workouts of the current plan whose exercises the Athlete changed, by ID. */
+  readonly own?: ReadonlySet<string>
   readonly today: string
   /** What the Draft gave up and why, in words. */
   readonly tradeOffs: readonly string[]
 }) {
   const drafted = formatDayOfYear(draft.draftedAt, dateOf(today))
   const changes =
-    current === undefined ? [] : whatChanged(current, draft, today)
+    current === undefined ? [] : whatChanged(current, draft, today, own)
   return (
     <View
       testID="plan-draft"

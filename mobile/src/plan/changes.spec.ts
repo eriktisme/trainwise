@@ -126,7 +126,7 @@ describe('what a Draft changes', () => {
 
   it('says when nothing the Athlete would see changes', () => {
     expect(whatChanged(current, current, TODAY)).toEqual([
-      'The same phases and workouts, made from your latest changes.',
+      'The same phases, workouts and exercises, made from your latest changes.',
     ])
   })
 
@@ -144,6 +144,8 @@ describe('what a Draft changes', () => {
       changes([
         { startedAt: new Date(2026, 11, 8, 7), workoutId: null, match: null },
       ])
-    ).toEqual(['The same phases and workouts, made from your latest changes.'])
+    ).toEqual([
+      'The same phases, workouts and exercises, made from your latest changes.',
+    ])
   })
 })
