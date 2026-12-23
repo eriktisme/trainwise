@@ -123,6 +123,17 @@ export const runningRestAfter = (event: GoalEvent): number => {
 export const restartFactor = (days: number): number =>
   days <= 3 ? 0.9 : days <= 7 ? 0.8 : days <= 14 ? 0.7 : days <= 28 ? 0.6 : 0.5
 
+/** Time off of this many days, first and last included, comes back in steps instead of by `restartFactor`. */
+export const RETURN_DAYS = [6, 28] as const
+
+/**
+ * How much of the training before time off each step of the return holds,
+ * after Daniels' Running Formula, a coach's rule and not a trial. Its steps
+ * share the length of the time off; that they each last all of it after an
+ * illness, injury or surgery, and hold for cycling too, is our own caution.
+ */
+export const RETURN_SHARES = [0.5, 0.75] as const
+
 const MEDICAL = ['illness', 'injury', 'surgery'] as const
 
 // Pain that stopped training restarts as an injury does.
@@ -263,13 +274,13 @@ export const longMostMinutes = (
   if (sport === 'running') {
     if (!towards) return 75
     return anchor.distanceMeters >= MARATHON
-      ? 180
+      ? LONG_RUN_MOST_MINUTES
       : anchor.distanceMeters >= HALF_MARATHON
         ? 120
         : 90
   }
   if (!towards) return 150
-  return anchor.distanceMeters >= LONG_RIDE ? 330 : 210
+  return anchor.distanceMeters >= LONG_RIDE ? LONG_RIDE_MOST_MINUTES : 210
 }
 
 /** A longest recent session below this share of what the Goal Event needs is a gap, and the long run towards an A half marathon or marathon grows to it by Peak. */
@@ -280,6 +291,15 @@ export const LONG_RUN_STEP_MINUTES = 5
 
 /** Growing towards an A half marathon or marathon never takes the long run past this share of the Week's running. */
 export const GROWN_LONG_RUN_MOST_SHARE = 0.5
+
+/** How much longer the long ride gets from one loading Week to the next towards a Goal Event of its own: our choice, since no study was found on it. */
+export const LONG_RIDE_STEP_MINUTES = 15
+
+/** The longest long run planned for anyone, however long the Athlete runs already. */
+export const LONG_RUN_MOST_MINUTES = 180
+
+/** The longest long ride planned for anyone, however long the Athlete rides already. */
+export const LONG_RIDE_MOST_MINUTES = 330
 
 export const EASY_LEAST_MINUTES = 30
 

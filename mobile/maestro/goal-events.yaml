@@ -85,10 +85,13 @@ appId: dev.trainwise.app
     timeout: 90000
     element: Your stretch time needs to be faster.*
     direction: UP
-# The field sits just above its problem; at the largest text size it may still be under the bar at the top, where a tap scrolls the form back to its top.
-- swipe:
-    start: 10%, 40%
-    end: 10%, 70%
+# The field sits just above its problem; centred, as at the largest text size it may still be under the bar at the top, where a tap scrolls the form back to its top.
+- scrollUntilVisible:
+    timeout: 90000
+    element:
+      id: goal-event-stretch
+    direction: UP
+    centerElement: true
 - tapOn:
     id: goal-event-stretch
 - eraseText: 10

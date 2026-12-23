@@ -49,6 +49,8 @@ appId: dev.trainwise.app
     element:
       id: save-sports
     centerElement: true
+    # Under what strength is for, many swipes down at the largest text size.
+    timeout: 90000
 - tapOn:
     id: save-sports
 # The fake history holds strength, so Hevy is offered next unless it is connected; setup-hevy.yaml covers that step.

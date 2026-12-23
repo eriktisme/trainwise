@@ -200,7 +200,8 @@ const BETTER_THAN =
 const INJURED = /^\s+(?:an injury|something (?:serious|worse))\b/i
 // A risk weighed against its opposite, as in you might train through something serious, or worry about something minor.
 const RISK_BEFORE = /\byou (?:might|could|may)\s+$/i
-const RISK_AFTER = /^\s+something (?:serious|worse),? or worry\b/i
+const RISK_AFTER =
+  /^\s+something (?:serious|worse|that needs (?:care|rest)),? or worry\b/i
 
 const warned = (before: string, after: string): boolean =>
   (RISK_BEFORE.test(before) && RISK_AFTER.test(after)) ||

@@ -91,7 +91,7 @@ describe('what the plan will do with time off', () => {
   })
 
   it('says how many days back are easy', () => {
-    expect(lines(injury)).toContain('Your first 7 days back are easy.')
+    expect(lines(injury)).toContain('Your first 30 days back are easy.')
   })
 })
 
@@ -103,8 +103,23 @@ const days = (from: string, to: string) => ({
 
 describe('the easy days back', () => {
   it.each([
-    ['an illness, injury or surgery', { ...injury }, 7],
+    ['an injury of 15 days', { ...injury }, 30],
     ['one until cleared', { ...injury, endsOn: null }, 7],
+    [
+      'a surgery of 16 days',
+      { type: 'surgery', easeBack: false, ...days('2027-04-05', '2027-04-20') },
+      32,
+    ],
+    [
+      'a surgery of 5 weeks',
+      { type: 'surgery', easeBack: false, ...days('2027-04-05', '2027-05-09') },
+      7,
+    ],
+    [
+      'a holiday of a week',
+      { type: 'holiday', easeBack: false, ...days('2027-04-05', '2027-04-11') },
+      8,
+    ],
     [
       'a holiday of 3 days',
       {

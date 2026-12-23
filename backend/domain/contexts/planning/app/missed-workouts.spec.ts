@@ -16,7 +16,8 @@ import { approveProposal } from './proposals'
 import { NO_DECLINES } from '@/tests/declines'
 
 // Its second Week: an easy ride on Tuesday, a tempo run on Wednesday, and Friday's easy run after.
-const twoEvent = SCENARIOS['two-event'] as PlanInput
+// Its runs are left out, so its long run leaves that easy run room for the missed one.
+const { recentRuns: _runs, ...twoEvent } = SCENARIOS['two-event'] as PlanInput
 const TUESDAY = 'id-2027-01-12/0'
 const WEDNESDAY = 'id-2027-01-13/0'
 

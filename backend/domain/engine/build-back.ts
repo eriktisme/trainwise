@@ -15,6 +15,7 @@ import { ceilingAfter, historyLoads } from './plan-season'
 import { EASY_LEAST_MINUTES } from './rules'
 import { longestRunBefore, mostRunMinutes, type RunOn } from './run-length'
 import { atShortest } from './shortest'
+import { returnCaps } from './time-off-return'
 
 /** A Workout of a later Week, as it is and as building back gradually leaves it. */
 export interface BuildBackChange {
@@ -39,8 +40,11 @@ const weeksOf = (plan: SeasonPlan): Week[] =>
 
 const overEach = (input: PlanInput, weeks: readonly Week[]): boolean[] => {
   const loads = [...historyLoads(input)]
+  const capOf = returnCaps(input, loads.slice())
   return weeks.map((week) => {
-    const over = countedLoad(week) > Math.max(ceilingAfter(loads), doneOf(week))
+    const over =
+      countedLoad(week) >
+      Math.max(ceilingAfter(loads), doneOf(week), capOf(week, loads)?.cap ?? 0)
     loads.push(countedLoad(week))
     return over
   })
@@ -189,10 +193,15 @@ export const buildBackGradually = (
   const tooLongBefore = new Set(overlongRuns(input, allBefore))
   const first = Math.min(...changed)
   const loads = [...historyLoads(input)]
+  const capOf = returnCaps(input, loads.slice())
   const runs = runsDone(input)
   const trims: BuildBackChange[] = []
   now.forEach((week, i) => {
-    const ceiling = Math.max(ceilingAfter(loads), doneOf(week))
+    const ceiling = Math.max(
+      ceilingAfter(loads),
+      doneOf(week),
+      capOf(week, loads)?.cap ?? 0
+    )
     let load = countedLoad(week)
     const workouts = [...week.workouts]
     if (i >= first) {

@@ -603,9 +603,9 @@ describe('filling a Week', () => {
     const scenario = SCENARIOS['two-event'] as PlanInput
     const plan = planSeason({
       ...scenario,
-      availability: { ...scenario.availability, hoursPerWeek: 5 },
+      availability: { ...scenario.availability, hoursPerWeek: 5.5 },
     })
-    const week = weeksOf(plan).find(({ startsOn }) => startsOn === '2027-04-05')
+    const week = weeksOf(plan).find(({ startsOn }) => startsOn === '2027-04-19')
 
     expect(
       week?.workouts.flatMap((w) =>

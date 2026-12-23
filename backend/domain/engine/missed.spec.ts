@@ -64,17 +64,17 @@ describe('a Missed Workout', () => {
   it('is rescheduled as planned in place of a later easy session of its Sport, the other easy ones shortened to make room', () => {
     const { resolutions, changes } = missedOn(
       'time-crunched',
-      '2027-05-03',
-      '2027-05-04'
+      '2027-05-10',
+      '2027-05-11'
     )
 
     expect(
       resolutions.map(({ resolution, instead }) => [resolution, instead?.date])
-    ).toEqual([['reschedule', '2027-05-05']])
+    ).toEqual([['reschedule', '2027-05-12']])
     expect(changes.map(({ to }) => [to.date, to.kind])).toEqual([
-      ['2027-05-05', 'hard'],
-      ['2027-05-06', 'easy'],
-      ['2027-05-09', 'easy'],
+      ['2027-05-12', 'hard'],
+      ['2027-05-13', 'easy'],
+      ['2027-05-16', 'easy'],
     ])
     expect(changes.map(({ to }) => codesOf(to.reasons).at(-1))).toEqual([
       'rescheduled',

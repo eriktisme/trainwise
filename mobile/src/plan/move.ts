@@ -137,7 +137,7 @@ const RULE_LINES: Readonly<
   'run-length': () =>
     'Too big a step up from your longest run in the 30 days before it',
   'load-limit': ({ nextWeek }) =>
-    `${nextWeek ? 'Next' : 'This'} week would build load faster than is safe`,
+    `${nextWeek ? 'Next' : 'This'} week would build load faster than we plan for`,
   hours: ({ nextWeek }) =>
     `${nextWeek ? 'Next' : 'This'} week would run past the hours you have`,
 }

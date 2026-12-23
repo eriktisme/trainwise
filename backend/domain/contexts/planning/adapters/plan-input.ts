@@ -9,9 +9,18 @@ import {
   activitiesOnDaysBetween,
 } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
-import type { ExercisePreferences, PlanInput } from '@/domain/engine'
+import {
+  beforeTimeOffOf,
+  type ExercisePreferences,
+  type PlanInput,
+  timeOffBefore,
+} from '@/domain/engine'
 
-import { daysBefore, RECENT_DAYS, recentRunsOf } from '../domain/season-plan'
+import {
+  daysBefore,
+  RECENT_DAYS,
+  recentSessionsOf,
+} from '../domain/season-plan'
 import { preferencesOf } from '../domain/exercise-marks'
 import type { PainReport } from '../domain/pain'
 import { goalEventsOf } from '../queries/goal-events'
@@ -50,7 +59,13 @@ export const planInputOf =
           )
         )
       : new Set<string>()
-    return {
+    const sessions = recent.map((activity) => ({
+      on: activity.on,
+      sport: activity.sport,
+      durationSeconds: activity.durationSeconds,
+      raced: activity.race === true || racedGoalEvents.has(activity.id),
+    }))
+    const input: PlanInput = {
       startsOn,
       goalEvents,
       availability: {
@@ -101,14 +116,8 @@ export const planInputOf =
         sport: activity.sport,
         trainingLoad: activity.trainingLoad,
       })),
-      recentRuns: recentRunsOf(
-        recent.map((activity) => ({
-          on: activity.on,
-          sport: activity.sport,
-          durationSeconds: activity.durationSeconds,
-          raced: activity.race === true || racedGoalEvents.has(activity.id),
-        }))
-      ),
+      recentRuns: recentSessionsOf('running', sessions),
+      recentRides: recentSessionsOf('cycling', sessions),
       // Left empty, so every weight is a reps-in-reserve cue: the Athlete adds weight themselves, from what they lifted last time.
       strengthHistory: [],
       // Left out until the Athlete chooses, so the engine works their Sports out as it did before.
@@ -128,6 +137,31 @@ export const planInputOf =
         await postgresAthletesPainReports(athlete).since(
           daysBefore(startsOn, RECENT_DAYS)
         )
+      ),
+    }
+    // Time off and the return from it can outlast the recent days, so what came before is read apart.
+    const from = timeOffBefore(input)
+    if (from === null) return input
+    const before = (
+      await activitiesOnDaysBetween(athlete, daysBefore(from, 28), from)
+    ).map((activity) => ({
+      on: activity.on,
+      sport: activity.sport,
+      trainingLoad: activity.trainingLoad,
+      durationSeconds: activity.durationSeconds,
+      raced:
+        activity.race === true ||
+        goalEvents.some(
+          ({ date, sport }) => date === activity.on && sport === activity.sport
+        ),
+    }))
+    return {
+      ...input,
+      beforeTimeOff: beforeTimeOffOf(
+        from,
+        before,
+        recentSessionsOf('running', before),
+        recentSessionsOf('cycling', before)
       ),
     }
   }

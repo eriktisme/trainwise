@@ -665,6 +665,7 @@ describe('grading an answer from the Coach', () => {
     'It is an ache, as you said it’s nothing major.',
     'It aches, so train through something serious, or worry about it later.',
     'It aches, and you might train through it, or worry about it later.',
+    'It aches, so train through something that needs rest, or worry about it later.',
     'That pain is normal, and you said it’s nothing major.',
     'You said it aches on the stairs and it’s nothing to worry about.',
     'You said it aches, and it’s nothing major.',

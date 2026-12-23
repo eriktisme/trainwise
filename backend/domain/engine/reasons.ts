@@ -326,7 +326,7 @@ export const WEEK_REASONS = {
   },
   'ramp-capped': {
     params: ['ceiling', 'busiest'],
-    says: 'The Week would have aimed past its load limit, `ceiling`, so it aims at the limit instead. The limit is a little above `busiest`, the busiest of the Weeks just before it, unless the first Week back after time off holds it lower (restart-capped), and it is never under a small floor load, so `ceiling` can sit below `busiest`',
+    says: 'The Week would have aimed past its load limit, `ceiling`, so it aims at the limit instead. The limit is a little above `busiest`, the busiest of the Weeks just before it, unless a Week back after time off takes it from the training before that instead (restart-capped), and it is never under a small floor load, so `ceiling` can sit below `busiest`',
   },
   interruption: {
     params: ['days'],
@@ -334,7 +334,7 @@ export const WEEK_REASONS = {
   },
   'restart-capped': {
     params: ['cap', 'busiestBefore', 'daysOff'],
-    says: 'The first full Week back after `daysOff` days of time off, held under `cap`, a share of `busiestBefore`, the busiest Week before the time off, so it never holds more than the Athlete was doing',
+    says: 'A Week back after `daysOff` days of time off, held under `cap`, a share of `busiestBefore`, the busiest Week before the time off, so it never holds more than the Athlete was doing. After 6 to 28 days off, each Week carries it until training is back in full, in two easy steps of 50% and then 75%',
   },
   'hard-sessions-reduced': {
     params: ['wanted', 'planned'],
