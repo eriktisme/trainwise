@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { StrengthWorkout } from '@/domain/engine'
+import type { Exercise, StrengthWorkout } from '@/domain/engine'
+import { canonical } from '@/domain/platform/canonical'
 
 import {
   changesFromHevy,
@@ -47,22 +48,69 @@ describe('a strength Workout as a Hevy routine', () => {
     ).toEqual([
       [
         { type: 'normal', weight_kg: 80, reps: 5, duration_seconds: null },
-        null,
+        'Squat deep, stand up fast.',
       ],
       [
         { type: 'normal', weight_kg: null, reps: 5, duration_seconds: null },
-        'Pick a weight that leaves 2 reps in reserve.',
+        'Pick a weight that leaves 2 reps in reserve. Squat deep, stand up fast.',
       ],
     ])
   })
+
+  it('says how hard a bodyweight exercise counted in reps should feel, and nothing on a hold', () => {
+    const bodyweight = (
+      exercise: string,
+      set: { reps: number; seconds: null } | { reps: null; seconds: number },
+      more: Partial<Exercise> = {}
+    ): Exercise => ({
+      ...SQUAT,
+      exercise,
+      sets: [set],
+      weight: null,
+      ...more,
+    })
+    const notes = (minutes: number) =>
+      routineOf({
+        ...workout([
+          bodyweight(
+            'bulgarian-split-squat',
+            { reps: 10, seconds: null },
+            { eachSide: true }
+          ),
+          bodyweight('push-up', { reps: 20, seconds: null }),
+          bodyweight('jump-squat', { reps: 8, seconds: null }),
+          bodyweight('plank', { reps: null, seconds: 40 }),
+          // One of the Athlete's own, which TrainWise cannot say how to do.
+          bodyweight(
+            'hevy:pull-up',
+            { reps: 8, seconds: null },
+            { sizedFrom: 'inverted-row' }
+          ),
+        ]),
+        minutes,
+      }).exercises.map((each) => each.notes)
+
+    expect(notes(45)).toEqual([
+      'Each side. Leave 2 reps in reserve. Squat deep, stand up fast. Too easy? Do up to 15 reps, then lower slowly.',
+      'Leave 2 reps in reserve. Chest right down, push up fast. Too easy? Lower slowly.',
+      'Stop when your jumps get lower.',
+      null,
+      'Leave 2 reps in reserve. Too easy? Do up to 15 reps, then lower slowly.',
+    ])
+    // The shorter session is there to do less, so it never asks for more.
+    expect(notes(30).join(' ')).not.toContain('Too easy?')
+  })
 })
 
-const wanted = (key: string): WantedRoutine => ({
-  key,
-  date: key.slice(0, 10),
-  routine: { title: key, notes: '', exercises: [] },
-  content: key,
-})
+const wanted = (key: string, title = key): WantedRoutine => {
+  const routine = { title, notes: '', exercises: [] }
+  return {
+    key,
+    date: key.slice(0, 10),
+    routine,
+    content: canonical(routine),
+  }
+}
 
 const slot = (at: number, content: string | null): HevySlot => ({
   slot: at,
@@ -84,13 +132,62 @@ describe('which Hevy routines to send', () => {
     ).toEqual([])
     // The second session left the plan, so its routine rests.
     expect(
-      slotChanges([], [slot(0, first.content), slot(1, 'old')], []).map(
-        (change) => [change.slot, change.routine.title]
-      )
+      slotChanges(
+        [],
+        [slot(0, first.content), slot(1, wanted('old').content)],
+        []
+      ).map((change) => [change.slot, change.routine.title])
     ).toEqual([
       [0, 'TrainWise: nothing planned'],
       [1, 'TrainWise: nothing planned'],
     ])
+  })
+})
+
+describe('a routine already in Hevy when TrainWise words a cue anew', () => {
+  const routine = routineOf(
+    workout([{ ...SQUAT, weight: { kind: 'reps-in-reserve', reps: 2 } }])
+  )
+  const reworded = {
+    ...routine,
+    exercises: routine.exercises.map((each) => ({
+      ...each,
+      notes: 'As an older TrainWise worded it.',
+    })),
+  }
+  const want = {
+    ...wanted('2026-12-15/strength-0'),
+    routine,
+    content: canonical(routine),
+  }
+  const delivery = {
+    key: want.key,
+    date: want.date,
+    status: 'sent' as const,
+    failure: null,
+    eventId: null,
+    content: null,
+  }
+
+  it('is left as it is, so nothing the Athlete changed on it in Hevy is undone', () => {
+    expect(
+      slotChanges([want], [slot(0, canonical(reworded))], [delivery])
+    ).toEqual([])
+  })
+
+  it('is sent again, with the new cues, once its session changes', () => {
+    const lighter = {
+      ...reworded,
+      exercises: reworded.exercises.map((each) => ({
+        ...each,
+        sets: each.sets.slice(1),
+      })),
+    }
+    expect(
+      slotChanges([want], [slot(0, canonical(lighter))], [delivery]).map(
+        (change) => change.routine
+      )
+    ).toEqual([routine])
   })
 })
 

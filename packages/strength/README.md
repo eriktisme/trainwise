@@ -12,6 +12,7 @@ Why each range is what it is stands beside it in `ranges.ts`, and the rules a ch
 - `catalogue.ts`: the catalogue, the Exercise List's shape, and `closestExercises`, which ranks the catalogue by how close each is to an exercise from Hevy.
 - `sessions.ts`: what each strength template holds, and `prescriptionOf`, how a template of a Workout's minutes prescribes an Exercise.
 - `ranges.ts`: each strength Exercise's range of sets and reps, or seconds of a hold.
+- `cues.ts`: how hard a set should feel and how to do it, in the words both the app and Hevy's notes show.
 - `search.ts`: `searchExerciseList`, the search of the Exercise List the Coach and the app share.
 - `changes.ts`: `editExercises`, which applies the Athlete's edits to a Workout or says why not, `sessionLoad`, the Workout's load once its sets and reps change, and `fitsWeek` and `mostThatFits`, the Week's load limit.
 

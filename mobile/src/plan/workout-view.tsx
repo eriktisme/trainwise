@@ -1,4 +1,5 @@
 import type { PlannedWorkout } from '@repo/contracts'
+import { cueOf } from '@repo/strength'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
 import type { GoalEventLine } from '@/forecast/goal-event-line'
@@ -9,6 +10,7 @@ import { Icon } from '@/ui/icon'
 import { NumberRow } from '@/ui/number-row'
 import { Stacking } from '@/ui/stacking'
 import { SPORT_FILLS } from '@/ui/sport'
+import { strengthOf } from '@/strength/changes'
 import { LikeSwapCard } from '@/strength/mark-toggles'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
@@ -199,6 +201,9 @@ function Exercises({
   readonly changing: ExerciseChanging | undefined
 }) {
   const rows = exerciseRows(workout.exercises)
+  const cues = workout.exercises.map((each) =>
+    cueOf(strengthOf(each), workout.minutes ?? 0)
+  )
   if (rows.length === 0)
     return (
       <Text testID="workout-exercises" variant="caption">
@@ -241,29 +246,42 @@ function Exercises({
           {rows.map((row, index) => {
             const how = [row.load, row.rest].filter((part) => part !== null)
             const note = changing?.notes[index] ?? null
+            const cue = cues[index] ?? null
             const spoken = spokenDetail(
               [
                 row.name,
                 row.sets,
                 ...how,
                 ...(note === null ? [] : [note]),
+                ...(cue === null ? [] : [cue]),
               ].join(', ')
             )
+            const caption = how.join('\u00a0· ')
             const content = (
               <>
-                {stacked ? null : (
-                  <Text variant="caption" className="w-6 font-semibold">
-                    {String(index + 1)}
-                  </Text>
-                )}
-                <View className={`gap-0.5 ${stacked ? '' : 'flex-1'}`}>
-                  <Text className="font-medium">{row.name}</Text>
-                  {how.length === 0 ? null : (
-                    // The dot keeps to the part before it, so a wrapped line never starts with one.
-                    <Text variant="caption">{how.join('\u00a0· ')}</Text>
+                <View
+                  className={`gap-x-3 gap-y-0.5 ${stacked ? '' : 'flex-row items-baseline'}`}
+                >
+                  {stacked ? null : (
+                    <Text variant="caption" className="w-6 font-semibold">
+                      {String(index + 1)}
+                    </Text>
                   )}
+                  <Text className={`font-medium ${stacked ? '' : 'flex-1'}`}>
+                    {row.name}
+                  </Text>
+                  <Text className="font-semibold tabular-nums">{row.sets}</Text>
                 </View>
-                <Text className="font-semibold tabular-nums">{row.sets}</Text>
+                {/* Under the name and across to the edge, so a cue takes as few lines as it can. */}
+                <View className={`gap-0.5 ${stacked ? '' : 'pl-9'}`}>
+                  {caption === '' ? null : (
+                    // The dot keeps to the part before it, so a wrapped line never starts with one.
+                    <Text variant="caption">
+                      {caption.charAt(0).toUpperCase() + caption.slice(1)}
+                    </Text>
+                  )}
+                  {cue === null ? null : <Text variant="caption">{cue}</Text>}
+                </View>
               </>
             )
             return (
@@ -272,7 +290,7 @@ function Exercises({
                   <View
                     accessible
                     accessibilityLabel={spoken}
-                    className={`gap-x-3 gap-y-0.5 py-3 ${stacked ? '' : 'flex-row items-baseline'}`}
+                    className="gap-0.5 py-3"
                   >
                     {content}
                   </View>
@@ -283,7 +301,7 @@ function Exercises({
                     accessibilityLabel={spoken}
                     accessibilityHint="Opens its sets, reps and swaps"
                     onPress={() => changing.onOpen(index)}
-                    className={`gap-x-3 gap-y-0.5 py-3 active:opacity-70 ${stacked ? '' : 'flex-row items-baseline'}`}
+                    className="gap-0.5 py-3 active:opacity-70"
                   >
                     {content}
                   </Pressable>
