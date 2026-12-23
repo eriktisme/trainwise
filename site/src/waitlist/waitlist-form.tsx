@@ -2,10 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRef, useState, type MouseEvent } from 'react'
-import { useForm, useWatch, type FieldErrors } from 'react-hook-form'
+import { useForm, type FieldErrors } from 'react-hook-form'
 
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
+import { toast } from '@repo/ui/components/sonner'
 
 import { SEASON_LOG_FIELD } from './answer'
 import type { Place } from './place'
@@ -17,6 +18,7 @@ export type Start = 'ready' | JoinResult | 'needs-javascript'
 const NOT_AN_EMAIL = 'Enter a full email address, like name@example.com.'
 const UNREACHABLE =
   "Couldn't reach TrainWise. Check your connection and try again."
+const FAILED = 'Something went wrong on our side. Try again in a few minutes.'
 const UNVERIFIED = "Couldn't confirm you're a person. Try again."
 const NEEDS_JAVASCRIPT =
   'Joining needs JavaScript. Turn it on in your browser, then try again.'
@@ -30,7 +32,7 @@ const START_ERRORS: Readonly<
   ready: undefined,
   joined: undefined,
   invalid: { email: { type: 'validate', message: NOT_AN_EMAIL } },
-  failed: { root: { type: 'unreachable', message: UNREACHABLE } as RootError },
+  failed: { root: { type: 'failed', message: FAILED } as RootError },
   unverified: {
     root: { type: 'unverified', message: UNVERIFIED } as RootError,
   },
@@ -38,6 +40,9 @@ const START_ERRORS: Readonly<
     root: { type: 'needs-javascript', message: NEEDS_JAVASCRIPT } as RootError,
   },
 }
+
+// One id for both forms, so a new failure replaces the last toast.
+const FAILURE_TOAST = 'waitlist-failure'
 
 const post = async (request: WaitlistRequest, token: string) => {
   const body = new FormData()
@@ -146,7 +151,6 @@ export const WaitlistForm = ({
     clearErrors,
     setError,
     getValues,
-    control,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<WaitlistRequest>({
     resolver: zodResolver(WaitlistRequest),
@@ -155,7 +159,6 @@ export const WaitlistForm = ({
     defaultValues: { email: startEmail, seasonLog: startSeasonLog },
     errors: START_ERRORS[start],
   })
-  const askingForLog = useWatch({ control, name: 'seasonLog' })
   const [sentBack, setSentBack] = useState(start === 'joined')
   const takeCursor = useRef(false)
   const inputId = `email-${place}`
@@ -166,22 +169,27 @@ export const WaitlistForm = ({
     turnstileIn(() => document.getElementById(checkId))
   )
 
+  // The error has no message, so it is said once, in the toast; only the page without JavaScript says it in the form.
+  const fail = (message: string) => {
+    setError('root', { type: 'failed' })
+    toast.error(message, { id: FAILURE_TOAST })
+  }
+
   const join = handleSubmit(async (request) => {
+    toast.dismiss(FAILURE_TOAST)
     const token = await turnstile.token()
     if (token === undefined) {
-      setError('root', { type: 'unverified', message: UNVERIFIED })
+      fail(UNVERIFIED)
       return
     }
     try {
       const result = await post(request, token)
       if (result === 'invalid')
         setError('email', { type: 'validate', message: NOT_AN_EMAIL })
-      if (result === 'unverified')
-        setError('root', { type: 'unverified', message: UNVERIFIED })
-      if (result === 'failed')
-        setError('root', { type: 'unreachable', message: UNREACHABLE })
+      if (result === 'unverified') fail(UNVERIFIED)
+      if (result === 'failed') fail(FAILED)
     } catch {
-      setError('root', { type: 'unreachable', message: UNREACHABLE })
+      fail(UNREACHABLE)
     } finally {
       turnstile.reset()
     }
@@ -232,15 +240,7 @@ export const WaitlistForm = ({
 
   const invalid = errors.email !== undefined
   const failed = errors.root !== undefined
-  const note = invalid
-    ? NOT_AN_EMAIL
-    : failed
-      ? (errors.root?.message ?? UNREACHABLE)
-      : isSubmitting
-        ? 'Adding you to the list…'
-        : askingForLog
-          ? 'We only use your email to send your invite and, once you confirm, the season log.'
-          : 'We only use your email to send your invite.'
+  const note = invalid ? NOT_AN_EMAIL : errors.root?.message
   const email = register('email', { onChange: () => clearErrors() })
   const seasonLog = register('seasonLog')
 
@@ -325,10 +325,17 @@ export const WaitlistForm = ({
         id={noteId}
         role="status"
         aria-live="polite"
-        className={`mt-2.5 flex min-h-5 items-start gap-2 text-sm leading-[1.5] ${invalid || failed ? 'text-danger' : 'text-muted'}`}
+        className="text-sm leading-[1.5] text-danger"
       >
-        {invalid || failed ? <AlertIcon /> : null}
-        <span className="text-pretty">{note}</span>
+        {note === undefined ? null : (
+          <div className="mt-2.5 flex items-start gap-2">
+            <AlertIcon />
+            <span className="text-pretty">{note}</span>
+          </div>
+        )}
+        {isSubmitting ? (
+          <span className="sr-only">Adding you to the list…</span>
+        ) : null}
       </div>
     </form>
   )

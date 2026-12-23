@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { signIn } from '@/domain/contexts/athletes'
 import { connect, type Connection } from '@/domain/db/connection'
-import { consoleBinding } from '@/tests/console'
+import { serviceBinding } from '@/tests/service-binding'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
@@ -16,7 +16,7 @@ const WHY: AuditWhy = { reason: 'answering_ticket', ticketNumber: 7 }
 
 let ownerUrl: string
 let api: Connection
-let binding: Awaited<ReturnType<typeof consoleBinding>>
+let binding: Awaited<ReturnType<typeof serviceBinding<'Console'>>>
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
@@ -25,7 +25,7 @@ beforeAll(async () => {
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
   api = await connect(database.workerUrl)
-  binding = await consoleBinding()
+  binding = await serviceBinding('Console')
 })
 
 afterAll(async () => {
@@ -149,7 +149,8 @@ describe('the Activities and Delivery tab', () => {
       },
     })
     expect(tab.activities.rows).toHaveLength(2)
-    expect(JSON.stringify(tab)).not.toMatch(/secret|171/)
+    // As a JSON value, since a random ID may hold the same digits.
+    expect(JSON.stringify(tab)).not.toMatch(/secret|:171[,}\]]/)
     expect(
       await asOwner(
         ownerUrl,

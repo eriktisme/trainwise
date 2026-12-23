@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { joinWaitlist } from './waitlist'
 
+const unheard = () => undefined
+
 const SETTINGS = {
   clerk: { apiUrl: 'https://clerk.test', secretKey: 'sk_test' },
   turnstile: { url: 'https://turnstile.test', secretKey: 'turnstile_secret' },
@@ -52,7 +54,9 @@ describe('joining the waitlist', () => {
     const world = outside()
     const { sent } = world
 
-    expect(await joinWaitlist(REQUEST, SETTINGS, world.fetcher)).toBe('joined')
+    expect(await joinWaitlist(REQUEST, SETTINGS, unheard, world.fetcher)).toBe(
+      'joined'
+    )
     expect(sent).toEqual([
       {
         url: 'https://turnstile.test/turnstile/v0/siteverify',
@@ -75,7 +79,12 @@ describe('joining the waitlist', () => {
 
     for (const email of ['runner@gmail', `${'a'.repeat(300)}@example.com`])
       expect(
-        await joinWaitlist({ ...REQUEST, email }, SETTINGS, world.fetcher)
+        await joinWaitlist(
+          { ...REQUEST, email },
+          SETTINGS,
+          unheard,
+          world.fetcher
+        )
       ).toBe('invalid')
     expect(sent).toEqual([])
   })
@@ -88,11 +97,16 @@ describe('joining the waitlist', () => {
       }),
     })
 
-    expect(await joinWaitlist(REQUEST, SETTINGS, world.fetcher)).toBe(
+    expect(await joinWaitlist(REQUEST, SETTINGS, unheard, world.fetcher)).toBe(
       'unverified'
     )
     expect(
-      await joinWaitlist({ ...REQUEST, token: '' }, SETTINGS, world.fetcher)
+      await joinWaitlist(
+        { ...REQUEST, token: '' },
+        SETTINGS,
+        unheard,
+        world.fetcher
+      )
     ).toBe('unverified')
     expect(world.sent.map(({ url }) => url)).toEqual([
       'https://turnstile.test/turnstile/v0/siteverify',
@@ -104,6 +118,7 @@ describe('joining the waitlist', () => {
       await joinWaitlist(
         REQUEST,
         SETTINGS,
+        unheard,
         outside({ turnstile: new Response(null, { status: 503 }) }).fetcher
       )
     ).toBe('failed')
@@ -111,6 +126,7 @@ describe('joining the waitlist', () => {
       await joinWaitlist(
         REQUEST,
         SETTINGS,
+        unheard,
         outside({ clerk: new Response(null, { status: 503 }) }).fetcher
       )
     ).toBe('failed')
@@ -125,6 +141,7 @@ describe('asking for the season log', () => {
       await joinWaitlist(
         { ...REQUEST, seasonLog: true },
         SETTINGS,
+        unheard,
         world.fetcher
       )
     ).toBe('joined')
@@ -148,15 +165,19 @@ describe('asking for the season log', () => {
   it('fails, so the visitor tries again, when Brevo is failing or not set up, while a join without it still works', async () => {
     const opted = { ...REQUEST, seasonLog: true }
     const brevoDown = outside({ brevo: new Response(null, { status: 503 }) })
-    expect(await joinWaitlist(opted, SETTINGS, brevoDown.fetcher)).toBe(
-      'failed'
-    )
+    expect(
+      await joinWaitlist(opted, SETTINGS, unheard, brevoDown.fetcher)
+    ).toBe('failed')
 
     const unset = {
       ...SETTINGS,
       brevo: { ...SETTINGS.brevo, doiTemplateId: '' },
     }
-    expect(await joinWaitlist(opted, unset, outside().fetcher)).toBe('failed')
-    expect(await joinWaitlist(REQUEST, unset, outside().fetcher)).toBe('joined')
+    expect(await joinWaitlist(opted, unset, unheard, outside().fetcher)).toBe(
+      'failed'
+    )
+    expect(await joinWaitlist(REQUEST, unset, unheard, outside().fetcher)).toBe(
+      'joined'
+    )
   })
 })
