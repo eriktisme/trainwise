@@ -1,17 +1,18 @@
 import type { ComponentProps, ReactNode } from 'react'
 
-import { LEAD } from '../home/styles'
+import { COLUMN, HEADING, LEAD } from '../home/styles'
 import { WaitlistForm } from '../waitlist/waitlist-form'
 import type { FigureDay } from './schema'
 import type { Section } from './site'
 
-export const TEXT_COLUMN =
-  'mx-auto box-border w-full max-w-[760px] px-8 max-sm:px-5'
+/** How wide running text gets inside the page's column, so a line stays easy to read. */
+export const MEASURE = 'w-full max-w-[720px]'
 // Quiet's tabular figures also widen a hyphen, which running text is full of.
 export const READING = '[font-feature-settings:normal]'
 export const TITLE =
-  'm-0 text-[44px] leading-[1.15] font-bold tracking-[-0.025em] text-balance max-sm:text-[32px]'
-export const STANDFIRST = 'm-0 text-[18px] leading-[1.6] text-pretty text-muted'
+  'm-0 max-w-[800px] text-[44px] leading-[1.15] font-bold tracking-[-0.025em] text-balance max-sm:text-[32px]'
+export const STANDFIRST =
+  'm-0 max-w-[720px] text-[18px] leading-[1.6] text-pretty text-muted'
 
 export const BackLink = ({ section }: { readonly section: Section }) => (
   <a
@@ -31,10 +32,14 @@ export const JoinSection = ({
   readonly children: ReactNode
 }) => (
   <section id="join" className="border-t border-border">
-    <div className={`${TEXT_COLUMN} flex flex-col gap-3.5 pt-14 pb-16`}>
-      <h2 className="m-0 text-3xl font-bold tracking-[-0.02em]">{title}</h2>
-      <p className={`${LEAD} max-w-[520px] text-pretty`}>{children}</p>
-      <div className="pt-1">
+    <div
+      className={`${COLUMN} flex flex-wrap items-start justify-between gap-x-12 gap-y-6 py-16 max-sm:py-14`}
+    >
+      <div className="flex flex-[1_1_320px] flex-col gap-2.5">
+        <h2 className={HEADING}>{title}</h2>
+        <p className={`${LEAD} max-w-[420px] text-pretty`}>{children}</p>
+      </div>
+      <div className="min-w-0 flex-[1_1_420px]">
         <WaitlistForm place="foot" />
       </div>
     </div>
@@ -60,7 +65,7 @@ export const WeekFigure = ({
 }) => (
   <div
     aria-hidden="true"
-    className={`box-border flex items-end gap-1.5 rounded-xl bg-surface px-6 py-5 ${size === 'large' ? 'h-[200px]' : 'h-[130px]'}`}
+    className={`box-border flex items-end gap-1.5 rounded-xl bg-surface px-6 py-5 ${size === 'large' ? 'h-[240px] max-sm:h-[180px]' : 'h-[130px]'}`}
   >
     {days.map((day, index) => (
       <span

@@ -2,18 +2,13 @@ import { notFound } from 'next/navigation'
 import { entries, season } from 'virtual:content'
 
 import { headOf } from '../../content/head'
-import {
-  JoinSection,
-  READING,
-  STANDFIRST,
-  TEXT_COLUMN,
-  TITLE,
-} from '../../content/parts'
+import { JoinSection, READING, STANDFIRST, TITLE } from '../../content/parts'
 import { weekDates, weekOf } from '../../content/season'
 import { SeasonCard } from '../../content/season-card'
 import { SEASON_LOG } from '../../content/site'
 import { SiteFooter } from '../../home/site-footer'
 import { SiteHeader } from '../../home/site-header'
+import { COLUMN } from '../../home/styles'
 
 // The card counts down to each race, so the page is made again through the day.
 export const revalidate = 300
@@ -37,15 +32,15 @@ const SeasonLog = () => {
       <SiteHeader current={SEASON_LOG} />
       <main className={READING}>
         <div
-          className={`${TEXT_COLUMN} flex flex-col gap-[18px] pt-14 pb-10 max-sm:pt-8`}
+          className={`${COLUMN} flex flex-col gap-[18px] pt-14 pb-10 max-sm:pt-8`}
         >
           <h1 className={TITLE}>{season.title}</h1>
           <p className={STANDFIRST}>{season.description}</p>
         </div>
-        <div className={`${TEXT_COLUMN} pb-14`}>
+        <div className={`${COLUMN} pb-14`}>
           <SeasonCard season={season} entries={entries} />
         </div>
-        <section className={`${TEXT_COLUMN} pb-14`}>
+        <section className={`${COLUMN} pb-14`}>
           <h2 className="m-0 mb-5 text-3xl font-bold tracking-[-0.02em]">
             Week by week
           </h2>

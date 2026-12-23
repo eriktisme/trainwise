@@ -3,9 +3,9 @@ import { articles } from 'virtual:content'
 
 import { headOf } from '../../content/head'
 import {
+  MEASURE,
   JoinSection,
   READING,
-  TEXT_COLUMN,
   TITLE,
   WeekFigure,
 } from '../../content/parts'
@@ -14,6 +14,7 @@ import { ARTICLES } from '../../content/site'
 import type { Article } from '../../content/types'
 import { SiteFooter } from '../../home/site-footer'
 import { SiteHeader } from '../../home/site-header'
+import { COLUMN } from '../../home/styles'
 
 export const revalidate = 300
 
@@ -42,7 +43,7 @@ const Articles = () => {
       <SiteHeader current={ARTICLES} />
       <main className={READING}>
         <div
-          className={`${TEXT_COLUMN} flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-14 pb-10 max-sm:pt-8`}
+          className={`${COLUMN} flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-14 pb-10 max-sm:pt-8`}
         >
           <h1 className={TITLE}>Articles</h1>
           <a
@@ -52,7 +53,7 @@ const Articles = () => {
             Subscribe with RSS
           </a>
         </div>
-        <div className={`${TEXT_COLUMN} pb-10`}>
+        <div className={`${COLUMN} pb-10`}>
           <article className="flex flex-col gap-3.5 pb-10">
             <WeekFigure days={newest.figure} />
             <h2 className="m-0 mt-1.5 text-4xl font-bold tracking-[-0.02em] text-balance">
@@ -60,7 +61,9 @@ const Articles = () => {
                 {newest.title}
               </a>
             </h2>
-            <p className="m-0 text-lg leading-[1.6] text-pretty text-muted">
+            <p
+              className={`${MEASURE} m-0 text-lg leading-[1.6] text-pretty text-muted`}
+            >
               {newest.description}
             </p>
             <Published article={newest} />

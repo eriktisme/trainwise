@@ -6,15 +6,16 @@ import {
   BackLink,
   JoinSection,
   READING,
+  MEASURE,
   PROSE,
   STANDFIRST,
-  TEXT_COLUMN,
   TITLE,
 } from '../../../content/parts'
 import { dayMonthYear } from '../../../content/season'
 import { ARTICLES, AUTHOR, SEASON_LOG } from '../../../content/site'
 import { SiteFooter } from '../../../home/site-footer'
 import { SiteHeader } from '../../../home/site-header'
+import { COLUMN } from '../../../home/styles'
 
 interface Props {
   readonly params: Promise<{ readonly slug: string }>
@@ -53,7 +54,7 @@ const ArticlePage = async (props: Props) => {
       />
       <SiteHeader current={ARTICLES} />
       <main className={READING}>
-        <article className={`${TEXT_COLUMN} flex flex-col gap-5 pt-6 pb-16`}>
+        <article className={`${COLUMN} flex flex-col gap-5 pt-6 pb-16`}>
           <BackLink section={ARTICLES} />
           <h1 className={TITLE}>{title}</h1>
           <p className={STANDFIRST}>{description}</p>
@@ -61,11 +62,13 @@ const ArticlePage = async (props: Props) => {
             {AUTHOR} · <time dateTime={date}>{dayMonthYear(date)}</time> ·{' '}
             {minutes} min
           </p>
-          <Body components={PROSE} />
+          <div className={`${MEASURE} flex flex-col gap-5`}>
+            <Body components={PROSE} />
+          </div>
         </article>
         {others.length === 0 && season === undefined ? null : (
           <section className="border-t border-border">
-            <div className={`${TEXT_COLUMN} pt-12 pb-8`}>
+            <div className={`${COLUMN} pt-12 pb-8`}>
               <h2 className="m-0 mb-4 text-xl font-bold">Read next</h2>
               {others.map((other) => (
                 <a key={other.slug} href={pathOf(other.slug)} className={NEXT}>

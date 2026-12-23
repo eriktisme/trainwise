@@ -6,8 +6,8 @@ import {
   BackLink,
   JoinSection,
   READING,
+  MEASURE,
   PROSE,
-  TEXT_COLUMN,
   TITLE,
 } from '../../../content/parts'
 import type { Forecast } from '../../../content/schema'
@@ -16,6 +16,7 @@ import { SEASON_LOG } from '../../../content/site'
 import type { Entry } from '../../../content/types'
 import { SiteFooter } from '../../../home/site-footer'
 import { SiteHeader } from '../../../home/site-header'
+import { COLUMN } from '../../../home/styles'
 
 interface Props {
   readonly params: Promise<{ readonly slug: string }>
@@ -99,7 +100,7 @@ const EntryPage = async (props: Props) => {
       />
       <SiteHeader current={SEASON_LOG} />
       <main className={READING}>
-        <article className={`${TEXT_COLUMN} flex flex-col gap-5 pt-6 pb-14`}>
+        <article className={`${COLUMN} flex flex-col gap-5 pt-6 pb-14`}>
           <BackLink section={SEASON_LOG} />
           <p className="m-0 text-md text-muted">
             <span className="font-semibold text-foreground">
@@ -127,10 +128,12 @@ const EntryPage = async (props: Props) => {
                   ]
             })}
           </dl>
-          <Body components={PROSE} />
+          <div className={`${MEASURE} flex flex-col gap-5`}>
+            <Body components={PROSE} />
+          </div>
         </article>
         {before === undefined && after === undefined ? null : (
-          <nav aria-label="Other weeks" className={`${TEXT_COLUMN} pb-14`}>
+          <nav aria-label="Other weeks" className={`${COLUMN} pb-14`}>
             <div className="flex flex-wrap gap-x-8 gap-y-4 border-t border-border pt-5">
               <Neighbour entry={before} week={numberOf(before)} side="before" />
               <Neighbour entry={after} week={numberOf(after)} side="after" />
