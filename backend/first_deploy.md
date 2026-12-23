@@ -235,7 +235,7 @@ The API only accepts sign-ins signed by the production Clerk instance, so it nee
    ```
 
 6. On the same page, copy the Secret key, which begins `sk_live_`, and keep it.
-   The API uses it for one call only, deleting an Athlete's User when they erase their account.
+   The API uses it to delete an Athlete's User when they erase their account and to add an address to the waitlist, and the console API to find a User by email.
 
    ```bash
    pbpaste | tw_keep Clerk 'secret key'
@@ -268,7 +268,7 @@ Make one straight into 1Password, before you go on:
 openssl rand -base64 32 | tw_keep Alchemy 'state passphrase'
 ```
 
-If it is ever lost, nothing can read the secrets in the record again, and every deploy after that has to make them anew.
+If it is ever lost, nothing can read the secrets in the record again, and every deploy stops, as [Deploying](README.md#deploying) explains.
 
 ## 8. Sentry
 
