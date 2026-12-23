@@ -27,7 +27,7 @@ onFixedWeekday()
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['intervals', 'console'],
+    with: ['api', 'jobs'],
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl

@@ -50,7 +50,7 @@ These are the rules that cost the most when missed.
 - Code in another top-level area is imported through its alias, `@/domain/...` or `@/tests/...`, from `tsconfig.aliases.json`.
 - A Worker's name, compatibility settings and variable names live in its `wrangler.json`.
   `alchemy.run.ts` reads them from there, so the local environment and the deploy cannot drift.
-  A binding added to one is added to the other in the same change.
+  A binding added to one is added to the other in the same change, and `deploy/settings.spec.ts` fails until it is.
 - Expected outcomes are returned as unions, and faults are thrown.
   A log line names an error through `errorIdentity`, never by its message, and never carries a person's data.
 - A line a service level objective counts is named through `OBJECTIVE_EVENTS` in `domain/platform/log.ts`, never renamed by accident, and checked by the integration test of its path, as `README.md` under Service level objectives describes.
@@ -68,8 +68,8 @@ They need Docker and take seconds each, so they are kept for what only the real 
 
 - An integration test only for what needs real Postgres or the Worker runtime.
   Every validation branch and error case of a use case is a unit test through its port with an in-memory adapter; an HTTP endpoint or sync command gets one integration test that it works and one that it is refused.
-- An integration spec starts its environment with one `startTestEnvironment` call whose `without` is a written-out list, so `dev-env affected` can read which Workers it starts.
-  A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec, and every spec that does not need it lists it in `without`.
+- An integration spec starts its environment with one `startTestEnvironment` call whose `with` is a written-out list of only the Workers it needs, so `dev-env affected` can read which it starts.
+  A new Worker's service in `dev-env.ts` names its `sources`, or a change to it runs no spec.
 - An integration spec asserts what the system did, not what it set up.
   It drives the system through its own entry points, and waits for a positive signal, never a sleep, before asserting that something did not happen.
 - An integration spec that plans from today calls `onFixedWeekday()`, in `tests/weekdays.ts`, so it never fails on only some days of the week.

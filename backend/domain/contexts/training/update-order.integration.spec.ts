@@ -50,7 +50,7 @@ const readAfter = async (user: string, after: StoredPosition | null) =>
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    without: ['api', 'jobs', 'intervals', 'console'],
+    with: [],
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl

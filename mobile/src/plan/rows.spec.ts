@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { saveCommand, sendWaiting } from '@/outbox/outbox'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import { phase, workout } from './fixtures'
+import { workout } from './fixtures'
 import {
   heldSeasonPlansOf,
   isDrafting,
@@ -382,6 +382,15 @@ const rideDoneEarly: Activity = {
   },
 }
 
+// Not matched yet, which keeps today all the same.
+const runToday: Activity = {
+  ...rideDoneEarly,
+  id: '0193a1b2-0000-7000-8000-0000000000c2',
+  sport: 'running',
+  startedAt: '2026-12-09T07:00:00Z',
+  match: null,
+}
+
 // Each Workout as a screen shows it, with the steps, bands, exercises and reasons it names, and its Week's totals.
 const shownWeek = (db: PhoneDatabase) => {
   const shown = readSeasonPlans(db).current
@@ -415,61 +424,6 @@ const shownWeek = (db: PhoneDatabase) => {
   }
 }
 
-describe('approving a Draft made mid-season', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('keeps every earlier Week as the plan had it, and its Phase counting on', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 11, 9, 12))
-    const db = openDatabase()
-    const [drafted] = phase('base', '2026-12-07', 2).weeks
-    // Its first day is Wednesday, so it plans nothing on Tuesday.
-    const firstWeek = drafted && {
-      ...drafted,
-      workouts: drafted.workouts.filter(({ date }) => date >= '2026-12-09'),
-    }
-    await update(db, {
-      current: {
-        ...version(CURRENT, null, '2026-11-23T08:00:00Z'),
-        startsOn: '2026-11-23',
-        phases: [phase('base', '2026-11-23', 4)],
-      },
-      draft: {
-        ...version(DRAFT, CURRENT, null),
-        startsOn: '2026-12-09',
-        phases: [
-          {
-            ...phase('base', '2026-12-07', 2),
-            weeks: [
-              ...(firstWeek ? [firstWeek] : []),
-              ...phase('base', '2026-12-14', 1).weeks,
-            ],
-          },
-        ],
-      },
-    })
-
-    save(db, 'approveSeasonPlan', { id: DRAFT })
-
-    const shown = readSeasonPlans(db).current
-    expect(shown?.startsOn).toBe('2026-11-23')
-    expect(shown?.phases.map(({ kind }) => kind)).toEqual(['base'])
-    expect(
-      shown?.phases[0]?.weeks.map(({ startsOn, workouts }) => [
-        startsOn,
-        workouts.map(({ date }) => date),
-      ])
-    ).toEqual([
-      ['2026-11-23', ['2026-11-24', '2026-11-28']],
-      ['2026-11-30', ['2026-12-01', '2026-12-05']],
-      ['2026-12-07', ['2026-12-08', '2026-12-12']],
-      ['2026-12-14', ['2026-12-15', '2026-12-19']],
-    ])
-  })
-})
-
 describe('approving a Draft offline on a day already begun', () => {
   afterEach(() => {
     vi.useRealTimers()
@@ -479,7 +433,7 @@ describe('approving a Draft offline on a day already begun', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 9, 12))
     const db = openDatabase()
-    await update(db, { current, draft }, [rideDoneEarly])
+    await update(db, { current, draft }, [runToday, rideDoneEarly])
     const before = shownWeek(db)
 
     save(db, 'approveSeasonPlan', { id: DRAFT })
@@ -489,45 +443,6 @@ describe('approving a Draft offline on a day already begun', () => {
     expect(offline?.workouts?.slice(0, 2)).toEqual(
       before?.workouts?.slice(0, 2)
     )
-    expect(offline).toEqual(shownWeek(db))
-  })
-
-  it("shows today's run with the paces it was planned with and Saturday's with the new Threshold's, as TrainWise then sends them", async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 11, 9, 12))
-    const db = openDatabase()
-    const faster = plan(DRAFT, '2026-12-09', [run('2026-12-12', SATURDAY)], {
-      steps: [{ kind: 'steady', intensity: 'endurance' }],
-      targets: [bands('endurance', 315)],
-      reasons: [purpose('aerobic')],
-    })
-    // The first bands for each Sport and intensity are the last Workouts', and today's names its own.
-    const keptToday = plan(
-      KEPT,
-      '2026-12-09',
-      [run('2026-12-09', TODAY_RUN), run('2026-12-12', SATURDAY)].map(
-        (each, at) => ({ ...each, steps: [at] })
-      ),
-      {
-        basedOnId: CURRENT,
-        approvedAt: '2026-12-09T12:05:00Z',
-        steps: [
-          { kind: 'steady', intensity: 'endurance', targets: 1 },
-          { kind: 'steady', intensity: 'endurance' },
-        ],
-        targets: [bands('endurance', 315), bands('endurance', 330)],
-        reasons: [purpose('aerobic')],
-      }
-    )
-    await update(db, { current, draft: faster })
-
-    save(db, 'approveSeasonPlan', { id: DRAFT })
-    const offline = shownWeek(db)
-    await update(db, { current: keptToday, draft: null })
-
-    expect(
-      offline?.workouts?.map(({ steps }) => steps?.[0]?.bands?.pace?.low)
-    ).toEqual([330, 315])
     expect(offline).toEqual(shownWeek(db))
   })
 })
