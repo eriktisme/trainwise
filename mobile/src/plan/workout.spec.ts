@@ -48,6 +48,22 @@ describe("a strength Workout's exercises", () => {
     for (const line of lines) expect(line).not.toMatch(/\d (min|s|kg)\b/)
   })
 
+  it('says how hard a bodyweight exercise counted in reps should feel, and nothing on a hold', () => {
+    const bodyweight = { ...exercise, repsInReserve: null }
+
+    expect(
+      exerciseRows([
+        { ...bodyweight, exercise: 'push-up', reps: 10 },
+        { ...bodyweight, exercise: 'jump-squat', reps: 8 },
+        { ...bodyweight, exercise: 'plank', reps: null, seconds: 40 },
+      ]).map(({ load }) => load)
+    ).toEqual([
+      'leave 2 reps in reserve',
+      'stop when your jumps get lower',
+      null,
+    ])
+  })
+
   it('names a bodyweight exercise as a person writes it, its hyphen kept', () => {
     const names = exerciseRows(
       ['push-up', 'single-leg-glute-bridge'].map((name) => ({

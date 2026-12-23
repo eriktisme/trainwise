@@ -1,20 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import {
-  confirmedPainReports,
-  goalEvents,
-  painReports,
-  updateState,
-} from '@/db/schema'
 import { formatLongDay, keepTogether } from '@/format/format'
 import { describeForecast } from '@/forecast/describe'
 import { RaceForecastCard } from '@/forecast/forecast-view'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { AREA_NAMES } from '@/pain/advice'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { workoutTitle } from '@/plan/workout'
@@ -60,16 +53,13 @@ import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
-
-const UPDATE_TABLES = [updateState]
-const GOAL_EVENT_TABLES = [goalEvents]
-const PAIN_TABLES = [painReports]
-const SENT_PAIN_TABLES = [confirmedPainReports]
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-const readPain = (db: Database) => db.select().from(painReports).all()
-const readSentPain = (db: Database) =>
-  db.select({ id: confirmedPainReports.id }).from(confirmedPainReports).all()
+import {
+  PAIN_REPORT_TABLES,
+  SENT_PAIN_TABLES,
+  readPainReports,
+  readSentPain,
+} from '@/pain/rows'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 /** A Goal Event's Race Week: its Pacing Plan, the Taper left and the Fuelling Checklist, read from the phone so it opens offline. */
 export default function RaceWeekScreen() {
@@ -85,7 +75,7 @@ export default function RaceWeekScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const ticks = useLiveQuery(readFuellingTicks, TICK_TABLES)
   const answers = useLiveQuery(readRaceAnswers, ANSWER_TABLES)
-  const pains = useLiveQuery(readPain, PAIN_TABLES)
+  const pains = useLiveQuery(readPainReports, PAIN_REPORT_TABLES)
   const sent = useLiveQuery(readSentPain, SENT_PAIN_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)

@@ -27,11 +27,11 @@ import { LOADS_PENDING } from '@/condition/training'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, goalEvents, updateState } from '@/db/schema'
+import { activities } from '@/db/schema'
 import { useFlag } from '@/flags/use-flag'
 import { formatWeekday } from '@/format/format'
 import { useToday } from '@/format/today'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { dateOf, dayOf } from '@/plan/days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { hideableEfforts, newBestsOf } from '@/progress/bests'
@@ -47,12 +47,9 @@ import { Screen } from '@/ui/screen'
 import { Stat, StatGrid } from '@/ui/stat'
 import { Text } from '@/ui/text'
 import { ActivityReviewRow } from '@/workout-reviews/workout-reviews'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const TABLES = [activities]
-const UPDATE_TABLES = [updateState]
-const GOAL_EVENT_TABLES = [goalEvents]
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
 
 const readActivity = (db: Database, id: string) =>
   db.select().from(activities).where(eq(activities.id, id)).get()

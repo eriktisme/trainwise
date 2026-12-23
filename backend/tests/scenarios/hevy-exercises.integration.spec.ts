@@ -19,10 +19,11 @@ import {
 import { importing } from '@/tests/importing'
 import { approveAt } from '@/tests/intervals'
 import { waitForRows } from '@/tests/jobs'
-import { command, sendCommands, today } from '@/tests/season-plans'
+import { command, inDays, sendCommands, today } from '@/tests/season-plans'
 import { onFixedWeekday } from '@/tests/weekdays'
 
 const USER = 'user_with_a_landmine'
+const ROMANIAN_DEADLIFT = '2B4B7310'
 const WITHOUT_HEVY = 'user_without_hevy'
 
 const clerk = await localClerk()
@@ -34,6 +35,11 @@ let athletes: ReturnType<typeof importing>
 const withStrength = async (userId: string) => {
   const id = uuidv7()
   await sendCommands(environment, clerk, userId, [
+    command('answerConsent', {
+      consent: 'health data',
+      agreed: true,
+      wording: 1,
+    }),
     command('setAvailability', {
       hoursPerWeek: 6,
       preferredDays: [
@@ -86,7 +92,23 @@ const ask = (userId: string, ...calls: { name: string; input: object }[]) =>
 describe("the Coach and the athlete's Hevy exercise list", () => {
   it('brings a custom exercise from Hevy into a strength session, sized by the Training Engine, and its Hevy routine follows', async () => {
     const athleteId = await withStrength(USER)
+    // A session finished before, whose weights the routine then says.
+    await athletes.fake('/_fake/hevy/workouts', {
+      startTime: `${inDays(-3)}T17:00:00Z`,
+      minutes: 40,
+      exercises: [
+        {
+          exercise_template_id: ROMANIAN_DEADLIFT,
+          sets: [{ weight_kg: 60, reps: 6 }],
+        },
+      ],
+    })
     await connectHevy(USER)
+    await waitForRows(
+      ownerUrl,
+      `select 1 from training.activities where athlete_id = '${athleteId}' and provider = 'hevy'`,
+      (rows) => rows.length === 1
+    )
     await waitForRows(
       ownerUrl,
       `select title from providers.hevy_exercises where athlete_id = '${athleteId}'`,
@@ -154,9 +176,15 @@ describe("the Coach and the athlete's Hevy exercise list", () => {
     const { routines } = (await athletes.fake('/_fake/hevy/routines')) as {
       routines: {
         user: string
-        exercises: { exercise_template_id: string }[]
+        exercises: { exercise_template_id: string; notes: string | null }[]
       }[]
     }
+    expect(
+      routines
+        .flatMap(({ exercises }) => exercises)
+        .filter((each) => each.exercise_template_id === ROMANIAN_DEADLIFT)
+        .map(({ notes }) => notes)
+    ).toContainEqual(expect.stringMatching(/Last time, \d+ \w{3}: 60 kg × 6\./))
     expect(
       routines
         .filter(({ user }) => user === FAKE_HEVY_USER)

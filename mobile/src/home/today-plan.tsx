@@ -3,21 +3,15 @@ import type { ReactNode } from 'react'
 import Animated from 'react-native-reanimated'
 import { Pressable, Text as NativeText, View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import {
-  goalEvents,
-  type PhoneMatch,
-  updateState,
-  workoutDeliveries,
-} from '@/db/schema'
+import type { PhoneMatch } from '@/db/schema'
 import { formatDay, formatLongDay } from '@/format/format'
 import { type GoalEventLine, goalEventLine } from '@/forecast/goal-event-line'
 import { GoalEventLineView } from '@/forecast/goal-event-line-view'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { type Sport, SPORT_FILLS } from '@/ui/sport'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import type { SeasonWeek } from '@/plan/week'
 import {
@@ -55,6 +49,8 @@ import { Icon } from '@/ui/icon'
 import { settleIn, useReduceMotion } from '@/ui/motion'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
+import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 import {
   homePlanOf,
@@ -66,15 +62,6 @@ import {
   weekGlance,
 } from './today'
 import { workoutResult } from './today-result'
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-
-const readDeliveries = (db: Database) =>
-  db.select().from(workoutDeliveries).all()
-
-const UPDATE_TABLES = [updateState]
-const DELIVERY_TABLES = [workoutDeliveries]
-const GOAL_EVENT_TABLES = [goalEvents]
 
 /** An Activity as far as the plan needs it: when, how long, which Workout it carried out, and what the Athlete said it was. */
 export interface Trained {

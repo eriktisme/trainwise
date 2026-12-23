@@ -2,10 +2,8 @@ import { useLocalSearchParams } from 'expo-router'
 import { useAppleHealth } from '@/apple-health/apple-health'
 import { conditionOf } from '@/condition/condition'
 import { readTraining, TRAINING_TABLES } from '@/condition/training'
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { useTodayPlanned } from '@/home/today-plan'
 import { dayOf } from '@/plan/days'
@@ -23,10 +21,7 @@ import { screenState } from '@/update/screen-state'
 import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
-
-const UPDATE_TABLES = [updateState]
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 /** Readiness, part by part, against the Athlete's Usual Range, read from the phone so it opens offline. */
 export default function ReadinessScreen() {

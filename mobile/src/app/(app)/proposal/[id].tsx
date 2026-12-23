@@ -1,10 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import {
   Care,
   ProposalAnswered,
@@ -29,9 +27,7 @@ import {
   readRefusedScenarios,
   refusedScenarioFor,
 } from '@/what-if/proposed'
-
-const UPDATE_TABLES = [updateState]
-const readUpdate = (db: Database) => db.select().from(updateState).get()
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const TITLE = 'A change to your plan'
 

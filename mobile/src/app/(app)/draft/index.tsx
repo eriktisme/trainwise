@@ -2,9 +2,8 @@ import { router } from 'expo-router'
 import { Pressable, Text as NativeText, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
 import { formatDayOfYear, keepTogether } from '@/format/format'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import { draftReview, type LanePhase } from '@/plan/draft-compare'
 import { ApproveFooter, NoDraft, Tag, Was } from '@/plan/draft-parts'
@@ -16,7 +15,6 @@ import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
 const TITLE = 'The new draft'
-const GOAL_EVENT_TABLES = [goalEvents]
 
 /** What a Draft changes from the current plan, before the Athlete approves it, read from the phone so it opens offline. */
 export default function DraftReviewScreen() {

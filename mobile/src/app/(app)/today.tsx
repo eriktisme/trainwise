@@ -1,8 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router'
 
-import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { activities } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
 import {
@@ -12,11 +10,7 @@ import {
   SEASON_PLAN_TABLES,
 } from '@/plan/rows'
 import { shownWorkoutId } from '@/widgets/today-entries'
-
-const readDone = (db: Database) =>
-  db.select({ workoutId: activities.workoutId }).from(activities).all()
-
-const ACTIVITY_TABLES = [activities]
+import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
 
 /**
  * Where the Today widget's link lands: today's Workout, the one the widget

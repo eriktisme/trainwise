@@ -2,10 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState, useRef } from 'react'
 import { type HostInstance, View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
 import { raceRecapView } from '@/race-recap/recap'
@@ -25,10 +23,7 @@ import { screenState } from '@/update/screen-state'
 import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
 import { EmptyState, LoadingState } from '@/ui/states'
-
-const UPDATE_TABLES = [updateState]
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'))
 

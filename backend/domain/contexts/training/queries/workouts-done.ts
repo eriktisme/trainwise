@@ -1,5 +1,6 @@
 import {
   and,
+  desc,
   eq,
   gte,
   inArray,
@@ -15,6 +16,7 @@ import type { AthleteScope, ConsoleScope } from '@/domain/db/connection'
 
 import { dayOfActivity } from '../adapters/matches-postgres'
 import { activities, activityMatches } from '../adapters/tables'
+import type { ActivityExercise } from '../domain/activity'
 
 /** Whether an Activity carried out, or stood in for, one of the Athlete's Workouts on `day`. */
 export const workoutDoneOn = async (
@@ -33,6 +35,27 @@ export const workoutDoneOn = async (
     )
     .limit(1)
   return done !== undefined
+}
+
+/** The strength Activities since a time that say what was lifted, newest first, each by the day the Athlete did it. */
+export const liftedSince = async (
+  { tx, athleteId }: AthleteScope,
+  since: Date
+): Promise<{ on: string; exercises: readonly ActivityExercise[] }[]> => {
+  const rows = await tx
+    .select({ on: dayOfActivity, exercises: activities.exercises })
+    .from(activities)
+    .where(
+      and(
+        eq(activities.athleteId, athleteId),
+        eq(activities.sport, 'strength'),
+        gte(activities.startedAt, since)
+      )
+    )
+    .orderBy(desc(activities.startedAt))
+  return rows.flatMap(({ on, exercises }) =>
+    exercises === null ? [] : [{ on, exercises }]
+  )
 }
 
 /**

@@ -1,13 +1,8 @@
-import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import { ErrorState } from '@/ui/states'
 
 import { whyFailed } from './screen-state'
-
-const readUpdateState = (db: Database) => db.select().from(updateState).get()
-
-const TABLES = [updateState]
+import { readUpdate, UPDATE_TABLES } from './state'
 
 /** What a screen shows in place of its data when the first Update failed other than for want of signal, and why. */
 export function UpdateFailed({
@@ -18,7 +13,7 @@ export function UpdateFailed({
   readonly title: string
   readonly onRetry: () => void
 }) {
-  const update = useLiveQuery(readUpdateState, TABLES)
+  const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   return (
     <ErrorState title={title} message={whyFailed(update)} onRetry={onRetry} />
   )

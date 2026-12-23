@@ -4,18 +4,15 @@ import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
 import { ForecastRows } from '@/forecast/forecast-rows'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { updateNow } from '@/update/background'
-
-const TABLES = [goalEvents]
 
 const add = () => router.push('/goal-event')
 
@@ -25,7 +22,7 @@ export default function GoalEvents() {
     /** The screen this one was opened from, named in the link back. */
     from?: string
   }>()
-  const events = useLiveQuery(readGoalEvents, TABLES)
+  const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const db = useDatabase()
   const [, refresh, refreshing] = useActionState(async () => {
