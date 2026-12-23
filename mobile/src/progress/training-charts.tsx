@@ -53,7 +53,7 @@ const MEASURED_TABLES = [activities]
 
 const choose = (_: Range, next: Range): Range => next
 
-/** Fitness and Fatigue, pace and power, and hours by Sport, over a range the athlete picks. */
+/** Fitness and Fatigue, pace and power, and hours by Sport, together because all three measure the range the athlete picks, where Getting fitter follows the season. */
 export function TrainingCharts({
   rows,
 }: {
