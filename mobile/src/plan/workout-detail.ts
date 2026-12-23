@@ -510,7 +510,7 @@ const PURPOSES: Readonly<Record<string, string>> = {
     'Easy riding builds the aerobic base for both sports, with little strain on your legs.',
   'long-ride': 'The long ride builds the endurance for hours in the saddle.',
   'sweet-spot-ride':
-    'Sweet spot gives most of the gain of threshold work for less fatigue, so you recover in time for your next workout.',
+    'Sweet spot is steady work just under your threshold, which you can repeat and recover from.',
   'threshold-ride':
     'Threshold efforts raise the power you can hold for about an hour.',
   'vo2max-ride':
