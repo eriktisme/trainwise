@@ -51,6 +51,7 @@ An illness, injury or surgery is health data.
 - **An Interruption holds no notes**, never the Athlete's own words, only what it is and when, and what it still allows.
 - **No query across athletes reads it**, or Availability.
   Test: `cannot read Availability or Interruptions`.
+- **An operator may read one Athlete's only through [the health data gate](../../console/README.md#the-health-data-gate)**, which says who may, and for how long.
 - **Nothing of it reaches a refusal, a log line or Sentry.** A refusal names the broken rule, a failed Command is reported by its name, and the `sync` ledger keeps each Command's answer, never its payload.
   An error is reported as [Errors and Sentry](../../../README.md#errors-and-sentry) describes.
 
@@ -90,7 +91,7 @@ A Workout the Athlete did not do is marked missed early on their own next mornin
   Test: `is kept from each Update, and an unknown one keeps the last good zone`.
 - **One zone per Athlete.** With two phones in different zones, such as one left at home while travelling, it follows whichever asked last.
 - **When it changes, the watch and the Missed Workouts follow at once**, rather than at the next approval or nightly run.
-- **Until a phone sends one**, the backend assumes any zone on Earth: a Workout is missed only once its day has ended everywhere, and today may have begun already, so a change to today's Workout reaches the app but not the watch.
+- **Until a phone sends one**, the backend assumes any zone on Earth: a Workout is missed only once its day has ended everywhere, and for part of the day a change to today's Workout reaches the app but not the watch.
 - **Read across athletes by the hourly run**, which asks for [matching](../training/README.md#matching-activities-to-workouts) where a day reached 04:00.
 
 ## Consents
@@ -153,7 +154,8 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 - **Only the mirror adds to it, and only the erasure deletes from it**, so the rule above holds for the history too.
 - **A value Intervals.icu no longer holds adds nothing**, so the history keeps the last one it had.
   Test: `keeps nothing when no value moved, and nothing for a value the Provider dropped`.
-- **It reaches back only as far as the Athlete's first plan or Forecast.** Each Activity at Intervals.icu carries the Threshold it was analysed with, which would reach further, but its documentation does not say that this was the setting in force then, so it is not read.
+- **For anyone who connects now, it starts at the first copy from Intervals.icu**, with each Threshold held then, dated when Intervals.icu says that Sport's settings last changed, or at the copy when it does not say.
+  Each Activity at Intervals.icu carries the Threshold it was analysed with, which would reach further back, but its documentation does not say that this was the setting in force then, so it is not read.
 
 ## Export Tokens
 
