@@ -33,7 +33,9 @@ Each step done twice changes nothing, so the same request, sent again after any 
 4. **The Coach's batches.** The jobs Worker deletes at Anthropic each [Message Batch the Coach sent](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) that is still recorded, since Anthropic keeps a batch for 29 days.
    It comes before the rows, while their record is still there.
    One still running is cancelled first, and deleted by the retry.
-   A send with no batch recorded yet, on its way or with its answer lost, is never waited on: it is kept as a lost send, which names no one, and the hourly sweep deletes any batch it made, once that ended.
+   Sometimes a send has no batch recorded yet, because it is still on its way or its answer was lost.
+   Erasing never waits for one.
+   It keeps the send as a lost send, which names no one, and the hourly sweep deletes any batch it made, once that batch ended.
    Test: `waits on no send still on its way, and the hourly sweep deletes the batch it made`.
 5. **The rows.** One transaction, acting for the Athlete and only if they are still the User's the API named, moves [the audit log](#the-audit-log)'s lines off them, keeps a token still to revoke, runs every context's eraser and remembers the erased User.
    Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
@@ -57,7 +59,8 @@ Clerk then sends a `user.deleted` webhook, through Svix, to `POST /webhooks/cler
    A User with no Athlete, such as one already erased through Delete my account, answers 200 and logs `erasure skipped`.
    A Synthetic Athlete's User answers 200 and records nothing, as `DELETE /v1/me` refuses to erase one.
 3. **The erasure.** The jobs Worker takes steps 2 to 5 above for that Athlete, and skips step 6, since Clerk has already deleted the User.
-   While PostHog is unavailable, or a batch of the Coach's is still being cancelled, it throws `RetryLater`, so the queue tries again for about a day, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
+   While PostHog is unavailable, or a batch of the Coach's is still being cancelled, it throws `RetryLater`, so the queue tries again later, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
+   When PostHog or Anthropic refuses TrainWise itself, such as for a revoked key, fix what it refused, then send the message again, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) says.
 
 The webhook does not wait for the erasure, since Svix gives up on an endpoint that keeps failing, and a message in the outbox is retried and reported by TrainWise itself.
 
@@ -81,9 +84,9 @@ It holds no training, no email and no Clerk ID, and all of it is sealed with `PR
 - **Nothing is left behind by work already running.** Every transaction that acts for a User, every request and every job through `asRealAthlete`, shares that User's advisory lock from its first statement, and the erasing transaction holds it alone.
   So erasing waits for each one already running, and each one after sees the rows gone.
   Test: `waits for the page being fetched, and leaves none of its Activities behind`.
-- **No request makes the User a new Athlete.** A session can outlive the erasure by about a minute, since the API checks a session's signature without calling Clerk, and a User Clerk has not yet deleted can still sign in.
-  So for at least a day signIn refuses a User in `athletes.erased_users` with 401, which the app treats as signed out.
-  The row holds the User's Clerk ID and when they were erased, nothing else, and the nightly run forgets it once it is a day old, long after their last session has run out.
+- **No request makes the User a new Athlete.** signIn refuses a User in `athletes.erased_users` with 401, which the app treats as signed out.
+  The row holds the User's Clerk ID and when they were erased, nothing else, and the nightly run forgets it once it is a day old.
+  Tests: `finishes at Clerk on a retry once the rows are already gone, and no request meanwhile makes the Athlete again` and `is forgotten a day after erasing, and remembered until then`.
 
 ## Each context's eraser
 
@@ -117,7 +120,8 @@ Tests: `only deletes, and moves audit lines off the Athlete, reading no more tha
 
 ## What is kept
 
-Nothing tied to the Athlete stays at Clerk, at PostHog or in TrainWise's own tables, but for what is below; `KEPT` in `erasure.integration.spec.ts` gives every table that may keep a row, and why.
+Some things stay for a while, or are not TrainWise's to delete, such as those below.
+`KEPT` in `erasure.integration.spec.ts` gives every table that may keep a row, and why.
 
 - **Their Clerk ID**, in `athletes.erased_users`, until the first nightly run more than a day later.
 - **For 30 days at most, [a token revoked later](#a-token-revoked-later).** Until it is revoked, Intervals.icu still lists TrainWise.
@@ -129,12 +133,13 @@ Nothing tied to the Athlete stays at Clerk, at PostHog or in TrainWise's own tab
 - **Messages in flight.** One already in Cloudflare's queue still arrives, carrying the Athlete's ID and never their data, finds no Athlete and does nothing.
   The queue forgets it within its 4 days, and its handled record, which holds only the message's own random ID, goes after 14.
 - **Workflows.** A History Import's instance is named after the Athlete's ID and when they connected, and keeps them as its parameters, until Cloudflare's retention for Workflow instances removes it.
-- **Logs and Sentry** never carry a person's data, as [Errors and Sentry](../../README.md#errors-and-sentry) explains, and an erasure logs no ID.
+
+Logs and Sentry never carry a person's data, as [Errors and Sentry](../../README.md#errors-and-sentry) explains, and an erasure logs no ID.
 
 ## Limits
 
 The numbers an athlete notices, each changed only together with its constant.
-All are defaults.
+The 30 days are as long as the GDPR gives to act on a request to erase; the minute is a default.
 
 | What                                                       | Limit    | Held by                                                                       |
 | ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------- |
