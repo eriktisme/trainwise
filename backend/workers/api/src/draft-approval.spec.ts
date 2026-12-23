@@ -31,7 +31,7 @@ const DRAFT = '0193a1b2-0000-7000-8000-000000000002'
 
 const workoutOf = (example: ExampleWorkout): Workout => {
   const { key, kind, sport, minutes, trainingLoad } = example
-  const { pace, exercise, aim, byLoad } = example
+  const { pace, exercise, aim, byLoad, limit } = example
   const shared = {
     key,
     kind,
@@ -43,6 +43,7 @@ const workoutOf = (example: ExampleWorkout): Workout => {
     reasons: [
       { code: 'purpose', params: { aim } },
       ...(byLoad === undefined ? [] : [{ code: 'week-load', params: {} }]),
+      ...(limit === undefined ? [] : [limit]),
     ],
   }
   if (kind === 'goal-event')

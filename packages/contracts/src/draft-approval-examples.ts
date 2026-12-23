@@ -22,6 +22,8 @@ export interface ExampleWorkout {
   readonly aim?: string
   /** Whether it says its Week's load set its length, the other reason it may carry. */
   readonly byLoad?: true
+  /** The time off its day falls in, a reason it carries on such a day. */
+  readonly limit?: PlannedReason
   /** The minutes of its one step, when they are not the Workout's own, which no true Workout has. */
   readonly stepMinutes?: number
 }
@@ -95,6 +97,11 @@ export const exampleOf = (
         )
         const aim = reasons[0]?.params.aim
         const byLoad = reasons.some((reason) => reason?.code === 'week-load')
+        const limit = reasons.find(
+          (reason) =>
+            reason?.code === 'restriction' ||
+            reason?.code === 'sports-still-possible'
+        )
         return {
           key: keyOfId(workout.id ?? ''),
           kind: workout.kind,
@@ -105,6 +112,7 @@ export const exampleOf = (
           ...(exercise === undefined ? {} : { exercise: exercise.exercise }),
           ...(aim === undefined ? {} : { aim: `${aim}` }),
           ...(byLoad ? { byLoad } : {}),
+          ...(limit === undefined ? {} : { limit }),
           ...(step?.minutes === undefined ? {} : { stepMinutes: step.minutes }),
         }
       }),
@@ -207,6 +215,14 @@ const easyRide = (place: number, minutes: number): ExampleWorkout => ({
   key: `${TODAY}/${place}`,
   kind: 'easy',
 })
+const noRunning: PlannedReason = {
+  code: 'restriction',
+  params: { interruption: 'knee', restriction: 'no-running' },
+}
+const noBike: PlannedReason = {
+  code: 'sports-still-possible',
+  params: { interruption: 'holiday', kind: 'holiday', sports: 'running' },
+}
 const build = phase(
   'build',
   week('2026-12-21', 60, 60, [run('2026-12-22', 60)])
@@ -652,6 +668,97 @@ export const DRAFT_APPROVAL_EXAMPLES: readonly DraftApprovalExample[] = [
     approved: plan(
       TODAY,
       phase('base', week('2026-12-07', 40, 54, [hardRunOf(54, 40)]))
+    ),
+  },
+  {
+    name: "replaces today's easy run with an easy ride, cut to its minutes, when time off rules out running",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 45, 45, [easyRun(0, 45)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 60, 60, [{ ...easyRide(0, 60), limit: noRunning }])
+      )
+    ),
+    approved: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 45, 45, [{ ...easyRide(0, 45), limit: noRunning }])
+      )
+    ),
+  },
+  {
+    name: "takes today's long run out when time off rules out running and the easy ride would be heavier",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 40, 60, [
+          run(TODAY, 60, { kind: 'long', trainingLoad: 40 }),
+        ])
+      )
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 60, 60, [{ ...easyRide(0, 60), limit: noRunning }])
+      )
+    ),
+    approved: plan(TODAY, phase('base', week('2026-12-07', 0, 0, []))),
+  },
+  {
+    name: "takes today's ride out on a holiday without a bike, and lets no hard run in",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 90, 90, [ride(TODAY, 90)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 60, 60, [{ ...hardRun, limit: noBike }]))
+    ),
+    approved: plan(TODAY, phase('base', week('2026-12-07', 0, 0, []))),
+  },
+  {
+    name: "keeps today's easy run when the Draft plans a ride in its place and time off still allows running",
+    today: TODAY,
+    trainedToday: false,
+    done: [],
+    current: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 45, 45, [easyRun(0, 45)]))
+    ),
+    draft: plan(
+      TODAY,
+      phase(
+        'base',
+        week('2026-12-07', 45, 45, [
+          {
+            ...easyRide(0, 45),
+            limit: {
+              ...noRunning,
+              params: { ...noRunning.params, restriction: 'easy-only' },
+            },
+          },
+        ])
+      )
+    ),
+    approved: plan(
+      TODAY,
+      phase('base', week('2026-12-07', 45, 45, [easyRun(0, 45)]))
     ),
   },
   {

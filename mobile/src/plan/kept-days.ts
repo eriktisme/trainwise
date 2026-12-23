@@ -34,14 +34,31 @@ const noHeavier = (from: PlannedWorkout, to: PlannedWorkout) =>
 // Why an easy Workout is as long as it is, which no longer holds once it is cut.
 const LENGTH_CODES = new Set(['week-load', 'shortest-session', 'run-capped'])
 
-// An easy Workout in the place of today's hard one, cut to its minutes, as TrainWise's `easyFor` does; its one step has no minutes of its own.
+// Whether the time off a Draft's Workout says its day falls in rules out a Sport.
+const rulesOut = (
+  workout: PlannedWorkout,
+  sport: string,
+  reasons: PlanRow['reasons']
+) =>
+  (workout.reasons ?? []).some((at) => {
+    const { code, params } = reasons?.[at] ?? {}
+    return (
+      (code === 'restriction' &&
+        sport === 'running' &&
+        params?.restriction !== 'easy-only') ||
+      (code === 'sports-still-possible' &&
+        !`${params?.sports}`.split(',').includes(sport))
+    )
+  })
+
+// An easy Workout in the place of today's one that gives way, cut to its minutes, as TrainWise's `easyFor` does; its one step has no minutes of its own.
 const easyFor = (
-  hard: PlannedWorkout,
+  from: PlannedWorkout,
   easy: PlannedWorkout,
   reasons: PlanRow['reasons']
 ): PlannedWorkout | undefined => {
-  if (hard.kind !== 'hard' || easy.kind !== 'easy') return undefined
-  const minutes = hard.minutes ?? 0
+  if (easy.kind !== 'easy') return undefined
+  const minutes = from.minutes ?? 0
   const { fuelling: _, ...unfuelled } = easy
   const cut =
     easy.minutes === null || easy.minutes <= minutes
@@ -52,8 +69,8 @@ const easyFor = (
           trainingLoad: Math.round(
             ((easy.trainingLoad ?? 0) * minutes) / easy.minutes
           ),
-          // Fuelling follows minutes alone, the same for a run and a ride, so the hard one's is right.
-          ...(hard.fuelling === undefined ? {} : { fuelling: hard.fuelling }),
+          // Fuelling follows minutes alone, the same for a run and a ride, so today's own is right.
+          ...(from.fuelling === undefined ? {} : { fuelling: from.fuelling }),
           ...(easy.reasons === undefined
             ? {}
             : {
@@ -62,8 +79,8 @@ const easyFor = (
                 ),
               }),
         }
-  return (cut.trainingLoad ?? 0) <= (hard.trainingLoad ?? 0)
-    ? { ...cut, id: hard.id }
+  return (cut.trainingLoad ?? 0) <= (from.trainingLoad ?? 0)
+    ? { ...cut, id: from.id }
     : undefined
 }
 
@@ -72,8 +89,9 @@ const easyFor = (
  * by TrainWise's rule, `todayAsDrafted`: a Workout the Draft leaves out goes,
  * one it plans no heavier takes the Draft's form, a hard one gives way to an
  * easy one of its Sport, cut to its minutes, or, with no Workout left for its
- * Sport, to one of another Sport or to none, and only easy ones arrive, within
- * the Training Load and minutes today held. A Goal Event stays.
+ * Sport, to one of another Sport or to none, as an easy or long one does in a
+ * Sport time off rules out today, and only easy ones arrive, within the
+ * Training Load and minutes today held. A Goal Event stays.
  */
 const todayAsDrafted = (
   planned: readonly PlannedWorkout[],
@@ -81,12 +99,17 @@ const todayAsDrafted = (
   reasons: PlanRow['reasons']
 ): PlannedWorkout[] => {
   const held = new Set(planned.map(({ id }) => id))
-  // The Draft's Workouts a hard one may still give way to: not one in the place of a Workout of today that is not hard.
+  // A hard one, and an easy or long one in a Sport today's time off rules out.
+  const givesWay = ({ kind, sport }: PlannedWorkout) =>
+    kind === 'hard' ||
+    ((kind === 'easy' || kind === 'long') &&
+      drafted.some((each) => rulesOut(each, sport, reasons)))
+  // The Draft's Workouts one may still give way to: not one in the place of a Workout of today that stays.
   const left = new Set(
     drafted.filter(
       ({ id }) =>
         id !== undefined &&
-        planned.every((each) => each.id !== id || each.kind === 'hard')
+        planned.every((each) => each.id !== id || givesWay(each))
     )
   )
   const placed = new Map<PlannedWorkout, PlannedWorkout>()
@@ -101,7 +124,8 @@ const todayAsDrafted = (
   const giveWay = (sameSport: boolean) => {
     for (const workout of planned) {
       const { id, sport } = workout
-      if (id === undefined || placed.has(workout)) continue
+      if (id === undefined || placed.has(workout) || !givesWay(workout))
+        continue
       if (!sameSport && inSport(sport)) continue
       for (const other of left) {
         const easy = easyFor(workout, other, reasons)
@@ -113,7 +137,7 @@ const todayAsDrafted = (
       }
     }
   }
-  // The same Sport first for every hard one, so none loses its own Sport's easy Workout to another.
+  // The same Sport first for each, so none loses its own Sport's easy Workout to another.
   giveWay(true)
   giveWay(false)
   const stays = planned.flatMap((workout) => {
@@ -123,7 +147,7 @@ const todayAsDrafted = (
     const as = placed.get(workout)
     if (as !== undefined) return [as]
     if (drafted.every(({ id }) => id !== workout.id)) return []
-    return workout.kind === 'hard' && !inSport(workout.sport) ? [] : [workout]
+    return givesWay(workout) && !inSport(workout.sport) ? [] : [workout]
   })
   return drafted
     .filter(
