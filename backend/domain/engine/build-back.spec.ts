@@ -59,7 +59,8 @@ describe('building back gradually', () => {
     const trims = buildBackGradually(input, plan, after)
 
     expect(codesOf(checkChange(input, plan, after))).toEqual(['load-limit'])
-    expect(trims.map(({ from }) => from.date > '2027-01-17')).toEqual([true])
+    expect(trims).not.toEqual([])
+    expect(trims.filter(({ from }) => from.date <= '2027-01-17')).toEqual([])
     expect(codesOf(trims[0]?.to.reasons ?? [])).toContain('builds-back')
     expect(checkChange(input, plan, applied(after, trims))).toEqual([])
   })

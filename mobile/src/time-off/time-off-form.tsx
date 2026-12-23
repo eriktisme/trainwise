@@ -193,7 +193,7 @@ export function TimeOffForm({
           <SwitchRow
             testID="ease-back"
             label="Ease back in afterwards"
-            detail="After 3 days or more, your first 3 days back are easy."
+            detail="After 3 days or more, your first days back are easy."
             value={draft.easeBack}
             onChange={(on) => change({ kind: 'ease back', on })}
           />

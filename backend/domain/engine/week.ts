@@ -85,8 +85,10 @@ export interface WeekRequest {
   readonly share: number
   /** The runs of the 30 days before the Week, which how long its own may be grows from; absent limits none. */
   readonly runsBefore?: readonly RunOn[]
-  /** What the long run aims for as it grows towards an A half marathon or marathon; absent where it does not grow. */
+  /** What the long run aims for: as long as the Athlete runs already, or longer as it grows towards an A half marathon or marathon; absent aims for its usual share. */
   readonly longRunAim?: number
+  /** What the long ride aims for, from the rides the Athlete does already; absent aims for its usual share. */
+  readonly longRideAim?: number
   /** While time off leaves only some Sports: the most Training Load each Sport may hold, and the busiest Week it grows from; absent otherwise. */
   readonly sportMostLoad?: Readonly<
     Partial<
@@ -163,6 +165,13 @@ interface Draft {
   readonly form: Form
   readonly reasons: Reason[]
 }
+
+// The most for a long session, or what the Athlete already rides when that is longer.
+const longMostOf = (request: WeekRequest, sport: EnduranceSport): number =>
+  Math.max(
+    longMostMinutes(sport, request.anchor),
+    (sport === 'running' ? request.longRunAim : request.longRideAim) ?? 0
+  )
 
 const NO_FORM: Form = { repeats: 0, workMinutes: 0 }
 
@@ -266,7 +275,7 @@ const workoutOf = (
       draft.minutes,
       shape.intensity
     )
-    const most = longMostMinutes(sport, request.anchor)
+    const most = longMostOf(request, sport)
     reasons.push(
       intensityOf(main),
       reason('week-load', { share: request.share, target: request.target }),
@@ -460,19 +469,11 @@ const hasEndurance = (week: FilledWeek) =>
     count(week, 'goal-event') >
   0
 
-/** What strength may cost a Week: no long or hard session, and at most 5% of its load, or none in a loading Week, whose load sets every later Week's target. */
-const costsNothing = (
-  request: WeekRequest,
-  week: FilledWeek,
-  without: FilledWeek
-): boolean =>
+/** What strength may cost a Week: no long or hard session, and at most 5% of its load. */
+const costsNothing = (week: FilledWeek, without: FilledWeek): boolean =>
   count(week, 'long') >= count(without, 'long') &&
   count(week, 'hard') >= count(without, 'hard') &&
-  week.trainingLoad >=
-    (request.purpose.params.weekKind === 'loading'
-      ? 1
-      : FALLBACK_LEAST_LOAD_SHARE) *
-      without.trainingLoad
+  week.trainingLoad >= FALLBACK_LEAST_LOAD_SHARE * without.trainingLoad
 
 /** The minutes of VO2max work a Week's running holds, and the most it may. */
 const vo2maxRun = ({ workouts }: FilledWeek) => {
@@ -741,10 +742,10 @@ export const withStrength = (request: WeekRequest): FilledWeek => {
   if (hasStrength(before))
     return hasStrength(after) &&
       !beforeHard(after) &&
-      costsNothing(request, after, before)
+      costsNothing(after, before)
       ? after
       : before
-  if (!hasStrength(after) || costsNothing(request, after, before)) return after
+  if (!hasStrength(after) || costsNothing(after, before)) return after
   // A day after the cap was there, and kept it through the trim, but it cost too much; time off or a race stays the first cause.
   return {
     ...before,
@@ -761,7 +762,7 @@ const inOrder = (request: WeekRequest, capFirst: boolean): FilledWeek => {
   const { noRoom, ...without } = fillLongs(request, false, capFirst)
   if (!noRoom) return without
   const { noRoom: _, ...withFallback } = fillLongs(request, true, capFirst)
-  return costsNothing(request, withFallback, without) ? withFallback : without
+  return costsNothing(withFallback, without) ? withFallback : without
 }
 
 /** A Week whose long sessions turned out too short is filled again without them, so an empty long day keeps no other session away. */
@@ -848,7 +849,7 @@ const fillWithout = (
             floor5(longestRunBefore(runs, days[day]?.n ?? 0))
           )
         )
-      : longMostMinutes(sport, request.anchor)
+      : longMostOf(request, sport)
   const ran = (sport: Draft['sport'], day: number, minutes: number) => {
     if (sport === 'running') runs.push({ n: days[day]?.n ?? 0, minutes })
   }
@@ -1188,20 +1189,26 @@ const fillWithout = (
         )
       )
       const ofSport = (hardBySport[sport] ?? 0) + easy
-      const aim = sport === 'running' ? (request.longRunAim ?? 0) : 0
+      const aim =
+        (sport === 'running' ? request.longRunAim : request.longRideAim) ?? 0
       // It grows on the Week's easy runs, down to the shortest each, and never past its share of the Week's running.
       const easyDays = days.filter(
         (rule, i) =>
-          rule.slots > (usedSlots[i] ?? 0) && rule.sports.includes(sport)
+          i !== longDay &&
+          rule.slots > (usedSlots[i] ?? 0) &&
+          rule.sports.includes(sport)
       ).length
+      // Riding loads the legs far less than running, so the long ride may take the time of every easy ride.
       const grown = floor5(
-        Math.min(
-          aim,
-          GROWN_LONG_RUN_MOST_SHARE * ofSport,
-          easy -
-            EASY_LEAST_MINUTES *
-              Math.min(sessionsFor(sport, easy - usual), easyDays)
-        )
+        sport === 'running'
+          ? Math.min(
+              aim,
+              GROWN_LONG_RUN_MOST_SHARE * ofSport,
+              easy -
+                EASY_LEAST_MINUTES *
+                  Math.min(sessionsFor(sport, easy - usual), easyDays)
+            )
+          : Math.min(aim, easy)
       )
       const wished = Math.max(usual, grown)
       const minutes = Math.min(wished, mostOn(sport, longDay))
@@ -1228,7 +1235,8 @@ const fillWithout = (
           ],
         })
         easy -= minutes
-        if (grown > usual) easyWithoutGrowth[sport] = flexBySport[sport] - usual
+        if (grown > usual && sport === 'running')
+          easyWithoutGrowth[sport] = flexBySport[sport] - usual
       } else
         droppedLong.push(
           reason('long-too-short', {
@@ -1240,6 +1248,24 @@ const fillWithout = (
     }
     easyBySport[sport] = easy
   }
+
+  // A Sport left with too few easy minutes for a session gives them to the other, or the Week falls short and holds the next ones down. Not while time off leaves a Sport out, whose load is dropped.
+  if (request.sportMostLoad === undefined)
+    for (const sport of sports) {
+      const few = easyBySport[sport] ?? 0
+      const other = sports.find(
+        (each) =>
+          each !== sport && (easyBySport[each] ?? 0) >= EASY_LEAST_MINUTES
+      )
+      if (
+        few >= EASY_LEAST_MINUTES ||
+        other === undefined ||
+        easyWithoutGrowth[sport] !== undefined
+      )
+        continue
+      easyBySport[other] = (easyBySport[other] ?? 0) + few
+      easyBySport[sport] = 0
+    }
 
   // Easy sessions on the free days, spread out, then on the second half of double days.
   const busy = days.flatMap((rule, i) =>
@@ -1276,7 +1302,14 @@ const fillWithout = (
     const rule = days[day]
     if (rule === undefined) continue
     const sport = sports
-      .filter((each) => rule.sports.includes(each) && sessionsLeft[each] > 0)
+      .filter(
+        (each) =>
+          rule.sports.includes(each) &&
+          sessionsLeft[each] > 0 &&
+          // Never two easy or long sessions of one Sport on a day: one gets longer instead. A hard one beside an easy one is another session.
+          !placed.some((other) => other.day === day && other.sport === each) &&
+          longDays.get(day) !== each
+      )
       .toSorted(
         (a, b) =>
           nominalLeft[b] / sessionsLeft[b] - nominalLeft[a] / sessionsLeft[a] ||
@@ -1668,10 +1701,14 @@ const trim = (drafts: Draft[], sport?: EnduranceSport): boolean => {
   const keeps =
     longest !== undefined &&
     longest.minutes <= (longest.keptAt ?? 0) &&
-    longest.minutes <= GROWN_LONG_RUN_MOST_SHARE * (running - STEP_MINUTES)
+    (longest.sport === 'cycling' ||
+      longest.minutes <= GROWN_LONG_RUN_MOST_SHARE * (running - STEP_MINUTES))
   const steady =
-    (keeps ? steadies.find(({ kind }) => kind === 'easy') : undefined) ??
-    longest
+    (keeps
+      ? steadies.find(
+          ({ kind, sport: each }) => kind === 'easy' && each === longest?.sport
+        )
+      : undefined) ?? longest
   if (steady !== undefined) {
     steady.minutes = Math.max(EASY_LEAST_MINUTES, steady.minutes - STEP_MINUTES)
     return true

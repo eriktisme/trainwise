@@ -13,6 +13,7 @@ import {
   restartDays,
   stillTrains,
 } from './rules'
+import { easyDaysAfter, returnCaps } from './time-off-return'
 
 /** Which rule a changed Season Plan breaks. */
 export type ViolationCode =
@@ -64,9 +65,14 @@ export const loadLimitOf = (week: Week): number =>
 
 const loadViolations = (input: PlanInput, weeks: readonly Week[]) => {
   const loads = [...historyLoads(input)]
+  const capOf = returnCaps(input, loads.slice())
   const found: Violation[] = []
   for (const week of weeks) {
-    const most = Math.max(ceilingAfter(loads), doneOf(week))
+    const most = Math.max(
+      ceilingAfter(loads),
+      doneOf(week),
+      capOf(week, loads)?.cap ?? 0
+    )
     if (countedLoad(week) > most)
       found.push({ code: 'load-limit', date: week.startsOn })
     if (week.minutes > input.availability.hoursPerWeek * 60)
@@ -216,11 +222,12 @@ const restartViolation = (
   for (const each of input.interruptions) {
     if (each.endsOn === null) continue
     const end = dayNumber(each.endsOn)
-    const days = restartDays(each, end - dayNumber(each.startsOn) + 1)
-    if (n <= end || n > end + days) continue
+    const length = end - dayNumber(each.startsOn) + 1
+    if (n <= end || n > end + easyDaysAfter(each, length)) continue
     if (
       workout.kind === 'hard' ||
       (isMedical(each) &&
+        n <= end + restartDays(each, length) &&
         (workout.kind === 'long' || workout.kind === 'strength'))
     )
       return { code: 'easy-restart', date: workout.date }

@@ -328,7 +328,7 @@ describe('the Season Plan an Update carries', () => {
   )
 
   it('carries why a Week left out its long session or its strength, and none of its load limits', () => {
-    const version = versionOf('chosen-sports', CURRENT)
+    const version = versionOf('time-crunched', CURRENT)
     const { current } = seasonPlansForPhone(
       { current: { ...version, approvedAt: new Date() }, draft: null },
       ATHLETE
@@ -354,13 +354,13 @@ describe('the Season Plan an Update carries', () => {
     })
     expect(sent).toContainEqual({
       code: 'strength-time-off',
-      params: expect.objectContaining({ kind: 'illness' }),
+      params: expect.objectContaining({ kind: 'injury' }),
     })
   })
 
   it('leaves out why a Week holds no strength from an engine before 1.19.0, which often said so falsely, and keeps its other Week reasons', () => {
     const sentFrom = (engineVersion: string) => {
-      const version = { ...versionOf('chosen-sports', CURRENT), engineVersion }
+      const version = { ...versionOf('time-crunched', CURRENT), engineVersion }
       const { current } = seasonPlansForPhone(
         { current: { ...version, approvedAt: new Date() }, draft: null },
         ATHLETE

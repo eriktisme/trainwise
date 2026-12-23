@@ -115,3 +115,73 @@ describe('the limit on one run', () => {
     ).toContainEqual({ code: 'run-length', date: easy.date })
   })
 })
+
+describe('long sessions start from what the athlete does already', () => {
+  const rider = (overrides: Partial<PlanInput> = {}): PlanInput =>
+    input({
+      sports: ['running', 'cycling'],
+      goalEvents: [goalEvent({ distanceMeters: 42_195 })],
+      availability: { ...input().availability, hoursPerWeek: 14 },
+      recentActivities: history(700),
+      recentRuns: runsOf(70),
+      recentRides: runsOf(210),
+      ...overrides,
+    })
+  const longRides = (plan: SeasonPlan) =>
+    minutesOf(
+      trainingOf(plan).filter(
+        ({ kind, sport }) => kind === 'long' && sport === 'cycling'
+      )
+    )
+  const ride = goalEvent({
+    id: 'ride',
+    date: '2027-05-16',
+    sport: 'cycling',
+    distanceMeters: 300_000,
+    priority: 'B',
+  })
+
+  it('keeps the long ride of someone who rides long, and never makes it longer without a ride ahead', () => {
+    const [first] = longRides(planSeason(rider({ recentRides: undefined })))
+    expect(first).toBeLessThan(150)
+    expect(longRides(planSeason(rider()))[0]).toBeGreaterThanOrEqual(180)
+    expect(Math.max(...longRides(planSeason(rider())))).toBeLessThanOrEqual(210)
+  })
+
+  it('makes it longer towards a long ride of B priority behind a marathon', () => {
+    const made = rider({
+      goalEvents: [goalEvent({ distanceMeters: 42_195 }), ride],
+    })
+    expect(Math.max(...longRides(planSeason(made)))).toBeGreaterThan(210)
+    expect(codesOf(checkPlan(made, planSeason(made)))).toEqual([])
+  })
+
+  it('grows again from the rides since time off, not from the long ride before it', () => {
+    const away = interruption({
+      type: 'travel',
+      startsOn: '2026-12-28',
+      endsOn: '2027-01-03',
+    })
+    const before = runsOf(210).filter(({ on }) => on < away.startsOn)
+    const first = (interruptions: PlanInput['interruptions']) =>
+      longRides(planSeason(rider({ recentRides: before, interruptions })))[0]
+    expect(first([])).toBeGreaterThanOrEqual(180)
+    expect(first([away])).toBeLessThan(150)
+  })
+
+  it('keeps the long run of someone who runs long with no race ahead', () => {
+    const first = (minutes: number) =>
+      longs(
+        planSeason(
+          runner({
+            goalEvents: [],
+            recentActivities: history(400, ['running']),
+            availability: { ...input().availability, hoursPerWeek: 9 },
+            recentRuns: runsOf(minutes),
+          })
+        )
+      )[0]?.minutes
+    expect(first(110)).toBeGreaterThan(first(70) ?? 0)
+    expect(first(110)).toBeLessThanOrEqual(120)
+  })
+})

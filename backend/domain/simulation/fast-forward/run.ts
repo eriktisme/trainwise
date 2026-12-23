@@ -49,7 +49,7 @@ import {
 import { easierDayIdOf } from '@/domain/contexts/planning/domain/proposal'
 import {
   RECENT_DAYS,
-  recentRunsOf,
+  recentSessionsOf,
   whyNotApprovable,
 } from '@/domain/contexts/planning/domain/season-plan'
 import {
@@ -304,6 +304,12 @@ export const fastForward = async (
   const inputFor = async (first: string): Promise<PlanInput> => {
     const from = addDays(first, -RECENT_DAYS)
     const recent = activities.filter(({ day }) => from <= day && day < first)
+    const sessions = recent.map((activity) => ({
+      on: activity.day,
+      sport: activity.sport,
+      durationSeconds: activity.durationSeconds,
+      raced: activity.race === true,
+    }))
     return {
       startsOn: first,
       goalEvents,
@@ -317,14 +323,8 @@ export const fastForward = async (
         sport: activity.sport,
         trainingLoad: activity.trainingLoad,
       })),
-      recentRuns: recentRunsOf(
-        recent.map((activity) => ({
-          on: activity.day,
-          sport: activity.sport,
-          durationSeconds: activity.durationSeconds,
-          raced: activity.race === true,
-        }))
-      ),
+      recentRuns: recentSessionsOf('running', sessions),
+      recentRides: recentSessionsOf('cycling', sessions),
       strengthHistory: [],
     }
   }

@@ -136,7 +136,7 @@ const changed = (
             },
           ],
         },
-        whatIf: {},
+        whatIf: { withinLimit: true },
       }
     }
     case 'goal-event-priority': {
@@ -197,15 +197,20 @@ const changed = (
  * Plans the Scenario on a copy of `input`, the Athlete's inputs from the
  * first day of `plan`, their current Season Plan, so with nothing changed it
  * plans that Season Plan again. `today` is the Athlete's, which a missed
- * Week must come after.
+ * Week must come after. `from` is the Monday more hours, less volume or more
+ * strength start, so those Weeks grow from the ones the Athlete keeps.
  */
 export const planScenario = (
   input: PlanInput,
   change: ScenarioChange,
   plan: SeasonPlan,
-  today: Day
+  today: Day,
+  from?: Day
 ): PlannedScenario | { readonly refused: ScenarioRefusal } => {
   const made = changed(input, change, plan, today)
   if ('refused' in made) return made
-  return { input: made.input, plan: planSeason(made.input, made.whatIf) }
+  return {
+    input: made.input,
+    plan: planSeason(made.input, { ...made.whatIf, from }),
+  }
 }

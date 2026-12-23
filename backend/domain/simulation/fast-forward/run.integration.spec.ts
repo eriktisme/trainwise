@@ -1,7 +1,11 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { setAvailability, signIn } from '@/domain/contexts/athletes'
+import {
+  addInterruption,
+  setAvailability,
+  signIn,
+} from '@/domain/contexts/athletes'
 import { workoutsPlannedBetween } from '@/domain/contexts/planning'
 import { planInputOf } from '@/domain/contexts/planning/adapters/plan-input'
 import { daysPlannedBetween } from '@/domain/contexts/planning/queries/workouts'
@@ -115,5 +119,43 @@ describe("a fast-forwarded season's first plan", () => {
     expect(
       first?.kind === 'season plan' && first.version.input.recentRuns
     ).toEqual(production?.recentRuns)
+  })
+
+  it('reads the training before time off for a plan drafted during its return, however long ago', async () => {
+    const athlete = syntheticAthlete('time-crunched')
+    const { activities } = simulateSeason(athlete, {
+      seed: SEASON.seed,
+      endsOn: momentAt('2025-11-10', 0, athlete.timeZone),
+      weeks: 4,
+      ofWeeks: 6,
+    })
+    const drafted = await connection.asUser(
+      'user_back_from_time_off',
+      async (scope) => {
+        const stored = await signIn(scope)
+        await setAvailability(stored, athlete.availability)
+        await recordActivities(
+          stored,
+          activities.map((activity) => ({
+            ...activity,
+            startedOn: dayIn(activity.startedAt, athlete.timeZone),
+          }))
+        )
+        await addInterruption(stored, {
+          id: '0193a5d0-0000-7000-8000-000000000099',
+          type: 'illness',
+          startsOn: '2025-11-10',
+          endsOn: '2025-12-04',
+          restriction: null,
+          easeBack: false,
+        })
+        return planInputOf(stored)('2025-12-29')
+      }
+    )
+
+    expect(drafted?.recentActivities).toEqual([])
+    expect(
+      drafted?.beforeTimeOff?.weeklyLoads.reduce((sum, load) => sum + load, 0)
+    ).toBeGreaterThan(0)
   })
 })

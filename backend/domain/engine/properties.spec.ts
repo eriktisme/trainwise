@@ -265,8 +265,12 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
         const loads = [...historyLoads(input), ...weeks.map(countedLoad)]
         weeks.forEach((week, i) => {
           const busiest = Math.max(...loads.slice(i, i + 4))
+          // A return from time off grows back to the training before it, never past it.
+          const before = codesOf(week.reasons).includes('restart-capped')
+            ? Math.max(...loads.slice(0, i + 4))
+            : 0
           expect(countedLoad(week)).toBeLessThanOrEqual(
-            Math.max(1.1 * busiest, FLOOR_LOAD, doneOf(week))
+            Math.max(1.1 * busiest, before, FLOOR_LOAD, doneOf(week))
           )
           expect(week.ceiling).toBeGreaterThanOrEqual(FLOOR_LOAD)
         })
@@ -372,7 +376,10 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           expect(long).toBeLessThanOrEqual(longest)
         for (const { long, easy, all } of of('base', 'build', 'peak'))
           if (all >= 105 && easy.some((minutes) => minutes < 75))
-            expect(long).toBeLessThanOrEqual(all / 2 + 5)
+            // Each easy run is rounded to five minutes, and what that leaves goes to the long run.
+            expect(long).toBeLessThanOrEqual(
+              all / 2 + Math.max(5, 2.5 * easy.length)
+            )
       }),
       RUNS
     )
@@ -516,6 +523,10 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
             Math.max(week.ceiling, doneOf(week))
           )
         }
+        const sportDays = trainingOf(plan).flatMap((w) =>
+          w.kind === 'easy' || w.kind === 'long' ? [`${w.date} ${w.sport}`] : []
+        )
+        expect(new Set(sportDays).size).toBe(sportDays.length)
         const perDay = new Map<string, number>()
         for (const workout of trainingOf(plan)) {
           const weekday = WEEKDAYS[weekdayIndex(dayNumber(workout.date))]
