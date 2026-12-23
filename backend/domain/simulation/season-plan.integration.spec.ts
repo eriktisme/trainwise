@@ -1,6 +1,8 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { addSyntheticAthlete } from '@/domain/contexts/athletes'
+import { workoutsPlannedBetween } from '@/domain/contexts/planning'
 import {
   connect,
   type Connection,
@@ -12,7 +14,7 @@ import { asOwner } from '@/tests/jobs'
 import { onFixedWeekday } from '@/tests/weekdays'
 
 import { syntheticAthlete } from './roster'
-import { seedSyntheticAthletes, syntheticUsers } from './seed'
+import { seedSyntheticAthletes, seedTestSeason, syntheticUsers } from './seed'
 
 const SEED = 'spec'
 // Now, so every Goal Event the roster dates from it is still ahead.
@@ -212,5 +214,17 @@ describe("seeding the Synthetic Athletes' seasons", () => {
         )
       expect(followed.done / followed.due).toBeGreaterThan(0.6)
     }
+  })
+
+  it('gives a test season a Workout today on the one day its roster week rests, so an end-to-end flow never depends on the weekday', async () => {
+    const monday = '2026-12-21'
+    const today = await connection.asUser('user_test_season', async (user) => {
+      const added = await addSyntheticAthlete(user)
+      if (added.outcome === 'real athlete') throw new Error(added.outcome)
+      await seedTestSeason(added.bound, monday, 'Europe/Amsterdam')
+      return workoutsPlannedBetween(added.bound, monday, monday)
+    })
+
+    expect(today.flatMap(({ workouts }) => workouts)).not.toEqual([])
   })
 })

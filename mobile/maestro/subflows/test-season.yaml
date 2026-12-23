@@ -1,10 +1,10 @@
-# Signs in as an Athlete of its own, named by PREFIX, and gives it the two-event Synthetic Athlete's season with a month of its plan behind it, through the development build's /changes screen and the local API's seedTestSeason Command, so a flow sees training, Forecasts and a judged Strong Point and Limiter with no User named in backend/.env.
+# Signs in as an Athlete of its own, named by PREFIX, or by ADDRESS for a new one each run, and gives it the two-event Synthetic Athlete's season with a month of its plan behind it, through the development build's /changes screen and the local API's seedTestSeason Command, so a flow sees training, Forecasts and a judged Strong Point and Limiter with no User named in backend/.env.
 appId: dev.trainwise.app
 ---
 - runFlow:
     file: ../sign-in.yaml
     env:
-      EMAIL: ${'maestro-' + PREFIX + '+clerk_test@trainwise.dev'}
+      EMAIL: ${typeof ADDRESS === 'undefined' ? 'maestro-' + PREFIX + '+clerk_test@trainwise.dev' : ADDRESS}
 - runFlow: open-changes.yaml
 - scrollUntilVisible:
     element:

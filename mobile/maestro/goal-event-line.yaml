@@ -1,8 +1,15 @@
 # An Athlete reads, under today's Workout's reason on Home, the Goal Event it is for and how the current Phase moved its range today, then the same line on the Workout's own screen; a slipped range opens its Forecast.
-# Run it signed in as an Athlete with a Season Plan, a Goal Event ahead and a Workout today, such as the Synthetic Athlete `rising` named in backend/.env.
 appId: dev.trainwise.app
 ---
-- runFlow: sign-in.yaml
+# An Athlete of its own on each run, as the season it is given has a Workout on the day it is given, and only that day for sure.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: line
+- runFlow:
+    file: subflows/test-season.yaml
+    env:
+      ADDRESS: ${output.email}
 # Waits for an Update to have brought the Forecasts, as home.yaml does.
 - runFlow: subflows/home-updated.yaml
 - scrollUntilVisible:

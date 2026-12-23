@@ -1,0 +1,17 @@
+# Closes a Workout's sheet of days and its Workout, back to the list they were opened from.
+appId: dev.trainwise.app
+---
+# A swipe down scrolls the days while they are scrolled, and closes the sheet only from their top.
+- scrollUntilVisible:
+    element: Move or change
+    direction: UP
+- swipe:
+    direction: DOWN
+# Scrolled, the sheet had grown to the whole screen, from where one swipe can bring it back to its first height.
+- runFlow:
+    when:
+      visible: Move or change
+    commands:
+      - swipe:
+          direction: DOWN
+- tapOn: Back to .*
