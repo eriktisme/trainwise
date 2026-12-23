@@ -104,9 +104,10 @@ const ownRestriction = ({
 
 /**
  * The Training Engine's rule for Pain Reports, oldest first, copied so the
- * phone can say what to do with no signal; the engine's spec fails if the two
- * ever differ. Pain reported again while an earlier Restriction runs carries
- * the stricter one on, and pain reported for a week stops training.
+ * phone can say what to do with no signal, since the engine may not import
+ * this package; the engine's spec fails if the two ever differ. Pain reported
+ * again while an earlier Restriction runs carries the stricter one on, and
+ * pain reported for a week stops training.
  */
 export const painEasings = (reports: readonly PainReport[]): PainEasing[] => {
   const easings: PainEasing[] = []

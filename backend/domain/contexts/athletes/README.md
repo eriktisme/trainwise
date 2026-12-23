@@ -124,7 +124,7 @@ The app sends only those the Athlete changed with `setCoachSettings`, and every 
 
 A Workout the Athlete did not do is marked missed early on their own next morning, and the Workouts on their Intervals.icu calendar follow their own days, so TrainWise keeps the Athlete's time zone.
 
-- **Where it comes from.** The phone names its IANA zone, such as `Europe/Amsterdam`, in the `Time-Zone` header of every request, and `GET /v1/updates` keeps it, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+- **Where it comes from.** The phone names its IANA zone, such as `Europe/Amsterdam`, in the `Time-Zone` header of every request, and `GET /v1/updates` keeps it.
   So the zone follows the phone, after travelling too, with its next Update.
 - **Checked first.** A zone the Worker's `Intl` does not know, or an offset such as `+02:00`, which is not a place, is refused and the last good zone stays; the API logs `time zone refused`, never the zone.
   The Update is answered as usual either way, so a phone with an odd zone still gets its data.
@@ -203,7 +203,7 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 - **Only ever added to.** `athletes.threshold_history` has no update or delete grant but the erasure's, and its key, the Athlete, Sport, measure and `set_at`, keeps one value per moment.
 - **The past before it.** Its migration filled it from the Thresholds each [Season Plan Version](../planning/README.md#season-plans) and each weekly [Forecast](../planning/README.md#forecasts) was worked out from, as their stored `engine_input` holds them, each seen when it was drafted or worked out, and from those held then: a value is dated by the day Intervals.icu said it was set when that falls since it was last seen otherwise, and else by when it was first seen.
   So the past reaches back only as far as the Athlete's plans and Forecasts do; Intervals.icu's Activities carry the Threshold each was analysed with, which would reach further, but that they are the settings in force then is not stated in its documentation, so they are not read.
-- **In the Update.** `thresholdHistoryOf` answers the newest `MOST_THRESHOLD_CHANGES`, 200, oldest first, and the API sends them on an Update's last page as `thresholdHistory`, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+- **In the Update.** `thresholdHistoryOf` answers the newest `MOST_THRESHOLD_CHANGES`, 200, oldest first, and the API sends them on an Update's last page as `thresholdHistory`.
 
 ## Export Tokens
 
