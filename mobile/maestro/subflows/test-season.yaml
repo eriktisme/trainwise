@@ -4,7 +4,7 @@ appId: dev.trainwise.app
 - runFlow:
     file: ../sign-in.yaml
     env:
-      EMAIL: ${typeof ADDRESS === 'undefined' ? 'maestro-' + PREFIX + '+clerk_test@trainwise.dev' : ADDRESS}
+      EMAIL: ${ADDRESS || 'maestro-' + PREFIX + '+clerk_test@trainwise.dev'}
 - runFlow: open-changes.yaml
 - scrollUntilVisible:
     element:
