@@ -190,3 +190,5 @@ None is recorded as the owner's choice, so each is a default.
 
 - A busy period, for work, family and the rest of life, is a type of time off of its own, at the owner's request (`INTERRUPTION_TYPES`).
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
+- The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
+- Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
