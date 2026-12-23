@@ -1,8 +1,14 @@
 import type { CommandName, CommandPayload } from '@repo/contracts'
 
+import type { Part } from './order'
+
 /** How a context answered a Command: accepted, or refused with a reason. */
 export type CommandOutcome =
-  | { readonly status: 'accepted' }
+  | {
+      readonly status: 'accepted'
+      /** Parts it changed that its payload does not name, such as the Availability a Proposal raised. */
+      readonly also?: readonly Part[]
+    }
   | {
       readonly status: 'refused'
       /** For code, such as `goal event in the past`; never changes once a Command uses it. */
@@ -31,6 +37,10 @@ export interface CommandFacts {
   readonly id: string
   /** When the Athlete made the change on the phone, which may be long before it arrived. */
   readonly createdAt: Date
+  /** Another phone changed the same thing later, so only what `ORDER` keeps of a late change is left to do. */
+  readonly late?: boolean
+  /** Another phone made the last change to the same thing, before this one. */
+  readonly overtakes?: boolean
 }
 
 /**

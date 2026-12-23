@@ -6,7 +6,7 @@ import type { AuditWhy } from '@repo/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
-import { consoleBinding } from '@/tests/console'
+import { serviceBinding } from '@/tests/service-binding'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
 import { asOwner } from '@/tests/jobs'
@@ -20,7 +20,7 @@ const clerk = await localClerk()
 let environment: TestEnvironment
 let ownerUrl: string
 let sentry: LocalSentry
-let binding: Awaited<ReturnType<typeof consoleBinding>>
+let binding: Awaited<ReturnType<typeof serviceBinding<'Console'>>>
 
 beforeAll(async () => {
   sentry = await localSentry()
@@ -33,7 +33,7 @@ beforeAll(async () => {
     },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
-  binding = await consoleBinding()
+  binding = await serviceBinding('Console')
 })
 
 afterAll(async () => {

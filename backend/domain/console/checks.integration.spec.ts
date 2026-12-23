@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { signIn } from '@/domain/contexts/athletes'
 import { SPEND_CAP } from '@/domain/contexts/coaching'
 import { connect, type Connection } from '@/domain/db/connection'
-import { consoleBinding } from '@/tests/console'
+import { serviceBinding } from '@/tests/service-binding'
 import { agreeTo } from '@/tests/consents'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
@@ -16,7 +16,7 @@ const WHY: AuditWhy = { reason: 'incident' }
 
 let ownerUrl: string
 let api: Connection
-let binding: Awaited<ReturnType<typeof consoleBinding>>
+let binding: Awaited<ReturnType<typeof serviceBinding<'Console'>>>
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
@@ -25,7 +25,7 @@ beforeAll(async () => {
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
   api = await connect(database.workerUrl)
-  binding = await consoleBinding()
+  binding = await serviceBinding('Console')
 })
 
 afterAll(async () => {

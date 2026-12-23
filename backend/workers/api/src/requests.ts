@@ -107,7 +107,7 @@ export const spends = (
   budget: Budget,
   unchecked: (error: unknown) => void = (error) => reportUnchecked(c, error)
 ): Promise<boolean> =>
-  // Fails open, so an outage of Cloudflare's limiter never takes a route down with it.
+  // Keep the error handler: it reports the error, and a budget never takes a route down.
   c.env[budget].limit({ key: c.var.session.userId }).then(
     (outcome) => {
       if (!outcome.success)
@@ -120,7 +120,7 @@ export const spends = (
     }
   )
 
-// A batch can hold many Drafts, so a limiter outage is reported once for the request, not once for each.
+// A batch can hold many Drafts, so an error is reported once for the request, not once for each.
 export const draftsBudgetOf = (c: Context<V1>): (() => Promise<boolean>) => {
   let reported = false
   return () =>

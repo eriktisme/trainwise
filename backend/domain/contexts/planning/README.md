@@ -6,7 +6,7 @@ The plan changes only when the Athlete says so.
 TrainWise offers each change, such as after a Missed Workout, low Readiness or reported pain, and waits for them to accept or decline it.
 It also keeps what the plan is measured by: each Goal Event's Forecast, and whether each Week was kept.
 
-The words are in [`GLOSSARY.md`](../../../../GLOSSARY.md), what each Command and Update carries is in [`@repo/contracts`](../../../../packages/contracts/README.md), and what is planned, eased or forecast is worked out by the [Training Engine](../../engine/README.md).
+The words are in [`GLOSSARY.md`](../../../../GLOSSARY.md), what each [Command](../../../../packages/contracts/src/commands.ts) and [Update](../../../../packages/contracts/src/updates.ts) carries is in `@repo/contracts`, and what is planned, eased or forecast is worked out by the [Training Engine](../../engine/README.md).
 This context decides when the engine is asked, what is offered, and what is kept.
 
 ## Where to start
@@ -39,7 +39,7 @@ This context decides when the engine is asked, what is offered, and what is kept
   Test: `keeps a course when an older phone leaves it out`.
 - **A removed Goal Event is deleted**, with every detail and its Forecasts, since what an Athlete trains for can say more about them than they meant to keep.
 - **A Command that arrives twice changes nothing the second time.** The phone names each thing it makes with an ID of its own, and the ledger in [`sync`](../sync/README.md) answers a repeat.
-- **One phone per Athlete is assumed.** Its outbox sends Commands in the order they were made, but nothing orders changes from two phones: one that arrives later overwrites a newer one made on the other.
+- **With two phones, a late change never overwrites a newer one**, as [`sync`](../sync/README.md#two-phones) describes.
 
 ## Season Plans
 

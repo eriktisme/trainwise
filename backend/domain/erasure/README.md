@@ -93,7 +93,6 @@ The webhook does not wait for the erasure, since Svix gives up on an endpoint th
 - **No request makes the User a new Athlete.** A session token Clerk signed before the deletion still passes the API's check until it expires, about a minute later, since the API checks signatures without calling Clerk, and a User Clerk has not yet deleted can still sign in.
   So signIn refuses a User in `athletes.erased_users` with 401, which the app treats as signed out, and a request after erasing finds no Athlete and makes none.
   The row holds the User's Clerk ID and when they were erased, nothing else, and the nightly run forgets it a day later, long after Clerk has deleted the User and their last session has run out.
-- **What is not guaranteed.** If Clerk refuses for longer than that day, a User Clerk still has can sign in again and gets a new, empty Athlete; the refusal was reported to Sentry from its first retry.
 
 ## Each context's eraser
 
@@ -129,7 +128,7 @@ Only the jobs Worker's login holds it, with `INHERIT FALSE`, and takes it for th
 Nothing about the Athlete at Clerk, at PostHog, at Intervals.icu, which no longer lists TrainWise, or in Postgres beyond one day.
 At Anthropic, nothing in a Message Batch, except one a send whose answer was lost made: that stays until the first hourly sweep after it ended, under a day for most and at most about 25 hours, and `coaching.lost_sends` keeps that send's custom ID and time, which name no one, until then.
 
-- **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, their sleep, resting heart rate and heart-rate variability, Connections and their sealed Intervals.icu and Hevy tokens, Import progress, the Workouts sent to their watch and to Hevy, the IDs of their Hevy routines, where each stands and the lease of the run sending them, the ledger of Commands they sent, their outbox messages or the handled records of those.
+- **Postgres.** Not the Athlete, their Profile, Thresholds, Availability, time off, Goal Events, Season Plan Versions and approvals, Activities, the IDs of Activities removed and their place in the Update, their sleep, resting heart rate and heart-rate variability, Connections and their sealed Intervals.icu and Hevy tokens, Import progress, the Workouts sent to their watch and to Hevy, the IDs of their Hevy routines, where each stands and the lease of the run sending them, what Commands they sent and when, their outbox messages or the handled records of those.
   Only their Clerk ID stays in `athletes.erased_users`, for a day, as [what is guaranteed](#what-is-guaranteed) explains.
   There are no anonymous counters, since nothing yet needs them.
 - **The audit log.** What operators did stays, under a random ID that points to no one, as [the audit log](#the-audit-log) describes.

@@ -4,7 +4,7 @@ What lets an Athlete change things with no signal: the app saves each change on 
 
 A Command is one change the Athlete made, such as adding a Goal Event, named and shaped in [`@repo/contracts`](../../../../packages/contracts/README.md#commands).
 The owning context accepts it, or refuses it with a reason the app shows, because a change made offline can break a rule by the time it arrives, such as a Goal Event whose date has passed by the time the Command arrives.
-Nothing here merges fields or lets the last write win: whatever has a rule decides through its handler.
+With two phones, a late change never overwrites a newer one from the other, as [Two phones](#two-phones) describes; every other rule is the handler's.
 Some Commands answer what TrainWise offered rather than make a record, such as `approveSeasonPlan` or `approveProposal`: the phone shows the answer at once, and what TrainWise made of it, such as the next Version of the Season Plan, arrives with the next Update.
 
 The context is named for keeping the phone and TrainWise in step, the direction an Update does not cover; it does not run a Sync from a Provider, which is the providers context's work.
@@ -36,6 +36,27 @@ The ledger is per Athlete, so one Athlete's Command ID never answers for another
 It keeps every entry for now; a phone can wait weeks offline, so how long an ID must be remembered is decided once the table grows.
 Trimming it must wait until no context deletes a row a repeated Command could bring back, since a removed Goal Event is deleted and only its ledger entry stops a repeated add from making it again.
 Erasing an account forgets every entry of that Athlete, through `syncEraser`, as [erasing an account](../../erasure/README.md) describes.
+
+## Two phones
+
+One phone sends its Commands in the order they were made, but an Athlete with two can send an older change after a newer one.
+So each Command says in `domain/order.ts` what it changes, by its parts, and **the newest change of each part wins, whatever order they arrive in**.
+A Command that only adds, or that its own handler already refuses once the plan moved past it, says so there instead; type-check fails until a new one says which.
+
+- **Newest by when the Athlete made it**, put right by how far the phone's clock was off when it sent it, and never after it arrived, so no clock can put a change ahead of one still to come.
+  Test: `are not locked out by one whose clock is a day ahead`.
+- **The time was chosen over the version of the record the phone last saw**, which would turn away a newer change only because its phone had not yet heard of the older one, and which older apps do not send.
+- **A phone's own changes are never late**, whatever its clock did in between; a phone is told by its Clerk session.
+  Test: `keep every change of one phone in its own order, even when its clock is set back in between`.
+- **A late change is accepted and changes nothing**, since nothing failed: the next Update shows both phones the newer one.
+- **A whole record is one part**, so of two fields of one Goal Event changed on two phones the newer change keeps both its own.
+  Each Coach Setting and each day's value of a Wellness measure is a part of its own, so both phones keep theirs.
+- **A report of pain or a limit is never dropped.** A late "it hurt" still reaches the pain rule, and a late change to an illness, injury or surgery stays beside the newer one when it asks for more rest.
+  Tests: `passes on the pain of a late "it hurt", and keeps only the newer answer` and `keeps a stricter injury one phone reported beside what the other made of it later`.
+- **What one phone removed and the other changed**: the newer of the two wins, except that a Goal Event already deleted stays deleted and the change is refused.
+
+`sync.latest_changes` holds when each part was last changed and on which phone, never what was changed.
+A handler that changes a part its payload does not name, as a Proposal that raises Availability does, names it in `also`.
 
 ## Adding a Command
 
@@ -82,11 +103,13 @@ Take `addGoalEvent`, owned by `planning`:
 4. **The registry**, in `workers/api/src/commands.ts`: spread that object into `COMMAND_HANDLERS`.
    Type-check fails until every name in `COMMAND_PAYLOADS` has a handler there.
 
-5. **The tests.** Every rule and refusal is a unit test of the handler, through its port with an in-memory adapter.
+5. **The order**, in `domain/order.ts`: what a late one from another phone does.
+
+6. **The tests.** Every rule and refusal is a unit test of the handler, through its port with an in-memory adapter.
    One integration test sends the Command through `POST /v1/commands` and sees it accepted, and one sees it refused, as [Testing](../../../README.md#what-becomes-an-integration-test) asks.
    The ledger, ordering and sending twice are covered once, here, with `noop`.
 
-6. **The app**, as [`mobile/README.md`](../../../../mobile/README.md#adding-a-command-to-the-app) shows: an apply that makes the same change to the phone's own tables, and `saveChange` on the screen.
+7. **The app**, as [`mobile/README.md`](../../../../mobile/README.md#adding-a-command-to-the-app) shows: an apply that makes the same change to the phone's own tables, and `saveChange` on the screen.
 
 ## Specifics
 
@@ -94,5 +117,6 @@ Take `addGoalEvent`, owned by `planning`:
   Only the local API has its handler; anywhere else it is refused as `unknown command`, as `/v1/noop` answers 404.
 - **Tables.** `sync.handled_commands`, in the context's own `sync` schema, keyed by Athlete and Command ID, with the name, the answer and when it was handled.
   Its access is in the `sync_access` migration, and `domain/db/roles.integration.spec.ts` fails if the API gains more on it.
+  `sync.latest_changes`, keyed by Athlete and part, is described under [Two phones](#two-phones), with its access in `latest_changes_access`.
 - **Entry points.** `index.ts` exports `handleCommands`, `syncCommands`, and the types and helpers a handler needs: `CommandHandler`, `CommandHandlers`, `CommandOutcome`, `ACCEPTED` and `refused`.
 - **Tests.** `app/handle-commands.spec.ts` covers order, stopping at a failure, answering twice the same, and both refusals with an in-memory ledger; `adapters/postgres.integration.spec.ts` covers how database errors become answers, and `tests/scenarios/commands.integration.spec.ts` what needs the Worker.

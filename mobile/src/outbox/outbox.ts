@@ -159,14 +159,16 @@ export const sendWaiting = async ({
   readonly db: PhoneDatabase
   readonly applies?: AnyApplies
   readonly accepts?: AnyApplies
+  /** Sends a batch, with this phone's clock as it goes, so TrainWise can put right one that is off. */
   readonly post: (
-    commands: readonly Command[]
+    commands: readonly Command[],
+    sentAt: Date
   ) => Promise<ApiResult<CommandAnswers>>
 }): Promise<SendOutcome> => {
   for (;;) {
     const batch = waiting(db)
     if (batch.length === 0) return { ok: true }
-    const result = await post(batch)
+    const result = await post(batch, new Date())
     if (!result.ok) {
       countFailure(db, result)
       return result

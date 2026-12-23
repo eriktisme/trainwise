@@ -23,6 +23,8 @@ export interface WeekFrame {
   readonly taperShare: number | null
   /** Each Phase is numbered, so two Phases of the same kind in a row stay apart. */
   readonly phaseNumber: number
+  /** Whose turn it is in Build where two Sports share the hard sessions: whether the Anchor's Sport has the VO2max one. */
+  readonly anchorVo2max: boolean
   readonly phaseReasons: readonly Reason[]
   readonly reasons: readonly Reason[]
 }
@@ -92,6 +94,21 @@ interface Stretch {
   readonly reasons: readonly Reason[]
 }
 
+const PEAK_MOST_WEEKS = 2
+
+// Counts the loading Weeks back from the Taper, which a plan drafted again never moves. That plan may have a shorter Peak and a longer Build, so the last two Weeks before the Taper count whatever they are, and so does the Week itself, since time off can make a recovery Week a loading one.
+const withTurns = (frames: readonly WeekFrame[]): WeekFrame[] =>
+  frames.map((frame, i) => {
+    const taper = frames.findIndex((each, j) => j > i && each.phase === 'taper')
+    const left = frames
+      .slice(i, taper === -1 ? i : taper)
+      .filter(
+        ({ kind }, j, ahead) =>
+          kind === 'loading' || j === 0 || j >= ahead.length - PEAK_MOST_WEEKS
+      )
+    return { ...frame, anchorVo2max: left.length % 2 === 1 }
+  })
+
 const framesOf = (
   start: number,
   stretches: readonly Stretch[],
@@ -138,6 +155,7 @@ const framesOf = (
               : progress,
         taperShare: stretch.phase === 'taper' ? (taper[i] ?? null) : null,
         phaseNumber,
+        anchorVo2max: false,
         phaseReasons: stretch.reasons,
         reasons: [],
       })
@@ -287,7 +305,7 @@ export const timelineOf = (
       )
     }
     const rest = length - taper
-    const peak = rest >= 6 ? 2 : rest >= 3 ? 1 : 0
+    const peak = rest >= 6 ? PEAK_MOST_WEEKS : rest >= 3 ? 1 : 0
     const build = Math.min(BUILD_MOST_WEEKS, rest - peak)
     const base = rest - peak - build
     const worked = [reason('worked-back-from', { goalEvent: anchor.id })]
@@ -330,7 +348,7 @@ export const timelineOf = (
       reasons: [reason('after-goal-event', { goalEvent: previous.id })],
     })
 
-  const frames = framesOf(start, stretches, loadingWeeksBefore)
+  const frames = withTurns(framesOf(start, stretches, loadingWeeksBefore))
 
   const marked = frames.map((frame) => {
     const inWeek = events.filter(

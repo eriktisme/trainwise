@@ -160,9 +160,9 @@ export const gatherUpdatePage = async (
   if (last)
     await offerThresholdTests(scope, ready?.stored.readiness.judgement ?? null)
   const waiting = await proposalsOf(scope)
-  // Only the last page, as for Race Weeks, so an Import's quick Updates stay small.
+  // Only the last page, as for Race Weeks, so an Update of many pages reads them once.
   const forecastsNow = last ? await forecastsOf(scope) : null
-  // Evidence still arrives while an Import runs, so only the last page carries them.
+  // Evidence still arrives while an Import runs, so only a page after which no more Activities wait carries them.
   const likelyThresholds = page.hasMore
     ? null
     : await thresholdProposalsOf(scope, {
@@ -215,7 +215,7 @@ export const gatherUpdatePage = async (
     workoutOptions: worked?.workoutOptions ?? null,
     raceWeeks: worked?.raceWeeks ?? null,
     forecasts: forecastsNow,
-    // Only the last page, as for Forecasts, so an Import's quick Updates stay small.
+    // Only the last page, as for Forecasts, so an Update of many pages reads it once.
     thresholdHistory: last ? await thresholdHistoryOf(scope) : null,
     thresholdProposals: likelyThresholds,
     insights: last ? await insightsOf(scope) : null,

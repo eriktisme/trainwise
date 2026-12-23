@@ -287,6 +287,21 @@ describe('the API', () => {
         privilege: 'UPDATE',
         columns: 'message, outcome, reason',
       },
+      {
+        table: 'sync.latest_changes',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.latest_changes',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.latest_changes',
+        privilege: 'UPDATE',
+        columns: 'made_at, phone',
+      },
     ])
   })
 
@@ -1457,6 +1472,16 @@ describe('the erasure', () => {
       },
       {
         table: 'sync.handled_commands',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'sync.latest_changes',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'sync.latest_changes',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },
