@@ -18,6 +18,8 @@ import {
   type WebhookEvent,
   type ImportEnd,
   importIntervalsHistory,
+  giveUpKeptTokens,
+  revokeKeptTokens,
   type BackgroundBudget,
   type IntervalsConnected,
   type RequestBudget,
@@ -178,6 +180,16 @@ class MessageFailed extends Error {
   }
 }
 
+/** Intervals.icu did not answer for as long as a token is kept, so it may still list TrainWise for someone erased. */
+class RevocationGivenUp extends Error {
+  override name = 'RevocationGivenUp'
+}
+
+/** A kept token does not open with PROVIDER_TOKEN_KEY; it stays until its time is up. */
+class RevocationUnopenable extends Error {
+  override name = 'RevocationUnopenable'
+}
+
 type Delivery = (
   connection: JobsConnection,
   message: QueuedMessage
@@ -316,9 +328,7 @@ const deliveriesOf = (
       throw new RetryLater(
         erasure.waitingOn === 'PostHog'
           ? 'PostHogUnavailable'
-          : erasure.waitingOn === 'Anthropic'
-            ? 'ClaudeBatchesRunning'
-            : 'IntervalsUnavailable',
+          : 'ClaudeBatchesRunning',
         erasure.retryAfterSeconds
       )
     return { delivered: 'handled', outcome: erasure.outcome }
@@ -576,6 +586,23 @@ const handler = {
         (count) => log({ service: SERVICE, event: 'lost sends swept', count }),
         stepFailed('sweeping lost sends failed', 'lost sends')
       )
+      const keptTokensFailed = stepFailed('kept tokens failed', 'kept tokens')
+      // On its own, so a token's time is up whatever revoking it answers.
+      await withConnection(env, giveUpKeptTokens).then((count) => {
+        if (count > 0) keptTokensFailed(new RevocationGivenUp())
+      }, keptTokensFailed)
+      await withConnection(env, (connection) =>
+        revokeKeptTokens(
+          connection,
+          importSettings(env),
+          intervalsBudget(env),
+          at
+        )
+      ).then(({ ended, left, unopenable }) => {
+        log({ service: SERVICE, event: 'kept tokens ended', count: ended })
+        log({ service: SERVICE, event: 'kept tokens left', count: left })
+        if (unopenable > 0) keptTokensFailed(new RevocationUnopenable())
+      }, keptTokensFailed)
       // Last, so the run still fails where Cloudflare and Sentry show it.
       if (relayFailure !== undefined) throw relayFailure.error
       // Only once the run completed, so a failed or missing run goes quiet at Better Stack.

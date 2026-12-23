@@ -212,7 +212,7 @@ const tokens = async () =>
   }
 
 describe('erasing an account', () => {
-  it('revokes the token, deletes every row of that Athlete and none of another, their PostHog person, and the User at Clerk', async () => {
+  it('deletes every row of that Athlete and none of another, their PostHog person, and the User at Clerk, and revokes nothing while another holds the same Intervals.icu account', async () => {
     // One after the other, so the fake issues their tokens in this order.
     const erasedConnection = await athletes.connectAs('user_erased')
     const keptConnection = await athletes.connectAs('user_kept')
@@ -358,7 +358,6 @@ describe('erasing an account', () => {
         [sent.id, athleteId]
       )
     }
-    const [erasedToken, keptToken] = (await tokens()).issued
     const erasedHandled = await handledOf(ownerUrl, erased)
     const keptHandled = await handledOf(ownerUrl, kept)
     const before = await rowsOf(ownerUrl, erased, erasedHandled)
@@ -382,8 +381,10 @@ describe('erasing an account', () => {
       )
     ).toEqual([])
     expect(await rowsOf(ownerUrl, kept, keptHandled)).toEqual(keptBefore)
-    expect((await tokens()).revoked).toEqual([erasedToken])
-    expect(keptToken).toBeDefined()
+    expect((await tokens()).revoked).toEqual([])
+    expect(
+      await asOwner(ownerUrl, 'select id from providers.revocations')
+    ).toHaveLength(1)
     expect(await athletes.fake('/_fake/clerk/deleted')).toEqual({
       deleted: ['user_erased'],
     })
