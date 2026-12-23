@@ -142,7 +142,7 @@ describe("an approved Season Plan on the Athlete's watch", () => {
     }
   })
 
-  it('leaves nothing of theirs still to come on the calendar once the Athlete erases their account, even if Intervals.icu was down at first', async () => {
+  it('leaves nothing of theirs still to come on the calendar once the Athlete erases their account', async () => {
     const user = 'user_erased_from_the_watch'
     const erased = await athletes.connectAs(user)
     await athletes.importEnded(erased)
@@ -156,17 +156,14 @@ describe("an approved Season Plan on the Athlete's watch", () => {
         rows.every(({ status }) => status === 'sent'),
       erased.athleteId
     )
-    // A run marks its Workouts sent before it lets go of the lease, and erasing meanwhile is put off.
+    // A run marks its Workouts sent before it lets go of the lease, and erasing meanwhile leaves them to the hourly run.
     await leaseFreed(ownerUrl, erased.athleteId)
-    await athletes.fake('/_fake/events/fail', { status: 503, times: 1 })
+    const before = await watch.eventsOf(erased.athleteId)
 
-    const delayed = await athletes.as(user, '/v1/me', { method: 'DELETE' })
-    const whileDown = await watch.eventsOf(erased.athleteId)
     const erasing = await athletes.as(user, '/v1/me', { method: 'DELETE' })
 
     expect(planned.length).toBeGreaterThan(0)
-    expect(delayed.status).toBe(503)
-    expect(whileDown).toHaveLength(planned.length)
+    expect(before).toHaveLength(planned.length)
     expect(erasing.status).toBe(200)
     expect(await watch.eventsOf(erased.athleteId)).toEqual([])
   })

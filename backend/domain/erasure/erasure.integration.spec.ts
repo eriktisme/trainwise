@@ -38,6 +38,8 @@ const KEPT: Readonly<Record<string, string>> = {
   'console.audit_lines':
     'what operators did in the console, moved to one random ID as the Athlete is erased, so the record stays and names no one',
   'drizzle.__drizzle_migrations': 'the record of applied migrations',
+  'providers.revocations':
+    'an Intervals.icu token to revoke once it answers, sealed under a random ID, kept until then and for 30 days at most',
   'season_log.subscribers':
     'a waitlist address that confirmed it wants the season log, tied to no account, which leaves when its owner unsubscribes from any season log email',
 }

@@ -507,7 +507,7 @@ Matching and Forecasts are also asked for by the hourly run, once an Athlete's d
 
 The jobs Worker has a login and a Hyperdrive of its own, so it never shares a pool or a password with the API.
 The login is granted each role without inheriting it, and each transaction takes the one role it needs.
-So a transaction never holds two roles' privileges at once, and a job that forgets a filter cannot mix one Athlete's rows with everyone's.
+So a job that forgets a filter cannot mix one Athlete's rows with everyone's.
 
 | Role                | What it may do                                                                                      |
 | ------------------- | --------------------------------------------------------------------------------------------------- |
@@ -516,6 +516,7 @@ So a transaction never holds two roles' privileges at once, and a job that forge
 | `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                      |
 | `trainwise_mirror`  | Write an Athlete's Thresholds and Zones, which no other role may, since TrainWise only mirrors them |
 | `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day  |
+| `trainwise_revoker` | Read and delete erased Athletes' tokens still to revoke                                             |
 
 A job first finds the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens that Athlete's transaction, so a job cannot act for a Synthetic Athlete at all.
 A new role, grant or membership needs its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.

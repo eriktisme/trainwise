@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
@@ -127,6 +128,20 @@ export const deliveryLeases = providersSchema
     },
     (table) => [primaryKey({ columns: [table.athleteId, table.provider] })]
   )
+  .enableRLS()
+
+// One per Athlete erased while Intervals.icu did not answer, until their token is revoked there. No athlete_id: it names no one, and only the Worker's key opens the rest.
+export const revocations = providersSchema
+  .table('revocations', {
+    id: uuid('id').primaryKey(),
+    sealed: text('sealed').notNull(),
+    // The day alone, since the exact time is also when the User was remembered as erased.
+    keptOn: date('kept_on', { mode: 'string' })
+      .notNull()
+      .default(sql`current_date`),
+    // Hourly runs that have tried it, this one included.
+    passes: smallint('passes').notNull().default(0),
+  })
   .enableRLS()
 
 // One per routine TrainWise keeps in the Athlete's Hevy folder, by its place there, so a retry updates it rather than making another.

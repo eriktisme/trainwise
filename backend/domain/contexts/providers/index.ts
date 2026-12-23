@@ -92,6 +92,17 @@ import {
   type IntervalsSettings,
 } from './adapters/intervals'
 import { type Revoking, revokeBeforeErasure } from './app/revoke'
+import {
+  type Revocation as KeptRevocation,
+  revokeLater,
+  type RevokingLater,
+  sealRevocation,
+} from './app/revoke-later'
+import {
+  holdConnecting,
+  postgresRevocations,
+  revokeAlone,
+} from './adapters/revocations-postgres'
 import { type Clearing, clearCalendar } from './app/clear-calendar'
 import {
   httpIntervalsActivities,
@@ -174,6 +185,7 @@ export {
   webhookEventsOf,
 } from './domain/webhook'
 export type { Revoking } from './app/revoke'
+export { keepRevocation } from './adapters/revocations-postgres'
 export type { Clearing } from './app/clear-calendar'
 export {
   athletesConnectedToHevy,
@@ -418,7 +430,10 @@ export const finishConnectingIntervals = async (
     readonly state: string
     readonly redirectUri: string
   }
-) => finishConnecting(await portsFor(athlete, settings), request)
+) => {
+  await holdConnecting(athlete.tx)
+  return finishConnecting(await portsFor(athlete, settings), request)
+}
 
 /** `asAthlete` runs its work in a transaction as the signed-in Athlete; revoking happens after it commits. */
 export const disconnectIntervals = async (
@@ -908,14 +923,14 @@ export const revokeIntervalsBeforeErasure = async (
   settings: ImportSettings,
   budget: RequestBudget
 ): Promise<Revoking> => {
-  // Part of the step that must succeed, so a 503 and the Athlete's retry clear what is left.
+  // An event left behind keeps the token too, so both are done later.
   const cleared = await clearIntervalsCalendar(
     connection,
     athleteId,
     settings,
     budget
   )
-  if (cleared.outcome === 'unavailable') return cleared
+  if (cleared.outcome === 'unavailable') return { outcome: 'later' }
   return revokeBeforeErasure({
     athleteId,
     connections: {
@@ -924,9 +939,56 @@ export const revokeIntervalsBeforeErasure = async (
           postgresAthletesConnections(athlete).find(provider)
         ),
     },
+    alone: revokeAlone(connection, athleteId),
     intervals: { revoke: httpRevoke(settings.intervalsUrl) },
     secrets: await webCryptoSecrets(settings.tokenKey),
     budget,
+    now: Date.now,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  })
+}
+
+/**
+ * Seals what revoking the token later needs, in the erasing transaction and as
+ * the Athlete, whose rows it reads; undefined when nothing is left to revoke.
+ */
+export const revocationOf = async (
+  athlete: AthleteScope,
+  settings: ImportSettings
+): Promise<KeptRevocation | undefined> =>
+  sealRevocation({
+    athleteId: athlete.athleteId,
+    connections: postgresAthletesConnections(athlete),
+    deliveries: postgresAthletesDeliveries(athlete, INTERVALS).list,
+    secrets: await webCryptoSecrets(settings.tokenKey),
+    // Random, unlike a UUIDv7, so it says nothing about when.
+    newId: () => crypto.randomUUID(),
+    now: Date.now,
+  })
+
+/** Forgets every token kept for 30 days, whatever else fails, and answers how many. */
+export const giveUpKeptTokens = (connection: JobsConnection) =>
+  postgresRevocations(connection).giveUp()
+
+/** Ends at Intervals.icu the connections of Athletes erased before their token could be revoked, in the hourly run due `at`. */
+export const revokeKeptTokens = async (
+  connection: JobsConnection,
+  settings: ImportSettings,
+  budget: RequestBudget,
+  at: Date
+): Promise<RevokingLater> => {
+  const { startPass, forget } = postgresRevocations(connection)
+  const kept = await startPass()
+  if (kept.length === 0) return { ended: 0, left: 0, unopenable: 0 }
+  return revokeLater({
+    kept,
+    forget,
+    alone: revokeAlone(connection),
+    intervals: { revoke: httpRevoke(settings.intervalsUrl) },
+    calendar: httpIntervalsCalendar(settings.intervalsUrl),
+    secrets: await webCryptoSecrets(settings.tokenKey),
+    budget,
+    at: at.getTime(),
     now: Date.now,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   })
