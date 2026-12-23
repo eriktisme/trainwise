@@ -1,0 +1,118 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "01a36f41-74ec-44b0-9c39-7e232404be9d",
+  "prevIds": [
+    "8a51a77e-e617-47d4-bbfc-343cff118f38"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "providers",
+        "revocations"
+      ],
+      "writes": [
+        "s|tbl|providers.revocations",
+        "n|tbl|providers.revocations",
+        "e|tbl|providers.revocations",
+        "n|rel|providers.revocations",
+        "n|type|providers.revocations",
+        "n|rel|providers.revocations_pkey"
+      ],
+      "reads": [
+        "n|sch|providers"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "name": "revocations",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "revocations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "revocations",
+        "name": "sealed",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "revocations",
+        "name": "kept_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "current_date",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "revocations",
+        "name": "passes",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "providers",
+        "table": "revocations",
+        "name": "revocations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

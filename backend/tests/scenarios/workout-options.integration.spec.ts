@@ -17,6 +17,7 @@ import {
   workoutIdOf,
   workoutOptionsOf,
 } from '@/domain/contexts/planning'
+import { recordActivities } from '@/domain/contexts/training'
 import { connect, type Connection } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
@@ -61,11 +62,25 @@ afterAll(async () => {
   await worker.close()
 })
 
+const run = (day: string) => ({
+  id: uuidv7(),
+  sport: 'running' as const,
+  name: 'Run',
+  startedAt: new Date(`${day}T07:00:00Z`),
+  durationSeconds: 3600,
+  distanceMeters: null,
+  averageHeartRate: null,
+  averagePower: null,
+  trainingLoad: 60,
+})
+
 const withSeasonPlan = (userId: string, connection = worker) =>
   connection.asUser(userId, async (user) => {
     const athlete = await signIn(user)
     const plan = uuidv7()
     await setAvailability(athlete, AVAILABILITY)
+    // Runs behind them, since a first run after none is held at its longest, and leaves nothing to swap.
+    await recordActivities(athlete, [run(daysFrom(today(), -2))])
     await addGoalEvent(athlete, halfMarathon(), {
       id: uuidv7(),
       createdAt: new Date(),

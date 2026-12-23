@@ -456,7 +456,8 @@ The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it
    ```
 
 4. Under Campaigns, Templates, create the double opt-in template: the confirmation email someone gets after ticking the box.
-   From the sender above, with the subject `Confirm the TrainWise season log`, a line saying they asked for it on trainwise.dev and that nothing is sent until they confirm, and one button whose link is `{{ doubleoptin }}`, which Brevo needs to call it a double opt-in template.
+   From the sender above, with the subject `Confirm the TrainWise season log`, a line saying they asked for it on trainwise.dev and that nothing is sent until they confirm, and one button whose link is `{{ doubleoptin }}`, where Brevo puts the confirmation link.
+   Set its Tag to `optin`, or Brevo answers 400 when the API asks it to send the email.
    Activate it, and keep its ID:
 
    ```bash

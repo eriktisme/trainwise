@@ -13,6 +13,10 @@ export default defineManifest({
       ],
       sources: [
         'src',
+        'content',
+        'test-content',
+        'content-plugin.ts',
+        'share-image.ts',
         'dev.mjs',
         'vite.config.ts',
         'local-bindings.ts',

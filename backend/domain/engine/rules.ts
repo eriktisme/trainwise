@@ -21,14 +21,23 @@ export const ENDURANCE_SPORTS: readonly EnduranceSport[] = [
 
 /**
  * No Week holds more than this times the busiest of the four Weeks before it.
- * Gabbett (2016) found injury risk rising sharply once a week passes about 1.5
- * times the average of the last four, and Nielsen and others (2014) more
- * injuries in novices who ran over 30% further within two weeks; this keeps
- * well inside both. The evidence for the common "10% rule" is weaker than its
- * fame, so it is a ceiling and never the target.
+ * Our own cautious choice and not a finding: a review of 36 studies calls the
+ * evidence on weekly progression conflicting (Fredette and others, 2022,
+ * abstract only). In novices Nielsen and others (2014) found no clear rise in
+ * injuries overall, only a hint of more of some kinds past 30% in two weeks.
+ * The newer evidence points at the single run, which `RUN_GROWTH_PERCENT` limits.
  */
 export const RAMP_CAP = 1.1
 export const RAMP_WINDOW_WEEKS = 4
+
+/**
+ * No run is planned more than this much longer than the longest one of the 30
+ * days before it. In Frandsen and others' cohort of 5,205 runners (2025) a
+ * longer one went with more overuse injuries, while week to week growth did
+ * not: one observational cohort, so a caution and not proof. They counted distance; at one easy pace minutes give the same share.
+ */
+export const RUN_GROWTH_PERCENT = 10
+export const RUN_WINDOW_DAYS = 30
 
 /** What a loading Week aims for over the last one, kept under the cap so rounding never meets it. */
 export const GROWTH = 1.07
@@ -74,7 +83,7 @@ export const BUILD_MOST_WEEKS = 8
 export const NO_GOAL_EVENT_WEEKS = 12
 
 const MARATHON = 42_000
-const HALF_MARATHON = 21_000
+export const HALF_MARATHON = 21_000
 const LONG_RIDE = 150_000
 
 /** Taper Weeks, the Goal Event's own Week included: three for a marathon (Pfitzinger and Douglas), and shorter for shorter events by our choice, within Bosquet and others (2007). */
@@ -165,22 +174,24 @@ export const hardSessionsWanted = (
   return hoursPerWeek < FEW_HOURS ? 1 : 2
 }
 
-/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build, for their Strength Focus. */
+/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build, for their Strength Focus. `jumps` lets Build's hold a jump: at the gym in the split squat's place, which a full-body session has none of. */
 export const strengthFor = (
   phase: PhaseKind,
   kind: WeekKind,
   gymAccess: boolean,
-  focus: StrengthFocus = 'lower body'
+  focus: StrengthFocus = 'lower body',
+  jumps = false
 ): TemplateName | null => {
   if (kind === 'event' || kind === 'after-event') return null
   const loading = kind === 'loading'
   const full = focus === 'full body'
   if (gymAccess) {
+    if (loading && phase === 'build' && jumps && !full) return 'strength-power'
     if (loading && (phase === 'base' || phase === 'build'))
       return full ? 'full-body-endurance' : 'strength-endurance'
     return full ? 'full-body-maintenance' : 'strength-maintenance'
   }
-  if (loading && phase === 'base')
+  if (loading && (phase === 'base' || (phase === 'build' && !jumps)))
     return full ? 'bodyweight-full-body' : 'bodyweight-strength'
   if (loading && phase === 'build')
     return full ? 'bodyweight-full-body-power' : 'bodyweight-power'
@@ -260,6 +271,15 @@ export const longMostMinutes = (
   if (!towards) return 150
   return anchor.distanceMeters >= LONG_RIDE ? 330 : 210
 }
+
+/** A longest recent session below this share of what the Goal Event needs is a gap, and the long run towards an A half marathon or marathon grows to it by Peak. */
+export const LONG_ENOUGH_SHARE = 0.75
+
+/** How much longer the long run gets from one loading Week to the next as it grows towards Peak: our choice, inside the 10% of `RUN_GROWTH_PERCENT` from 50 minutes on. */
+export const LONG_RUN_STEP_MINUTES = 5
+
+/** Growing towards an A half marathon or marathon never takes the long run past this share of the Week's running. */
+export const GROWN_LONG_RUN_MOST_SHARE = 0.5
 
 export const EASY_LEAST_MINUTES = 30
 

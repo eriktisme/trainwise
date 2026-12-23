@@ -2,10 +2,12 @@
 
 import type { MouseEvent } from 'react'
 
-const toForm = (event: MouseEvent<HTMLAnchorElement>): void => {
+import type { Place } from '../waitlist/place'
+
+const toForm = (event: MouseEvent<HTMLAnchorElement>, place: Place): void => {
   const target =
-    document.getElementById('email-hero') ??
-    document.getElementById('waitlist-hero')
+    document.getElementById(`email-${place}`) ??
+    document.getElementById(`waitlist-${place}`)
   if (target === null) return
   event.preventDefault()
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -16,11 +18,12 @@ const toForm = (event: MouseEvent<HTMLAnchorElement>): void => {
   target.focus({ preventScroll: true })
 }
 
-export const JoinLink = () => (
+/** To the home page's first form, or to the page's own when it has one at its foot. */
+export const JoinLink = ({ place }: { readonly place: Place }) => (
   <a
-    href="/#email-hero"
-    onClick={toForm}
-    className="flex min-h-11 items-center font-semibold text-accent no-underline"
+    href={place === 'hero' ? '/#email-hero' : '#email-foot'}
+    onClick={(event) => toForm(event, place)}
+    className="flex min-h-11 items-center font-semibold whitespace-nowrap text-accent no-underline max-sm:min-h-10 max-sm:rounded-md max-sm:bg-accent max-sm:px-3 max-sm:text-md max-sm:text-accent-foreground"
   >
     Join the beta
   </a>

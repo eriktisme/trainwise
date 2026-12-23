@@ -18,6 +18,9 @@ const TokenResponse = z.object({
 
 const TIMEOUT_MS = 10_000
 
+/** Only a 2xx, or a 401 for a token Intervals.icu no longer knows, says the token is gone. */
+const isRevoked = ({ ok, status }: Response) => ok || status === 401
+
 const isUnavailable = (status: number) => status === 429 || status >= 500
 
 /** Revokes a token at Intervals.icu, which needs no OAuth client, so the jobs Worker can too; it also stops its webhooks for the Athlete. */
@@ -29,9 +32,9 @@ export const httpRevoke =
       headers: { Authorization: `Bearer ${accessToken}` },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }).catch(() => undefined)
-    if (response === undefined || isUnavailable(response.status))
-      return 'unavailable'
-    return 'revoked'
+    return response !== undefined && isRevoked(response)
+      ? 'revoked'
+      : 'unavailable'
   }
 
 // Its tokens never expire and come without a refresh token, so a Connection holds one access token.

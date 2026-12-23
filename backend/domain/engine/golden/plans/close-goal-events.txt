@@ -5,7 +5,7 @@ two-a-events
     trade-off taper-cut-short goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=1 wanted=2 for=0193a5d0-0000-7000-8000-000000000006
     trade-off a-events-compete first=0193a5d0-0000-7000-8000-000000000006 second=0193a5d0-0000-7000-8000-000000000007 daysApart=11
     2027-03-29, Autumn marathon: medium
-      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:26 to 3:37:12)
+      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:25 to 3:37:12)
       targets: minimum 3:30:00 possible, stretch 3:20:00 possible
       rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=40.6 move=-0.004, plan-followed due=22 done=21, weeks-to-go weeks=3.9
       gaps: threshold-old sport=running days=98, long-session-short sport=running longestMinutes=83 neededMinutes=135
@@ -28,7 +28,7 @@ two-a-events
     trade-off goal-events-weighed first=0193a5d0-0000-7000-8000-000000000006 second=0193a5d0-0000-7000-8000-000000000007 daysApart=11 by=priority
     trade-off taper-cut-short goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=0 wanted=1 for=0193a5d0-0000-7000-8000-000000000006
     2027-03-29, Autumn marathon: medium
-      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:26 to 3:37:12)
+      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:25 to 3:37:12)
       targets: minimum 3:30:00 possible, stretch 3:20:00 possible
       rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=40.6 move=-0.004, plan-followed due=22 done=21, weeks-to-go weeks=3.9
       gaps: threshold-old sport=running days=98, long-session-short sport=running longestMinutes=83 neededMinutes=135
@@ -44,7 +44,7 @@ a-events-a-week-apart
     trade-off taper-cut-short goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=0 wanted=2 for=0193a5d0-0000-7000-8000-000000000006
     trade-off a-events-compete first=0193a5d0-0000-7000-8000-000000000006 second=0193a5d0-0000-7000-8000-000000000007 daysApart=7
     2027-03-29, Autumn marathon: medium
-      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:26 to 3:37:12)
+      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:25 to 3:37:12)
       targets: minimum 3:30:00 possible, stretch 3:20:00 possible
       rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=40.6 move=-0.004, plan-followed due=22 done=21, weeks-to-go weeks=3.9
       gaps: threshold-old sport=running days=98, long-session-short sport=running longestMinutes=83 neededMinutes=135
@@ -69,7 +69,7 @@ a-events-a-week-apart
     trade-off recovery-cut-short goalEvent=0193a5d0-0000-7000-8000-000000000006 weeks=1 wanted=2 for=0193a5d0-0000-7000-8000-000000000007
     trade-off taper-cut-short goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=0 wanted=1 for=0193a5d0-0000-7000-8000-000000000006
     2027-03-29, Autumn marathon: medium
-      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:26 to 3:37:12)
+      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:25 to 3:37:12)
       targets: minimum 3:30:00 possible, stretch 3:20:00 possible
       rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=40.6 move=-0.004, plan-followed due=22 done=21, weeks-to-go weeks=3.9
       gaps: threshold-old sport=running days=98, long-session-short sport=running longestMinutes=83 neededMinutes=135
@@ -84,7 +84,7 @@ a-then-b
     trade-off goal-events-weighed first=0193a5d0-0000-7000-8000-000000000006 second=0193a5d0-0000-7000-8000-000000000007 daysApart=14 by=priority
     trade-off taper-cut-short goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=0 wanted=1 for=0193a5d0-0000-7000-8000-000000000006
     2027-03-29, Autumn marathon: medium
-      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:26 to 3:37:12)
+      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:25 to 3:37:12)
       targets: minimum 3:30:00 possible, stretch 3:20:00 possible
       rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=40.6 move=-0.004, plan-followed due=22 done=21, weeks-to-go weeks=3.9
       gaps: threshold-old sport=running days=98, long-session-short sport=running longestMinutes=83 neededMinutes=135
@@ -110,7 +110,7 @@ a-then-b
     trade-off taper-cut-short goalEvent=0193a5d0-0000-7000-8000-000000000007 weeks=1 wanted=2 for=0193a5d0-0000-7000-8000-000000000006
     trade-off a-events-compete first=0193a5d0-0000-7000-8000-000000000006 second=0193a5d0-0000-7000-8000-000000000007 daysApart=14
     2027-03-29, Autumn marathon: medium
-      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:26 to 3:37:12)
+      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:49 (3:06:25 to 3:37:12)
       targets: minimum 3:30:00 possible, stretch 3:20:00 possible
       rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=40.6 move=-0.004, plan-followed due=22 done=21, weeks-to-go weeks=3.9
       gaps: threshold-old sport=running days=98, long-session-short sport=running longestMinutes=83 neededMinutes=135
@@ -129,9 +129,9 @@ b-before-a
       gaps: threshold-old sport=running days=98, gives-way goalEvent=0193a5d0-0000-7000-8000-000000000006 taperWeeks=0 wanted=1 slowerBy=0.02
       improve: refresh-threshold sport=running
     2027-03-29, Autumn marathon: medium
-      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:35 (3:06:13 to 3:36:57)
+      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:30 (3:06:08 to 3:36:51)
       targets: minimum 3:30:00 possible, stretch 3:20:00 possible
-      rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=41 move=-0.003, plan-followed due=22 done=21, weeks-to-go weeks=3.9
+      rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=41.2 move=-0.002, plan-followed due=22 done=21, weeks-to-go weeks=3.9
       gaps: threshold-old sport=running days=98, long-session-short sport=running longestMinutes=83 neededMinutes=135
       improve: refresh-threshold sport=running, build-long-session sport=running neededMinutes=135
   Spring half marathon as A

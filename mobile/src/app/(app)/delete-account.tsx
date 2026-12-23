@@ -69,7 +69,7 @@ const unavailable = (retryAfterSeconds = 60) => {
         : `${Math.ceil(retryAfterSeconds / 60)} minutes`
   return {
     title: 'Not finished yet',
-    message: `TrainWise could not reach Intervals.icu or its sign-in service, so your account is not fully deleted. Try again in ${wait}; it carries on where it stopped.`,
+    message: `TrainWise could not reach a service it needs for this, so your account is not fully deleted. Try again in ${wait}; it carries on where it stopped.`,
   }
 }
 

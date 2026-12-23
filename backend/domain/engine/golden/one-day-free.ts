@@ -23,6 +23,11 @@ const ONE_DAY_FREE: PlanInput = {
     { on: '2027-01-05', sport: 'running', trainingLoad: 120 },
     { on: '2027-01-06', sport: 'running', trainingLoad: 120 },
   ],
+  recentRuns: [
+    ...((novice as PlanInput).recentRuns ?? []),
+    { on: '2027-01-05', minutes: 100 },
+    { on: '2027-01-06', minutes: 100 },
+  ],
   interruptions: (novice as PlanInput).interruptions.map((each) => ({
     ...each,
     endsOn: '2027-02-19',

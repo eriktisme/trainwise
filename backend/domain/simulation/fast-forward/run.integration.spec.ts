@@ -111,5 +111,9 @@ describe("a fast-forwarded season's first plan", () => {
     expect(
       first?.kind === 'season plan' && first.version.input.recentActivities
     ).toEqual(production?.recentActivities)
+    expect(production?.recentRuns?.length).toBeGreaterThan(0)
+    expect(
+      first?.kind === 'season plan' && first.version.input.recentRuns
+    ).toEqual(production?.recentRuns)
   })
 })

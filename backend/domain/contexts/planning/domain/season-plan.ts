@@ -4,6 +4,7 @@ import {
   addDays,
   noHeavier,
   type PlanInput,
+  type RecentRun,
   type SeasonPlan,
   weekReasonsAfterChange,
   type Workout,
@@ -151,6 +152,11 @@ export const inputsMoved = (
         recentActivities: version.input.recentActivities,
         ...(history ? {} : { strengthHistory: version.input.strengthHistory }),
         loadingWeeksBefore: version.input.loadingWeeksBefore,
+        // A Version stored before engine 1.36.0 knows no runs, and that alone never drafts.
+        recentRuns:
+          history && version.input.recentRuns !== undefined
+            ? input.recentRuns
+            : version.input.recentRuns,
       })
     ) ||
   (history &&
@@ -230,6 +236,22 @@ export const redraftFirstDay = (
  * again over a week are how the engine sees that pain lasts.
  */
 export const RECENT_DAYS = 35
+
+/** The runs the plan's own grow from, in whole minutes. A race is left out, since no one trains at its length the week after. */
+export const recentRunsOf = (
+  activities: readonly {
+    readonly on: string
+    readonly sport: string
+    readonly durationSeconds: number
+    readonly raced: boolean
+  }[]
+): RecentRun[] =>
+  activities
+    .filter(({ sport, raced }) => sport === 'running' && !raced)
+    .map(({ on, durationSeconds }) => ({
+      on,
+      minutes: Math.round(durationSeconds / 60),
+    }))
 
 export const daysBefore = (day: string, days: number): string =>
   addDays(day, -days)
@@ -348,6 +370,7 @@ type Week = Phase['weeks'][number]
 const LENGTH_CODES: ReadonlySet<string> = new Set([
   'week-load',
   'shortest-session',
+  'run-capped',
 ])
 
 /**

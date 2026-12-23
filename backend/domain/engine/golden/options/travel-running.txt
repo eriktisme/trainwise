@@ -225,98 +225,121 @@ Week from 2027-03-29: load 244, 315 min
     swap with Fri 2027-04-02 easy-run 50' load 39, week load 244 315 min: offered
     swap with Sat 2027-04-03 easy-run 50' load 39, week load 244 315 min: offered
     shorten to Sun 2027-04-04 endurance-ride 35' load 27, week load 229 295 min: offered
-Week from 2027-04-26: load 292, 337 min
-  Tue 2027-04-27 endurance-ride 65' load 50
-    move to Mon 2027-04-26 endurance-ride 65' load 50, week load 292 337 min: left out: rest-day 2027-04-26
-    move to Wed 2027-04-28 endurance-ride 65' load 50, week load 292 337 min: left out: too-many-on-day 2027-04-28
-    move to Thu 2027-04-29 endurance-ride 65' load 50, week load 292 337 min: left out: too-many-on-day 2027-04-29
-    move to Fri 2027-04-30 endurance-ride 65' load 50, week load 292 337 min: left out: too-many-on-day 2027-04-30
-    move to Sat 2027-05-01 endurance-ride 65' load 50, week load 292 337 min: offered
-    move to Sun 2027-05-02 endurance-ride 65' load 50, week load 292 337 min: left out: too-many-on-day 2027-05-02
-    swap with Wed 2027-04-28 threshold-run 50' load 56, week load 292 337 min: offered
-    swap with Wed 2027-04-28 strength-endurance 45' load 32, week load 292 337 min: offered
-    swap with Thu 2027-04-29 easy-run 55' load 42, week load 292 337 min: offered
-    swap with Fri 2027-04-30 threshold-ride 52' load 58, week load 292 337 min: left out: hard-days-together 2027-04-28
-    swap with Sun 2027-05-02 long-run 70' load 54, week load 292 337 min: left out: hard-days-together 2027-04-28
-    shorten to Tue 2027-04-27 endurance-ride 45' load 35, week load 277 317 min: offered
+Week from 2027-04-26: load 291, 337 min
+  Tue 2027-04-27 endurance-ride 60' load 46
+    move to Mon 2027-04-26 endurance-ride 60' load 46, week load 291 337 min: left out: rest-day 2027-04-26
+    move to Wed 2027-04-28 endurance-ride 60' load 46, week load 291 337 min: left out: too-many-on-day 2027-04-28
+    move to Thu 2027-04-29 endurance-ride 60' load 46, week load 291 337 min: left out: too-many-on-day 2027-04-29
+    move to Fri 2027-04-30 endurance-ride 60' load 46, week load 291 337 min: left out: too-many-on-day 2027-04-30
+    move to Sat 2027-05-01 endurance-ride 60' load 46, week load 291 337 min: offered
+    move to Sun 2027-05-02 endurance-ride 60' load 46, week load 291 337 min: left out: too-many-on-day 2027-05-02
+    swap with Wed 2027-04-28 vo2max-run 46' load 48, week load 291 337 min: offered
+    swap with Wed 2027-04-28 strength-power 45' load 32, week load 291 337 min: offered
+    swap with Thu 2027-04-29 easy-run 60' load 46, week load 291 337 min: offered
+    swap with Fri 2027-04-30 threshold-ride 56' load 65, week load 291 337 min: left out: hard-days-together 2027-04-28
+    swap with Sun 2027-05-02 long-run 70' load 54, week load 291 337 min: left out: hard-days-together 2027-04-28
+    shorten to Tue 2027-04-27 endurance-ride 40' load 31, week load 276 317 min: offered
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
       builds back: Sun 2027-05-09 long-run 65' load 50
       builds back: Sat 2027-05-15 long-ride 85' load 66
-  Wed 2027-04-28 threshold-run 50' load 56
-    move to Mon 2027-04-26 threshold-run 50' load 56, week load 292 337 min: left out: hard-days-together 2027-04-26, rest-day 2027-04-26
-    move to Tue 2027-04-27 threshold-run 50' load 56, week load 292 337 min: left out: too-many-on-day 2027-04-27
-    move to Thu 2027-04-29 threshold-run 50' load 56, week load 292 337 min: left out: hard-days-together 2027-04-30, too-many-on-day 2027-04-29
-    move to Fri 2027-04-30 threshold-run 50' load 56, week load 292 337 min: left out: too-many-on-day 2027-04-30
-    move to Sat 2027-05-01 threshold-run 50' load 56, week load 292 337 min: left out: hard-days-together 2027-05-01
-    move to Sun 2027-05-02 threshold-run 50' load 56, week load 292 337 min: left out: too-many-on-day 2027-05-02
-    swap with Tue 2027-04-27 endurance-ride 65' load 50, week load 292 337 min: offered
-    swap with Thu 2027-04-29 easy-run 55' load 42, week load 292 337 min: left out: hard-days-together 2027-04-30
-    swap with Fri 2027-04-30 threshold-ride 52' load 58, week load 292 337 min: offered
-    swap with Sun 2027-05-02 long-run 70' load 54, week load 292 337 min: offered
-    ease to Wed 2027-04-28 easy-run 50' load 39, week load 275 337 min: offered
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
+  Wed 2027-04-28 vo2max-run 46' load 48
+    move to Mon 2027-04-26 vo2max-run 46' load 48, week load 291 337 min: left out: hard-days-together 2027-04-26, rest-day 2027-04-26
+    move to Tue 2027-04-27 vo2max-run 46' load 48, week load 291 337 min: left out: too-many-on-day 2027-04-27
+    move to Thu 2027-04-29 vo2max-run 46' load 48, week load 291 337 min: left out: hard-days-together 2027-04-30, too-many-on-day 2027-04-29
+    move to Fri 2027-04-30 vo2max-run 46' load 48, week load 291 337 min: left out: too-many-on-day 2027-04-30
+    move to Sat 2027-05-01 vo2max-run 46' load 48, week load 291 337 min: left out: hard-days-together 2027-05-01
+    move to Sun 2027-05-02 vo2max-run 46' load 48, week load 291 337 min: left out: too-many-on-day 2027-05-02
+    swap with Tue 2027-04-27 endurance-ride 60' load 46, week load 291 337 min: offered
+    swap with Thu 2027-04-29 easy-run 60' load 46, week load 291 337 min: left out: hard-days-together 2027-04-30
+    swap with Fri 2027-04-30 threshold-ride 56' load 65, week load 291 337 min: offered
+    swap with Sun 2027-05-02 long-run 70' load 54, week load 291 337 min: offered
+    ease to Wed 2027-04-28 easy-run 45' load 35, week load 278 336 min: offered
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
-      builds back: Sun 2027-05-09 long-run 65' load 50
-      builds back: Sat 2027-05-15 long-ride 85' load 66
-  Wed 2027-04-28 strength-endurance 45' load 32
-    move to Mon 2027-04-26 strength-endurance 45' load 32, week load 292 337 min: left out: rest-day 2027-04-26
-    move to Tue 2027-04-27 strength-endurance 45' load 32, week load 292 337 min: left out: too-many-on-day 2027-04-27
-    move to Thu 2027-04-29 strength-endurance 45' load 32, week load 292 337 min: left out: too-many-on-day 2027-04-29
-    move to Fri 2027-04-30 strength-endurance 45' load 32, week load 292 337 min: left out: too-many-on-day 2027-04-30
-    move to Sat 2027-05-01 strength-endurance 45' load 32, week load 292 337 min: offered
-    move to Sun 2027-05-02 strength-endurance 45' load 32, week load 292 337 min: left out: too-many-on-day 2027-05-02
-    swap with Tue 2027-04-27 endurance-ride 65' load 50, week load 292 337 min: offered
-    swap with Thu 2027-04-29 easy-run 55' load 42, week load 292 337 min: offered
-    swap with Fri 2027-04-30 threshold-ride 52' load 58, week load 292 337 min: offered
-    swap with Sun 2027-05-02 long-run 70' load 54, week load 292 337 min: offered
-    ease to Wed 2027-04-28 strength-maintenance 30' load 21, week load 281 322 min: offered
       builds back: Sun 2027-05-09 long-run 70' load 54
-  Thu 2027-04-29 easy-run 55' load 42
-    move to Mon 2027-04-26 easy-run 55' load 42, week load 292 337 min: left out: rest-day 2027-04-26
-    move to Tue 2027-04-27 easy-run 55' load 42, week load 292 337 min: left out: too-many-on-day 2027-04-27
-    move to Wed 2027-04-28 easy-run 55' load 42, week load 292 337 min: left out: too-many-on-day 2027-04-28
-    move to Fri 2027-04-30 easy-run 55' load 42, week load 292 337 min: left out: too-many-on-day 2027-04-30
-    move to Sat 2027-05-01 easy-run 55' load 42, week load 292 337 min: offered
-    move to Sun 2027-05-02 easy-run 55' load 42, week load 292 337 min: left out: too-many-on-day 2027-05-02
-    swap with Tue 2027-04-27 endurance-ride 65' load 50, week load 292 337 min: offered
-    swap with Wed 2027-04-28 threshold-run 50' load 56, week load 292 337 min: left out: hard-days-together 2027-04-30
-    swap with Wed 2027-04-28 strength-endurance 45' load 32, week load 292 337 min: offered
-    swap with Fri 2027-04-30 threshold-ride 52' load 58, week load 292 337 min: left out: hard-days-together 2027-04-29
-    swap with Sun 2027-05-02 long-run 70' load 54, week load 292 337 min: left out: hard-days-together 2027-04-30
-    shorten to Thu 2027-04-29 easy-run 35' load 27, week load 277 317 min: offered
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
+  Wed 2027-04-28 strength-power 45' load 32
+    move to Mon 2027-04-26 strength-power 45' load 32, week load 291 337 min: left out: rest-day 2027-04-26
+    move to Tue 2027-04-27 strength-power 45' load 32, week load 291 337 min: left out: too-many-on-day 2027-04-27
+    move to Thu 2027-04-29 strength-power 45' load 32, week load 291 337 min: left out: too-many-on-day 2027-04-29
+    move to Fri 2027-04-30 strength-power 45' load 32, week load 291 337 min: left out: too-many-on-day 2027-04-30
+    move to Sat 2027-05-01 strength-power 45' load 32, week load 291 337 min: offered
+    move to Sun 2027-05-02 strength-power 45' load 32, week load 291 337 min: left out: too-many-on-day 2027-05-02
+    swap with Tue 2027-04-27 endurance-ride 60' load 46, week load 291 337 min: offered
+    swap with Thu 2027-04-29 easy-run 60' load 46, week load 291 337 min: offered
+    swap with Fri 2027-04-30 threshold-ride 56' load 65, week load 291 337 min: offered
+    swap with Sun 2027-05-02 long-run 70' load 54, week load 291 337 min: offered
+    ease to Wed 2027-04-28 strength-maintenance 30' load 21, week load 280 322 min: offered
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
-      builds back: Sun 2027-05-09 long-run 65' load 50
-      builds back: Sat 2027-05-15 long-ride 85' load 66
-  Fri 2027-04-30 threshold-ride 52' load 58
-    move to Mon 2027-04-26 threshold-ride 52' load 58, week load 292 337 min: left out: hard-days-together 2027-04-26, rest-day 2027-04-26
-    move to Tue 2027-04-27 threshold-ride 52' load 58, week load 292 337 min: left out: hard-days-together 2027-04-28, too-many-on-day 2027-04-27
-    move to Wed 2027-04-28 threshold-ride 52' load 58, week load 292 337 min: left out: too-many-on-day 2027-04-28
-    move to Thu 2027-04-29 threshold-ride 52' load 58, week load 292 337 min: left out: hard-days-together 2027-04-29, too-many-on-day 2027-04-29
-    move to Sat 2027-05-01 threshold-ride 52' load 58, week load 292 337 min: offered
-    move to Sun 2027-05-02 threshold-ride 52' load 58, week load 292 337 min: left out: too-many-on-day 2027-05-02
-    swap with Tue 2027-04-27 endurance-ride 65' load 50, week load 292 337 min: left out: hard-days-together 2027-04-28
-    swap with Wed 2027-04-28 threshold-run 50' load 56, week load 292 337 min: offered
-    swap with Wed 2027-04-28 strength-endurance 45' load 32, week load 292 337 min: offered
-    swap with Thu 2027-04-29 easy-run 55' load 42, week load 292 337 min: left out: hard-days-together 2027-04-29
-    swap with Sun 2027-05-02 long-run 70' load 54, week load 292 337 min: offered
-    shorten to Fri 2027-04-30 threshold-ride 46' load 48, week load 282 331 min: offered
       builds back: Sun 2027-05-09 long-run 70' load 54
-    ease to Fri 2027-04-30 endurance-ride 50' load 39, week load 273 335 min: offered
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
+  Thu 2027-04-29 easy-run 60' load 46
+    move to Mon 2027-04-26 easy-run 60' load 46, week load 291 337 min: left out: rest-day 2027-04-26
+    move to Tue 2027-04-27 easy-run 60' load 46, week load 291 337 min: left out: too-many-on-day 2027-04-27
+    move to Wed 2027-04-28 easy-run 60' load 46, week load 291 337 min: left out: too-many-on-day 2027-04-28
+    move to Fri 2027-04-30 easy-run 60' load 46, week load 291 337 min: left out: too-many-on-day 2027-04-30
+    move to Sat 2027-05-01 easy-run 60' load 46, week load 291 337 min: offered
+    move to Sun 2027-05-02 easy-run 60' load 46, week load 291 337 min: left out: too-many-on-day 2027-05-02
+    swap with Tue 2027-04-27 endurance-ride 60' load 46, week load 291 337 min: offered
+    swap with Wed 2027-04-28 vo2max-run 46' load 48, week load 291 337 min: left out: hard-days-together 2027-04-30
+    swap with Wed 2027-04-28 strength-power 45' load 32, week load 291 337 min: offered
+    swap with Fri 2027-04-30 threshold-ride 56' load 65, week load 291 337 min: left out: hard-days-together 2027-04-29
+    swap with Sun 2027-05-02 long-run 70' load 54, week load 291 337 min: left out: hard-days-together 2027-04-30
+    shorten to Thu 2027-04-29 easy-run 40' load 31, week load 276 317 min: offered
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
       builds back: Sun 2027-05-09 long-run 65' load 50
       builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
+  Fri 2027-04-30 threshold-ride 56' load 65
+    move to Mon 2027-04-26 threshold-ride 56' load 65, week load 291 337 min: left out: hard-days-together 2027-04-26, rest-day 2027-04-26
+    move to Tue 2027-04-27 threshold-ride 56' load 65, week load 291 337 min: left out: hard-days-together 2027-04-28, too-many-on-day 2027-04-27
+    move to Wed 2027-04-28 threshold-ride 56' load 65, week load 291 337 min: left out: too-many-on-day 2027-04-28
+    move to Thu 2027-04-29 threshold-ride 56' load 65, week load 291 337 min: left out: hard-days-together 2027-04-29, too-many-on-day 2027-04-29
+    move to Sat 2027-05-01 threshold-ride 56' load 65, week load 291 337 min: offered
+    move to Sun 2027-05-02 threshold-ride 56' load 65, week load 291 337 min: left out: too-many-on-day 2027-05-02
+    swap with Tue 2027-04-27 endurance-ride 60' load 46, week load 291 337 min: left out: hard-days-together 2027-04-28
+    swap with Wed 2027-04-28 vo2max-run 46' load 48, week load 291 337 min: offered
+    swap with Wed 2027-04-28 strength-power 45' load 32, week load 291 337 min: offered
+    swap with Thu 2027-04-29 easy-run 60' load 46, week load 291 337 min: left out: hard-days-together 2027-04-29
+    swap with Sun 2027-05-02 long-run 70' load 54, week load 291 337 min: offered
+    shorten to Fri 2027-04-30 threshold-ride 46' load 48, week load 274 327 min: offered
+      builds back: Tue 2027-05-04 endurance-ride 65' load 50
+      builds back: Sun 2027-05-09 long-run 65' load 50
+      builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
+    ease to Fri 2027-04-30 endurance-ride 55' load 42, week load 268 336 min: offered
+      builds back: Tue 2027-05-04 endurance-ride 65' load 50
+      builds back: Sun 2027-05-09 long-run 65' load 50
+      builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 75' load 58
+      builds back: Sun 2027-05-23 long-run 80' load 62
+      builds back: Sun 2027-05-30 long-run 85' load 66
   Sun 2027-05-02 long-run 70' load 54
-    move to Mon 2027-04-26 long-run 70' load 54, week load 292 337 min: left out: rest-day 2027-04-26
-    move to Tue 2027-04-27 long-run 70' load 54, week load 292 337 min: left out: hard-days-together 2027-04-28, too-many-on-day 2027-04-27
-    move to Wed 2027-04-28 long-run 70' load 54, week load 292 337 min: left out: too-many-on-day 2027-04-28
-    move to Thu 2027-04-29 long-run 70' load 54, week load 292 337 min: left out: hard-days-together 2027-04-30, too-many-on-day 2027-04-29
-    move to Fri 2027-04-30 long-run 70' load 54, week load 292 337 min: left out: too-many-on-day 2027-04-30
-    move to Sat 2027-05-01 long-run 70' load 54, week load 292 337 min: offered
-    swap with Tue 2027-04-27 endurance-ride 65' load 50, week load 292 337 min: left out: hard-days-together 2027-04-28
-    swap with Wed 2027-04-28 threshold-run 50' load 56, week load 292 337 min: offered
-    swap with Wed 2027-04-28 strength-endurance 45' load 32, week load 292 337 min: offered
-    swap with Thu 2027-04-29 easy-run 55' load 42, week load 292 337 min: left out: hard-days-together 2027-04-30
-    swap with Fri 2027-04-30 threshold-ride 52' load 58, week load 292 337 min: offered
-    shorten to Sun 2027-05-02 long-run 45' load 35, week load 273 312 min: offered
+    move to Mon 2027-04-26 long-run 70' load 54, week load 291 337 min: left out: rest-day 2027-04-26
+    move to Tue 2027-04-27 long-run 70' load 54, week load 291 337 min: left out: hard-days-together 2027-04-28, too-many-on-day 2027-04-27
+    move to Wed 2027-04-28 long-run 70' load 54, week load 291 337 min: left out: too-many-on-day 2027-04-28
+    move to Thu 2027-04-29 long-run 70' load 54, week load 291 337 min: left out: hard-days-together 2027-04-30, too-many-on-day 2027-04-29
+    move to Fri 2027-04-30 long-run 70' load 54, week load 291 337 min: left out: too-many-on-day 2027-04-30
+    move to Sat 2027-05-01 long-run 70' load 54, week load 291 337 min: offered
+    swap with Tue 2027-04-27 endurance-ride 60' load 46, week load 291 337 min: left out: hard-days-together 2027-04-28
+    swap with Wed 2027-04-28 vo2max-run 46' load 48, week load 291 337 min: offered
+    swap with Wed 2027-04-28 strength-power 45' load 32, week load 291 337 min: offered
+    swap with Thu 2027-04-29 easy-run 60' load 46, week load 291 337 min: left out: hard-days-together 2027-04-30
+    swap with Fri 2027-04-30 threshold-ride 56' load 65, week load 291 337 min: offered
+    shorten to Sun 2027-05-02 long-run 45' load 35, week load 272 312 min: offered
       builds back: Tue 2027-05-04 endurance-ride 65' load 50
       builds back: Sun 2027-05-09 long-run 65' load 50
       builds back: Sat 2027-05-15 long-ride 85' load 66
+      builds back: Sun 2027-05-16 long-run 70' load 54
+      builds back: Sun 2027-05-23 long-run 75' load 58
+      builds back: Sun 2027-05-30 long-run 80' load 62

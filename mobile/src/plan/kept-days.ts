@@ -32,7 +32,7 @@ const noHeavier = (from: PlannedWorkout, to: PlannedWorkout) =>
   (to.minutes ?? 0) <= (from.minutes ?? 0)
 
 // Why an easy Workout is as long as it is, which no longer holds once it is cut.
-const LENGTH_CODES = new Set(['week-load', 'shortest-session'])
+const LENGTH_CODES = new Set(['week-load', 'shortest-session', 'run-capped'])
 
 // An easy Workout in the place of today's hard one, cut to its minutes, as TrainWise's `easyFor` does; its one step has no minutes of its own.
 const easyFor = (

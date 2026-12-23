@@ -149,7 +149,8 @@ export const raceFuelling = (minutes: number): FuellingStep[] => [
 /**
  * How to fuel a run or ride long enough to need it, by its planned minutes:
  * before, during and after. None for a shorter one, strength or a Goal
- * Event, whose own fuelling is its Race Week's.
+ * Event, whose own fuelling is its Race Week's. It does not build up week by
+ * week, since the long sessions themselves are the practice.
  */
 export const workoutFuelling = (workout: Workout): FuellingStep[] => {
   if (

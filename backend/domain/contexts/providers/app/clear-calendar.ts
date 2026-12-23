@@ -69,7 +69,6 @@ export const clearCalendar = async (
   if (waitMs > 0) await ports.sleep(waitMs)
   const removed = await ports.calendar.remove({
     accessToken: token,
-    providerAthleteId: connection.providerAthleteId,
     externalIds: doomed.map(({ key }) => externalIdOf(ports.athleteId, key)),
   })
   if (removed.outcome === 'answered') {

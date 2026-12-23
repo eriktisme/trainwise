@@ -6,7 +6,7 @@ It keeps each athlete's training, builds their Season Plan, brings in what they 
 What TrainWise does for the athlete is in the [docs for athletes](../docs/README.md), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
 This README covers how to run, test and deploy the backend, and the rules no single file says.
 
-It is a Hono app on Cloudflare Workers with Postgres on Neon, Postgres because a plan, its Workouts and what was done of them all refer to each other.
+It is a Hono app on Cloudflare Workers with Postgres on Neon.
 Alchemy deploys all of it, from TypeScript that is type-checked with the code it deploys.
 
 ```mermaid
@@ -50,6 +50,7 @@ flowchart LR
 | `workers/api`       | The API Worker: routes, sessions, budgets                               |
 | `workers/jobs`      | The jobs Worker: relay, handlers, Workflows, Cron Triggers              |
 | `workers/console`   | The console API, which the [support console](../console/README.md) asks |
+| `workers/isolation` | The isolation check, started by hand                                    |
 | `domain/contexts`   | The bounded contexts, each with a README                                |
 | `domain/engine`     | The Training Engine                                                     |
 | `domain/outbox`     | The outbox, its relay and handling once                                 |
@@ -73,7 +74,7 @@ pnpm env:stop
 pnpm env:reset backend   # wipe the local data
 ```
 
-The first start gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of training each, so the app has something to show without anyone's real data.
+The first start gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of training each.
 
 Nothing fires a Cron Trigger on its own locally, so ask for one by its expression on the jobs Worker's address:
 
@@ -89,7 +90,6 @@ Every service in the first table is faked in tests and locally, by one extra Wor
 So a `backend/.env` that holds a deploy's keys never sends local work to a real service, deletes a real Clerk User or spends on the model.
 To reach a real one locally, add its switch and its values to `backend/.env`, which git ignores, and restart the backend.
 A test environment always uses the fakes.
-Where each deployed value comes from is in [`first_deploy.md`](first_deploy.md).
 
 | Service       | What it is for                                   | Switch           | Values it then needs                                                    |
 | ------------- | ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------- |
@@ -220,7 +220,7 @@ To rehearse a change to the Coach for free, run `pnpm --filter backend coach:eva
 
 ## Contexts
 
-The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables, so a change to how Workouts are planned cannot quietly break how Activities are recorded.
+The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables.
 There are seven, each with a README of its own: [`athletes`](domain/contexts/athletes/README.md), [`coaching`](domain/contexts/coaching/README.md), [`planning`](domain/contexts/planning/README.md), [`training`](domain/contexts/training/README.md), [`wellness`](domain/contexts/wellness/README.md), [`providers`](domain/contexts/providers/README.md) and [`sync`](domain/contexts/sync/README.md).
 
 A context has up to four layers:
@@ -363,9 +363,9 @@ Test: `only reads, and only columns that hold no health data, no token and no wo
 
 ### Behind Hyperdrive
 
-Hyperdrive pools by transaction: a client keeps one connection for the length of a transaction, according to [Cloudflare's documentation](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/).
+Hyperdrive pools by transaction, according to [Cloudflare's documentation](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/).
 
-- **The signed-in User is set inside the request's transaction**, never for the whole connection.
+- **The signed-in User is set inside the request's transaction**, never for the whole connection, as [the isolation check](#checking-that-athletes-stay-apart) proves.
 - **Caching of reads stays off**, since a cached read is keyed by the query, not by the User.
 
 ## Knowing when something breaks
@@ -385,7 +385,7 @@ An exception that escapes a Worker is recorded by Cloudflare with its message, s
 
 ### Logs and traces in Grafana
 
-Cloudflare keeps the Workers' logs for only a few days, so a deploy to `prod` also has it send them, with their traces, to Grafana Cloud, in the EU, where the alerts read them and a problem an athlete reports can still be followed weeks later.
+Cloudflare keeps the Workers' logs for only a few days, so a deploy to `prod` also has it send them, with their traces, to Grafana Cloud, in the EU, where the alerts read them.
 
 Cloudflare sends what it records as it is, and removes nothing first but each URL's query string, so what leaves is decided by what is recorded:
 
@@ -452,7 +452,7 @@ A deploy to `prod` makes all of it, through [`deploy/better-stack.ts`](deploy/be
 
 ## Background work
 
-Some work must happen because something changed, without holding up the request that changed it, and even if a server fails part-way, such as bringing in an Athlete's history once they connect Intervals.icu.
+Some work must happen because something changed, without holding up the request that changed it, and even if a server fails part-way.
 It must also happen once: an Activity imported twice would count its Training Load twice.
 The jobs Worker does that work, from messages the API leaves in Postgres.
 What each kind of message does is in the README of the context that handles it.
@@ -507,7 +507,7 @@ Matching and Forecasts are also asked for by the hourly run, once an Athlete's d
 
 The jobs Worker has a login and a Hyperdrive of its own, so it never shares a pool or a password with the API.
 The login is granted each role without inheriting it, and each transaction takes the one role it needs.
-So a transaction never holds two roles' privileges at once, and a job that forgets a filter cannot mix one Athlete's rows with everyone's.
+So a job that forgets a filter cannot mix one Athlete's rows with everyone's.
 
 | Role                | What it may do                                                                                      |
 | ------------------- | --------------------------------------------------------------------------------------------------- |
@@ -516,6 +516,7 @@ So a transaction never holds two roles' privileges at once, and a job that forge
 | `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                      |
 | `trainwise_mirror`  | Write an Athlete's Thresholds and Zones, which no other role may, since TrainWise only mirrors them |
 | `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day  |
+| `trainwise_revoker` | Read and delete erased Athletes' tokens still to revoke                                             |
 
 A job first finds the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens that Athlete's transaction, so a job cannot act for a Synthetic Athlete at all.
 A new role, grant or membership needs its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.
@@ -540,7 +541,7 @@ No migration is ever run backwards.
 ## Deploying
 
 A person deploys by starting the Deploy workflow from `master`: on GitHub, Actions, Deploy, Run workflow.
-Nothing deploys on its own, since a deploy costs money and changes what athletes use.
+Nothing deploys on its own, since a deploy costs money.
 [`first_deploy.md`](first_deploy.md) sets up a new account, step by step.
 
 The workflow migrates the database, updates the Workers, the trainwise.dev [home page](../site/README.md) and the [support console](../console/README.md), and waits for `https://api.trainwise.dev/health` to answer.
@@ -559,12 +560,23 @@ The workflow migrates the database, updates the Workers, the trainwise.dev [home
   For data a deploy has damaged, [restoring the database](#restoring-the-database) is the last resort.
 - **At launch**, switch the production Clerk instance to waitlist mode by hand, in Clerk's dashboard, so the app accepts only invited people.
 
-`pnpm cloud:plan`, from `backend/`, shows what a deploy would change without changing anything.
+`pnpm cloud:plan`, from `backend/`, shows what a deploy would change, and changes nothing.
 It needs every value the Deploy step of `.github/workflows/deploy.yml` names:
 
 1. Copy `backend/.envrc.example` to `backend/.envrc`, which git ignores, and fill in `CLOUDFLARE_SECRETS_STORE_ID`, which 1Password does not hold.
 2. Run `direnv allow`, and keep the 1Password CLI signed in.
 3. Sign Alchemy in once, with `pnpm exec alchemy profile edit --add Cloudflare` and `--add Neon`.
+
+### Checking that athletes stay apart
+
+The isolation check names real Athletes in overlapping, read-only transactions through the API's and the console's pools, and counts any row that is not theirs.
+After a deploy, from `backend/`, set up as for `pnpm cloud:plan`:
+
+1. `pnpm cloud:isolation` starts it.
+2. `pnpm cloud:isolation:result`, a minute later, shows how it ended.
+
+`Completed` is a pass; `Errored` says `fail`, `not enough to tell` or what broke.
+`Output` has the counts.
 
 ### Replacing a key
 
