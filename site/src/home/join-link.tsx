@@ -23,7 +23,8 @@ export const JoinLink = ({ place }: { readonly place: Place }) => (
   <a
     href={place === 'hero' ? '/#email-hero' : '#email-foot'}
     onClick={(event) => toForm(event, place)}
-    className="flex min-h-11 items-center font-semibold text-accent no-underline"
+    // The open phone menu turns off taps outside it, and this stays in view above it.
+    className="pointer-events-auto flex min-h-11 items-center font-semibold whitespace-nowrap text-accent no-underline max-sm:min-h-10 max-sm:rounded-md max-sm:bg-accent max-sm:px-3 max-sm:text-md max-sm:text-accent-foreground"
   >
     Join the beta
   </a>

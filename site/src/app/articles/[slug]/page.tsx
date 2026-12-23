@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound } from 'vinext/shims/navigation'
 import { articles, season } from 'virtual:content'
 
 import { headOf, PostingData } from '../../../content/head'
