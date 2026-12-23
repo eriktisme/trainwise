@@ -184,7 +184,7 @@ A development build has a screen at `trainwise://changes` that saves local-only 
 The app runs any migration the phone has not had before the first screen opens.
 
 - **A migration that has shipped is never edited**: add a new one, since a phone can run an older build for weeks and then jump several versions.
-- **When a build starts keeping something the stored rows lack**, its migration makes the next Update send those rows again, rather than leaving old rows half filled.
+- **When a build starts keeping something the stored rows lack**, its migration sets `update_state`'s `cursor` to `NULL`, so the next Update sends those rows again, rather than leaving old rows half filled.
   Test: `asks for the Versions it held again, so the next Update brings what they lacked`.
 - **A Season Plan Version needs no such migration**: raise `SEASON_PLAN_FORMAT` in the contracts package when a Version gains a field, as [the contract](../packages/contracts/README.md#season-plans) describes.
 - **Empty a whole table only through `clearTable`**, or screens go on showing its rows.
@@ -314,8 +314,7 @@ When something hurts, the athlete says so in a few taps, and TrainWise eases the
   Nothing ever names an illness.
 - **A Forecast is always a range with how sure TrainWise is**, in words such as "likely between" and never "you will".
   With no range it says why, rather than guess.
-- **What stays on the phone only** is the Fuelling Checklist's ticks, the answer to racing with pain, the hints already seen and a draft Pain Report declined.
-  The ticks matter for one week and are not training data.
+- **Some answers stay on the phone only**, such as the Fuelling Checklist's ticks, which matter for one week and are not training data, the answer to racing with pain, and a draft Pain Report declined.
 
 ### Insights
 
@@ -432,7 +431,8 @@ PostHog adds the app's version and the phone's system, language and time zone; G
 - **`from` tells the way in.** A Progress section's `$screen` carries `progress` or `bell`, and today's Workout or Home opened from the Today widget carries `widget`.
 - **A Progress section earns its place by being opened again.** One that fewer than 1 in 5 of the athletes who opened it open again within 8 weeks is merged into another or removed.
   Opening it again means on a later day, so count distinct days, never events: coming back to a section from a screen it opened sends its `$screen` again on the same day.
-- **The widget earns its place by being kept.** `widget_installed` is sent once a day while one is added; if fewer than 1 in 5 of the athletes who added it still have it after 8 weeks, it is removed or rethought.
+- **The widget earns its place by being kept and used**: athletes who add it still have it 8 weeks later, and tap through on days with a Workout, which `from: widget` shows.
+  `widget_installed` is sent once a day while one is added; if fewer than 1 in 5 of the athletes who added it still have it after 8 weeks, it is removed or rethought.
 
 ### Feature flags
 
@@ -518,31 +518,31 @@ Its times are under [Limits](#limits).
 The numbers an athlete notices, each changed only together with its constant.
 The owner set the first three; the others are defaults.
 
-| What                                               | Limit                                                                        | Held by                                              |
-| -------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Waiting shows nothing, then a placeholder          | 300 ms, then for at least 500 ms                                             | `SHOW_AFTER_MS` and `SHOWN_FOR_MS`                   |
-| Waiting says it is taking longer than usual        | After 10 seconds                                                             | `LONGER_AFTER_MS`                                    |
-| A button presses, a row fades, a done mark settles | 150, 200 and 250 ms                                                          | `PRESS_MS`, `FADE_MS` and `SETTLE_MS`                |
-| Undo after a change by hand                        | 6 seconds, or 12 with VoiceOver or at the accessibility text sizes           | `SHOWN_MS` and `SPOKEN_MS` in `src/ui/toast.tsx`     |
-| A Workout can be moved, or its exercises changed   | From today to the end of next week                                           | `endOfNextWeek`                                      |
-| A change is said to be stuck                       | After 5 failed sends, or at once when TrainWise rejects the request          | `STUCK_AFTER`                                        |
-| A failed send is tried again                       | After 2 seconds, doubling to at most 5 minutes                               | `RETRY_FIRST_MS` and `RETRY_MOST_MS`                 |
-| Updates while history arrives                      | Every 5 seconds                                                              | `FOLLOW_IMPORT_MS`                                   |
-| Home's coming days                                 | Up to 3                                                                      | `NEXT_DAYS`                                          |
-| The reminder to set an accepted Threshold          | Until it changes, or for 14 days                                             | `REMINDER_DAYS` in `src/thresholds/proposal-view.ts` |
-| Daily reminders scheduled ahead                    | 7 days                                                                       | `REMINDER_DAYS` in `src/notifications/reminder.ts`   |
-| A Workout Review still notifies                    | 2 days after it was written                                                  | `RECENT_MS`                                          |
-| Apple Health is read back                          | 43 days, today included                                                      | `HEALTH_DAYS`                                        |
-| Last night's sleep is sent                         | Once the athlete opens the app, or 2 hours after it ended                    | `NIGHT_OVER_MS`                                      |
-| A best is new                                      | For 4 weeks, against the 12 months before it                                 | `NEW_MS` and `YEAR_MS`                               |
-| A best is past what any person has done            | Such as a 10 km under 25:00, or more than 650 W for 20 minutes               | `PLAUSIBLE`                                          |
-| A week says "Easy too hard"                        | 8 points or more under the plan's easy share, with at least 2 hours in zones | `WELL_UNDER` and `LEAST_FOR_NOTE`                    |
-| Easy and hard looks back                           | 4 weeks on its card, 6 in its bars                                           | `CARD_WEEKS` and `SHOWN_WEEKS`                       |
-| Getting fitter looks back                          | 12 months                                                                    | `SEASON_MONTHS`                                      |
-| Pace and power pool                                | The 4 weeks up to each point                                                 | `POOLED_WEEKS`                                       |
-| A Forecast says which day it is from               | From 2 days old                                                              | `src/forecast/describe.ts`                           |
-| A message another request is answering             | Asked for every 3 seconds, for 2 minutes                                     | `ANSWERING_WAIT_MS` and `ANSWERING_TRIES`            |
-| The widget knows ahead                             | 7 days                                                                       | `WIDGET_DAYS`                                        |
+| What                                               | Limit                                                                        | Held by                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Waiting shows nothing, then a placeholder          | 300 ms, then for at least 500 ms                                             | `SHOW_AFTER_MS` and `SHOWN_FOR_MS`                          |
+| Waiting says it is taking longer than usual        | After 10 seconds                                                             | `LONGER_AFTER_MS`                                           |
+| A button presses, a row fades, a done mark settles | 150, 200 and 250 ms                                                          | `PRESS_MS`, `FADE_MS` and `SETTLE_MS` in `src/ui/motion.ts` |
+| Undo after a change by hand                        | 6 seconds, or 12 with VoiceOver or at the accessibility text sizes           | `SHOWN_MS` and `SPOKEN_MS` in `src/ui/toast.tsx`            |
+| A Workout can be moved, or its exercises changed   | From today to the end of next week                                           | `endOfNextWeek`                                             |
+| A change is said to be stuck                       | After 5 failed sends, or at once when TrainWise rejects the request          | `STUCK_AFTER`                                               |
+| A failed send is tried again                       | After 2 seconds, doubling to at most 5 minutes                               | `RETRY_FIRST_MS` and `RETRY_MOST_MS`                        |
+| Updates while history arrives                      | Every 5 seconds                                                              | `FOLLOW_IMPORT_MS`                                          |
+| Home's coming days                                 | Up to 3                                                                      | `NEXT_DAYS`                                                 |
+| The reminder to set an accepted Threshold          | Until it changes, or for 14 days                                             | `REMINDER_DAYS` in `src/thresholds/proposal-view.ts`        |
+| Daily reminders scheduled ahead                    | 7 days                                                                       | `REMINDER_DAYS` in `src/notifications/reminder.ts`          |
+| A Workout Review still notifies                    | 2 days after it was written                                                  | `RECENT_MS` in `src/notifications/workout-reviews.ts`       |
+| Apple Health is read back                          | 43 days, today included                                                      | `HEALTH_DAYS`                                               |
+| Last night's sleep is sent                         | Once the athlete opens the app, or 2 hours after it ended                    | `NIGHT_OVER_MS`                                             |
+| A best is new                                      | For 4 weeks, against the 12 months before it                                 | `NEW_MS` and `YEAR_MS`                                      |
+| A best is past what any person has done            | Such as a 10 km under 25:00, or more than 650 W for 20 minutes               | `PLAUSIBLE`                                                 |
+| A week says "Easy too hard"                        | 8 points or more under the plan's easy share, with at least 2 hours in zones | `WELL_UNDER` and `LEAST_FOR_NOTE`                           |
+| Easy and hard looks back                           | 4 weeks on its card, 6 in its bars                                           | `CARD_WEEKS` and `SHOWN_WEEKS`                              |
+| Getting fitter looks back                          | 12 months                                                                    | `SEASON_MONTHS`                                             |
+| Pace and power pool                                | The 4 weeks up to each point                                                 | `POOLED_WEEKS`                                              |
+| A Forecast says which day it is from               | From 2 days old                                                              | `src/forecast/describe.ts`                                  |
+| A message another request is answering             | Asked for every 3 seconds, for 2 minutes                                     | `ANSWERING_WAIT_MS` and `ANSWERING_TRIES`                   |
+| The widget knows ahead                             | 7 days                                                                       | `WIDGET_DAYS`                                               |
 
 ## Owner choices
 
