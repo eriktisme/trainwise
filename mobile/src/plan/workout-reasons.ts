@@ -599,7 +599,7 @@ const WEEK_WORDS: Readonly<
   'strength-trimmed': (params) =>
     text(params, 'limit') === 'hours'
       ? 'No strength this week: it is left out so your week fits the hours you have.'
-      : 'No strength this week: it is left out so your week does not build load faster than is safe.',
+      : 'No strength this week: it is left out so your week does not build load faster than we plan for.',
   'strength-time-off': (params) =>
     Object.hasOwn(STRENGTH_TIME_OFF_WORDS, text(params, 'kind'))
       ? (STRENGTH_TIME_OFF_WORDS[text(params, 'kind')] as string)
@@ -627,7 +627,7 @@ const WEEK_WORDS: Readonly<
       ? 'No training this week: even a short easy workout does not fit the hours you have left in it.'
       : text(params, 'limit') === 'days'
         ? 'No training this week: your training days in it are kept free, such as after a race.'
-        : 'No training this week: even a short easy workout would build your load faster than is safe.',
+        : 'No training this week: even a short easy workout would build your load faster than we plan for.',
 }
 
 const isWeekReason = (code: string): code is WeekReasonForPhone =>

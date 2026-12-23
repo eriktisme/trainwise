@@ -456,7 +456,7 @@ export const answerView = (
 const BREAK_WORDS: Readonly<
   Record<string, { readonly week: boolean; readonly words: string }>
 > = {
-  'load-limit': { week: true, words: 'It builds load faster than is safe' },
+  'load-limit': { week: true, words: 'It builds load faster than we plan for' },
   hours: {
     week: true,
     words: 'It plans more hours than you said you can train',
