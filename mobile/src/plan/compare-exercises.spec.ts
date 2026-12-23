@@ -159,7 +159,7 @@ describe('a Draft that changes only strength exercises', () => {
 
   it('says it drops the change the Athlete made to one Workout, apart from the rest', () => {
     const changed = plan((week) =>
-      week === 1 ? [SQUAT, exercise('split-squat'), CALF, PLANK] : PLANNED
+      week === 1 ? [{ ...SQUAT, sets: 2 }, DEADLIFT, CALF, PLANK] : PLANNED
     )
     // Their change moved the Workout's load with it, which is no change of its own.
     const byHand = {
@@ -178,7 +178,7 @@ describe('a Draft that changes only strength exercises', () => {
 
     expect(whatChanged(byHand, swapped, TODAY, own)).toEqual([
       'Drops the exercise changes you made on Thu 10 Dec.',
-      'Nordic Curl replaces Romanian deadlift in 3 strength workouts, from 3 December.',
+      'Nordic Curl replaces Romanian deadlift in 4 strength workouts, from 3 December.',
     ])
     expect(whatChanged(byHand, byHand, TODAY, own)[0]).toMatch(/^The same/)
   })

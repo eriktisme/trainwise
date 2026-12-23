@@ -5,6 +5,14 @@ appId: dev.trainwise.app
     file: subflows/strength-with-hevy.yaml
     env:
       GYM: 'yes'
+# A run that stopped halfway may have left its change behind.
+- runFlow:
+    when:
+      visible:
+        id: exercise-0-undo
+    commands:
+      - tapOn:
+          id: exercise-0-undo
 - tapOn:
     id: exercise-0
 - extendedWaitUntil:
@@ -94,4 +102,19 @@ appId: dev.trainwise.app
     element: '.*The exercises you like and avoid.*'
     direction: UP
 - takeScreenshot: exercise-draft-declined-${THEME || 'default'}
+# Leaves neither the change nor the marks behind for the flows after it.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+      text: '.*[Ss]trength.*'
+    centerElement: true
+- tapOn:
+    id: week-workout
+    text: '.*[Ss]trength.*'
+- scrollUntilVisible:
+    element:
+      id: exercise-0-undo
+    centerElement: true
+- tapOn:
+    id: exercise-0-undo
 - runFlow: subflows/clear-exercise-marks.yaml

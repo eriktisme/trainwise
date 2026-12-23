@@ -141,23 +141,26 @@ export const planExerciseChanges = (
   const old = workoutsOf(current)
   const found = new Map<string, RepeatedChange>()
   const ownDropped: string[] = []
+  const shared: { readonly key: string; readonly date: string }[] = []
   for (const workout of workoutsOf(draft)) {
     if (workout.date < today || workout.exercises.length === 0) continue
     const before = sameWorkoutIn(old, workout)
     if (before === undefined) continue
     const diff = compareExercises(before.exercises, workout.exercises)
     if (!changesExercises(diff)) continue
-    if (before.id !== undefined && own.has(before.id)) {
-      ownDropped.push(workout.date)
-      continue
-    }
     // Only an order that changes by itself is worth a line of its own.
     const changes: readonly ExerciseChange[] =
       diff.changes.length > 0
         ? diff.changes
         : [{ now: undefined, was: undefined }]
+    const theirs = before.id !== undefined && own.has(before.id)
+    if (theirs) ownDropped.push(workout.date)
     for (const change of changes) {
       const key = [workout.sport, change.was?.key, change.now?.key].join('|')
+      if (theirs) {
+        shared.push({ key, date: workout.date })
+        continue
+      }
       const known = found.get(key)
       found.set(
         key,
@@ -180,6 +183,16 @@ export const planExerciseChanges = (
             }
       )
     }
+  }
+  // A swap the rest of the plan gets too counts on their day as well; one of their own only goes.
+  for (const { key, date } of shared) {
+    const known = found.get(key)
+    if (known !== undefined)
+      found.set(key, {
+        ...known,
+        from: date < known.from ? date : known.from,
+        workouts: known.workouts + 1,
+      })
   }
   return { changes: [...found.values()], ownDropped }
 }
