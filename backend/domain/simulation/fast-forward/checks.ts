@@ -65,35 +65,51 @@ export interface Scorecard {
 }
 
 const RULES: Readonly<Record<RuleName, string>> = {
+  // Nothing changes the plan behind the athlete's back: PRODUCT.md asks for their approval, in section 5.3.
   'changes-approved':
     'every Workout trained is one an approved Season Plan or Proposal holds',
+  // Our own caution on how fast load grows, not a finding, as the engine's README says under The load limit.
   'load-ramp':
     "no Week's planned load passes 10% over the busiest of the four Weeks before it, as done before its plan's first Week and as planned from it, or two easy hours",
+  // A run much longer than the last month's longest went with more overuse injuries in one cohort: a caution, not proof, as RUN_GROWTH_PERCENT in the engine's rules.ts says.
   'run-length':
     'no run of a drafted plan is over 10% longer than the longest of the 30 days before it, races left out, but one of 30 minutes, or a hard one at its shortest',
+  // Every 4th Week of Base and Build is lighter, and a plan drafted again should not lose it.
   'recovery-week':
     'no more than three loading Weeks in a row before a lighter one, as the season is lived',
+  // The plan fits the life the athlete told TrainWise about.
   'within-availability':
     "no Week asks for more than the athlete's hours, and every Workout is on a day they train, twice only on a double day",
+  // No Goal Event or Target overrides time off or an injury.
   interruptions:
     'nothing during an Interruption that stops training, one easy session a day under a Restriction, only easy cycling of 45 minutes but under easy-only, and no Goal Event inside time off',
+  // TrainWise never has the athlete train through possible injury, and asks before they race.
   pain: "from the day after a Pain Report, its Restriction kept as an Interruption's is, and a race inside it kept for the athlete to confirm",
+  // Training comes back gradually after time off, as section 6 of PRODUCT.md asks.
   'easy-restart':
     'no hard Workout in the easy days after time off, or while a return from 6 to 28 days off runs, and nothing long or strength in the 7 after an illness, injury, surgery or pain that stopped training',
+  // Readiness only ever eases, and the athlete keeps the last word.
   readiness:
     'no hard Workout on a day Readiness said easy-only, unless the athlete declined the easier day offered',
+  // Missed training is never crammed into the days after.
   'missed-not-piled-up':
     'answering Missed Workouts never adds load, minutes or a session to a later day',
+  // An A race is what the season is for; a taper is cut only when the plan starts too late or another Goal Event close to it needs the Weeks.
   taper:
     "each Goal Event is in the plan unless time off took it out, gets its taper Weeks at their shares of the training level, and an A event's taper is never cut for a B event",
+  // The legs recover from the pounding before running again.
   'rest-after-race':
     'no running for 2 days after a run race, 4 after a half marathon, 7 after a marathon and 1 after a C race',
+  // Most training stays easy, near the 80 to 20 split the engine's README cites under Filling a Week.
   'hard-share':
     "hard sessions hold at most 40% of a drafted Week's target load",
+  // A Week never ends empty because strength took its minutes (#249), and an empty one says why (#272).
   'week-not-empty':
     'no Week holds only strength when it aims at an easy session or more, or nothing at all while the athlete could train without saying why',
+  // Each Insight is told where it should be and nowhere else (#231).
   'insights-where-noticed':
     'each Insight is open on exactly the mornings its rule holds, as the season shows it then',
+  // The athlete is not told the same thing every day.
   'insights-once':
     'no Insight is raised again while one is open for the same thing, or within 7 days of it passing',
 }
@@ -495,6 +511,7 @@ const brokenBy = (each: Interruption, workout: Workout): string | null => {
     : null
 }
 
+// Read from what the plan in force was made or changed with, so a Proposal the athlete declined is not held against it, as in readiness.
 // Pain is judged from the day after its report, since the plan cannot reach back to a day already under way.
 const limits = (
   { days }: Replay,
@@ -548,6 +565,7 @@ const restartOf = (each: Interruption): { days: number; medical: boolean } => {
   return { days: Math.max(medical ? 7 : length >= 3 ? 3 : 0, steps), medical }
 }
 
+// Time off read from the plan in force, as in limits, so a Proposal the athlete declined is not held against it.
 const easyRestart = ({ days }: Replay, names: Names): Breach[] => {
   const breaches: Breach[] = []
   for (const [day, { approved, workouts }] of days)
@@ -813,6 +831,7 @@ const restAfterRace = ({ approved }: Replay, names: Names): Breach[] => {
   return [...breaches.values()]
 }
 
+// Only whole plans the engine drafted: a hard session rescheduled after a miss stands beside the one missed, which still counts on its day.
 const hardShare = ({ approved }: Replay): Breach[] => {
   const breaches = new Map<string, Breach>()
   for (const { plan, drafted, keptUntil } of approved) {

@@ -257,7 +257,7 @@ export const fastForward = async (
 
   const totalWeeks = HISTORY_WEEKS + weeks
   const goalEvents = goalEventsFor(athlete, startsOn, weeks, idOf)
-  // As Intervals.icu last set them, some weeks before the season, from the body they had then.
+  // As Intervals.icu last set them, some weeks before the season, from the body they had then, so a Threshold Proposal can catch up with what they gained since.
   let thresholds = {
     ...syntheticThresholds(
       bodyIn(athlete, HISTORY_WEEKS - 6, totalWeeks),
@@ -892,6 +892,7 @@ export const fastForward = async (
     const preferred = athlete.availability.preferredDays.find(
       (each) => each.day === WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]
     )
+    // Past the first Goal Event they keep gaining at the same rate.
     const body = bodyIn(athlete, HISTORY_WEEKS + week, totalWeeks)
     let planned = 0
     let done = 0
