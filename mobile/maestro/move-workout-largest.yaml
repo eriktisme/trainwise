@@ -1,6 +1,8 @@
 # At the largest text size, holding a Workout opens its sheet of days rather than the drag, and the sheet does all the hold does, each day labelled for VoiceOver.
-# Run with the simulator at its largest text size: xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large.
+# `pnpm --filter mobile e2e` puts the simulator at its largest text size for a flow with this tag; a bare `maestro test` does not.
 appId: dev.trainwise.app
+tags:
+  - largest-text
 ---
 # An Athlete of its own on each run, as a move left by an earlier run, or one that stopped partway, would change the Week.
 - runScript:

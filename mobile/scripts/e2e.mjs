@@ -1,7 +1,8 @@
 // Runs Maestro with this checkout's local API, fake Intervals.icu and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
 import { deleteUser, developmentKey, testUsers } from './clerk-test-users.mjs'
 
@@ -87,22 +88,47 @@ const runTag = `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`
 // Stopping the run stops Maestro, but this script carries on, to delete the run's test Users below.
 process.on('SIGINT', () => {})
 process.on('SIGTERM', () => {})
-const { status } = spawnSync(
-  'maestro',
-  [
-    'test',
-    '-e',
-    `API_URL=${services.api.url}`,
-    '-e',
-    `INTERVALS_URL=${services.intervals.url}`,
-    '-e',
-    `RUN_TAG=${runTag}`,
-    ...bundler,
-    ...theme,
-    ...(args.length === 0 ? ['maestro'] : args),
-  ],
-  { cwd: mobile, stdio: 'inherit' }
+const maestro = (...tags) =>
+  spawnSync(
+    'maestro',
+    [
+      'test',
+      ...tags,
+      '-e',
+      `API_URL=${services.api.url}`,
+      '-e',
+      `INTERVALS_URL=${services.intervals.url}`,
+      '-e',
+      `RUN_TAG=${runTag}`,
+      ...bundler,
+      ...theme,
+      ...(args.length === 0 ? ['maestro'] : args),
+    ],
+    { cwd: mobile, stdio: 'inherit' }
+  ).status
+
+// A flow cannot set the text size it needs, so those tagged `largest-text` run after the rest, with the simulator at its largest text size and then back.
+const LARGEST = 'largest-text'
+const files = args.filter((arg) => arg.endsWith('.yaml'))
+const largest = files.filter((file) =>
+  readFileSync(resolve(mobile, file), 'utf8').includes(`- ${LARGEST}`)
 )
+const contentSize = (...size) =>
+  spawnSync(
+    'xcrun',
+    ['simctl', 'ui', device ?? 'booted', 'content_size', ...size],
+    { encoding: 'utf8' }
+  ).stdout?.trim()
+const statuses = []
+if (files.length === 0 || largest.length < files.length)
+  statuses.push(maestro(`--exclude-tags=${LARGEST}`))
+// Null when the run was stopped.
+if (statuses[0] !== null && (files.length === 0 || largest.length > 0)) {
+  const before = contentSize()
+  contentSize('accessibility-extra-extra-extra-large')
+  statuses.push(maestro(`--include-tags=${LARGEST}`))
+  contentSize(before || 'large')
+}
 
 // Clerk's development instance holds at most 100 Users, so the test Users this run signed up go once it is over, pass or fail.
 const { key, refused } = developmentKey()
@@ -119,4 +145,4 @@ if (key === undefined) {
     process.stdout.write(`Deleted ${user.address} from Clerk\n`)
   }
 }
-process.exit(status ?? 1)
+process.exit(statuses.every((status) => status === 0) ? 0 : 1)

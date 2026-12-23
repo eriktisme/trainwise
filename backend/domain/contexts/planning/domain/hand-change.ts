@@ -26,7 +26,7 @@ const RULE_WORDS: Readonly<Record<Violation['code'], (day: string) => string>> =
       `${weekdayOf(day)} falls in time off that limits what you train.`,
     'easy-restart': () => 'Your first days back after time off stay easy.',
     'no-gym': () => 'You have no gym for this strength session.',
-    'load-limit': () => 'Your week would build load faster than is safe.',
+    'load-limit': () => 'Your week would build load faster than we plan for.',
     hours: () => 'Your week would run past the hours you have.',
     'run-length': () =>
       'That run would be too big a step up from your longest run in the 30 days before it.',

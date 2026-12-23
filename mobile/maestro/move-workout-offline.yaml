@@ -31,12 +31,14 @@ appId: dev.trainwise.app
 - waitForAnimationToEnd
 # Back on the Week; for a Workout the move placed, moving back stays open, even before an update.
 - runFlow: subflows/open-move-sheet.yaml
-- assertVisible:
-    id: move-day-back
+# The days run from today to the end of next week, so early in a week the day it came from can be below the fold.
+- scrollUntilVisible:
+    element:
+      id: move-day-back
+    speed: 10
+    timeout: 60000
 - takeScreenshot: move-offline-sheet-${THEME || 'default'}
-- swipe:
-    direction: DOWN
-- tapOn: Back to .*
+- runFlow: subflows/close-move-sheet.yaml
 # Another Workout of the same Week could break a rule now, so it waits.
 - scrollUntilVisible:
     element:

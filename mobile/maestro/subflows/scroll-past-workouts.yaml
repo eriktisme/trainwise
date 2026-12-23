@@ -1,0 +1,6 @@
+# Scrolls down by the screen's edge, on a screen with Workouts: Maestro's own scroll starts in the middle, where it can hold a Workout, which lifts it or, at the largest text size, opens its sheet of days.
+appId: dev.trainwise.app
+---
+- swipe:
+    start: 2%, 70%
+    end: 2%, 20%
