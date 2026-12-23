@@ -19,7 +19,7 @@ let season: Simulation
 
 beforeAll(async () => {
   season = await fastForward(syntheticAthlete('two-event'), {
-    seed: '1',
+    seed: '3',
     weeks: 24,
   })
 }, 60_000)

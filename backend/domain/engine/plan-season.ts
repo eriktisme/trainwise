@@ -136,19 +136,20 @@ const sharesFor = (
   return { [anchorSport]: 1 - otherShare, [other]: otherShare }
 }
 
-const hardTemplatesFor = (
+// Each Sport's hard sessions for the Week, the Anchor's Sport first.
+const hardListsFor = (
   frame: WeekFrame,
   anchorSport: EnduranceSport,
-  sports: readonly EnduranceSport[],
+  sports: readonly EnduranceSport[]
+) =>
+  [anchorSport, ...sports.filter((sport) => sport !== anchorSport)]
+    .filter((sport) => sports.includes(sport))
+    .map((sport) => hardTemplatesOf(sport, frame.phase, frame.anchor))
+
+const hardTemplatesFor = (
+  lists: readonly (readonly TemplateName[])[],
   wanted: number
 ): TemplateName[] => {
-  const ordered = [
-    anchorSport,
-    ...sports.filter((sport) => sport !== anchorSport),
-  ].filter((sport) => sports.includes(sport))
-  const lists = ordered.map((sport) =>
-    hardTemplatesOf(sport, frame.phase, frame.anchor)
-  )
   const picked: TemplateName[] = []
   for (let round = 0; picked.length < wanted && round < 4; round++)
     for (const list of lists) {
@@ -509,6 +510,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     if (wish > room) reasons.push(reason('ramp-capped', { ceiling, busiest }))
 
     const anchorSport = timeline.anchorSport(frame)
+    const hardLists = hardListsFor(frame, anchorSport, sports)
     const eventsInWeek = days.flatMap((d) => d.events)
     const racesInWeek = eventsInWeek.filter(
       (event) => event.id !== frame.anchor?.id
@@ -570,7 +572,17 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
             ),
       anchor: frame.anchor,
       longSessions: kind !== 'event' && kind !== 'after-event',
-      hardTemplates: hardTemplatesFor(frame, anchorSport, sports, wanted),
+      hardTemplates: hardTemplatesFor(hardLists, wanted),
+      ...(frame.phase === 'build' &&
+      kind === 'loading' &&
+      hardLists.length === 2 &&
+      wanted === 2
+        ? {
+            hardTurn: hardLists.flatMap(
+              (list, i) => list[(i === 0) === frame.anchorVo2max ? 1 : 0] ?? []
+            ),
+          }
+        : {}),
       strength: strength
         ? strengthFor(
             frame.phase,

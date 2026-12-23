@@ -51,6 +51,10 @@ export interface WeekRequest {
   readonly anchor: GoalEvent | null
   readonly longSessions: boolean
   readonly hardTemplates: readonly TemplateName[]
+  /** Two Sports' turn at one threshold and one VO2max session, in place of `hardTemplates` where the Week has room for it. */
+  readonly hardTurn?: readonly TemplateName[]
+  /** The most minutes of work a VO2max run may hold, once the Week's running is known. */
+  readonly vo2maxRunMost?: number
   readonly strength: TemplateName | null
   /** How many strength sessions the Week holds; two only when a Scenario asks for another, absent for one. */
   readonly strengthSessions?: number
@@ -168,7 +172,8 @@ const shapeOf = (template: TemplateName): IntervalShape =>
 const intervalsOf = (
   shape: IntervalShape,
   progress: number,
-  sportMinutes: number
+  sportMinutes: number,
+  mostWork = Infinity
 ): Form & { capped: boolean } => {
   const between = ([low, high]: readonly [number, number]) =>
     Math.round(low + (high - low) * progress)
@@ -176,7 +181,7 @@ const intervalsOf = (
   let workMinutes = between(shape.workMinutes)
   let capped = false
   if (shape.workShareCap !== null) {
-    const most = shape.workShareCap * sportMinutes
+    const most = Math.min(shape.workShareCap * sportMinutes, mostWork)
     while (repeats * workMinutes > most && repeats > shape.repeats[0]) {
       repeats -= 1
       capped = true
@@ -469,12 +474,50 @@ const costsNothing = (
       : FALLBACK_LEAST_LOAD_SHARE) *
       without.trainingLoad
 
+/** The minutes of VO2max work a Week's running holds, and the most it may. */
+const vo2maxRun = ({ workouts }: FilledWeek) => {
+  const runs = workouts.filter((w) => w.sport === 'running')
+  const work = runs.flatMap((w) =>
+    w.kind === 'hard' && w.template === 'vo2max-run' && 'repeats' in w.main
+      ? [w.main.repeats * w.main.work.minutes]
+      : []
+  )
+  const minutes = runs.reduce(
+    (sum, w) => sum + (w.kind === 'goal-event' ? 0 : w.minutes),
+    0
+  )
+  return {
+    work: work[0] ?? 0,
+    most: (shapeOf('vo2max-run').workShareCap ?? 1) * minutes,
+  }
+}
+
 /**
  * Strength goes on a day the hard-share cap freed only when that costs the Week
  * nothing, and never takes the only time a Week has for riding or running.
+ * A VO2max session cannot get as short as a threshold one, so a turn that
+ * would leave the Week without a hard session, a long one or strength, or
+ * hold more VO2max running than its share, gives way to threshold work in
+ * both Sports.
  */
-export const fillWeek = (request: WeekRequest): FilledWeek =>
-  withMobility(request, withOneSession(request, chosenFill(request)))
+export const fillWeek = ({ hardTurn, ...request }: WeekRequest): FilledWeek => {
+  const week = withMobility(
+    request,
+    withOneSession(request, chosenFill(request))
+  )
+  if (hardTurn === undefined) return week
+  const turn = { ...request, hardTemplates: hardTurn }
+  let turned = fillWeek(turn)
+  // The session was sized before the Week's running was known, so it gets shorter to fit what the Week holds.
+  if (vo2maxRun(turned).work > vo2maxRun(turned).most)
+    turned = fillWeek({ ...turn, vo2maxRunMost: vo2maxRun(turned).most })
+  return vo2maxRun(turned).work <= vo2maxRun(turned).most &&
+    count(turned, 'hard') === hardTurn.length &&
+    count(turned, 'long') >= count(week, 'long') &&
+    count(turned, 'strength') >= count(week, 'strength')
+    ? turned
+    : week
+}
 
 const MOBILITY_SESSIONS = 2
 
@@ -994,7 +1037,8 @@ const fillWithout = (
     const { capped, ...form } = intervalsOf(
       shape,
       request.progress,
-      sportMinutesEstimate[draft.sport as EnduranceSport] ?? 0
+      sportMinutesEstimate[draft.sport as EnduranceSport] ?? 0,
+      draft.template === 'vo2max-run' ? request.vo2maxRunMost : undefined
     )
     drafts[drafts.indexOf(draft)] = {
       ...draft,
