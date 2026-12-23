@@ -71,6 +71,22 @@ const swapped = plan(() => [SQUAT, NORDIC, CALF, PLANK])
 const linesOf = (draft: ReturnType<typeof plan>, own?: ReadonlySet<string>) =>
   whatChanged(current, draft, TODAY, own)
 
+const sessionWith = (template: string, third: string) => {
+  const made = plan(() => [SQUAT, DEADLIFT, exercise(third), PLANK])
+  return {
+    ...made,
+    phases: made.phases.map((each) => ({
+      ...each,
+      weeks: each.weeks.map((week) => ({
+        ...week,
+        workouts: week.workouts.map((session) =>
+          session.sport === 'strength' ? { ...session, template } : session
+        ),
+      })),
+    })),
+  }
+}
+
 describe('a Draft that changes only strength exercises', () => {
   it('names the swap on its card, by the exercises themselves', () => {
     expect(linesOf(swapped)).toEqual([
@@ -181,5 +197,17 @@ describe('a Draft that changes only strength exercises', () => {
       'Nordic Curl replaces Romanian deadlift in 4 strength workouts, from 3 December.',
     ])
     expect(whatChanged(byHand, byHand, TODAY, own)[0]).toMatch(/^The same/)
+  })
+
+  it('names the jump that takes the split squat out in Build, though the session has another name', () => {
+    expect(
+      whatChanged(
+        sessionWith('strength-endurance', 'split-squat'),
+        sessionWith('strength-power', 'jump-squat'),
+        TODAY
+      )
+    ).toEqual([
+      'Jump squat replaces split squat in 4 strength workouts, from 3 December.',
+    ])
   })
 })

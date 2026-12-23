@@ -23,13 +23,13 @@ const spanOf = (phase: PlannedPhase, today: Date) =>
   formatDays(dateOf(phase.startsOn), dateOf(phase.endsOn), today)
 
 // A Workout but for its exercises, which only `compareExercises` can compare.
-const workoutKey = (workout: PlannedWorkout, load = workout.trainingLoad) =>
+const workoutKey = (workout: PlannedWorkout) =>
   [
     workout.sport,
     workout.kind,
     workout.template,
     workout.minutes,
-    load,
+    workout.trainingLoad,
     workout.zone,
     workout.intervals?.repeats,
     workout.intervals?.minutes,
@@ -39,7 +39,7 @@ const workoutKey = (workout: PlannedWorkout, load = workout.trainingLoad) =>
 const otherExercises = (was: ListedWorkout, now: ListedWorkout) =>
   changesExercises(compareExercises(was.exercises, now.exercises))
 
-/** Whether a day keeps its Workouts, whatever happens to their exercises and the load those move. */
+/** Whether a day keeps its Workouts, whatever happens to their exercises and what those move: the load, and the Template, as a jump makes "Strength" into "Strength and power". */
 export const sameWorkouts = (
   was: readonly ListedWorkout[],
   now: readonly ListedWorkout[]
@@ -48,8 +48,13 @@ export const sameWorkouts = (
   now.every((workout, at) => {
     const before = was[at]
     if (before === undefined) return false
-    const load = otherExercises(before, workout) ? 0 : undefined
-    return workoutKey(before, load) === workoutKey(workout, load)
+    const moved = otherExercises(before, workout)
+      ? { trainingLoad: 0, template: null }
+      : {}
+    return (
+      workoutKey({ ...before, ...moved }) ===
+      workoutKey({ ...workout, ...moved })
+    )
   })
 
 /** Whether a day stays as it is, so it reads as changed only when what is done that day changes. */
@@ -159,6 +164,50 @@ export const changedDays = (
   return changed
 }
 
+const ENDURANCE: Readonly<Record<string, string>> = {
+  running: 'run',
+  cycling: 'ride',
+}
+
+/** The line for days on which one Sport's Workouts only get longer, or only shorter, or undefined when there is more to it. */
+const onlyLength = (
+  current: Plan,
+  draft: Plan,
+  days: readonly string[],
+  today: string
+): string | undefined => {
+  const oldDays = byDay(current, today)
+  const newDays = byDay(draft, today)
+  const found = new Set<string | undefined>()
+  for (const day of days) {
+    const was = oldDays.get(day) ?? []
+    const now = newDays.get(day) ?? []
+    if (was.length !== now.length) return undefined
+    now.forEach((workout, at) => {
+      const before = was[at]
+      if (before === undefined || sameWorkouts([before], [workout])) return
+      const length = { minutes: 0, trainingLoad: 0 }
+      const name = ENDURANCE[workout.sport]
+      const more = (workout.minutes ?? 0) - (before.minutes ?? 0)
+      found.add(
+        name === undefined ||
+          more === 0 ||
+          workoutKey({ ...before, ...length }) !==
+            workoutKey({ ...workout, ...length })
+          ? undefined
+          : `${name}|${more > 0 ? 'longer' : 'shorter'}`
+      )
+    })
+  }
+  const [name, length] = [...found][0]?.split('|') ?? []
+  const [first] = days
+  if (found.size !== 1 || name === undefined || first === undefined)
+    return undefined
+  return days.length === 1
+    ? `Your ${name} on ${formatDay(dateOf(first), dateOf(today))} gets ${length}.`
+    : `Your ${name}s get ${length} on ${days.length} days, from ${formatDayOfYear(dateOf(first), dateOf(today))}.`
+}
+
 const hoursText = (hours: number) =>
   `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h`
 
@@ -221,10 +270,10 @@ export const whatChanged = (
   const changed = changedDays(current, draft, today)
   const [first] = changed
   // Days where only exercises change are told by the exercises alone.
-  if (
-    first !== undefined &&
-    changedDays(current, draft, today, sameWorkouts).length > 0
-  )
+  const workoutDays = changedDays(current, draft, today, sameWorkouts)
+  const length = onlyLength(current, draft, workoutDays, today)
+  if (length !== undefined) lines.push(length)
+  else if (first !== undefined && workoutDays.length > 0)
     lines.push(
       changed.length === 1
         ? `The workouts on ${formatDay(dateOf(first), now)} change.`
