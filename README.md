@@ -54,7 +54,7 @@ Clerk handles sign-in, Sentry collects errors, and Alchemy describes the cloud s
 You need Node 26, pnpm 12, Docker, and Xcode for the iOS simulator or Android Studio for an Android emulator.
 
 The app signs people in with Clerk, so it also needs a Clerk development instance: its publishable key in `mobile/.env`, and its issuer and JWT key in `backend/.env`.
-[The app's settings](mobile/README.md#settings) and [the backend's](backend/README.md#sessions) say how.
+[The app's settings](mobile/README.md#settings) and [the backend's](backend/README.md#outside-services) say how.
 
 ```bash
 pnpm install
