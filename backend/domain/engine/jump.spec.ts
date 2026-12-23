@@ -45,7 +45,7 @@ const hevy = (key: 'jump-squat' | 'split-squat', type: string) => {
 const SPLIT_SQUAT = hevy('split-squat', 'weight_reps')
 const JUMP_SQUAT = hevy('jump-squat', 'reps_only')
 
-describe('the jump at the gym', () => {
+describe('the jump', () => {
   it('takes the split squat’s place for a runner in Build’s loading Weeks alone, at most 24 reps, in the same minutes and load', () => {
     const plan = planSeason(runner())
     const loading = plan.phases.flatMap(({ kind, weeks }) =>
@@ -72,7 +72,7 @@ describe('the jump at the gym', () => {
     expect(Math.max(...reps)).toBeLessThanOrEqual(24)
   })
 
-  it('is left out for a rider, a full-body Strength Focus, and an Athlete who avoids it or likes the split squat', () => {
+  it('is left out at the gym for a rider, a full-body Strength Focus, and an Athlete who avoids it or likes the split squat', () => {
     const riders = {
       goalEvents: [],
       recentActivities: history(300, ['cycling']),
@@ -149,5 +149,32 @@ describe('the jump at the gym', () => {
     ).not.toContain('strength-power')
     // The jump comes back once the easy days are over.
     expect(jumpDays({ painReports }).length).toBeGreaterThan(0)
+
+    // Without a gym the Base session takes over, for each Strength Focus.
+    for (const [strengthFocus, power, base] of [
+      ['lower body', 'bodyweight-power', 'bodyweight-strength'],
+      ['full body', 'bodyweight-full-body-power', 'bodyweight-full-body'],
+    ] as const) {
+      const home = {
+        availability: { ...runner().availability, gymAccess: false },
+        strengthFocus,
+      }
+      const before = planSeason(runner(home))
+      const jump = strengthIn(before).find(({ date }) => date === planned)
+      const after = easePain(runner({ ...home, painReports }), before, 'shin', {
+        date: day(-6),
+        begun: false,
+      })?.changes.find(
+        ({ before: was }) => was.kind === 'strength' && was.date === planned
+      )?.after
+
+      expect(weekOf(home)).toEqual([power])
+      expect(weekOf({ ...home, painReports })).toEqual([base])
+      expect(after).toMatchObject({
+        template: base,
+        minutes: jump?.minutes,
+        trainingLoad: jump?.trainingLoad,
+      })
+    }
   })
 })

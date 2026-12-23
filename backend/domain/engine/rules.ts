@@ -174,7 +174,7 @@ export const hardSessionsWanted = (
   return hoursPerWeek < FEW_HOURS ? 1 : 2
 }
 
-/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build, for their Strength Focus. `jumps` puts a jump in the split squat's place at the gym, which a full-body session has none of. */
+/** A Week's strength Workout: with weights when the Athlete can get to a gym, otherwise bodyweight, harder from Base to Build, for their Strength Focus. `jumps` lets Build's hold a jump: at the gym in the split squat's place, which a full-body session has none of. */
 export const strengthFor = (
   phase: PhaseKind,
   kind: WeekKind,
@@ -191,7 +191,7 @@ export const strengthFor = (
       return full ? 'full-body-endurance' : 'strength-endurance'
     return full ? 'full-body-maintenance' : 'strength-maintenance'
   }
-  if (loading && phase === 'base')
+  if (loading && (phase === 'base' || (phase === 'build' && !jumps)))
     return full ? 'bodyweight-full-body' : 'bodyweight-strength'
   if (loading && phase === 'build')
     return full ? 'bodyweight-full-body-power' : 'bodyweight-power'

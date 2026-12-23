@@ -591,8 +591,9 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
             input.availability.gymAccess,
             input.strengthFocus,
             // Not in a Week with pain, a limit or the easy days after time off, which a jump lands hardest on.
-            sports.includes('running') &&
-              takesJump(input.exercisePreferences) &&
+            (!input.availability.gymAccess ||
+              (sports.includes('running') &&
+                takesJump(input.exercisePreferences))) &&
               days.every(
                 (d) =>
                   !d.interrupted &&
