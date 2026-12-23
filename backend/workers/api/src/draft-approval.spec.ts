@@ -165,7 +165,7 @@ const approve = async (example: DraftApprovalExample) => {
       inputFor: async () => null,
       now: () => new Date(`${example.today}T12:00:00Z`),
       today: async () => example.today,
-      todayDone: async () => true,
+      todayDone: async () => example.trainedToday,
       daysPlanned,
       daysDoneAfter: async (today) =>
         (

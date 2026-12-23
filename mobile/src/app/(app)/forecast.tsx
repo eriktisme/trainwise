@@ -1,12 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { limiterFirst } from '@/progress/what-to-work-on'
 import { RACED_TABLES, readRacedIds } from '@/race-recap/rows'
-import { goalEvents, updateState } from '@/db/schema'
 import { formatDate, formatLongDay } from '@/format/format'
 import { describeForecast, thresholdsHeldBefore } from '@/forecast/describe'
 import {
@@ -18,7 +16,7 @@ import {
 } from '@/forecast/forecast-view'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { dayOf } from '@/goal-events/form'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import {
   PROPOSAL_TABLES,
   readWaitingProposals,
@@ -39,11 +37,7 @@ import { Icon } from '@/ui/icon'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
-
-const GOAL_EVENT_TABLES = [goalEvents]
-const UPDATE_TABLES = [updateState]
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'))
 

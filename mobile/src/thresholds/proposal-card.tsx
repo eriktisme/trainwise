@@ -24,6 +24,7 @@ import { Stacking } from '@/ui/stacking'
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { Text } from '@/ui/text'
 import { ZoneChip } from '@/ui/zone-chip'
+import { ACTIVITY_TABLES } from '@/activities/rows'
 
 import {
   leavesStepAtIntervals,
@@ -41,7 +42,6 @@ import {
 } from './proposals'
 import { readThresholds, THRESHOLD_TABLES } from './read'
 
-const ACTIVITY_TABLES = [activities]
 const CONNECTION_TABLES = [intervalsConnection]
 const readKnownActivities = (db: Database) => {
   const ids = readThresholdProposals(db).flatMap(({ evidence }) =>

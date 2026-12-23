@@ -192,12 +192,13 @@ Training Load is on the scale Intervals.icu uses, so a planned Week compares wit
 
 ### Strength Exercises
 
-Strength is planned for the economy and durability it brings: in the meta-analysis by Lauersen and others (2014) it cut sports injuries to about a third.
+Strength is planned for economy and durability: in the meta-analysis by Lauersen and others (2014) it cut sports injuries to about a third.
 The Exercises live in [`@repo/strength`](../../../packages/strength/README.md), since the phone changes them by the same rules.
+Each has a key that never changes and its Hevy ID.
 
 - **A weight comes only from what the Athlete lifted**, leaving two reps in reserve and never more than their heaviest set.
   Without history the Workout gives a cue rather than a number, since an invented weight could be far too heavy.
-- **Hevy has no field for each side**, so an Exercise done on each side must say so in its notes or its reps.
+- **A dumbbell's weight is for each dumbbell**, as Hevy records it.
 - **Versions stored before engine 1.3.0 hold Exercises as text**, so read them through `exercisesOf`.
 
 ### Full-body strength
@@ -539,6 +540,7 @@ ENGINE_SEED=random pnpm --filter backend tests domain/engine/properties.spec.ts
 - Recovery days from Availability, which the athletes context does not hold yet.
 - A strength or hard session done the day before the plan starts, so its first Monday may follow one.
 - Choosing Exercises beyond the gym, the Strength Focus, and what the Athlete likes, avoids or asks for.
+  A weight grows only as the history does, and a bodyweight Exercise only between Phases.
 
 Left out on purpose until new evidence says otherwise, for running:
 
@@ -561,6 +563,7 @@ The sources set the shape, and the exact numbers are our choices within the rang
 - Bompa and Haff, _Periodization: Theory and Methodology of Training_.
 - Bosquet, Montpetit, Arvisais and Mujika (2007), "Effects of tapering on performance: a meta-analysis", _Medicine and Science in Sports and Exercise_.
 - Coggan and Allen, _Training and Racing with a Power Meter_.
+- Currier and others (2026), "American College of Sports Medicine position stand: resistance training prescription for muscle function, hypertrophy, and physical performance in healthy adults: an overview of reviews", _Medicine and Science in Sports and Exercise_.
 - Daniels, _Daniels' Running Formula_.
 - Epley (1985), _Boyd Epley Workout_, the source of the one-repetition maximum estimate.
 - Fokkema and others (2020), "Training for a (half-)marathon: training volume and longest endurance run related to performance and running injuries", _Scandinavian Journal of Medicine and Science in Sports_.

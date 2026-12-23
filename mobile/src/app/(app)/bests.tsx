@@ -1,9 +1,7 @@
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import {
   bestsOf,
@@ -19,10 +17,7 @@ import { SegmentedControl } from '@/ui/segmented-control'
 import { Text } from '@/ui/text'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-
-const UPDATE_TABLES = [updateState]
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const SPORT_NAMES: Record<BestsSport, string> = { run: 'Run', ride: 'Ride' }
 

@@ -1,19 +1,15 @@
 import type { ExerciseEdit } from '@repo/contracts'
+import type { LiftedSession } from '@repo/strength'
+import { desc, eq } from 'drizzle-orm'
 import { router, useLocalSearchParams } from 'expo-router'
 
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import {
-  activities,
-  goalEvents,
-  seenHints,
-  updateState,
-  workoutDeliveries,
-} from '@/db/schema'
+import { activities, seenHints } from '@/db/schema'
 import { goalEventLine } from '@/forecast/goal-event-line'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import {
   MISSED_TABLES,
   readMissed,
@@ -54,23 +50,27 @@ import {
 } from '@/strength/rows'
 import { changeNotes, undoAt } from '@/strength/sheet'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
+import { dayOf } from '@/time-off/rules'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
+import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
-const UPDATE_TABLES = [updateState]
-const DELIVERY_TABLES = [workoutDeliveries]
-const ACTIVITY_TABLES = [activities]
-const GOAL_EVENT_TABLES = [goalEvents]
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-const readDone = (db: Database) =>
-  db.select({ workoutId: activities.workoutId }).from(activities).all()
-const readDeliveries = (db: Database) =>
-  db.select().from(workoutDeliveries).all()
+const readLifted = (db: Database): LiftedSession[] =>
+  db
+    .select({ at: activities.startedAt, exercises: activities.exercises })
+    .from(activities)
+    .where(eq(activities.sport, 'strength'))
+    .orderBy(desc(activities.startedAt))
+    .all()
+    .flatMap(({ at, exercises }) =>
+      exercises === null ? [] : [{ on: dayOf(at), exercises }]
+    )
 
 // The change actions of a strength Workout, with what changed on each exercise and an undo for it.
 const readLikeAsked = (db: Database) =>
@@ -176,6 +176,7 @@ export default function WorkoutScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
   const done = useLiveQuery(readDone, ACTIVITY_TABLES)
+  const lifted = useLiveQuery(readLifted, ACTIVITY_TABLES)
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const moveState = useLiveQuery(readMoveState, MOVE_TABLES)
@@ -310,6 +311,7 @@ export default function WorkoutScreen() {
             : undefined
         }
         changing={changing}
+        lifted={lifted}
         missed={
           missedReasons === undefined
             ? undefined

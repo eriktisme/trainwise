@@ -5,7 +5,6 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, workoutDeliveries } from '@/db/schema'
 import { formatDay, formatLongDay, formatWeekday } from '@/format/format'
 import { canSend } from '@/plan/watch'
 import { useIntervals } from '@/providers/intervals'
@@ -15,19 +14,14 @@ import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
+import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
+import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
 
 import { applyHandChoice, moveBack } from './apply-hand'
 import { dateOf } from './days'
 import { MOVE_TABLES, moveFactsOf, readMoveState } from './hand-change'
 import { type DayAction, type DayRow, moveView } from './move'
 import { watchStatusOf } from './watch'
-
-const readDone = (db: Database) =>
-  db.select({ workoutId: activities.workoutId }).from(activities).all()
-const DONE_TABLES = [activities]
-const readDeliveries = (db: Database) =>
-  db.select().from(workoutDeliveries).all()
-const DELIVERY_TABLES = [workoutDeliveries]
 
 const workoutOf = (db: Database, workoutId: string | null) =>
   readMoveState(db)
@@ -201,7 +195,7 @@ export function MoveSheet({
   const db = useDatabase()
   const today = useToday()
   const state = useLiveQuery(readMoveState, MOVE_TABLES)
-  const done = useLiveQuery(readDone, DONE_TABLES)
+  const done = useLiveQuery(readDone, ACTIVITY_TABLES)
   const sent = useLiveQuery(readDeliveries, DELIVERY_TABLES)
   const { state: intervals } = useIntervals()
   const [opened, open] = useActionState(

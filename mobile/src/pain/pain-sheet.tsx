@@ -10,10 +10,8 @@ import { AccessibilityInfo, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { answerPainDraft } from '@/coach/rows'
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { outbox, painReports, updateState } from '@/db/schema'
 import { newId, saveChange } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
 import { PROPOSAL_TABLES, readProposals } from '@/plan/proposals'
@@ -29,6 +27,9 @@ import { fadeIn, useReduceMotion } from '@/ui/motion'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
+import { OUTBOX_TABLES, readCommands } from '@/outbox/outbox'
+import { PAIN_REPORT_TABLES, readPainReports } from '@/pain/rows'
 
 import {
   AREA_NAMES,
@@ -225,19 +226,12 @@ export function PainSheet({
   )
 }
 
-const readOutbox = (db: Database) => db.select().from(outbox).all()
-export const readPainReports = (db: Database) =>
-  db.select().from(painReports).all()
-export const PAIN_REPORT_TABLES = [painReports]
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-const OUTBOX_TABLES = [outbox]
 const done = () => router.back()
-const UPDATE_TABLES = [updateState]
 
 /** Where the Proposal easing the coming days after the Pain Report `painId` stands. */
 export const useComingDays = (painId: string): ComingDays => {
   const proposals = useLiveQuery(readProposals, PROPOSAL_TABLES)
-  const sending = useLiveQuery(readOutbox, OUTBOX_TABLES)
+  const sending = useLiveQuery(readCommands, OUTBOX_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
   return comingDaysOf({

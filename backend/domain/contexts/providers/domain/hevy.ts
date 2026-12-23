@@ -1,3 +1,11 @@
+import {
+  addWeightOf,
+  bodyweightEffort,
+  cueOf,
+  lastLiftedOf,
+  type LiftedSession,
+} from '@repo/strength'
+
 import { keyedWorkoutsOf } from '@/domain/contexts/planning'
 import type {
   ActivityExercise,
@@ -11,6 +19,7 @@ import {
   loadOf,
   type SeasonPlan,
   STRENGTH_FACTOR,
+  strengthExerciseOf,
   type StrengthWorkout,
 } from '@/domain/engine'
 import { canonical } from '@/domain/platform/canonical'
@@ -79,23 +88,48 @@ const longDay = dayFormat({ weekday: 'long', day: 'numeric', month: 'long' })
 
 const midnight = (date: string) => new Date(`${date}T00:00:00Z`)
 
-const exerciseNotes = ({ eachSide, weight }: Exercise): string | null => {
-  const notes = [
-    eachSide ? 'Each side.' : null,
-    weight?.kind === 'reps-in-reserve'
-      ? `Pick a weight that leaves ${weight.reps} reps in reserve.`
-      : null,
-  ].filter((note) => note !== null)
-  return notes.length === 0 ? null : notes.join(' ')
+const effortNote = ({ exercise, sets, weight }: Exercise): string | null => {
+  if (weight?.kind === 'kilograms') return null
+  if (weight?.kind === 'reps-in-reserve')
+    return `Pick a weight that leaves ${weight.reps} reps in reserve.`
+  const effort = bodyweightEffort(exercise, sets[0]?.reps ?? null)
+  return effort === null
+    ? null
+    : `${effort.charAt(0).toUpperCase()}${effort.slice(1)}.`
+}
+
+const exerciseNotes = (
+  exercise: Exercise,
+  { date, minutes }: StrengthWorkout,
+  lifted: readonly LiftedSession[]
+): string | null => {
+  const last =
+    exercise.weight?.kind === 'kilograms'
+      ? null
+      : lastLiftedOf(strengthExerciseOf(exercise), lifted, date)
+  return (
+    [
+      // Hevy has no field for it.
+      exercise.eachSide ? 'Each side.' : null,
+      effortNote(exercise),
+      last === null ? null : `${last}.`,
+      last === null ? null : addWeightOf(minutes),
+      cueOf(strengthExerciseOf(exercise), minutes),
+    ]
+      .filter((note) => note !== null)
+      .join(' ') || null
+  )
 }
 
 const exerciseOf = (
-  exercise: Exercise & { readonly hevyTemplateId: string }
+  exercise: Exercise & { readonly hevyTemplateId: string },
+  workout: StrengthWorkout,
+  lifted: readonly LiftedSession[]
 ): HevyExercise => ({
   exercise_template_id: exercise.hevyTemplateId,
   superset_id: null,
   rest_seconds: exercise.restSeconds,
-  notes: exerciseNotes(exercise),
+  notes: exerciseNotes(exercise, workout, lifted),
   sets: exercise.sets.map((set) => ({
     type: 'normal',
     weight_kg:
@@ -105,8 +139,11 @@ const exerciseOf = (
   })),
 })
 
-/** A strength Workout as a Hevy routine: routines have no date, so its title starts with its day. */
-export const routineOf = (workout: StrengthWorkout): HevyRoutine => {
+/** A strength Workout as a Hevy routine: routines have no date, so its title starts with its day, and its notes say what the Athlete lifted before. */
+export const routineOf = (
+  workout: StrengthWorkout,
+  lifted: readonly LiftedSession[] = []
+): HevyRoutine => {
   const exercises = exercisesOf(workout)
   const day = longDay.format(midnight(workout.date))
   return {
@@ -120,7 +157,13 @@ export const routineOf = (workout: StrengthWorkout): HevyRoutine => {
       // Every strength Exercise has a Hevy ID; only mobility's have none.
       exercise.hevyTemplateId === null
         ? []
-        : [exerciseOf({ ...exercise, hevyTemplateId: exercise.hevyTemplateId })]
+        : [
+            exerciseOf(
+              { ...exercise, hevyTemplateId: exercise.hevyTemplateId },
+              workout,
+              lifted
+            ),
+          ]
     ),
   }
 }
@@ -136,7 +179,8 @@ export interface WantedRoutine {
 /** The next strength Workouts from the window's first day, one per routine TrainWise keeps, soonest first. */
 export const wantedRoutines = (
   plan: SeasonPlan,
-  window: Pick<DeliveryWindow, 'from'>
+  window: Pick<DeliveryWindow, 'from'>,
+  lifted: readonly LiftedSession[]
 ): WantedRoutine[] =>
   keyedWorkoutsOf(plan)
     .flatMap(({ key, workout }) =>
@@ -147,7 +191,7 @@ export const wantedRoutines = (
     .toSorted((a, b) => (a.key < b.key ? -1 : 1))
     .slice(0, HEVY_SLOTS)
     .map(({ key, workout }) => {
-      const routine = routineOf(workout)
+      const routine = routineOf(workout, lifted)
       return { key, date: workout.date, routine, content: canonical(routine) }
     })
 
@@ -158,6 +202,26 @@ export interface SlotChange {
   readonly content: string
   readonly wanted: WantedRoutine | undefined
 }
+
+const withoutCues = (content: string): string => {
+  const routine = JSON.parse(content) as HevyRoutine
+  return canonical({
+    ...routine,
+    exercises: routine.exercises.map((exercise) => ({
+      ...exercise,
+      notes: null,
+    })),
+  })
+}
+
+/*
+ * Whether a slot already holds a routine, its cues apart: sending it again
+ * for new wording alone would undo what the Athlete changed on it in Hevy.
+ */
+const holds = (stored: HevySlot | undefined, content: string): boolean =>
+  typeof stored?.content === 'string' &&
+  (stored.content === content ||
+    withoutCues(stored.content) === withoutCues(content))
 
 /**
  * The slots whose routine must be sent: a Workout not yet in its slot, or
@@ -180,7 +244,7 @@ export const slotChanges = (
       const arrived =
         want === undefined ||
         deliveries.find(({ key }) => key === want.key)?.status === 'sent'
-      return stored?.content === content && arrived
+      return holds(stored, content) && arrived
         ? []
         : [{ slot, routine, content, wanted: want }]
     }

@@ -1,4 +1,3 @@
-import { desc } from 'drizzle-orm'
 import { router, useScrollToTop } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import {
@@ -12,10 +11,8 @@ import { useAnimatedRef, useScrollOffset } from 'react-native-reanimated'
 
 import { describeActivity } from '@/activities/describe'
 import { activityWeeks, ofSport, sportChoices } from '@/activities/weeks'
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, updateState } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { Icon } from '@/ui/icon'
 import { SegmentedControl } from '@/ui/segmented-control'
@@ -26,14 +23,8 @@ import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
 import { pullToUpdate } from '@/update/background'
 import { NotYet } from '@/update/not-yet'
 import { screenState } from '@/update/screen-state'
-
-const readActivities = (db: Database) =>
-  db.select().from(activities).orderBy(desc(activities.startedAt)).all()
-
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-
-const TABLES = [activities]
-const UPDATE_TABLES = [updateState]
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
+import { ACTIVITY_TABLES, readActivities } from '@/activities/rows'
 
 type ActivityRow = ReturnType<typeof readActivities>[number]
 
@@ -59,7 +50,7 @@ const choose = (_: string, next: string): string => next
  */
 export default function Activities() {
   const db = useDatabase()
-  const rows = useLiveQuery(readActivities, TABLES)
+  const rows = useLiveQuery(readActivities, ACTIVITY_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const today = useToday()
   const [choice, chooseSport] = useActionState(choose, 'All')

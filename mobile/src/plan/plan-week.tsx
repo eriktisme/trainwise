@@ -3,11 +3,13 @@ import { startTransition, useActionState } from 'react'
 import { useAvailability } from '@/availability/availability-form'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, goalEvents, workoutDeliveries } from '@/db/schema'
-import { readGoalEvents } from '@/goal-events/rows'
+import { activities } from '@/db/schema'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { useIntervals } from '@/providers/intervals'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { EmptyState } from '@/ui/states'
+import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
+import { ACTIVITY_TABLES } from '@/activities/rows'
 
 import { MISSED_TABLES, type PlanRow, readMissed } from './rows'
 import { doneSeconds, seasonSpanOf, weekOfToday, weeksOf } from './week'
@@ -28,16 +30,10 @@ export const readActivities = (db: Database) =>
     })
     .from(activities)
     .all()
-export const ACTIVITY_TABLES = [activities]
 // The Workouts an Activity on the phone counts as.
 export const doneOf = (
   trained: readonly { readonly workoutId: string | null }[]
 ) => new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
-const readDeliveries = (db: Database) =>
-  db.select().from(workoutDeliveries).all()
-
-const GOAL_EVENT_TABLES = [goalEvents]
-const DELIVERY_TABLES = [workoutDeliveries]
 
 const choose = <T,>(_: T, next: T): T => next
 

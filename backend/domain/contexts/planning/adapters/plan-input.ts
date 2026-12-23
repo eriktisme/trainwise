@@ -109,7 +109,7 @@ export const planInputOf =
           raced: activity.race === true || racedGoalEvents.has(activity.id),
         }))
       ),
-      // No Provider brings strength history yet, so every weight is a reps-in-reserve cue.
+      // Left empty, so every weight is a reps-in-reserve cue: the Athlete adds weight themselves, from what they lifted last time.
       strengthHistory: [],
       // Left out until the Athlete chooses, so the engine works their Sports out as it did before.
       ...(chosen === undefined

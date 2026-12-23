@@ -5,10 +5,9 @@ import { View } from 'react-native'
 
 import { useAvailability } from '@/availability/availability-form'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents as goalEventsTable } from '@/db/schema'
 import { formatDayOfYear, formatHours } from '@/format/format'
 import { PRIORITIES } from '@/goal-events/form'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { weeksOf } from '@/plan/week'
@@ -32,8 +31,6 @@ import {
   weeksToMiss,
 } from './change'
 import { explore } from './explore'
-
-const GOAL_EVENT_TABLES = [goalEventsTable]
 
 const SPORTS = ['Run', 'Ride'] as const
 const SPORT_OF = { Run: 'running', Ride: 'cycling' } as const
