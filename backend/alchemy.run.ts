@@ -166,7 +166,7 @@ const named = <Key extends string, Entry extends Readonly<Record<Key, string>>>(
   return found
 }
 
-// Neon.Role would add the login to neon_superuser. Call it with an id: without one, every call shares the id SetWorkerPassword and only one runs.
+// Neon.Role would add the login to neon_superuser, which a member can SET ROLE to and so bypass row-level security. Call it with an id: without one, every call shares the id SetWorkerPassword and only one runs.
 const SetWorkerPassword = Alchemy.Action(
   'SetWorkerPassword',
   (input: {
@@ -506,7 +506,7 @@ export default Alchemy.Stack(
         ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
         // Before a disconnect, deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, through the budget.
         CALENDAR: Cloudflare.WorkerEntrypoint(jobs, calendarBinding.entrypoint),
-        // Deletes the erased Athlete's User at Clerk; the API's only call to Clerk's Backend API.
+        // Deletes the erased Athlete's User at Clerk, and adds an address to its waitlist.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
         // The Signing Secret of the endpoint registered under Webhooks in Clerk's dashboard, which checks a User deleted there.
