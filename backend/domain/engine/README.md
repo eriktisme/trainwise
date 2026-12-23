@@ -53,6 +53,7 @@ The season is worked back from its Anchors: every A Goal Event, and a lower one 
 
 - **Base** builds easy volume, with tempo and sweet spot.
 - **Build** adds threshold and VO2max sessions, for up to eight Weeks.
+  Two Sports take turns at them; a Week where VO2max costs a session, or tops 8% of the running, has threshold in both.
 - **Peak** holds the load and turns the hard sessions specific to the Goal Event.
 - **Taper** cuts volume and keeps the hard sessions.
 - **Recovery** has no hard session.
@@ -103,19 +104,14 @@ Then `week.ts` places the sessions that matter most first.
 - **Hard sessions come before strength across a Week's edge too.**
   Weeks are filled one at a time, so strength stays off a Sunday when the next Monday may be hard, unless no other day takes it.
 - **Strength gives way in this order:** first keeping off the day before a long session, then strength itself.
-  It never costs the Week a long or hard session, or its only riding and running.
-- **A race counts as riding or running**, so a race Week keeps its strength.
 - **A Week with a day the Athlete trains never ends empty without a word**: it keeps one easy session, or says what left no room.
 
 ### How long a run gets
 
 - **No run is over 10% longer than the longest of the 30 days before it**, in history or the plan, races left out.
   A runner with none starts at 30 minutes.
-  What a run gives up goes to the Week's other easy runs where they have room.
 - **A hard run gets shorter for it but is never dropped**, so one at its Template's shortest, at most 47 minutes, can be past the limit.
 - **Towards an A half marathon or marathon the long run grows** through Base and Build, to be longest in Peak, at what a Forecast calls long enough.
-  It takes minutes from the easy runs, never a session, a ride or a rule.
-- **After time off it starts from its usual length**, and grows from the runs since.
 
 ### Mobility
 
@@ -147,12 +143,9 @@ No Goal Event or Target overrides an Interruption or its Restriction.
   Each Sport grows at most 10% over its own busiest recent Week, and the missing Sport's load is dropped rather than piled onto the others.
   The Weeks after grow from what the Week would have held without the time off, so nothing missed is made up.
 - **A Restriction other than `no-training` plans easy sessions only**, one a day, with no long session and no strength, since the engine cannot know which part of the body is hurt.
-  `no-running` and `easy-cycling-only` allow at most 45 minutes of easy cycling a day.
-  It may plan a Sport the Athlete never trains when it rules out all of theirs, such as easy cycling for a runner.
 - **Two that overlap both hold.**
 - **Training restarts easy.**
   An illness, injury or surgery is followed by 7 easy days without long sessions or strength, and a holiday or travel of 3 days or more by 3 easy days.
-  Busy time off resumes as normal, unless the Athlete asks to ease back in.
 - **Nothing is made up.**
   The longer the time off, the lower the training level comes back, and the first full Week is capped at the same share of the busiest Week before it.
 
@@ -188,13 +181,11 @@ TrainWise answers a Missed Workout with a Resolution and never crams it into the
 - **Easy sessions, strength and Goal Events are skipped**, since easy volume is never made up.
 - **A hard or long session takes the place of a later easy one** of its Sport in its Week, as planned or shortened, or is skipped where none fits.
 - **The rest of the Week never gains Training Load, minutes or a session.**
-  The other later easy sessions are shortened to make room.
 - **It still stands on its day**, so a hard session placed after it keeps a day apart from it, as it would from one done.
 
 ## Workout Templates
 
 Every Workout comes from a proven structure in `templates.ts`, whose repeats, durations and targets the engine sets.
-A hard session grows through its Phase from the fewest repeats to the most.
 Targets are the Athlete's own: watts from their threshold power, a pace from their threshold pace and a heart rate from their threshold heart rate, named by the Zone of theirs each falls in.
 A Sport without a Threshold gets Workouts by feel.
 Training Load is on the scale Intervals.icu uses, so a planned Week compares with a recorded one.
@@ -203,19 +194,16 @@ Training Load is on the scale Intervals.icu uses, so a planned Week compares wit
 
 Strength is planned for the economy and durability it brings: in the meta-analysis by Lauersen and others (2014) it cut sports injuries to about a third.
 The Exercises live in [`@repo/strength`](../../../packages/strength/README.md), since the phone changes them by the same rules.
-Each has a key that never changes and its Hevy ID, so sending it to Hevy needs no guessing.
 
 - **A weight comes only from what the Athlete lifted**, leaving two reps in reserve and never more than their heaviest set.
   Without history the Workout gives a cue rather than a number, since an invented weight could be far too heavy.
 - **Hevy has no field for each side**, so an Exercise done on each side must say so in its notes or its reps.
-- **A dumbbell's weight is for each dumbbell**, as Hevy records it.
 - **Versions stored before engine 1.3.0 hold Exercises as text**, so read them through `exercisesOf`.
 
 ### Full-body strength
 
 An Athlete whose Strength Focus is full body gets a push, a pull and, in the longer sessions, a press, in place of the calf raises and split squats.
 The squat, deadlift and single-leg work stay, since they carry the running and cycling economy.
-Each template keeps its lower-body twin's minutes, days and Training Load, so only what the session holds changes.
 
 ### Changing one Workout's Exercises
 
@@ -225,7 +213,6 @@ The Athlete can ask the Coach to swap, add or take out Exercises of one strength
 - **The Workout keeps its day, minutes and Training Load**, so nothing else in its Week moves.
 - **An exercise from the Athlete's Hevy list is sized from its closest catalogue Exercise**, by `closestExercise`: by how it is counted, then muscle group, part of the body, weight and equipment.
   It never takes each side from it, which Hevy's list does not say.
-- **A cardio exercise or one counted in distance is refused.**
 
 ## Checking a change
 
@@ -247,8 +234,6 @@ A shortened long run likewise shortens the later runs now over 10% longer, and a
 An Athlete with Hevy may change a strength Workout's sets, reps and Exercises on the phone, offline, as [Planning](../contexts/planning/README.md#changing-a-strength-workout-by-hand) stores it.
 The rules live in [`@repo/strength`](../../../packages/strength/README.md), so the phone and the server judge a change alike.
 
-- **Sets and reps stay within each Exercise's range**, in `ranges.ts`.
-- **A swap is sized as the engine sizes one.**
 - **More work must fit the Week's load limit**, less what is already done; less work is always allowed.
 - **The change is no Version.**
   The engine never sees it, and a Draft that plans the Workout's Exercises otherwise drops it.
@@ -268,12 +253,10 @@ When a Workout does not fit the day, the Athlete can move, swap, shorten or ease
 - **The Coach's options stay inside the Workout's Week.**
   By hand on the phone a Workout may also move into the next Week or back, by the same rules.
 - **A move onto a day that has a Workout is a `share`**, so the app can ask whether to swap them or keep both.
-- **The engine checks a Week's hours, never one day's**, so no day is refused for being too short.
 
 ## Scenarios
 
 An Athlete asking "what if?" gets an answer the engine planned, never a guess: `planScenario` plans the what-if on a copy of their inputs with the same `planSeason`.
-They can explore more or fewer hours of a Sport, a missed week, another Priority, another strength session, less volume, or another Strength Focus.
 
 - **The load limit still holds**, so where Training Load rather than hours sets how much they train, more of one Sport means less of the other.
 - **Less volume never compounds**, since the level each Week grows from stays the usual one.
@@ -477,6 +460,7 @@ A default stands until the owner revisits it, and a change to one goes through t
 The owner decided these: ask before changing one.
 
 - One hard session a Week in Base and two in Build, Peak and Taper, to keep most of the Week easy (`hardSessionsWanted`).
+- Two Sports take turns at threshold and VO2max in Build's loading Weeks, so each gets both: `gives two Sports one threshold and one VO2max session in a loading Week of Build, swapped the next, or threshold in both`.
 - One opener in a Goal Event's Week: `puts the opener before the Goal Event in its Week, and none after it`.
 - At most one hard session a Week below 4 hours (`FEW_HOURS`).
 - No Week over 10% above the busiest of the last four, to stay well inside what the sources tie to injury (`RAMP_CAP`).
@@ -556,6 +540,19 @@ ENGINE_SEED=random pnpm --filter backend tests domain/engine/properties.spec.ts
 - A strength or hard session done the day before the plan starts, so its first Monday may follow one.
 - Choosing Exercises beyond the gym, the Strength Focus, and what the Athlete likes, avoids or asks for.
 
+Left out on purpose until new evidence says otherwise, for running:
+
+- Sprints and strides: sprints helped only in small trials that also cut volume, and strides have no trial.
+- Hill repeats: one trial of 20 runners, and the engine knows no terrain.
+- Two threshold sessions on one day: an elite practice with one four-week trial, and more hard sessions than the owner chose.
+- Cues on cadence or form: only weakly linked with running economy.
+
+And for cycling:
+
+- Repeats of 30 seconds: two small trials from one laboratory, and a `Step` is whole minutes.
+- Low-cadence work: a review of seven studies found no strong evidence.
+- Over-unders: no trial was found.
+
 ## Sources
 
 The sources set the shape, and the exact numbers are our choices within the ranges they give.
@@ -571,6 +568,7 @@ The sources set the shape, and the exact numbers are our choices within the rang
   One observational cohort, so the limit is a caution and not proof.
 - Friel, _The Cyclist's Training Bible_.
 - Gabbett (2016), "The training-injury prevention paradox: should athletes be training smarter and harder?", _British Journal of Sports Medicine_.
+- Helgerud and others (2007), "Aerobic high-intensity intervals improve VO2max more than moderate training", _Medicine and Science in Sports and Exercise_.
 - Helms, Cronin, Storey and Zourdos (2016), "Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training", _Strength and Conditioning Journal_.
 - Jeukendrup (2014), "A step towards personalized sports nutrition: carbohydrate intake during exercise", _Sports Medicine_.
 - Kenneally, Casado and Santos-Concejero (2018), "The effect of periodization and training intensity distribution on middle- and long-distance running performance: a systematic review", _International Journal of Sports Physiology and Performance_.
@@ -585,7 +583,10 @@ The sources set the shape, and the exact numbers are our choices within the rang
 - Saunders and others (2006), "Short-term plyometric training improves running economy in highly trained middle and long distance runners", _Journal of Strength and Conditioning Research_.
 - Sawka and others (2007), "American College of Sports Medicine position stand: exercise and fluid replacement", _Medicine and Science in Sports and Exercise_.
 - Schoenfeld, Grgic, Ogborn and Krieger (2017), "Strength and hypertrophy adaptations between low- vs. high-load resistance training: a systematic review and meta-analysis", _Journal of Strength and Conditioning Research_.
+- Schoenmakers and others (2026), "Time spent at or near VO2max during high-intensity interval training - a systematic review and meta-analysis", _BMC Sports Science, Medicine and Rehabilitation_.
 - Seiler and Kjerland (2006), "Quantifying training intensity distribution in elite endurance athletes: is there evidence for an 'optimal' distribution?", _Scandinavian Journal of Medicine and Science in Sports_.
+- Seiler, Jøranson, Olesen and Hetlelid (2013), "Adaptations to aerobic interval training: interactive effects of exercise intensity and total work duration", _Scandinavian Journal of Medicine and Science in Sports_.
 - Spurrs, Murphy and Watsford (2003), "The effect of plyometric training on distance running performance", _European Journal of Applied Physiology_.
 - Stöggl and Sperlich (2014), "Polarized training has greater impact on key endurance variables than threshold, high intensity, or high volume training", _Frontiers in Physiology_.
+- Sylta and others (2016), "The effect of different high-intensity periodization models on endurance adaptations", _Medicine and Science in Sports and Exercise_.
 - Thomas, Erdman and Burke (2016), "American College of Sports Medicine joint position statement: nutrition and athletic performance", _Medicine and Science in Sports and Exercise_.
