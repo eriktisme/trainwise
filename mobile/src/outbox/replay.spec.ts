@@ -16,7 +16,7 @@ import { reportErrorsTo } from '@/crash-reports/report'
 import * as schema from '@/db/schema'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import { addCommand, sendWaiting } from './outbox'
+import { addCommand, readOutbox, sendWaiting } from './outbox'
 import type { AnyApplies } from './replay'
 
 const openDatabase = (): PhoneDatabase => {
@@ -209,6 +209,18 @@ describe('what screens show', () => {
         .where(eq(schema.outbox.status, 'accepted'))
         .all()
     ).toEqual([])
+  })
+
+  it('gives way at the next Update to a newer change from another phone, and says nothing failed', async () => {
+    const db = openDatabase()
+    await update(db, easy())
+    save(db, 'renameActivity', { id: EASY, name: 'Tempo run' })
+    await sendWaiting({ db, applies, post: answer([]) })
+
+    await update(db, easy({ name: 'Long run' }))
+
+    expect(shown(db).map(({ name }) => name)).toEqual(['Long run'])
+    expect(readOutbox(db)).toMatchObject({ waiting: 0, refused: [] })
   })
 })
 

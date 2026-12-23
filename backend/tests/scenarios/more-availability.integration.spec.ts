@@ -141,6 +141,22 @@ describe('more Availability after two Weeks well over plan', () => {
       'user_more_hours_accepted',
       [command('approveProposal', { id: proposal?.id ?? '' })]
     )
+    // Made before accepting, on a phone that was offline until now.
+    await sendCommands(
+      environment,
+      clerk,
+      'user_more_hours_accepted',
+      [
+        {
+          ...command('setAvailability', {
+            ...AVAILABILITY,
+            hoursPerWeek: HOURS,
+          }),
+          createdAt: new Date(Date.now() - 60 * 60_000).toISOString(),
+        },
+      ],
+      { sessionId: 'sess_other_phone' }
+    )
     const after = await update('user_more_hours_accepted')
     const versions = await seasonPlanVersionsOf(
       ownerUrl,

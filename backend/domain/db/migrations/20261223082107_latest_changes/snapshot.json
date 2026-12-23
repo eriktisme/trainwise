@@ -1,0 +1,119 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "89afe785-418c-430b-b2de-6e38b0cc9774",
+  "prevIds": [
+    "d72b3ce1-39b0-4aba-8507-0a97949bd6ad"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "sync",
+        "latest_changes"
+      ],
+      "writes": [
+        "s|tbl|sync.latest_changes",
+        "n|tbl|sync.latest_changes",
+        "e|tbl|sync.latest_changes",
+        "n|rel|sync.latest_changes",
+        "n|type|sync.latest_changes",
+        "n|rel|sync.latest_changes_pkey"
+      ],
+      "reads": [
+        "n|sch|sync"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "name": "latest_changes",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "latest_changes",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "latest_changes",
+        "name": "part",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "latest_changes",
+        "name": "made_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "latest_changes",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sync",
+        "table": "latest_changes",
+        "name": "latest_changes_pkey",
+        "columns": [
+          "athlete_id",
+          "part"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

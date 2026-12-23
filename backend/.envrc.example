@@ -6,6 +6,8 @@
 # Cloudflare (steps 1 and 2): the account, and the deploy token limited to what alchemy.run.ts needs.
 export CLOUDFLARE_ACCOUNT_ID="$(op read 'op://TrainWise/Cloudflare/account id')"
 export CLOUDFLARE_API_TOKEN="$(op read 'op://TrainWise/Cloudflare/deploy token')"
+# From Secrets Store in the dashboard, once step 12 has added the Coach's key; 1Password does not hold it.
+export CLOUDFLARE_SECRETS_STORE_ID=
 
 # Neon (step 4).
 export NEON_API_KEY="$(op read 'op://TrainWise/Neon/api key')"
@@ -53,5 +55,11 @@ export GRAFANA_ALERT_EMAIL="$(op read 'op://TrainWise/Grafana/alert email')"
 # Better Stack (step 8f): the Uptime API token the deploy makes the monitors, heartbeats and status page with; required to deploy.
 export BETTER_STACK_API_TOKEN="$(op read 'op://TrainWise/Better Stack/api token')"
 
-# The support console (step 8g): the one email Access lets in, and the Gateway rule resolves the console for.
+# Brevo (step 8g): the season log's API key, its list, its double opt-in template, and the token its webhook sends; required to deploy.
+export BREVO_API_KEY="$(op read 'op://TrainWise/Brevo/api key')"
+export BREVO_LIST_ID="$(op read 'op://TrainWise/Brevo/list id')"
+export BREVO_DOI_TEMPLATE_ID="$(op read 'op://TrainWise/Brevo/doi template id')"
+export BREVO_WEBHOOK_SECRET="$(op read 'op://TrainWise/Brevo/webhook secret')"
+
+# The support console (step 8h): the one email Access lets in, and the Gateway rule resolves the console for.
 export CONSOLE_OWNER_EMAIL="$(op read 'op://TrainWise/Console/owner email')"

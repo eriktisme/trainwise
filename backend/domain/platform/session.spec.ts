@@ -12,7 +12,7 @@ describe('checkSession', () => {
 
     expect(await checkSession(`Bearer ${token}`, keys)).toEqual({
       ok: true,
-      session: { userId: 'user_1' },
+      session: { userId: 'user_1', sessionId: 'sess_user_1' },
     })
   })
 

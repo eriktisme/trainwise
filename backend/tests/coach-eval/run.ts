@@ -108,10 +108,9 @@ export interface EvalClaude {
 
 /**
  * The real Claude reached straight at Anthropic with a key of its own, as CI
- * does, rather than through the gateway the Coach uses: a gateway token works
- * on every gateway in the account, so a leaked one could spend production's
- * key, while this key's workspace caps what a leak can spend. Only the eval's
- * requests change: the gateway's header goes, the key goes in its place.
+ * does, never with the gateway's token: the eval spends only its own
+ * workspace's limit. Only the eval's requests change: the gateway's header
+ * goes, the key goes in its place.
  */
 export const directClaude = (
   apiKey: string,
