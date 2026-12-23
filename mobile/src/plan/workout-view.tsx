@@ -1,5 +1,10 @@
 import type { PlannedWorkout } from '@repo/contracts'
-import { cueOf } from '@repo/strength'
+import {
+  addWeightOf,
+  cueOf,
+  lastLiftedOf,
+  type LiftedSession,
+} from '@repo/strength'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
 import type { GoalEventLine } from '@/forecast/goal-event-line'
@@ -196,14 +201,23 @@ export interface ExerciseChanging {
 function Exercises({
   workout,
   changing,
+  lifted,
 }: {
   readonly workout: WeekWorkout
+  readonly lifted: readonly LiftedSession[]
   readonly changing: ExerciseChanging | undefined
 }) {
   const rows = exerciseRows(workout.exercises)
-  const cues = workout.exercises.map((each) =>
-    cueOf(strengthOf(each), workout.minutes ?? 0)
+  const minutes = workout.minutes ?? 0
+  const cues = workout.exercises.map((each) => cueOf(strengthOf(each), minutes))
+  const lastTimes = workout.exercises.map((each) =>
+    each.kilograms === null
+      ? lastLiftedOf(strengthOf(each), lifted, workout.date)
+      : null
   )
+  const addWeight = lastTimes.some((each) => each !== null)
+    ? addWeightOf(minutes)
+    : null
   if (rows.length === 0)
     return (
       <Text testID="workout-exercises" variant="caption">
@@ -247,12 +261,14 @@ function Exercises({
             const how = [row.load, row.rest].filter((part) => part !== null)
             const note = changing?.notes[index] ?? null
             const cue = cues[index] ?? null
+            const last = lastTimes[index] ?? null
             const spoken = spokenDetail(
               [
                 row.name,
                 row.sets,
                 ...how,
                 ...(note === null ? [] : [note]),
+                ...(last === null ? [] : [last.replaceAll(' · ', ', ')]),
                 ...(cue === null ? [] : [cue]),
               ].join(', ')
             )
@@ -278,6 +294,18 @@ function Exercises({
                     // The dot keeps to the part before it, so a wrapped line never starts with one.
                     <Text variant="caption">
                       {caption.charAt(0).toUpperCase() + caption.slice(1)}
+                    </Text>
+                  )}
+                  {last === null ? null : (
+                    <Text
+                      testID={`exercise-${index}-last`}
+                      variant="caption"
+                      tone="foreground"
+                    >
+                      {/* No-break spaces keep each weight whole, and a dot off the start of a wrapped line. */}
+                      {last
+                        .replaceAll(' kg', '\u00a0kg')
+                        .replaceAll(' · ', '\u00a0· ')}
                     </Text>
                   )}
                   {cue === null ? null : <Text variant="caption">{cue}</Text>}
@@ -332,6 +360,15 @@ function Exercises({
               </View>
             )
           })}
+          {addWeight === null ? null : (
+            <Text
+              testID="exercises-add-weight"
+              variant="caption"
+              className="pt-3"
+            >
+              {addWeight}
+            </Text>
+          )}
           {changing?.likeSwap === undefined ? null : (
             <LikeSwapCard {...changing.likeSwap} />
           )}
@@ -570,6 +607,7 @@ export function WorkoutView({
   watch,
   missed,
   changing,
+  lifted = [],
 }: {
   readonly workout: WeekWorkout
   /** Undefined when the plan came from an API older than steps. */
@@ -582,6 +620,8 @@ export function WorkoutView({
   readonly missed?: readonly string[]
   /** Its exercise change actions, only for a strength Workout the Athlete may change. */
   readonly changing?: ExerciseChanging
+  /** The Athlete's strength Activities, newest first, to say what they lifted last time. */
+  readonly lifted?: readonly LiftedSession[]
 }) {
   const summary = (
     <>
@@ -595,7 +635,7 @@ export function WorkoutView({
     return (
       <>
         {summary}
-        <Exercises workout={workout} changing={changing} />
+        <Exercises workout={workout} changing={changing} lifted={lifted} />
         <Why why={why} goal={goal} sport={workout.sport} />
         {watch === undefined ? null : <Watch line={watch} />}
       </>

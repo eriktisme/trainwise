@@ -23,6 +23,8 @@ const SQUAT = {
   restSeconds: 180,
 } as const
 
+const SQUAT_CUE = { kind: 'reps-in-reserve', reps: 2 } as const
+
 const workout = (weight: StrengthWorkout['exercises']): StrengthWorkout => ({
   kind: 'strength',
   date: '2026-12-15',
@@ -54,6 +56,34 @@ describe('a strength Workout as a Hevy routine', () => {
         { type: 'normal', weight_kg: null, reps: 5, duration_seconds: null },
         'Pick a weight that leaves 2 reps in reserve. Squat deep, stand up fast.',
       ],
+    ])
+  })
+
+  it('says what the Athlete lifted last time and when to add weight, for a weighted exercise', () => {
+    const lifted = [
+      {
+        on: '2026-12-08',
+        exercises: [
+          {
+            hevyTemplateId: SQUAT.hevyTemplateId,
+            sets: [{ kind: 'working', kilograms: 80, reps: 6 }],
+          },
+        ],
+      },
+    ]
+    const planned = {
+      ...workout([
+        { ...SQUAT, weight: SQUAT_CUE },
+        { ...SQUAT, exercise: 'romanian-deadlift', weight: SQUAT_CUE },
+      ]),
+      minutes: 45,
+    }
+
+    expect(
+      routineOf(planned, lifted).exercises.map(({ notes }) => notes)
+    ).toEqual([
+      'Pick a weight that leaves 2 reps in reserve. Last time, 8 Dec: 80 kg × 6. If last time left more than 2 reps, add the smallest weight step. Squat deep, stand up fast.',
+      'Pick a weight that leaves 2 reps in reserve. Lower to a full stretch, stand up fast.',
     ])
   })
 

@@ -1,3 +1,4 @@
+import { LAST_LIFTED_WITHIN_DAYS } from '@repo/strength'
 import { v7 as uuidv7 } from 'uuid'
 import {
   agreedToHealthData,
@@ -14,6 +15,7 @@ import {
 } from '@/domain/contexts/planning'
 import {
   activitiesToMeasure,
+  liftedSince,
   numberWaitingActivities,
   recordActivityMeasures,
   workoutDoneOn,
@@ -1395,8 +1397,18 @@ export const deliverHevyWorkoutsOf = async (
           deliveries: await postgresAthletesDeliveries(athlete, HEVY).list(),
           slots: await postgresHevyRoutines(athlete).list(),
           timeZone: await timeZoneOf(athlete),
+          lifted: await liftedSince(
+            athlete,
+            new Date(Date.now() - LAST_LIFTED_WITHIN_DAYS * DAY_MS)
+          ),
         }
-      })) ?? { approved: null, deliveries: [], slots: [], timeZone: null },
+      })) ?? {
+        approved: null,
+        deliveries: [],
+        slots: [],
+        timeZone: null,
+        lifted: [],
+      },
     doneOn: async (day) =>
       (await asAthlete((athlete) => workoutDoneOn(athlete, day))) === true,
     mark: async (held, marked) =>
