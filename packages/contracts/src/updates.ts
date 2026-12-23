@@ -44,7 +44,11 @@ import { MOST_WORKOUT_REVIEWS, WorkoutReviewState } from './workout-reviews'
 /** The query parameter, `?foreground=1`, an Update carries only while the app is in front, so it may decide today's Check-in before the night has arrived. */
 export const FOREGROUND_PARAMETER = 'foreground'
 
-/** The header each Update carries the phone's IANA time zone in, such as `Europe/Amsterdam`. */
+/**
+ * The header every request from the app names the phone's IANA time zone in,
+ * such as `Europe/Amsterdam`, and an Update keeps. A header rather than a
+ * Command, since one queued offline could arrive after a newer zone and undo it.
+ */
 export const TIME_ZONE_HEADER = 'Time-Zone'
 
 /** The header every request from the app names its version and build number in, such as `1.4.0+12`, for the API's log only: no answer may depend on it. */
@@ -123,9 +127,9 @@ export const UpdatePage = z.object({
    */
   interruptions: z.array(Interruption).optional(),
   /**
-   * The current Season Plan and the newest Draft, whole on every page, never
-   * the Versions before them; absent from an older API, which leaves what
-   * the phone has.
+   * The current Season Plan and the newest Draft, whole, never the Versions
+   * before them; absent while the phone names these in `?seasonPlans=`, and
+   * from an older API, which both leave what the phone has.
    */
   seasonPlans: SeasonPlans.optional(),
   /**
@@ -153,8 +157,10 @@ export const UpdatePage = z.object({
   proposals: z.array(Proposal).max(20).optional(),
   /**
    * The Workout Options of each Workout from today, while nothing today is
-   * done, to the end of next Week, whole on every page, so one that no longer fits simply stops
-   * arriving; absent from an older API.
+   * done, to the end of next Week, whole on an Update's last page, since
+   * checking them costs the API time, so one that no longer fits simply stops
+   * arriving; absent from other pages and from an older API, which leave what
+   * the phone has.
    */
   workoutOptions: z.array(WorkoutOptions).max(30).optional(),
   /**
@@ -254,9 +260,9 @@ export const UpdatePage = z.object({
    */
   exerciseList: ExerciseList.nullable().optional(),
   /**
-   * The Athlete's own changes to strength Workouts from today to the end of
-   * next Week, whole on every page, so one undone simply stops arriving;
-   * absent from an older API.
+   * The Athlete's own changes to strength Workouts from a week ago on, whole
+   * on every page, so one undone simply stops arriving; absent from an older
+   * API.
    */
   exerciseChanges: z.array(ExerciseChange).max(30).optional(),
   /** The exercises the Athlete likes and avoids, whole on every page; absent from an older API. */

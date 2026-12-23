@@ -171,7 +171,8 @@ export const PlannedWorkout = z.object({
   /**
    * How to fuel a run or ride long enough to need it, before, during and
    * after; absent for a shorter one, strength, a Goal Event, and from an
-   * older API.
+   * older API. Sent with each Workout rather than once for the Version, since
+   * the repeats all but vanish once compressed.
    */
   fuelling: z.array(FuellingStep).max(10).optional(),
 })
@@ -180,8 +181,9 @@ export type PlannedWorkout = z.infer<typeof PlannedWorkout>
 
 /**
  * The Week reasons the API sends and the phone puts in words; the rest, such
- * as each Week's load limit, stay on the server. A code added here needs words
- * on the phone, which its type checker asks for.
+ * as each Week's load limit, stay on the server, and so does
+ * `strength-day-freed`, which only engines 1.19.0 and 1.20.0 made. A code
+ * added here needs words on the phone, which its type checker asks for.
  */
 export const WEEK_REASONS_FOR_PHONE = [
   'long-too-short',
