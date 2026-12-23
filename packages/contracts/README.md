@@ -113,8 +113,9 @@ The app shows the change at once and keeps its Command in an outbox until it has
   It forgets only one refused as `unknown command`, or refused for now, but the phone takes every refused change off the screen and never sends it again.
 - **Order holds.** `POST /v1/commands` handles Commands in the order they were made and stops at the first that fails with an error, so fewer answers than Commands means the rest wait to be sent again.
   Test: `that fails keeps those before it and stops those after it, so order holds`.
-- **A change to a record carries all of it as it should be from now on**, not what to edit, so handling it twice gives the same result.
-  `setCoachSettings`, `recordCheckIn` and `hideBests` carry only the part that changed, so what the Athlete did on another phone stays.
+- **A late change from one phone never overwrites a newer one from another.** [`sync`](../../backend/domain/contexts/sync/README.md#two-phones) says how.
+- **A change to a record carries all of it as it should be from now on**, not what to edit.
+  `setCoachSettings`, `recordCheckIn` and `hideBests` carry only the part that changed.
 - **A refusal has a `reason` for code, which never changes once used, and a `message` the app shows as it is.**
 - **What a Command changes must come back in the next Update.** The phone shows an accepted change itself only until the first Update that starts afterwards is complete, as [the app](../../mobile/README.md#what-screens-show) describes; one that Update does not bring would vanish from the screen.
   Test: `keeps an accepted change until the next Update brings the same result`.

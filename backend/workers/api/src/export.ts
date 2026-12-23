@@ -68,7 +68,8 @@ export const exportTokenSessionOf = async (
     )
   )
   return opens
-    ? { ok: true, session: { userId }, token: bearer }
+    ? // Not a sign-in on a phone, and it changes nothing, so it has no session to name.
+      { ok: true, session: { userId, sessionId: '' }, token: bearer }
     : { ok: false, reason: 'export token invalid' }
 }
 

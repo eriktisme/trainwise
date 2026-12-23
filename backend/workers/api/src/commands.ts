@@ -280,7 +280,7 @@ export const commandHandlersFor = (
 export const answerCommands = async (c: Context<V1>) => {
   const batch = CommandBatch.safeParse(await c.req.json().catch(() => null))
   if (!batch.success) return c.json({ error: 'invalid commands' }, 400)
-  const { commands } = batch.data
+  const { commands, sentAt } = batch.data
   // Only a name the contract lists, never whatever a request sent.
   const nameOf = (command: Command) =>
     Object.hasOwn(COMMAND_PAYLOADS, command.name) ? command.name : 'unknown'
@@ -302,6 +302,10 @@ export const answerCommands = async (c: Context<V1>) => {
   const answers = await withConnection(c, (connection) =>
     handleCommands({
       commands,
+      sender: {
+        phone: c.var.session.sessionId,
+        sentAt: sentAt === undefined ? undefined : new Date(sentAt),
+      },
       // The app asks for a Draft only with a tap, and never while one is on its way, so 3 a minute leaves room after a refusal.
       handlers: commandHandlersFor(c.env.ENVIRONMENT, draftsBudgetOf(c)),
       asAthlete: (work) => inAthleteTransaction(c, connection, work),

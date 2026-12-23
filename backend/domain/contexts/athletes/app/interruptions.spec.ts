@@ -5,6 +5,7 @@ import {
   addInterruption,
   changeInterruption,
   endInterruption,
+  keepBesideNewer,
   removeInterruption,
   takeDayOut,
 } from './interruptions'
@@ -390,5 +391,26 @@ describe('a day taken out of an Interruption', () => {
         restriction: interruption.restriction,
       }))
     )
+  })
+})
+
+describe('a late change to an illness, injury or surgery', () => {
+  it.each([
+    ['as strict and within its days', injury, 1],
+    ['stricter', { ...injury, restriction: 'no-training' as const }, 2],
+    [
+      'without a restriction, so without training',
+      { ...injury, restriction: null },
+      2,
+    ],
+    ['starting earlier', { ...injury, startsOn: '2026-03-01' }, 2],
+  ])('%s is kept only when it asks for more rest', async (_, late, kept) => {
+    const { port, rows } = inMemory()
+    await addInterruption(port, injury)
+
+    await keepBesideNewer(port, late, holiday.id)
+
+    expect(rows.get(injury.id)).toEqual(injury)
+    expect(rows.size).toBe(kept)
   })
 })

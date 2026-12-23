@@ -23,7 +23,12 @@ import {
   workoutsDoneBetween,
   REPLACES_WITHIN_DAYS,
 } from '@/domain/contexts/training'
-import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
+import {
+  ACCEPTED,
+  AVAILABILITY_PART,
+  type CommandHandlers,
+  interruptionPart,
+} from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import { eraserOf } from '@/domain/db/eraser'
 import type {
@@ -1300,8 +1305,27 @@ export const planningCommands = {
     seasonPlans.approveSeasonPlan(approvalPortsFor(athlete), id),
   declineSeasonPlan: (athlete, { id }) =>
     seasonPlans.declineSeasonPlan(seasonPlanPortsFor(athlete), id),
-  approveProposal: (athlete, { id }) =>
-    proposalCases.approveProposal(proposalPortsFor(athlete), id),
+  approveProposal: async (athlete, { id }) => {
+    const ports = proposalPortsFor(athlete)
+    const also: string[] = []
+    const answer = await proposalCases.approveProposal(
+      {
+        ...ports,
+        setHoursPerWeek: async (hours) => {
+          also.push(AVAILABILITY_PART)
+          await ports.setHoursPerWeek(hours)
+        },
+        takeDayOutOfInterruption: async (change) => {
+          also.push(interruptionPart(change.id))
+          await ports.takeDayOutOfInterruption(change)
+        },
+      },
+      id
+    )
+    return answer.status === 'accepted' && also.length > 0
+      ? { ...answer, also }
+      : answer
+  },
   declineProposal: (athlete, { id }) =>
     proposalCases.declineProposal(proposalPortsFor(athlete), id),
   draftTestProposal: async (
