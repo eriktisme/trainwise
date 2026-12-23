@@ -3,23 +3,21 @@ import { type ReactNode, startTransition, useActionState } from 'react'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import { ErrorState, LoadingState } from '@/ui/states'
 
 import { updateNow } from './background'
+import { readUpdate, UPDATE_TABLES } from './state'
 
 // Rate limited counts as not reached: the next try comes later, and the form need not wait for it.
 const readFirstUpdate = (db: Database) => {
-  const state = db.select().from(updateState).get()
+  const state = readUpdate(db)
   if (state?.updatedAt != null) return 'done'
   return state?.failure == null ? 'waiting' : 'failed'
 }
 
-const TABLES = [updateState]
-
 /** Whether the phone has caught up with TrainWise once, is still trying, or could not. */
 export const useFirstUpdate = (): 'done' | 'waiting' | 'failed' =>
-  useLiveQuery(readFirstUpdate, TABLES)
+  useLiveQuery(readFirstUpdate, UPDATE_TABLES)
 
 /**
  * Holds back a form until the phone has caught up with TrainWise once, so a
@@ -36,6 +34,8 @@ export function AfterFirstUpdate({
 }) {
   const db = useDatabase()
   const state = useFirstUpdate()
+  const stored =
+    useLiveQuery(readUpdate, UPDATE_TABLES)?.failure !== 'not stored'
   const [skipped, skip] = useActionState(() => true, false)
   const [, retry, retrying] = useActionState(async () => {
     await updateNow(db)
@@ -46,8 +46,12 @@ export function AfterFirstUpdate({
     return <LoadingState label={`Checking TrainWise for ${what}`} />
   return (
     <ErrorState
-      title="Could not reach TrainWise"
-      message={`This phone has not yet checked TrainWise for ${what}. Try again, or fill it in now: it is sent once TrainWise can be reached, and replaces anything saved before.`}
+      title={stored ? 'Could not reach TrainWise' : 'Could not update'}
+      message={
+        stored
+          ? `This phone has not yet checked TrainWise for ${what}. Try again, or fill it in now: it is sent once TrainWise can be reached, and replaces anything saved before.`
+          : `This phone does not have ${what} yet. Try again, or fill it in now: it replaces anything saved before.`
+      }
       onRetry={() => startTransition(retry)}
       action={{
         label: 'Fill it in now',

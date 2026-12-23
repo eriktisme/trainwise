@@ -33,7 +33,7 @@ const rowOf = (plan: ExamplePlan, id: string): PlanRow => {
       reasons: week.reasons.map((code) => add(reasons, { code, params: {} })),
       workouts: week.workouts.map((workout) => {
         const { key, kind, sport, minutes, trainingLoad } = workout
-        const { pace, exercise, aim } = workout
+        const { pace, exercise, aim, byLoad } = workout
         return {
           id: key,
           date: dateOfExample(workout),
@@ -65,7 +65,12 @@ const rowOf = (plan: ExamplePlan, id: string): PlanRow => {
           ...(aim === undefined
             ? {}
             : {
-                reasons: [add(reasons, { code: 'purpose', params: { aim } })],
+                reasons: [
+                  add(reasons, { code: 'purpose', params: { aim } }),
+                  ...(byLoad === undefined
+                    ? []
+                    : [add(reasons, { code: 'week-load', params: {} })]),
+                ],
               }),
         }
       }),
@@ -128,6 +133,35 @@ describe('approving a Draft on the phone', () => {
       expect(exampleOf(shown, (id) => id)).toEqual(approved)
     }
   )
+
+  it("fuels a Workout cut to today's hard one as long as that one", () => {
+    const example = DRAFT_APPROVAL_EXAMPLES.find(({ name }) =>
+      name.startsWith('cuts a longer easy Workout')
+    )
+    if (example === undefined) throw new Error('No example cuts a Workout.')
+    const drink = { code: 'drink-during', when: 'during', params: {} }
+    const draft = rowOf(example.draft, 'draft')
+
+    const shown = approving(
+      {
+        ...draft,
+        phases: draft.phases.map((phase) => ({
+          ...phase,
+          weeks: phase.weeks.map((week) => ({
+            ...week,
+            workouts: week.workouts.map((w) => ({ ...w, fuelling: [drink] })),
+          })),
+        })),
+      },
+      rowOf(example.current, 'current'),
+      example.today,
+      []
+    )
+
+    expect(
+      shown.phases[0]?.weeks[0]?.workouts.map(({ fuelling }) => fuelling)
+    ).toEqual([undefined, [drink]])
+  })
 
   it.each<[string, boolean, Trained]>([
     ['an Activity today not matched yet', true, recorded(EVENING, null)],

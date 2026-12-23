@@ -366,14 +366,55 @@ export interface PlanDeciding {
 type Phase = SeasonPlan['phases'][number]
 type Week = Phase['weeks'][number]
 
+// Why an easy Workout is as long as it is, which no longer holds once it is cut.
+const LENGTH_CODES: ReadonlySet<string> = new Set([
+  'week-load',
+  'shortest-session',
+  'run-capped',
+])
+
+/**
+ * An easy Workout in the place of today's hard one, cut to its minutes, even
+ * below the shortest session, since the hard one is as short; null when it is
+ * not easy or would still be heavier. Its load is the Draft's own a minute,
+ * so the phone, which has no bands, gets the same.
+ */
+const easyFor = (hard: KeyedWorkout, easy: Workout): KeyedWorkout | null => {
+  if (
+    hard.workout.kind !== 'hard' ||
+    easy.kind !== 'easy' ||
+    'repeats' in easy.main
+  )
+    return null
+  const { minutes, trainingLoad } = hard.workout
+  const cut =
+    easy.minutes <= minutes
+      ? easy
+      : {
+          ...easy,
+          minutes,
+          trainingLoad: Math.round(
+            (easy.trainingLoad * minutes) / easy.minutes
+          ),
+          main: { ...easy.main, minutes },
+          reasons: easy.reasons.filter(({ code }) => !LENGTH_CODES.has(code)),
+        }
+  return cut.trainingLoad <= trainingLoad
+    ? { key: hard.key, workout: cut }
+    : null
+}
+
 /**
  * Today as approving a Draft leaves it while nothing today is done, from
  * the Workouts approved Versions plan on it: so time off from today, or a
  * Sport it rules out, reaches today, yet today never gets harder, as for a
  * Proposal. A Workout the Draft leaves out of today leaves, one it plans in
- * place no heavier takes the Draft's form, and any other keeps its own; of
- * the Draft's new Workouts, only easy ones arrive, while today's Training
- * Load and minutes stay within what it held. A Goal Event stays as it is.
+ * place no heavier takes the Draft's form, and any other keeps its own, save a
+ * hard one, which gives way to an easy one of its Sport, cut to its minutes. A
+ * hard one whose Sport the Draft has no Workout left for gives way to an easy
+ * one of another Sport, or leaves. Of the Draft's new Workouts, only easy ones
+ * arrive, while today's Training Load and minutes stay within what it held. A
+ * Goal Event stays as it is.
  */
 export const todayAsDrafted = (
   planned: DayPlanned,
@@ -383,11 +424,49 @@ export const todayAsDrafted = (
     ({ workout }) => workout.date === planned.date
   )
   const draftedAs = new Map(drafted.map((each) => [each.key, each]))
+  const held = new Set(planned.workouts.map(({ key }) => key))
+  // The Draft's Workouts a hard one may still give way to: not one in the place of a Workout of today that is not hard.
+  const left = new Map(
+    drafted
+      .filter(({ key }) =>
+        planned.workouts.every(
+          (each) => each.key !== key || each.workout.kind === 'hard'
+        )
+      )
+      .map(({ key, workout }) => [key, workout])
+  )
+  const placed = new Map<string, KeyedWorkout>()
+  for (const { key, workout } of planned.workouts) {
+    const as = draftedAs.get(key)
+    if (as === undefined || !noHeavier(workout, as.workout)) continue
+    placed.set(key, as)
+    left.delete(key)
+  }
+  const inSport = (sport: Workout['sport']) =>
+    [...left.values()].some((each) => each.sport === sport)
+  const giveWay = (sameSport: boolean) => {
+    for (const each of planned.workouts) {
+      const { sport } = each.workout
+      if (placed.has(each.key) || (!sameSport && inSport(sport))) continue
+      for (const [key, workout] of left) {
+        const easy = easyFor(each, workout)
+        if (easy === null || (workout.sport === sport) !== sameSport) continue
+        placed.set(each.key, easy)
+        left.delete(key)
+        break
+      }
+    }
+  }
+  // The same Sport first for every hard one, so none loses its own Sport's easy Workout to another.
+  giveWay(true)
+  giveWay(false)
   const stays = planned.workouts.flatMap((each) => {
-    if (each.workout.kind === 'goal-event') return [each]
-    const as = draftedAs.get(each.key)
-    if (as === undefined) return []
-    return [noHeavier(each.workout, as.workout) ? as : each]
+    const { key, workout } = each
+    if (workout.kind === 'goal-event') return [each]
+    const as = placed.get(key)
+    if (as !== undefined) return [as]
+    if (!draftedAs.has(key)) return []
+    return workout.kind === 'hard' && !inSport(workout.sport) ? [] : [each]
   })
   const size = (workouts: readonly KeyedWorkout[]) => ({
     load: sum(
@@ -400,9 +479,11 @@ export const todayAsDrafted = (
     ),
   })
   const most = size(planned.workouts)
-  const held = new Set(planned.workouts.map(({ key }) => key))
   const workouts = drafted
-    .filter(({ key, workout }) => !held.has(key) && workout.kind === 'easy')
+    .filter(
+      ({ key, workout }) =>
+        !held.has(key) && left.has(key) && workout.kind === 'easy'
+    )
     .reduce((day, each) => {
       const next = size([...day, each])
       return next.load <= most.load && next.minutes <= most.minutes
