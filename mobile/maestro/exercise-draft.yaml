@@ -49,10 +49,14 @@ appId: dev.trainwise.app
           timeout: 3000
 - scrollUntilVisible:
     element:
-      id: see-draft-changes
-    centerElement: true
+      id: plan-status
+    direction: UP
 - assertVisible: '.*What changes.*Drops the exercise changes you made on .*Leg Press \(Machine\) replaces back squat in \d+ strength workouts.*'
 - takeScreenshot: exercise-draft-card-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: see-draft-changes
+    centerElement: true
 - tapOn:
     id: see-draft-changes
 - extendedWaitUntil:
@@ -86,7 +90,8 @@ appId: dev.trainwise.app
 # Declined, the plan says what it leaves out.
 - tapOn:
     id: decline-draft-review
-- extendedWaitUntil:
-    visible: '.*The exercises you like and avoid.*'
-    timeout: 15000
+- scrollUntilVisible:
+    element: '.*The exercises you like and avoid.*'
+    direction: UP
 - takeScreenshot: exercise-draft-declined-${THEME || 'default'}
+- runFlow: subflows/clear-exercise-marks.yaml
