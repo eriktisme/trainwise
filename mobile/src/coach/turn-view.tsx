@@ -16,11 +16,12 @@ import { Text } from '@/ui/text'
 
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { type CoachTurnOutcome, updateState } from '@/db/schema'
+import type { CoachTurnOutcome } from '@/db/schema'
 import { formatLongDay } from '@/format/format'
 import { WITHOUT_COACH } from '@/pain/advice'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
+import { readUpdate, UPDATE_TABLES } from '@/update/state'
 
 import { CoachCardView } from './cards/coach-card'
 import {
@@ -35,10 +36,7 @@ import { PainDrafts } from './pain-draft-card'
 import { TimeOffDrafts } from './time-off-draft-card'
 import { resumesOnOf, stepsOf, toolsInBrief, type TurnRow } from './turn'
 
-const readUpdatedAt = (db: Database) =>
-  db.select().from(updateState).get()?.updatedAt ?? null
-
-const UPDATE_TABLES = [updateState]
+const readUpdatedAt = (db: Database) => readUpdate(db)?.updatedAt ?? null
 
 function Question({ text }: { readonly text: string }) {
   return (
