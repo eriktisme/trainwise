@@ -188,7 +188,7 @@ describe('changing the Exercises of one strength Workout', () => {
     })
 
     if ('refused' in changed) throw new Error(changed.refused.code)
-    // 150 kg for 5 is 175 kg once; 6 reps with 2 in reserve is 138 kg of that, so 137.5.
+    // 150 kg for 5 with 2 in reserve is 185 kg once; 6 reps with 2 in reserve is 146 kg of that, so 145.
     expect(exercisesOf(changed)?.[0]).toEqual({
       exercise: 'hevy:C7973E0E',
       name: 'Leg Press (Machine)',
@@ -196,7 +196,7 @@ describe('changing the Exercises of one strength Workout', () => {
       sets: [6, 6, 6].map((reps) => ({ reps, seconds: null })),
       eachSide: false,
       restSeconds: 180,
-      weight: { kind: 'kilograms', kilograms: 137.5 },
+      weight: { kind: 'kilograms', kilograms: 145 },
       sizedFrom: 'back-squat',
     })
     expect(changed.reasons).toContainEqual({

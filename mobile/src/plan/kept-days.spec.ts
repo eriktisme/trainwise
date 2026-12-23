@@ -7,7 +7,8 @@ import {
 } from '@repo/contracts/draft-approval-examples'
 import { describe, expect, it } from 'vitest'
 
-import { approving } from './kept-days'
+import { dateOf } from './days'
+import { approving, type Trained } from './kept-days'
 import type { PlanRow } from './rows'
 
 const add = <T>(parts: T[], part: T) => parts.push(part) - 1
@@ -97,19 +98,65 @@ const rowOf = (plan: ExamplePlan, id: string): PlanRow => {
   }
 }
 
+const EVENING = new Date(2026, 11, 9, 23, 30)
+const recorded = (
+  startedAt: Date,
+  match: Trained['match'] = { status: 'unmatched' }
+): Trained => ({ startedAt, workoutId: null, match })
+// Done long before, so it says only which Workout it carried out.
+const carriedOut = (workoutId: string): Trained => ({
+  startedAt: new Date(0),
+  workoutId,
+  match: { status: 'replaced', workoutId, comparison: null },
+})
+
 describe('approving a Draft on the phone', () => {
   // The backend asserts the same examples, in workers/api/src/draft-approval.spec.ts.
   it.each(DRAFT_APPROVAL_EXAMPLES)(
     '$name',
-    ({ current, draft, approved, today, done }) => {
+    ({ current, draft, approved, today, trainedToday, done }) => {
       const shown = approving(
         rowOf(draft, 'draft'),
         rowOf(current, 'current'),
         today,
-        new Set(done)
+        [
+          ...done.map(carriedOut),
+          ...(trainedToday ? [recorded(dateOf(today))] : []),
+        ]
       )
 
       expect(exampleOf(shown, (id) => id)).toEqual(approved)
     }
   )
+
+  it.each<[string, boolean, Trained]>([
+    ['an Activity today not matched yet', true, recorded(EVENING, null)],
+    [
+      'one the Athlete said was no training',
+      false,
+      recorded(EVENING, { status: 'not-training' }),
+    ],
+    ["yesterday's", false, recorded(new Date(2026, 11, 8, 23, 30))],
+    [
+      "one done before that carried out today's Workout",
+      true,
+      carriedOut('2026-12-09/0'),
+    ],
+  ])('counts %s as trained today: %s', (_, trained, activity) => {
+    const example = DRAFT_APPROVAL_EXAMPLES.find(({ name }) =>
+      name.startsWith("takes today's Workout out")
+    )
+    if (example === undefined) throw new Error('No example takes today out.')
+
+    const shown = approving(
+      rowOf(example.draft, 'draft'),
+      rowOf(example.current, 'current'),
+      example.today,
+      [activity]
+    )
+
+    expect(exampleOf(shown, (id) => id)).toEqual(
+      trained ? example.current : example.approved
+    )
+  })
 })

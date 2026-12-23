@@ -32,7 +32,7 @@ import {
   readSentApprovals,
   SEASON_PLAN_TABLES,
 } from '@/plan/rows'
-import { doneOf, PlanWeek, readActivities } from '@/plan/plan-week'
+import { PlanWeek, readActivities } from '@/plan/plan-week'
 import { SeasonView } from '@/plan/season-view'
 import { seasonPlace, seasonSpanOf } from '@/plan/week'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
@@ -80,8 +80,7 @@ export default function Plan() {
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
   // As approving makes it, so the card shows only what approving changes.
-  const draft =
-    plans.draft && approving(plans.draft, current, today, doneOf(trained))
+  const draft = plans.draft && approving(plans.draft, current, today, trained)
   const availability = useAvailability()
   const [view, chooseView] = useActionState(choose<PlanView>, 'Season')
   const [, refresh, refreshing] = useActionState(async () => {

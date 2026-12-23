@@ -558,6 +558,45 @@ const SAMPLE_STRENGTH = {
   ],
 }
 
+const lifted = (
+  hevyTemplateId: string,
+  ...sets: (readonly [kilograms: number, reps: number])[]
+) => ({
+  hevyTemplateId,
+  sets: sets.map(([kilograms, reps]) => ({ kind: 'working', kilograms, reps })),
+})
+const SAMPLE_LIFTED = [
+  {
+    on: '2026-12-16',
+    exercises: [
+      lifted('2B4B7310', [80, 6], [80, 6], [80, 5]),
+      // Lifted in pounds, with the weight changed on the way.
+      lifted('20C1A3CB', [22.6796, 8], [24.9476, 8], [24.9476, 7]),
+    ],
+  },
+]
+const bodyweight = (
+  exercise: string,
+  sets: number,
+  reps: number,
+  more: Partial<PlannedExercise> = {}
+) => lift(exercise, sets, reps, 90, { repsInReserve: null, ...more })
+const SAMPLE_BODYWEIGHT = {
+  ...SAMPLE_STRENGTH,
+  template: 'bodyweight-power',
+  exercises: [
+    bodyweight('bulgarian-split-squat', 3, 12, { eachSide: true }),
+    bodyweight('jump-squat', 3, 8),
+    bodyweight('single-leg-hip-thrust', 3, 15, { eachSide: true }),
+    bodyweight('Bodyweight-Single-Arm', 3, 10, {
+      name: 'Inverted Row, Feet Elevated on a Bench (Suspension Trainer)',
+      hevyTemplateId: 'sample',
+      sizedFrom: 'inverted-row',
+    }),
+    bodyweight('side-plank', 2, 1, { reps: null, seconds: 40, eachSide: true }),
+  ],
+}
+
 const nothing = () => undefined
 
 // Stands in for sending something that takes a couple of seconds.
@@ -2498,7 +2537,21 @@ export default function Gallery() {
                     SAMPLE_REASONS,
                     SAMPLE_FACTS
                   )}
+                  lifted={SAMPLE_LIFTED}
                   watch={{ text: 'Stays in the app for now', tone: 'muted' }}
+                />
+              </Section>
+              <Section title="A strength workout without a gym">
+                <WorkoutView
+                  workout={SAMPLE_BODYWEIGHT}
+                  steps={undefined}
+                  why={whyLaidOut(
+                    SAMPLE_BODYWEIGHT,
+                    SAMPLE_PLAN_WEEK,
+                    SAMPLE_REASONS,
+                    SAMPLE_FACTS
+                  )}
+                  watch={undefined}
                 />
               </Section>
             </>

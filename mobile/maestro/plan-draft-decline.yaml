@@ -140,8 +140,10 @@ appId: dev.trainwise.app
 - takeScreenshot: draft-review-footer-${THEME || 'default'}
 - tapOn:
     id: decline-draft-review
-- extendedWaitUntil:
-    visible: Not in your plan
+# Plan keeps where it was scrolled, which a Proposal waiting can put below the note.
+- scrollUntilVisible:
+    element: Not in your plan
+    direction: UP
     timeout: 15000
 - assertNotVisible:
     id: plan-draft

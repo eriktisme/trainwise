@@ -35,6 +35,7 @@ import {
   reasonsOfWorkout,
   workoutReasonLines,
 } from './workout-reasons'
+import { sizeOf } from './workout-size'
 
 /** One side of a change: the Workout as it is, or as it will be. */
 export interface ProposalSide {
@@ -381,9 +382,10 @@ export const proposalView = (
     const week = weekOf(workout.date)
     if (week === undefined) return
     const at = loads.get(week.startsOn) ?? { load: 0, minutes: 0 }
+    const size = sizeOf(workout)
     loads.set(week.startsOn, {
-      load: at.load + sign * (workout.trainingLoad ?? 0),
-      minutes: at.minutes + sign * (workout.minutes ?? 0),
+      load: at.load + sign * size.load,
+      minutes: at.minutes + sign * size.minutes,
     })
   }
 
