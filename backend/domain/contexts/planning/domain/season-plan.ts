@@ -161,6 +161,10 @@ export const inputsMoved = (
           history && version.input.recentRides !== undefined
             ? input.recentRides
             : version.input.recentRides,
+        beforeTimeOff:
+          history && version.input.beforeTimeOff !== undefined
+            ? input.beforeTimeOff
+            : version.input.beforeTimeOff,
       })
     ) ||
   (history &&

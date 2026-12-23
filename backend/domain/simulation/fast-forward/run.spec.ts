@@ -93,31 +93,8 @@ describe('a fast-forwarded season', () => {
           each.kind === 'workout' && each.done !== null ? [each.workoutId] : []
         )
       )
-      // Two Workouts alike on one day cannot be told apart, so either may be the one missed.
-      const alike = (id: string) => {
-        const planned = observations.flatMap((each) =>
-          each.kind === 'workout' ? [each] : []
-        )
-        const of = (each: (typeof planned)[number]) =>
-          [
-            each.workout.date,
-            each.workout.sport,
-            each.workout.kind,
-            'minutes' in each.workout ? each.workout.minutes : 0,
-          ].join(' ')
-        const mine = planned.find((each) => each.workoutId === id)
-        return planned.some(
-          (each) =>
-            mine !== undefined &&
-            each.workoutId !== id &&
-            each.done === null &&
-            of(each) === of(mine)
-        )
-      }
       const missed = observations.flatMap((each) =>
-        each.kind === 'missed' && each.missed && !alike(each.workoutId)
-          ? [each.workoutId]
-          : []
+        each.kind === 'missed' && each.missed ? [each.workoutId] : []
       )
 
       expect(missed.filter((each) => done.has(each))).toEqual([])

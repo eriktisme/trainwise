@@ -9,7 +9,12 @@ import {
   activitiesOnDaysBetween,
 } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
-import type { ExercisePreferences, PlanInput } from '@/domain/engine'
+import {
+  beforeTimeOffOf,
+  type ExercisePreferences,
+  type PlanInput,
+  timeOffBefore,
+} from '@/domain/engine'
 
 import {
   daysBefore,
@@ -60,7 +65,7 @@ export const planInputOf =
       durationSeconds: activity.durationSeconds,
       raced: activity.race === true || racedGoalEvents.has(activity.id),
     }))
-    return {
+    const input: PlanInput = {
       startsOn,
       goalEvents,
       availability: {
@@ -132,6 +137,31 @@ export const planInputOf =
         await postgresAthletesPainReports(athlete).since(
           daysBefore(startsOn, RECENT_DAYS)
         )
+      ),
+    }
+    // Time off and the return from it can outlast the recent days, so what came before is read apart.
+    const from = timeOffBefore(input)
+    if (from === null) return input
+    const before = (
+      await activitiesOnDaysBetween(athlete, daysBefore(from, 28), from)
+    ).map((activity) => ({
+      on: activity.on,
+      sport: activity.sport,
+      trainingLoad: activity.trainingLoad,
+      durationSeconds: activity.durationSeconds,
+      raced:
+        activity.race === true ||
+        goalEvents.some(
+          ({ date, sport }) => date === activity.on && sport === activity.sport
+        ),
+    }))
+    return {
+      ...input,
+      beforeTimeOff: beforeTimeOffOf(
+        from,
+        before,
+        recentSessionsOf('running', before),
+        recentSessionsOf('cycling', before)
       ),
     }
   }

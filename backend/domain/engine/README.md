@@ -86,7 +86,7 @@ When the Recovery after one Anchor and the Taper before the next do not both fit
 
 ## Filling a Week
 
-A Week's target Training Load comes from the training level: the load of the last full loading Week, or the average of the four weeks before the plan.
+A Week's target Training Load comes from the training level: the most of the last four loading Weeks, or the average of the four weeks before the plan or the time off it returns from.
 Then `week.ts` places the sessions that matter most first.
 
 1. **Long sessions**, on the weekend where the Athlete has it: the long ride on Saturday and the long run on Sunday, which may follow each other.
@@ -103,7 +103,7 @@ Then `week.ts` places the sessions that matter most first.
 
 ### How long runs and rides get
 
-- **A long run or ride starts from the longest of the 30 days before it**, or since time off, where the Week has room.
+- **A long run or ride starts from the longest of the 30 days before it**, where the Week has room, and comes back in steps after time off.
 - **A long ride grows towards an A or B ride**, on the time of the easy rides.
 - **No run is over 10% longer than the longest of the 30 days before it**, in history or the plan, races left out.
   A runner with none starts at 30 minutes.
@@ -142,8 +142,8 @@ No Goal Event or Target overrides an Interruption or its Restriction.
 - **Two that overlap both hold.**
 - **Training restarts easy.**
   An illness, injury or surgery is followed by 7 easy days without long sessions or strength, and a holiday or travel of 3 days or more by 3 easy days.
+- **6 to 28 days off come back in two easy steps**, which the load limit follows; after other time off the training level comes back lower.
 - **Nothing is made up.**
-  The longer the time off, the lower the training level comes back, and the first full Week is capped at the same share of the busiest Week before it.
 
 The phone's preview of time off and the [simulated seasons](../simulation/README.md) restate these rules, so a change here is a change there too.
 
@@ -200,8 +200,7 @@ Each has a key that never changes and its Hevy ID.
 
 ### Full-body strength
 
-An Athlete whose Strength Focus is full body gets a push, a pull and, in the longer sessions, a press, in place of the calf raises and split squats.
-The squat, deadlift and single-leg work stay, since they carry the running and cycling economy.
+A full-body Strength Focus keeps the squat, deadlift and single-leg work, since they carry the running and cycling economy.
 
 ### Changing one Workout's Exercises
 
@@ -225,7 +224,7 @@ A change to part of a plan, a [Proposal](../contexts/planning/README.md#proposal
 
 Easing one Week can leave the next one ramping faster than the load limit allows, since it was planned from the higher base.
 Such a change is never refused for that: `buildBackGradually` trims the later Weeks instead, and never the Workouts the change itself set.
-A shortened long run likewise shortens the later runs now over 10% longer, and a run TrainWise itself drafts is shortened rather than its offer refused.
+A shortened long run likewise shortens the later runs now over 10% longer.
 
 ## Changing a strength Workout by hand
 
@@ -442,7 +441,7 @@ A default stands until the owner revisits it, and a change to one goes through t
 | The day before a Goal Event               | Easy, at most 40 minutes                                                                        | `DAY_BEFORE_EVENT_MOST_MINUTES`                       |
 | Easy days around a race                   | The 2 days before an A or B and the day before a C, then 3 days after an A and 1 after a B or C | `easyAfter` in `calendar.ts`                          |
 | No running after a race                   | 7 days after a marathon, 4 after a half marathon, 2 after a shorter race, 1 after any C race    | `runningRestAfter`                                    |
-| Where training restarts after time off    | 90% after up to 3 days, 80% to 7, 70% to 14, 60% to 28, then 50%                                | `restartFactor`                                       |
+| Where training restarts after time off    | 90% after up to 3 days, 80% to 5, 50% then 75% to 28, then 50%                                  | `restartFactor`, `RETURN_SHARES`                      |
 | A day under `no-running`                  | At most 45 minutes of easy cycling                                                              | `RESTRICTED_MOST_MINUTES`                             |
 | A Workout shortened by hand               | To two thirds, and by at least 5 minutes                                                        | `SHORTENED_SHARE`, `LEAST_CUT_MINUTES`                |
 | Exercises in a strength Workout           | At most 6                                                                                       | `MOST_EXERCISES`                                      |
@@ -473,7 +472,8 @@ The owner decided these: ask before changing one.
 - Growth of 7% a Week, under the limit so rounding never meets it (`GROWTH` in `rules.ts`).
 - Three loading Weeks to one recovery Week (`RECOVERY_WEEK_EVERY`), at 65% (`WEEK_SHARE`).
 - Two easy hours always allowed, so a restart is never stuck at zero (`FLOOR_LOAD`).
-- What each Restriction plans (`RESTRICTED_SPORTS`), and how training returns after time off (`restartDays`, `restartFactor`).
+- What each Restriction plans (`RESTRICTED_SPORTS`), and how training returns after time off (`restartDays`, `restartFactor`, `RETURN_SHARES`), twice as long when medical.
+- Never two easy or long sessions of one Sport on a day: `stays within the Athlete’s days, double days, hours and gym`.
 - No strength under any Restriction, since the engine cannot know which part of the body is hurt (`dayRule`).
 - At most 45 minutes under `no-running` and `easy-cycling-only` (`RESTRICTED_MOST_MINUTES`).
 - One session a day under every Restriction: `keeps easy sessions their usual length under easy-only, one a day even on a double day`.

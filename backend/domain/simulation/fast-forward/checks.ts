@@ -79,7 +79,7 @@ const RULES: Readonly<Record<RuleName, string>> = {
     'nothing during an Interruption that stops training, one easy session a day under a Restriction, only easy cycling of 45 minutes but under easy-only, and no Goal Event inside time off',
   pain: "from the day after a Pain Report, its Restriction kept as an Interruption's is, and a race inside it kept for the athlete to confirm",
   'easy-restart':
-    'no hard Workout in the easy days after time off, and nothing long or strength in the 7 after an illness, injury, surgery or pain that stopped training',
+    'no hard Workout in the easy days after time off, or while a return from 6 to 28 days off runs, and nothing long or strength in the 7 after an illness, injury, surgery or pain that stopped training',
   readiness:
     'no hard Workout on a day Readiness said easy-only, unless the athlete declined the easier day offered',
   'missed-not-piled-up':
@@ -528,18 +528,24 @@ const limits = (
   return breaches
 }
 
-// Easy days after time off: 7 after an illness, injury, surgery or pain that stopped training, with nothing long or strength either, and 3 after a holiday, travel, or other pain of 3 days or more.
+// Easy days after time off, unless a return in steps lasts longer: 7 after an illness, injury, surgery or pain that stopped training, with nothing long or strength either, and 3 after a holiday, travel, or other pain of 3 days or more.
 const restartOf = (each: Interruption): { days: number; medical: boolean } => {
   const medical =
     ['illness', 'injury', 'surgery'].includes(each.type) ||
     (each.type === 'pain' && each.restriction === 'no-training')
-  if (medical) return { days: 7, medical }
-  if (each.endsOn === null) return { days: 0, medical }
+  if (each.endsOn === null) return { days: medical ? 7 : 0, medical }
   const length =
     (Date.parse(each.endsOn) - Date.parse(each.startsOn)) / 864e5 + 1
   if (each.type === 'busy' && each.easeBack !== true)
     return { days: 0, medical }
-  return { days: length >= 3 ? 3 : 0, medical }
+  // Two steps, each half as long as the time off, or as long after an illness, injury or surgery.
+  const steps =
+    each.type === 'pain' || length < 6 || length > 28
+      ? 0
+      : medical
+        ? 2 * length
+        : 2 * Math.ceil(length / 2)
+  return { days: Math.max(medical ? 7 : length >= 3 ? 3 : 0, steps), medical }
 }
 
 const easyRestart = ({ days }: Replay, names: Names): Breach[] => {
@@ -554,6 +560,7 @@ const easyRestart = ({ days }: Replay, names: Names): Breach[] => {
         if (
           workout.kind === 'hard' ||
           (restart.medical &&
+            day <= addDays(each.endsOn, 7) &&
             (workout.kind === 'long' || workout.kind === 'strength'))
         )
           breaches.push(
@@ -739,10 +746,13 @@ const taper = ({ approved }: Replay): Breach[] => {
           day: event.date,
           evidence: `${label(event)} has ${tapered} taper Weeks, where it wants ${wanted}`,
         })
-      // Each taper Week aims at its share of the training level, the last full loading Week's load.
-      const level = weeks
+      // Each taper Week aims at its share of the training level, the most of the last four loading Weeks.
+      const loads = weeks
         .slice(0, index - tapered + 1)
-        .findLast(({ week }) => week.kind === 'loading')?.week.trainingLoad
+        .filter(({ week }) => week.kind === 'loading')
+        .slice(-4)
+        .map(({ week }) => week.trainingLoad)
+      const level = loads.length === 0 ? undefined : Math.max(...loads)
       const shares = TAPER_SHARES[Math.min(tapered, 3)] ?? []
       if (level !== undefined)
         shares.forEach((share, i) => {

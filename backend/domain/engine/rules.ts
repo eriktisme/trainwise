@@ -123,6 +123,17 @@ export const runningRestAfter = (event: GoalEvent): number => {
 export const restartFactor = (days: number): number =>
   days <= 3 ? 0.9 : days <= 7 ? 0.8 : days <= 14 ? 0.7 : days <= 28 ? 0.6 : 0.5
 
+/** Time off of this many days, first and last included, comes back in steps instead of by `restartFactor`. */
+export const RETURN_DAYS = [6, 28] as const
+
+/**
+ * How much of the training before time off each step of the return holds,
+ * after Daniels' Running Formula, a coach's rule and not a trial. Its steps
+ * share the length of the time off; that they each last all of it after an
+ * illness, injury or surgery, and hold for cycling too, is our own caution.
+ */
+export const RETURN_SHARES = [0.5, 0.75] as const
+
 const MEDICAL = ['illness', 'injury', 'surgery'] as const
 
 // Pain that stopped training restarts as an injury does.

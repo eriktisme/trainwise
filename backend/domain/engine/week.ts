@@ -469,19 +469,11 @@ const hasEndurance = (week: FilledWeek) =>
     count(week, 'goal-event') >
   0
 
-/** What strength may cost a Week: no long or hard session, and at most 5% of its load, or none in a loading Week, whose load sets every later Week's target. */
-const costsNothing = (
-  request: WeekRequest,
-  week: FilledWeek,
-  without: FilledWeek
-): boolean =>
+/** What strength may cost a Week: no long or hard session, and at most 5% of its load. */
+const costsNothing = (week: FilledWeek, without: FilledWeek): boolean =>
   count(week, 'long') >= count(without, 'long') &&
   count(week, 'hard') >= count(without, 'hard') &&
-  week.trainingLoad >=
-    (request.purpose.params.weekKind === 'loading'
-      ? 1
-      : FALLBACK_LEAST_LOAD_SHARE) *
-      without.trainingLoad
+  week.trainingLoad >= FALLBACK_LEAST_LOAD_SHARE * without.trainingLoad
 
 /** The minutes of VO2max work a Week's running holds, and the most it may. */
 const vo2maxRun = ({ workouts }: FilledWeek) => {
@@ -750,10 +742,10 @@ export const withStrength = (request: WeekRequest): FilledWeek => {
   if (hasStrength(before))
     return hasStrength(after) &&
       !beforeHard(after) &&
-      costsNothing(request, after, before)
+      costsNothing(after, before)
       ? after
       : before
-  if (!hasStrength(after) || costsNothing(request, after, before)) return after
+  if (!hasStrength(after) || costsNothing(after, before)) return after
   // A day after the cap was there, and kept it through the trim, but it cost too much; time off or a race stays the first cause.
   return {
     ...before,
@@ -770,7 +762,7 @@ const inOrder = (request: WeekRequest, capFirst: boolean): FilledWeek => {
   const { noRoom, ...without } = fillLongs(request, false, capFirst)
   if (!noRoom) return without
   const { noRoom: _, ...withFallback } = fillLongs(request, true, capFirst)
-  return costsNothing(request, withFallback, without) ? withFallback : without
+  return costsNothing(withFallback, without) ? withFallback : without
 }
 
 /** A Week whose long sessions turned out too short is filled again without them, so an empty long day keeps no other session away. */
@@ -1202,7 +1194,9 @@ const fillWithout = (
       // It grows on the Week's easy runs, down to the shortest each, and never past its share of the Week's running.
       const easyDays = days.filter(
         (rule, i) =>
-          rule.slots > (usedSlots[i] ?? 0) && rule.sports.includes(sport)
+          i !== longDay &&
+          rule.slots > (usedSlots[i] ?? 0) &&
+          rule.sports.includes(sport)
       ).length
       // Riding loads the legs far less than running, so the long ride may take the time of every easy ride.
       const grown = floor5(
@@ -1290,7 +1284,14 @@ const fillWithout = (
     const rule = days[day]
     if (rule === undefined) continue
     const sport = sports
-      .filter((each) => rule.sports.includes(each) && sessionsLeft[each] > 0)
+      .filter(
+        (each) =>
+          rule.sports.includes(each) &&
+          sessionsLeft[each] > 0 &&
+          // Never two easy or long sessions of one Sport on a day: one gets longer instead. A hard one beside an easy one is another session.
+          !placed.some((other) => other.day === day && other.sport === each) &&
+          longDays.get(day) !== each
+      )
       .toSorted(
         (a, b) =>
           nominalLeft[b] / sessionsLeft[b] - nominalLeft[a] / sessionsLeft[a] ||

@@ -1,4 +1,4 @@
-Season Plan, engine 1.37.0, from 2027-01-07
+Season Plan, engine 1.38.0, from 2027-01-07
 
 BASE 2027-01-04 to 2027-01-24, 3 weeks  [worked-back-from(goalEvent=0193a5d0-0000-7000-8000-000000000003)]
   Week 1 from 2027-01-04, loading: load 0 (target 16, ceiling 256), 0 min  [started-from-history(weeklyLoad=223), progression(growth=1.07), already-done(trainingLoad=240), ramp-capped(ceiling=256 busiest=233), hard-share-capped(wanted=1 planned=0 mostShare=0.4), long-too-short(sport=running minutes=0 least=50), no-session-fits(limit=load)]

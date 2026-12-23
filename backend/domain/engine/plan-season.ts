@@ -24,12 +24,20 @@ import {
   OTHER_SHARE_WITHOUT_EVENT,
   RAMP_CAP,
   RAMP_WINDOW_WEEKS,
+  RETURN_DAYS,
   restartFactor,
   SPORT_FLOOR_LOAD,
   stillTrains,
   strengthFor,
   WEEK_SHARE,
 } from './rules'
+import {
+  isUsual,
+  returnCaps,
+  returnShareIn,
+  returnShareOn,
+  timeOffBefore,
+} from './time-off-return'
 import { inSeasonOrder, timelineOf, type WeekFrame } from './season'
 import type { TemplateName } from './templates'
 import { ENGINE_VERSION } from './version'
@@ -370,8 +378,37 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
   const historyAverage = Math.round(
     history.reduce((sum, load) => sum + load, 0) / history.length
   )
-  let level = Math.max(historyAverage, FLOOR_LOAD)
+  // Time off and the return from it say nothing of what the Athlete usually does, unless they leave less than a week to go by.
+  const usual = Array.from(
+    { length: 7 * RAMP_WINDOW_WEEKS },
+    (_, i) => mondayOf(startDay) - 1 - i
+  ).filter((n) => isUsual(interruptions, n))
+  const usualDays = new Set(usual)
+  const usualAverage =
+    usual.length < 7
+      ? historyAverage
+      : Math.min(
+          Math.max(0, ...history),
+          Math.round(
+            (7 *
+              input.recentActivities
+                .filter(({ on }) => usualDays.has(dayNumber(on)))
+                .reduce((sum, { trainingLoad }) => sum + trainingLoad, 0)) /
+              usual.length
+          )
+        )
+  const before = input.beforeTimeOff
+  const startLevel =
+    before === undefined
+      ? usualAverage
+      : Math.round(
+          before.weeklyLoads.reduce((sum, load) => sum + load, 0) /
+            Math.max(1, before.weeklyLoads.length)
+        )
+  let level = Math.max(startLevel, FLOOR_LOAD)
   let preLevel = level
+  // What the last loading Weeks held, so one that falls short never lowers the Weeks after it.
+  let held: number[] = []
   // Time off that runs up to the start counts in full towards the restart.
   let daysOff = 0
   while (
@@ -380,7 +417,29 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     )
   )
     daysOff += 1
-  let busiestBefore = Math.max(0, ...history)
+  const capOf = returnCaps(raw, history)
+  let busiestBefore = Math.max(0, ...(before?.weeklyLoads ?? history))
+  // The return from time off in steps: from its first day until a full loading Week is back at the training before it.
+  let returning: {
+    readonly days: number
+    readonly longestRun: number
+    readonly longestRide: number
+  } | null = null
+  const timeOffFrom = timeOffBefore(raw)
+  if (timeOffFrom !== null) {
+    const firstOffBefore = dayNumber(timeOffFrom)
+    if (daysOff === 0 || returnShareOn(interruptions, startDay) < 1)
+      returning = {
+        days: Array.from(
+          { length: startDay - firstOffBefore },
+          (_, i) => firstOffBefore + i
+        ).filter((n) => returnShareOn(interruptions, n) === 1).length,
+        longestRun: before?.longestRun ?? 0,
+        longestRide: before?.longestRide ?? 0,
+      }
+    else if (before !== undefined || usual.length >= 7)
+      level = preLevel * restartFactor(daysOff)
+  }
   // A known gap: a session done the day before the plan starts is not looked at, so its first Monday may follow a hard one or strength.
   let keyDayBefore = false
   let strengthDayBefore = false
@@ -396,11 +455,14 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
   )
   // The longest run since the long run last started to grow, which the next Weeks never aim under.
   let longestLongRun = 0
-  // The last day time off stopped all training, so the long run grows again from the runs since.
-  let lastDayOff = Math.max(
+  // The last day of time off long enough that the long run and ride no longer start from those before it.
+  let lastLongOff = Math.max(
     -Infinity,
-    ...input.interruptions.flatMap((each) =>
-      each.endsOn !== null && each.endsOn < input.startsOn && !stillTrains(each)
+    ...interruptions.flatMap((each) =>
+      each.endsOn !== null &&
+      each.endsOn < input.startsOn &&
+      !stillTrains(each) &&
+      dayNumber(each.endsOn) - dayNumber(each.startsOn) + 1 >= RETURN_DAYS[0]
         ? [dayNumber(each.endsOn)]
         : []
     )
@@ -419,14 +481,17 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       reasons.push(reason('rest-already-taken', { days: lastDaysOff }))
     if (index === 0)
       reasons.push(
-        historyAverage >= FLOOR_LOAD
-          ? reason('started-from-history', { weeklyLoad: historyAverage })
-          : reason('no-recent-training', { weeklyLoad: historyAverage })
+        startLevel >= FLOOR_LOAD
+          ? reason('started-from-history', { weeklyLoad: startLevel })
+          : reason('no-recent-training', { weeklyLoad: startLevel })
       )
     const busiest = Math.max(0, ...loads.slice(-RAMP_WINDOW_WEEKS))
     let ceiling = ceilingAfter(loads)
 
     const interrupted = days.filter((d) => d.interrupted && d.n >= startDay)
+    const open = days.filter((d) => d.n >= startDay && !d.off)
+    const returnShare = returnShareIn(input, frame.monday)
+    const returnCap = capOf({ startsOn: dayOf(frame.monday), kind }, loads)
     if (interrupted.length > 0) {
       if (daysOff === 0) {
         preLevel = level
@@ -434,8 +499,39 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       }
       daysOff += interrupted.length
       lastDaysOff = daysOff
-      level = preLevel * restartFactor(daysOff)
+      held = []
+      const lastOff = Math.max(...interrupted.map(({ n }) => n))
+      if (returnShareOn(interruptions, lastOff + 1) < 1) {
+        const firstOff = lastOff - daysOff + 1
+        returning = {
+          longestRun:
+            firstOff < startDay && before !== undefined
+              ? before.longestRun
+              : longestRunBefore(runs ?? [], firstOff),
+          longestRide:
+            firstOff < startDay && before !== undefined
+              ? before.longestRide
+              : longestRunBefore(rides ?? [], firstOff),
+          ...returning,
+          days: daysOff,
+        }
+        level = preLevel
+      } else {
+        returning = null
+        level = preLevel * restartFactor(daysOff)
+      }
+      if (daysOff >= RETURN_DAYS[0]) lastLongOff = lastOff
       reasons.push(reason('interruption', { days: interrupted.length }))
+    } else if (returnCap !== null) {
+      ceiling = returnCap.cap
+      reasons.push(
+        reason('restart-capped', {
+          cap: returnCap.cap,
+          busiestBefore: returnCap.busiest,
+          daysOff: returning?.days ?? daysOff,
+        })
+      )
+      daysOff = 0
     } else if (daysOff > 0) {
       const cap = Math.floor(busiestBefore * restartFactor(daysOff))
       if (cap < ceiling) {
@@ -452,8 +548,10 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     }
 
     const previousFrame = timeline.weeks[index - 1]
-    if (previousFrame?.kind === 'after-event' && frame.kind !== 'after-event')
+    if (previousFrame?.kind === 'after-event' && frame.kind !== 'after-event') {
       level *= AFTER_RECOVERY_LEVEL
+      held = []
+    }
 
     const share =
       kind === 'taper' || kind === 'event'
@@ -509,9 +607,17 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         )
       : undefined
     const room = Math.max(0, ceiling - done)
-    const usable = days.filter((d) => d.n >= startDay && !d.off).length / 7
+    const usable = open.length / 7
     const volume = whatIf.volume ?? 1
-    const wish = level * share * usable * volume
+    // A limited day in time off still trains, at no more than it did before returns came in steps.
+    const limitedDays = open.filter((d) => d.interrupted).length
+    const back =
+      returning === null || open.length === 0
+        ? 1
+        : (limitedDays * restartFactor(daysOff) +
+            (open.length - limitedDays) * returnShare) /
+          open.length
+    const wish = level * share * usable * back * volume
     const target = Math.floor(Math.min(wish, room))
     if (wish > room) reasons.push(reason('ramp-capped', { ceiling, busiest }))
 
@@ -530,16 +636,19 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       previousFrame?.anchor?.id !== frame.anchor?.id
     )
       longestLongRun = 0
-    lastDayOff = Math.max(lastDayOff, ...interrupted.map(({ n }) => n))
     const buildsLongs = kind === 'loading' || kind === 'peak'
     const growing =
       runs !== undefined && growsLongRun(frame.anchor) && buildsLongs
-    // What time off ended no longer counts: the long run and ride grow again from the sessions since.
-    const longestSince = (sessions: readonly RunOn[]) =>
-      longestRunBefore(
-        sessions.filter(({ n }) => n > lastDayOff),
-        frame.monday
+    // What time off ended no longer counts, but for the share its return gives back.
+    const longestSince = (sessions: readonly RunOn[], longestBefore: number) =>
+      Math.max(
+        longestRunBefore(
+          sessions.filter(({ n }) => n > lastLongOff),
+          frame.monday
+        ),
+        5 * Math.round((returnShare * longestBefore) / 5)
       )
+    const longestRun = longestSince(runs ?? [], returning?.longestRun ?? 0)
     const grownRun =
       growing && growsLongRun(frame.anchor)
         ? Math.min(
@@ -550,26 +659,24 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
                 kind === 'peak' ? 0 : loadingWeeksToPeak(timeline.weeks, index)
               )
             ),
-            lastDayOff === -Infinity
-              ? Infinity
-              : mostRunMinutes(longestSince(runs))
+            lastLongOff === -Infinity ? Infinity : mostRunMinutes(longestRun)
           )
         : 0
     const runAim =
       runs !== undefined && buildsLongs
-        ? Math.max(grownRun, longRunKept(longestSince(runs)))
+        ? Math.max(grownRun, longRunKept(longestRun))
         : undefined
     const rideAim =
       rides !== undefined && buildsLongs
         ? longRideAim(
-            longestSince(rides),
+            longestSince(rides, returning?.longestRide ?? 0),
             ahead.find(
               ({ sport, priority, date }) =>
                 sport === 'cycling' &&
                 priority !== 'C' &&
                 dayNumber(date) >= frame.monday
             ) ?? null,
-            kind === 'loading'
+            kind === 'loading' && returning === null
           )
         : undefined
     const request = (
@@ -702,10 +809,15 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     if (
       kind === 'loading' &&
       interrupted.length === 0 &&
-      days.every((d) => d.n >= startDay)
-    )
+      days.every((d) => d.n >= startDay) &&
+      returnShare === 1
+    ) {
       // The level stays the usual one, so less volume never compounds from one Week to the next.
-      level = Math.max(usualLoad / volume, FLOOR_LOAD)
+      held = [...held, usualLoad / volume].slice(-RAMP_WINDOW_WEEKS)
+      level = Math.max(...held, FLOOR_LOAD)
+    }
+    if (interrupted.length === 0 && returnShare === 1 && kind !== 'recovery')
+      returning = null
     // The load limit counts what was done before the plan; the Week's own load is its Workouts'.
     loads.push(filled.trainingLoad + done)
     for (const sport of ENDURANCE_SPORTS)

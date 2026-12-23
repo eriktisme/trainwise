@@ -81,7 +81,8 @@ describe('the load limit', () => {
     )
     const back = weeksOf(off).find((week) => week.startsOn === '2027-02-15')
 
-    expect(back?.ceiling).toBe(Math.floor(busiest * 0.8))
+    // A week away gives four days at 50% and three at 75%.
+    expect(back?.ceiling).toBe(Math.floor((busiest * (4 * 0.5 + 3 * 0.75)) / 7))
     expect(back?.trainingLoad).toBeLessThan(busiest)
     expect(codesOf(back?.reasons ?? [])).toContain('restart-capped')
     const sameWeekWithout = weeksOf(plan).find(

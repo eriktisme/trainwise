@@ -17,6 +17,7 @@ import {
   runningRestAfter,
   stillTrains,
 } from './rules'
+import { easyDaysAfter } from './time-off-return'
 
 /** What one day allows, before a Week is filled. */
 export interface DayRule {
@@ -165,10 +166,10 @@ export const dayRule = (input: CalendarInput, n: number): DayRule => {
       if (each.endsOn === null) continue
       const end = dayNumber(each.endsOn)
       const length = end - dayNumber(each.startsOn) + 1
-      const easyDays = restartDays(each, length)
+      const easyDays = easyDaysAfter(each, length)
       if (n > end && n <= end + easyDays) {
         hard = false
-        if (isMedical(each)) {
+        if (isMedical(each) && n <= end + restartDays(each, length)) {
           long = false
           strength = false
           strengthOut ??= reason('strength-time-off', {

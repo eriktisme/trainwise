@@ -38,6 +38,9 @@ const EASY_DAYS_AFTER_BREAK = 3
 /** A holiday, travel or eased busy period shorter than this goes straight back to the plan. */
 const SHORTEST_BREAK_EASED = 3
 
+/** Time off this long, in days, comes back in two easy steps: each as long as the time off after an illness, injury or surgery, and half as long otherwise. */
+const STEPPED_BREAK = [6, 28] as const
+
 export interface TimeOffShape {
   readonly type: InterruptionType
   readonly startsOn: string
@@ -56,14 +59,16 @@ const daysLong = (startsOn: string, endsOn: string) =>
 /** How many days back are easy once this time off ends, by the Training Engine's approved rules. */
 export const easyDaysBack = (timeOff: TimeOffShape): number => {
   const { type, startsOn, endsOn, easeBack, stillPossible } = timeOff
-  if (isMedical(type)) return EASY_DAYS_AFTER_MEDICAL
+  const length = endsOn === null ? 0 : daysLong(startsOn, endsOn)
+  const stepped = length >= STEPPED_BREAK[0] && length <= STEPPED_BREAK[1]
+  if (isMedical(type))
+    return Math.max(EASY_DAYS_AFTER_MEDICAL, stepped ? 2 * length : 0)
   // Training went on through it, so there is nothing to ease back from.
   if (stillPossible.length > 0) return 0
   const eased = type === 'holiday' || type === 'travel' || easeBack
   if (!eased || endsOn === null) return 0
-  return daysLong(startsOn, endsOn) >= SHORTEST_BREAK_EASED
-    ? EASY_DAYS_AFTER_BREAK
-    : 0
+  if (stepped) return 2 * Math.ceil(length / 2)
+  return length >= SHORTEST_BREAK_EASED ? EASY_DAYS_AFTER_BREAK : 0
 }
 
 const when = (startsOn: string, endsOn: string | null, today: Date) => {
