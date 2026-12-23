@@ -73,7 +73,6 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **The Season Plan tab shows what became of a plan, not what it holds.**
   It has the Week's Training Load done, the Goal Events ahead without their names, and the newest 30 Versions and Proposals with what made each and how it was answered.
   What was planned, and why anything changed, can come from an illness or a Pain Report, so each says "Behind the health data gate", which the Health data tab opens.
-  The plan's shape is not fully hidden: Deliveries show which coming days hold a Workout, as [what still shows through](../backend/README.md#what-still-shows-through) says.
 - **The Activities and Delivery tab shows where something stopped:** Connections, recent Activities with what each matched, and what was sent to Intervals.icu and Hevy.
   It shows no Activity's name, since the athlete may have typed it, and says that Delivery ends at Intervals.icu; [the backend's README](../backend/domain/console/README.md#the-activities-and-delivery-tab) has the rules.
 - **The Health data tab is [the health data gate](../backend/domain/console/README.md#the-health-data-gate).**

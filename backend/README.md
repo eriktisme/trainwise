@@ -316,7 +316,6 @@ The console's Worker holds no database login: it checks who the operator is, the
 - **It trusts the name it is given.** Everywhere else a policy works out the Athlete from the signed-in User; an operator has none, and naming someone else's Athlete is what the console is for.
   So its policies ask a function of their own, `athletes.console_athlete_id()`, which no other role may call: no athlete's request can reach a policy that believes a name.
 - **It writes to one table, the [audit log](domain/console/README.md).** Every look at an Athlete adds a line there, in its own transaction, and a change goes through the domain's own Commands.
-  Like any Postgres login it can still make temporary tables and large objects, which hold nothing of ours.
 - **Only what the console shows today,** column by column, as `domain/db/roles.integration.spec.ts` lists; every other table is refused until a page needs it.
 - **Health data has a login of its own,** `trainwise_console_health`, which reads nothing until an operator has opened one Athlete's, and then for 15 minutes or until they close it, as [the health data gate](domain/console/README.md#the-health-data-gate) describes.
 
@@ -356,26 +355,18 @@ Some things are never granted to `trainwise_console`, because they are health da
 
 Test: `only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log`.
 
-#### What still shows through
+**Guard this login as if it could read health data**, whatever it is granted.
 
-Three things the role may read say more than they seem to, and each is accepted for a reason:
-
-- **The IDs of Versions and Proposals.** Some are made from what they came from, so an ID can give away what its columns hide.
-  The role still reads them in the database, because joining a Version to its answers needs them, so its login must be guarded as if it could read health data.
-  The console API answers none of them, so they never reach the console or a browser.
-  Test: `gives no ID of a Proposal or a Version, which can tell what it came from`.
-- **Which coming days hold a Workout.** Deliveries name the days something was sent for, so the plan's shape over the next week shows, and a gap in it may be time off.
-  It is accepted because "my Workout never reached my watch" cannot be answered without the day, and a Delivery never says what the Workout is or why a day is empty.
-- **Each Activity's Training Load.** The Season Plan tab shows only the Week's sum, but the role can read every one, so a quiet spell shows.
-  It is accepted because the sum needs it, and it says how much an athlete trained, never why they trained less.
+- **The console API never answers the ID of a Version or a Proposal**, which the role reads only to join them.
+  `domain/console/plan.integration.spec.ts` holds it.
+- **The login reads a Delivery's day and each Activity's Training Load** because the Activities and Delivery tab and the Week's sum need them; the Season Plan tab shows only that sum.
 
 ### Behind Hyperdrive
 
-Hyperdrive pools by transaction: a client keeps one connection for the length of a transaction, and it is reset when it goes back, according to [Cloudflare's documentation](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/).
-Since the signed-in User is set inside the request's transaction, we expect it never to reach another request on the same connection.
-That is reasoning from the documentation and from the local test of the same property; nothing here has run it against Hyperdrive.
-Even if a setting did leak, the login would still be held to the policies of whichever User it named.
-Its caching of reads stays off, or a query that forgot to filter could be answered with what another athlete's request read.
+Hyperdrive pools by transaction: a client keeps one connection for the length of a transaction, according to [Cloudflare's documentation](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/).
+
+- **The signed-in User is set inside the request's transaction**, never for the whole connection.
+- **Caching of reads stays off**, since a cached read is keyed by the query, not by the User.
 
 ## Knowing when something breaks
 
@@ -634,7 +625,7 @@ Every deploy replaces each phase, so a rule added in the dashboard is wiped, and
 
 Each costly operation has a budget per signed-in athlete, under [Limits](#limits).
 
-A budget is a guard against runaway use, not an exact quota: Cloudflare counts it per location and only roughly, and if its limiter fails, the request goes through.
+A budget is a guard against runaway use, not a quota to count with.
 Past one, the answer is a 429; only a Draft is refused on its own, as the Command it is, so the rest of its batch is still handled.
 
 ### Limits
