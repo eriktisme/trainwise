@@ -15,6 +15,9 @@ const readFirstUpdate = (db: Database) => {
   return state?.failure == null ? 'waiting' : 'failed'
 }
 
+const readStored = (db: Database) =>
+  db.select().from(updateState).get()?.failure !== 'not stored'
+
 const TABLES = [updateState]
 
 /** Whether the phone has caught up with TrainWise once, is still trying, or could not. */
@@ -36,6 +39,7 @@ export function AfterFirstUpdate({
 }) {
   const db = useDatabase()
   const state = useFirstUpdate()
+  const stored = useLiveQuery(readStored, TABLES)
   const [skipped, skip] = useActionState(() => true, false)
   const [, retry, retrying] = useActionState(async () => {
     await updateNow(db)
@@ -46,8 +50,12 @@ export function AfterFirstUpdate({
     return <LoadingState label={`Checking TrainWise for ${what}`} />
   return (
     <ErrorState
-      title="Could not reach TrainWise"
-      message={`This phone has not yet checked TrainWise for ${what}. Try again, or fill it in now: it is sent once TrainWise can be reached, and replaces anything saved before.`}
+      title={stored ? 'Could not reach TrainWise' : 'Could not update'}
+      message={
+        stored
+          ? `This phone has not yet checked TrainWise for ${what}. Try again, or fill it in now: it is sent once TrainWise can be reached, and replaces anything saved before.`
+          : `This phone does not have ${what} yet. Try again, or fill it in now: it replaces anything saved before.`
+      }
       onRetry={() => startTransition(retry)}
       action={{
         label: 'Fill it in now',

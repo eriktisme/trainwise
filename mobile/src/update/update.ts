@@ -506,9 +506,12 @@ export const runUpdate = async ({
 }): Promise<UpdateOutcome> => {
   // Only these: one accepted while the Update runs may come after the pages it fetches.
   const settled = acceptedIds(db)
-  const fail = (failure: Failure): Failure => {
+  const fail = (
+    failure: Failure,
+    said: typeof schema.updateState.$inferInsert.failure = failure.reason
+  ): Failure => {
     try {
-      writeUpdateState(db, { failure: failure.reason })
+      writeUpdateState(db, { failure: said })
     } catch (error) {
       // With a full disk nothing can be written, and the caller must still hear that it failed, to try again.
       reportError(error)
@@ -536,7 +539,7 @@ export const runUpdate = async ({
       storePage(db, result.data, { now: now(), settled, applies })
     } catch (error) {
       reportError(error)
-      return fail({ ok: false, reason: 'failed' })
+      return fail({ ok: false, reason: 'failed' }, 'not stored')
     }
     if (!result.data.hasMore) return { ok: true }
   }

@@ -14,6 +14,7 @@ import {
 import { ChangeRows, WeekLoads } from '@/plan/proposal-parts'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
@@ -93,11 +94,7 @@ export default function ProposalScreen() {
             onRetry={retry}
           />
         ) : state === 'failed' ? (
-          <ErrorState
-            title="This change did not come in"
-            message="TrainWise could not reach its server. Trying again usually works."
-            onRetry={retry}
-          />
+          <UpdateFailed title="This change did not come in" onRetry={retry} />
         ) : (
           <Waiting
             waiting={state === 'loading'}

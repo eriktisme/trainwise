@@ -3,6 +3,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 
 import { updateNow } from './background'
 import type { ScreenState } from './screen-state'
+import { UpdateFailed } from './update-failed'
 
 /**
  * What a screen shows in place of its data while it has none: the first
@@ -28,11 +29,7 @@ export function NotYet({
       />
     ),
     failed: (
-      <ErrorState
-        title="Your Activities did not come in"
-        message="TrainWise could not reach its server. Trying again usually works."
-        onRetry={retry}
-      />
+      <UpdateFailed title="Your Activities did not come in" onRetry={retry} />
     ),
     empty: <EmptyState title={empty.title} message={empty.message} />,
   }

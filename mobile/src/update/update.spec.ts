@@ -34,6 +34,7 @@ import { readReadiness, readWellness } from '@/readiness/rows'
 import { readThresholdHistory } from '@/thresholds/history'
 
 import { describeLastUpdated } from './last-updated'
+import { screenState, whyFailed } from './screen-state'
 import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
@@ -308,6 +309,13 @@ describe('runUpdate', () => {
   })
 })
 
+const whyAfter = async (result: ApiResult<UpdatePage>) => {
+  const db = openDatabase()
+  await runUpdate({ db, fetchPage: api(result).fetchPage })
+  expect(screenState(false, updateState(db))).toBe('failed')
+  return whyFailed(updateState(db))
+}
+
 describe('a page the phone cannot store', () => {
   const broken = page('c2', {
     changed: [
@@ -344,6 +352,15 @@ describe('a page the phone cannot store', () => {
     expect(await runUpdate({ db, fetchPage, now })).toEqual({ ok: true })
     expect(cursors).toEqual([null, 'c1', 'c1'])
     expect(names(db)).toEqual(['Long run', 'Easy run'])
+  })
+
+  it('never blames the server on a new phone, whose first Update it could not store', async () => {
+    expect(await whyAfter({ ok: true, data: broken })).toContain(
+      'Could not update'
+    )
+    expect(await whyAfter({ ok: false, reason: 'failed' })).toContain(
+      'could not reach its server'
+    )
   })
 
   it('still answers that it failed when the phone can write nothing at all, so the next try comes', async () => {

@@ -7,6 +7,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { updateState } from '@/db/schema'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
@@ -65,9 +66,8 @@ export function WeeklyReviewScreen() {
             onRetry={retry}
           />
         ) : state === 'failed' ? (
-          <ErrorState
+          <UpdateFailed
             title="Your Weekly Review did not come in"
-            message="TrainWise could not reach its server. Trying again usually works."
             onRetry={retry}
           />
         ) : (

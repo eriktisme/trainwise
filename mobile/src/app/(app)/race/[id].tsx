@@ -22,8 +22,9 @@ import { ShareCard, shareCard } from '@/race-recap/share-card'
 import { updateNow } from '@/update/background'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { EmptyState, LoadingState } from '@/ui/states'
 
 const UPDATE_TABLES = [updateState]
 
@@ -67,9 +68,8 @@ export default function RaceScreen() {
           {state === 'loading' ? (
             <LoadingState label="Bringing in your race" />
           ) : state === 'failed' ? (
-            <ErrorState
+            <UpdateFailed
               title="Your race did not come in"
-              message="TrainWise could not reach its server. Trying again usually works."
               onRetry={() => void updateNow(db)}
             />
           ) : (
