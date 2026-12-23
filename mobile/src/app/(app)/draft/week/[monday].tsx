@@ -5,8 +5,19 @@ import { useLiveQuery } from '@/db/live-query'
 import { keepTogether } from '@/format/format'
 import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
-import { compareWeek, type DaySide, weekTitle } from '@/plan/draft-compare'
-import { ApproveFooter, NoDraft, Was } from '@/plan/draft-parts'
+import {
+  type ComparedDay,
+  compareWeek,
+  type DaySide,
+  weekTitle,
+} from '@/plan/draft-compare'
+import {
+  ApproveFooter,
+  ExerciseChangeLine,
+  NoDraft,
+  spokenExercise,
+  Was,
+} from '@/plan/draft-parts'
 import { usePlans } from '@/plan/use-plans'
 import { Screen } from '@/ui/screen'
 import { SPORT_FILLS } from '@/ui/sport'
@@ -17,6 +28,17 @@ const spoken = (sides: readonly DaySide[]) =>
     ? 'Rest'
     : sides.map(({ title, detail }) => `${title}, ${detail}`).join('; ')
 
+const OWN_DROPPED = 'Drops the exercise changes you made.'
+
+const spokenDay = (day: ComparedDay) =>
+  [
+    `${day.label}. ${spoken(day.now)}.`,
+    ...(day.workoutsChange ? [`Was ${spoken(day.was)}.`] : []),
+    ...day.exercises.map((change) => `${spokenExercise(change)}.`),
+    ...(day.ownDropped ? [OWN_DROPPED] : []),
+    ...(day.changed ? [] : ['Same as now.']),
+  ].join(' ')
+
 /** A Week of the Draft day by day: what each day becomes, and what it was. */
 export default function DraftWeekScreen() {
   const { monday, from } = useLocalSearchParams<{
@@ -24,12 +46,12 @@ export default function DraftWeekScreen() {
     /** The Phase it was opened from, for the link back. */
     from?: string
   }>()
-  const { current, draft, today } = usePlans()
+  const { current, draft, today, own } = usePlans()
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   if (current === undefined || draft === undefined)
     return <NoDraft title="The new draft" />
   const heading = weekTitle(draft, monday, today)
-  const days = compareWeek(current, draft, monday, events, dateOf(today))
+  const days = compareWeek(current, draft, monday, events, dateOf(today), own)
   const changed = days.filter((day) => day.changed).length
 
   return (
@@ -51,7 +73,7 @@ export default function DraftWeekScreen() {
             key={day.day}
             testID={day.changed ? 'draft-day-changed' : 'draft-day-same'}
             accessible
-            accessibilityLabel={`${day.label}. ${spoken(day.now)}.${day.changed ? ` Was ${spoken(day.was)}.` : ' Same as now.'}`}
+            accessibilityLabel={spokenDay(day)}
             className={`flex-row gap-3 border-b border-border py-2.5 ${day.changed ? '' : 'opacity-60'}`}
           >
             <Text variant="label" className="w-24">
@@ -63,7 +85,7 @@ export default function DraftWeekScreen() {
               ) : (
                 day.now.map((side) => <Side key={side.key} side={side} />)
               )}
-              {day.changed ? (
+              {day.workoutsChange ? (
                 <View className="gap-0.5">
                   <Text variant="caption">Was</Text>
                   {day.was.length === 0 ? (
@@ -78,6 +100,18 @@ export default function DraftWeekScreen() {
                   )}
                 </View>
               ) : null}
+              {day.exercises.length === 0 ? null : (
+                <View testID="draft-day-exercises" className="gap-2 pt-1 pl-4">
+                  {day.exercises.map((change) => (
+                    <ExerciseChangeLine key={change.key} change={change} />
+                  ))}
+                  {day.ownDropped ? (
+                    <Text variant="caption" tone="foreground">
+                      {OWN_DROPPED}
+                    </Text>
+                  ) : null}
+                </View>
+              )}
             </View>
           </View>
         ))}

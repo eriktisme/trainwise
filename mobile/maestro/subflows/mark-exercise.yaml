@@ -1,0 +1,30 @@
+# Likes or avoids the first exercise a search of the Exercise List finds, with QUERY and MARK, `like` or `avoid`.
+appId: dev.trainwise.app
+---
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: trainwise://your-exercises
+- extendedWaitUntil:
+    visible:
+      id: exercise-search-field
+    timeout: 15000
+- tapOn:
+    id: exercise-search-field
+# An earlier search stays in the field.
+- eraseText
+- inputText: ${QUERY}
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: exercise-result-0
+- tapOn:
+    id: exercise-result-0
+- extendedWaitUntil:
+    visible:
+      id: exercise-mark
+    timeout: 5000
+- tapOn:
+    id: exercise-mark-${MARK}
+- tapOn:
+    id: exercise-mark-done

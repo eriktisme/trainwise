@@ -41,6 +41,13 @@ const withToday = (minutes: number) =>
     })),
   }))
 
+/** The last line for a Draft whose Base has runs and rides of these minutes, from 60 and 90. */
+const lineFor = (run: number, ride: number) => {
+  const base = phase('base', '2026-11-30', 4, { run, ride })
+  const phases = [base, ...current.phases.slice(1)]
+  return whatChanged(current, { phases }, TODAY).at(-1)
+}
+
 describe('what a Draft changes', () => {
   it('says which Phases moved, the hours ahead, and from when the Workouts change', () => {
     const draft = {
@@ -55,7 +62,7 @@ describe('what a Draft changes', () => {
       'Base is now 30 November to 20 December, was 30 November to 27 December.',
       'Build is now 21 December 2026 to 24 January 2027, was 28 December 2026 to 24 January 2027.',
       'About 3 h a week ahead, was 2.5 h.',
-      'Workouts change on 5 days, from 22 December.',
+      'Your runs get longer on 5 days, from 22 December.',
     ])
   })
 
@@ -124,9 +131,20 @@ describe('what a Draft changes', () => {
     ])
   })
 
+  it('says it when only the runs get longer', () => {
+    expect(lineFor(66, 90)).toBe(
+      'Your runs get longer on 3 days, from 8 December.'
+    )
+    expect(lineFor(60, 80)).toBe(
+      'Your rides get shorter on 3 days, from 12 December.'
+    )
+    // Two Sports, or longer runs with shorter rides, have no one word for them.
+    expect(lineFor(66, 80)).toBe('Workouts change on 6 days, from 8 December.')
+  })
+
   it('says when nothing the Athlete would see changes', () => {
     expect(whatChanged(current, current, TODAY)).toEqual([
-      'The same phases and workouts, made from your latest changes.',
+      'The same phases, workouts and exercises, made from your latest changes.',
     ])
   })
 
@@ -139,11 +157,13 @@ describe('what a Draft changes', () => {
         TODAY
       )
 
-    expect(changes([])).toEqual(['The workouts on Tue 8 Dec change.'])
+    expect(changes([])).toEqual(['Your run on Tue 8 Dec gets shorter.'])
     expect(
       changes([
         { startedAt: new Date(2026, 11, 8, 7), workoutId: null, match: null },
       ])
-    ).toEqual(['The same phases and workouts, made from your latest changes.'])
+    ).toEqual([
+      'The same phases, workouts and exercises, made from your latest changes.',
+    ])
   })
 })

@@ -1,21 +1,29 @@
-import type { PlannedPhase, PlannedWorkout } from '@repo/contracts'
+import type { InputChange, PlannedPhase, PlannedWorkout } from '@repo/contracts'
 
 import { formatDay, formatDayOfYear, formatDays } from '@/format/format'
 
+import {
+  changesExercises,
+  type ComparedPlan,
+  compareExercises,
+  exerciseChangeLines,
+  type ListedWorkout,
+  ownDroppedLine,
+  planExerciseChanges,
+  workoutsOf,
+} from './compare-exercises'
 import { dateOf, daysBetween } from './days'
 import { phaseNames } from './season'
 
-interface Plan {
-  readonly phases: readonly PlannedPhase[]
-}
+type Plan = ComparedPlan
 
 const MOST = 5
 
 const spanOf = (phase: PlannedPhase, today: Date) =>
   formatDays(dateOf(phase.startsOn), dateOf(phase.endsOn), today)
 
-/** What makes two Workouts the same, so a Draft's day reads as changed only when what is done that day changes. */
-export const workoutKey = (workout: PlannedWorkout) =>
+// A Workout but for its exercises, which only `compareExercises` can compare.
+const workoutKey = (workout: PlannedWorkout) =>
   [
     workout.sport,
     workout.kind,
@@ -28,17 +36,43 @@ export const workoutKey = (workout: PlannedWorkout) =>
     workout.goalEventId,
   ].join('|')
 
-const daysOfWorkouts = (plan: Plan, today: string) => {
-  const days = new Map<string, string[]>()
-  for (const phase of plan.phases)
-    for (const week of phase.weeks)
-      for (const workout of week.workouts) {
-        if (workout.date < today) continue
-        days.set(workout.date, [
-          ...(days.get(workout.date) ?? []),
-          workoutKey(workout),
-        ])
-      }
+const otherExercises = (was: ListedWorkout, now: ListedWorkout) =>
+  changesExercises(compareExercises(was.exercises, now.exercises))
+
+/** Whether a day keeps its Workouts, whatever happens to their exercises and what those move: the load, and the Template, as a jump makes "Strength" into "Strength and power". */
+export const sameWorkouts = (
+  was: readonly ListedWorkout[],
+  now: readonly ListedWorkout[]
+): boolean =>
+  was.length === now.length &&
+  now.every((workout, at) => {
+    const before = was[at]
+    if (before === undefined) return false
+    const moved = otherExercises(before, workout)
+      ? { trainingLoad: 0, template: null }
+      : {}
+    return (
+      workoutKey({ ...before, ...moved }) ===
+      workoutKey({ ...workout, ...moved })
+    )
+  })
+
+/** Whether a day stays as it is, so it reads as changed only when what is done that day changes. */
+export const sameDay = (
+  was: readonly ListedWorkout[],
+  now: readonly ListedWorkout[]
+): boolean =>
+  sameWorkouts(was, now) &&
+  now.every((workout, at) => {
+    const before = was[at]
+    return before !== undefined && !otherExercises(before, workout)
+  })
+
+const byDay = (plan: Plan, today: string) => {
+  const days = new Map<string, ListedWorkout[]>()
+  for (const workout of workoutsOf(plan))
+    if (workout.date >= today)
+      days.set(workout.date, [...(days.get(workout.date) ?? []), workout])
   return days
 }
 
@@ -118,32 +152,88 @@ export const pairPhases = (
 export const changedDays = (
   current: Plan,
   draft: Plan,
-  today: string
+  today: string,
+  same: typeof sameWorkouts | typeof sameDay = sameDay
 ): string[] => {
-  const oldDays = daysOfWorkouts(current, today)
-  const newDays = daysOfWorkouts(draft, today)
+  const oldDays = byDay(current, today)
+  const newDays = byDay(draft, today)
   const changed = [...new Set([...oldDays.keys(), ...newDays.keys()])].filter(
-    (day) => (oldDays.get(day) ?? []).join() !== (newDays.get(day) ?? []).join()
+    (day) => !same(oldDays.get(day) ?? [], newDays.get(day) ?? [])
   )
   changed.sort()
   return changed
 }
 
+const ENDURANCE: Readonly<Record<string, string>> = {
+  running: 'run',
+  cycling: 'ride',
+}
+
+/** The line for days on which one Sport's Workouts only get longer, or only shorter, or undefined when there is more to it. */
+const onlyLength = (
+  current: Plan,
+  draft: Plan,
+  days: readonly string[],
+  today: string
+): string | undefined => {
+  const oldDays = byDay(current, today)
+  const newDays = byDay(draft, today)
+  const found = new Set<string | undefined>()
+  for (const day of days) {
+    const was = oldDays.get(day) ?? []
+    const now = newDays.get(day) ?? []
+    if (was.length !== now.length) return undefined
+    now.forEach((workout, at) => {
+      const before = was[at]
+      if (before === undefined || sameWorkouts([before], [workout])) return
+      const length = { minutes: 0, trainingLoad: 0 }
+      const name = ENDURANCE[workout.sport]
+      const more = (workout.minutes ?? 0) - (before.minutes ?? 0)
+      found.add(
+        name === undefined ||
+          more === 0 ||
+          workoutKey({ ...before, ...length }) !==
+            workoutKey({ ...workout, ...length })
+          ? undefined
+          : `${name}|${more > 0 ? 'longer' : 'shorter'}`
+      )
+    })
+  }
+  const [name, length] = [...found][0]?.split('|') ?? []
+  const [first] = days
+  if (found.size !== 1 || name === undefined || first === undefined)
+    return undefined
+  return days.length === 1
+    ? `Your ${name} on ${formatDay(dateOf(first), dateOf(today))} gets ${length}.`
+    : `Your ${name}s get ${length} on ${days.length} days, from ${formatDayOfYear(dateOf(first), dateOf(today))}.`
+}
+
 const hoursText = (hours: number) =>
   `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h`
 
+// A mark on an exercise the plan never held changes nothing, so the Athlete is told not to look for it.
+const sameLine = (made: readonly InputChange[]) =>
+  made.length > 0 && made.every(({ kind }) => kind === 'exercises')
+    ? 'Your plan stays the same. The exercises you like and avoid change none of your workouts.'
+    : 'The same phases, workouts and exercises, made from your latest changes.'
+
 /**
  * What a Draft changes from the current Season Plan, in a few lines the
- * Athlete reads before approving it: Phases added, dropped or moved, the
- * hours of a typical Week ahead, and the days whose Workouts change.
+ * Athlete reads before approving it: their own exercise changes it drops,
+ * Phases added, dropped or moved, the hours of a typical Week ahead, the days
+ * whose Workouts change and the exercises that do. `own` names the Workouts
+ * holding the Athlete's own exercise changes.
  */
 export const whatChanged = (
   current: Plan,
-  draft: Plan,
-  today: string
+  draft: Plan & { readonly changes?: readonly InputChange[] },
+  today: string,
+  own?: ReadonlySet<string>
 ): string[] => {
   const now = dateOf(today)
-  const lines: string[] = []
+  const exercises = planExerciseChanges(current, draft, today, own)
+  const dropped = ownDroppedLine(exercises.ownDropped, today)
+  const lines: string[] = dropped === undefined ? [] : [dropped]
   const before = named(current.phases)
   const after = named(draft.phases)
   const pairs = pairPhases(before, after)
@@ -179,15 +269,20 @@ export const whatChanged = (
 
   const changed = changedDays(current, draft, today)
   const [first] = changed
-  if (first !== undefined)
+  // Days where only exercises change are told by the exercises alone.
+  const workoutDays = changedDays(current, draft, today, sameWorkouts)
+  const length = onlyLength(current, draft, workoutDays, today)
+  if (length !== undefined) lines.push(length)
+  else if (first !== undefined && workoutDays.length > 0)
     lines.push(
       changed.length === 1
         ? `The workouts on ${formatDay(dateOf(first), now)} change.`
         : `Workouts change on ${changed.length} days, from ${formatDayOfYear(dateOf(first), now)}.`
     )
 
-  if (lines.length === 0)
-    return ['The same phases and workouts, made from your latest changes.']
+  lines.push(...exerciseChangeLines(exercises.changes, today))
+
+  if (lines.length === 0) return [sameLine(draft.changes ?? [])]
   return lines.length > MOST
     ? [
         ...lines.slice(0, MOST - 1),
