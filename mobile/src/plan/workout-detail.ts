@@ -510,7 +510,7 @@ const PURPOSES: Readonly<Record<string, string>> = {
     'Easy riding builds the aerobic base for both sports, with little strain on your legs.',
   'long-ride': 'The long ride builds the endurance for hours in the saddle.',
   'sweet-spot-ride':
-    'Sweet spot gives most of the gain of threshold work for less fatigue, so you recover in time for your next workout.',
+    'Sweet spot is steady work just under your threshold, which you can repeat and recover from.',
   'threshold-ride':
     'Threshold efforts raise the power you can hold for about an hour.',
   'vo2max-ride':
@@ -521,6 +521,8 @@ const PURPOSES: Readonly<Record<string, string>> = {
     'Twenty minutes as hard as you can hold shows where your threshold power is now, so every workout after it is set from where you are.',
   'strength-endurance':
     'Heavy strength work makes running and cycling more economical, so the same pace costs you less.',
+  'strength-power':
+    'Heavy lifts make running more economical, and a few jumps teach your legs to push off fast.',
   'strength-maintenance':
     'Fewer sets keep the strength you built without tiring your legs before your goal event.',
   'bodyweight-strength':

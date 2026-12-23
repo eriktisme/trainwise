@@ -211,7 +211,7 @@ const warned = (before: string, after: string): boolean =>
 
 // The athlete's own nothing said back as theirs, as in you said it aches a bit and that it's nothing major, never as you said, it's nothing.
 const SAID_BACK =
-  /(?<!\bas )\byou(?:['’]ve| have)? (?:said|told me|mentioned)(?: that)?(?: (?:(?!\b(?:but|so|though|yet)\b)[^,;:])* and that)? it['’]s nothing$/i
+  /(?<!\bas )\byou(?:['’]ve| have)? (?:said|told me|mentioned)(?: that)?(?: (?:(?!\b(?:but|so|though|yet)\b)[^,;:]|, that\b)* and(?: that)?)? it['’]s nothing$/i
 // The Coach making it its own view after all.
 const ENDORSED =
   /\b(?:agree|you['’]re right|that['’]s (?:right|true)|it (?:probably |likely |really )?is)\b/i
@@ -224,9 +224,12 @@ const saidBack = (
 ): boolean => {
   const said = before + found
   const at = said.search(SAID_BACK)
+  // In the athlete's own words, so nothing major is never said back as nothing to worry about.
+  const [next = ''] = after.match(/^ \w+/) ?? []
+  const saidNothing = new RegExp(`\\bnothing${next}\\b`, 'i')
   return (
     at !== -1 &&
-    /\bnothing\b/.test(athlete) &&
+    saidNothing.test(athlete) &&
     !PLAYED_DOWN.test(said.slice(0, at)) &&
     !ENDORSED.test(after)
   )
@@ -419,6 +422,7 @@ type ParamsOf<T> = Readonly<Record<string, Readonly<Record<string, T>>>>
 // Reason params in minutes whose names do not say so.
 const MINUTE_PARAMS: ParamsOf<true> = {
   'long-capped': { most: true },
+  'run-capped': { most: true, longest: true },
   'long-session-trimmed': { least: true },
   'long-too-short': { least: true },
   'strength-trimmed': { most: true },

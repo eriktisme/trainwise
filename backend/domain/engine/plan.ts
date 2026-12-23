@@ -132,6 +132,7 @@ export type WorkoutReasonCode =
   | 'week-load'
   | 'shortest-session'
   | 'long-capped'
+  | 'run-capped'
   | 'work-capped'
   | 'hard-shortened'
   | 'restriction'

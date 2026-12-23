@@ -22,7 +22,9 @@ import {
   RESTRICTED_MOST_MINUTES,
   restartDays,
 } from './rules'
+import { asTemplate } from './strength-session'
 import { targetsFor } from './targets'
+import type { TemplateName } from './templates'
 import { noHeavier } from './today'
 
 /*
@@ -294,6 +296,13 @@ export const easePain = (
   }
 }
 
+// Each strength Template with a jump, and the one of the same length without.
+const WITHOUT_JUMP: Readonly<Partial<Record<TemplateName, TemplateName>>> = {
+  'strength-power': 'strength-endurance',
+  'bodyweight-power': 'bodyweight-strength',
+  'bodyweight-full-body-power': 'bodyweight-full-body',
+}
+
 const eased = (
   input: PlanInput,
   workout: Workout,
@@ -306,7 +315,19 @@ const eased = (
   if (covering.length === 0) {
     // After pain that stopped training, the easy days keep long sessions and strength out too, as after an injury.
     if (!own.restarting || workout.kind === 'goal-event') return workout
-    if (workout.kind === 'strength') return own.medical ? null : workout
+    if (workout.kind === 'strength') {
+      if (own.medical) return null
+      // What just hurt does not jump yet.
+      const still = WITHOUT_JUMP[workout.template]
+      return still !== undefined
+        ? asTemplate(
+            input,
+            workout,
+            still,
+            reason('easy-restart', { pain: own.pain, days: own.days })
+          )
+        : workout
+    }
     if (workout.kind === 'mobility') return workout
     if (workout.kind !== 'hard' && !(own.medical && workout.kind === 'long'))
       return workout

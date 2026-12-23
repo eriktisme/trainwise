@@ -41,6 +41,19 @@ const likedExercise = (
   }
 }
 
+/** Whether a jump may take the split squat's place: not for an Athlete who avoids it, or likes the split squat or one closest to it. */
+export const takesJump = (
+  preferences: ExercisePreferences | undefined
+): boolean =>
+  preferences === undefined ||
+  (preferences.avoided.every(
+    ({ hevyTemplateId }) =>
+      hevyTemplateId !== EXERCISES['jump-squat'].hevyTemplateId
+  ) &&
+    preferences.liked.every(
+      (liked) => closestExercise(liked) !== 'split-squat'
+    ))
+
 /**
  * A strength session's Exercises with the Athlete's likes and avoids
  * honoured: a liked exercise takes the place of its closest catalogue

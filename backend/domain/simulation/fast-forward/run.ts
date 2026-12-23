@@ -49,6 +49,7 @@ import {
 import { easierDayIdOf } from '@/domain/contexts/planning/domain/proposal'
 import {
   RECENT_DAYS,
+  recentRunsOf,
   whyNotApprovable,
 } from '@/domain/contexts/planning/domain/season-plan'
 import {
@@ -302,6 +303,7 @@ export const fastForward = async (
   // History by each Activity's own day where the athlete is, as planInputOf reads it.
   const inputFor = async (first: string): Promise<PlanInput> => {
     const from = addDays(first, -RECENT_DAYS)
+    const recent = activities.filter(({ day }) => from <= day && day < first)
     return {
       startsOn: first,
       goalEvents,
@@ -310,13 +312,19 @@ export const fastForward = async (
       thresholds: engineThresholdsOf(thresholds, timeZone).map(
         ({ setOn: _setOn, ...each }) => each
       ),
-      recentActivities: activities
-        .filter(({ day }) => from <= day && day < first)
-        .map((activity) => ({
+      recentActivities: recent.map((activity) => ({
+        on: activity.day,
+        sport: activity.sport,
+        trainingLoad: activity.trainingLoad,
+      })),
+      recentRuns: recentRunsOf(
+        recent.map((activity) => ({
           on: activity.day,
           sport: activity.sport,
-          trainingLoad: activity.trainingLoad,
-        })),
+          durationSeconds: activity.durationSeconds,
+          raced: activity.race === true,
+        }))
+      ),
       strengthHistory: [],
     }
   }
