@@ -25,7 +25,7 @@ To see the form's other answers, `POST {"status": 503, "times": 1}` to the fake 
 3. Once the owner approves it, set `status: published` and its `date`, and open a pull request.
    The next deploy puts it on the site, in its section's RSS feed and in the sitemap.
 
-The first week of the log also needs `content/season-log/season.yaml`: the season's title, its phases and its races.
+The first week of the log also needs a `season.yaml` beside it, like the one in `test-content/season-log/`: the season's title, its phases and its races.
 After a race, its `result` goes there, beside the last Forecast published before it.
 Time off joins the phases only once it has passed, and the build stops on one that has not, so the log never says when the athlete will be away.
 `test-content/` holds a made-up example of each file, which the tests read.
