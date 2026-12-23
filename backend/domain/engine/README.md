@@ -199,6 +199,7 @@ Each has a key that never changes and its Hevy ID.
 - **A weight comes only from what the Athlete lifted**, leaving two reps in reserve and never more than their heaviest set.
   Without history the Workout gives a cue rather than a number, since an invented weight could be far too heavy.
 - **A dumbbell's weight is for each dumbbell**, as Hevy records it.
+- **A runner's gym session in Build has a jump** for the split squat, never in a Week with pain or easy days.
 - **Versions stored before engine 1.3.0 hold Exercises as text**, so read them through `exercisesOf`.
 
 ### Full-body strength
@@ -254,6 +255,7 @@ When a Workout does not fit the day, the Athlete can move, swap, shorten or ease
 - **The Coach's options stay inside the Workout's Week.**
   By hand on the phone a Workout may also move into the next Week or back, by the same rules.
 - **A move onto a day that has a Workout is a `share`**, so the app can ask whether to swap them or keep both.
+- **The engine checks a Week's hours, never one day's**, so no day is refused for being too short.
 
 ## Scenarios
 
@@ -296,6 +298,7 @@ In the seven days before an A or B Goal Event, and on the day, the Athlete gets 
 - **A moved Goal Event waits** for a plan on its new day, so no Taper is built for the old one.
 - **A run is paced evenly**, and a ride by the most effort for each stretch of hours, held back at the start.
 - **The engine cannot tell whether a ride's cap reaches a time Target.**
+  The Forecast's power-to-speed model could.
 - **Fuelling is worded as things to do**, with no weighing and no calorie counting.
   It is general endurance guidance, never medical or dietary advice, and the app says so.
 
@@ -399,6 +402,7 @@ TrainWise tells the Athlete what it notices before they ask, without telling the
 
 - **The last six are Wins**: progress the Athlete made, never how much they trained.
   A race recap is not one, since a race can go badly.
+- **The numbers are chosen to stay quiet rather than alarm.**
 - **A race recap comes the day after**, when an Athlete is most likely to stop.
 - **An effort no person has managed never counts as a best**, by the fixed limits of `PLAUSIBLE_BEST`, and neither does one the Athlete [hid](../contexts/training/README.md#hidden-bests).
 - **The app words them, and the Coach does not**, as with everything else the engine says.
@@ -521,6 +525,7 @@ A change that alters any decision fails until it is approved:
   Workout Options, easier days and Race Weeks have golden files too, which need the diff read but no new version.
 - **A changed Workout Option still needs a new run of [the Coach's eval](../contexts/coaching/README.md#scoring-the-coach)**, since the Coach reads them.
 - **Run `golden/freeze-forecasts.ts` or `golden/freeze-readiness.ts` only to change the frozen data on purpose.**
+  The frozen files hold UTC days, where a new run would date sessions by the athlete's own.
 - **CI never writes a golden file**, so a missing one fails there too.
 
 ## Tests
@@ -539,21 +544,19 @@ ENGINE_SEED=random pnpm --filter backend tests domain/engine/properties.spec.ts
 - Adapting to what happened beyond Missed Workouts, pain, races, Readiness and Thresholds.
 - Recovery days from Availability, which the athletes context does not hold yet.
 - A strength or hard session done the day before the plan starts, so its first Monday may follow one.
+- Running power, and a first Threshold for a Sport without one, until something needs them.
 - Choosing Exercises beyond the gym, the Strength Focus, and what the Athlete likes, avoids or asks for.
   A weight grows only as the history does, and a bodyweight Exercise only between Phases.
 
-Left out on purpose until new evidence says otherwise, for running:
+Left out until new evidence says otherwise:
 
-- Sprints and strides: sprints helped only in small trials that also cut volume, and strides have no trial.
+- Sprints and strides: gains only in small trials that also cut volume, and no trial of strides.
 - Hill repeats: one trial of 20 runners, and the engine knows no terrain.
-- Two threshold sessions on one day: an elite practice with one four-week trial, and more hard sessions than the owner chose.
-- Cues on cadence or form: only weakly linked with running economy.
-
-And for cycling:
-
-- Repeats of 30 seconds: two small trials from one laboratory, and a `Step` is whole minutes.
-- Low-cadence work: a review of seven studies found no strong evidence.
-- Over-unders: no trial was found.
+- Two threshold sessions a day: one four-week trial, and more hard sessions than the owner chose.
+- Cadence or form cues: only weakly linked with economy.
+- 30-second repeats on the bike: two small trials, and a `Step` is whole minutes.
+- Low-cadence riding: seven studies, no strong evidence.
+- Over-unders: no trial found.
 
 ## Sources
 
@@ -568,10 +571,8 @@ The sources set the shape, and the exact numbers are our choices within the rang
 - Epley (1985), _Boyd Epley Workout_, the source of the one-repetition maximum estimate.
 - Fokkema and others (2020), "Training for a (half-)marathon: training volume and longest endurance run related to performance and running injuries", _Scandinavian Journal of Medicine and Science in Sports_.
 - Frandsen and others (2025), "How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study", _British Journal of Sports Medicine_.
-  One observational cohort, so the limit is a caution and not proof.
 - Friel, _The Cyclist's Training Bible_.
 - Gabbett (2016), "The training-injury prevention paradox: should athletes be training smarter and harder?", _British Journal of Sports Medicine_.
-- Helgerud and others (2007), "Aerobic high-intensity intervals improve VO2max more than moderate training", _Medicine and Science in Sports and Exercise_.
 - Helms, Cronin, Storey and Zourdos (2016), "Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training", _Strength and Conditioning Journal_.
 - Jeukendrup (2014), "A step towards personalized sports nutrition: carbohydrate intake during exercise", _Sports Medicine_.
 - Kenneally, Casado and Santos-Concejero (2018), "The effect of periodization and training intensity distribution on middle- and long-distance running performance: a systematic review", _International Journal of Sports Physiology and Performance_.
@@ -586,10 +587,7 @@ The sources set the shape, and the exact numbers are our choices within the rang
 - Saunders and others (2006), "Short-term plyometric training improves running economy in highly trained middle and long distance runners", _Journal of Strength and Conditioning Research_.
 - Sawka and others (2007), "American College of Sports Medicine position stand: exercise and fluid replacement", _Medicine and Science in Sports and Exercise_.
 - Schoenfeld, Grgic, Ogborn and Krieger (2017), "Strength and hypertrophy adaptations between low- vs. high-load resistance training: a systematic review and meta-analysis", _Journal of Strength and Conditioning Research_.
-- Schoenmakers and others (2026), "Time spent at or near VO2max during high-intensity interval training - a systematic review and meta-analysis", _BMC Sports Science, Medicine and Rehabilitation_.
 - Seiler and Kjerland (2006), "Quantifying training intensity distribution in elite endurance athletes: is there evidence for an 'optimal' distribution?", _Scandinavian Journal of Medicine and Science in Sports_.
-- Seiler, Jøranson, Olesen and Hetlelid (2013), "Adaptations to aerobic interval training: interactive effects of exercise intensity and total work duration", _Scandinavian Journal of Medicine and Science in Sports_.
 - Spurrs, Murphy and Watsford (2003), "The effect of plyometric training on distance running performance", _European Journal of Applied Physiology_.
 - Stöggl and Sperlich (2014), "Polarized training has greater impact on key endurance variables than threshold, high intensity, or high volume training", _Frontiers in Physiology_.
-- Sylta and others (2016), "The effect of different high-intensity periodization models on endurance adaptations", _Medicine and Science in Sports and Exercise_.
 - Thomas, Erdman and Burke (2016), "American College of Sports Medicine joint position statement: nutrition and athletic performance", _Medicine and Science in Sports and Exercise_.
