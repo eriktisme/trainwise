@@ -50,7 +50,7 @@ const erased = (userId: string) =>
     (rows) => rows.length === 1
   )
 
-// Connecting starts a run sending Workouts, and erasing while it holds the lease is put off for the lease's length.
+// Connecting starts a run sending Workouts, and erasing while it holds the lease leaves the token to revoke later.
 const connected = async (userId: string) => {
   const connection = await athletes.connectAs(userId)
   await athletes.importEnded(connection)
@@ -67,6 +67,7 @@ const tokens = async () =>
 describe('a User deleted at Clerk', () => {
   it('is erased and remembered, with their PostHog person, is not deleted at Clerk again, and the same delivery again changes nothing', async () => {
     await connected('user_deleted_at_clerk')
+    const issued = (await tokens()).issued
     const signed = await userDeleted('user_deleted_at_clerk')
 
     const first = await deliver(signed)
@@ -76,6 +77,7 @@ describe('a User deleted at Clerk', () => {
     expect(first.status).toBe(200)
     expect(again.status).toBe(200)
     expect(await athleteOf('user_deleted_at_clerk')).toEqual([])
+    expect((await tokens()).revoked).toEqual(issued)
     expect(await athletes.fake('/_fake/clerk/deleted')).toEqual({
       deleted: [],
     })
@@ -88,7 +90,7 @@ describe('a User deleted at Clerk', () => {
     ).toContain('user_deleted_at_clerk')
   })
 
-  it('is erased once Intervals.icu answers again, with no second delivery', async () => {
+  it('is erased while Intervals.icu does not answer, keeping only the token to revoke later', async () => {
     await connected('user_deleted_while_down')
     const issued = (await tokens()).issued.at(-1)
     await athletes.fake('/_fake/revocations/fail', { status: 503, times: 1 })
@@ -97,11 +99,10 @@ describe('a User deleted at Clerk', () => {
     await erased('user_deleted_while_down')
 
     expect(response.status).toBe(200)
-    // The failure was met before the token was revoked.
+    expect((await tokens()).revoked).not.toContain(issued)
     expect(
-      await athletes.fake('/_fake/revocations/fail', { status: 503, times: 0 })
-    ).toEqual({ failing: 0 })
-    expect((await tokens()).revoked).toContain(issued)
+      await asOwner(ownerUrl, 'select id from providers.revocations')
+    ).toHaveLength(1)
     expect(await athleteOf('user_deleted_while_down')).toEqual([])
   })
 

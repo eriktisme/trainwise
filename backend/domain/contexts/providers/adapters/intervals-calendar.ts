@@ -52,6 +52,9 @@ export const httpIntervalsCalendar = (
     if (response.status === 401) return { outcome: 'refused' }
     // The token reads the Athlete, but was not granted their calendar.
     if (response.status === 403) return { outcome: 'forbidden' }
+    // An event that is not there needs no deleting.
+    if (response.status === 404 && method === 'PUT')
+      return { outcome: 'answered', value: null }
     if (!response.ok) return { outcome: 'unavailable' }
     return {
       outcome: 'answered',
@@ -82,10 +85,11 @@ export const httpIntervalsCalendar = (
         ),
       }
     },
-    remove: async ({ accessToken, providerAthleteId, externalIds }) => {
+    remove: async ({ accessToken, externalIds }) => {
       const answer = await send(
         accessToken,
-        `${eventsOf(providerAthleteId)}/bulk-delete`,
+        // 0 is the token's own athlete, so no trace of the request says whose calendar it was.
+        `${eventsOf('0')}/bulk-delete`,
         'PUT',
         externalIds.map((externalId) => ({ external_id: externalId }))
       )

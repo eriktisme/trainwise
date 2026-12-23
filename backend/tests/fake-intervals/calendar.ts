@@ -29,8 +29,9 @@ export const addFakeCalendar = (
     const token = /^Bearer (\S+)$/.exec(authorization ?? '')?.[1]
     const holder = token === undefined ? undefined : holderOf(token)
     if (holder === undefined) return 401
+    // 0 is the token's own athlete.
     if (
-      holder.athleteId !== athleteId ||
+      (athleteId !== '0' && holder.athleteId !== athleteId) ||
       !holder.scope.split(',').includes('CALENDAR:WRITE')
     )
       return 403
