@@ -382,6 +382,15 @@ const rideDoneEarly: Activity = {
   },
 }
 
+// Not matched yet, which keeps today all the same.
+const runToday: Activity = {
+  ...rideDoneEarly,
+  id: '0193a1b2-0000-7000-8000-0000000000c2',
+  sport: 'running',
+  startedAt: '2026-12-09T07:00:00Z',
+  match: null,
+}
+
 // Each Workout as a screen shows it, with the steps, bands, exercises and reasons it names, and its Week's totals.
 const shownWeek = (db: PhoneDatabase) => {
   const shown = readSeasonPlans(db).current
@@ -424,7 +433,7 @@ describe('approving a Draft offline on a day already begun', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 9, 12))
     const db = openDatabase()
-    await update(db, { current, draft }, [rideDoneEarly])
+    await update(db, { current, draft }, [runToday, rideDoneEarly])
     const before = shownWeek(db)
 
     save(db, 'approveSeasonPlan', { id: DRAFT })
