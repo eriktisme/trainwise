@@ -41,7 +41,7 @@ export const SiteHeader = ({ current }: { readonly current?: Section }) => (
           {section.name}
         </a>
       ))}
-      <JoinLink />
+      <JoinLink place={current === undefined ? 'hero' : 'foot'} />
     </nav>
   </header>
 )
