@@ -134,9 +134,11 @@ const storeWellness = async (
 }
 
 /*
- * The mornings after the last one stored, up to `endsOn`, simulated again
- * from the stored season, which gives the same days it already holds and so
- * only adds new ones. One seeded before Wellness existed gets none.
+ * The mornings after the last one stored, up to `endsOn`, simulated from the
+ * stored Activities. Only new days are kept: a fresh season's mornings follow
+ * the roster's pattern to its end, while its last Weeks of Activities follow
+ * the first plan, so the days already stored could come out differently. One
+ * seeded before Wellness existed gets none.
  */
 const extendWellness = async (
   athlete: AthleteScope,

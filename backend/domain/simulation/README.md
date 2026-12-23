@@ -52,7 +52,8 @@ It prints the report, then a scorecard of [the coaching rules](#checking-a-seaso
 
 - **A season makes the decisions production makes.** It runs the contexts' own use cases, with their ports kept in memory, so it needs no Docker.
   Test: `makes the same decisions as one kept in memory, for each Athlete it runs for`.
-- **Only this folder and the tests reach past a context's `index.ts`**, since `index.ts` binds the use cases to Postgres and the real clock.
+- **Only this folder and the tests reach past a context's `index.ts` to its use cases**, since `index.ts` binds them to Postgres and the real clock.
+  `domain/db/schema.ts` reaches past it too, for the tables alone.
 - **The athlete stays healthy.** Illness and anything else life does wait for scenarios to inject them, through `eventsOn`, which today can only keep them from training on a day or make its sessions longer.
 
 Two things in the report are as they should be:
@@ -68,6 +69,7 @@ Every fast-forwarded season is checked against the coaching rules an athlete tru
 Under a rule that failed, the scorecard shows the Week, the day and the numbers that broke it, and `sim:season` exits with code 1.
 
 - **The limits are written out in the checks rather than imported from the engine**, so a change to the engine's own number fails here instead of moving the check with it.
+- **A new check needs a season made to break it**, in `fast-forward/checks.spec.ts`, so it is seen to fail.
 - **Forecasts are reported, not judged**, since a season does not test physiology.
 
 The unit tests check each Synthetic Athlete's season with one seed, while a Plan Version bug can show only in another season, after several approvals over weeks.
@@ -97,9 +99,13 @@ One who already has a real Athlete, because they signed in before, stays real, a
 
 - **No job acts for a Synthetic Athlete**, since `asRealAthlete` refuses one, so seeding does what they need from one, such as making their Season Plan, working out their Forecasts and closing their Weeks.
 - **They do no training after the start that seeded them**, so a later Week with training planned is closed as not kept.
-- **Every start adds what a screen needs today**: the mornings since the last one stored, and each Goal Event that has passed, dated again from today, with a new Season Plan built towards it.
+- **Every start brings them up to today**, and not only through the jobs' work above.
+  Among other things it adds the mornings since the last one stored, and gives again each Goal Event that has passed, dated from today, with a new Season Plan built towards it.
   The mornings before never change, and a Goal Event still ahead never moves.
-- **Their first Season Plan starts four Weeks before the Week of the start that seeds them, and they have mostly followed it**, so Forecasts count it as followed and a [Strong Point and Limiter](../engine/README.md#strong-point-and-limiter) can be judged from the first start.
+- **They begin a month into their first Season Plan.** It starts four Weeks before the Week they are seeded in, and they have mostly followed it since.
+  So Forecasts count the plan as followed, and a [Strong Point and Limiter](../engine/README.md#strong-point-and-limiter) can be judged from the first start.
+  In those Weeks the plan's Workouts replace the roster's own sessions, though the mornings still follow the roster's pattern.
+  So a seeded `rising` no longer shows a Threshold that moved up: a test that needs one adds its hard sessions back, as `threshold-proposals.integration.spec.ts` does.
 - **Seeding logs in as the Workers do**, so row-level security holds as it does for a request and a job.
 
 A Maestro flow that needs a judged season gives a new test Athlete `two-event`'s with `seedTestSeason`, a Command only the local API accepts.

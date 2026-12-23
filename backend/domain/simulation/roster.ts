@@ -368,7 +368,7 @@ const timeCrunched: SyntheticAthlete = {
   },
 }
 
-// Hard enough each week that the Activities show where the Threshold now is.
+// Hard enough each week that this pattern's Activities show where the Threshold now is; once a seeded season follows its first plan's easier Weeks, they no longer do.
 const rising: SyntheticAthlete = {
   key: 'rising',
   description:

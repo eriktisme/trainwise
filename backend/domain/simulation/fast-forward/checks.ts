@@ -68,10 +68,10 @@ const RULES: Readonly<Record<RuleName, string>> = {
   // Nothing changes the plan behind the athlete's back: PRODUCT.md asks for their approval, in section 5.3.
   'changes-approved':
     'every Workout trained is one an approved Season Plan or Proposal holds',
-  // Clear of the load spikes linked to injury, as the engine's README says under The load limit.
+  // Our own caution on how fast load grows, not a finding, as the engine's README says under The load limit.
   'load-ramp':
     "no Week's planned load passes 10% over the busiest of the four Weeks before it, as done before its plan's first Week and as planned from it, or two easy hours",
-  // Clear of the jump in one run that went with more injuries, as it says under How long runs and rides get.
+  // A run much longer than the last month's longest went with more overuse injuries in one cohort: a caution, not proof, as RUN_GROWTH_PERCENT in the engine's rules.ts says.
   'run-length':
     'no run of a drafted plan is over 10% longer than the longest of the 30 days before it, races left out, but one of 30 minutes, or a hard one at its shortest',
   // Every 4th Week of Base and Build is lighter, and a plan drafted again should not lose it.
@@ -565,6 +565,7 @@ const restartOf = (each: Interruption): { days: number; medical: boolean } => {
   return { days: Math.max(medical ? 7 : length >= 3 ? 3 : 0, steps), medical }
 }
 
+// Time off read from the plan in force, as in limits, so a Proposal the athlete declined is not held against it.
 const easyRestart = ({ days }: Replay, names: Names): Breach[] => {
   const breaches: Breach[] = []
   for (const [day, { approved, workouts }] of days)
