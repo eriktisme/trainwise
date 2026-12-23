@@ -123,10 +123,11 @@ Then `week.ts` places the sessions that matter most first.
 
 ## The load limit
 
-No Week holds more Training Load than 10% above the busiest of the four before it, well inside what the sources tie to injury (`RAMP_CAP`).
-A loading Week aims for 7% more, so the limit is a ceiling and not the target.
+No Week holds more Training Load than 10% above the busiest of the four before it (`RAMP_CAP`).
+This is our caution, not a finding; newer evidence points at the single long run.
+A loading Week aims for 7% more, so the limit is a ceiling, not the target.
 
-- **Any Week may hold two easy hours**, so a restart from nothing is never stuck at zero.
+- **Any Week may hold two easy hours**, so a restart is never stuck at zero.
 - **What the Athlete already did in the Week the plan starts counts towards its limit**, but not in the Week's own Training Load, so its load and its minutes describe the same Workouts.
 - **A Goal Event's own Training Load is left out**, until the engine can estimate it.
 
@@ -468,7 +469,7 @@ The owner decided these: ask before changing one.
 - Two Sports take turns at threshold and VO2max in Build's loading Weeks, so each gets both: `gives two Sports one threshold and one VO2max session in a loading Week of Build, swapped the next, or threshold in both`.
 - One opener in a Goal Event's Week: `puts the opener before the Goal Event in its Week, and none after it`.
 - At most one hard session a Week below 4 hours (`FEW_HOURS`).
-- No Week over 10% above the busiest of the last four, to stay well inside what the sources tie to injury (`RAMP_CAP`).
+- No Week over 10% above the busiest of the last four, for caution (`RAMP_CAP`).
 - No run over 10% longer than the longest of the 30 days before it, in minutes, races left out (`RUN_GROWTH_PERCENT`).
 - The long run grows towards an A half marathon or marathon, up to half of the Week's running (`GROWN_LONG_RUN_MOST_SHARE`).
 - Growth of 7% a Week, under the limit so rounding never meets it (`GROWTH` in `rules.ts`).
@@ -571,8 +572,8 @@ The sources set the shape, and the exact numbers are our choices within the rang
 - Epley (1985), _Boyd Epley Workout_, the source of the one-repetition maximum estimate.
 - Fokkema and others (2020), "Training for a (half-)marathon: training volume and longest endurance run related to performance and running injuries", _Scandinavian Journal of Medicine and Science in Sports_.
 - Frandsen and others (2025), "How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study", _British Journal of Sports Medicine_.
+- Fredette and others (2022), "The association between running injuries and training parameters: a systematic review", _Journal of Athletic Training_ (abstract only).
 - Friel, _The Cyclist's Training Bible_.
-- Gabbett (2016), "The training-injury prevention paradox: should athletes be training smarter and harder?", _British Journal of Sports Medicine_.
 - Helms, Cronin, Storey and Zourdos (2016), "Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training", _Strength and Conditioning Journal_.
 - Jeukendrup (2014), "A step towards personalized sports nutrition: carbohydrate intake during exercise", _Sports Medicine_.
 - Kenneally, Casado and Santos-Concejero (2018), "The effect of periodization and training intensity distribution on middle- and long-distance running performance: a systematic review", _International Journal of Sports Physiology and Performance_.

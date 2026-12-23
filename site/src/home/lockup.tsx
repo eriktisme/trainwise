@@ -4,7 +4,13 @@ import light from '@repo/brand/logo/lockup.svg?url'
 // Both lockups' viewBox, so the image holds its width before the SVG arrives.
 const RATIO = 237.71 / 40
 
-export const Lockup = ({ height }: { readonly height: number }) => (
+export const Lockup = ({
+  height,
+  className = 'block',
+}: {
+  readonly height: number
+  readonly className?: string
+}) => (
   <picture>
     <source srcSet={dark} media="(prefers-color-scheme: dark)" />
     <img
@@ -12,7 +18,7 @@ export const Lockup = ({ height }: { readonly height: number }) => (
       alt="TrainWise"
       width={Math.round(height * RATIO * 100) / 100}
       height={height}
-      className="block"
+      className={className}
     />
   </picture>
 )

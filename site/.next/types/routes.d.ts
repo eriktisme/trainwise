@@ -25,13 +25,40 @@ declare global {
 }
 
 declare namespace VinextRouteTypes {
-  type PageRoute = '/' | '/waitlist/answer'
+  type PageRoute =
+    | '/'
+    | '/articles'
+    | '/articles/[slug]'
+    | '/season-log'
+    | '/season-log/[slug]'
+    | '/season-log/confirmed'
+    | '/waitlist/answer'
   type LayoutRoute = '/'
-  type RouteHandlerRoute = '/waitlist'
-  type AppRoute = '/' | '/waitlist' | '/waitlist/answer'
+  type RouteHandlerRoute =
+    | '/articles/rss.xml'
+    | '/season-log/rss.xml'
+    | '/waitlist'
+  type AppRoute =
+    | '/'
+    | '/articles'
+    | '/articles/[slug]'
+    | '/articles/rss.xml'
+    | '/season-log'
+    | '/season-log/[slug]'
+    | '/season-log/confirmed'
+    | '/season-log/rss.xml'
+    | '/waitlist'
+    | '/waitlist/answer'
 
   interface ParamMap {
     '/': {}
+    '/articles': {}
+    '/articles/[slug]': { slug: string }
+    '/articles/rss.xml': {}
+    '/season-log': {}
+    '/season-log/[slug]': { slug: string }
+    '/season-log/confirmed': {}
+    '/season-log/rss.xml': {}
     '/waitlist': {}
     '/waitlist/answer': {}
   }

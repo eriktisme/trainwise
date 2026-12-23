@@ -21,11 +21,11 @@ export const ENDURANCE_SPORTS: readonly EnduranceSport[] = [
 
 /**
  * No Week holds more than this times the busiest of the four Weeks before it.
- * Gabbett (2016) found injury risk rising sharply once a week passes about 1.5
- * times the average of the last four, and Nielsen and others (2014) more
- * injuries in novices who ran over 30% further within two weeks; this keeps
- * well inside both. The evidence for the common "10% rule" is weaker than its
- * fame, so it is a ceiling and never the target.
+ * Our own cautious choice and not a finding: a review of 36 studies calls the
+ * evidence on weekly progression conflicting (Fredette and others, 2022,
+ * abstract only). In novices Nielsen and others (2014) found no clear rise in
+ * injuries overall, only a hint of more of some kinds past 30% in two weeks.
+ * The newer evidence points at the single run, which `RUN_GROWTH_PERCENT` limits.
  */
 export const RAMP_CAP = 1.1
 export const RAMP_WINDOW_WEEKS = 4
