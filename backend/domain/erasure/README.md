@@ -2,7 +2,7 @@
 
 An Athlete can ask for everything TrainWise keeps about them to be erased, from Delete my account in the app's account menu.
 When their User is deleted at Clerk instead, such as by the owner in Clerk's dashboard, TrainWise erases the same, as [a User deleted at Clerk](#a-user-deleted-at-clerk) describes.
-Illness, injury and surgery are health data, and what someone trains for and how they train says a lot about them, so erasing leaves nothing that could be tied back to them.
+Illness, injury and surgery are health data, and what someone trains for and how they train says a lot about them, so erasing deletes all but [what is kept](#what-is-kept).
 
 The app's side, asking twice and deleting the phone's own file, is in [`mobile/README.md`](../../../mobile/README.md#deleting-an-account).
 
@@ -59,7 +59,7 @@ Clerk then sends a `user.deleted` webhook, through Svix, to `POST /webhooks/cler
    A User with no Athlete, such as one already erased through Delete my account, answers 200 and logs `erasure skipped`.
    A Synthetic Athlete's User answers 200 and records nothing, as `DELETE /v1/me` refuses to erase one.
 3. **The erasure.** The jobs Worker takes steps 2 to 5 above for that Athlete, and skips step 6, since Clerk has already deleted the User.
-   While PostHog is unavailable, or a batch of the Coach's is still being cancelled, it throws `RetryLater`, so the queue tries again later, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
+   While PostHog is unavailable, or a batch of the Coach's is still being cancelled, it throws `RetryLater`, so the queue tries again, waiting longer each time, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
    When PostHog or Anthropic refuses TrainWise itself, such as for a revoked key, fix what it refused, then send the message again, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) says.
 
 The webhook does not wait for the erasure, since Svix gives up on an endpoint that keeps failing, and a message in the outbox is retried and reported by TrainWise itself.
@@ -141,10 +141,10 @@ Logs and Sentry never carry a person's data, as [Errors and Sentry](../../README
 The numbers an athlete notices, each changed only together with its constant.
 The 30 days are as long as the GDPR gives to act on a request to erase; the minute is a default.
 
-| What                                                       | Limit    | Held by                                                                       |
-| ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------- |
-| How long TrainWise keeps trying to end the connection      | 30 days  | `KEEP_REVOCATION_DAYS`                                                        |
-| How long before trying again, when a service names no time | A minute | `CLERK_RETRY_AFTER_SECONDS`, `BATCH_CANCEL_SECONDS` and `RETRY_AFTER_SECONDS` |
+| What                                                       | Limit    | Held by                                               |
+| ---------------------------------------------------------- | -------- | ----------------------------------------------------- |
+| How long TrainWise keeps trying to end the connection      | 30 days  | `KEEP_REVOCATION_DAYS`                                |
+| How long before trying again, when a service names no time | A minute | `RETRY_AFTER_SECONDS` in `workers/api/src/account.ts` |
 
 ## Owner choices
 
