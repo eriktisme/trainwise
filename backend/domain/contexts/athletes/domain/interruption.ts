@@ -1,4 +1,7 @@
+import { strictness } from '@repo/contracts'
+
 import { addDays } from '@/domain/engine'
+
 export const INTERRUPTION_TYPES = [
   'holiday',
   'travel',
@@ -81,6 +84,21 @@ export type InterruptionRefusal =
 
 const isMedical = (type: InterruptionType): boolean =>
   (MEDICAL_TYPES as readonly InterruptionType[]).includes(type)
+
+// An illness, injury or surgery without a Restriction plans no training at all.
+const strictnessOf = ({ restriction }: Pick<Interruption, 'restriction'>) =>
+  strictness(restriction ?? 'no-training')
+
+/** Whether an illness, injury or surgery already spares the Athlete all that another would: its days, at least as strictly. */
+export const sparesAsMuch = (
+  held: Interruption,
+  other: InterruptionChange
+): boolean =>
+  isMedical(held.type) &&
+  held.startsOn <= other.startsOn &&
+  (held.endsOn === null ||
+    (other.endsOn !== null && other.endsOn <= held.endsOn)) &&
+  strictnessOf(held) >= strictnessOf(other)
 
 export const whyRefused = (
   interruption: Interruption

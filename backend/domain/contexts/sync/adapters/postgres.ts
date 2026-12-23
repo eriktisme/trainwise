@@ -1,11 +1,15 @@
 import { COMMAND_REFUSALS } from '@repo/contracts'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
 import { type CommandOutcome, refused } from '../domain/command'
-import type { CommandLedger, CommandTransaction } from '../app/ports'
-import { handledCommands } from './tables'
+import type {
+  CommandLedger,
+  CommandTransaction,
+  LatestChanges,
+} from '../app/ports'
+import { handledCommands, latestChanges } from './tables'
 
 interface PostgresError {
   readonly code: string
@@ -97,6 +101,39 @@ export const postgresCommandLedger = ({
   }
 }
 
+export const postgresLatestChanges = ({
+  tx,
+  athleteId,
+}: AthleteScope): LatestChanges => ({
+  keep: async ({ parts, phone, madeAt }) => {
+    // One statement, so of two phones at once the later one waits, then sees what the other kept. Sorted, so they never wait on each other.
+    const { rows } = await tx.execute<{
+      part: string
+      phone: string | null
+    }>(sql`
+      with asked as (
+        select distinct unnest(${sql.param(parts)}::text[]) as part
+      ), before as (
+        select part, phone from ${latestChanges}
+        where athlete_id = ${athleteId} and part in (select part from asked)
+      ), kept as (
+        insert into ${latestChanges} as latest (athlete_id, part, made_at, phone)
+        select ${athleteId}, part, ${madeAt.toISOString()}::timestamptz, ${phone}
+        from asked order by part
+        on conflict (athlete_id, part) do update
+        set made_at = greatest(latest.made_at, excluded.made_at), phone = excluded.phone
+        where latest.phone = excluded.phone or latest.made_at <= excluded.made_at
+        returning part
+      )
+      select kept.part, before.phone from kept left join before using (part)`)
+    const kept = new Set(rows.map(({ part }) => part))
+    return {
+      late: parts.filter((part) => !kept.has(part)),
+      overtakes: rows.some((row) => row.phone !== null && row.phone !== phone),
+    }
+  },
+})
+
 export const postgresCommandTransaction = (
   athlete: AthleteScope
 ): CommandTransaction<AthleteScope> => ({
@@ -104,7 +141,10 @@ export const postgresCommandTransaction = (
   attempt: async (handle) => {
     try {
       return await athlete.tx.transaction(async (savepoint) => {
-        const outcome = await handle({ ...athlete, tx: savepoint })
+        const outcome = await handle(
+          { ...athlete, tx: savepoint },
+          postgresLatestChanges({ ...athlete, tx: savepoint })
+        )
         if (outcome.status === 'refused') throw new Refusal(outcome)
         return outcome
       })

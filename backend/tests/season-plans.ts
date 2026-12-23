@@ -42,17 +42,19 @@ export const sendCommands = async (
   environment: TestEnvironment,
   clerk: Clerk,
   userId: string,
-  commands: readonly Command[]
+  commands: readonly Command[],
+  /** Another phone than the Athlete's one, by its sign-in, and its clock as it sends. */
+  from: { readonly sessionId?: string; readonly sentAt?: string } = {}
 ): Promise<CommandAnswer[]> => {
   const url = environment.services.api?.url
   if (url === undefined) throw new Error('The API is not running.')
   const response = await fetch(`${url}/v1/commands`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${await clerk.sessionToken(userId)}`,
+      Authorization: `Bearer ${await clerk.sessionToken(userId, from)}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ commands }),
+    body: JSON.stringify({ commands, sentAt: from.sentAt }),
   })
   if (response.status !== 200)
     throw new Error(`POST /v1/commands answered ${response.status}.`)
