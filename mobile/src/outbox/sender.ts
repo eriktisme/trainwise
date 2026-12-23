@@ -6,7 +6,10 @@ import type { PhoneDatabase } from '@/update/update'
 import { type SendOutcome, sendWaiting } from './outbox'
 import type { AnyApplies } from './replay'
 
-type Post = (commands: readonly Command[]) => Promise<ApiResult<CommandAnswers>>
+type Post = (
+  commands: readonly Command[],
+  sentAt: Date
+) => Promise<ApiResult<CommandAnswers>>
 
 const RETRY_FIRST_MS = 2_000
 const RETRY_MOST_MS = 5 * 60_000
@@ -53,9 +56,9 @@ export const createSender = ({
   let stopped = false
 
   // Answers that arrive after the database closes are dropped; TrainWise answers them again next time.
-  const postUnlessStopped: Post = async (commands) => {
+  const postUnlessStopped: Post = async (commands, sentAt) => {
     if (stopped) return STOPPED
-    const result = await post(commands)
+    const result = await post(commands, sentAt)
     return stopped ? STOPPED : result
   }
 

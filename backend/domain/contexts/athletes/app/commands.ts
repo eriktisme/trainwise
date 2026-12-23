@@ -1,3 +1,5 @@
+import { v5 as uuidv5 } from 'uuid'
+
 import {
   ACCEPTED,
   type CommandHandlers,
@@ -18,6 +20,7 @@ import {
   addInterruption,
   changeInterruption,
   endInterruption,
+  keepBesideNewer,
   removeInterruption,
 } from './interruptions'
 import type { Outcome } from './outcome'
@@ -102,8 +105,21 @@ export const athletesCommandsWith = <Scope>(
           stillPossible: payload.stillPossible ?? [],
         })
       ),
-    changeInterruption: async (athlete, payload) =>
-      answer(await changeInterruption(ports.interruptions(athlete), payload)),
+    changeInterruption: async (athlete, payload, { id, late, overtakes }) =>
+      answer(
+        late === true
+          ? await keepBesideNewer(
+              ports.interruptions(athlete),
+              payload,
+              // From the Command's, so handling it again adds nothing twice.
+              uuidv5(payload.id, id)
+            )
+          : await changeInterruption(
+              ports.interruptions(athlete),
+              payload,
+              overtakes
+            )
+      ),
     endInterruption: async (athlete, payload) =>
       answer(await endInterruption(ports.interruptions(athlete), payload)),
     removeInterruption: async (athlete, payload) =>

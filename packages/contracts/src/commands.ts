@@ -142,6 +142,8 @@ export const COMMAND_BATCH_LIMIT = 50
 /** What `POST /v1/commands` takes: Commands in the order the Athlete made them. */
 export const CommandBatch = z.object({
   commands: z.array(Command).min(1).max(COMMAND_BATCH_LIMIT),
+  /** The phone's clock as it sent them, so TrainWise can put right one that is off; an older app leaves it out. */
+  sentAt: z.iso.datetime().optional(),
 })
 
 export type CommandBatch = z.infer<typeof CommandBatch>
