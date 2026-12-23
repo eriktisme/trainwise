@@ -134,7 +134,9 @@ export const UpdatePage = z.object({
   seasonPlans: SeasonPlans.optional(),
   /**
    * What the plan leaves out since the Athlete declined a Draft, whole on
-   * every page; null when nothing is, and absent from an older API, which
+   * every page and apart from `seasonPlans`, since it can change without
+   * either Version changing, such as when the Athlete undoes the change they
+   * declined; null when nothing is, and absent from an older API, which
    * leaves what the phone has.
    */
   notPlanned: NotPlanned.nullable().optional(),
@@ -165,9 +167,10 @@ export const UpdatePage = z.object({
   workoutOptions: z.array(WorkoutOptions).max(30).optional(),
   /**
    * Each Threshold that recent Activities show has likely moved, at most one
-   * per Sport and measure, whole on an Update's last page, so one answered or
-   * no longer shown simply stops arriving; absent from other pages and from
-   * an older API, which leave what the phone has.
+   * per Sport and measure, whole on each page once no more Activities wait,
+   * so also while Coach turns still page, so one answered or no longer shown
+   * simply stops arriving; absent from other pages and from an older API,
+   * which leave what the phone has.
    */
   thresholdProposals: z.array(ThresholdProposal).max(4).optional(),
   /**

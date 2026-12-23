@@ -12,7 +12,6 @@ A phone can run an older build for weeks, and an API can be rolled back, so most
 ## Where to start
 
 Each shape's comments say what it holds.
-What decides its content is told where it is decided.
 
 | To change                                                  | Start at                                     | Its rules                                                                                                                                        |
 | ---------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -46,7 +45,8 @@ The console's shapes may change freely, since both its sides ship in one deploy 
   In a closed list, one new word would make an older phone refuse the whole answer.
 - **A new word in a closed list an Update carries goes only to a phone that asks for it.** Gear time off is one, asked for with `STILL_POSSIBLE_PARAMETER`.
   Test: `reaches a phone that asks for it, and an older phone gets what it can read`.
-- **What one phone cannot read must not stop its Updates.** The API checks each Proposal, Workout's options, Race Week, Forecast, Insight, race result and Threshold Proposal on its own, and leaves out and logs one that breaks its shape.
+- **What one phone cannot read must not stop its Updates.** The API checks each Proposal, Workout's options, Race Week, Forecast, Insight, race result, Threshold Proposal and the Weekly Review on its own, and leaves out and logs one that breaks its shape.
+  One bad Activity or Coach turn still fails the whole page.
 - **The API sends codes and numbers, and the phone words them.**
   Only what is said in a Conversation with the Coach and a refusal's `message` come as sentences.
 - **Health data travels as closed choices**, never in the Athlete's own words: time off, Pain Reports, Check-ins and answers about an Activity.
@@ -72,7 +72,8 @@ An [Update](../../GLOSSARY.md) asks `GET /v1/updates` what changed since the las
   A phone from before Coach turns does not ask for them, and its cursor keeps its place among them, so once updated it gets every one.
 - **Everything else comes whole and replaces what the phone has.** Anything missing from it is gone, so nothing needs a list of removed IDs, which would only grow, and a reinstalled phone has it all after one Update.
   Two large ones, the Season Plans and the Exercise List, are left out while the phone names the copy TrainWise holds.
-- **What is small comes on every page, and what is long or costs the API work only on the last**, the one with `hasMore` false, so the quick Updates during an Import stay light.
+- **What is small comes on every page, and what is long or costs the API work only on the last**, the one with `hasMore` false, so an Update of many pages works it out once.
+  Threshold Proposals come as soon as no more Activities wait, even while Coach turns still page.
 - **A field left out of a page means unchanged, and null or empty means there is none.** So an older API that leaves one out never clears it from the phone.
   A record inside a page always comes in full, so what is left out of one reads as unknown or as its default.
   Test: `keeps them when an older API says nothing about them`.
@@ -85,14 +86,15 @@ An [Update](../../GLOSSARY.md) asks `GET /v1/updates` what changed since the las
 
 A season as both the current plan and the Draft may take at most 100 KB gzipped, as it crosses the network.
 On 23 December 2026 the largest of the engine's golden seasons took 21 KB, and one stretched to a year 32 KB; `season-plans.spec.ts` in `backend/workers/api/src/` builds both and holds the budget.
-That is still too much to send every few seconds while an Import runs.
+That is too much to send every few seconds during an Import.
 
 - **Sent once.** A Version never changes once drafted, so the phone names the IDs it holds, as `heldSeasonPlans` writes them, and the API leaves the Season Plans out while they match.
 - **Raise `SEASON_PLAN_FORMAT` whenever a Version gains a field or the API sends more of it.** Otherwise a phone holding that Version never gets the new part.
 - **Each side knows its own format.** The phone keeps a Version's as the lower of the one it came in and its own, since its build drops newer fields, and counts one that came without as 0.
   It then names the lowest it holds and the newest it knows.
   The API sends the Versions again unless the one held is the lower of the phone's newest and its own.
-- **So a new part arrives once, whichever side ships first**, and an API rolled back sends its own shape again.
+- **So a new part arrives once, whichever side ships first.** With the API at 6 and the app at 5, the phone keeps 5 and nothing is sent again; once the app is at 6, they come once more.
+  An API rolled back sends its own shape again.
   A phone from before formats names none and is matched by IDs alone, since it would drop the new field anyway.
   Test: `sends a held Version again once the phone keeps the format the API sends, and never while it cannot`.
 - **What Workouts share is sent once, and named by its place in the list**: steps, targets, lists of Exercises and reasons.
@@ -108,7 +110,7 @@ An Update brings TrainWise's changes to the phone; a [Command](../../GLOSSARY.md
 The app shows the change at once and keeps its Command in an outbox until it has signal, so one can arrive weeks later, from a build long replaced.
 
 - **Sending again is always safe.** The API answers a Command it knows as it did before, and changes nothing.
-  It forgets only one refused as `unknown command`, or refused for now, so that one can still be accepted later.
+  It forgets only one refused as `unknown command`, or refused for now, but the phone takes every refused change off the screen and never sends it again.
 - **Order holds.** `POST /v1/commands` handles Commands in the order they were made and stops at the first that fails with an error, so fewer answers than Commands means the rest wait to be sent again.
   Test: `that fails keeps those before it and stops those after it, so order holds`.
 - **A change to a record carries all of it as it should be from now on**, not what to edit, so handling it twice gives the same result.
@@ -116,7 +118,7 @@ The app shows the change at once and keeps its Command in an outbox until it has
 - **A refusal has a `reason` for code, which never changes once used, and a `message` the app shows as it is.**
 - **What a Command changes must come back in the next Update.** The phone shows an accepted change itself only until the first Update that starts afterwards is complete, as [the app](../../mobile/README.md#what-screens-show) describes; one that Update does not bring would vanish from the screen.
   Test: `keeps an accepted change until the next Update brings the same result`.
-- **A new Command** follows [the steps in `sync`](../../backend/domain/contexts/sync/README.md#adding-a-command), and the API that knows it is deployed before the app that sends it.
+- **A new Command** follows [the steps in `sync`](../../backend/domain/contexts/sync/README.md#adding-a-command), and its API is deployed before the app that sends it, since a refused one is lost.
 
 ## The Export
 
@@ -141,4 +143,4 @@ All of them are defaults, not the owner's choices.
 
 ## Owner choices
 
-- The Fuelling Checklist's ticks stay on the phone, so no Command or Update carries them, since they matter for one week and are not training data (`fuellingTicks`).
+- The Fuelling Checklist's ticks stay on the phone, so no Command or Update carries them, since they matter for one week and are not training data (#183, `fuellingTicks`).

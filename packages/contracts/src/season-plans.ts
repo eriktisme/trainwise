@@ -172,7 +172,8 @@ export const PlannedWorkout = z.object({
    * How to fuel a run or ride long enough to need it, before, during and
    * after; absent for a shorter one, strength, a Goal Event, and from an
    * older API. Sent with each Workout rather than once for the Version, since
-   * the repeats all but vanish once compressed.
+   * it needs no table of its own on the phone and the repeats all but vanish
+   * once compressed.
    */
   fuelling: z.array(FuellingStep).max(10).optional(),
 })
