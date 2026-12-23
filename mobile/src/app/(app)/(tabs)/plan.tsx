@@ -40,6 +40,7 @@ import { useToday } from '@/time-off/today'
 import { pullToUpdate, updateNow } from '@/update/background'
 import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
@@ -261,11 +262,7 @@ function NoPlan({
     )
   if (state === 'failed')
     return (
-      <ErrorState
-        title="Your season plan did not come in"
-        message="TrainWise could not reach its server. Trying again usually works."
-        onRetry={retry}
-      />
+      <UpdateFailed title="Your season plan did not come in" onRetry={retry} />
     )
   return (
     <View testID="plan-empty">

@@ -54,6 +54,7 @@ const connected = async () => {
       },
     },
     secrets,
+    alone: (_, revoke) => revoke(),
     budget: { reserve: async () => NOW, pauseUntil: async () => {} },
     now: () => NOW,
     sleep: async () => {},
@@ -102,15 +103,18 @@ describe('revoking before erasure', () => {
     expect(sent).toEqual([])
   })
 
-  it('stops when Intervals.icu does not answer, so a retry revokes the token before it is deleted', async () => {
-    const { revoking, tokens, failRevocations } = await connected()
-    await failRevocations(503)
+  it.each([400, 403, 404, 408, 503])(
+    'leaves the token to revoke later when Intervals.icu answers %i',
+    async (status) => {
+      const { revoking, tokens, failRevocations } = await connected()
+      await failRevocations(status)
 
-    const revoked = await revokeBeforeErasure(revoking)
+      const revoked = await revokeBeforeErasure(revoking)
 
-    expect(revoked).toEqual({ outcome: 'unavailable', retryAfterSeconds: 60 })
-    expect((await tokens()).revoked).toEqual([])
-  })
+      expect(revoked).toEqual({ outcome: 'later' })
+      expect((await tokens()).revoked).toEqual([])
+    }
+  )
 
   it('stops without sending while the request budget is spent for longer than the Athlete should wait', async () => {
     const { revoking, sent } = await connected()
@@ -120,7 +124,7 @@ describe('revoking before erasure', () => {
       budget: { reserve: async () => NOW + 30_000, pauseUntil: async () => {} },
     })
 
-    expect(revoked).toEqual({ outcome: 'unavailable', retryAfterSeconds: 30 })
+    expect(revoked).toEqual({ outcome: 'later' })
     expect(sent).toEqual([])
   })
 })

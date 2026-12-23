@@ -486,7 +486,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         d.n >= startDay &&
         d.reasons.some((each) => each.code === 'sports-still-possible')
     )
-    // A Sport's load that jumps at once, running above all, is what injures people (Gabbett, 2016), so a Sport left alone takes the same step a Week may.
+    // The load of a Sport left out would pile onto the one left, so that one takes at most the step a Week may: our own caution, as `RAMP_CAP` is.
     const sportMostLoad = limited
       ? Object.fromEntries(
           sports.map((sport) => {

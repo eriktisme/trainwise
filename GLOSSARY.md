@@ -165,7 +165,7 @@ _Avoid_: absence, break, exception
 
 **Sports Still Possible**:
 The **Athlete**'s **Chosen Sports** they can still do during a holiday, travel, a busy period or gear out of use, such as running while their bike is in for repair.
-The **Training Engine** plans only those **Sports** on its days, one session a day except when only gear is out, keeps hard sessions, long sessions and strength, and lets each **Sport** grow only as far as is safe from one **Week** to the next, dropping what does not fit.
+The **Training Engine** plans only those **Sports** on its days, one session a day except when only gear is out, keeps hard sessions, long sessions and strength, and lets each **Sport** grow at most 10% over its busiest recent **Week**, dropping what does not fit.
 When it names none, nothing is planned on those days.
 _Avoid_: open sports, allowed sports, remaining sports
 

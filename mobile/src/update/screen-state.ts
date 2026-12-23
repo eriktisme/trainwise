@@ -23,3 +23,11 @@ export const screenState = (
   if (failure === null) return 'loading'
   return failure === 'offline' ? 'offline' : 'failed'
 }
+
+/** Why the first Update failed, never blaming TrainWise's server for a page the phone could not store. */
+export const whyFailed = (
+  update: Pick<UpdateState, 'failure'> | undefined
+): string =>
+  update?.failure === 'not stored'
+    ? 'Could not update. Try again in a moment.'
+    : 'TrainWise could not reach its server. Trying again usually works.'

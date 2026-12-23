@@ -6,7 +6,14 @@ import { formatDayOfYear, keepTogether } from '@/format/format'
 import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { dateOf } from '@/plan/days'
 import { draftReview, type LanePhase } from '@/plan/draft-compare'
-import { ApproveFooter, NoDraft, Tag, Was } from '@/plan/draft-parts'
+import {
+  ApproveFooter,
+  ExerciseChangeLine,
+  NoDraft,
+  spokenExercise,
+  Tag,
+  Was,
+} from '@/plan/draft-parts'
 import { tradeOffLines } from '@/plan/trade-offs'
 import { usePlans } from '@/plan/use-plans'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
@@ -18,13 +25,13 @@ const TITLE = 'The new draft'
 
 /** What a Draft changes from the current plan, before the Athlete approves it, read from the phone so it opens offline. */
 export default function DraftReviewScreen() {
-  const { current, draft, today } = usePlans()
+  const { current, draft, today, own } = usePlans()
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   if (current === undefined || draft === undefined)
     return <NoDraft title={TITLE} />
 
-  const review = draftReview(current, draft, today)
+  const review = draftReview(current, draft, today, own)
   const givesUp = tradeOffLines(draft.tradeOffs, {
     goalEvents: events,
     timeOff,
@@ -87,9 +94,33 @@ export default function DraftReviewScreen() {
           </View>
         ))}
       </View>
+      {review.ownDropped === undefined ? null : (
+        <Text testID="draft-own-dropped">{review.ownDropped}</Text>
+      )}
+      {review.exercises.length === 0 ? null : (
+        <View testID="draft-exercises">
+          <Text variant="label" accessibilityRole="header">
+            Exercises
+          </Text>
+          {review.exercises.map((change) => (
+            <View
+              key={change.key}
+              testID="draft-exercise"
+              accessible
+              accessibilityLabel={`${spokenExercise(change)}. ${change.when}`}
+              className="gap-0.5 border-b border-border py-3"
+            >
+              <ExerciseChangeLine change={change} />
+              <Text variant="caption">{keepTogether(change.when)}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       {review.moved.length === 0 ? (
         <Text>
-          Every phase stays where it is. Open one to see which days change.
+          {review.days === 0
+            ? 'Every phase, workout and exercise stays the same.'
+            : 'Every phase stays where it is. Open one to see which days change.'}
         </Text>
       ) : (
         <View
@@ -145,20 +176,20 @@ export default function DraftReviewScreen() {
         {/* With nothing moved every phase is the same, so each opens to show its changed days. */}
         {review.moved.length > 0
           ? null
-          : review.same.map((name, index) => (
+          : review.same.map(({ name, days }, index) => (
               <PhaseRow
                 key={name}
                 index={index}
                 name={name}
                 tag=""
-                now=""
+                now={days}
                 was=""
               />
             ))}
       </View>
       {review.moved.length === 0 || review.same.length === 0 ? null : (
         <Text variant="caption">
-          {`${review.same.join(', ')} ${review.same.length === 1 ? 'stays where it is' : 'stay where they are'}.`}
+          {`${review.same.map(({ name }) => name).join(', ')} ${review.same.length === 1 ? 'stays where it is' : 'stay where they are'}.`}
         </Text>
       )}
       {givesUp.length === 0 ? null : (

@@ -89,6 +89,7 @@ export const changeLine = (
   return {
     availability: 'When you can train',
     sports: 'Your sports',
+    exercises: 'The exercises you like and avoid',
     thresholds: 'Your Thresholds',
     pain: 'Pain you reported',
   }[kind]

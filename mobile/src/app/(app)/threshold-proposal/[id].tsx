@@ -11,6 +11,7 @@ import {
 import type { EvidenceLine } from '@/thresholds/proposal-view'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Stacking } from '@/ui/stacking'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
@@ -65,11 +66,7 @@ export default function ThresholdProposalScreen() {
             onRetry={retry}
           />
         ) : state === 'failed' ? (
-          <ErrorState
-            title="This did not come in"
-            message="TrainWise could not reach its server. Trying again usually works."
-            onRetry={retry}
-          />
+          <UpdateFailed title="This did not come in" onRetry={retry} />
         ) : (
           <Waiting
             waiting={state === 'loading'}

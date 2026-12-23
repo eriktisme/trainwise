@@ -62,9 +62,8 @@ So it is kept as Versions, and the current Season Plan is the Version approved l
 - **Keeping a day makes a new Version.** A Version never changes, so when the Draft planned a kept day differently, TrainWise stores a second one, the Draft with those days put back, and approves that instead.
   Its `kept_until` says up to which day it holds the Athlete's own days.
 - **Pain can still ease a kept today.** Accepting a Draft leaves a waiting pain Proposal stale, so it is offered again against the new Version, as [Pain](#pain) describes.
-- **The phone keeps the same days, but always today too.** Accepting on the phone applies the rule there, as `daysKept` in the app, so it works offline.
-  It keeps today as the current plan has it even when the server lets the Draft ease or empty it, and shows the server's today once the next Update brings the Version approved.
-  A change to the rule here needs one there.
+- **The phone keeps the same days.** Accepting on the phone applies the rule there, as `daysKept` in the app, so it works offline.
+  `DRAFT_APPROVAL_EXAMPLES` holds both to one rule.
 - **The plan keeps its past.** A Draft starts on today, so what shows the Athlete their plan reads `seasonPlanWithPastOf` or `seasonPlansOf`, which put the earlier days back.
   A change to the plan is still made to the Version itself.
 - **Accepting catches up.** When the inputs moved on while the Draft waited, or the Athlete's recovery Week rhythm did, accepting drafts again on top at once.
@@ -391,6 +390,7 @@ They are defaults, with no record that the owner decided them, except two: the 8
 - Any change to the plan brings an unanswered pain Proposal back, and one the Athlete declined never comes back (`easePainAgain`).
 - Time off from today changes today while nothing is done, although a session not yet synced can then be taken off, the trade-off Proposals already make (`takes an unstarted run off today for time off from today, as soon as its Draft is approved`). #566
 - A day of time off opens only on the Athlete's own word to the Coach, since time off is their word that they cannot train (`outOfInterruption`); the record is the comment on `TIME_OFF` in the Coach's instructions, from #469.
+- A Draft's easy Workout replaces today's hard one, cut to its minutes, from another Sport too once the Draft drops the hard one's, so no injured Athlete keeps it (`easyFor`).
 - An easier day may swap the session with a later easy one, as the last resort after easing and shortening (`easierDay`). #214
 - A new Threshold value is a kind of Proposal, so it never changes without the Athlete (`approveThresholdProposal`). #142
 - A change is drafted by comparing inputs, not times, so none is missed around an approval (`inputsMoved`). #235

@@ -13,7 +13,7 @@ import * as schema from '@/db/schema'
 import type { Apply } from '@/outbox/replay'
 import type { PhoneDatabase } from '@/update/update'
 
-import { withExerciseChanges } from '@/strength/overlay'
+import { ownChangesIn, withExerciseChanges } from '@/strength/overlay'
 
 import { dayOf } from './days'
 import { approving } from './kept-days'
@@ -176,20 +176,20 @@ export interface SeasonPlansOnPhone {
   readonly current: PlanRow | undefined
   /** The Draft waiting for approval, or undefined when there is none. */
   readonly draft: PlanRow | undefined
+  /** The Workouts of the current Season Plan, by ID, whose exercises the Athlete changed. */
+  readonly own: ReadonlySet<string>
 }
 
 export const readSeasonPlans = (db: PhoneDatabase): SeasonPlansOnPhone => {
   const rows = db.select().from(schema.seasonPlanVersions).all()
+  const changes = db.select().from(schema.exerciseChanges).all()
   const current = rows.find((row) => row.approved)
+  const draft = rows.find((row) => !row.approved)
   return {
-    current:
-      current === undefined
-        ? undefined
-        : withExerciseChanges(
-            current,
-            db.select().from(schema.exerciseChanges).all()
-          ),
-    draft: rows.find((row) => !row.approved),
+    current: current && withExerciseChanges(current, changes),
+    // Accepting keeps a change of theirs where the Draft plans the same exercises, so it shows it too.
+    draft: draft && withExerciseChanges(draft, changes),
+    own: current === undefined ? new Set() : ownChangesIn(current, changes),
   }
 }
 

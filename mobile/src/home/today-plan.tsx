@@ -42,6 +42,7 @@ import { TYPE_NAMES } from '@/time-off/rules'
 import { updateNow } from '@/update/background'
 import { useLanded } from '@/update/landed'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Card, InCard } from '@/ui/card'
 import { Icon } from '@/ui/icon'
@@ -180,9 +181,8 @@ export function TodayPlan({
       )
     if (state === 'failed')
       return (
-        <ErrorState
+        <UpdateFailed
           title="Your season plan did not come in"
-          message="TrainWise could not reach its server. Trying again usually works."
           onRetry={retry}
         />
       )

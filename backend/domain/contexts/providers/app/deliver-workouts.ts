@@ -31,7 +31,6 @@ export interface IntervalsCalendarApi {
   /** Deletes the events TrainWise made with these external IDs; one already gone is ignored. */
   readonly remove: (request: {
     readonly accessToken: string
-    readonly providerAthleteId: string
     readonly externalIds: readonly string[]
   }) => Promise<IntervalsAnswer<null>>
 }
@@ -230,16 +229,13 @@ export const deliverWorkouts = async (
       ids = upserted.value
     }
     if (remove.length > 0) {
-      const removed = await askIntervals(
-        ports,
-        (accessToken, providerAthleteId) =>
-          ports.calendar.remove({
-            accessToken,
-            providerAthleteId,
-            externalIds: remove.map(({ key }) =>
-              externalIdOf(ports.athleteId, key)
-            ),
-          })
+      const removed = await askIntervals(ports, (accessToken) =>
+        ports.calendar.remove({
+          accessToken,
+          externalIds: remove.map(({ key }) =>
+            externalIdOf(ports.athleteId, key)
+          ),
+        })
       )
       if (removed.outcome !== 'answered') return await failed(removed)
     }

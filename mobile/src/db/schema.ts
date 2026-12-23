@@ -227,6 +227,8 @@ export const updateState = sqliteTable(
         'rate limited',
         'rejected',
         'failed',
+        // The page came, but the phone could not store it.
+        'not stored',
       ],
     }),
   },

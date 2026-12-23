@@ -18,8 +18,10 @@ import { planningEraser } from '@/domain/contexts/planning'
 import {
   clearHevyBeforeErasure,
   type ImportSettings,
+  keepRevocation,
   providersEraser,
   type RequestBudget,
+  revocationOf,
   revokeIntervalsBeforeErasure,
 } from '@/domain/contexts/providers'
 import { syncEraser } from '@/domain/contexts/sync'
@@ -63,7 +65,8 @@ export const ERASERS: readonly Eraser[] = [
 ]
 
 /**
- * Erases a real Athlete's account: revokes their Intervals.icu token and
+ * Erases a real Athlete's account: revokes their Intervals.icu token, or
+ * keeps it sealed to revoke later when Intervals.icu does not answer, and
  * empties their TrainWise routines in Hevy, deletes their PostHog person
  * and the product events the app sent, and the Message Batches the Coach
  * sent to Anthropic, then deletes every row of theirs in one transaction as trainwise_erasure, which
@@ -94,10 +97,9 @@ export const eraseAthlete = (
         budget
       )
       // Best effort: Hevy's token cannot be revoked through its API, so an emptied routine is all there is to leave behind.
-      if (revoked.outcome !== 'unavailable')
-        await clearHevyBeforeErasure(connection, athleteId, settings).catch(
-          () => undefined
-        )
+      await clearHevyBeforeErasure(connection, athleteId, settings).catch(
+        () => undefined
+      )
       return revoked
     },
     forgetPerson: () => deletePostHogPerson(posthog, userId),
@@ -124,14 +126,19 @@ export const eraseAthlete = (
         throw error
       }
     },
-    deleteRows: async () =>
+    deleteRows: async ({ revokeLater }) =>
       (await asRealAthlete(
         connection,
         athleteId,
         async (athlete) => {
+          const revocation = revokeLater
+            ? await revocationOf(athlete, settings)
+            : undefined
           await athlete.tx.execute(sql`set local role trainwise_erasure`)
           // A Workflow may have recorded a send since deleteBatches; holding the User's lock alone, none can record one now, or after the Athlete is gone.
           if (await sendsBatches(athlete)) return 'batches left' as const
+          if (revocation !== undefined)
+            await keepRevocation(athlete.tx, revocation)
           await eraseFromAudit(athlete)
           for (const eraser of ERASERS) await eraser.erase(athlete)
           await rememberErased(athlete)

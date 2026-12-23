@@ -2,34 +2,39 @@ import { INTERVALS } from '../domain/connection'
 import type { RequestBudget } from './import'
 import type { AthletesConnections, IntervalsApi, Secrets } from './ports'
 
-// The Athlete is waiting on the answer, so a busy budget sends them back to try again rather than hold the request.
+// The Athlete is waiting on the answer, so a busy budget leaves it for later rather than hold the request.
 const LONGEST_WAIT_MS = 5_000
-// Intervals.icu gave no Retry-After, so the Athlete is asked to try again after a minute.
-const RETRY_AFTER_SECONDS = 60
+
+/**
+ * Revokes unless another Athlete is connected to the account, `held`, or
+ * someone is connecting just now, `connecting`, so no other Connection ends.
+ */
+export type RevokeAlone = (
+  account: string,
+  revoke: () => ReturnType<IntervalsApi['revoke']>
+) => Promise<'revoked' | 'held' | 'connecting' | 'unavailable'>
 
 export interface RevokePorts {
   readonly athleteId: string
   readonly connections: Pick<AthletesConnections, 'find'>
   readonly intervals: Pick<IntervalsApi, 'revoke'>
   readonly secrets: Pick<Secrets, 'openToken'>
+  readonly alone: RevokeAlone
   readonly budget: RequestBudget
   readonly now: () => number
   readonly sleep: (ms: number) => Promise<void>
 }
 
-/** Whether erasing may go on: only `unavailable` stops it, so a retry revokes the token before it is deleted. */
-export type Revoking =
-  | {
-      readonly outcome: 'revoked' | 'not connected' | 'unopenable'
-    }
-  | { readonly outcome: 'unavailable'; readonly retryAfterSeconds: number }
+/** `later` leaves the token to revoke once the Athlete is erased. */
+export interface Revoking {
+  readonly outcome: 'revoked' | 'not connected' | 'unopenable' | 'later'
+}
 
 /*
  * Revokes the Athlete's Intervals.icu token before their account is erased,
  * so Intervals.icu stops listing TrainWise for them. A token Intervals.icu
  * already refuses counts as revoked, and one that does not open, such as one
  * sealed with an old key, can be used by nobody, so neither stops erasing.
- * It holds no transaction while it asks Intervals.icu.
  */
 export const revokeBeforeErasure = async (
   ports: RevokePorts
@@ -41,13 +46,11 @@ export const revokeBeforeErasure = async (
     .catch(() => undefined)
   if (token === undefined) return { outcome: 'unopenable' }
   const waitMs = (await ports.budget.reserve(LONGEST_WAIT_MS)) - ports.now()
-  if (waitMs > LONGEST_WAIT_MS)
-    return {
-      outcome: 'unavailable',
-      retryAfterSeconds: Math.ceil(waitMs / 1000),
-    }
+  if (waitMs > LONGEST_WAIT_MS) return { outcome: 'later' }
   if (waitMs > 0) await ports.sleep(waitMs)
-  return (await ports.intervals.revoke(token)) === 'revoked'
-    ? { outcome: 'revoked' }
-    : { outcome: 'unavailable', retryAfterSeconds: RETRY_AFTER_SECONDS }
+  const revoked = await ports.alone(connection.providerAthleteId, () =>
+    ports.intervals.revoke(token)
+  )
+  // An account another Athlete holds is settled later too, since that one may be erasing just now.
+  return { outcome: revoked === 'revoked' ? 'revoked' : 'later' }
 }

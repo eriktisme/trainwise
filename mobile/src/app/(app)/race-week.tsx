@@ -49,6 +49,7 @@ import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
@@ -98,9 +99,8 @@ export default function RaceWeekScreen() {
             onRetry={retry}
           />
         ) : state === 'failed' ? (
-          <ErrorState
+          <UpdateFailed
             title="Your race week did not come in"
-            message="TrainWise could not reach its server. Trying again usually works."
             onRetry={retry}
           />
         ) : (

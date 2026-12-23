@@ -23,8 +23,8 @@ const recording = (
       steps.push('delete batches')
       return true
     },
-    deleteRows: async () => {
-      steps.push('delete rows')
+    deleteRows: async ({ revokeLater }: { revokeLater: boolean }) => {
+      steps.push(revokeLater ? 'delete rows, revoke later' : 'delete rows')
       return 'erased' as const
     },
   }
@@ -56,18 +56,16 @@ describe('erasing an Athlete', () => {
     ])
   })
 
-  it('deletes nothing while Intervals.icu cannot revoke, so a retry still holds the token to revoke', async () => {
-    const { ports, steps } = recording({
-      outcome: 'unavailable',
-      retryAfterSeconds: 60,
-    })
+  it('goes on without Intervals.icu, keeping what revokes the token later', async () => {
+    const { ports, steps } = recording({ outcome: 'later' })
 
-    expect(await erase(ports)).toEqual({
-      outcome: 'unavailable',
-      waitingOn: 'Intervals.icu',
-      retryAfterSeconds: 60,
-    })
-    expect(steps).toEqual(['revoke'])
+    expect(await erase(ports)).toEqual({ outcome: 'erased' })
+    expect(steps).toEqual([
+      'revoke',
+      'forget person',
+      'delete batches',
+      'delete rows, revoke later',
+    ])
   })
 
   it('deletes no row while PostHog cannot delete the person, so a retry still knows whose events to delete', async () => {

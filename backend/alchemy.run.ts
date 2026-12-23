@@ -503,7 +503,7 @@ export default Alchemy.Stack(
         JOBS: Cloudflare.WorkerEntrypoint(jobs, relayBinding.entrypoint),
         // Records what an Intervals.icu or Hevy webhook asks, for every Athlete holding the account it names.
         WEBHOOKS: Cloudflare.WorkerEntrypoint(jobs, webhooksBinding.entrypoint),
-        // Erases an account: the jobs Worker revokes the token through the budget, deletes the PostHog person and deletes the rows as trainwise_erasure.
+        // Erases an account: the jobs Worker revokes the token through the budget or keeps it to revoke later, deletes the PostHog person and deletes the rows as trainwise_erasure.
         ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
         // Before a disconnect, deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, through the budget.
         CALENDAR: Cloudflare.WorkerEntrypoint(jobs, calendarBinding.entrypoint),

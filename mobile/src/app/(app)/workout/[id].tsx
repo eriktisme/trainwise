@@ -54,6 +54,7 @@ import { dayOf } from '@/time-off/rules'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
@@ -214,9 +215,8 @@ export default function WorkoutScreen() {
             onRetry={retry}
           />
         ) : state === 'failed' ? (
-          <ErrorState
+          <UpdateFailed
             title="Your season plan did not come in"
-            message="TrainWise could not reach its server. Trying again usually works."
             onRetry={retry}
           />
         ) : (

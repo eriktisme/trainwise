@@ -7,16 +7,28 @@ import {
   changedDays,
   named,
   pairPhases,
-  workoutKey,
+  sameDay,
+  sameWorkouts,
 } from './changes'
+import {
+  changesExercises,
+  type ComparedPlan,
+  compareExercises,
+  exerciseChangeRow,
+  type ExerciseChangeRow,
+  type ListedWorkout,
+  ownDroppedLine,
+  planExerciseChanges,
+  repeatedWhen,
+  sameWorkoutIn,
+  workoutsOf,
+} from './compare-exercises'
 import { addDays, dateOf, daysBetween } from './days'
 import { minutesOf, type WeekMinutes, weekHours } from './phase-detail'
 import type { GoalEventFacts } from './season'
 import { workoutDetail, workoutTitle } from './workout'
 
-interface Plan {
-  readonly phases: readonly PlannedPhase[]
-}
+type Plan = ComparedPlan
 
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`
@@ -55,13 +67,20 @@ export interface DraftReview {
   /** The first and last month the lanes cover, for their ends. */
   readonly ends: { readonly from: string; readonly to: string }
   readonly moved: readonly MovedPhase[]
-  /** The Draft's Phases it leaves where they were, by name. */
-  readonly same: readonly string[]
+  /** The Draft's Phases it leaves where they were, and how many of their days change. */
+  readonly same: readonly { readonly name: string; readonly days: string }[]
+  /** Each change of exercises once, however many Workouts it is in. */
+  readonly exercises: readonly (ExerciseChangeRow & { readonly when: string })[]
+  /** The Athlete's own exercise changes it drops, in words, or undefined. */
+  readonly ownDropped: string | undefined
   /** How many days from today on the Draft changes. */
   readonly days: number
   /** "7 h", a typical Week ahead in the Draft, and what it is now, when they differ. */
   readonly hours: { readonly now: string; readonly was: string } | undefined
 }
+
+const dayCount = (days: number) =>
+  days === 0 ? 'Same' : plural(days, 'day changes', 'days change')
 
 const weeksText = (phase: PlannedPhase) =>
   plural(phase.weeks.length, 'week', 'weeks')
@@ -100,7 +119,8 @@ const MONTHS = [
 export const draftReview = (
   current: Plan,
   draft: Plan,
-  today: string
+  today: string,
+  own?: ReadonlySet<string>
 ): DraftReview => {
   const now = dateOf(today)
   const before = named(current.phases)
@@ -109,7 +129,9 @@ export const draftReview = (
   const kept = new Set(pairs.values())
   const movedOf = new Set<PlannedPhase>()
   const moved: MovedPhase[] = []
-  const same: string[] = []
+  const same: DraftReview['same'][number][] = []
+  const changed = changedDays(current, draft, today)
+  const exercises = planExerciseChanges(current, draft, today, own)
   after.forEach((each, index) => {
     const was = pairs.get(each)
     if (was === undefined) {
@@ -134,7 +156,15 @@ export const draftReview = (
         now: `${spanOf(each.phase, now)} · ${weeksText(each.phase)}`,
         was: `was ${spanOf(was.phase, now)} · ${weeksText(was.phase)}`,
       })
-    } else same.push(each.name)
+    } else
+      same.push({
+        name: each.name,
+        days: dayCount(
+          changed.filter(
+            (day) => each.phase.startsOn <= day && day <= each.phase.endsOn
+          ).length
+        ),
+      })
   })
   for (const each of before)
     if (!kept.has(each)) {
@@ -180,7 +210,13 @@ export const draftReview = (
     },
     moved,
     same,
-    days: changedDays(current, draft, today).length,
+    days: changed.length,
+    exercises: exercises.changes.map((change) => ({
+      ...exerciseChangeRow(change, change.varies),
+      key: change.key,
+      when: repeatedWhen(change, today),
+    })),
+    ownDropped: ownDroppedLine(exercises.ownDropped, today),
     hours:
       hoursNow === undefined || hoursWas === undefined || hoursNow === hoursWas
         ? undefined
@@ -211,8 +247,8 @@ export interface ComparedPhase {
   readonly weeks: readonly ComparedWeek[]
 }
 
-const keysOf = (workouts: readonly PlannedWorkout[]) =>
-  workouts.map(workoutKey).join()
+const on = (workouts: readonly ListedWorkout[], day: string) =>
+  workouts.filter(({ date }) => date === day)
 
 /**
  * One of the Draft's Phases week by week against the current plan, by the
@@ -237,17 +273,14 @@ export const comparePhase = (
       )
     )
   )
+  const wasWorkouts = workoutsOf(current)
+  const nowWorkouts = workoutsOf(draft)
   const weeks = each.phase.weeks.map((week, at): ComparedWeek => {
     const before = old.get(week.startsOn)
-    const days = new Set(
-      [...week.workouts, ...(before?.week.workouts ?? [])].map(
-        ({ date }) => date
-      )
-    )
-    const changedCount = [...days].filter(
-      (day) =>
-        keysOf(week.workouts.filter(({ date }) => date === day)) !==
-        keysOf(before?.week.workouts.filter(({ date }) => date === day) ?? [])
+    const changedCount = Array.from({ length: 7 }, (_, day) =>
+      addDays(week.startsOn, day)
+    ).filter(
+      (day) => !sameDay(on(wasWorkouts, day), on(nowWorkouts, day))
     ).length
     const sameTime =
       before !== undefined && before.week.minutes === week.minutes
@@ -256,11 +289,9 @@ export const comparePhase = (
         ? 'New week'
         : before.name !== each.name
           ? `Was ${before.name} week ${before.at + 1}`
-          : changedCount === 0
-            ? 'Same'
-            : week.workouts.length === 0
-              ? 'No workouts'
-              : plural(changedCount, 'day changes', 'days change')
+          : changedCount > 0 && week.workouts.length === 0
+            ? 'No workouts'
+            : dayCount(changedCount)
     return {
       startsOn: week.startsOn,
       name: `Week ${at + 1}`,
@@ -306,6 +337,12 @@ export interface ComparedDay {
   readonly now: readonly DaySide[]
   readonly was: readonly DaySide[]
   readonly changed: boolean
+  /** Whether more changes than exercises, so what the day was is worth showing whole. */
+  readonly workoutsChange: boolean
+  /** The exercises that change in the day's Workouts. */
+  readonly exercises: readonly ExerciseChangeRow[]
+  /** Whether the Athlete changed these exercises themselves, which the Draft drops. */
+  readonly ownDropped: boolean
 }
 
 /** A Week's seven days in the Draft against the current plan, Monday first. */
@@ -314,39 +351,48 @@ export const compareWeek = (
   draft: Plan,
   monday: string,
   goalEvents: readonly GoalEventFacts[],
-  today: Date
+  today: Date,
+  own: ReadonlySet<string> = new Set()
 ): ComparedDay[] => {
   const events = new Map(goalEvents.map((event) => [event.id, event]))
-  const workoutsOf = (plan: Plan) =>
-    plan.phases.flatMap((phase) => phase.weeks.flatMap((week) => week.workouts))
   const sides = (workouts: readonly PlannedWorkout[], day: string) =>
-    workouts
-      .filter(({ date }) => date === day)
-      .map((workout, at): DaySide => {
-        const event =
-          workout.goalEventId === null
-            ? undefined
-            : events.get(workout.goalEventId)
-        return {
-          key: `${day}-${at}`,
-          sport: workout.sport,
-          title: workoutTitle(workout, event?.name),
-          detail: workoutDetail(workout, event?.priority),
-        }
-      })
+    workouts.map((workout, at): DaySide => {
+      const event =
+        workout.goalEventId === null
+          ? undefined
+          : events.get(workout.goalEventId)
+      return {
+        key: `${day}-${at}`,
+        sport: workout.sport,
+        title: workoutTitle(workout, event?.name),
+        detail: workoutDetail(workout, event?.priority),
+      }
+    })
   const was = workoutsOf(current)
   const now = workoutsOf(draft)
   return Array.from({ length: 7 }, (_, index) => {
     const day = addDays(monday, index)
-    const at = dateOf(day)
+    const before = on(was, day)
+    const after = on(now, day)
+    const altered = after.flatMap((workout) => {
+      const old = sameWorkoutIn(was, workout)
+      const diff = compareExercises(old?.exercises ?? [], workout.exercises)
+      return changesExercises(diff) ? [{ id: old?.id, diff }] : []
+    })
     return {
       day,
-      label: formatDay(at, today),
-      now: sides(now, day),
-      was: sides(was, day),
-      changed:
-        keysOf(now.filter(({ date }) => date === day)) !==
-        keysOf(was.filter(({ date }) => date === day)),
+      label: formatDay(dateOf(day), today),
+      now: sides(after, day),
+      was: sides(before, day),
+      changed: !sameDay(before, after),
+      workoutsChange: !sameWorkouts(before, after),
+      exercises: altered.flatMap(({ diff }) => [
+        ...diff.changes.map((change) => exerciseChangeRow(change)),
+        ...(diff.reordered
+          ? [exerciseChangeRow({ now: undefined, was: undefined })]
+          : []),
+      ]),
+      ownDropped: altered.some(({ id }) => id !== undefined && own.has(id)),
     }
   })
 }

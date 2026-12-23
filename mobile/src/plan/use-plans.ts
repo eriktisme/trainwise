@@ -26,7 +26,10 @@ const readTrained = (db: Database) =>
 export function usePlans() {
   const db = useDatabase()
   const today = useToday()
-  const { current, draft } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+  const { current, draft, own } = useLiveQuery(
+    readSeasonPlans,
+    SEASON_PLAN_TABLES
+  )
   const trained = useLiveQuery(readTrained, ACTIVITY_TABLES)
   const done = new Set(trained.flatMap(({ workoutId }) => workoutId ?? []))
   return {
@@ -36,5 +39,6 @@ export function usePlans() {
     draft: draft && approving(draft, current, today, trained),
     trained,
     done,
+    own,
   }
 }
