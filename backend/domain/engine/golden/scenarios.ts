@@ -1,4 +1,4 @@
-import type { PlanInput } from '@/domain/engine'
+import { addDays, type PlanInput } from '@/domain/engine'
 
 import aEventsAWeekApart from './inputs/a-events-a-week-apart.json'
 import aThenB from './inputs/a-then-b.json'
@@ -116,6 +116,14 @@ export const SCENARIOS: Readonly<Record<string, PlanInput>> = {
         stillPossible: ['running'],
       },
     ],
+  },
+  // The marathon (A) and ride (B) athlete who rides 4 hours every Saturday already: the long ride starts from there and grows towards the ride, within the Week's hours and load.
+  'long-rider': {
+    ...(aThenB as PlanInput),
+    recentRides: [1, 2, 3, 4].map((week) => ({
+      on: addDays(aThenB.startsOn, 5 - week * 7),
+      minutes: 240,
+    })),
   },
   // The chosen-sports athlete, with no gym, choosing full body: bodyweight full-body strength.
   'bodyweight-full-body': {

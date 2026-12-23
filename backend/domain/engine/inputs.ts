@@ -117,7 +117,7 @@ export interface RecentActivity {
   readonly trainingLoad: number
 }
 
-/** How long one of the Athlete's runs took, in whole minutes; a race is left out, since no plan grows from one. */
+/** How long one of the Athlete's runs or rides took, in whole minutes; a race is left out, since no plan grows from one. */
 export interface RecentRun {
   readonly on: Day
   readonly minutes: number
@@ -250,6 +250,8 @@ export interface PlanInput {
    * stored before engine 1.36.0, plans runs as that engine did.
    */
   readonly recentRuns?: readonly RecentRun[]
+  /** Every ride of the same days, which the long ride starts from; absent, as in an input stored before engine 1.37.0, plans rides as that engine did. */
+  readonly recentRides?: readonly RecentRun[]
   /** What the Athlete lifted, to set each exercise's weight; absent or empty plans two reps in reserve instead. */
   readonly strengthHistory?: StrengthHistory
   /**

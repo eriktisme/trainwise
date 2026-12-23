@@ -4,9 +4,9 @@ two-event
     targets: minimum 45:00 likely, stretch 43:00 likely
     rests on: recent-efforts sport=running days=6, threshold sport=running days=28, fitness today=56.4 onTheDay=51.8 move=-0.008, plan-followed due=22 done=21, weeks-to-go weeks=19.9
   2027-01-18, 180 km sportive: low
-    today 5:17:17 (5:00:22 to 6:37:39), on the day 5:20:17 (4:44:00 to 7:00:38)
+    today 5:17:17 (5:00:22 to 6:37:39), on the day 5:20:19 (4:44:02 to 7:00:41)
     targets: minimum finish possible
-    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=28, fitness today=56.4 onTheDay=51.1 move=-0.009, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=29.9
+    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=28, fitness today=56.4 onTheDay=51 move=-0.009, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=29.9
     gaps: long-session-short sport=cycling longestMinutes=179 neededMinutes=238, course-unknown
     improve: build-long-session sport=cycling neededMinutes=238, add-course
   2027-02-15, 10 km race: medium
@@ -14,7 +14,7 @@ two-event
     targets: minimum 45:00 likely, stretch 43:00 likely
     rests on: recent-efforts sport=running days=6, threshold sport=running days=56, fitness today=58.3 onTheDay=52.4 move=-0.01, plan-followed due=22 done=21, weeks-to-go weeks=15.9
   2027-02-15, 180 km sportive: low
-    today 5:17:17 (5:00:22 to 6:37:39), on the day 5:21:10 (4:44:46 to 7:01:47)
+    today 5:17:17 (5:00:22 to 6:37:39), on the day 5:21:12 (4:44:49 to 7:01:51)
     targets: minimum finish possible
     rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=56, fitness today=58.3 onTheDay=51.2 move=-0.012, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=25.9
     gaps: long-session-short sport=cycling longestMinutes=180 neededMinutes=238, course-unknown
@@ -24,21 +24,21 @@ two-event
     targets: minimum 45:00 likely, stretch 43:00 likely
     rests on: recent-efforts sport=running days=6, threshold sport=running days=84, fitness today=58.8 onTheDay=53.7 move=-0.009, plan-followed due=22 done=21, weeks-to-go weeks=11.9
   2027-03-15, 180 km sportive: low
-    today 5:17:17 (5:00:22 to 6:37:39), on the day 5:21:17 (4:46:36 to 7:00:14)
+    today 5:17:17 (5:00:22 to 6:37:39), on the day 5:21:21 (4:46:39 to 7:00:18)
     targets: minimum finish possible
-    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=84, fitness today=58.8 onTheDay=51.5 move=-0.012, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=21.9
+    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=84, fitness today=58.8 onTheDay=51.4 move=-0.013, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=21.9
     gaps: long-session-short sport=cycling longestMinutes=188 neededMinutes=238, course-unknown
     improve: build-long-session sport=cycling neededMinutes=238, add-course
   2027-04-12, 10 km race: medium
-    today 43:43 (41:52 to 45:33), on the day 44:16 (41:32 to 47:00)
+    today 43:43 (41:52 to 45:33), on the day 44:17 (41:33 to 47:01)
     targets: minimum 45:00 likely, stretch 43:00 possible
-    rests on: recent-efforts sport=running days=4, threshold sport=running days=112, fitness today=47.6 onTheDay=41.6 move=-0.013, plan-followed due=22 done=21, weeks-to-go weeks=7.9
+    rests on: recent-efforts sport=running days=4, threshold sport=running days=112, fitness today=47.6 onTheDay=41.4 move=-0.013, plan-followed due=22 done=21, weeks-to-go weeks=7.9
     gaps: threshold-old sport=running days=112
     improve: refresh-threshold sport=running
   2027-04-12, 180 km sportive: low
-    today 5:42:54 (5:17:14 to 7:17:09), on the day 5:45:08 (5:03:53 to 7:35:24)
+    today 5:42:54 (5:17:14 to 7:17:09), on the day 5:46:04 (5:04:43 to 7:36:39)
     targets: minimum finish possible
-    rests on: recent-efforts sport=cycling days=8, threshold sport=cycling days=112, fitness today=47.6 onTheDay=44.6 move=-0.006, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=17.9
+    rests on: recent-efforts sport=cycling days=8, threshold sport=cycling days=112, fitness today=47.6 onTheDay=43.3 move=-0.009, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=17.9
     gaps: threshold-old sport=cycling days=112, long-session-short sport=cycling longestMinutes=193 neededMinutes=248, course-unknown
     improve: refresh-threshold sport=cycling, build-long-session sport=cycling neededMinutes=248, add-course
   2027-05-10, 10 km race: medium
@@ -48,9 +48,9 @@ two-event
     gaps: threshold-old sport=running days=140
     improve: refresh-threshold sport=running
   2027-05-10, 180 km sportive: low
-    today 5:42:54 (5:17:14 to 7:17:09), on the day 5:45:11 (5:07:23 to 7:32:01)
+    today 5:42:54 (5:17:14 to 7:17:09), on the day 5:45:16 (5:07:28 to 7:32:08)
     targets: minimum finish possible
-    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=140, fitness today=55.5 onTheDay=51.8 move=-0.007, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=13.9
+    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=140, fitness today=55.5 onTheDay=51.7 move=-0.007, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=13.9
     gaps: threshold-old sport=cycling days=140, long-session-short sport=cycling longestMinutes=193 neededMinutes=248, course-unknown
     improve: refresh-threshold sport=cycling, build-long-session sport=cycling neededMinutes=248, add-course
   2027-06-03, 10 km race: medium
@@ -60,9 +60,9 @@ two-event
     gaps: threshold-old sport=running days=164
     improve: refresh-threshold sport=running
   2027-06-03, 180 km sportive: low
-    today 5:42:54 (5:17:14 to 7:17:09), on the day 5:46:09 (5:11:12 to 7:30:18)
+    today 5:42:54 (5:17:14 to 7:17:09), on the day 5:46:13 (5:11:16 to 7:30:24)
     targets: minimum finish possible
-    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=164, fitness today=58.8 onTheDay=53.3 move=-0.009, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=10.4
+    rests on: recent-efforts sport=cycling days=12, threshold sport=cycling days=164, fitness today=58.8 onTheDay=53.1 move=-0.01, weight kilograms=74, plan-followed due=22 done=21, weeks-to-go weeks=10.4
     gaps: threshold-old sport=cycling days=164, long-session-short sport=cycling longestMinutes=189 neededMinutes=248, course-unknown
     improve: refresh-threshold sport=cycling, build-long-session sport=cycling neededMinutes=248, add-course
 
@@ -74,19 +74,19 @@ novice
     gaps: no-recent-efforts sport=running days=42, long-session-short sport=running longestMinutes=89 neededMinutes=90
     improve: show-effort sport=running, build-long-session sport=running neededMinutes=90
   2026-12-28, First half marathon: low
-    today 2:06:32 (1:54:38 to 2:18:27), on the day 2:09:34 (1:52:15 to 2:26:54)
+    today 2:06:32 (1:54:38 to 2:18:27), on the day 2:09:36 (1:52:16 to 2:26:55)
     targets: minimum finish likely, stretch 2:10:00 likely
-    rests on: recent-efforts sport=running days=0, threshold sport=running days=56, fitness today=32 onTheDay=24.5 move=-0.023, plan-followed due=16 done=16, weeks-to-go weeks=15.9
+    rests on: recent-efforts sport=running days=0, threshold sport=running days=56, fitness today=32 onTheDay=24.4 move=-0.024, plan-followed due=16 done=16, weeks-to-go weeks=15.9
     gaps: no-recent-efforts sport=running days=42
     improve: show-effort sport=running
   2027-01-25, First half marathon: low
-    today 2:06:32 (1:54:38 to 2:18:27), on the day 2:09:15 (1:53:16 to 2:25:15)
+    today 2:06:32 (1:54:38 to 2:18:27), on the day 2:09:16 (1:53:17 to 2:25:16)
     targets: minimum finish likely, stretch 2:10:00 likely
-    rests on: recent-efforts sport=running days=0, threshold sport=running days=84, fitness today=32.6 onTheDay=25.8 move=-0.021, plan-followed due=16 done=16, weeks-to-go weeks=11.9
+    rests on: recent-efforts sport=running days=0, threshold sport=running days=84, fitness today=32.6 onTheDay=25.7 move=-0.021, plan-followed due=16 done=16, weeks-to-go weeks=11.9
     gaps: no-recent-efforts sport=running days=42
     improve: show-effort sport=running
   2027-02-22, First half marathon: low
-    today 2:06:32 (1:52:06 to 2:20:59), on the day 2:08:31 (1:51:20 to 2:25:42)
+    today 2:06:32 (1:52:06 to 2:20:59), on the day 2:08:32 (1:51:20 to 2:25:43)
     targets: minimum finish likely, stretch 2:10:00 likely
     rests on: recent-efforts sport=running days=0, threshold sport=running days=112, fitness today=33.2 onTheDay=28.1 move=-0.015, plan-followed due=16 done=16, weeks-to-go weeks=7.9
     gaps: no-recent-efforts sport=running days=42, threshold-old sport=running days=112

@@ -4,7 +4,9 @@ import type { EnduranceSport, GoalEvent, PlanInput } from './inputs'
 import {
   growsLongRun,
   longestRunBefore,
+  longRideAim,
   longRunAim,
+  longRunKept,
   mostRunMinutes,
   type RunOn,
 } from './run-length'
@@ -389,6 +391,9 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
   const runs: RunOn[] | undefined = input.recentRuns?.map(
     ({ on, minutes }) => ({ n: dayNumber(on), minutes })
   )
+  const rides: RunOn[] | undefined = input.recentRides?.map(
+    ({ on, minutes }) => ({ n: dayNumber(on), minutes })
+  )
   // The longest run since the long run last started to grow, which the next Weeks never aim under.
   let longestLongRun = 0
   // The last day time off stopped all training, so the long run grows again from the runs since.
@@ -526,11 +531,16 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
     )
       longestLongRun = 0
     lastDayOff = Math.max(lastDayOff, ...interrupted.map(({ n }) => n))
+    const buildsLongs = kind === 'loading' || kind === 'peak'
     const growing =
-      runs !== undefined &&
-      growsLongRun(frame.anchor) &&
-      (kind === 'loading' || kind === 'peak')
-    const runAim =
+      runs !== undefined && growsLongRun(frame.anchor) && buildsLongs
+    // What time off ended no longer counts: the long run and ride grow again from the sessions since.
+    const longestSince = (sessions: readonly RunOn[]) =>
+      longestRunBefore(
+        sessions.filter(({ n }) => n > lastDayOff),
+        frame.monday
+      )
+    const grownRun =
       growing && growsLongRun(frame.anchor)
         ? Math.min(
             Math.max(
@@ -542,12 +552,24 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
             ),
             lastDayOff === -Infinity
               ? Infinity
-              : mostRunMinutes(
-                  longestRunBefore(
-                    runs.filter(({ n }) => n > lastDayOff),
-                    frame.monday
-                  )
-                )
+              : mostRunMinutes(longestSince(runs))
+          )
+        : 0
+    const runAim =
+      runs !== undefined && buildsLongs
+        ? Math.max(grownRun, longRunKept(longestSince(runs)))
+        : undefined
+    const rideAim =
+      rides !== undefined && buildsLongs
+        ? longRideAim(
+            longestSince(rides),
+            ahead.find(
+              ({ sport, priority, date }) =>
+                sport === 'cycling' &&
+                priority !== 'C' &&
+                dayNumber(date) >= frame.monday
+            ) ?? null,
+            kind === 'loading'
           )
         : undefined
     const request = (
@@ -637,6 +659,7 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
       share: level > 0 ? Math.round((target / level) * 100) / 100 : 0,
       ...(runs === undefined ? {} : { runsBefore: runs.slice() }),
       ...(runAim === undefined ? {} : { longRunAim: runAim }),
+      ...(rideAim === undefined ? {} : { longRideAim: rideAim }),
       ...(limits === undefined ? {} : { sportMostLoad: limits }),
     })
     const filled = fillWeek(request(days, sportMostLoad))
@@ -660,7 +683,8 @@ export const planSeason = (raw: PlanInput, whatIf: WhatIf = {}): SeasonPlan => {
         runs?.push({ n: dayNumber(w.date), minutes: w.minutes })
         if (growing && w.kind === 'long')
           longestLongRun = Math.max(longestLongRun, w.minutes)
-      }
+      } else if (w.kind !== 'goal-event' && w.sport === 'cycling')
+        rides?.push({ n: dayNumber(w.date), minutes: w.minutes })
 
     const lastDay = dayOf(frame.monday + 6)
     keyDayBefore = filled.workouts.some(

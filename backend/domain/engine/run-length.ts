@@ -4,6 +4,9 @@ import {
   HALF_MARATHON,
   LONG_ENOUGH_SHARE,
   LONG_LEAST_MINUTES,
+  LONG_RIDE_MOST_MINUTES,
+  LONG_RIDE_STEP_MINUTES,
+  LONG_RUN_MOST_MINUTES,
   LONG_RUN_STEP_MINUTES,
   longMostMinutes,
   RUN_GROWTH_PERCENT,
@@ -57,3 +60,27 @@ export const growsLongRun = (
 export const longRunAim = (anchor: GoalEvent, weeksBefore: number): number =>
   longMostMinutes('running', anchor) * LONG_ENOUGH_SHARE -
   LONG_RUN_STEP_MINUTES * weeksBefore
+
+/** As long as the longest run of the 30 days before, up to the longest long run planned for anyone. */
+export const longRunKept = (longest: number): number =>
+  Math.min(longest, LONG_RUN_MOST_MINUTES)
+
+/**
+ * What the long ride aims for in a loading or Peak Week: as long as the
+ * longest ride of the 30 days before, and a step longer in a loading Week
+ * while an A or B ride is ahead, up to the most for that ride.
+ */
+export const longRideAim = (
+  longest: number,
+  towards: GoalEvent | null,
+  grows: boolean
+): number =>
+  Math.max(
+    Math.min(longest, LONG_RIDE_MOST_MINUTES),
+    grows && towards !== null
+      ? Math.min(
+          longest + LONG_RIDE_STEP_MINUTES,
+          longMostMinutes('cycling', towards)
+        )
+      : 0
+  )

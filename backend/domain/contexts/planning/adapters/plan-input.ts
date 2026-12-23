@@ -11,7 +11,11 @@ import {
 import type { AthleteScope } from '@/domain/db/connection'
 import type { ExercisePreferences, PlanInput } from '@/domain/engine'
 
-import { daysBefore, RECENT_DAYS, recentRunsOf } from '../domain/season-plan'
+import {
+  daysBefore,
+  RECENT_DAYS,
+  recentSessionsOf,
+} from '../domain/season-plan'
 import { preferencesOf } from '../domain/exercise-marks'
 import type { PainReport } from '../domain/pain'
 import { goalEventsOf } from '../queries/goal-events'
@@ -50,6 +54,12 @@ export const planInputOf =
           )
         )
       : new Set<string>()
+    const sessions = recent.map((activity) => ({
+      on: activity.on,
+      sport: activity.sport,
+      durationSeconds: activity.durationSeconds,
+      raced: activity.race === true || racedGoalEvents.has(activity.id),
+    }))
     return {
       startsOn,
       goalEvents,
@@ -101,14 +111,8 @@ export const planInputOf =
         sport: activity.sport,
         trainingLoad: activity.trainingLoad,
       })),
-      recentRuns: recentRunsOf(
-        recent.map((activity) => ({
-          on: activity.on,
-          sport: activity.sport,
-          durationSeconds: activity.durationSeconds,
-          raced: activity.race === true || racedGoalEvents.has(activity.id),
-        }))
-      ),
+      recentRuns: recentSessionsOf('running', sessions),
+      recentRides: recentSessionsOf('cycling', sessions),
       // Left empty, so every weight is a reps-in-reserve cue: the Athlete adds weight themselves, from what they lifted last time.
       strengthHistory: [],
       // Left out until the Athlete chooses, so the engine works their Sports out as it did before.

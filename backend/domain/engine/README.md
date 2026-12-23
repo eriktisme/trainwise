@@ -82,10 +82,7 @@ When the Recovery after one Anchor and the Taper before the next do not both fit
 - **The first always keeps its own Taper**, and the second is raced on the fitness built for the first.
 - **A higher Priority, or the same Sport again, keeps the whole Recovery**, and the second's Taper takes what is left.
 - **Equal Priority in different Sports** keeps one Week of Recovery and gives the rest to the second's Taper.
-- The second Sport's long session stays a set part of the Week's time in its Sport (`longShare`), and does not grow towards its own Goal Event.
 - What it costs shows in each Goal Event's [Forecast](#forecasting-a-goal-event), as `gives-way`.
-
-`recoveryBetween` in `season.ts` gives the reasons.
 
 ## Filling a Week
 
@@ -100,14 +97,14 @@ Then `week.ts` places the sessions that matter most first.
 
 - **Most of a Week stays easy**, near the 80 to 20 split of easy to hard that Seiler and Kjerland (2006) found in well-trained endurance athletes.
 - **A Week gives up a session rather than its rules**, and says which and why.
-  A long session too short to be one is left out, and hard sessions that do not fit are shortened before one is dropped.
 - **Hard sessions come before strength across a Week's edge too.**
   Weeks are filled one at a time, so strength stays off a Sunday when the next Monday may be hard, unless no other day takes it.
-- **Strength gives way in this order:** first keeping off the day before a long session, then strength itself.
 - **A Week with a day the Athlete trains never ends empty without a word**: it keeps one easy session, or says what left no room.
 
-### How long a run gets
+### How long runs and rides get
 
+- **A long run or ride starts from the longest of the 30 days before it**, or since time off, where the Week has room.
+- **A long ride grows towards an A or B ride**, on the time of the easy rides.
 - **No run is over 10% longer than the longest of the 30 days before it**, in history or the plan, races left out.
   A runner with none starts at 30 minutes.
 - **A hard run gets shorter for it but is never dropped**, so one at its Template's shortest, at most 47 minutes, can be past the limit.
@@ -125,9 +122,7 @@ Then `week.ts` places the sessions that matter most first.
 
 No Week holds more Training Load than 10% above the busiest of the four before it (`RAMP_CAP`).
 This is our caution, not a finding; newer evidence points at the single long run.
-A loading Week aims for 7% more, so the limit is a ceiling, not the target.
 
-- **Any Week may hold two easy hours**, so a restart is never stuck at zero.
 - **What the Athlete already did in the Week the plan starts counts towards its limit**, but not in the Week's own Training Load, so its load and its minutes describe the same Workouts.
 - **A Goal Event's own Training Load is left out**, until the engine can estimate it.
 
@@ -438,6 +433,8 @@ A default stands until the owner revisits it, and a change to one goes through t
 | How fast a run gets longer                | At most 10% over the longest of the last 30 days, from 30 minutes                               | `RUN_GROWTH_PERCENT`, `RUN_WINDOW_DAYS`               |
 | The long run in Peak                      | 90 minutes for a half marathon, 135 for a marathon, where the hours allow                       | `LONG_ENOUGH_SHARE`                                   |
 | How long a long ride gets                 | 210 minutes, or 330 for 150 km or more                                                          | `longMostMinutes`                                     |
+| The longest long session for anyone       | 180 minutes running, 330 riding, however long the Athlete goes already                          | `LONG_RUN_MOST_MINUTES`, `LONG_RIDE_MOST_MINUTES`     |
+| How fast a long ride gets longer          | 15 minutes a loading Week, towards an A or B ride                                               | `LONG_RIDE_STEP_MINUTES`                              |
 | The shortest long session                 | 50 minutes running, 90 riding                                                                   | `LONG_LEAST_MINUTES`                                  |
 | How long an easy session is               | 30 to 75 minutes running, 30 to 120 riding                                                      | `EASY_LEAST_MINUTES`, `EASY_MOST_MINUTES`             |
 | Time split between two Sports             | 60 to 40 when both have a Goal Event, else 75 to 25                                             | `OTHER_SHARE_WITH_EVENT`, `OTHER_SHARE_WITHOUT_EVENT` |
@@ -472,6 +469,7 @@ The owner decided these: ask before changing one.
 - No Week over 10% above the busiest of the last four, for caution (`RAMP_CAP`).
 - No run over 10% longer than the longest of the 30 days before it, in minutes, races left out (`RUN_GROWTH_PERCENT`).
 - The long run grows towards an A half marathon or marathon, up to half of the Week's running (`GROWN_LONG_RUN_MOST_SHARE`).
+- A long run or ride starts from what the Athlete does already, and a long ride grows towards an A or B ride (`longRunKept`, `longRideAim`).
 - Growth of 7% a Week, under the limit so rounding never meets it (`GROWTH` in `rules.ts`).
 - Three loading Weeks to one recovery Week (`RECOVERY_WEEK_EVERY`), at 65% (`WEEK_SHARE`).
 - Two easy hours always allowed, so a restart is never stuck at zero (`FLOOR_LOAD`).

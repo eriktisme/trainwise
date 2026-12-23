@@ -160,8 +160,8 @@ b-before-a
       gaps: threshold-old sport=running days=98
       improve: refresh-threshold sport=running
     2027-03-29, Autumn marathon: medium
-      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:50 (3:06:27 to 3:37:13)
+      today 3:21:04 (3:07:41 to 3:34:28), on the day 3:21:44 (3:06:22 to 3:37:07)
       targets: minimum 3:30:00 possible, stretch 3:20:00 possible
-      rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=40.5 move=-0.004, plan-followed due=22 done=21, weeks-to-go weeks=3.9
+      rests on: recent-efforts sport=running days=4, threshold sport=running days=98, fitness today=42.1 onTheDay=40.7 move=-0.003, plan-followed due=22 done=21, weeks-to-go weeks=3.9
       gaps: threshold-old sport=running days=98, long-session-short sport=running longestMinutes=83 neededMinutes=135
       improve: refresh-threshold sport=running, build-long-session sport=running neededMinutes=135

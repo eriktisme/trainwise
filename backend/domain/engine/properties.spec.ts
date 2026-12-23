@@ -372,7 +372,10 @@ describe('whatever the inputs', { timeout: 120_000 }, () => {
           expect(long).toBeLessThanOrEqual(longest)
         for (const { long, easy, all } of of('base', 'build', 'peak'))
           if (all >= 105 && easy.some((minutes) => minutes < 75))
-            expect(long).toBeLessThanOrEqual(all / 2 + 5)
+            // Each easy run is rounded to five minutes, and what that leaves goes to the long run.
+            expect(long).toBeLessThanOrEqual(
+              all / 2 + Math.max(5, 2.5 * easy.length)
+            )
       }),
       RUNS
     )

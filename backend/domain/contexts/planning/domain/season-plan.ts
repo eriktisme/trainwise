@@ -157,6 +157,10 @@ export const inputsMoved = (
           history && version.input.recentRuns !== undefined
             ? input.recentRuns
             : version.input.recentRuns,
+        recentRides:
+          history && version.input.recentRides !== undefined
+            ? input.recentRides
+            : version.input.recentRides,
       })
     ) ||
   (history &&
@@ -237,8 +241,9 @@ export const redraftFirstDay = (
  */
 export const RECENT_DAYS = 35
 
-/** The runs the plan's own grow from, in whole minutes. A race is left out, since no one trains at its length the week after. */
-export const recentRunsOf = (
+/** The runs or rides the plan's own grow from, in whole minutes. A race is left out, since no one trains at its length the week after. */
+export const recentSessionsOf = (
+  of: 'running' | 'cycling',
   activities: readonly {
     readonly on: string
     readonly sport: string
@@ -247,7 +252,7 @@ export const recentRunsOf = (
   }[]
 ): RecentRun[] =>
   activities
-    .filter(({ sport, raced }) => sport === 'running' && !raced)
+    .filter(({ sport, raced }) => sport === of && !raced)
     .map(({ on, durationSeconds }) => ({
       on,
       minutes: Math.round(durationSeconds / 60),

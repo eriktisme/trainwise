@@ -5,7 +5,7 @@ import type { PlanInput, SeasonPlan, Workout } from '@/domain/engine'
 import {
   daysBefore,
   inputsMoved,
-  recentRunsOf,
+  recentSessionsOf,
   type SeasonPlanVersion,
   todayAsDrafted,
   withPastDays,
@@ -106,7 +106,7 @@ describe('the runs the plan grows from', () => {
   it('leaves out rides and races', () => {
     const activity = { on: '2026-12-01', durationSeconds: 3_570, raced: false }
     expect(
-      recentRunsOf([
+      recentSessionsOf('running', [
         { ...activity, sport: 'running' },
         { ...activity, sport: 'running', raced: true },
         { ...activity, sport: 'cycling' },

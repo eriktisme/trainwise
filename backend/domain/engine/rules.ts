@@ -263,13 +263,13 @@ export const longMostMinutes = (
   if (sport === 'running') {
     if (!towards) return 75
     return anchor.distanceMeters >= MARATHON
-      ? 180
+      ? LONG_RUN_MOST_MINUTES
       : anchor.distanceMeters >= HALF_MARATHON
         ? 120
         : 90
   }
   if (!towards) return 150
-  return anchor.distanceMeters >= LONG_RIDE ? 330 : 210
+  return anchor.distanceMeters >= LONG_RIDE ? LONG_RIDE_MOST_MINUTES : 210
 }
 
 /** A longest recent session below this share of what the Goal Event needs is a gap, and the long run towards an A half marathon or marathon grows to it by Peak. */
@@ -280,6 +280,15 @@ export const LONG_RUN_STEP_MINUTES = 5
 
 /** Growing towards an A half marathon or marathon never takes the long run past this share of the Week's running. */
 export const GROWN_LONG_RUN_MOST_SHARE = 0.5
+
+/** How much longer the long ride gets from one loading Week to the next towards a Goal Event of its own: our choice, since no study was found on it. */
+export const LONG_RIDE_STEP_MINUTES = 15
+
+/** The longest long run planned for anyone, however long the Athlete runs already. */
+export const LONG_RUN_MOST_MINUTES = 180
+
+/** The longest long ride planned for anyone, however long the Athlete rides already. */
+export const LONG_RIDE_MOST_MINUTES = 330
 
 export const EASY_LEAST_MINUTES = 30
 
