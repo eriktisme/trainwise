@@ -50,7 +50,7 @@ Seeding gives each Synthetic Athlete a season of it under the Provider `syntheti
 An Athlete whose watch does not reach Intervals.icu, such as an Apple Watch, still gets Readiness from the Wellness their iPhone holds.
 Apple Health can be read only on the phone, so the app works out one summary per day per measure there and sends it, as section 11 of [`PRODUCT.md`](../../../../PRODUCT.md) describes; the app's side is #180.
 
-- **The Command.** `recordWellness` carries a batch of daily summaries from one phone Provider, `apple health`, each a day, a measure and a value: seconds of sleep filed under the morning the Athlete woke, a resting heart rate in beats per minute, or HRV as SDNN in milliseconds, as [`@repo/contracts`](../../../../packages/contracts/README.md#what-you-will-find) shapes it.
+- **The Command.** `recordWellness` carries a batch of daily summaries from one phone Provider, `apple health`, each a day, a measure and a value: seconds of sleep filed under the morning the Athlete woke, a resting heart rate in beats per minute, or HRV as SDNN in milliseconds.
   It is a [Command](../sync/README.md), so its ID, made on the phone, means sending it again changes nothing.
 - **Kept beside Intervals.icu's.** Each value is a row of `wellness.measures` under its own Provider, with `phone` as its account, since Apple Health has no account TrainWise can see.
   A day and measure sent again replace only the phone's own value, and leave the row as it was when the value is the same; Intervals.icu's row of that day is never touched.
@@ -96,7 +96,7 @@ It runs whenever something may have moved it:
 
 The first two also decide today's Check-in, as [Check-ins](#check-ins) describes; the Coach never does.
 
-The Update carries today's Readiness and the Wellness of the 7 days up to it, taken from what Readiness read, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+The Update carries today's Readiness and the Wellness of the 7 days up to it, taken from what Readiness read.
 Right after the Update's last page and a night's arrival work it out, [`planning`](../planning/README.md#easier-days) offers an easier day from it when it says to go easier, or withdraws one once it recovers.
 
 ## Check-ins
@@ -111,7 +111,7 @@ Whether to ask, and what, is the Training Engine's `checkInFor`, whose rules [th
   The decision reads today's Readiness before any answer, and from [`planning`](../planning/README.md) today's Workouts of the approved Season Plan, the Interruptions and the Pain Reports of the last four weeks, through `checkInDayOf`.
 - **Once.** It is kept in `wellness.check_ins`, one row per Athlete and day, with no questions when nothing is asked, so a day is decided once and asked at most once, however often Readiness is worked out, and two requests deciding at once keep the first.
   A later night or a changed plan never asks again that day.
-- **The Update.** The Update's last page carries today's `checkIn` while it has questions, with the doubts behind them and the answers so far, and null otherwise, as [`@repo/contracts`](../../../../packages/contracts/README.md#updates) describes.
+- **The Update.** The Update's last page carries today's `checkIn` while it has questions, with the doubts behind them and the answers so far, and null otherwise.
 - **Answers.** The `recordCheckIn` Command gives or changes answers to the Check-in of a day, each question at most once; a question it leaves out keeps its answer, and the same answers again change nothing.
   Each answer keeps when it was made, so with two phones the one made last wins, and an older one arriving later is skipped.
   Each answer becomes a part of that day's Readiness the next time it is worked out, which the same Update does, so the Athlete sees their answer move it.

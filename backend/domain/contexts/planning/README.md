@@ -6,7 +6,7 @@ The plan changes only when the Athlete says so.
 TrainWise offers each change, such as after a Missed Workout, low Readiness or reported pain, and waits for them to accept or decline it.
 It also keeps what the plan is measured by: each Goal Event's Forecast, and whether each Week was kept.
 
-The words are in [`GLOSSARY.md`](../../../../GLOSSARY.md), what each Command and Update carries is in [`@repo/contracts`](../../../../packages/contracts/README.md), and what is planned, eased or forecast is worked out by the [Training Engine](../../engine/README.md).
+The words are in [`GLOSSARY.md`](../../../../GLOSSARY.md), what each [Command](../../../../packages/contracts/src/commands.ts) and [Update](../../../../packages/contracts/src/updates.ts) carries is in `@repo/contracts`, and what is planned, eased or forecast is worked out by the [Training Engine](../../engine/README.md).
 This context decides when the engine is asked, what is offered, and what is kept.
 
 ## Where to start
