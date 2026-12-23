@@ -1,5 +1,6 @@
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import favicon from '@repo/brand/logo/favicon.svg?url'
+import { Toaster } from '@repo/ui/components/sonner'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
 
@@ -54,6 +55,7 @@ const RootLayout = ({ children }: { readonly children: ReactNode }) => {
     <html lang="en-US">
       <body className="m-0 bg-background font-sans text-foreground antialiased">
         {children}
+        <Toaster />
       </body>
     </html>
   )

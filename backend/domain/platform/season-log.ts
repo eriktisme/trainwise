@@ -1,10 +1,8 @@
-import { errorIdentity } from '@repo/contracts'
 import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import type { Transaction } from '@/domain/db/connection'
 
-import { log } from './log'
 import { seasonLogSubscribers } from './season-log-tables'
 
 /*
@@ -27,7 +25,9 @@ export interface BrevoSettings {
   readonly confirmedUrl: string
 }
 
-const SERVICE = 'season log'
+/** Told of each fault of TrainWise's own or of a service it needs, so someone hears of it: the visitor only sees that joining failed. */
+export type OnFault = (event: string, error: unknown) => void
+
 const TIMEOUT_MS = 10_000
 
 const isId = (value: string): boolean =>
@@ -39,6 +39,19 @@ export const isConfigured = (brevo: BrevoSettings): boolean =>
   isId(brevo.listId) &&
   isId(brevo.doiTemplateId) &&
   brevo.confirmedUrl.startsWith('http')
+
+/** Carries only the status and Brevo's own code, never its message, which may quote the address. */
+export class BrevoRefused extends Error {
+  readonly code: string
+
+  constructor(status: number, code?: string) {
+    super('Brevo refused TrainWise.')
+    this.name = 'BrevoRefused'
+    this.code = code === undefined ? `${status}` : `${status}.${code}`
+  }
+}
+
+const BrevoRefusal = z.object({ code: z.string().regex(/^[a-z_]{1,36}$/) })
 
 // An address already here keeps the time it was first confirmed, which the database sets, since the role may write only the address.
 const subscribe = async (tx: Transaction, email: string): Promise<void> => {
@@ -60,6 +73,7 @@ const unsubscribe = async (tx: Transaction, email: string): Promise<void> => {
 export const askToConfirm = async (
   email: string,
   brevo: BrevoSettings,
+  onFault: OnFault,
   fetcher: typeof fetch = fetch
 ): Promise<boolean> => {
   const response = await fetcher(
@@ -80,16 +94,18 @@ export const askToConfirm = async (
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }
   ).catch((error: unknown) => {
-    log({
-      service: SERVICE,
-      event: 'brevo unreachable',
-      reason: errorIdentity(error),
-    })
+    onFault('brevo unreachable', error)
     return undefined
   })
   if (response === undefined) return false
   if (response.ok) return true
-  log({ service: SERVICE, event: 'brevo refused', status: response.status })
+  const refusal = BrevoRefusal.safeParse(
+    await response.json().catch(() => undefined)
+  )
+  onFault(
+    'brevo refused',
+    new BrevoRefused(response.status, refusal.data?.code)
+  )
   return false
 }
 
