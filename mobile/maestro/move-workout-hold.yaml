@@ -25,10 +25,7 @@ appId: dev.trainwise.app
 # Scrolled to the foot of the Week, which is too short to centre a row, so its rows sit at the same place each run.
 - scrollUntilVisible:
     element: 'Your availability.*'
-# From the margin, as a swipe that starts on a Workout can lift it.
-- swipe:
-    start: 2%, 70%
-    end: 2%, 20%
+- runFlow: subflows/scroll-past-workouts.yaml
 - waitForAnimationToEnd
 - runFlow: subflows/drag-to-next-tuesday.yaml
 # A drop on a day with a Workout asks; both is offered only where the rules allow two that day.
