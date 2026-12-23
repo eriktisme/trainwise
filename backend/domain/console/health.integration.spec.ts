@@ -12,7 +12,7 @@ import {
   type ConsoleConnection,
   type HealthConnection,
 } from '@/domain/db/connection'
-import { consoleBinding } from '@/tests/console'
+import { serviceBinding } from '@/tests/service-binding'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
@@ -26,7 +26,7 @@ let healthUrl: string
 let api: Connection
 let health: HealthConnection
 let ordinary: ConsoleConnection
-let binding: Awaited<ReturnType<typeof consoleBinding>>
+let binding: Awaited<ReturnType<typeof serviceBinding<'Console'>>>
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
@@ -38,7 +38,7 @@ beforeAll(async () => {
   api = await connect(database.workerUrl)
   health = await connect(healthUrl, { login: 'console-health' })
   ordinary = await connect(database.consoleUrl, { login: 'console' })
-  binding = await consoleBinding()
+  binding = await serviceBinding('Console')
 })
 
 afterAll(async () => {

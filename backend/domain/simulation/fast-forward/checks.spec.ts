@@ -19,7 +19,7 @@ let season: Simulation
 
 beforeAll(async () => {
   season = await fastForward(syntheticAthlete('two-event'), {
-    seed: '1',
+    seed: '3',
     weeks: 24,
   })
 }, 60_000)
@@ -112,6 +112,13 @@ describe("a season's scorecard", () => {
         evidence: expect.stringContaining('over its limit'),
       },
     ])
+  })
+
+  it('fails a run planned too far past the longest of the 30 days before it', () => {
+    const run = withInput((input) => ({ ...input, recentRuns: [] }))
+    expect(breaches(run, 'run-length')[0]).toMatchObject({
+      evidence: expect.stringContaining('after a longest of'),
+    })
   })
 
   it('measures the ramp from the load done before the plan was drafted, as the engine caps it', () => {

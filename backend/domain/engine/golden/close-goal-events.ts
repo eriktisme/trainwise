@@ -1,12 +1,11 @@
 import {
-  addDays,
   type GoalEvent,
   planScenario,
   planSeason,
   type SeasonPlan,
 } from '@/domain/engine'
 
-import { render, SEASONS } from './forecasts'
+import { recentOf, render, SEASONS } from './forecasts'
 import { SCENARIOS } from './scenarios'
 
 /*
@@ -23,7 +22,6 @@ const CLOSE = [
   'b-before-a',
 ]
 const TODAY = '2027-03-29'
-const daysBefore = (day: string, days: number): string => addDays(day, -days)
 
 const section = (
   title: string,
@@ -64,9 +62,7 @@ export const renderCloseGoalEvents = (): string => {
         ...scenario,
         startsOn: TODAY,
         thresholds: season.thresholds,
-        recentActivities: season.activities
-          .filter(({ on }) => on >= daysBefore(TODAY, 35) && on < TODAY)
-          .map(({ on, sport, trainingLoad }) => ({ on, sport, trainingLoad })),
+        ...recentOf(season.activities, TODAY),
       }
       const plan = planSeason(input)
       return [

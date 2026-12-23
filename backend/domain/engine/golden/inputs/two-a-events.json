@@ -349,5 +349,59 @@
     "doubleDays": ["tuesday", "thursday"],
     "gymAccess": true
   },
-  "interruptions": []
+  "interruptions": [],
+  "recentRuns": [
+    {
+      "on": "2026-12-06",
+      "minutes": 62
+    },
+    {
+      "on": "2026-12-08",
+      "minutes": 43
+    },
+    {
+      "on": "2026-12-11",
+      "minutes": 44
+    },
+    {
+      "on": "2026-12-13",
+      "minutes": 63
+    },
+    {
+      "on": "2026-12-15",
+      "minutes": 43
+    },
+    {
+      "on": "2026-12-18",
+      "minutes": 40
+    },
+    {
+      "on": "2026-12-20",
+      "minutes": 61
+    },
+    {
+      "on": "2026-12-22",
+      "minutes": 53
+    },
+    {
+      "on": "2026-12-25",
+      "minutes": 51
+    },
+    {
+      "on": "2026-12-27",
+      "minutes": 72
+    },
+    {
+      "on": "2026-12-29",
+      "minutes": 62
+    },
+    {
+      "on": "2027-01-01",
+      "minutes": 56
+    },
+    {
+      "on": "2027-01-03",
+      "minutes": 83
+    }
+  ]
 }

@@ -117,6 +117,12 @@ export interface RecentActivity {
   readonly trainingLoad: number
 }
 
+/** How long one of the Athlete's runs took, in whole minutes; a race is left out, since no plan grows from one. */
+export interface RecentRun {
+  readonly on: Day
+  readonly minutes: number
+}
+
 /** The pace an Activity held in one band of heart rate, 5 beats a minute wide around `bpm`. */
 export interface HeartRatePace {
   readonly bpm: number
@@ -238,6 +244,12 @@ export interface PlanInput {
   readonly thresholds: readonly SportThresholds[]
   /** At least the four weeks before `startsOn`; older ones are ignored. */
   readonly recentActivities: readonly RecentActivity[]
+  /**
+   * Every run of at least the 30 days before `startsOn`, which how long the
+   * plan's runs may be grows from; empty without one. Absent, as in an input
+   * stored before engine 1.36.0, plans runs as that engine did.
+   */
+  readonly recentRuns?: readonly RecentRun[]
   /** What the Athlete lifted, to set each exercise's weight; absent or empty plans two reps in reserve instead. */
   readonly strengthHistory?: StrengthHistory
   /**

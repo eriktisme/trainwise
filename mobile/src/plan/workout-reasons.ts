@@ -378,6 +378,13 @@ export const workoutReasons = (
             `Held at ${count(p, 'most')} minutes, the longest a ${own.long} gets without ${own.event}.`
           : `Held at ${count(p, 'most')} minutes, as long as ${event(p)} needs.`,
     ],
+    'run-capped': [
+      'effort',
+      (p) =>
+        count(p, 'longest') === 0
+          ? `Kept to ${count(p, 'most')} minutes, as you have no run in the 30 days before it.`
+          : `Kept to ${count(p, 'most')} minutes. Your runs get longer in small steps, and your longest in the 30 days before it is ${count(p, 'longest')} minutes.`,
+    ],
     'work-capped': [
       'effort',
       (p) =>
@@ -488,6 +495,13 @@ export const workoutReasons = (
     'hard-shortened': (p) => ({
       number: percent(count(p, 'mostShare')),
       words: 'of the week is the most hard work takes, so it is shortened',
+    }),
+    'run-capped': (p) => ({
+      number: minutesOf(count(p, 'most')),
+      words:
+        count(p, 'longest') === 0
+          ? 'is where your runs start, with none in the 30 days before it'
+          : `is a small step from your longest run in the 30 days before it, ${minutesOf(count(p, 'longest'))}`,
     }),
     'long-capped': (p) => ({
       number: minutesOf(count(p, 'most')),

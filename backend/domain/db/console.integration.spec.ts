@@ -11,7 +11,7 @@ import {
   type ConsoleConnection,
   type Transaction,
 } from '@/domain/db/connection'
-import { consoleBinding } from '@/tests/console'
+import { serviceBinding } from '@/tests/service-binding'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner, waitForRows } from '@/tests/jobs'
 
@@ -20,7 +20,7 @@ let ownerUrl: string
 let consoleUrl: string
 let api: Connection
 let support: ConsoleConnection
-let binding: Awaited<ReturnType<typeof consoleBinding>>
+let binding: Awaited<ReturnType<typeof serviceBinding<'Console'>>>
 let first: string
 let second: string
 
@@ -36,7 +36,7 @@ beforeAll(async () => {
   consoleUrl = database.consoleUrl
   api = await connect(database.workerUrl)
   support = await connect(consoleUrl, { login: 'console' })
-  binding = await consoleBinding()
+  binding = await serviceBinding('Console')
   first = await newAthlete('user_first')
   second = await newAthlete('user_second')
 })

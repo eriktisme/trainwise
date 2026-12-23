@@ -7,6 +7,7 @@ import {
   forecastGoalEvent,
   type GoalEvent,
   type LimiterJudgement,
+  type PlanInput,
   planSeason,
   type ResultRange,
   type SportThresholds,
@@ -70,6 +71,29 @@ const BEYOND: readonly GoalEvent[] = [
   },
 ]
 
+/** The training of the 35 days before a day, as the planning context passes it to the engine. */
+export const recentOf = (
+  activities: readonly ForecastActivity[],
+  today: string
+): Pick<PlanInput, 'recentActivities' | 'recentRuns'> => {
+  const recent = activities.filter(
+    ({ on }) => on >= addDays(today, -35) && on < today
+  )
+  return {
+    recentActivities: recent.map(({ on, sport, trainingLoad }) => ({
+      on,
+      sport,
+      trainingLoad,
+    })),
+    recentRuns: recent
+      .filter(({ sport, race }) => sport === 'running' && race !== true)
+      .map(({ on, durationSeconds }) => ({
+        on,
+        minutes: Math.round(durationSeconds / 60),
+      })),
+  }
+}
+
 const inputOn = (
   season: Season,
   today: string,
@@ -82,9 +106,7 @@ const inputOn = (
     availability: season.availability,
     interruptions: [],
     thresholds: season.thresholds,
-    recentActivities: activities
-      .filter(({ on }) => on >= daysAfter(today, -35) && on < today)
-      .map(({ on, sport, trainingLoad }) => ({ on, sport, trainingLoad })),
+    ...recentOf(activities, today),
   })
   return [...season.goalEvents, ...extra]
     .filter(({ date }) => date >= today)

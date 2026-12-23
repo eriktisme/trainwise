@@ -13,7 +13,7 @@ It runs through dev-env, so each checkout gets its own port; `pnpm env:stop` sto
 A saved file shows in the browser without a restart.
 
 The waitlist form reaches the local API, which `pnpm env:start backend` starts, and through it the fake Clerk and fake Turnstile check.
-`pnpm env:start site` alone still serves the page, but the form then says it couldn't reach TrainWise.
+`pnpm env:start site` alone still serves the page, but joining then fails.
 Locally the site never reaches a real Clerk, and the page's Turnstile widget uses Cloudflare's always-passing testing key.
 To see the form's other answers, `POST {"status": 503, "times": 1}` to the fake Intervals.icu's `/_fake/clerk/waitlist/fail` and the next join fails, `POST {"times": 1}` to its `/_fake/turnstile/fail` and the next check fails, or start the site with `TURNSTILE_SITE_KEY=2x00000000000000000000AB` for the always-failing widget.
 
@@ -79,12 +79,12 @@ Nothing deploys it from here.
   Its stylesheet is inlined into the HTML, so nothing blocks its first paint.
 - **Turnstile checks a person sent the form.**
   Cloudflare's script loads only when someone reaches for a form, so the page loads without it, and its managed widget stays out of sight unless Cloudflare needs the visitor to act.
-  A failed check shows "Couldn't confirm you're a person", and the next try gets a new token.
+  A failed check shows "Couldn't confirm you're a person" in a toast, and the next try gets a new token.
 - **The form shows without JavaScript, but joining needs it.**
   Turnstile needs JavaScript, so a post without its token gets an answer that says to turn JavaScript on, with the address kept.
   It is a plain form posting to `/waitlist`; the route answers a browser with a redirect to `/waitlist/answer?result=<answer>`, a page rendered per request, never cached and not indexed, which shows the same answer with the address kept.
   The address goes there in a cookie that only that page receives, for a minute, so it never sits in an address bar or a log.
-  With JavaScript, react-hook-form checks the address with the same Zod schema the route uses, in `zod/mini`'s smaller form, posts it asking for JSON, and shows the answer in place.
+  With JavaScript, react-hook-form checks the address with the same Zod schema the route uses, in `zod/mini`'s smaller form, posts it asking for JSON, and shows the answer in place, or a toast when joining failed.
 - **Joining twice looks the same as joining once.**
   The API calls Clerk's Backend API, `POST /v1/waitlist_entries`, with `notify: false`, since the form promises only the invite.
   Clerk returns the existing entry for an address it already has, so the form never reveals who is on the list.
