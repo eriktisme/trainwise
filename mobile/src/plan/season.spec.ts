@@ -33,6 +33,14 @@ const season = [
   { ...phase('taper', '2027-01-18', 1), weeks: [raceWeek] },
 ]
 
+const purposeOf = (change: Partial<Interruption>) =>
+  seasonEntries({
+    phases: season,
+    goalEvents: [],
+    timeOff: [{ ...holiday, ...change }],
+    today: TODAY,
+  }).find(({ kind }) => kind === 'time-off')?.purpose
+
 describe('the season, phase by phase', () => {
   const entries = seasonEntries({
     phases: season,
@@ -68,6 +76,16 @@ describe('the season, phase by phase', () => {
       share: { run: 40, ride: 60 },
       hours: '2.5 h a week',
     })
+  })
+
+  it('says no workouts are planned in time off only when it stops all training', () => {
+    expect(purposeOf({})).toMatch(/^No workouts planned\. /)
+    expect(purposeOf({ stillPossible: ['running'] })).toMatch(
+      /^You can still run\. /
+    )
+    expect(purposeOf({ stillPossible: ['running', 'cycling'] })).toMatch(
+      /^You can still run and ride\. /
+    )
   })
 
   it('numbers a kind of Phase that comes more than once', () => {

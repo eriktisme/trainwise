@@ -109,6 +109,9 @@ const FORECAST_WORDS: Readonly<
 // Missed sessions are moved only to later days of their own Week, so none reaches the next.
 const NOTHING_CARRIES = 'Nothing carries over, so there is nothing to make up.'
 
+const spanOf = (monday: string, today: string): string =>
+  formatDays(dateOf(monday), dateOf(addDays(monday, 6)), dateOf(today))
+
 const daysOff = (
   weekOf: string,
   timeOff: WeeklyReviewInputs['timeOff']
@@ -226,11 +229,7 @@ export const weeklyReviewView = (
     phase === null ? undefined : (PHASE_NAMES[phase.kind] ?? undefined)
   return {
     id: review.id,
-    span: formatDays(
-      dateOf(review.weekOf),
-      dateOf(addDays(review.weekOf, 6)),
-      dateOf(today)
-    ),
+    span: spanOf(review.weekOf, today),
     ...verdictOf(review, off),
     load:
       plannedLoad > 0
@@ -255,11 +254,7 @@ export const weeklyReviewView = (
         ? []
         : [{ goalEventId, name, ...words }]
     }),
-    aheadSpan: formatDays(
-      dateOf(review.ahead.weekOf),
-      dateOf(addDays(review.ahead.weekOf, 6)),
-      dateOf(today)
-    ),
+    aheadSpan: spanOf(review.ahead.weekOf, today),
     ahead: aheadOf(inputs, review.ahead.weekOf),
   }
 }
@@ -273,3 +268,14 @@ export const offeredOnHome = (
   review: WeeklyReviewRow,
   today: string
 ): boolean => review.openedAt === null && isCurrent(review, today)
+
+/** "Looks back on 7 to 13 December", on the two Weeks the review is about: the one judged and the one it looks ahead to; undefined on any other. */
+export const reviewedDays = (
+  review: WeeklyReviewRow | undefined,
+  monday: string,
+  today: string
+): string | undefined =>
+  review === undefined ||
+  (monday !== review.weekOf && monday !== review.ahead.weekOf)
+    ? undefined
+    : `Looks back on ${spanOf(review.weekOf, today)}`

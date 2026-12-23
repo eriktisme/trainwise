@@ -127,10 +127,23 @@ export type SeasonEntry =
       readonly purpose: string
     }
 
-const timeOffPurpose = ({ restriction, endsOn }: Interruption): string =>
-  restriction === null || endsOn === null
-    ? 'No workouts planned. Nothing missed is made up afterwards.'
-    : 'Only what your doctor allows. Nothing missed is made up afterwards.'
+const STILL_WORDS = { running: 'run', cycling: 'ride' } as const
+
+// By the Training Engine's rules: until cleared stops everything, whatever else the time off allows.
+const allowedWords = ({
+  restriction,
+  endsOn,
+  stillPossible = [],
+}: Interruption): string => {
+  if (endsOn === null) return 'No workouts planned.'
+  if (restriction !== null) return 'Only what your doctor allows.'
+  return stillPossible.length === 0
+    ? 'No workouts planned.'
+    : `You can still ${stillPossible.map((sport) => STILL_WORDS[sport]).join(' and ')}.`
+}
+
+const timeOffPurpose = (timeOff: Interruption): string =>
+  `${allowedWords(timeOff)} Nothing missed is made up afterwards.`
 
 const ORDER = { phase: 0, 'time-off': 1, 'goal-event': 2 } as const
 
