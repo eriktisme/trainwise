@@ -18,9 +18,12 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { saveCommand, sendWaiting } from '@/outbox/outbox'
+import * as schema from '@/db/schema'
+import { baseOfExercises } from '@/strength/overlay'
 import { type PhoneDatabase, runUpdate } from '@/update/update'
 
-import { workout } from './fixtures'
+import { whatChanged } from './changes'
+import { phase, week as weekOf, workout } from './fixtures'
 import {
   heldSeasonPlansOf,
   isDrafting,
@@ -704,3 +707,66 @@ describe.each([
     })
   }
 )
+
+const exercise = (key: string) => ({
+  exercise: key,
+  sets: 3,
+  reps: 6,
+  seconds: null,
+  eachSide: false,
+  restSeconds: 180,
+  kilograms: null,
+  repsInReserve: 2,
+})
+
+describe('a Draft beside a strength Workout the Athlete changed by hand', () => {
+  const SQUAT = exercise('back-squat')
+  const GYM = '0193a1b2-0000-7000-8000-0000000000d1'
+  const planning = (from: SeasonPlanVersion, key: string) => ({
+    ...from,
+    phases: [
+      {
+        ...phase('base', '2026-12-07', 1),
+        weeks: [
+          weekOf('2026-12-07', [
+            workout('2026-12-10', 'strength', 45, { id: GYM, exerciseList: 0 }),
+          ]),
+        ],
+      },
+    ],
+    exerciseLists: [[exercise(key)]],
+  })
+  const linesBeside = async (drafted: string) => {
+    const db = openDatabase()
+    await update(db, {
+      current: planning(
+        version(CURRENT, null, '2026-12-02T08:00:00Z'),
+        'back-squat'
+      ),
+      draft: planning(version(DRAFT, CURRENT, null), drafted),
+    })
+    db.insert(schema.exerciseChanges)
+      .values({
+        workoutId: GYM,
+        base: baseOfExercises([SQUAT]),
+        edits: [],
+        changed: [{ ...SQUAT, sets: 4 }],
+        trainingLoad: 50,
+        changedAt: new Date(2026, 11, 7),
+      })
+      .run()
+    const plans = readSeasonPlans(db)
+    if (plans.current === undefined || plans.draft === undefined)
+      throw new Error('no plan')
+    return whatChanged(plans.current, plans.draft, '2026-12-08', plans.own)
+  }
+
+  it('keeps their change where it plans the same exercises, and says so where it does not', async () => {
+    expect(await linesBeside('back-squat')).toEqual([
+      'The same phases, workouts and exercises, made from your latest changes.',
+    ])
+    expect((await linesBeside('split-squat'))[0]).toBe(
+      'Drops the exercise changes you made on Thu 10 Dec.'
+    )
+  })
+})

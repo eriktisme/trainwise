@@ -1,0 +1,120 @@
+# An Athlete with Hevy changes a strength session by hand, then avoids one exercise and likes another. The Draft that follows names the swaps and the change it drops: on its card, in its review, and on the day itself.
+appId: dev.trainwise.app
+---
+- runFlow:
+    file: subflows/strength-with-hevy.yaml
+    env:
+      GYM: 'yes'
+# A run that stopped halfway may have left its change behind.
+- runFlow:
+    when:
+      visible:
+        id: exercise-0-undo
+    commands:
+      - tapOn:
+          id: exercise-0-undo
+- tapOn:
+    id: exercise-0
+- extendedWaitUntil:
+    visible:
+      id: exercise-sheet
+    timeout: 5000
+- tapOn:
+    id: exercise-sets-less
+- scrollUntilVisible:
+    element:
+      id: exercise-save
+- tapOn:
+    id: exercise-save
+- extendedWaitUntil:
+    visible:
+      id: exercise-0-changed
+    timeout: 5000
+- runFlow:
+    file: subflows/mark-exercise.yaml
+    env:
+      QUERY: romanian deadlift
+      MARK: avoid
+- runFlow:
+    file: subflows/mark-exercise.yaml
+    env:
+      QUERY: leg press
+      MARK: like
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://plan
+# Pulled down until the Draft the marks made arrives.
+- repeat:
+    times: 15
+    while:
+      notVisible:
+        id: plan-draft
+    commands:
+      - swipe:
+          direction: DOWN
+      - waitForAnimationToEnd:
+          timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: plan-status
+    direction: UP
+- assertVisible: '.*What changes.*Drops the exercise changes you made on .*Leg Press \(Machine\) replaces back squat in \d+ strength workouts.*'
+- takeScreenshot: exercise-draft-card-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: see-draft-changes
+    centerElement: true
+- tapOn:
+    id: see-draft-changes
+- extendedWaitUntil:
+    visible:
+      id: draft-review
+    timeout: 5000
+- assertVisible:
+    id: draft-exercise
+    text: 'Leg Press \(Machine\), .*was back squat.*'
+- takeScreenshot: exercise-draft-review-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: draft-phase-row
+    centerElement: true
+- tapOn:
+    id: draft-phase-row
+- scrollUntilVisible:
+    element:
+      id: draft-week-changed
+    centerElement: true
+- takeScreenshot: exercise-draft-phase-${THEME || 'default'}
+# The second changed Week is next week's, which holds the change made by hand.
+- tapOn:
+    text: 'Week 2\..*'
+- scrollUntilVisible:
+    element:
+      id: draft-day-changed
+      text: '.*Leg Press \(Machine\), .*was back squat.*Drops the exercise changes you made.*'
+    centerElement: true
+- takeScreenshot: exercise-draft-week-${THEME || 'default'}
+# Declined, the plan says what it leaves out.
+- tapOn:
+    id: decline-draft-review
+- scrollUntilVisible:
+    element: '.*The exercises you like and avoid.*'
+    direction: UP
+- takeScreenshot: exercise-draft-declined-${THEME || 'default'}
+# Leaves neither the change nor the marks behind for the flows after it.
+- scrollUntilVisible:
+    element:
+      id: week-workout
+      text: '.*[Ss]trength.*'
+    centerElement: true
+- tapOn:
+    id: week-workout
+    text: '.*[Ss]trength.*'
+- scrollUntilVisible:
+    element:
+      id: exercise-0-undo
+    centerElement: true
+- tapOn:
+    id: exercise-0-undo
+- runFlow: subflows/clear-exercise-marks.yaml

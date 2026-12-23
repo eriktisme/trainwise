@@ -1,0 +1,25 @@
+# Takes off every like and avoid, an earlier run's included, so the next run starts the same.
+appId: dev.trainwise.app
+---
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: trainwise://your-exercises
+- extendedWaitUntil:
+    visible:
+      id: exercise-search-field
+    timeout: 15000
+- scrollUntilVisible:
+    element: You like
+    direction: UP
+- repeat:
+    while:
+      visible:
+        id: your-exercises-(like|avoid)-0
+    times: 10
+    commands:
+      - tapOn:
+          id: your-exercises-(like|avoid)-0
+      - waitForAnimationToEnd
+- assertNotVisible:
+    id: your-exercises-(like|avoid)-0

@@ -41,7 +41,7 @@ describe('what a draft does to the season', () => {
         'was 28 December 2026 to 17 January 2027 · 3 weeks',
       ],
     ])
-    expect(review.same).toEqual(['Peak'])
+    expect(review.same).toEqual([{ name: 'Peak', days: 'Same' }])
   })
 
   it('marks the moved phases on both lanes and leaves the rest plain', () => {

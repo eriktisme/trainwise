@@ -21,6 +21,27 @@ export const baseOfExercises = (
   exercises: readonly PlannedExercise[]
 ): string => baseOf(exercises.map(strengthOf))
 
+/** The Workouts of a Version, by ID, that hold the Athlete's own change, as `withExerciseChanges` makes it. */
+export const ownChangesIn = (
+  version: Parameters<typeof withExerciseChanges>[0],
+  changes: readonly StoredExerciseChange[]
+): ReadonlySet<string> => {
+  const bases = new Map(changes.map(({ workoutId, base }) => [workoutId, base]))
+  return new Set(
+    version.phases
+      .flatMap((phase) => phase.weeks.flatMap((week) => week.workouts))
+      .flatMap(({ id, sport, exerciseList }) => {
+        const planned = version.exerciseLists[exerciseList ?? -1]
+        return id !== undefined &&
+          sport === 'strength' &&
+          planned !== undefined &&
+          bases.get(id) === baseOfExercises(planned)
+          ? [id]
+          : []
+      })
+  )
+}
+
 /**
  * A Version with the Athlete's own changes made to each Workout they name,
  * while it still holds the exercises they were made from, as TrainWise
