@@ -111,6 +111,7 @@ export const OBJECTIVES: readonly Objective[] = [
     target: SHADOW_TARGET,
     lines: [
       {
+        // Each line is one attempt, so a failed Delivery a later run sends counts once bad and once good: the failure still risked an empty watch.
         event: OBJECTIVE_EVENTS.workoutDeliveryEnded,
         // The Athlete's to fix: they granted no calendar access, or disconnected.
         counted: 'reason!~"no calendar access|not connected"',
@@ -233,7 +234,7 @@ export const FOLDER = {
 }
 export const CONTACT_POINT = 'TrainWise owner'
 
-// Few events: one failure is 1.6% of a week's webhooks, so an alert also needs this many bad events from this many Athletes.
+// Few events: 63 Intervals.icu webhooks in the week to 15 December 2026, so one failure is 1.6% of a week, and an alert also needs this many bad events from this many Athletes.
 const MIN_BAD_EVENTS = 3
 const MIN_ATHLETES = 2
 

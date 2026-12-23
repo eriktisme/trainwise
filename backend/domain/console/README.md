@@ -80,13 +80,12 @@ When a question cannot be answered without it, an operator opens one Athlete's f
   Opening again is a new line with its own reason, and an erasure closes what is open, since it moves the lines to a random ID.
 - **A closing is one too,** `closed_health_data`, and ends every opening by that operator of that Athlete with a lower number, so in every tab; numbers decide, since two lines can share a time.
 - **Two logins, and neither is enough alone.** `trainwise_console` writes the opening and can read no health data; `trainwise_console_health` reads and closes what is open and can open nothing.
-  They guard against a wrong query and one leaked login, not a compromised Worker: one Worker holds both, and the database trusts the operator's name it passes.
-  Both can also see how many rows a health table has from Postgres's own table counters, though never whose.
+  Keep them apart: never grant one what the other is for.
 - **The database refuses, not only the Worker.** Every policy of `trainwise_console_health` looks for an opening by this operator, of this Athlete, that was not closed and has not ended by the database's own clock; the console's countdown only shows it.
 - **Each read adds a line of its own,** `read_health_data`: the opening says it was allowed, and only a read says that something was shown.
 - **Judgements, not measurements.** What was measured, IDs and the athlete's own words stay in the backend.
   A reason leaves it as a sentence, made only of days, numbers and words listed in `reasons.ts`.
-  That login can still read a Version's `plan` and the stored `readiness` whole while an opening lasts, since a grant cannot split JSON.
+  A grant cannot split JSON, so the backend picks those sentences out of a Version's `plan` and the stored `readiness` itself.
 - **Why a Draft was made is not shown,** since only `engine_input` says it, which no login of the console reads.
 
 ### Owner choices

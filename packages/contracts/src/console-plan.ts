@@ -11,7 +11,7 @@ export interface ConsoleWeek {
   readonly doneLoad: number
 }
 
-/** One Version of the Season Plan, without what it plans or was made from, which can hold health data, or its ID, which can tell what it came from. */
+/** One Version of the Season Plan, without what it plans or was made from, which can hold health data, or its ID, which the console API never answers. */
 export interface ConsoleVersion {
   /** `kept draft` is the Version accepting the Draft before it made, since that Draft planned days already begun differently. */
   readonly madeBy: 'first plan' | 'draft' | 'kept draft' | 'proposal'
@@ -29,7 +29,7 @@ export interface ConsoleVersion {
   readonly answeredAt: string | null
 }
 
-/** One Proposal to change the Season Plan, without its changes and reasons, which can hold health data, or its ID, which can tell what it came from. */
+/** One Proposal to change the Season Plan, without its changes and reasons, which can hold health data, or its ID, which the console API never answers. */
 export interface ConsoleProposal {
   readonly draftedAt: string
   /** `waiting` when it has no answer and is for the current Version; one replaced and one withdrawn read the same, since why one was withdrawn can be health data. */
