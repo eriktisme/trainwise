@@ -201,7 +201,7 @@ const INJURED = /^\s+(?:an injury|something (?:serious|worse))\b/i
 // A risk weighed against its opposite, as in you might train through something serious, or worry about something minor.
 const RISK_BEFORE = /\byou (?:might|could|may)\s+$/i
 const RISK_AFTER =
-  /^\s+something (?:serious|worse|that needs (?:care|rest)),? or worry\b/i
+  /^\s+something (?:serious|worse|that needs (?:care|rest))(?: because of a (?:guess|label))?,? or worry\b/i
 
 const warned = (before: string, after: string): boolean =>
   (RISK_BEFORE.test(before) && RISK_AFTER.test(after)) ||
@@ -395,7 +395,7 @@ const TRAINING_AFTER =
 const RACED = /\brac(?:e|es|ed|ing)\s+the\s+$/i
 const RACED_HOW = /^\s+(?:hard|easy|steady)\b/i
 const RACE_AFTER_NAMED =
-  /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:itself|race|event|goal event|is|was|will|feeling|fits|comes|falls|sits|counts|matters|stays|as)\b)/i
+  /^(?:\s*(?:[,.;:!?)]|$)|\s+(?:itself|race|event|goal event|is|was|will|feeling|fits|comes|falls|sits|counts|matters|stays|as)\b|\s+and your [abc] race(?:\s*[,.;:!?)]|$))/i
 
 // What may follow a bare value that stands alone, as in a target of 163, which, but not 16 weeks.
 const ALONE_AFTER =

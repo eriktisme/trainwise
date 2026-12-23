@@ -326,7 +326,7 @@ export const WEEK_REASONS = {
   },
   'ramp-capped': {
     params: ['ceiling', 'busiest'],
-    says: 'The Week would have aimed past its load limit, `ceiling`, so it aims at the limit instead. The limit is a little above `busiest`, the busiest of the Weeks just before it, unless a Week back after time off takes it from the training before that instead (restart-capped), and it is never under a small floor load, so `ceiling` can sit below `busiest`',
+    says: 'The Week would have aimed past its load limit, `ceiling`, so it aims at the limit instead. The limit is TrainWise’s own cautious choice, not a proven line between safe and unsafe: a little above `busiest`, the busiest of the Weeks just before it, unless a Week back after time off takes it from the training before that instead (restart-capped), and it is never under a small floor load, so `ceiling` can sit below `busiest`',
   },
   interruption: {
     params: ['days'],
@@ -731,7 +731,7 @@ export const FORECAST_REASONS = {
 export const BREAK_REASONS = {
   'load-limit': {
     params: [],
-    says: 'The Week starting that day would build load faster than its load limit allows, a little above the busiest of the Weeks just before it',
+    says: 'The Week starting that day would build load faster than its load limit allows, a little above the busiest of the Weeks just before it: TrainWise’s own cautious choice, not a proven line between safe and unsafe',
   },
   'run-length': {
     params: [],
