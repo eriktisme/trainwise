@@ -52,7 +52,7 @@ When both sources have this morning, [the engine](../../engine/README.md#readine
   When both can, Intervals.icu's, since section 11 trusts it most and Garmin's data reaching it directly is more complete.
   The Athlete cannot choose for now.
 - **Each source against its own Usual Range**, since two devices often differ steadily, and a mixed range would read a usual morning as off.
-- **A real disagreement is flagged**, as a note beside the part, rather than silently choosing; a smaller difference is two devices measuring the same night a little differently.
+- **A real disagreement about sleep or resting heart rate is flagged**, as a note beside the part, rather than silently choosing; a smaller difference is two devices measuring the same night a little differently.
   The judgement reads only the source it chose.
   Test: `keeps both sources of one night, reads Intervals.icu’s, and flags a real disagreement`.
 
