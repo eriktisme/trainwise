@@ -38,7 +38,7 @@ The guide was written for his engineering blog. For the season log:
 The week is the one that ended yesterday, Monday to Sunday.
 Each week's working files live in `.private/season-log/<Monday's date>/` in the main checkout, never in a worktree or in git; from a worktree, that is `$(git rev-parse --path-format=absolute --git-common-dir)/../.private/season-log/`.
 
-1. **Last week first.** If last week's entry is published, compare it with its saved draft (step 6 below). Read the last three entries: answer what the last one said Erik was watching for, and never retell a story.
+1. **Last week first.** If last week's entry is published, compare it with its saved draft (step 7 below). Read the last three entries: answer what the last one said Erik was watching for, and never retell a story.
 2. **The data.** Use the export of #598 for the week: the Weekly Review and Kept Week, every Proposal and Erik's answer, each Forecast as it moved, and the Activities. Until #598 is built, ask Erik for screenshots of the Weekly Review, the Goal Event's Forecast and the week's Proposals. Never query the production database or the API with anything else.
 3. **Erik's lines.** Ask him through the question prompt for two or three lines on how the week felt. Never write how it felt on his behalf.
 
@@ -88,7 +88,8 @@ Erik has chosen to be open about his own medical events, surgery and recovery in
    - Does it sound like `~/.agents/VOICE.md` as changed above, and break nothing in "Never sound like"?
    - Any pitch, promise, price or claim beyond what the docs website says? Anything that breaks "Privacy and health"?
 5. Fix what it finds, then give Erik the draft, its Sources and the findings. If he wants posts for X or the Strava Activity, the same rules apply, in one or two sentences with the link.
-6. Once he has published, compare his version with the draft. For each edit with a reason that would recur, propose an addition through the question prompt: to this skill for a rule, or to `~/.agents/VOICE.md` for how he sounds.
+6. Once he approves it, add it to `site/content/season-log/`, as [`site/README.md`](../../../site/README.md) describes, with the Forecasts as the app showed them that day.
+7. Once he has published, compare his version with the draft. For each edit with a reason that would recur, propose an addition through the question prompt: to this skill for a rule, or to `~/.agents/VOICE.md` for how he sounds.
 
 ## Before and after
 

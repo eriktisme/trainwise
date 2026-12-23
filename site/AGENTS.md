@@ -5,6 +5,7 @@ These are the rules that cost the most when missed.
 
 - The page says only what the app does today, in the words its screens use, from `mobile/src`.
   Nothing about price or the beta being free, and every number is marked as an example, since a visitor takes the page as a promise.
+- Never set an article or a season log entry to `published` without the owner's approval of its text, and never commit a season log draft: it stays in `.private/`, as [`writing-season-log`](../.claude/skills/writing-season-log/SKILL.md) says.
 - Every colour is a Quiet token from `packages/brand/src/quiet.css`.
   `src/app/globals.css` imports them through `@repo/brand/web.css`, shared with the console; a new token goes in `quiet.css` and gets its name in `web.css`'s `@theme reference` block, or its class quietly does nothing.
 - A button or field comes from `@repo/ui`, shared with the console; add a new one there, as its README says.

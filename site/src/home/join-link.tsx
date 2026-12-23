@@ -5,7 +5,10 @@ import type { MouseEvent } from 'react'
 const toForm = (event: MouseEvent<HTMLAnchorElement>): void => {
   const target =
     document.getElementById('email-hero') ??
-    document.getElementById('waitlist-hero')
+    document.getElementById('waitlist-hero') ??
+    // An article's or the season log's own form, at its foot.
+    document.getElementById('email-foot') ??
+    document.getElementById('waitlist-foot')
   if (target === null) return
   event.preventDefault()
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches

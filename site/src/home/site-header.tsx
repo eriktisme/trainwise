@@ -1,11 +1,22 @@
+import { articles, entries } from 'virtual:content'
+
+import { ARTICLES, SEASON_LOG, type Section } from '../content/site'
 import { JoinLink } from './join-link'
 import { Lockup } from './lockup'
 import { COLUMN } from './styles'
 
-export const SiteHeader = () => (
+// Each once it has something to read.
+const SECTIONS = [
+  ...(entries.length > 0 ? [SEASON_LOG] : []),
+  ...(articles.length > 0 ? [ARTICLES] : []),
+]
+
+const LINK = 'flex min-h-11 items-center no-underline hover:text-accent'
+
+export const SiteHeader = ({ current }: { readonly current?: Section }) => (
   <header
     id="top"
-    className={`${COLUMN} flex items-center justify-between gap-4 py-5`}
+    className={`${COLUMN} flex flex-wrap items-center justify-between gap-x-4 py-5`}
   >
     <a
       href="/"
@@ -14,13 +25,22 @@ export const SiteHeader = () => (
     >
       <Lockup height={28} />
     </a>
-    <nav className="flex items-center gap-6 text-base">
-      <a
-        href="/#race-week"
-        className="flex min-h-11 items-center text-muted no-underline hover:text-accent max-sm:hidden"
-      >
-        Race week
-      </a>
+    <nav className="flex flex-wrap items-center gap-x-6 text-base max-sm:gap-x-5">
+      {current === undefined ? (
+        <a href="/#race-week" className={`${LINK} text-muted max-sm:hidden`}>
+          Race week
+        </a>
+      ) : null}
+      {SECTIONS.map((section) => (
+        <a
+          key={section.path}
+          href={section.path}
+          aria-current={section === current ? 'true' : undefined}
+          className={`${LINK} ${section === current ? 'font-semibold text-foreground' : 'text-muted'}`}
+        >
+          {section.name}
+        </a>
+      ))}
       <JoinLink />
     </nav>
   </header>

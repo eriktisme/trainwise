@@ -1,6 +1,9 @@
+import { join } from 'node:path'
+
 import vinext from 'vinext'
 import { defineConfig, type Plugin } from 'vite'
 
+import { content } from './content-plugin'
 import securityHeaders from './security-headers.json' with { type: 'json' }
 
 // Alchemy's Cloudflare plugin provides `cloudflare:workers` in the deployed Worker; in Node it is local-bindings.ts.
@@ -41,6 +44,11 @@ export default defineConfig(({ command }) => ({
   cacheDir: process.env.VITE_CACHE_DIR,
   plugins: [
     localBindings(),
+    content({
+      // A test's server reads made-up content, so no test depends on what is published.
+      root: join(import.meta.dirname, process.env.SITE_CONTENT ?? 'content'),
+      drafts: command === 'serve' && process.env.SITE_DRAFTS === 'shown',
+    }),
     vinext({
       nextConfig: {
         // The page's one stylesheet goes into its HTML, so nothing blocks the first paint.

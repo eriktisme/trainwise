@@ -9,7 +9,7 @@ import {
   SeasonChart,
   WeekCard,
 } from '../home/figures'
-import { Lockup } from '../home/lockup'
+import { SiteFooter } from '../home/site-footer'
 import { SiteHeader } from '../home/site-header'
 import { COLUMN, HEADING, LEAD, SECTION } from '../home/styles'
 import { WaitlistForm } from '../waitlist/waitlist-form'
@@ -160,11 +160,7 @@ const Home = () => (
       </Section>
     </main>
 
-    <footer className="border-t border-border">
-      <div className={`${COLUMN} flex items-center py-6`}>
-        <Lockup height={20} />
-      </div>
-    </footer>
+    <SiteFooter />
   </>
 )
 
