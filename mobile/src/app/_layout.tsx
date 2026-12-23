@@ -26,7 +26,7 @@ Sentry.init({
   sendDefaultPii: false,
   beforeSend: scrubEvent,
   beforeBreadcrumb: scrubBreadcrumb,
-  // The iPhone's own record of each request keeps its URL, and a native crash carries it past beforeSend.
+  // The iPhone's own record of each request keeps its URL, which can hold an ID.
   enableNetworkBreadcrumbs: false,
 })
 reportErrorsTo(Sentry.captureException)

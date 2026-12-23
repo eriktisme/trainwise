@@ -16,6 +16,7 @@ const LEARNS = [
   'That you accepted a plan, or accepted or declined a Proposal',
   'That you sent the Coach a message, never what you wrote',
   'That you opened the app on a workout day, and whether you kept a week',
+  'Whether you added the Today widget, and in which sizes',
 ]
 
 const NEVER = [
