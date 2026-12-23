@@ -312,7 +312,7 @@ pbpaste | tw_keep 'AI Gateway' token
 
 CI runs the real Coach eval on a pull request that changes the Coach, and fails it when a situation scores below its pass mark, as [In CI](domain/contexts/coaching/README.md#in-ci) describes.
 It reaches Anthropic directly, not through the gateway, with a key of its own from a workspace with a monthly spend limit.
-A gateway token would work on every gateway in the account, so a leaked one could spend production's key; a leaked eval key spends at most its workspace's limit.
+Never give the eval the gateway's token, and keep the workspace's limit on.
 
 1. In the [Claude Console](https://platform.claude.com), make a workspace named `trainwise-coach-eval`, give it a monthly spend limit, such as 50 dollars, then make an API key in it, and keep it:
 
@@ -326,8 +326,6 @@ A gateway token would work on every gateway in the account, so a leaked one coul
    gh api -X PUT 'repos/{owner}/{repo}/environments/coach-eval' --silent
    op read -n 'op://TrainWise/Anthropic/eval key' | gh secret set ANTHROPIC_API_KEY --env coach-eval
    ```
-
-   The eval's job is the only one that names the environment, but a workflow on any branch of this repository could name it too and read the key, so the workspace's spend limit, not the environment, is what caps a misuse.
 
 3. Once the pull request that adds the check has merged, make the `Coach eval` check required on `master`, beside the other checks, and require a pull request to be up to date with `master` before it merges, so the Coach that merges is the one that was scored.
    It also drops any required deployment, which only a paid run would make, and fails, changing nothing, when the ruleset requires no status checks:
@@ -410,7 +408,7 @@ It calls the stack's API with a service account token, so a deploy fails without
 
 4. So Claude Code can read the same logs, traces and alerts, give it a service account of its own that can only look.
    Add another service account, name it `trainwise-claude` and give it the Viewer role, then add a token to it named `trainwise-claude`, and copy it.
-   A token of its own can be revoked without breaking a deploy, and Viewer keeps it read-only even if a tool that writes slips past `--disable-write`.
+   A token of its own can be revoked without breaking a deploy, and Viewer keeps it read-only.
 
    ```bash
    pbpaste | tw_keep Grafana 'mcp token'

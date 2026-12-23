@@ -80,6 +80,7 @@ It starts no simulator, so the Maestro flows below are on you.
   Every number comes from a command that ran, and reasoning is labelled as reasoning.
 - Never commit anything private: no secrets, keys or people's details, in code, docs or commit messages.
   `pnpm secrets:check` catches the common keys, not all of them.
+- Never write in the repository, an issue or a pull request how a safeguard can fail or what a role could infer; tell the owner instead.
 - Never copy `.private/` into git, a worktree or a doc.
   It holds the owner's personal goals and the build plan, and lives only in the main checkout, where `.git/info/exclude` keeps it out of git.
   From a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../.private`.

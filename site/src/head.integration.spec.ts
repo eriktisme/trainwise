@@ -24,6 +24,15 @@ describe("the home page's head", () => {
     )
   })
 
+  it('asks search engines to index it, while an unknown page asks them not to', async () => {
+    expect(tag(/<meta name="robots" content="([^"]+)"/)).toBe(
+      'index, follow, max-image-preview:large'
+    )
+    const unknown = await (await fetch(`${site}/no-such-page`)).text()
+    expect(unknown).toContain('<meta name="robots" content="noindex"')
+    expect(unknown).not.toContain('content="index')
+  })
+
   it('carries the Open Graph tags a link preview is built from', () => {
     expect(tag(/<meta property="og:title" content="([^"]+)"/)).toBe(
       tag(/<title>([^<]+)<\/title>/)

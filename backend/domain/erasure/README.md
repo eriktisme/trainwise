@@ -93,7 +93,6 @@ The webhook does not wait for the erasure, since Svix gives up on an endpoint th
 - **No request makes the User a new Athlete.** A session token Clerk signed before the deletion still passes the API's check until it expires, about a minute later, since the API checks signatures without calling Clerk, and a User Clerk has not yet deleted can still sign in.
   So signIn refuses a User in `athletes.erased_users` with 401, which the app treats as signed out, and a request after erasing finds no Athlete and makes none.
   The row holds the User's Clerk ID and when they were erased, nothing else, and the nightly run forgets it a day later, long after Clerk has deleted the User and their last session has run out.
-- **What is not guaranteed.** If Clerk refuses for longer than that day, a User Clerk still has can sign in again and gets a new, empty Athlete; the refusal was reported to Sentry from its first retry.
 
 ## Each context's eraser
 

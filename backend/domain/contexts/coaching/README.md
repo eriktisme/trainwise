@@ -143,13 +143,12 @@ Each Athlete's turns may cost only so much a calendar month, counted in UTC and 
 At the cap, the Coach says so with the day it resets, and calls nothing.
 
 - **Count too much rather than too little.** A call another model answered counts at the dearest Opus price, and one that broke off counts what it had used.
-  The exception is a call that broke off while thinking: thinking that is not shown streams nothing to measure, so it can count slightly less than Anthropic bills.
+  That is measured from the text it streamed, without any hidden thinking.
 - **A call is held before it is sent.** Cloudflare cancels a Worker about 30 seconds after the phone's connection drops, and then none of its code runs to count the call.
   So the most the call may cost counts against the cap from just before it is sent until it ends, and for good when it never ends.
   Test: `still counts against the Spend Cap, at the most it may have cost`.
 - **Messages sent together share the cap**, since each call held counts for the others.
-  Two that both read the month's spend before either holds a call can still both pass it, by at most one call each.
-- **It is counted here, not from the AI Gateway's logs.** Those are off so no Conversation is kept outside TrainWise, and a job reading them later would let an Athlete pass the cap until it ran.
+- **It is counted here, not from the AI Gateway's logs.** Those are off so no Conversation is kept outside TrainWise, and the spend must be known before each call.
 - **`SpendNearCap` in Sentry** says someone crossed 80% of it, naming no one, so the cap can be raised before people hit it.
 - **A turn the Coach takes on its own stops at that same 80%** (`NEAR_CAP`), so what is left of the month stays for the Athlete's own questions.
   Test: `asks the model nothing once the month’s spend is near the Spend Cap`.
@@ -349,8 +348,7 @@ When they differ, it runs the real eval on a pull request that is ready for revi
 - **A pass is remembered** under the fingerprint and a hash of what judged it, so a later push that changes neither is not paid for again, and one that loosens a check and restores it is.
 - **The job that holds the key writes nothing to the pull request.** A separate job without it posts the comment, with the model's words quoted as code so they can mention nobody.
 - **The key is the eval's own**, from a Console workspace with a monthly spend limit, and calls Anthropic directly.
-  A gateway token works on every gateway in the account, so a leaked one could spend production's key.
-- **The spend limit is what caps a misuse**: only this job names the `coach-eval` environment, but a workflow on any branch of this repository could too.
+  Never give it the gateway's token, and keep that limit on.
 - **A fork gets no secrets**, so its pull request that changes the Coach fails until the owner pushes the branch here.
 
 Setting up the key and the environment is in [`first_deploy.md`](../../../first_deploy.md).
