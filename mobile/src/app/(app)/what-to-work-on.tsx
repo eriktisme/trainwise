@@ -5,12 +5,11 @@ import { startConversation } from '@/coach/ask'
 import { useCoachStatus } from '@/coach/status'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
 import { formatDay } from '@/format/format'
 import { useToday } from '@/format/today'
 import { countdown } from '@/goal-events/next'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { whenAsking } from '@/insights/insight-sheet'
 import { dateOf, dayOf } from '@/plan/days'
 import { SectionScreen } from '@/progress/section-screen'
@@ -21,8 +20,6 @@ import {
 } from '@/progress/what-to-work-on'
 import { GoalEventWorkView } from '@/progress/what-to-work-on-view'
 import { EmptyState } from '@/ui/states'
-
-const GOAL_EVENT_TABLES = [goalEvents]
 
 /** Progress's What to work on section: each Goal Event ahead, in date order, with what goes well and what holds it back most. */
 export default function WhatToWorkOnScreen() {

@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { outbox, seasonPlanVersions, updateState } from '@/db/schema'
+import { seasonPlanVersions } from '@/db/schema'
 import { DraftToAnswer } from '@/plan/draft-card'
 import { ACCEPTED_PROPOSAL_TABLES, draftCannotAccept } from '@/plan/rows'
 import { usePlans } from '@/plan/use-plans'
@@ -27,16 +27,14 @@ import { fadeIn, useReduceMotion } from '@/ui/motion'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
+import { OUTBOX_TABLES, readCommands } from '@/outbox/outbox'
 
 import { addDraftedTimeOff } from './add-time-off'
 import { answerTimeOffDraft } from './rows'
 import { REDRAFT_WORDS, redraftOf, timeOffDraftView } from './time-off-draft'
 import type { TurnRow } from './turn'
 
-const readOutbox = (db: Database) => db.select().from(outbox).all()
-const OUTBOX_TABLES = [outbox]
-const readUpdate = (db: Database) => db.select().from(updateState).get()
-const UPDATE_TABLES = [updateState]
 const readVersionIds = (db: Database) =>
   db
     .select({ id: seasonPlanVersions.id })
@@ -214,7 +212,7 @@ export function DraftedTimeOff({
 /** Added here: the new Draft of the plan, answered in place once it arrives, or why it has not. */
 function Redrafted({ draftId }: { readonly draftId: string }) {
   const { current, draft } = usePlans()
-  const sending = useLiveQuery(readOutbox, OUTBOX_TABLES)
+  const sending = useLiveQuery(readCommands, OUTBOX_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const versionIds = useLiveQuery(readVersionIds, VERSION_TABLES)
   const cannotAccept = useLiveQuery(draftCannotAccept, ACCEPTED_PROPOSAL_TABLES)

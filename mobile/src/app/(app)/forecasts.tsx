@@ -1,13 +1,10 @@
-import { goalEvents } from '@/db/schema'
 import { useLiveQuery } from '@/db/live-query'
 import { ForecastRows } from '@/forecast/forecast-rows'
 import { FORECAST_TABLES, readForecastStates } from '@/forecast/rows'
-import { readGoalEvents } from '@/goal-events/rows'
+import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { SectionScreen } from '@/progress/section-screen'
 import { useToday } from '@/time-off/today'
 import { EmptyState } from '@/ui/states'
-
-const GOAL_EVENT_TABLES = [goalEvents]
 
 /** Progress's Forecasts section: the Goal Events still ahead, each opening its Forecast, as on the Goal Events screen. */
 export default function ForecastsScreen() {

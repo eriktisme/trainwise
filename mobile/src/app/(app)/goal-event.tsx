@@ -6,7 +6,6 @@ import { Alert, View } from 'react-native'
 import { confirmSaved } from '@/ui/saved'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { goalEvents } from '@/db/schema'
 import { formatDate } from '@/format/format'
 import { countGoalEvents } from '@/goal-events/describe'
 import {
@@ -27,7 +26,7 @@ import {
   goalEventFormReducer,
   startGoalEventForm,
 } from '@/goal-events/form-state'
-import { fromRow, readGoalEvent } from '@/goal-events/rows'
+import { fromRow, readGoalEvent, GOAL_EVENT_TABLES } from '@/goal-events/rows'
 import { newId, saveChange } from '@/outbox/send'
 import { AboveKeyboard } from '@/ui/above-keyboard'
 import { Button } from '@/ui/button'
@@ -41,8 +40,6 @@ import { SegmentedControl } from '@/ui/segmented-control'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
-
-const TABLES = [goalEvents]
 
 // sportLabel's words, as literal types the segmented control can hand back.
 const SPORTS = ['Run', 'Ride'] as const
@@ -59,7 +56,7 @@ export default function GoalEventScreen() {
     opener?: string
   }>()
   const db = useDatabase()
-  const others = useLiveQuery(countGoalEvents, TABLES)
+  const others = useLiveQuery(countGoalEvents, GOAL_EVENT_TABLES)
   // Read once, so removing it here, or an Update, never swaps the form out while it is open.
   const row = useMemo(
     () => (id === undefined ? undefined : readGoalEvent(db, id)),

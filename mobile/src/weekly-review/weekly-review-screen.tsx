@@ -1,10 +1,8 @@
 import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import { updateNow } from '@/update/background'
 import { screenState } from '@/update/screen-state'
 import { Button } from '@/ui/button'
@@ -12,6 +10,7 @@ import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState } from '@/ui/states'
 import { Waiting } from '@/ui/waiting'
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 import { markWeeklyReviewOpened } from './rows'
 import {
@@ -22,8 +21,6 @@ import {
 } from './weekly-review'
 
 const TITLE = 'Weekly Review'
-const UPDATE_TABLES = [updateState]
-const readUpdate = (db: Database) => db.select().from(updateState).get()
 
 function ReviewPlaceholder() {
   return (

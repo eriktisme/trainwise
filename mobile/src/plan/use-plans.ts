@@ -3,11 +3,11 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
 import { useToday } from '@/time-off/today'
+import { ACTIVITY_TABLES } from '@/activities/rows'
 
 import { approving } from './kept-days'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from './rows'
 
-const ACTIVITY_TABLES = [activities]
 const readTrained = (db: Database) =>
   db
     .select({

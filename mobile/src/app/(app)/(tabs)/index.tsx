@@ -1,4 +1,3 @@
-import { desc } from 'drizzle-orm'
 import { useScrollToTop } from 'expo-router'
 import { startTransition, useActionState, useRef } from 'react'
 import {
@@ -9,10 +8,9 @@ import {
 } from 'react-native'
 import { useAnimatedRef, useScrollOffset } from 'react-native-reanimated'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { activities, importProgress } from '@/db/schema'
+import { importProgress } from '@/db/schema'
 import { useToday } from '@/format/today'
 import { describeArrival } from '@/home/arriving'
 import { Arriving, NextDays, WeekLine } from '@/home/sections'
@@ -32,16 +30,13 @@ import { Text } from '@/ui/text'
 import { TopBar, useTitleBottom } from '@/ui/top-bar'
 import { TabActions, TabMark, TabStatus } from '@/tabs/tab-top'
 import { TellHint } from '@/tabs/tell-hint'
+import { ACTIVITY_TABLES, readActivities } from '@/activities/rows'
 
-const readActivities = (db: Database) =>
-  db.select().from(activities).orderBy(desc(activities.startedAt)).all()
-
-const TABLES = [activities]
 const IMPORT_TABLES = [importProgress]
 
 /** Home answers one question, what to do today: today, the coming days and the week, and what only matters for now. */
 export default function Home() {
-  const rows = useLiveQuery(readActivities, TABLES)
+  const rows = useLiveQuery(readActivities, ACTIVITY_TABLES)
   const progress = useLiveQuery(readImportProgress, IMPORT_TABLES)
   const db = useDatabase()
   const { refresh: refreshIntervals } = useIntervals()

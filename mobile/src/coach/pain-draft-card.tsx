@@ -13,12 +13,8 @@ import {
   painAdvice,
   SEVERITY_CHOICES,
 } from '@/pain/advice'
-import {
-  PAIN_REPORT_TABLES,
-  PainAdviceCard,
-  readPainReports,
-  useComingDays,
-} from '@/pain/pain-sheet'
+import { PainAdviceCard, useComingDays } from '@/pain/pain-sheet'
+import { PAIN_REPORT_TABLES, readPainReports } from '@/pain/rows'
 import { COMING_DAYS_WORDS } from '@/pain/report'
 import { dayOf } from '@/plan/days'
 import {

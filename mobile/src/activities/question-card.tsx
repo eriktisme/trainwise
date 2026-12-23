@@ -10,7 +10,7 @@ import { outbox, type activities } from '@/db/schema'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { formatWeekday } from '@/format/format'
-import { dismissRefused, QUESTION_CLOSED } from '@/outbox/outbox'
+import { dismissRefused, QUESTION_CLOSED, OUTBOX_TABLES } from '@/outbox/outbox'
 import { saveChange } from '@/outbox/send'
 import { dateOf, dayOf } from '@/plan/days'
 import { updateNow } from '@/update/background'
@@ -215,8 +215,6 @@ function Answered({
     </View>
   )
 }
-
-const OUTBOX_TABLES = [outbox]
 
 /** Answers TrainWise refused because the question had closed, kept until the Athlete has read why. */
 const readClosedAnswers = (db: Database) =>

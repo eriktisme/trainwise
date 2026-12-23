@@ -1,10 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
-import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { updateState } from '@/db/schema'
 import {
   useThresholdAnswers,
   useThresholdProposalViews,
@@ -20,9 +18,7 @@ import { Screen } from '@/ui/screen'
 import { EmptyState, ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
-
-const UPDATE_TABLES = [updateState]
-const readUpdate = (db: Database) => db.select().from(updateState).get()
+import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 /**
  * A Threshold Proposal with the Activities that show it, each Zone before

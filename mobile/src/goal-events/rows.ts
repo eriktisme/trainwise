@@ -73,6 +73,8 @@ export const replaceGoalEvents = (
   for (const event of events) tx.insert(table).values(toRow(event)).run()
 }
 
+export const GOAL_EVENT_TABLES = [schema.goalEvents]
+
 /** The Athlete's Goal Events, soonest first. */
 export const readGoalEvents = (db: PhoneDatabase): GoalEventRow[] =>
   db
