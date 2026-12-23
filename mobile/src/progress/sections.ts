@@ -7,7 +7,7 @@ import { clockFor, formatTime, rowLine } from '@/forecast/describe'
 import type { ForecastState } from '@/forecast/rows'
 import { formatChange } from '@/format/format'
 
-/** Progress's sections in the one order its index lists them, which never changes by itself and cannot be rearranged. */
+/** Progress's sections in the one order its index lists them, which never changes by itself and cannot be rearranged, since movable cards drew the most complaints in other apps. */
 export const SECTIONS = [
   'forecasts',
   'what-to-work-on',

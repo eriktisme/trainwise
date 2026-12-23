@@ -1,7 +1,8 @@
 /*
  * Fitness, Fatigue and Form, worked out on the phone from the Activities it
- * holds, so Home and Progress show them with no signal. The model is the one
- * Intervals.icu uses, as `conditionByDay` spells out.
+ * holds, so Home and Progress show them with no signal and move the moment an
+ * Update brings an Activity. The model is the one Intervals.icu uses, as
+ * `conditionByDay` spells out.
  */
 
 /** Fitness follows Training Load over about six weeks, Fatigue over about one. */

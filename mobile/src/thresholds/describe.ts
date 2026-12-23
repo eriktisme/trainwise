@@ -120,7 +120,9 @@ const describeBand = (
 /*
  * Intervals.icu sets each zone by its top, which belongs to it, so the next
  * zone starts one whole unit past it: one watt or beat higher, or one second
- * a kilometre faster. `top` turns a ceiling into that whole unit.
+ * a kilometre faster. `top` turns a ceiling into that whole unit. Reasoned,
+ * not documented: the nearest source is a forum answer calling 144 bpm "the
+ * top of Z2".
  */
 const bands = (
   kind: Kind,
