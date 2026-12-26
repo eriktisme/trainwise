@@ -44,7 +44,7 @@ To buy a subscription on the simulator, first run the app once from Xcode, opene
 open --env PATH="$PATH" -a Xcode mobile/ios/TrainWise.xcworkspace --args -UseSanitizedBuildSystemEnvironment NO
 ```
 
-Only Xcode hands over `mobile/TrainWise.storekit`, a stand-in for the App Store, which the simulator keeps until the app is uninstalled.
+Only Xcode hands over `mobile/TrainWise.storekit`, a stand-in for the App Store, kept until the app is uninstalled.
 
 ### On your own iPhone
 
