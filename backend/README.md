@@ -117,14 +117,15 @@ A fake can be told what to do on its own address, which `pnpm env:info --json` l
 
 The repository's `.mcp.json` lets Claude Code read these services.
 The first time, run `/mcp`, choose the connection, choose Authenticate, and allow only what this table says.
-`clerk` and `sentry` act as the person who signed in.
+`clerk`, `sentry` and `revenuecat` act as the person who signed in, so they can also change and delete things: ask first.
 
-| Connection   | What it shows                                  | What to allow                                                                                               |
-| ------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `clerk`      | TrainWise's Clerk instance, its Users and logs | Only TrainWise's workspace; it can change and delete Users, so ask before it changes anything in production |
-| `sentry`     | TrainWise's Sentry issues                      | Only TrainWise's organization; it can resolve and assign issues, so ask before it changes one               |
-| `cloudflare` | Production's logs                              | Only the account TrainWise deploys to, with read access only                                                |
-| `grafana`    | The logs, traces and alerts in Grafana         | Nothing to sign in to: it only reads, with a token it takes from 1Password at each start                    |
+| Connection   | What it shows                                     | What to allow                                                                            |
+| ------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `clerk`      | TrainWise's Clerk instance, its Users and logs    | Only TrainWise's workspace                                                               |
+| `sentry`     | TrainWise's Sentry issues                         | Only TrainWise's organization                                                            |
+| `revenuecat` | TrainWise's subscriptions, products and offerings | Only TrainWise's project                                                                 |
+| `cloudflare` | Production's logs                                 | Only the account TrainWise deploys to, with read access only                             |
+| `grafana`    | The logs, traces and alerts in Grafana            | Nothing to sign in to: it only reads, with a token it takes from 1Password at each start |
 
 Step 8e of [`first_deploy.md`](first_deploy.md#8e-grafana-cloud-the-service-level-objectives-and-their-alerts) sets up the `grafana` one.
 
