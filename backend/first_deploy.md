@@ -576,6 +576,8 @@ Do these in order: Apple allows no new app or product until the agreement is acc
 9. In the group, choose Edit Order, and put both products on the same level, since both unlock everything.
 10. Add an English localization to the group and to each product, with the name and description people see when they buy.
     A product's name has at most 30 characters and its description at most 45.
+11. Back in Subscriptions, under Billing Grace Period, choose [Set Up Billing Grace Period](https://developer.apple.com/help/app-store-connect/manage-subscriptions/enable-billing-grace-period-for-auto-renewable-subscriptions/): 16 days, Only Paid to Paid Renewals, and Production and Sandbox Environment.
+    An Athlete whose card fails keeps everything for those days while Apple tries again, but not when the first payment after the trial fails.
 
 The review screenshot under Review Information shows the subscription screen, so add it once the app has one.
 
@@ -592,8 +594,7 @@ The waitlist's first year, on `trainwise.yearly` alone, as [Apple's guide to off
 1. Under Subscription Prices, choose the add button, then Create Offer Codes, and enter the reference name `waitlist-first-year`.
 2. Leave the box that stops the subscription renewing unticked, so the second year renews at the normal price.
 3. Under customer eligibility, choose New subscribers only.
-4. When asked whether people can redeem both the code and the introductory offer, choose No, so the first year is paid for and starts at once.
-   Yes would put the 14 free days before it.
+4. When asked whether people can redeem both the code and the introductory offer, choose Yes, so the 14 free days come before the first year is paid.
    An offer cannot be edited once it exists, so be sure of this answer first.
 5. Choose the same countries, then Pay up front, for 1 year, at USD 109.99 in the United States and EUR 99.99 in every euro country, and confirm.
 
@@ -625,6 +626,8 @@ RevenueCat is free until it tracks 2,500 US dollars of sales a month, then takes
 
 An offering holds products, not discounts, so `waitlist` only tells the app whom to show the first year offer to.
 The lower price comes from redeeming a code.
+
+In Project settings, General, under Handling multiple app user IDs, choose [Keep with original App User ID](https://www.revenuecat.com/docs/projects/restore-behavior), since a subscription belongs to one Athlete.
 
 ### RevenueCat: the API key and the webhook
 
