@@ -102,16 +102,17 @@ A test environment always uses the fakes.
 
 Signing in needs `CLERK_ISSUER` and `CLERK_JWT_KEY` in `backend/.env` whatever the switches say, from a Clerk development instance.
 
-A fake can be told what to do on its own address, which `pnpm env:info --json` lists as `intervals`:
+A fake can be told what to do on its own address, which `pnpm env:info --json` lists as `intervals` or `revenuecat`:
 
-| Request                                                                                                           | What it does                                                         |
-| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `GET /_fake/brevo/confirmations`                                                                                  | Shows the confirmation emails it would have sent                     |
-| `POST /_fake/brevo/fail` with `{"status": 503, "times": 1}`                                                       | Fails the next ask for a confirmation                                |
-| `POST /_fake/turnstile/fail` with `{"times": 1}`                                                                  | Fails the next check that a person sent the waitlist form            |
-| `POST /_fake/clerk/waitlist/fail` with `{"status": 503, "times": 1}`                                              | Fails the next join of the waitlist                                  |
-| `POST /_fake/clerk/users` with `{"id": "user_synthetic_novice", "email": "novice@example.com", "verified": true}` | Gives a User an email; until then the console's search knows of none |
-| `POST /_fake/clerk/users/fail` with `{"status": 503}`                                                             | Fails the console's next search by email                             |
+| Request                                                                                                           | What it does                                                                         |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `GET /_fake/brevo/confirmations`                                                                                  | Shows the confirmation emails it would have sent                                     |
+| `POST /_fake/turnstile/fail` with `{"times": 1}`                                                                  | Fails the next check that a person sent the waitlist form                            |
+| `POST /_fake/clerk/waitlist/fail` or `/_fake/brevo/fail` with `{"status": 503, "times": 1}`                       | Fails the next join of the waitlist, or ask for a confirmation                       |
+| `POST /_fake/clerk/users` with `{"id": "user_synthetic_novice", "email": "novice@example.com", "verified": true}` | Gives a User an email; until then the console's search knows of none                 |
+| `POST /_fake/clerk/users/fail` with `{"status": 503}`                                                             | Fails the console's next search by email                                             |
+| `POST /_fake/revenuecat/subscribers/<id>` with `{"state": "expired"}`                                             | Sets a subscription to `trial`, `active`, `in grace period`, `expired` or `refunded` |
+| `POST /_fake/revenuecat/webhooks/send` with `{"id": "<id>", "to": "<url>"}`                                       | Sends that state's webhooks, signed                                                  |
 
 ### Connections for Claude Code
 
@@ -156,8 +157,8 @@ It asks `https://api.trainwise.dev`, or `TRAINWISE_API_URL`, and refuses a path 
 ### Brevo
 
 Someone joining the waitlist can also tick "Send me the season log", a separate choice, since consent to email must be its own under the GDPR.
-Brevo, a newsletter service in the EU, sends the season log, which the owner writes there, and keeps the list it sends to, with a one-click unsubscribe in every email.
-Cloudflare's Email Service, which the rest of TrainWise would have suggested, is for transactional email only: its FAQ answers "Can I use Email Service for marketing emails?" with no.
+Brevo, a newsletter service in the EU, sends the season log, which the owner writes there, and keeps its list, with a one-click unsubscribe in every email.
+Cloudflare's Email Service is for transactional email only.
 
 - **TrainWise keeps only confirmed consent.** Brevo emails a confirmation link, and an address reaches `season_log.subscribers` only once its owner follows it.
   Writing on the ask instead would keep addresses nobody confirmed, possibly typed in by someone else.
