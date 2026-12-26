@@ -15,6 +15,7 @@ You need:
 - A Neon account.
 - A Grafana Cloud account; see steps 8d and 8e.
 - A Better Stack account; see step 8f.
+- An Apple Developer Program membership and a RevenueCat account, for the subscription only; see step 8i.
 - The Clerk application TrainWise signs in with.
 - The TrainWise app registered with Intervals.icu, and approved; see step 5.
 - The TrainWise app registered with Hevy, by an account with Hevy Pro; see step 5b.
@@ -509,6 +510,143 @@ It also makes the console's two database logins, one of them only for health dat
 4. Open `https://console.trainwise.dev`, enter the one-time PIN Access emails, and the console opens.
 
 The device check needs Gateway to filter the Mac's traffic, so under Zero Trust, Team & Resources, Devices, Device profiles, the account's settings keep the Gateway proxy on for TCP and UDP.
+
+## 8i. The App Store and RevenueCat: the subscription
+
+TrainWise is one subscription, paid monthly or yearly, and an Athlete can use everything free for the first 14 days.
+Apple sells it, and RevenueCat tells the API who has paid.
+No deploy needs this step yet: do it any time before the app goes to App Review.
+
+The code will use these names, and a product's or an offering's can never be changed, so copy them exactly:
+
+| What                              | Name                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| The app's bundle ID               | `dev.trainwise.app`                                                        |
+| The products in App Store Connect | `trainwise.monthly` and `trainwise.yearly`                                 |
+| RevenueCat's entitlement          | `trainwise`                                                                |
+| RevenueCat's offerings            | `default`, and `waitlist` for people who joined the waitlist before launch |
+
+Three parts wait for something that is not there yet:
+
+- **The webhook** stays disabled until the API has a route for it, which [#574](https://github.com/eriktisme/trainwise/issues/574) builds.
+- **App Review** of the products waits for the first app version that has the subscription screen, since [Apple reviews a first subscription together with an app version](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/).
+- **The waitlist's codes** wait until the app is on the App Store, since [nobody can redeem one before](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-subscription-offer-codes/); the offer behind them can be made now.
+
+### Apple: the account, the agreement and the lower commission
+
+Do these in order: Apple allows no new app or product until the agreement is accepted, and the lower commission asks for it too.
+
+1. [Enroll in the Apple Developer Program](https://developer.apple.com/programs/enroll/), 99 US dollars a year, if there is no membership yet.
+   Decide first whether to enroll as an individual or an organization: the App Store shows an individual's legal name as the seller, and an organization needs a D-U-N-S Number.
+   RevenueCat's guide says [a new D-U-N-S Number can take up to two weeks](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/app-store-connect-setup-guide).
+2. In [App Store Connect](https://appstoreconnect.apple.com), open Business, then the Agreements tab, find the Paid Apps row, choose View and Agree to Terms, and accept, as [Apple's guide](https://developer.apple.com/help/app-store-connect/manage-agreements/sign-and-update-agreements/) describes.
+   Only the Account Holder can, and it cannot be undone.
+3. On the same tab, add a bank account under Bank Accounts, and complete each form under Tax Forms.
+   Every developer fills in a US tax form, also outside the United States.
+4. Under Compliance on the same tab, complete the Digital Services Act requirements.
+   Apple shows a trader's address, phone number and email address on the app's page in the EU, so choose ones that may be public.
+5. As soon as the agreement is accepted, [enroll in the App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/), which lowers Apple's commission to 15%.
+   It asks for every other developer account you own or control.
+   The lower rate starts 15 days after the end of Apple's fiscal month in which it approves you, so do not leave this until launch.
+6. Wait until the Paid Apps row says Active, which [testing a purchase in Apple's sandbox needs](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/overview-for-configuring-in-app-purchases/).
+   Before that it says Pending User Info while something is missing, and Processing while Apple reviews it.
+
+### App Store Connect: the app and its two products
+
+1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), choose Identifiers, the add button, App IDs, then App, and register the explicit App ID `dev.trainwise.app`.
+   In-App Purchase is on by default.
+2. In App Store Connect, open Apps, choose the add button, then New App: iOS, the name `TrainWise`, the bundle ID above, and the SKU `trainwise`, which only you see.
+3. In the app's sidebar, under Monetization, open Subscriptions, and create one subscription group with the reference name `TrainWise`.
+   One group means nobody can pay for both products at once, and each person gets one free trial.
+4. In the group, create both products.
+   A product ID can never be changed, or used again after its product is deleted, so check it before you choose Create.
+
+   | Reference name    | Product ID          | Duration | Euro countries | United States |
+   | ----------------- | ------------------- | -------- | -------------- | ------------- |
+   | TrainWise monthly | `trainwise.monthly` | 1 month  | EUR 12.99      | USD 13.99     |
+   | TrainWise yearly  | `trainwise.yearly`  | 1 year   | EUR 129.99     | USD 139.99    |
+
+5. On each product, set the price under Subscription Prices.
+   Start from the United States, then check every euro country in the list before you confirm: Apple works out the other prices from taxes and exchange rates, so set those to the euro price yourself.
+   See Additional Prices shows more prices to choose from.
+6. On each product, under Availability, choose the countries to sell in.
+7. On each product, under Purchase Options, choose Edit and answer No to multiple seats, which [Apple allows by default](https://developer.apple.com/help/app-store-connect/manage-subscriptions/manage-purchase-options-for-auto-renewable-subscriptions): a subscription is for one Athlete.
+8. Leave Family Sharing off on both, since each family member would have their own Spend Cap.
+   [Apple does not let you turn it off again](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/turn-on-family-sharing-for-in-app-purchases/).
+9. In the group, choose Edit Order, and put both products on the same level, since both unlock everything.
+10. Add an English localization to the group and to each product, with the name and description people see when they buy.
+    A product's name has at most 30 characters and its description at most 45.
+
+The review screenshot under Review Information shows the subscription screen, so add it once the app has one.
+
+### App Store Connect: the free trial and the waitlist's first year
+
+The trial, on each of the two products, as [Apple's guide to introductory offers](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions/) describes:
+
+1. Under Subscription Prices, choose View all Subscription Pricing, then Set up Introductory Offer.
+2. Choose every country the product is sold in, start today, and set no end date.
+3. Choose Free, with a duration of 2 weeks, and confirm.
+
+The waitlist's first year, on `trainwise.yearly` alone, as [Apple's guide to offer codes](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-subscription-offer-codes/) describes:
+
+1. Under Subscription Prices, choose the add button, then Create Offer Codes, and enter the reference name `waitlist-first-year`.
+2. Leave the box that stops the subscription renewing unticked, so the second year renews at the normal price.
+3. Under customer eligibility, choose New subscribers only.
+4. When asked whether people can redeem both the code and the introductory offer, choose No, so the first year is paid for and starts at once.
+   Yes would put the 14 free days before it.
+   An offer cannot be edited once it exists, so be sure of this answer first.
+5. Choose the same countries, then Pay up front, for 1 year, at USD 109.99 in the United States and EUR 99.99 in every euro country, and confirm.
+
+Create no codes yet.
+Apple's one-time-use codes expire at most six months after they are made, and [#578](https://github.com/eriktisme/trainwise/issues/578) decides how the app hands them out.
+
+### RevenueCat: the project, the entitlement and the offerings
+
+RevenueCat is free until it tracks 2,500 US dollars of sales a month, then takes 1%, as [its pricing](https://www.revenuecat.com/pricing) says; webhooks are part of that plan.
+
+1. Sign up at [app.revenuecat.com](https://app.revenuecat.com), and create a project named `TrainWise`.
+2. In App Store Connect, open Users and Access, Integrations, then In-App Purchase, and generate a key named `RevenueCat`.
+   Download it, which Apple allows only once, and copy the Issuer ID from the same page.
+   If the page shows none, [RevenueCat's guide](https://www.revenuecat.com/docs/service-credentials/itunesconnect-app-specific-shared-secret/in-app-purchase-key-configuration) says how to make it appear.
+3. In RevenueCat, under Apps, add an App Store app named `TrainWise` with the bundle ID `dev.trainwise.app`.
+   Under In-app purchase key configuration, upload the key without renaming the file, paste the Issuer ID, and save.
+   Wait for "Valid credentials", then delete the downloaded file: if RevenueCat ever needs it again, make a new key and revoke this one.
+4. On the same app's page, copy the Apple Server Notification URL, and in App Store Connect paste it under App Information, App Store Server Notifications, as both the production and the sandbox URL, with Version 2, so RevenueCat hears of a renewal or a refund sooner.
+5. Once Apple has approved the Small Business Program, enter the date it starts under Apple Small Business Program on the same app's page.
+6. Under Product catalog, Products, add `trainwise.monthly` and `trainwise.yearly` for the App Store app, spelled exactly as above.
+7. Under Entitlements, create `trainwise`, and attach both products to it.
+8. Under Offerings, create both, and make `default` the default offering.
+   Their identifiers cannot be changed later.
+
+   | Offering   | Packages                                                                         |
+   | ---------- | -------------------------------------------------------------------------------- |
+   | `default`  | `$rc_monthly` with `trainwise.monthly`, and `$rc_annual` with `trainwise.yearly` |
+   | `waitlist` | `$rc_annual` with `trainwise.yearly`                                             |
+
+An offering holds products, not discounts, so `waitlist` only tells the app whom to show the first year offer to.
+The lower price comes from redeeming a code.
+
+### RevenueCat: the API key and the webhook
+
+1. Under API keys, choose New secret API key, name it `trainwise-api`, and choose version V1, the version of [RevenueCat's API](https://www.revenuecat.com/docs/api-v1) that returns a subscriber with their entitlements.
+   It begins `sk_`; copy it and keep it:
+
+   ```bash
+   pbpaste | tw_keep RevenueCat 'secret api key'
+   ```
+
+2. Under Integrations, Webhooks, choose Add new configuration, name it `trainwise-api`, with the URL `https://api.trainwise.dev/webhooks/revenuecat`, for production and sandbox purchases, and every event.
+3. Turn on HMAC webhook signing, and copy the signing secret, which RevenueCat shows only once; if it is lost, Rotate secret makes a new one.
+   RevenueCat signs every webhook with it, as [its webhook guide](https://www.revenuecat.com/docs/integrations/webhooks#webhook-signature-verification-hmac) describes.
+
+   ```bash
+   pbpaste | tw_keep RevenueCat 'webhook signing secret'
+   ```
+
+4. Set the Webhook status to Disabled, and save.
+   Once [#574](https://github.com/eriktisme/trainwise/issues/574) is deployed, set it to Active and send a test event.
+
+Both secrets stay in 1Password for now: #574 adds their lines to step 9, with the code that reads them.
 
 ## 9. GitHub: fill in the production Environment
 
