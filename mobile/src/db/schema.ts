@@ -1,4 +1,5 @@
 import type {
+  Entitlement,
   ExerciseEdit,
   ExerciseMarkKind,
   ListedExercise,
@@ -96,6 +97,8 @@ export type CoachTurnOutcome =
   | 'signed out'
   /** TrainWise holds no agreement to the Coach, so nothing went to Anthropic. */
   | 'coach off'
+  /** The Athlete's subscription ended, so nothing went to Anthropic. */
+  | 'subscription ended'
 
 const activityColumns = () => ({
   id: text('id').primaryKey(),
@@ -418,6 +421,21 @@ export const confirmedCoachSettings = sqliteTable(
   'confirmed_coach_settings',
   coachSettingsColumns(),
   (table) => [check('confirmed_coach_settings_one_row', sql`${table.id} = 1`)]
+)
+
+/** Whether the Athlete has access to TrainWise, as the last Update said; none before the first. */
+export const entitlement = sqliteTable(
+  'entitlement',
+  {
+    id: integer('id').primaryKey(),
+    active: integer('active', { mode: 'boolean' }).notNull(),
+    endsAt: text('ends_at'),
+    kind: text('kind').$type<Entitlement['kind']>(),
+    store: text('store').$type<Entitlement['store']>(),
+    renews: integer('renews', { mode: 'boolean' }).notNull(),
+    hadTrial: integer('had_trial', { mode: 'boolean' }).notNull(),
+  },
+  (table) => [check('entitlement_one_row', sql`${table.id} = 1`)]
 )
 
 // Each answer and the version of the words it was given to; null until the Athlete answered.

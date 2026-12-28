@@ -1,0 +1,128 @@
+# An Athlete whose subscription ended reads so at the top of Today and the Coach, is told why a change to the plan was not saved, and still opens their Conversation, plan and Activities.
+# The subscription ends at the fake RevenueCat, whose webhook tells the local API; the Coach's answer comes from the fake Claude.
+# Run it with `pnpm --filter mobile e2e maestro/read-only.yaml`, which passes the local addresses.
+appId: dev.trainwise.app
+---
+# A subscription that ended stays so, so each run signs up an Athlete of its own.
+# Leaves the Athlete with an approved Season Plan, on the Plan tab.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: lapsed
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${output.email}
+- tapOn:
+    id: tab-coach
+- runFlow: subflows/coach-on.yaml
+- tapOn:
+    id: topic-week
+- extendedWaitUntil:
+    visible:
+      id: coach-answer
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: coach-working
+    timeout: 30000
+- tapOn: Back to Coach
+- assertNotVisible:
+    id: subscription-ended
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: show-athlete-id
+    timeout: 90000
+- tapOn:
+    id: show-athlete-id
+- extendedWaitUntil:
+    visible:
+      id: athlete-id
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: athlete-id
+- copyTextFrom:
+    id: athlete-id
+- runScript:
+    file: scripts/subscription.js
+    env:
+      ATHLETE_ID: ${maestro.copiedText}
+      STATE: expired
+- tapOn: Back to Home
+# TrainWise reads the subscription a moment after the webhook, so it comes with one of the next Updates.
+- repeat:
+    times: 15
+    while:
+      notVisible:
+        id: subscription-ended
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- assertVisible: Your subscription has ended\. Your training stays here\.
+- assertVisible: Subscribe again
+- takeScreenshot: read-only-today-${THEME || 'default'}
+# A change to the plan is refused, and says why.
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://setup-availability
+- scrollUntilVisible:
+    element:
+      id: save-availability
+    timeout: 60000
+- tapOn:
+    id: save-availability
+- extendedWaitUntil:
+    visible: A change was not saved
+    timeout: 30000
+- assertVisible: .*Your subscription has ended, so your plan stays as it is\..*
+- takeScreenshot: read-only-refused-${THEME || 'default'}
+- tapOn: Dismiss
+# The Coach takes no new question, and what it said still opens.
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible: Your subscription has ended\. Your training stays here\.
+    timeout: 10000
+- assertVisible: If you are in pain or feel unwell, stop training and use Something hurts\..*
+- takeScreenshot: read-only-coach-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: conversation-row
+- tapOn:
+    id: conversation-row
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: coach-answer
+    timeout: 10000
+- takeScreenshot: read-only-conversation-${THEME || 'default'}
+- tapOn: Back to Coach
+# The plan and the history open as before.
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element:
+      id: plan-season
+    visibilityPercentage: 10
+    timeout: 90000
+- tapOn:
+    id: tab-activities
+- extendedWaitUntil:
+    visible:
+      id: activity-week
+    timeout: 30000
+- tapOn:
+    id: activity-row
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: activity-facts
+    timeout: 15000
+- tapOn: Back to Activities
+- tapOn:
+    id: tab-home

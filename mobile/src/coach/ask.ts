@@ -37,7 +37,8 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
         const sent = await streamApi('/v1/coach/messages', body, onText)
         // A refusal this build should never get, such as the Coach off while the phone shows it on; the API reports its own 5xx.
         // An error with a name and a status, since a crash report keeps only those.
-        if (!sent.ok && sent.reason === 'rejected')
+        // A subscription can end between two Updates, so that refusal is no mistake.
+        if (!sent.ok && sent.reason === 'rejected' && sent.status !== 402)
           Sentry.captureException(
             Object.assign(new Error('Coach message refused'), {
               name: 'CoachMessageRefused',
@@ -49,11 +50,13 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
       wait,
       isOpen: () => open,
     })
-    // A Proposal the Coach drafted arrives with an Update, as any other; so does TrainWise's answer to whether the Coach is on.
+    // A Proposal the Coach drafted arrives with an Update, as any other; so does TrainWise's answer to whether the Coach is on, or the subscription ended.
     if (
       open &&
       turn !== undefined &&
-      (turn.proposalIds.length > 0 || turn.outcome === 'coach off')
+      (turn.proposalIds.length > 0 ||
+        turn.outcome === 'coach off' ||
+        turn.outcome === 'subscription ended')
     )
       await updateNow(db)
   } catch (error) {

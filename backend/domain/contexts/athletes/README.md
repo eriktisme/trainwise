@@ -31,7 +31,6 @@ The app calls it time off; the code says Interruption, as [`GLOSSARY.md`](../../
 
 Nothing here rebuilds a plan: the Training Engine reads these when it plans, and its [README](../../engine/README.md#interruptions-and-restrictions) says what each does to a plan.
 
-- **Availability is set as a whole**, so the phone sends everything the Athlete sees on the screen.
 - **Interruptions may overlap.** A holiday can fall during an injury, and refusing that would make the Athlete cut one in two to describe what happened.
   Each keeps its own Restriction, and both hold.
 - **Only an illness, injury or surgery may carry a Restriction or run until cleared.** Time off for any other reason has dates, and may name Sports Still Possible instead.
@@ -117,7 +116,6 @@ The app asks, as [`mobile/README.md`](../../../../mobile/README.md#consents) des
   Test: `keeps no Apple Health summary until the Athlete agrees to the use of their health data, then takes the same one`.
 - **Sending Workouts to the watch and to Hevy goes on without it**, since that reads nothing about them.
 - **An Athlete who connected before agreeing** gets the Activities they did lately from the [nightly catch-up](../providers/README.md#the-nightly-catch-up) once they agree, not a whole Import.
-- **The Coach may be turned on and off again any time.** Without it nothing calls Claude, as [`coaching`](../coaching/README.md#coach-consent) describes.
 
 ### Tracking choice
 
@@ -158,6 +156,9 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 
 - **`hasAccess` is the one check**, and a grace period counts.
+- **Once access ended, TrainWise is read-only** (`accessEnded`): nothing calls the model, and `CHANGES_PLAN` names the Commands refused.
+  Who never had access is not held back.
+  Test: `can set up and see their first Season Plan`.
 - **Only RevenueCat's API gives access.** Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.

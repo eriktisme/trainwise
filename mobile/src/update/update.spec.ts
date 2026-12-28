@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
+import { readEnded } from '@/entitlement/rows'
 import { reportErrorsTo } from '@/crash-reports/report'
 import * as schema from '@/db/schema'
 import { readForecasts, readForecastStates } from '@/forecast/rows'
@@ -970,5 +971,37 @@ describe('Readiness on the phone', () => {
       judgement: 'ready',
     })
     expect(readWellness(db).map(({ day }) => day)).toEqual(['2026-12-08'])
+  })
+})
+
+describe('the subscription on the phone', () => {
+  const bought = {
+    active: true,
+    endsAt: '2026-12-10T07:00:00.000Z',
+    kind: 'paid',
+    store: 'app store',
+    renews: true,
+    hadTrial: true,
+  } as const
+
+  it('has ended only once TrainWise says so, not on a phone kept offline past its renewal', async () => {
+    const db = openDatabase()
+    const { fetchPage } = api(
+      { ok: true, data: { ...page('c1', {}), entitlement: bought } },
+      {
+        ok: true,
+        data: {
+          ...page('c2', {}),
+          entitlement: { ...bought, active: false, renews: false },
+        },
+      }
+    )
+    const later = new Date('2026-12-12T07:00:00Z')
+
+    expect(readEnded(db, later)).toBe(false)
+    await runUpdate({ db, fetchPage, now })
+    expect(readEnded(db, later)).toBe(false)
+    await runUpdate({ db, fetchPage, now })
+    expect(readEnded(db, later)).toBe(true)
   })
 })

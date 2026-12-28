@@ -1,4 +1,4 @@
-// Runs Maestro with this checkout's local API, fake Intervals.icu and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync.
+// Runs Maestro with this checkout's local API, fake Intervals.icu, fake RevenueCat and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync or a subscription end.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -17,7 +17,11 @@ const info = JSON.parse(
 const services = info.environments.find(
   ({ target, mode }) => target === 'backend' && mode === 'dev'
 )?.services
-if (services?.api?.url === undefined || services.intervals?.url === undefined) {
+if (
+  services?.api?.url === undefined ||
+  services.intervals?.url === undefined ||
+  services.revenuecat?.url === undefined
+) {
   process.stderr.write('Start the backend first: pnpm env:start backend\n')
   process.exit(1)
 }
@@ -98,6 +102,8 @@ const maestro = (...tags) =>
       `API_URL=${services.api.url}`,
       '-e',
       `INTERVALS_URL=${services.intervals.url}`,
+      '-e',
+      `REVENUECAT_URL=${services.revenuecat.url}`,
       '-e',
       `RUN_TAG=${runTag}`,
       ...bundler,

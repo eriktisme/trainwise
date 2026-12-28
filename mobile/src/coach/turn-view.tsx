@@ -17,6 +17,7 @@ import { Text } from '@/ui/text'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import type { CoachTurnOutcome } from '@/db/schema'
+import { subscribeAgain } from '@/entitlement/subscription-ended'
 import { formatLongDay } from '@/format/format'
 import { WITHOUT_COACH } from '@/pain/advice'
 import { useToday } from '@/format/today'
@@ -260,6 +261,24 @@ function Ending({
             variant="outline"
             label="Turn the Coach on"
             onPress={() => router.navigate('/coach')}
+          />
+        </View>
+      </View>
+    )
+  if (turn.outcome === 'subscription ended')
+    return (
+      <View
+        testID="subscription-ended-turn"
+        className="gap-2 rounded-xl bg-surface p-3"
+      >
+        <Text className="text-md font-medium">
+          Your subscription has ended, so nothing was sent to Anthropic.
+        </Text>
+        <View className="self-start">
+          <Button
+            variant="outline"
+            label="Subscribe again"
+            onPress={subscribeAgain}
           />
         </View>
       </View>

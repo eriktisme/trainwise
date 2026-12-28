@@ -29,6 +29,7 @@ import { replaceGoalEvents } from '@/goal-events/rows'
 import { replaceProposals } from '@/plan/proposals'
 import { replaceThresholdHistory } from '@/thresholds/history'
 import { replaceThresholdProposals } from '@/thresholds/proposals'
+import { replaceEntitlement } from '@/entitlement/rows'
 import { replaceForecasts } from '@/forecast/rows'
 import { replaceConversations } from '@/coach/conversations'
 import { replaceInsights } from '@/insights/rows'
@@ -423,6 +424,7 @@ export const storePage = (
     if (page.coachSettings !== undefined)
       replaceCoachSettings(tx, page.coachSettings)
     if (page.consents !== undefined) replaceConsents(tx, page.consents)
+    if (page.entitlement !== undefined) replaceEntitlement(tx, page.entitlement)
     if (page.interruptions !== undefined)
       replaceInterruptions(tx, page.interruptions)
     if (page.seasonPlans !== undefined) replaceSeasonPlans(tx, page.seasonPlans)

@@ -2,6 +2,7 @@ import { readConsents } from '@/consents/rows'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { coachTurns, consents, updateState } from '@/db/schema'
+import { useSubscriptionEnded } from '@/entitlement/subscription-ended'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
 
@@ -10,6 +11,8 @@ import { pausedUntil } from './turn'
 
 export type CoachStatus =
   | { readonly kind: 'ready' }
+  /** The Athlete's subscription ended, so what the Coach said is still there to read. */
+  | { readonly kind: 'ended' }
   /** The Athlete has not turned the Coach on, so nothing goes to Anthropic. */
   | { readonly kind: 'off' }
   | { readonly kind: 'offline' }
@@ -24,11 +27,13 @@ const readInputs = (db: Database) => ({
 
 const TABLES = [updateState, coachTurns, consents]
 
-/** Whether the Coach can answer now: not before the Athlete turns it on, with no signal, nor once this month's limit is reached. */
+/** Whether the Coach can answer now: not once their subscription ended, before the Athlete turns it on, with no signal, nor once this month's limit is reached. */
 export const useCoachStatus = (): CoachStatus => {
   const { failure, newest, on } = useLiveQuery(readInputs, TABLES)
+  const ended = useSubscriptionEnded()
   // Read again each day, so the Coach comes back on the day it resets.
   const until = pausedUntil(newest, dayOf(useToday()))
+  if (ended) return { kind: 'ended' }
   if (!on) return { kind: 'off' }
   if (until !== undefined) return { kind: 'paused', until }
   return failure === 'offline' ? { kind: 'offline' } : { kind: 'ready' }

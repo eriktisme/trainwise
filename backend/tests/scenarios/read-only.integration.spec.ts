@@ -146,12 +146,13 @@ describe('an Athlete whose subscription ended', () => {
   it('gets no Workout Review from the nightly run, while one in a grace period does', async () => {
     const lapsed = 'user_lapsed_night'
     const grace = 'user_grace_night'
+    // First, so no review is written before the subscription is known.
+    await subscribe(lapsed, 'expired')
+    await subscribe(grace, 'in grace period')
     for (const user of [lapsed, grace]) {
       const activityId = await ranToday(user)
       await send(user, command('rateEffort', { activityId, effort: 10 }))
     }
-    await subscribe(lapsed, 'expired')
-    await subscribe(grace, 'in grace period')
 
     const athletes = [await athleteIdOf(lapsed), await athleteIdOf(grace)]
     await runCron(environment, NIGHTLY)

@@ -4,6 +4,7 @@ import { Keyboard, View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
+import { SubscriptionEnded } from '@/entitlement/subscription-ended'
 import { useToday } from '@/format/today'
 import { useHomePlan } from '@/home/today-plan'
 import { WITHOUT_COACH } from '@/pain/advice'
@@ -67,6 +68,7 @@ export function CoachStart() {
     useLiveQuery(readConversationStates, CONVERSATION_TABLES)
   )
   const ready = status.kind === 'ready'
+  const ended = status.kind === 'ended'
   const coach = useConsents().coach
 
   const ask = (question: string) => {
@@ -85,7 +87,8 @@ export function CoachStart() {
       })
   }
 
-  if (coach === null)
+  // Asked only of an Athlete the Coach could answer.
+  if (coach === null && !ended)
     return <CoachConsentStep returning={earlier.length + archived.length > 0} />
 
   return (
@@ -99,7 +102,7 @@ export function CoachStart() {
         <Text variant="title">Coach</Text>
         <AiLabel />
       </View>
-      {coach ? null : <CoachKeptOff />}
+      {ended ? <SubscriptionEnded /> : coach ? null : <CoachKeptOff />}
       <View className="gap-2">
         <Text variant="heading">Ask about</Text>
         <View className="flex-row flex-wrap gap-2">
@@ -135,7 +138,7 @@ export function CoachStart() {
             until the Coach can answer again.
           </Text>
         ) : null}
-        {status.kind === 'offline' || status.kind === 'paused' ? (
+        {ended || status.kind === 'offline' || status.kind === 'paused' ? (
           <Text
             testID="coach-without-answer"
             variant="caption"
@@ -146,7 +149,7 @@ export function CoachStart() {
         ) : null}
       </View>
       {earlier.length === 0 && archived.length === 0 ? (
-        !coach ? null : (
+        !coach || ended ? null : (
           <Text variant="caption">
             Ask the Coach about your plan, your training or what to change. It
             explains and suggests, and your plan changes only when you accept.

@@ -638,6 +638,13 @@ export const failureOf = (
         retry: false,
       }
     case 'rejected':
+      if (failure.status === 402)
+        return {
+          title: 'Your subscription has ended',
+          message:
+            'Your plan stays as it is. Subscribe again to explore a change to it.',
+          retry: false,
+        }
       return {
         title: 'TrainWise could not read this what-if',
         message:
