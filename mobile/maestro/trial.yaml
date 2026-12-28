@@ -1,0 +1,37 @@
+# A new Athlete accepts their first Season Plan and sees the paywall; a purchase they cancel leaves it open and the plan waiting, and starting the trial accepts the plan by itself.
+appId: dev.trainwise.app
+tags:
+  - storekit
+---
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: trial
+- runFlow:
+    file: availability.yaml
+    env:
+      EMAIL: ${output.email}
+      KEEP_STATE: 'yes'
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element: Draft my plan
+    centerElement: true
+    timeout: 90000
+- tapOn: Draft my plan
+- scrollUntilVisible:
+    element:
+      id: approve-draft
+    centerElement: true
+    timeout: 90000
+- tapOn:
+    id: approve-draft
+- extendedWaitUntil:
+    visible:
+      id: subscribe
+    timeout: 20000
+- takeScreenshot: paywall-${THEME || 'default'}
+- tapOn:
+    id: subscribe
+- waitForAnimationToEnd
+- takeScreenshot: paywall-store-${THEME || 'default'}

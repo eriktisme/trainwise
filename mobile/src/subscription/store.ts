@@ -35,8 +35,11 @@ const identify = async (): Promise<Failure | undefined> => {
   if (!me.ok) return me.reason === 'offline' ? 'offline' : 'failed'
   const { id } = me.data
   if (athleteId === undefined) {
-    if (__DEV__ && typeof FAKE_URL === 'string')
-      await Purchases.setProxyURL(FAKE_URL)
+    if (__DEV__) {
+      // The SDK logs with console.error, which would put React Native's error screen over the app whenever the simulator has no StoreKit file.
+      Purchases.setLogHandler(() => undefined)
+      if (typeof FAKE_URL === 'string') await Purchases.setProxyURL(FAKE_URL)
+    }
     Purchases.configure({ apiKey, appUserID: id })
   } else if (athleteId !== id) await Purchases.logIn(id)
   athleteId = id

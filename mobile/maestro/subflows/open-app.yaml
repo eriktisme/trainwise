@@ -3,8 +3,18 @@ appId: dev.trainwise.app
 ---
 # Clerk keeps the session in the Keychain, which clearState leaves alone on iOS.
 - clearKeychain
-- launchApp:
-    clearState: true
+# KEEP_STATE keeps the StoreKit file a flow tagged `storekit` buys from, which goes with the app's state.
+- runFlow:
+    when:
+      true: ${typeof KEEP_STATE === 'undefined'}
+    commands:
+      - launchApp:
+          clearState: true
+- runFlow:
+    when:
+      true: ${typeof KEEP_STATE !== 'undefined'}
+    commands:
+      - launchApp
 # A development build forgets its bundler with its state, and opens Expo's launcher instead.
 # A run that stopped while iOS asked whether to open a link leaves the question over the next launch, hiding the launcher from Maestro, one for each such run.
 - repeat:
