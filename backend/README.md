@@ -107,20 +107,20 @@ Signing in needs `CLERK_ISSUER` and `CLERK_JWT_KEY` in `backend/.env` whatever t
 
 A fake can be told what to do on its own address, which `pnpm env:info --json` lists as `intervals` or `revenuecat`:
 
-| Request                                                                                                           | What it does                                                                         |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `GET /_fake/brevo/confirmations`                                                                                  | Shows the confirmation emails it would have sent                                     |
-| `POST /_fake/turnstile/fail` with `{"times": 1}`                                                                  | Fails the next check that a person sent the waitlist form                            |
-| `POST /_fake/clerk/waitlist/fail` or `/_fake/brevo/fail` with `{"status": 503, "times": 1}`                       | Fails the next join of the waitlist, or ask for a confirmation                       |
-| `POST /_fake/clerk/users` with `{"id": "user_synthetic_novice", "email": "novice@example.com", "verified": true}` | Gives a User an email; until then the console's search knows of none                 |
-| `POST /_fake/clerk/users/fail` with `{"status": 503}`                                                             | Fails the console's next search by email                                             |
-| `POST /_fake/revenuecat/subscribers/<id>` with `{"state": "expired"}`                                             | Sets a subscription to `trial`, `active`, `in grace period`, `expired` or `refunded` |
-| `POST /_fake/revenuecat/webhooks/send` with `{"id": "<id>", "to": "<url>"}`                                       | Sends that state's webhooks, signed                                                  |
+| Request                                                                                                           | What it does                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /_fake/brevo/confirmations`                                                                                  | Shows the confirmation emails it would have sent                                                      |
+| `POST /_fake/turnstile/fail` with `{"times": 1}`                                                                  | Fails the next check that a person sent the waitlist form                                             |
+| `POST /_fake/clerk/waitlist/fail` or `/_fake/brevo/fail` with `{"status": 503, "times": 1}`                       | Fails the next join of the waitlist, or ask for a confirmation                                        |
+| `POST /_fake/clerk/users` with `{"id": "user_synthetic_novice", "email": "novice@example.com", "verified": true}` | Gives a User an email; until then the console's search knows of none                                  |
+| `POST /_fake/clerk/users/fail` with `{"status": 503}`                                                             | Fails the console's next search by email                                                              |
+| `POST /_fake/revenuecat/subscribers/<id>` with `{"state": "expired"}`                                             | Sets a subscription to `trial`, `active`, `renewed early`, `in grace period`, `expired` or `refunded` |
+| `POST /_fake/revenuecat/webhooks/send` with `{"id": "<id>", "to": "<url>"}`                                       | Sends that state's webhooks, signed                                                                   |
 
 ### Connections for Claude Code
 
-The repository's `.mcp.json` lets Claude Code read these services.
-The first time, run `/mcp`, choose the connection, choose Authenticate, and allow only what this table says.
+`.mcp.json` lets Claude Code read these services.
+The first time, run `/mcp`, choose the connection and Authenticate, and allow only what this table says.
 `clerk`, `sentry` and `revenuecat` act as the person who signed in, so they can also change and delete things: ask first.
 
 | Connection   | What it shows                                     | What to allow                                                                            |
