@@ -27,7 +27,7 @@ const INCLUDED = [
 
 /** The paywall's title, which promises free days only to an Athlete who gets them. */
 export const paywallTitle = (trial: boolean, accepting: boolean): string => {
-  if (trial) return 'Try TrainWise free for 14 days'
+  if (trial) return 'Try TrainWise free for 14\u00A0days'
   return accepting ? 'Subscribe to start your plan' : 'Subscribe to continue'
 }
 
@@ -143,7 +143,11 @@ export function PaywallContent({
 }
 
 /** The dates of a trial started today, on a line from the first to the day it is billed. */
-function Timeline({ points }: { readonly points: readonly TimelinePoint[] }) {
+export function Timeline({
+  points,
+}: {
+  readonly points: readonly TimelinePoint[]
+}) {
   const { fontScale } = useWindowDimensions()
   const dot = markSize(10, fontScale)
   const first = firstLineHeight('body', fontScale)

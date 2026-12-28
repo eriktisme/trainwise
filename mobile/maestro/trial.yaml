@@ -8,7 +8,7 @@ tags:
     env:
       KIND: trial
 - runFlow:
-    file: availability.yaml
+    file: sign-in.yaml
     env:
       EMAIL: ${output.email}
       KEEP_STATE: 'yes'
@@ -33,5 +33,56 @@ tags:
 - takeScreenshot: paywall-${THEME || 'default'}
 - tapOn:
     id: subscribe
-- waitForAnimationToEnd
-- takeScreenshot: paywall-store-${THEME || 'default'}
+# The App Store's sheet, closed without buying: the paywall is as it was, with no error, and the plan still waits.
+- extendedWaitUntil:
+    visible: TrainWise yearly
+    timeout: 20000
+- tapOn: Close|Cancel|Dismiss
+- extendedWaitUntil:
+    notVisible: TrainWise yearly
+    timeout: 10000
+- extendedWaitUntil:
+    visible: Start 14 days free
+    timeout: 10000
+- assertNotVisible:
+    id: paywall-note
+- tapOn: Plan
+- scrollUntilVisible:
+    element:
+      id: approve-draft
+    centerElement: true
+    timeout: 90000
+- tapOn:
+    id: approve-draft
+- extendedWaitUntil:
+    visible:
+      id: subscribe
+    timeout: 20000
+- tapOn:
+    id: subscribe
+- extendedWaitUntil:
+    visible: TrainWise yearly
+    timeout: 20000
+- tapOn: Subscribe
+- extendedWaitUntil:
+    visible: OK
+    timeout: 20000
+- tapOn: OK
+# TrainWise hears of it from RevenueCat, and accepts the plan already tapped Accept on.
+- extendedWaitUntil:
+    notVisible:
+      id: paywall
+    timeout: 60000
+# Asked once the trial has started, for the reminder before it ends.
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow
+- scrollUntilVisible:
+    element:
+      id: plan-status
+      text: 'Accepted \d+ .*'
+    direction: UP
+    timeout: 30000
+- takeScreenshot: trial-accepted-${THEME || 'default'}

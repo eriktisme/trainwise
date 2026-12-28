@@ -96,7 +96,7 @@ function Notice({
       {action === undefined ? null : (
         <View className="self-start">
           <Button
-            variant="outline"
+            variant="onCaution"
             label={action.label}
             onPress={action.onPress}
           />

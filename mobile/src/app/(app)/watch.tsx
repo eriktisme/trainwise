@@ -189,7 +189,7 @@ export default function WatchScreen() {
           {problem.reconnect ? (
             <Button
               label="Connect Intervals.icu again"
-              variant="outline"
+              variant="onCaution"
               onPress={() => router.push('/intervals')}
             />
           ) : null}

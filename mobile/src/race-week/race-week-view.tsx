@@ -203,13 +203,13 @@ export function RaceUnderPain({
           {/* Equal weight, so nothing nudges the Athlete to race through pain. */}
           <Button
             testID="race-still-racing"
-            variant="outline"
+            variant="onCaution"
             label="I’m still racing"
             onPress={onRacing}
           />
           <Button
             testID="race-not-racing"
-            variant="outline"
+            variant="onCaution"
             label="Not racing this time"
             onPress={onNotRacing}
           />
