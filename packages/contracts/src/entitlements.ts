@@ -62,15 +62,20 @@ export type AccessEnded = 'subscription ended' | 'free time ended'
 /**
  * What ended, for an Athlete who had access and no longer does, which makes
  * TrainWise read-only; undefined with access, and for one who never had it.
- * One the store renews goes on until the server says it ended, since a phone
- * without signal cannot know that it was renewed.
+ * One the store renews, or whose failed payment it still tries, goes on until
+ * the server says it ended, since a phone without signal cannot know whether
+ * it was paid.
  */
 export const accessEnded = (
-  held: Pick<Entitlement, 'active' | 'endsAt' | 'store' | 'renews'>,
+  held: Pick<Entitlement, 'active' | 'endsAt' | 'kind' | 'store' | 'renews'>,
   now: Date
 ): AccessEnded | undefined => {
   if (held.endsAt === null) return undefined
-  if (held.active && (held.renews || !endHasPassed(held, now))) return undefined
+  if (
+    held.active &&
+    (held.renews || held.kind === 'grace period' || !endHasPassed(held, now))
+  )
+    return undefined
   // Every subscription keeps its store once it ended; free time never had one.
   return held.store === null ? 'free time ended' : 'subscription ended'
 }

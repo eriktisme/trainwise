@@ -21,12 +21,13 @@ export const readEntitlement = (
 /** Whole on every page; the same as the phone holds is left alone, so no screen redraws for nothing. */
 export const replaceEntitlement = (
   tx: PhoneDatabase,
-  { endsAt, ...given }: Entitlement
+  { endsAt, billing, ...given }: Entitlement
 ): void => {
   const row: EntitlementRow = {
     id: 1,
     ...given,
     endsAt: endsAt === null ? null : new Date(endsAt),
+    billing: billing ?? null,
   }
   const held = readEntitlement(tx)
   if (
@@ -35,6 +36,7 @@ export const replaceEntitlement = (
     held.endsAt?.getTime() === row.endsAt?.getTime() &&
     held.kind === row.kind &&
     held.store === row.store &&
+    held.billing === row.billing &&
     held.renews === row.renews &&
     held.hadTrial === row.hadTrial
   )
@@ -58,6 +60,12 @@ export const endedOf = (
 ): AccessEnded | undefined =>
   accessEnded({ ...held, endsAt: held.endsAt?.toISOString() ?? null }, now)
 
+export const endPassed = (
+  { store, endsAt }: EntitlementRow,
+  now: Date
+): boolean =>
+  endHasPassed({ store, endsAt: endsAt?.toISOString() ?? null }, now)
+
 /** Whether the Athlete's plan stays as it is, since their access ended; until they accept a first one, they may still set it up. */
 export const planStays = (db: PhoneDatabase, now = new Date()): boolean =>
   readEnded(db, now) !== undefined && readSeasonPlans(db).current !== undefined
@@ -65,12 +73,5 @@ export const planStays = (db: PhoneDatabase, now = new Date()): boolean =>
 /** Whether the Athlete has access now, as TrainWise last said; a phone long without signal stops where the server would. */
 export const hasAccess = (db: PhoneDatabase, now: Date): boolean => {
   const held = readEntitlement(db)
-  return (
-    held !== undefined &&
-    held.active &&
-    !endHasPassed(
-      { store: held.store, endsAt: held.endsAt?.toISOString() ?? null },
-      now
-    )
-  )
+  return held !== undefined && held.active && !endPassed(held, now)
 }

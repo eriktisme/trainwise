@@ -26,6 +26,10 @@ export const daysBefore = (at: Date, days: number): Date =>
 export const cancelBy = (endsAt: Date): Date =>
   daysBefore(new Date(endsAt.getTime() - DAY_MS), 1)
 
+/** Whether Apple may have billed what follows a period, up to 24 hours before it ends. */
+export const mayBeCharged = (endsAt: Date, now: Date): boolean =>
+  now.getTime() >= endsAt.getTime() - DAY_MS
+
 /** The start of this minute, not of the day: a trial counts hours from the moment it starts. */
 export const thisMinute = (at: Date): Date =>
   new Date(Math.floor(at.getTime() / 60_000) * 60_000)

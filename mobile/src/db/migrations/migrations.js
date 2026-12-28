@@ -71,6 +71,7 @@ import m0067 from './20261221111538_coach-time-off/migration.sql';
 import m0068 from './20261228091143_subscription/migration.sql';
 import m0069 from './20261228115050_unclear-purchase/migration.sql';
 import m0070 from './20261228140230_purchase-without-draft/migration.sql';
+import m0071 from './20261228141325_entitlement-billing/migration.sql';
 
   export default {
     migrations: {
@@ -144,7 +145,8 @@ import m0070 from './20261228140230_purchase-without-draft/migration.sql';
 "20261221111538_coach-time-off": m0067,
 "20261228091143_subscription": m0068,
 "20261228115050_unclear-purchase": m0069,
-"20261228140230_purchase-without-draft": m0070
+"20261228140230_purchase-without-draft": m0070,
+"20261228141325_entitlement-billing": m0071
 }
   }
   

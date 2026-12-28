@@ -60,7 +60,12 @@ export const keepOutcome = (
 ): void => {
   // Access came first, and settled it.
   if (hasAccess(db, now)) return
-  const draftId = tapped ?? readUnclearPurchase(db)?.draftId ?? undefined
+  // A restore names no Draft, and must not lose the one a purchase was for.
+  const draftId =
+    tapped ??
+    readUnclearPurchase(db)?.draftId ??
+    readDraftToAccept(db)?.draftId ??
+    undefined
   if (outcome === 'unclear') keepUnclear(db, draftId)
   else clearTable(db, schema.unclearPurchase)
   if (outcome === 'bought') acceptOnAccess(db, draftId, now)

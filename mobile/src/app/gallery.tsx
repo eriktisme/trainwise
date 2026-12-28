@@ -78,6 +78,9 @@ import {
   PaywallFooter,
   paywallTitle,
 } from '@/subscription/paywall-view'
+import type { EntitlementRow } from '@/subscription/entitlement'
+import { SubscriptionView } from '@/subscription/subscription-view'
+import { summaryOf } from '@/subscription/summary'
 import type { OfferState } from '@/subscription/use-offer'
 import type { WeeklyReviewRow } from '@/weekly-review/rows'
 import { weeklyReviewView } from '@/weekly-review/view'
@@ -2483,6 +2486,7 @@ export default function Gallery() {
             <DraftedTimeOff
               draft={{ ...SAMPLE_TIME_OFF_DRAFT, stillPossible: ['running'] }}
               today="2026-12-21"
+              chosen={['running', 'cycling']}
               onAdd={nothing}
               onChange={nothing}
               onDecline={nothing}
@@ -2752,6 +2756,30 @@ export default function Gallery() {
             <AccessSlow accepting back="Plan" onBack={nothing} />
           </Section>
 
+          <Section title="Subscription">
+            {GALLERY_SUBSCRIPTIONS.map(
+              ({ title, offline, outcome, ...held }) => (
+                <View key={title} className="gap-3 pb-6">
+                  <Text variant="label">{title}</Text>
+                  <SubscriptionView
+                    summary={summaryOf(
+                      { ...GALLERY_SUBSCRIPTION, ...held },
+                      new Date(2026, 11, 28)
+                    )}
+                    store={held.store ?? GALLERY_SUBSCRIPTION.store}
+                    offline={offline ?? false}
+                    outcome={outcome}
+                    waits
+                    onManage={nothing}
+                    onRefund={nothing}
+                    onSubscribe={nothing}
+                    onRestore={nothing}
+                  />
+                </View>
+              )
+            )}
+          </Section>
+
           <Text testID="gallery-end" variant="caption" className="pt-4">
             The tab bar sits below.
           </Text>
@@ -2769,6 +2797,57 @@ const GALLERY_OFFER: Offer = {
   ],
   trial: true,
 }
+
+const GALLERY_SUBSCRIPTION: EntitlementRow = {
+  id: 1,
+  active: true,
+  endsAt: new Date(2027, 11, 12),
+  kind: 'paid',
+  store: 'app store',
+  billing: 'yearly',
+  renews: true,
+  hadTrial: true,
+}
+
+interface SubscriptionSample extends Partial<EntitlementRow> {
+  readonly title: string
+  readonly offline?: boolean
+  readonly outcome?: 'refund asked' | 'failed' | 'bought'
+}
+
+const GALLERY_SUBSCRIPTIONS: readonly SubscriptionSample[] = [
+  { title: 'Renewing' },
+  { title: 'Trial', kind: 'trial', endsAt: new Date(2027, 0, 9) },
+  { title: 'Cancelled', renews: false },
+  { title: 'Payment failed', kind: 'grace period' },
+  { title: 'Given by TrainWise', kind: 'granted', store: null, billing: null },
+  { title: 'Bought in Google Play', store: 'play store' },
+  { title: 'Offline', offline: true },
+  { title: 'Refund asked', outcome: 'refund asked' },
+  { title: 'Store did not open', outcome: 'failed' },
+  {
+    title: 'Ended',
+    active: false,
+    renews: false,
+    endsAt: new Date(2026, 11, 3),
+  },
+  {
+    title: 'Restored, not open yet',
+    active: false,
+    renews: false,
+    endsAt: new Date(2026, 11, 3),
+    outcome: 'bought',
+  },
+  {
+    title: 'Free time ended',
+    active: false,
+    store: null,
+    renews: false,
+    hadTrial: false,
+    endsAt: new Date(2026, 11, 3),
+  },
+  { title: 'Never subscribed', active: false, endsAt: null, hadTrial: false },
+]
 
 interface PaywallState {
   readonly title: string

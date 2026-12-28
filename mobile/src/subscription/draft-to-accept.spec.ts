@@ -145,6 +145,15 @@ describe('the plan an Athlete subscribed for', () => {
     expect(readUnclearPurchase(db)).toBeUndefined()
   })
 
+  it('is still accepted when a restore finds the same purchase while access is on its way', async () => {
+    const { db, update } = phone()
+    await update({ seasonPlans: { current: null, draft } })
+    keepOutcome(db, 'bought', draft.id, NOW)
+    keepOutcome(db, 'bought', undefined, NOW)
+    await update({ entitlement: access })
+    expect(takeDraftToAccept(db, NOW)).toBe(draft.id)
+  })
+
   it('no longer waits once a check finds no subscription', () => {
     const { db } = phone()
     keepOutcome(db, 'unclear', draft.id, NOW)

@@ -60,6 +60,7 @@ function TimeOffDraftCard({
 }) {
   const db = useDatabase()
   const today = useToday()
+  const chosen = useChosenSports()
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const view = timeOffDraftView({
     draft,
@@ -109,6 +110,7 @@ function TimeOffDraftCard({
     <DraftedTimeOff
       draft={draft}
       today={today}
+      chosen={chosen}
       onAdd={add}
       onChange={() =>
         startChange(db, () =>
@@ -127,18 +129,19 @@ function TimeOffDraftCard({
 export function DraftedTimeOff({
   draft,
   today,
+  chosen,
   onAdd,
   onChange,
   onDecline,
 }: {
   readonly draft: Interruption
   readonly today: string
+  readonly chosen: ReturnType<typeof useChosenSports>
   readonly onAdd: () => unknown
   readonly onChange: () => unknown
   readonly onDecline: () => unknown
 }) {
   const still = useReduceMotion()
-  const chosen = useChosenSports()
   const stillPossible = draft.stillPossible ?? []
   const rows = [
     { label: 'What', value: TYPE_NAMES[draft.type] },

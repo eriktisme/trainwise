@@ -994,10 +994,12 @@ const phoneHolding = async (entitlement: Entitlement) => {
 }
 
 describe('the subscription on the phone', () => {
-  it('has not ended on a phone kept offline past its renewal, until TrainWise says so', async () => {
+  it('has not ended on a phone kept offline past its renewal or a failed payment, until TrainWise says so', async () => {
     const later = new Date('2026-12-12T07:00:00Z')
 
     expect(readEnded(await phoneHolding(BOUGHT), later)).toBeUndefined()
+    const retried = { ...BOUGHT, kind: 'grace period', renews: false } as const
+    expect(readEnded(await phoneHolding(retried), later)).toBeUndefined()
     expect(
       readEnded(
         await phoneHolding({ ...BOUGHT, active: false, renews: false }),
