@@ -45,9 +45,10 @@ export const readUnclearPurchase = (db: PhoneDatabase) =>
   db.select().from(schema.unclearPurchase).get()
 
 const keepUnclear = (db: PhoneDatabase, draftId: string | undefined): void => {
+  const row = { draftId: draftId ?? null }
   db.insert(schema.unclearPurchase)
-    .values({ id: 1, draftId })
-    .onConflictDoUpdate({ target: schema.unclearPurchase.id, set: { draftId } })
+    .values({ id: 1, ...row })
+    .onConflictDoUpdate({ target: schema.unclearPurchase.id, set: row })
     .run()
 }
 
