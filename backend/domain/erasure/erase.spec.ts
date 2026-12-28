@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import type { RevenueCatBlock } from '@/domain/contexts/athletes'
 import type { Revoking } from '@/domain/contexts/providers'
 import type { PostHogDeletion } from '@/domain/platform/posthog'
 
-import { erase } from './erase'
+import { erase, type RowsErased } from './erase'
 
 const recording = (
   revoking: Revoking,
   forgetting: PostHogDeletion = { outcome: 'deleted' },
-  blocking: RevenueCatBlock = { outcome: 'blocked' }
+  erased: RowsErased = 'erased'
 ) => {
   const steps: string[] = []
   const ports = {
@@ -25,13 +24,9 @@ const recording = (
       steps.push('delete batches')
       return true
     },
-    blockCustomer: async () => {
-      steps.push('block customer')
-      return blocking
-    },
     deleteRows: async ({ revokeLater }: { revokeLater: boolean }) => {
       steps.push(revokeLater ? 'delete rows, revoke later' : 'delete rows')
-      return 'erased' as const
+      return erased
     },
   }
   return { ports, steps }
@@ -46,7 +41,6 @@ describe('erasing an Athlete', () => {
       'revoke',
       'forget person',
       'delete batches',
-      'block customer',
       'delete rows',
     ])
   })
@@ -59,7 +53,6 @@ describe('erasing an Athlete', () => {
       'revoke',
       'forget person',
       'delete batches',
-      'block customer',
       'delete rows',
     ])
   })
@@ -72,7 +65,6 @@ describe('erasing an Athlete', () => {
       'revoke',
       'forget person',
       'delete batches',
-      'block customer',
       'delete rows, revoke later',
     ])
   })
@@ -91,8 +83,8 @@ describe('erasing an Athlete', () => {
     expect(steps).toEqual(['revoke', 'forget person'])
   })
 
-  it('deletes no row while RevenueCat cannot delete the customer, so a retry still knows whose to delete', async () => {
-    const { ports, steps } = recording({ outcome: 'revoked' }, undefined, {
+  it('waits on RevenueCat as long as it asks, when that kept the rows', async () => {
+    const { ports } = recording({ outcome: 'revoked' }, undefined, {
       outcome: 'unavailable',
       retryAfterSeconds: 30,
     })
@@ -102,6 +94,5 @@ describe('erasing an Athlete', () => {
       waitingOn: 'RevenueCat',
       retryAfterSeconds: 30,
     })
-    expect(steps).not.toContain('delete rows')
   })
 })

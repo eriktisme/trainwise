@@ -36,9 +36,9 @@ it('finishes blocking an ID for an Athlete RevenueCat never knew, and when it is
     fake.request(url.pathname, init)
   )
 
-  for (const _ of [1, 2])
+  for (const outcome of ['blocked', 'already blocked'])
     expect(await blockRevenueCatCustomer(SETTINGS, 'athlete')).toEqual({
-      outcome: 'blocked',
+      outcome,
     })
 })
 

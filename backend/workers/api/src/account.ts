@@ -164,7 +164,8 @@ const askToErase = async (
  * Clerk's dashboard, is erased as Delete my account erases one, without
  * deleting them at Clerk, which already has. The jobs Worker erases them from
  * the outbox, retrying while a service it deletes from is unavailable, so the webhook
- * answers once that is asked for, and a second delivery changes nothing.
+ * answers once that is asked for, since Svix gives up on an endpoint that
+ * keeps failing, and a second delivery changes nothing.
  */
 export const clerkWebhook = async (c: Context<{ Bindings: ApiEnv }>) => {
   const webhook = await clerkWebhookOf(

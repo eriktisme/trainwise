@@ -1,12 +1,13 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { v7 as uuidv7 } from 'uuid'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { connect, type JobsConnection } from '@/domain/db/connection'
 import { localJobsUrl } from '@/domain/db/migrate-local'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
-import { ERASERS, forgetErasedUsers } from '.'
+import { ERASERS, eraseRows, forgetErasedUsers } from '.'
 
 let ownerUrl: string
 let jobs: JobsConnection
@@ -83,6 +84,72 @@ describe('erasing an account', () => {
     )
 
     expect(refused).toEqual([])
+  })
+})
+
+describe("deleting an Athlete's rows", () => {
+  const athleteOf = async (userId: string) => {
+    const athleteId = uuidv7()
+    await asOwner(
+      ownerUrl,
+      'insert into athletes.athletes (id, user_id, created_at) values ($1, $2, now())',
+      [athleteId, userId]
+    )
+    const left = () =>
+      asOwner(ownerUrl, 'select id from athletes.athletes where id = $1', [
+        athleteId,
+      ])
+    return { athlete: { athleteId, userId }, left }
+  }
+
+  it('blocks no one at RevenueCat while a batch of the Coach is left', async () => {
+    const { athlete, left } = await athleteOf('user_with_batch')
+    await asOwner(
+      ownerUrl,
+      `insert into coaching.batches (athlete_id, turn_id, call, attempt, sent_at)
+       values ($1, $2, 1, 1, now())`,
+      [athlete.athleteId, uuidv7()]
+    )
+    const blockCustomer = vi.fn(async () => ({ outcome: 'blocked' as const }))
+
+    expect(await eraseRows(jobs, athlete, { blockCustomer })).toBe(
+      'batches left'
+    )
+    expect(blockCustomer).not.toHaveBeenCalled()
+    expect(await left()).toHaveLength(1)
+  })
+
+  it('blocks no one at RevenueCat for a User the Athlete is not', async () => {
+    const { athlete } = await athleteOf('user_of_their_own')
+    const blockCustomer = vi.fn(async () => ({ outcome: 'blocked' as const }))
+
+    expect(
+      await eraseRows(
+        jobs,
+        { ...athlete, userId: 'user_someone_else' },
+        { blockCustomer }
+      )
+    ).toBe('not found')
+    expect(blockCustomer).not.toHaveBeenCalled()
+  })
+
+  it('keeps every row while RevenueCat is unavailable or refuses, so the Athlete can keep their account', async () => {
+    const { athlete, left } = await athleteOf('user_kept')
+
+    expect(
+      await eraseRows(jobs, athlete, {
+        blockCustomer: async () => ({
+          outcome: 'unavailable',
+          retryAfterSeconds: 30,
+        }),
+      })
+    ).toEqual({ outcome: 'unavailable', retryAfterSeconds: 30 })
+    await expect(
+      eraseRows(jobs, athlete, {
+        blockCustomer: () => Promise.reject(new Error('refused')),
+      })
+    ).rejects.toThrow('refused')
+    expect(await left()).toHaveLength(1)
   })
 })
 

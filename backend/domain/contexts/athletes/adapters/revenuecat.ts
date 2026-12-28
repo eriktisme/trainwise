@@ -201,7 +201,13 @@ export const readRevenueCat = async (
 }
 
 export type RevenueCatBlock =
-  | { readonly outcome: 'blocked' | 'customer not found' | 'skipped' }
+  | {
+      readonly outcome:
+        | 'blocked'
+        | 'already blocked'
+        | 'customer not found'
+        | 'skipped'
+    }
   | Unavailable
 
 /**
@@ -225,6 +231,7 @@ export const blockRevenueCatCustomer = async (
   const { ok, status } = answer.response
   if (status === 404) return { outcome: 'customer not found' }
   // RevenueCat's 409 is a uniqueness violation: the ID is on the block list already.
-  if (!ok && status !== 409) throw new RevenueCatRefused(status)
+  if (status === 409) return { outcome: 'already blocked' }
+  if (!ok) throw new RevenueCatRefused(status)
   return { outcome: 'blocked' }
 }

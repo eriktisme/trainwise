@@ -4,7 +4,7 @@ An Athlete can ask for everything TrainWise keeps about them to be erased, from 
 When their User is deleted at Clerk instead, such as by the owner in Clerk's dashboard, TrainWise erases the same, as [a User deleted at Clerk](#a-user-deleted-at-clerk) describes.
 Illness, injury and surgery are health data, and what someone trains for and how they train says a lot about them, so erasing deletes all but [what is kept](#what-is-kept).
 
-The app's side, asking twice and deleting the phone's own file, is in [`mobile/README.md`](../../../mobile/README.md#deleting-an-account).
+The app's side is in [`mobile/README.md`](../../../mobile/README.md#deleting-an-account).
 
 ## Where to start
 
@@ -33,10 +33,10 @@ Each step done twice changes nothing, so the same request, sent again after any 
    One still running is cancelled first, and deleted by the retry.
    A send with no batch recorded yet is kept as a lost send, which names no one, and the hourly sweep deletes any batch it made, once that batch ended.
    Test: `waits on no send still on its way, and the hourly sweep deletes the batch it made`.
-5. **The RevenueCat customer.** Before the rows, while they still name the Athlete's ID, the jobs Worker blocks that ID, which deletes the customer for good.
-   It cancels no subscription, which only the Athlete can do, in the store.
-6. **The rows.** One transaction, acting for the Athlete and only if they are still the User's the API named, moves [the audit log](#the-audit-log)'s lines off them, keeps a token still to revoke, runs every context's eraser and remembers the erased User.
+5. **The rows.** One transaction, acting for the Athlete and only if they are still the User's the API named, moves [the audit log](#the-audit-log)'s lines off them, keeps a token still to revoke, runs every context's eraser and remembers the erased User.
    A batch recorded since step 4 makes it delete nothing, so the retry deletes that batch first.
+6. **The RevenueCat customer.** The same transaction ends by blocking the Athlete's ID at RevenueCat, which deletes the customer for good, and rolls back when that fails, so an Athlete who keeps their account keeps their subscription.
+   Test: `keeps every row while RevenueCat is unavailable or refuses, so the Athlete can keep their account`.
 7. **The User.** The API checks the User has no Athlete left, since deleting them at Clerk cannot be undone, then deletes the User at Clerk, which signs them out everywhere and stops them signing in again.
 
 When PostHog, Anthropic, RevenueCat or Clerk is out of reach, busy or failing, the API answers 503 with a `Retry-After`, and the app asks the Athlete to try again.
@@ -115,7 +115,7 @@ Tests: `only deletes, and moves audit lines off the Athlete, reading no more tha
 
 ## What is kept
 
-Some things stay for a while, or are not TrainWise's to delete, such as those below.
+These stay for a while, or are not TrainWise's to delete.
 `KEPT` in `erasure.integration.spec.ts` gives every table that may keep a row, and why.
 
 - **Their Clerk ID**, in `athletes.erased_users`, until the first nightly run more than a day later.
