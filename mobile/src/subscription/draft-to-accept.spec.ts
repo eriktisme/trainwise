@@ -87,7 +87,7 @@ describe('accepting a Season Plan', () => {
     expect(needsAccess(db, NOW)).toBe(true)
     await update({ entitlement: access })
     expect(needsAccess(db, NOW)).toBe(false)
-    expect(needsAccess(db, new Date('2026-12-21T10:00:01Z'))).toBe(true)
+    expect(needsAccess(db, new Date('2026-12-21T11:00:01Z'))).toBe(true)
   })
 
   it('needs none for a new version of a plan already accepted', async () => {

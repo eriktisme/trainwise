@@ -1,5 +1,8 @@
+import { Athlete } from '@repo/contracts'
+import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
+import { callApi } from '@/api/client'
 import { lookDaysAhead } from '@/api/test-days-ahead'
 import { actOffline } from '@/api/test-offline'
 import { useDatabase } from '@/db/context'
@@ -9,6 +12,11 @@ import { updateNow } from '@/update/background'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
+
+const askAthleteId = async () => {
+  const me = await callApi('/v1/me', Athlete)
+  return me.ok ? me.data.id : 'TrainWise did not answer'
+}
 
 /*
  * Saves a change that does nothing, so the outbox can be tried before any
@@ -20,6 +28,7 @@ import { Text } from '@/ui/text'
  */
 export default function TryAChange() {
   const db = useDatabase()
+  const [athleteId, showAthleteId] = useActionState(askAthleteId, undefined)
   const save = (outcome: 'accept' | 'refuse') =>
     saveChange(db, { name: 'noop', payload: { outcome } })
 
@@ -163,6 +172,15 @@ export default function TryAChange() {
           return updateNow(db)
         }}
       />
+      <Button
+        testID="show-athlete-id"
+        label="Show my athlete ID"
+        variant="outline"
+        onPress={() => startTransition(showAthleteId)}
+      />
+      {athleteId === undefined ? null : (
+        <Text testID="athlete-id">{athleteId}</Text>
+      )}
       <Button
         testID="look-a-month-ahead"
         label="Notice what a month from now brings"

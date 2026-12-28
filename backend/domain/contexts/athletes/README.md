@@ -31,7 +31,6 @@ The app calls it time off; the code says Interruption, as [`GLOSSARY.md`](../../
 
 Nothing here rebuilds a plan: the Training Engine reads these when it plans, and its [README](../../engine/README.md#interruptions-and-restrictions) says what each does to a plan.
 
-- **Availability is set as a whole**, so the phone sends everything the Athlete sees on the screen.
 - **Interruptions may overlap.** A holiday can fall during an injury, and refusing that would make the Athlete cut one in two to describe what happened.
   Each keeps its own Restriction, and both hold.
 - **Only an illness, injury or surgery may carry a Restriction or run until cleared.** Time off for any other reason has dates, and may name Sports Still Possible instead.
@@ -60,7 +59,6 @@ A plan should train what the Athlete wants to train, not only what they trained 
 
 - **At least one of running and cycling**, since strength and mobility are planned around the runs and rides.
   The phone holds the same rule, so a refused choice never shows.
-- **Mobility is off until the Athlete ticks it**, and setup never pre-fills it, so an Athlete who does not want it sees nothing new.
 - **Strength and the gym are two things.** Choosing strength says the Athlete wants it; the gym in their Availability says what equipment they have.
 - **An app too old to know the Strength Focus never resets it.**
   Test: `keeps the Strength Focus when an older app sends none, and changes it when one arrives`.
@@ -79,7 +77,6 @@ The Athlete decides how the Coach reaches them and what it does unasked, as sect
 - **Whatever the Athlete asks for always works**, such as reporting pain or changing a Workout.
 - **Two phones that changed different settings both keep theirs.**
   Test: `both keep the Coach Settings they changed, the newer change of one winning`.
-- **A job reads them as the Athlete**, through `asRealAthlete`, never across athletes.
 
 ## Time zone
 
@@ -115,7 +112,6 @@ The app asks, as [`mobile/README.md`](../../../../mobile/README.md#consents) des
   Test: `keeps no Apple Health summary until the Athlete agrees to the use of their health data, then takes the same one`.
 - **Sending Workouts to the watch and to Hevy goes on without it**, since that reads nothing about them.
 - **An Athlete who connected before agreeing** gets the Activities they did lately from the [nightly catch-up](../providers/README.md#the-nightly-catch-up) once they agree, not a whole Import.
-- **The Coach may be turned on and off again any time.** Without it nothing calls Claude, as [`coaching`](../coaching/README.md#coach-consent) describes.
 
 ### Tracking choice
 
@@ -155,12 +151,12 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 
 RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 
-- **`hasAccess` is the one check**, and a grace period counts.
-- **Only RevenueCat's API gives access**, except before launch (`entitlementOf`). Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
+- **`whyNoAccess` is the one check**, and a grace period counts.
+- **Without access TrainWise is read-only**: `COMMAND_ACCESS` names the Commands refused.
+- **Only RevenueCat's API gives access**, except before launch (`entitlementOf`). Its webhook says whom to ask about, and that they had a trial, never cleared since the API forgets it.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
-- **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The app can ask at once**, and the nightly run asks for everyone without access.
-- **A customer RevenueCat does not have changes nothing**, since that does not say a subscription ended.
+- **A customer RevenueCat does not have changes nothing**.
 
 ## Export Tokens
 
@@ -196,4 +192,10 @@ None is recorded as the owner's choice, so each is a default.
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
-- Everyone is a beta tester, free until launch, provisionally 31 March 2027 and movable (`LAUNCH_AT`, `BETA_TESTERS`).
+- A subscription gives access for 1 hour past its end, since a renewal arrives late (`ACCESS_LEEWAY_MS`).
+- A Synthetic Athlete has access, for demos and tests (`SYNTHETIC_ACCESS`).
+- Everyone is a beta tester, free until launch, provisionally 31 March 2027 (`LAUNCH_AT`, `BETA_TESTERS`).
+- A beta tester reads that their free time ended, and is offered the trial (`accessEnded`).
+- From launch day, who never subscribed may set up and see a first Season Plan, no more (`whyPlanStays`).
+- Without access no Proposal can be accepted, not even for pain (`COMMAND_ACCESS`).
+- Without access an Insight stays a week, the last Weekly Review for good (`showsWithoutAccess`).

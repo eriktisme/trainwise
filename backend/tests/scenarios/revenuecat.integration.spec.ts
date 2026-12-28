@@ -241,7 +241,7 @@ describe('the nightly run', () => {
       ownerUrl,
       `insert into athletes.entitlements (athlete_id, active, ends_at, kind, product_id, store)
        select id, true, now() + ends_in, 'paid', 'prodyearly', 'app store'
-       from (values ($1::uuid, interval '-1 hour'), ($2, interval '-1 hour'), ($3, interval '1 day')) as given(id, ends_in)`,
+       from (values ($1::uuid, interval '-2 hours'), ($2, interval '-30 minutes'), ($3, interval '1 day')) as given(id, ends_in)`,
       [renewed.id, unknown.id, current.id]
     )
     expect((await me('user_renewed')).entitlement).toMatchObject({

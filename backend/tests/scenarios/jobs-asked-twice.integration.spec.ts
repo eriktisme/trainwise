@@ -21,6 +21,7 @@ import {
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { AVAILABILITY, halfMarathon, today } from '@/tests/season-plans'
+import { NO_LAUNCH } from '@/tests/launch'
 
 import { askForCatchUps } from '../../workers/jobs/src/activities'
 import { deliverUpdateForecasts } from '../../workers/jobs/src/forecasts'
@@ -94,8 +95,8 @@ describe('a message delivered twice', () => {
     const message = messageOf('match activities')
     const before = (await recorded('update forecasts')).length
 
-    const first = await deliverMatchActivities(jobs, message)
-    const second = await deliverMatchActivities(jobs, message)
+    const first = await deliverMatchActivities(jobs, message, NO_LAUNCH)
+    const second = await deliverMatchActivities(jobs, message, NO_LAUNCH)
 
     expect(first).toEqual({
       delivered: 'handled',
@@ -111,10 +112,10 @@ describe('a message delivered twice', () => {
   it('works the Forecasts out once', async () => {
     const message = messageOf('update forecasts')
 
-    const first = await deliverUpdateForecasts(jobs, message)
+    const first = await deliverUpdateForecasts(jobs, message, NO_LAUNCH)
     const kept = await forecasts()
     await asOwner(ownerUrl, 'delete from planning.forecasts')
-    const second = await deliverUpdateForecasts(jobs, message)
+    const second = await deliverUpdateForecasts(jobs, message, NO_LAUNCH)
 
     expect(first).toEqual({ delivered: 'handled', outcome: '1 kept' })
     expect(kept).toHaveLength(1)
@@ -128,8 +129,8 @@ describe('a message delivered twice', () => {
   it('is only recorded as handled for an Athlete no longer there', async () => {
     const message = messageOf('match activities', uuidv7())
 
-    const first = await deliverMatchActivities(jobs, message)
-    const second = await deliverMatchActivities(jobs, message)
+    const first = await deliverMatchActivities(jobs, message, NO_LAUNCH)
+    const second = await deliverMatchActivities(jobs, message, NO_LAUNCH)
 
     expect([first, second]).toEqual([
       { delivered: 'handled', outcome: 'not a real athlete' },

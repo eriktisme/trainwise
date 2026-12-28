@@ -32,13 +32,17 @@ export const launchSettingsOf = (env: {
   betaTesters: env.BETA_TESTERS,
 })
 
-/** Until when an Athlete using TrainWise at `now` does so free as a beta tester, or undefined for one who does not. */
+/** When the free access of an Athlete who joined at `joinedAt` ends, or ended, or undefined for one who is no beta tester. */
 export const betaEndsAt = (
   { launchAt, betaTesters }: LaunchSettings,
-  now: Date
+  joinedAt: Date
 ): Date | undefined =>
   betaTesters === 'everyone before launch' &&
   launchAt !== null &&
-  now < launchAt
+  joinedAt < launchAt
     ? launchAt
     : undefined
+
+/** Whether launch day has come; never where none is set, as locally. */
+export const hasLaunched = ({ launchAt }: LaunchSettings, now: Date): boolean =>
+  launchAt !== null && now >= launchAt

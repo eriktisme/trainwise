@@ -179,7 +179,7 @@ function JustUpdated({ at }: { readonly at: Date }) {
   return (
     <Animated.View
       pointerEvents="none"
-      className="absolute inset-x-0 top-full items-center pt-2"
+      className="absolute inset-x-0 top-full items-end px-4 pt-2"
       style={{
         opacity: 0,
         animationName: {
@@ -193,7 +193,11 @@ function JustUpdated({ at }: { readonly at: Date }) {
       }}
     >
       <View className="rounded-full border border-border bg-surface px-3 py-1.5">
-        <Text testID="just-updated" variant="caption">
+        <Text
+          testID="just-updated"
+          variant="caption"
+          maxFontSizeMultiplier={1.3}
+        >
           {`Updated at ${formatTime(at)}`}
         </Text>
       </View>

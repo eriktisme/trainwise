@@ -1,0 +1,193 @@
+# An Athlete whose subscription ended reads so at the top of Today and the Coach, is told why a change already under way was not saved, gets the way to subscribe where a new one would start, and still opens their Conversation, plan and Activities.
+# The subscription ends at the fake RevenueCat, whose webhook tells the local API; the Coach's answer comes from the fake Claude.
+# Run it with `pnpm --filter mobile e2e maestro/read-only.yaml`, which passes the local addresses.
+appId: dev.trainwise.app
+tags:
+  - storekit
+---
+# A subscription that ended stays so, so each run signs up an Athlete of its own.
+# A made-up season with a plan and training behind it, on Home.
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: lapsed
+- runFlow:
+    file: subflows/test-season.yaml
+    env:
+      PREFIX: lapsed
+      ADDRESS: ${output.email}
+      KEEP_STATE: 'yes'
+- tapOn:
+    id: tab-coach
+- runFlow: subflows/coach-on.yaml
+- tapOn:
+    id: topic-week
+- extendedWaitUntil:
+    visible:
+      id: coach-answer
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: coach-working
+    timeout: 30000
+- tapOn: Back to Coach
+- assertNotVisible:
+    id: subscription-ended
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: show-athlete-id
+    timeout: 90000
+- tapOn:
+    id: show-athlete-id
+- extendedWaitUntil:
+    visible:
+      id: athlete-id
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: athlete-id
+- copyTextFrom:
+    id: athlete-id
+# A change under way as the subscription ends, which the phone hears of only with its next Update.
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://setup-availability
+- scrollUntilVisible:
+    element:
+      id: save-availability
+    timeout: 60000
+# They had their trial, so no second one is offered.
+- runScript:
+    file: scripts/subscription.js
+    env:
+      ATHLETE_ID: ${maestro.copiedText}
+      STATE: trial
+- runScript:
+    file: scripts/subscription.js
+    env:
+      ATHLETE_ID: ${maestro.copiedText}
+      STATE: expired
+# TrainWise reads the subscription a moment after the webhook, which no screen shows.
+- extendedWaitUntil:
+    visible: The subscription was read
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: save-availability
+- extendedWaitUntil:
+    visible: A change was not saved
+    timeout: 30000
+- assertVisible: .*Your subscription has ended, so your plan stays as it is\..*
+- takeScreenshot: read-only-refused-${THEME || 'default'}
+- tapOn: Dismiss
+# The refusal fetches an Update, which brings that access ended.
+- extendedWaitUntil:
+    visible: Your subscription has ended\. Your training stays here\.
+    timeout: 15000
+- assertVisible: Subscribe again
+- takeScreenshot: read-only-today-${THEME || 'default'}
+# From here a control that starts a change opens the way to subscribe, and going back leaves the screen as it was.
+- tapOn:
+    id: open-tell
+- tapOn:
+    id: tell-goal-event
+- extendedWaitUntil:
+    visible:
+      id: paywall
+    timeout: 15000
+- assertVisible: Subscribe to continue
+# The prices have come from the store.
+- extendedWaitUntil:
+    visible:
+      id: subscribe
+    timeout: 60000
+- takeScreenshot: read-only-subscribe-${THEME || 'default'}
+- tapOn: Back to .*
+- extendedWaitUntil:
+    visible:
+      id: subscription-ended
+    timeout: 15000
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://availability
+- scrollUntilVisible:
+    element:
+      id: gym
+    timeout: 60000
+- tapOn:
+    id: gym
+- extendedWaitUntil:
+    visible:
+      id: paywall
+    timeout: 15000
+- tapOn: Back to .*
+- extendedWaitUntil:
+    visible:
+      id: gym
+    timeout: 15000
+- tapOn: Back to .*
+# The Coach takes no new question, and what it said still opens.
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible: Your subscription has ended\. Your training stays here\.
+    timeout: 10000
+- assertVisible: If you are in pain or feel unwell, stop training and use Something hurts\..*
+- takeScreenshot: read-only-coach-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: conversation-row
+- tapOn:
+    id: conversation-row
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: coach-answer
+    timeout: 10000
+- takeScreenshot: read-only-conversation-${THEME || 'default'}
+- tapOn: Back to Coach
+# The plan and the history open as before.
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element:
+      id: plan-season
+    visibilityPercentage: 10
+    timeout: 90000
+- takeScreenshot: read-only-plan-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: explore-what-if
+    centerElement: true
+    timeout: 90000
+- tapOn:
+    id: explore-what-if
+- extendedWaitUntil:
+    visible:
+      id: paywall
+    timeout: 15000
+- tapOn: Back to .*
+- extendedWaitUntil:
+    visible:
+      id: explore-what-if
+    timeout: 15000
+- tapOn:
+    id: tab-activities
+- extendedWaitUntil:
+    visible:
+      id: activity-week
+    timeout: 30000
+- tapOn:
+    id: activity-row
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: activity-facts
+    timeout: 15000
+- takeScreenshot: read-only-activity-${THEME || 'default'}
+- tapOn: Back to Activities
+- tapOn:
+    id: tab-home

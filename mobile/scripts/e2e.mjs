@@ -1,4 +1,4 @@
-// Runs Maestro with this checkout's local API, fake Intervals.icu and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync.
+// Runs Maestro with this checkout's local API, fake Intervals.icu, fake RevenueCat and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync or a subscription end.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'

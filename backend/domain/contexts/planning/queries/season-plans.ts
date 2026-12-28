@@ -1,6 +1,8 @@
 import { and, desc, eq, lt, notExists, sql } from 'drizzle-orm'
 
+import { type NoAccess, whyNoAccess } from '@/domain/contexts/athletes'
 import type { AthleteScope } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 
 import {
   daysBefore,
@@ -26,6 +28,17 @@ export const currentSeasonPlanOf = (
   athlete: AthleteScope
 ): Promise<SeasonPlanVersion | null> =>
   postgresAthletesSeasonPlans(athlete).current()
+
+/** Why the Athlete's plan stays as it is without access, or undefined while it may change; until they approve a first Season Plan nothing holds back setting one up. */
+export const whyPlanStays = async (
+  athlete: AthleteScope,
+  launch: LaunchSettings
+): Promise<NoAccess | undefined> => {
+  const why = await whyNoAccess(athlete, launch)
+  return why === undefined || (await currentSeasonPlanOf(athlete)) === null
+    ? undefined
+    : why
+}
 
 // Before any plan TrainWise could hold, so every earlier Version that decides a day counts.
 const EVER = '0001-01-01'

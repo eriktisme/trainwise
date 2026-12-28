@@ -1,4 +1,5 @@
 import {
+  type COMMAND_ACCESS,
   CommandAnswers,
   type CommandName,
   type CommandPayload,
@@ -21,6 +22,8 @@ const isRefused = ({ status }: { readonly status: string }) =>
   status === 'refused'
 
 const senders = new WeakMap<Database, Sender>()
+// What `sendInBackground` was given, which sends and updates.
+const updates = new WeakMap<Database, () => void>()
 
 const senderOf = (db: Database): Sender => {
   let sender = senders.get(db)
@@ -33,7 +36,11 @@ const senderOf = (db: Database): Sender => {
           body: { commands, sentAt: sentAt.toISOString() },
         })
         // The Athlete feels it as the change leaves the screen and ChangesNotice says why.
-        if (result.ok && result.data.answers.some(isRefused)) refused()
+        if (result.ok && result.data.answers.some(isRefused)) {
+          refused()
+          // TrainWise knows something the phone does not yet, such as that access ended.
+          updates.get(db)?.()
+        }
         return result
       },
     })
@@ -53,15 +60,18 @@ export const retryLater = (db: Database): void => senderOf(db).retryLater()
 /** Starts the delay over, once everything a retry would do has worked. */
 export const caughtUp = (db: Database): void => senderOf(db).caughtUp()
 
-/**
- * Saves a change on the phone: applies the Command to the phone's own tables
- * and adds it to the outbox, in one transaction, so a screen shows the change
- * at once. Then it sends the outbox, if there is signal, and answers the
- * Command's ID.
- */
-export const saveChange = <N extends CommandName>(
+interface Change<N extends CommandName> {
+  readonly name: N
+  readonly payload: CommandPayload<N>
+}
+
+type FreeOfAccess = {
+  [N in CommandName]: (typeof COMMAND_ACCESS)[N] extends 'never' ? N : never
+}[CommandName]
+
+const write = <N extends CommandName>(
   db: Database,
-  command: { readonly name: N; readonly payload: CommandPayload<N> }
+  command: Change<N>
 ): string => {
   const id = newId()
   saveCommand(db, { ...command, id, createdAt: new Date() })
@@ -70,12 +80,31 @@ export const saveChange = <N extends CommandName>(
 }
 
 /**
+ * Saves a change on the phone: applies the Command to the phone's own tables
+ * and adds it to the outbox, in one transaction, so a screen shows the change
+ * at once. Then it sends the outbox, if there is signal, and answers the
+ * Command's ID. A change that needs access fails type-check here: it is
+ * saved with what `startChange` hands out.
+ */
+export const saveChange = <N extends FreeOfAccess>(
+  db: Database,
+  command: Change<N>
+): string => write(db, command)
+
+/** Saves any change. Only `startChange` calls it, once it asked for access. */
+export const saveWithAccess = <N extends CommandName>(
+  db: Database,
+  command: Change<N>
+): string => write(db, command)
+
+/**
  * Retries a failed send with `retry`, and runs it when the phone gets signal
- * back, until the database closes. `retry` must send the outbox, and
+ * back, until the database closes; a refused change runs it too. `retry` must send the outbox, and
  * call `retryLater` or `caughtUp` once it knows how the rest went.
  */
 export const sendInBackground = (db: Database, retry: () => void): void => {
   senderOf(db).retryWith(retry)
+  updates.set(db, retry)
   const network = addNetworkStateListener(({ isInternetReachable }) => {
     if (isInternetReachable === true) retry()
   })

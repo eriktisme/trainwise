@@ -1,7 +1,13 @@
-import type { Entitlement } from '@repo/contracts'
+import {
+  type AccessEnded,
+  accessEnded,
+  type Entitlement,
+  endHasPassed,
+} from '@repo/contracts'
 
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
+import { readSeasonPlans } from '@/plan/rows'
 import type { PhoneDatabase } from '@/update/update'
 
 export type EntitlementRow = typeof schema.entitlement.$inferSelect
@@ -37,12 +43,34 @@ export const replaceEntitlement = (
   tx.insert(schema.entitlement).values(row).run()
 }
 
-/** Whether the Athlete has access now, as TrainWise last said; a phone long without signal stops at the day it ends. */
+/** What ended, once the Athlete's access did, so TrainWise only shows what it holds; undefined until an Update says so. */
+export const readEnded = (
+  db: PhoneDatabase,
+  now = new Date()
+): AccessEnded | undefined => {
+  const held = readEntitlement(db)
+  return held === undefined ? undefined : endedOf(held, now)
+}
+
+export const endedOf = (
+  held: EntitlementRow,
+  now: Date
+): AccessEnded | undefined =>
+  accessEnded({ ...held, endsAt: held.endsAt?.toISOString() ?? null }, now)
+
+/** Whether the Athlete's plan stays as it is, since their access ended; until they accept a first one, they may still set it up. */
+export const planStays = (db: PhoneDatabase, now = new Date()): boolean =>
+  readEnded(db, now) !== undefined && readSeasonPlans(db).current !== undefined
+
+/** Whether the Athlete has access now, as TrainWise last said; a phone long without signal stops where the server would. */
 export const hasAccess = (db: PhoneDatabase, now: Date): boolean => {
   const held = readEntitlement(db)
   return (
     held !== undefined &&
     held.active &&
-    (held.endsAt === null || held.endsAt > now)
+    !endHasPassed(
+      { store: held.store, endsAt: held.endsAt?.toISOString() ?? null },
+      now
+    )
   )
 }

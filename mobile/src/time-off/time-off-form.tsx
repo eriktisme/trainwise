@@ -1,6 +1,8 @@
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
+import { useDatabase } from '@/db/context'
+import { startChange } from '@/subscription/start-change'
 import { formatDate } from '@/format/format'
 import { Button } from '@/ui/button'
 import { Choice, ChoiceGrid } from '@/ui/choice'
@@ -87,7 +89,11 @@ export function TimeOffForm({
   )
   const today = useToday()
   const chosen = useChosenSports()
-  const change = (next: TimeOffEdit) => startTransition(() => edit(next))
+  const db = useDatabase()
+  const change = (next: TimeOffEdit) =>
+    startChange(db, () => startTransition(() => edit(next)))
+  const toggle = (name: DateName) =>
+    startChange(db, () => startTransition(() => open(name)))
   const problem = whyRefused(draft)
   const medical = draft.type !== null && isMedical(draft.type)
   const offered = sportsToOffer(chosen, draft.stillPossible)
@@ -151,7 +157,7 @@ export function TimeOffForm({
           valueText={formatDate(dateOf(draft.startsOn))}
           initial={dateOf(draft.startsOn)}
           open={opened === 'starts'}
-          onToggle={() => startTransition(() => open('starts'))}
+          onToggle={() => toggle('starts')}
           minimumDate={EARLIEST}
           maximumDate={LATEST}
           onChange={(on) => change({ kind: 'starts', on: dayOf(on) })}
@@ -178,7 +184,7 @@ export function TimeOffForm({
             valueText={formatDate(dateOf(draft.endsOn))}
             initial={dateOf(draft.endsOn)}
             open={opened === 'ends'}
-            onToggle={() => startTransition(() => open('ends'))}
+            onToggle={() => toggle('ends')}
             minimumDate={dateOf(draft.startsOn)}
             maximumDate={LATEST}
             onChange={(on) => change({ kind: 'ends', on: dayOf(on) })}
@@ -269,7 +275,11 @@ export function TimeOffForm({
       )}
 
       <View className="gap-2">
-        <Button testID="save-time-off" label={saveLabel} onPress={save} />
+        <Button
+          testID="save-time-off"
+          label={saveLabel}
+          onPress={() => startChange(db, save)}
+        />
         <Text variant="caption">
           TrainWise keeps only the dates and limits, never a diagnosis. You
           don't need to say why.
