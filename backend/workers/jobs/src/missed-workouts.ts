@@ -1,3 +1,4 @@
+import { accessEnded } from '@/domain/contexts/athletes'
 import {
   answerMissedWorkouts,
   answerOpenMissedWorkouts,
@@ -29,6 +30,7 @@ export const deliverMissedWorkout = async (
   if (!everyWeek && !isDay(date))
     return handledWithoutWork(connection, message, 'no day')
   return handledAsAthlete(connection, message, async (athlete) => {
+    if (await accessEnded(athlete)) return 'subscription ended'
     const answered = everyWeek
       ? await answerOpenMissedWorkouts(athlete, { id })
       : [await answerMissedWorkouts(athlete, { id, day: String(date) })]

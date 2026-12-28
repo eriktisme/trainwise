@@ -122,6 +122,7 @@ export {
   consentsOf,
 } from './queries/consents'
 export {
+  accessEnded,
   athletesWithoutAccess,
   entitlementOf,
   hasAccess,

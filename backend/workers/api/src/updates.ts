@@ -2,6 +2,7 @@ import { routePath } from 'hono/route'
 import {
   COACH_TURNS_PER_PAGE,
   FOREGROUND_PARAMETER,
+  hasLapsed,
   TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
 } from '@repo/contracts'
@@ -109,6 +110,9 @@ export const gatherUpdatePage = async (
   scope: AthleteScope,
   asked: UpdateAsked
 ) => {
+  const entitlement = await entitlementOf(scope, asked.now)
+  // Once access ended, the page brings what TrainWise holds, and offers no change.
+  const ended = hasLapsed(entitlement, asked.now)
   const plans = await seasonPlansOf(scope)
   // Hevy's webhook says only when a workout is saved, so the phone asking is when a changed or deleted one is looked for.
   await askForHevyWorkouts(scope, asked.now)
@@ -157,21 +161,24 @@ export const gatherUpdatePage = async (
       })
     : null
   // Before the Proposals are read, so an easier day or a Threshold Test offered or withdrawn now goes in this Update.
-  if (ready !== null) await offerEasierDay(scope, ready.stored.readiness)
-  if (last)
+  if (ready !== null && !ended)
+    await offerEasierDay(scope, ready.stored.readiness)
+  if (last && !ended)
     await offerThresholdTests(scope, ready?.stored.readiness.judgement ?? null)
-  const waiting = await proposalsOf(scope)
+  const waiting = ended ? [] : await proposalsOf(scope)
   // Only the last page, as for Race Weeks, so an Update of many pages reads them once.
   const forecastsNow = last ? await forecastsOf(scope) : null
   // Evidence still arrives while an Import runs, so only a page after which no more Activities wait carries them.
   const likelyThresholds = page.hasMore
     ? null
-    : await thresholdProposalsOf(scope, {
-        thresholds: held,
-        currentPlan: plans.current?.plan ?? null,
-      })
+    : ended
+      ? []
+      : await thresholdProposalsOf(scope, {
+          thresholds: held,
+          currentPlan: plans.current?.plan ?? null,
+        })
   // After the easier day, so an Insight can point at it, and from what this Update read.
-  if (last)
+  if (last && !ended)
     await noticeInsights(
       scope,
       {
@@ -182,13 +189,14 @@ export const gatherUpdatePage = async (
       },
       asked.noticeAt
     )
-  const review = last
-    ? await weeklyReviewOf(scope, {
-        forecasts: forecastsNow ?? [],
-        waiting,
-        plan: plans.current?.plan ?? null,
-      })
-    : null
+  const review =
+    last && !ended
+      ? await weeklyReviewOf(scope, {
+          forecasts: forecastsNow ?? [],
+          waiting,
+          plan: plans.current?.plan ?? null,
+        })
+      : null
   return {
     readiness: ready,
     timeZone: keptZone,
@@ -202,7 +210,7 @@ export const gatherUpdatePage = async (
     chosenSports: await chosenSportsOf(scope),
     coachSettings: await storedCoachSettingsOf(scope),
     consents: await consentsOf(scope),
-    entitlement: await entitlementOf(scope),
+    entitlement,
     interruptions: await interruptionsOf(scope),
     seasonPlans: plans,
     notPlanned: await notPlannedOf(scope),
@@ -214,13 +222,13 @@ export const gatherUpdatePage = async (
         : await missedWorkoutsOf(scope, plans.current.plan.startsOn),
     proposals: waiting,
     painReports: await recentPainReportsOf(scope),
-    workoutOptions: worked?.workoutOptions ?? null,
+    workoutOptions: worked === null ? null : ended ? [] : worked.workoutOptions,
     raceWeeks: worked?.raceWeeks ?? null,
     forecasts: forecastsNow,
     // Only the last page, as for Forecasts, so an Update of many pages reads it once.
     thresholdHistory: last ? await thresholdHistoryOf(scope) : null,
     thresholdProposals: likelyThresholds,
-    insights: last ? await insightsOf(scope) : null,
+    insights: last ? (ended ? [] : await insightsOf(scope)) : null,
     // Only the last page, as for Insights, from the race recaps of the last six weeks, passed ones too.
     races: last ? await raceRecapsOf(scope) : null,
     // Only the last page, as for Insights, with the smaller Wins of the Week it looks back on.

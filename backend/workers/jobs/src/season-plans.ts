@@ -1,3 +1,4 @@
+import { accessEnded } from '@/domain/contexts/athletes'
 import { redraftSeasonPlan } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
 import { messageIdFor, type QueuedMessage, whenRecorded } from '@/domain/outbox'
@@ -23,6 +24,7 @@ export const deliverSeasonPlanInputsChanged = async (
       recorded === null ? 'message forgotten' : 'a later change drafts'
     )
   return handledAsAthlete(connection, message, async (athlete) => {
+    if (await accessEnded(athlete)) return 'subscription ended'
     const drafted = await redraftSeasonPlan(athlete, {
       id: messageIdFor(`season-plan-draft:${message.id}`),
     })

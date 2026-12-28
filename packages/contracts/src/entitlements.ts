@@ -36,3 +36,15 @@ export const Entitlement = z.object({
 })
 
 export type Entitlement = z.infer<typeof Entitlement>
+
+/**
+ * Whether the Athlete had access and it ended, which makes TrainWise
+ * read-only; one who never had access has not lapsed. One the store renews
+ * goes on until the server says it ended, since a phone without signal
+ * cannot know that it was renewed.
+ */
+export const hasLapsed = (
+  { active, endsAt, renews }: Pick<Entitlement, 'active' | 'endsAt' | 'renews'>,
+  now: Date
+): boolean =>
+  endsAt !== null && (!active || (!renews && new Date(endsAt) <= now))

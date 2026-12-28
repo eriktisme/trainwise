@@ -1,0 +1,204 @@
+import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { UpdatePage } from '@repo/contracts'
+import { v7 as uuidv7 } from 'uuid'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { signIn } from '@/domain/contexts/athletes'
+import { workoutsPlannedBetween } from '@/domain/contexts/planning'
+import { recordActivities } from '@/domain/contexts/training'
+import { connect, type Connection } from '@/domain/db/connection'
+import { localClerk } from '@/tests/clerk'
+import { approvedSeasonPlan, askCoach } from '@/tests/coach'
+import { agreeTo } from '@/tests/consents'
+import { migratedDatabase } from '@/tests/database'
+import type { SubscriberState } from '@/tests/fake-revenuecat/app'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
+import { subscribed } from '@/tests/revenuecat'
+import {
+  AVAILABILITY,
+  busyTimeOff,
+  command,
+  halfMarathon,
+  longRunOn,
+  sendCommands,
+  today,
+} from '@/tests/season-plans'
+
+const NIGHTLY = '30 3 * * *'
+
+const clerk = await localClerk()
+let environment: TestEnvironment
+let ownerUrl: string
+let worker: Connection
+
+beforeAll(async () => {
+  environment = await startTestEnvironment('backend', {
+    with: ['api', 'jobs', 'intervals', 'revenuecat'],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  const database = await migratedDatabase(environment)
+  ownerUrl = database.ownerUrl
+  worker = await connect(database.workerUrl)
+})
+
+afterAll(async () => {
+  await worker.close()
+})
+
+const athleteIdOf = (user: string) =>
+  worker.asUser(user, async (scope) => (await signIn(scope)).athleteId)
+
+const subscribe = async (user: string, state: SubscriberState) =>
+  subscribed(environment, ownerUrl, await athleteIdOf(user), state)
+
+const get = async (user: string, path: string): Promise<Response> =>
+  fetch(`${environment.services.api?.url}${path}`, {
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(user)}` },
+  })
+
+const turnsOf = async (user: string) =>
+  asOwner(
+    ownerUrl,
+    'select outcome from coaching.turns where athlete_id = $1',
+    [await athleteIdOf(user)]
+  )
+
+const send = (user: string, ...commands: ReturnType<typeof command>[]) =>
+  sendCommands(environment, clerk, user, commands)
+
+/** Today's long run done as planned, so only a rating far from it makes it stand out once the nightly run matches it. */
+const ranToday = async (user: string) => {
+  const activityId = uuidv7()
+  await worker.asUser(user, async (scope) => {
+    const athlete = await signIn(scope)
+    await agreeTo(athlete, 'coach')
+    await longRunOn(athlete, today())
+    const [run] = (
+      await workoutsPlannedBetween(athlete, today(), today())
+    ).flatMap(({ workouts }) => workouts)
+    if (run?.seconds == null) throw new Error('No run is planned today.')
+    await recordActivities(athlete, [
+      {
+        id: activityId,
+        sport: 'running',
+        name: 'Long run',
+        startedAt: new Date(`${today()}T07:00:00Z`),
+        durationSeconds: run.seconds,
+        distanceMeters: null,
+        averageHeartRate: null,
+        averagePower: null,
+        trainingLoad: run.trainingLoad ?? 0,
+      },
+    ])
+  })
+  return activityId
+}
+
+describe('an Athlete whose subscription ended', () => {
+  it('is refused a new answer from the Coach without calling the model, and still reads the earlier one', async () => {
+    const user = 'user_lapsed_coach'
+    const before = { id: uuidv7(), conversationId: uuidv7() }
+    await askCoach(environment, clerk, user, 'How was my week?', before)
+    await subscribe(user, 'expired')
+
+    const { status } = await askCoach(environment, clerk, user, 'And now?')
+    const kept = await askCoach(environment, clerk, user, 'Again', before)
+
+    expect(status).toBe(402)
+    expect(kept.events.at(-1)).toEqual({ type: 'done', outcome: 'answered' })
+    expect(await turnsOf(user)).toEqual([{ outcome: 'answered' }])
+  })
+
+  it('keeps their plan as it is, with a reason, and can still read, export and report pain', async () => {
+    const user = 'user_lapsed_plan'
+    await approvedSeasonPlan(worker, user)
+    await subscribe(user, 'expired')
+    const pain = uuidv7()
+
+    const answers = await send(
+      user,
+      command('draftSeasonPlan', { id: uuidv7(), startsOn: today() }),
+      command('addInterruption', busyTimeOff(uuidv7(), 14)),
+      command('reportPain', {
+        id: pain,
+        area: 'knee',
+        severity: 'moderate',
+        changesMovement: false,
+      })
+    )
+    const page = UpdatePage.parse(await (await get(user, '/v1/updates')).json())
+    const exported = await get(user, '/v1/export')
+
+    const refusal = {
+      status: 'refused',
+      reason: 'subscription ended',
+      message: expect.stringContaining('Your subscription has ended'),
+    }
+    expect(answers).toMatchObject([refusal, refusal, { status: 'accepted' }])
+    expect(page.seasonPlans?.current).not.toBeNull()
+    expect(page.painReports).toMatchObject([{ id: pain }])
+    // Offered nothing they could not accept, though pain drafts a Proposal.
+    expect(page.proposals).toEqual([])
+    expect(page.workoutOptions).toEqual([])
+    expect(exported.status).toBe(200)
+  })
+
+  it('gets no Workout Review from the nightly run, while one in a grace period does', async () => {
+    const lapsed = 'user_lapsed_night'
+    const grace = 'user_grace_night'
+    for (const user of [lapsed, grace]) {
+      const activityId = await ranToday(user)
+      await send(user, command('rateEffort', { activityId, effort: 10 }))
+    }
+    await subscribe(lapsed, 'expired')
+    await subscribe(grace, 'in grace period')
+
+    const athletes = [await athleteIdOf(lapsed), await athleteIdOf(grace)]
+    await runCron(environment, NIGHTLY)
+    await waitForRows(
+      ownerUrl,
+      `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+       where m.type = 'write workout review' and m.athlete_id in ('${athletes.join("', '")}')`,
+      (rows) => rows.length === athletes.length
+    )
+
+    expect(await turnsOf(lapsed)).toEqual([])
+    expect(await turnsOf(grace)).toEqual([{ outcome: 'answered' }])
+  })
+})
+
+describe('an Athlete in a grace period', () => {
+  it('keeps the Coach and changing their plan', async () => {
+    const user = 'user_grace'
+    await subscribe(user, 'in grace period')
+
+    const { events } = await askCoach(environment, clerk, user, 'How is it?')
+    const [answer] = await send(
+      user,
+      command('addInterruption', busyTimeOff(uuidv7(), 14))
+    )
+
+    expect(events.at(-1)).toEqual({ type: 'done', outcome: 'answered' })
+    expect(answer).toMatchObject({ status: 'accepted' })
+  })
+})
+
+describe('an Athlete who never subscribed', () => {
+  it('can set up and see their first Season Plan', async () => {
+    const user = 'user_never_subscribed'
+    const draft = uuidv7()
+
+    const answers = await send(
+      user,
+      command('setAvailability', AVAILABILITY),
+      command('addGoalEvent', halfMarathon()),
+      command('draftSeasonPlan', { id: draft, startsOn: today() })
+    )
+    const page = UpdatePage.parse(await (await get(user, '/v1/updates')).json())
+
+    expect(answers.map(({ status }) => status)).toEqual(
+      Array.from({ length: 3 }, () => 'accepted')
+    )
+    expect(page.seasonPlans?.draft?.id).toBe(draft)
+  })
+})

@@ -181,4 +181,6 @@ export const COMMAND_REFUSALS = {
   invalidPayload: 'invalid payload',
   alreadyExists: 'already exists',
   cannotBeSaved: 'cannot be saved',
+  /** It changes the Season Plan, which stays as it is once the Athlete's access ended. */
+  subscriptionEnded: 'subscription ended',
 } as const

@@ -192,6 +192,20 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     expect(await asOwner(ownerUrl, `${PREPARE}$1`, [athleteId])).toEqual([])
   })
 
+  it('notices and prepares nothing once the subscription ended', async () => {
+    const athleteId = await missingOneWeekday('user_subscription_ended')
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, ends_at) values ($1, now() - interval '1 day')`,
+      [athleteId]
+    )
+
+    const page = await update('user_subscription_ended')
+
+    expect(page.insights).toEqual([])
+    expect(await asOwner(ownerUrl, `${PREPARE}$1`, [athleteId])).toEqual([])
+  })
+
   it('asks the model nothing once the month’s spend is near the Spend Cap', async () => {
     const athleteId = await missingOneWeekday('user_near_cap')
     await asOwner(

@@ -1,4 +1,4 @@
-import type { Entitlement } from '@repo/contracts'
+import { type Entitlement, hasLapsed } from '@repo/contracts'
 import { eq, lte, not, or } from 'drizzle-orm'
 
 import type { AthleteScope, Transaction } from '@/domain/db/connection'
@@ -47,6 +47,12 @@ export const hasAccess = async (
   athlete: AthleteScope,
   now = new Date()
 ): Promise<boolean> => (await entitlementOf(athlete, now)).active
+
+/** Whether the Athlete had access and it ended by `now`, so TrainWise only shows them what it has; false for one who never had any. */
+export const accessEnded = async (
+  athlete: AthleteScope,
+  now = new Date()
+): Promise<boolean> => hasLapsed(await entitlementOf(athlete, now), now)
 
 /** As trainwise_jobs: every real Athlete RevenueCat knows whose stored Entitlement gives no access at `now`. */
 export const athletesWithoutAccess = async (

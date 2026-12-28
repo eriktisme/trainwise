@@ -1,4 +1,8 @@
-import { timeZoneOf, timeZonesAcrossAthletes } from '@/domain/contexts/athletes'
+import {
+  accessEnded,
+  timeZoneOf,
+  timeZonesAcrossAthletes,
+} from '@/domain/contexts/athletes'
 import {
   athletesWithApprovedPlans,
   closeWeeks,
@@ -45,9 +49,12 @@ export const deliverMatchActivities = async (
     )
     // The hourly run matches each Athlete at 04:00 where they are, which closes Sunday's Week on Monday morning.
     const closed = await closeWeeks(athlete)
-    await offerMoreAvailability(athlete, closed)
+    // Their history goes on once access ended; only what would change the plan stops.
+    const ended = await accessEnded(athlete)
+    if (!ended) await offerMoreAvailability(athlete, closed)
     // A late Activity, dated before an approved plan's first day, reaches it only through a redraft.
     const redraft =
+      !ended &&
       days !== undefined &&
       message.payload.stored === true &&
       (await redraftForHistory(athlete, days.from))

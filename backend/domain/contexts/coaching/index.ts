@@ -3,6 +3,7 @@ import { type CoachEnding, errorIdentity } from '@repo/contracts'
 import { and, eq } from 'drizzle-orm'
 
 import {
+  accessEnded,
   agreedToCoach,
   coachSettingsOf,
   timeZoneOf,
@@ -469,6 +470,7 @@ const preparable = async (athlete: AthleteScope, insightId: string) => {
   if (row === undefined || row.passedOn !== null) return 'no open insight'
   if (row.dismissedAt !== null) return 'insight dismissed'
   if (!(await agreedToCoach(athlete))) return 'coach off'
+  if (await accessEnded(athlete)) return 'subscription ended'
   if (!(await coachSettingsOf(athlete)).prepareProposals)
     return 'preparing proposals off'
   return insightOf(row)
@@ -660,6 +662,7 @@ export const writeWorkoutReview = async (
   const ids = workoutReviewIdsOf(activityId)
   const found = await asAthlete(async (athlete) => {
     if (!(await agreedToCoach(athlete))) return 'coach off'
+    if (await accessEnded(athlete)) return 'subscription ended'
     const settings = await coachSettingsOf(athlete)
     if (!settings.lookAtActivities) return 'looking at activities off'
     const standing = await whyActivityStandsOut(

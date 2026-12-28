@@ -1,4 +1,7 @@
-import { timeZonesAcrossAthletes } from '@/domain/contexts/athletes'
+import {
+  accessEnded,
+  timeZonesAcrossAthletes,
+} from '@/domain/contexts/athletes'
 import {
   athletesWithApprovedPlans,
   athletesWithGoalEventsFrom,
@@ -37,6 +40,7 @@ export const deliverUpdateForecasts = async (
     )
   return handledAsAthlete(connection, message, async (athlete) => {
     const kept = await updateForecasts(athlete)
+    if (await accessEnded(athlete)) return `${kept} kept`
     const recovering = (await offerRaceRecovery(athlete)).filter(
       ({ proposal }) => proposal.status === 'drafted'
     ).length

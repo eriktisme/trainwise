@@ -44,6 +44,7 @@ import { type MessageType, recordMessage } from '@/domain/outbox'
 import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
+import { refusedOnceEnded } from './read-only'
 import {
   athleteFieldsOf,
   draftsBudgetOf,
@@ -263,10 +264,10 @@ export const commandHandlersFor = (
   environment: string | undefined,
   spendDraft: () => Promise<boolean>
 ): CommandHandlers<AthleteScope> => {
-  const handlers = {
+  const handlers = refusedOnceEnded({
     ...COMMAND_HANDLERS,
     draftSeasonPlan: withinDraftBudget(spendDraft),
-  }
+  })
   return environment === 'local'
     ? handlers
     : Object.fromEntries(
