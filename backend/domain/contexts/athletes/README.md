@@ -197,4 +197,4 @@ None is recorded as the owner's choice, so each is a default.
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
 - Access goes on for 1 hour past its end date, since a renewal reaches TrainWise a moment after the old period ends and a paying Athlete should not lose the Coach meanwhile (`ACCESS_LEEWAY_MS`).
-- A Synthetic Athlete has access until a subscription that ended is stored for it, so demos and tests keep the Coach and planning (`SYNTHETIC`).
+- A Synthetic Athlete has access until a subscription that ended is stored for it, so demos and tests keep the Coach and planning (`SYNTHETIC_ACCESS`).

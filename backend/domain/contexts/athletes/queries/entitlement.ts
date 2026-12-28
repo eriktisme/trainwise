@@ -16,7 +16,7 @@ const NONE: Entitlement = {
 }
 
 // Jobs never read one from RevenueCat, so without a stored one it counts as granted, and demos and tests keep the Coach.
-const SYNTHETIC: Entitlement = { ...NONE, active: true, kind: 'granted' }
+const SYNTHETIC_ACCESS: Entitlement = { ...NONE, active: true, kind: 'granted' }
 
 /** The Athlete's Entitlement at `now`; one whose end and its leeway have passed is not active, whatever RevenueCat last said. */
 export const entitlementOf = async (
@@ -40,7 +40,7 @@ export const entitlementOf = async (
     .where(eq(athletes.id, athleteId))
   if (found === undefined) return NONE
   const { held, synthetic } = found
-  if (held === null) return synthetic ? SYNTHETIC : NONE
+  if (held === null) return synthetic ? SYNTHETIC_ACCESS : NONE
   const endsAt = held.endsAt === null ? null : isoInstant(held.endsAt)
   const active = held.active && !endHasPassed(endsAt, now)
   return {
