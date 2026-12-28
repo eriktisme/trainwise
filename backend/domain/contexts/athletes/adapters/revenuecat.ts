@@ -1,3 +1,4 @@
+import type { EntitlementBilling } from '@repo/contracts'
 import { z } from 'zod'
 
 import {
@@ -11,6 +12,8 @@ export interface RevenueCatSettings {
   readonly apiUrl: string
   readonly projectId: string
   readonly apiKey: string
+  /** RevenueCat's own ID of each product, which is all its subscriptions name; TrainWise's key may not look products up. */
+  readonly productIds: Readonly<Record<EntitlementBilling, string>>
 }
 
 export type RevenueCatAnswer =
@@ -81,9 +84,38 @@ const waitOf = async (response: Response): Promise<number | undefined> => {
 const isPassing = (status: number): boolean =>
   status === 423 || status === 429 || status >= 500
 
+type Unavailable = Extract<RevenueCatAnswer, { outcome: 'unavailable' }>
+
 type Got<T> =
   | { readonly outcome: 'got'; readonly body: T }
   | Exclude<RevenueCatAnswer, { readonly outcome: 'read' }>
+
+/** Sends one request about the project's customers; any answer but a passing failure is the caller's to judge. */
+const ask = async (
+  settings: RevenueCatSettings,
+  path: string,
+  method: 'GET' | 'DELETE' = 'GET'
+): Promise<
+  { readonly outcome: 'answered'; readonly response: Response } | Unavailable
+> => {
+  if ([settings.apiUrl, settings.projectId, settings.apiKey].includes(''))
+    throw new Error('RevenueCat is not configured for this Worker.')
+  const response = await fetch(
+    new URL(
+      `/v2/projects/${encodeURIComponent(settings.projectId)}/customers${path}`,
+      settings.apiUrl
+    ),
+    {
+      method,
+      headers: { Authorization: `Bearer ${settings.apiKey}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    }
+  ).catch(() => undefined)
+  if (response === undefined) return { outcome: 'unavailable' }
+  if (isPassing(response.status))
+    return { outcome: 'unavailable', retryAfterSeconds: await waitOf(response) }
+  return { outcome: 'answered', response }
+}
 
 const get = async <T>(
   settings: RevenueCatSettings,
@@ -91,25 +123,24 @@ const get = async <T>(
   path: string,
   shape: z.ZodType<T>
 ): Promise<Got<T>> => {
-  const response = await fetch(
-    new URL(
-      `/v2/projects/${encodeURIComponent(settings.projectId)}/customers/${encodeURIComponent(athleteId)}${path}`,
-      settings.apiUrl
-    ),
-    {
-      headers: { Authorization: `Bearer ${settings.apiKey}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    }
-  ).catch(() => undefined)
-  if (response === undefined) return { outcome: 'unavailable' }
+  const answer = await ask(settings, `/${encodeURIComponent(athleteId)}${path}`)
+  if (answer.outcome !== 'answered') return answer
+  const { response } = answer
   if (response.status === 404) return { outcome: 'customer not found' }
-  if (isPassing(response.status))
-    return { outcome: 'unavailable', retryAfterSeconds: await waitOf(response) }
   if (!response.ok) throw new RevenueCatRefused(response.status)
   const sent: unknown = await response.json().catch(() => undefined)
   // Cut off on the way, unlike a body of another shape, which is a fault to look into.
   if (sent === undefined) return { outcome: 'unavailable' }
   return { outcome: 'got', body: shape.parse(sent) }
+}
+
+const billingOf = (
+  { productIds }: RevenueCatSettings,
+  productId: string | null
+): EntitlementBilling | null => {
+  if (productId === null) return null
+  if (productId === productIds.yearly) return 'yearly'
+  return productId === productIds.monthly ? 'monthly' : null
 }
 
 /**
@@ -123,8 +154,6 @@ export const readRevenueCat = async (
   athleteId: string,
   readAt: Date
 ): Promise<RevenueCatAnswer> => {
-  if ([settings.apiUrl, settings.projectId, settings.apiKey].includes(''))
-    throw new Error('RevenueCat is not configured for this Worker.')
   const entitled: EntitledSubscription[] = []
   let entitlementId: string | undefined
   for (let after: string | undefined, more = true; more;) {
@@ -146,6 +175,7 @@ export const readRevenueCat = async (
         status: item.status,
         store: item.store,
         productId: item.product_id,
+        billing: billingOf(settings, item.product_id),
         periodEndsAt: item.ends_at,
         renewal: item.auto_renewal_status,
       })
@@ -168,4 +198,30 @@ export const readRevenueCat = async (
     outcome: 'read',
     entitlement: entitlementFrom(entitled, active?.expires_at, readAt),
   }
+}
+
+export type RevenueCatDeletion =
+  | { readonly outcome: 'deleted' | 'customer not found' | 'skipped' }
+  | Unavailable
+
+/**
+ * Deletes the Athlete's customer at RevenueCat, which queues it; done twice
+ * it changes nothing. It does not cancel the subscription, which only the
+ * Athlete can do, in the store. Skipped without an address, which only a
+ * local environment started without the fake lacks.
+ */
+export const deleteRevenueCatCustomer = async (
+  settings: RevenueCatSettings,
+  athleteId: string
+): Promise<RevenueCatDeletion> => {
+  if (settings.apiUrl === '') return { outcome: 'skipped' }
+  const answer = await ask(
+    settings,
+    `/${encodeURIComponent(athleteId)}`,
+    'DELETE'
+  )
+  if (answer.outcome !== 'answered') return answer
+  if (answer.response.status === 404) return { outcome: 'customer not found' }
+  if (!answer.response.ok) throw new RevenueCatRefused(answer.response.status)
+  return { outcome: 'deleted' }
 }

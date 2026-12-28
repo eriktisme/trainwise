@@ -32,6 +32,7 @@ const reading = (active: boolean, endsAt: Date | null): EntitlementRead => ({
   endsAt,
   kind: active ? 'paid' : null,
   productId: 'prodmonthly',
+  billing: 'monthly',
   store: 'app store',
   renews: active,
   onTrial: false,

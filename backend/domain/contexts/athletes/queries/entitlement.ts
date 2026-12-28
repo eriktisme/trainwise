@@ -11,6 +11,7 @@ const NONE: Entitlement = {
   endsAt: null,
   kind: null,
   store: null,
+  billing: null,
   renews: false,
   hadTrial: false,
 }
@@ -26,6 +27,7 @@ export const entitlementOf = async (
       endsAt: entitlements.endsAt,
       kind: entitlements.kind,
       store: entitlements.store,
+      billing: entitlements.billing,
       renews: entitlements.renews,
       hadTrial: entitlements.hadTrial,
     })

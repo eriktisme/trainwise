@@ -15,6 +15,7 @@ it('waits as long as RevenueCat asks while the customer is locked, rather than g
     apiUrl: 'https://revenuecat.test',
     projectId: 'proj',
     apiKey: 'sk',
+    productIds: { monthly: 'prodmonthly', yearly: 'prodyearly' },
   }
 
   expect(await readRevenueCat(settings, 'athlete', new Date())).toEqual({

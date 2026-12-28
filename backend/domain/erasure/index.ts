@@ -3,8 +3,10 @@ import { sql } from 'drizzle-orm'
 import {
   asRealAthlete,
   athletesEraser,
+  deleteRevenueCatCustomer,
   forgetErased,
   rememberErased,
+  type RevenueCatSettings,
 } from '@/domain/contexts/athletes'
 import {
   type AsAthlete,
@@ -68,9 +70,10 @@ export const ERASERS: readonly Eraser[] = [
  * Erases a real Athlete's account: revokes their Intervals.icu token, or
  * keeps it sealed to revoke later when Intervals.icu does not answer, and
  * empties their TrainWise routines in Hevy, deletes their PostHog person
- * and the product events the app sent, and the Message Batches the Coach
- * sent to Anthropic, then deletes every row of theirs in one transaction as trainwise_erasure, which
- * may delete only that Athlete's rows, moves the console's audit lines about
+ * and the product events the app sent, the Message Batches the Coach sent
+ * to Anthropic, and their customer at RevenueCat, then deletes every row of
+ * theirs in one transaction as trainwise_erasure, which may delete only that
+ * Athlete's rows, moves the console's audit lines about
  * them to a random ID, and remembers the User was erased, so
  * signIn makes them no new Athlete. The transaction holds the User's lock
  * alone, so it waits for every transaction of theirs already running.
@@ -86,7 +89,8 @@ export const eraseAthlete = (
   settings: ImportSettings,
   budget: RequestBudget,
   posthog: PostHogSettings,
-  claude: ClaudeSettings
+  claude: ClaudeSettings,
+  revenueCat: RevenueCatSettings
 ) =>
   erase({
     revoke: async () => {
@@ -126,6 +130,7 @@ export const eraseAthlete = (
         throw error
       }
     },
+    deleteCustomer: () => deleteRevenueCatCustomer(revenueCat, athleteId),
     deleteRows: async ({ revokeLater }) =>
       (await asRealAthlete(
         connection,

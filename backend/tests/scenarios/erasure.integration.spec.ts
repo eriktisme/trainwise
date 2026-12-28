@@ -1,5 +1,6 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
 import {
+  Athlete,
   type Command,
   CommandAnswers,
   type CommandName,
@@ -14,6 +15,10 @@ import { localClerk } from '@/tests/clerk'
 import { FAKE_GATEWAY_TOKEN } from '@/tests/fake-intervals/claude'
 import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { migratedDatabase } from '@/tests/database'
+import {
+  FAKE_REVENUECAT_KEY,
+  FAKE_REVENUECAT_PROJECT,
+} from '@/tests/fake-revenuecat/app'
 import { handledOf, rowsOf } from '@/tests/erasure'
 import { importing } from '@/tests/importing'
 import { asOwner, runCron, waitForRows } from '@/tests/jobs'
@@ -26,7 +31,7 @@ let athletes: ReturnType<typeof importing>
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    with: ['api', 'jobs', 'intervals'],
+    with: ['api', 'jobs', 'intervals', 'revenuecat'],
     // Measuring every Activity paced as Intervals.icu asks would take most of this file's budget.
     settings: {
       clerkJwtKey: clerk.jwtKey,
@@ -400,6 +405,45 @@ describe('erasing an account', () => {
     // Anthropic keeps a batch 29 days unless it is deleted.
     expect((await batchesApi(`/${batchOf[erased]}`)).status).toBe(404)
     expect((await batchesApi(`/${batchOf[kept]}`)).status).toBe(200)
+  })
+
+  it('deletes their customer at RevenueCat, whose later webhook brings nothing back', async () => {
+    const revenueCat = async (path: string, body?: unknown) =>
+      fetch(`${environment.services.revenuecat?.url}${path}`, {
+        headers: { Authorization: `Bearer ${FAKE_REVENUECAT_KEY}` },
+        ...(body === undefined
+          ? {}
+          : { method: 'POST', body: JSON.stringify(body) }),
+      })
+    const customer = (id: string) =>
+      revenueCat(`/v2/projects/${FAKE_REVENUECAT_PROJECT}/customers/${id}`)
+    const announce = async (id: string) =>
+      (
+        await revenueCat('/_fake/revenuecat/webhooks/send', {
+          to: `${environment.services.api?.url}/webhooks/revenuecat`,
+          id,
+        })
+      ).json()
+    const { id } = Athlete.parse(
+      await (await athletes.as('user_subscribed', '/v1/me')).json()
+    )
+    await revenueCat(`/_fake/revenuecat/subscribers/${id}`, { state: 'active' })
+
+    const response = await athletes.as('user_subscribed', '/v1/me', {
+      method: 'DELETE',
+    })
+
+    expect(response.status).toBe(200)
+    expect(await announce(id)).toMatchObject({ sent: [{ status: 200 }] })
+    // The API answers a webhook only once whatever it asks for is recorded.
+    expect(
+      Object.entries(await rowsOf(ownerUrl, id, [])).filter(
+        ([, count]) => count > 0
+      )
+    ).toEqual([])
+    // RevenueCat queues the deletion, so the first read may still find the customer.
+    await customer(id)
+    expect((await customer(id)).status).toBe(404)
   })
 
   it('waits on no send still on its way, and the hourly sweep deletes the batch it made', async () => {
