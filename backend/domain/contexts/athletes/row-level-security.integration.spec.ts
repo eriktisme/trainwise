@@ -165,7 +165,10 @@ describe('row-level security', () => {
       connection.asUser(user, async (signedIn) => {
         const scope = await signIn(signedIn)
         return {
-          theirs: await hasAccess({ ...scope, athleteId: first }),
+          theirs: await hasAccess(
+            { ...scope, athleteId: first },
+            { launchAt: null, betaTesters: 'nobody' }
+          ),
           rows: (
             await scope.tx.execute<{ id: string }>(
               sql`select athlete_id as id from athletes.entitlements`

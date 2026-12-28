@@ -18,7 +18,7 @@ keywords:
     'export',
     'token',
   ]
-lastUpdatedDate: 2026-12-23
+lastUpdatedDate: 2026-12-28
 ---
 
 TrainWise asks before it uses your data, and asks separately for each thing it does with it.
@@ -151,7 +151,7 @@ They are deleted as soon as the connection has ended, and after 30 days at the l
 If TrainWise is still among the apps you have authorised in Intervals.icu then, remove it there yourself.
 
 What TrainWise learned about how you use the app is deleted from PostHog too.
-RevenueCat, the service that tells TrainWise who has a subscription, deletes its record of you as well.
+RevenueCat, the service that tells TrainWise who has a subscription, knows you by your account ID, and its record of you is deleted too.
 
 1. Open the account menu and tap **Delete my account**.
 2. Read what goes, then tap **Delete my account**.
@@ -168,7 +168,7 @@ This cannot be undone.
 
 ## The waitlist and the season log
 
-Joining the waitlist on trainwise.dev keeps your email with Clerk, the service that signs you in to the app, so TrainWise can send your invite.
+Joining the waitlist on trainwise.dev keeps your email with Clerk, the service that signs you in to the app, so TrainWise can send your invite and recognize you in the app.
 Cloudflare Turnstile checks that a person sent the form.
 Joining alone sends you nothing but the invite.
 

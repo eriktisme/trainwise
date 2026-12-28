@@ -92,6 +92,8 @@
     "REVENUECAT_API_KEY": "",
     "REVENUECAT_MONTHLY_PRODUCT_ID": "",
     "REVENUECAT_YEARLY_PRODUCT_ID": "",
+    "LAUNCH_AT": "",
+    "BETA_TESTERS": "nobody",
     "PROVIDER_TOKEN_KEY": "",
     "CLAUDE_URL": "",
     "AI_GATEWAY_TOKEN": "",

@@ -106,8 +106,6 @@ The app asks, as [`mobile/README.md`](../../../../mobile/README.md#consents) des
 - **No answer means no**, for all three.
 - **Each goes through its one check.** An import, a call to Claude or a PostHog event added later asks it too.
 - **When and to which words.** Each answer is kept with when the Athlete gave it and the version of the words they saw, `CONSENT_WORDING`, so a later change of words can ask again.
-  Neither is shown to the Athlete.
-  The same answer to the same words again keeps when it was first given.
   Test: `keeps when an answer was first given, when the same one arrives again`.
 - **Health data is withdrawn only by deleting the account**, which erases what it allowed.
   Test: `refuses withdrawing the health data agreement, which only deleting the account does`.
@@ -158,7 +156,7 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 
 - **`hasAccess` is the one check**, and a grace period counts.
-- **Only RevenueCat's API gives access.** Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
+- **Only RevenueCat's API gives access**, except before launch (`entitlementOf`). Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The nightly run asks again about everyone without access**, in case a webhook never came.
@@ -198,3 +196,4 @@ None is recorded as the owner's choice, so each is a default.
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
+- Everyone is a beta tester, free until launch, provisionally 31 March 2027 and movable (`LAUNCH_AT`, `BETA_TESTERS`).

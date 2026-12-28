@@ -29,6 +29,7 @@ import {
 } from './deploy/grafana-objectives'
 import { grafanaObjectives } from './deploy/objectives'
 import { FeatureFlag, FeatureFlagProvider } from './deploy/posthog-feature-flag'
+import { LAUNCH_SETTINGS } from './domain/platform/launch'
 import {
   API_HOST,
   EMPTY_USER_AGENT,
@@ -407,6 +408,7 @@ export default Alchemy.Stack(
         REVENUECAT_YEARLY_PRODUCT_ID: Config.String(
           'REVENUECAT_YEARLY_PRODUCT_ID'
         ),
+        ...LAUNCH_SETTINGS,
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The Coach prepares Proposals here on its own, through the same gateway and token as the API's.
         CLAUDE_URL: claudeUrl,
@@ -516,7 +518,7 @@ export default Alchemy.Stack(
         ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
         // Before a disconnect, deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, through the budget.
         CALENDAR: Cloudflare.WorkerEntrypoint(jobs, calendarBinding.entrypoint),
-        // Deletes the erased Athlete's User at Clerk, and adds an address to its waitlist.
+        // Deletes the erased Athlete's User at Clerk, adds an address to its waitlist, and looks there for the Athlete who opens the paywall.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
         // The Signing Secret of the endpoint registered under Webhooks in Clerk's dashboard, which checks a User deleted there.
@@ -550,6 +552,11 @@ export default Alchemy.Stack(
         SEASON_LOG_CONFIRMED_URL: `https://${SITE_HOST}/season-log/confirmed`,
         // The bearer token set on Brevo's webhook, which keeps a confirmed address and removes one that unsubscribed; empty refuses every call.
         BREVO_WEBHOOK_SECRET: Config.Redacted('BREVO_WEBHOOK_SECRET'),
+        ...LAUNCH_SETTINGS,
+        // Empty until the app is on sale and first_deploy.md's step 8i makes the code.
+        WAITLIST_OFFER_CODE: Config.Redacted('WAITLIST_OFFER_CODE').pipe(
+          Config.withDefault(Redacted.make(''))
+        ),
         ...rateLimits,
       },
       domain: API_HOST,
