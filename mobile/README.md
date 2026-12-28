@@ -86,7 +86,7 @@ Installing either build replaces the other.
 ## Settings
 
 The app reads these at build time, from the environment or `mobile/.env`, which git ignores.
-`mobile/.envrc.example` fills the same values from 1Password instead: copy it to `mobile/.envrc`, run `direnv allow`, and keep the 1Password CLI signed in; a value it sets wins over `mobile/.env`.
+`mobile/.envrc.example` fills the same values from 1Password instead, and says how to use it.
 [`backend/first_deploy.md`](../backend/first_deploy.md) says where each value is kept.
 
 | Variable                                 | What it is                                                                            |
@@ -96,6 +96,7 @@ The app reads these at build time, from the environment or `mobile/.env`, which 
 | `EXPO_PUBLIC_SENTRY_DSN`                 | Where crashes are reported; without it, nothing is sent                               |
 | `EXPO_PUBLIC_POSTHOG_KEY`                | The PostHog EU project's key; without it, PostHog stays off and every flag is off     |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY`         | RevenueCat's public SDK key; without it, a Release build shows no prices              |
+| `EXPO_PUBLIC_APP_STORE_ID`               | The app's number in the App Store; without it, nobody buys the waitlist's offer       |
 | `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY` | `1` lets iOS wake the app for new Apple Health data; only with a paid Apple team      |
 | `SENTRY_ORG`, `SENTRY_PROJECT`           | Where an EAS build uploads source maps                                                |
 | `SENTRY_AUTH_TOKEN`                      | The token for that upload, kept as an EAS secret; without it a build skips the upload |

@@ -25,7 +25,17 @@
       "name": "TrainWise",
       "subscriptions": [
         {
-          "adHocOffers": [],
+          "adHocOffers": [
+            {
+              "displayPrice": "99.99",
+              "internalID": "21000006",
+              "numberOfPeriods": 1,
+              "offerID": "waitlist_first_year",
+              "paymentMode": "payUpFront",
+              "referenceName": "Waitlist first year, for its price",
+              "subscriptionPeriod": "P1Y"
+            }
+          ],
           "codeOffers": [],
           "displayPrice": "129.99",
           "familyShareable": false,

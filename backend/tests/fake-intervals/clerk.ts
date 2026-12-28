@@ -9,6 +9,7 @@ export const addFakeClerk = (app: Hono): void => {
   const waitlistFailing: number[] = []
   const lookupsFailing: number[] = []
   const users: { id: string; email: string; verified: boolean }[] = []
+  let stranger: string | undefined
   const waitlist: {
     id: string
     object: 'waitlist_entry'
@@ -27,6 +28,24 @@ export const addFakeClerk = (app: Hono): void => {
       },
     ],
   })
+
+  const join = (email_address: string) => {
+    const existing = waitlist.find(
+      (entry) => entry.email_address === email_address
+    )
+    if (existing !== undefined) return existing
+    const now = Date.now()
+    const entry = {
+      id: `wle_fake_${waitlist.length + 1}`,
+      object: 'waitlist_entry',
+      email_address,
+      status: 'pending',
+      created_at: now,
+      updated_at: now,
+    } as const
+    waitlist.push(entry)
+    return entry
+  }
 
   // Only the exact-email filter, which matches unverified addresses too, so the caller must check.
   app.get('/v1/users', (c) => {
@@ -48,6 +67,7 @@ export const addFakeClerk = (app: Hono): void => {
     if (failed !== undefined)
       return c.json({ errors: [{ code: 'failing' }] }, failed as 500)
     const user = users.find(({ id }) => id === c.req.param('id'))
+    if (user === undefined) stranger = c.req.param('id')
     return user === undefined
       ? c.json({ errors: [{ code: 'resource_not_found' }] }, 404)
       : c.json(userBody(user))
@@ -59,6 +79,16 @@ export const addFakeClerk = (app: Hono): void => {
       await c.req.json<{ id: string; email: string; verified: boolean }>()
     )
     return c.json({ users: users.length })
+  })
+
+  // For Maestro's flows: the User the app last asked prices for, whose ID a flow cannot see, joined the waitlist.
+  app.post('/_fake/clerk/waitlist/in-app', (c) => {
+    if (stranger === undefined)
+      return c.json({ message: 'No User asked for the prices yet.' }, 409)
+    const email = `${stranger}@example.com`
+    users.push({ id: stranger, email, verified: true })
+    join(email)
+    return c.body(null, 204)
   })
 
   app.post('/_fake/clerk/users/fail', async (c) => {
@@ -90,21 +120,7 @@ export const addFakeClerk = (app: Hono): void => {
     const { email_address } = await c.req.json<{ email_address?: string }>()
     if (email_address === undefined || !email_address.includes('@'))
       return c.json({ errors: [{ code: 'form_param_format_invalid' }] }, 422)
-    const existing = waitlist.find(
-      (entry) => entry.email_address === email_address
-    )
-    if (existing !== undefined) return c.json(existing)
-    const now = Date.now()
-    const entry = {
-      id: `wle_fake_${waitlist.length + 1}`,
-      object: 'waitlist_entry',
-      email_address,
-      status: 'pending',
-      created_at: now,
-      updated_at: now,
-    } as const
-    waitlist.push(entry)
-    return c.json(entry)
+    return c.json(join(email_address))
   })
 
   // Clerk does not say whether its filter matches part of an address, so this one does, and the caller must check.
