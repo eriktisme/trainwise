@@ -1,12 +1,12 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import { Athlete, OfferingAnswer } from '@repo/contracts'
+import { Athlete, OfferingAnswer, UpdatePage } from '@repo/contracts'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { testClockHeaders, withDaysAhead } from '@/domain/platform/test-clock'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { FAKE_CLERK_SECRET } from '@/tests/fake-intervals/clerk'
-import { asOwner, waitForRows } from '@/tests/jobs'
+import { asOwner } from '@/tests/jobs'
 
 const DAY_MS = 86_400_000
 const LAUNCH_AT = new Date(Date.now() + 3 * DAY_MS).toISOString()
@@ -17,7 +17,7 @@ let ownerUrl: string
 
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
-    with: ['api', 'jobs', 'intervals', 'revenuecat'],
+    with: ['api', 'intervals'],
     settings: {
       clerkJwtKey: clerk.jwtKey,
       clerkIssuer: clerk.issuer,
@@ -111,66 +111,20 @@ describe('the offering', () => {
   })
 })
 
-/** Has the phone ask for an Update, and waits until what that asked for is handled. */
-const granted = async (user: string, athleteId: string) => {
-  expect((await as(user, '/v1/updates')).status).toBe(200)
-  await waitForRows(
-    ownerUrl,
-    `select h.message_id from outbox.messages m
-     join outbox.handled_messages h on h.message_id = m.id
-     where m.type = 'grant beta access' and m.athlete_id = '${athleteId}'`,
-    (rows) => rows.length === 1
-  )
-}
-
-const store = (athleteId: string, kind: string) =>
-  asOwner(
-    ownerUrl,
-    `insert into athletes.entitlements (athlete_id, active, ends_at, kind)
-     values ($1, true, now() + interval '1 day', $2)`,
-    [athleteId, kind]
-  )
-
 describe('a beta tester', () => {
   it('has access from their first Update until launch, and not after', async () => {
-    const { id, entitlement: before } = await me('user_tester')
-    expect(before?.active).toBe(false)
+    const { entitlement } = UpdatePage.parse(
+      await (await as('user_tester', '/v1/updates')).json()
+    )
 
-    await granted('user_tester', id)
-
-    expect((await me('user_tester')).entitlement).toMatchObject({
+    expect(entitlement).toMatchObject({
       active: true,
       kind: 'granted',
       endsAt: LAUNCH_AT,
-      store: null,
     })
+    expect((await me('user_tester')).entitlement).toEqual(entitlement)
     expect(
       (await withDaysAhead(4, () => me('user_tester'))).entitlement
     ).toMatchObject({ active: false, kind: null })
-  })
-
-  it('keeps access until a launch put off since they were granted it', async () => {
-    const { id } = await me('user_put_off')
-    await store(id, 'granted')
-
-    await granted('user_put_off', id)
-
-    expect((await me('user_put_off')).entitlement?.endsAt).toBe(LAUNCH_AT)
-  })
-
-  it('who pays already is granted nothing', async () => {
-    const { id } = await me('user_paying')
-    await store(id, 'paid')
-
-    expect((await as('user_paying', '/v1/updates')).status).toBe(200)
-
-    // Recorded before the Update answers, so none now means none was asked for.
-    expect(
-      await asOwner(
-        ownerUrl,
-        `select id from outbox.messages where type = 'grant beta access' and athlete_id = $1`,
-        [id]
-      )
-    ).toEqual([])
   })
 })

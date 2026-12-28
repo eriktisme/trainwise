@@ -29,7 +29,7 @@ import {
 } from './deploy/grafana-objectives'
 import { grafanaObjectives } from './deploy/objectives'
 import { FeatureFlag, FeatureFlagProvider } from './deploy/posthog-feature-flag'
-import { BETA_TESTERS, LAUNCH_AT } from './domain/platform/launch'
+import { LAUNCH_SETTINGS } from './domain/platform/launch'
 import {
   API_HOST,
   EMPTY_USER_AGENT,
@@ -402,8 +402,7 @@ export default Alchemy.Stack(
         REVENUECAT_URL: 'https://api.revenuecat.com',
         REVENUECAT_PROJECT_ID: Config.String('REVENUECAT_PROJECT_ID'),
         REVENUECAT_API_KEY: Config.Redacted('REVENUECAT_API_KEY'),
-        // Names the entitlement a beta tester is granted, which the key may not look up.
-        REVENUECAT_ENTITLEMENT_ID: Config.String('REVENUECAT_ENTITLEMENT_ID'),
+        ...LAUNCH_SETTINGS,
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The Coach prepares Proposals here on its own, through the same gateway and token as the API's.
         CLAUDE_URL: claudeUrl,
@@ -547,8 +546,7 @@ export default Alchemy.Stack(
         SEASON_LOG_CONFIRMED_URL: `https://${SITE_HOST}/season-log/confirmed`,
         // The bearer token set on Brevo's webhook, which keeps a confirmed address and removes one that unsubscribed; empty refuses every call.
         BREVO_WEBHOOK_SECRET: Config.Redacted('BREVO_WEBHOOK_SECRET'),
-        LAUNCH_AT: LAUNCH_AT.toISOString(),
-        BETA_TESTERS,
+        ...LAUNCH_SETTINGS,
         // Empty until the app is on sale and first_deploy.md's step 8i makes the code.
         WAITLIST_OFFER_CODE: Config.Redacted('WAITLIST_OFFER_CODE').pipe(
           Config.withDefault(Redacted.make(''))

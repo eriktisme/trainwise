@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/cloudflare'
 import type { Context } from 'hono'
 import { routePath } from 'hono/route'
 
-import { entitlementOf } from '@/domain/contexts/athletes'
+import { storedEntitlementOf } from '@/domain/contexts/athletes'
 import { ClerkRefused, isOnWaitlist } from '@/domain/platform/clerk'
 import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
@@ -47,9 +47,9 @@ export const answerOffering = async (c: Context<V1>) => {
     })
   }
   if (lookup.outcome === 'not on waitlist') return offer(c, {})
-  // Settled here rather than on the phone, so one who subscribed before, with a trial or not, is never sent the code.
+  // Settled here rather than on the phone, so one who subscribed before, with a trial or not, is never sent the code; beta access is no subscription.
   const { hadTrial, store } = await asSignedInAthlete(c, (athlete) =>
-    entitlementOf(athlete)
+    storedEntitlementOf(athlete)
   )
   if (hadTrial || store !== null) return offer(c, { missedWaitlistOffer: true })
   const code = c.env.WAITLIST_OFFER_CODE

@@ -17,6 +17,7 @@ import {
   clerkWebhookOf,
   deleteClerkUser,
 } from '@/domain/platform/clerk'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
@@ -36,7 +37,7 @@ export const answerMe = async (c: Context<V1>) => {
     c,
     async (scope) => ({
       athlete: await currentAthlete(scope),
-      entitlement: await entitlementOf(scope),
+      entitlement: await entitlementOf(scope, launchSettingsOf(c.env)),
     })
   )
   return c.json(

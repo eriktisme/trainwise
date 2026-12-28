@@ -156,7 +156,7 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 
 - **`hasAccess` is the one check**, and a grace period counts.
-- **Only RevenueCat's API gives access.** Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
+- **Only RevenueCat's API gives access**, except before launch (`entitlementOf`). Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The nightly run asks again about everyone without access**, in case a webhook never came.
@@ -196,5 +196,4 @@ None is recorded as the owner's choice, so each is a default.
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
-- Launch is provisionally 31 March 2027 (`LAUNCH_AT`).
-- Everyone using TrainWise before launch is a beta tester, free until then (`BETA_TESTERS`).
+- Everyone is a beta tester, free until launch, provisionally 31 March 2027 and movable (`LAUNCH_AT`, `BETA_TESTERS`).

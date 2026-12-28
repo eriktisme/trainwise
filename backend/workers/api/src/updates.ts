@@ -1,7 +1,6 @@
 import { routePath } from 'hono/route'
 import {
   COACH_TURNS_PER_PAGE,
-  type Entitlement,
   FOREGROUND_PARAMETER,
   TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
@@ -57,18 +56,9 @@ import {
 } from '@/domain/contexts/training'
 import { readinessToday } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
-import { messageIdFor, recordMessage } from '@/domain/outbox'
-import {
-  betaEndsAt,
-  type LaunchSettings,
-  launchSettingsOf,
-} from '@/domain/platform/launch'
+import { type LaunchSettings, launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
-import {
-  isoInstant,
-  knownTimeZone,
-  utcDayOf,
-} from '@/domain/platform/time-zone'
+import { knownTimeZone } from '@/domain/platform/time-zone'
 
 import { asSignedInAthlete, SERVICE, type V1 } from './requests'
 import { type UpdatePlace, decodeCursor } from './update-cursor'
@@ -103,33 +93,6 @@ const noticedAt = (
     : undefined
 }
 
-/*
- * Asks for a beta tester to be granted access until launch, at most once a
- * day, when they have none or what they were granted ends sooner, as it does
- * after launch is put off. The phone asking is when, since a tester who just
- * signed up must have it before they accept a Season Plan.
- */
-const askForBetaAccess = async (
-  scope: AthleteScope,
-  { active, kind, endsAt }: Entitlement,
-  { launch, now }: UpdateAsked
-): Promise<void> => {
-  const until = betaEndsAt(launch, now)
-  if (until === undefined) return
-  const lasts =
-    active &&
-    (kind !== 'granted' || endsAt === null || new Date(endsAt) >= until)
-  if (lasts) return
-  const ends = isoInstant(until)
-  await recordMessage(scope, {
-    type: 'grant beta access',
-    payload: { until: ends },
-    id: messageIdFor(
-      `grant-beta-access:${scope.athleteId}:${ends}:${utcDayOf(now)}`
-    ),
-  })
-}
-
 /** What the phone asked of one page of an Update, read from its request once. */
 export interface UpdateAsked {
   readonly after: UpdatePlace
@@ -149,8 +112,6 @@ export const gatherUpdatePage = async (
   asked: UpdateAsked
 ) => {
   const plans = await seasonPlansOf(scope)
-  const entitlement = await entitlementOf(scope)
-  await askForBetaAccess(scope, entitlement, asked)
   // Hevy's webhook says only when a workout is saved, so the phone asking is when a changed or deleted one is looked for.
   await askForHevyWorkouts(scope, asked.now)
   const keptZone = await keepSentTimeZone(scope, asked.sentZone)
@@ -243,7 +204,7 @@ export const gatherUpdatePage = async (
     chosenSports: await chosenSportsOf(scope),
     coachSettings: await storedCoachSettingsOf(scope),
     consents: await consentsOf(scope),
-    entitlement,
+    entitlement: await entitlementOf(scope, asked.launch, asked.now),
     interruptions: await interruptionsOf(scope),
     seasonPlans: plans,
     notPlanned: await notPlannedOf(scope),

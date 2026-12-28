@@ -125,17 +125,14 @@ export {
   athletesWithoutAccess,
   entitlementOf,
   hasAccess,
+  storedEntitlementOf,
 } from './queries/entitlement'
 export {
   isFromRevenueCat,
   type RevenueCatEvent,
   revenueCatEventOf,
 } from './domain/revenuecat-webhook'
-export {
-  grantEntitlement,
-  readRevenueCat,
-  type RevenueCatSettings,
-} from './adapters/revenuecat'
+export { readRevenueCat, type RevenueCatSettings } from './adapters/revenuecat'
 /** The only ways an Entitlement changes: from RevenueCat, as trainwise_mirror. */
 export {
   noteRevenueCatCustomer,
