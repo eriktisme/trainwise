@@ -178,13 +178,25 @@ export const buy = (
     } catch (error) {
       if (isAlreadyBought(error)) return restore()
       const outcome = purchaseFailure(error)
-      // Otherwise nobody would hear that the receipt did not arrive.
-      if (outcome === 'bought' || outcome === 'failed')
+      if (outcome === 'unclear' || outcome === 'failed')
         Sentry.captureException(error)
       return outcome
     }
     return 'bought'
   })
+
+/** Sends what this Apple Account bought to RevenueCat again, without a question from Apple, and says whether there is a subscription. */
+export const checkAgain = (): Promise<Bought> =>
+  settled(async () => {
+    try {
+      const { customerInfo } = await Purchases.syncPurchasesForResult()
+      return isEntitled(customerInfo) ? 'bought' : 'nothing to restore'
+    } catch (error) {
+      return purchaseFailure(error)
+    }
+  }).then((outcome) =>
+    outcome === 'failed' || outcome === 'offline' ? 'unclear' : outcome
+  )
 
 /** What the running trial turns into, such as "€129.99 a year"; undefined while the store cannot say. */
 export const trialPrice = async (): Promise<string | undefined> => {

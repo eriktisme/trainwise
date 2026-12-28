@@ -4,6 +4,8 @@ export type Bought =
   | 'cancelled'
   | 'offline'
   | 'failed'
+  /** Apple may have taken it: nothing proves it did not, and TrainWise has not seen it. */
+  | 'unclear'
   /** Such as a child's purchase a parent must allow first. */
   | 'waiting for approval'
   | 'other account'
@@ -30,16 +32,20 @@ const codeOf = (error: unknown): string =>
 export const failureOf = (error: unknown): Bought =>
   OUTCOMES[codeOf(error)] ?? 'failed'
 
-// Apple has taken these, and only RevenueCat did not take the receipt yet, which its SDK sends again by itself.
-const TAKEN = new Set(['8', '12', '16'])
+// Not allowed to buy, and not for sale: the only failures Apple gives before it takes a purchase and never after.
+const NOT_BOUGHT = new Set(['3', '5'])
 
 /** Whether the Apple Account already has this subscription, so there is nothing to buy but something to restore. */
 export const isAlreadyBought = (error: unknown): boolean =>
   codeOf(error) === '6'
 
-/** How a purchase that ended in this error stands; one Apple took is bought, so nobody is told they have not paid. */
-export const purchaseFailure = (error: unknown): Bought =>
-  TAKEN.has(codeOf(error)) ? 'bought' : failureOf(error)
+/** How a purchase that ended in this error stands, never that nothing was bought unless the error proves it. */
+export const purchaseFailure = (error: unknown): Bought => {
+  if (NOT_BOUGHT.has(codeOf(error))) return 'failed'
+  const outcome = failureOf(error)
+  // No signal too, since the receipt is sent after Apple took the purchase.
+  return outcome === 'failed' || outcome === 'offline' ? 'unclear' : outcome
+}
 
 interface Note {
   readonly title: string
@@ -58,6 +64,11 @@ export const noteFor = (
         message: accepting
           ? 'You have not subscribed, and your plan is still waiting.'
           : 'You have not subscribed.',
+      }
+    case 'unclear':
+      return {
+        title: 'TrainWise has not seen a subscription yet',
+        message: `If the App Store said you subscribed, there is no need to do it again${accepting ? ', and your plan is accepted once it arrives' : ''}.`,
       }
     case 'offline':
       return {

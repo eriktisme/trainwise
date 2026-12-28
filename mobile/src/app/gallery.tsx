@@ -2772,6 +2772,7 @@ const GALLERY_PAYWALLS: readonly PaywallState[] = [
   { title: 'A trial' },
   { title: 'Prices loading', offer: 'loading' },
   { title: 'Failed', outcome: 'failed' },
+  { title: 'Not seen yet', outcome: 'unclear' },
   { title: 'Offline', offer: 'offline' },
   { title: 'Had a trial before', offer: { ...GALLERY_OFFER, trial: false } },
   {
@@ -2823,6 +2824,7 @@ function PaywallSample({
           outcome={outcome}
           now={now}
           onBuy={nothing}
+          onCheck={nothing}
         />
       )}
     </View>

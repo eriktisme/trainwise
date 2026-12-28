@@ -27,9 +27,10 @@ import {
   AccessSlow,
   PaywallContent,
   PaywallFooter,
+  paywallBarTitle,
   paywallTitle,
 } from './paywall-view'
-import { buy, restore } from './store'
+import { buy, checkAgain, restore } from './store'
 import { useOffer } from './use-offer'
 
 // Apple's standard terms of use, which hold for an app that sets none of its own.
@@ -88,8 +89,8 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
     if (next === 'bought') {
       // Kept first, so the plan is accepted even if the app closes now.
       if (draftId !== undefined) acceptOnAccess(db, draftId)
-      await awaitAccess(db)
     }
+    if (next === 'bought' || next === 'unclear') await awaitAccess(db)
     startTransition(() => setOutcome(next))
     return next
   }
@@ -124,6 +125,7 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
             ? `Your ${trial ? 'trial' : 'subscription'} has started`
             : paywallTitle(trial, accepting)
         }
+        barTitle={paywallBarTitle(trial)}
         back={back}
         backTo={backTo}
         footer={
@@ -134,6 +136,7 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
               outcome={outcome}
               now={now}
               onBuy={onBuy}
+              onCheck={() => run(checkAgain)}
             />
           )
         }

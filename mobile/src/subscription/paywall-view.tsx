@@ -31,6 +31,10 @@ export const paywallTitle = (trial: boolean, accepting: boolean): string => {
   return accepting ? 'Subscribe to start your plan' : 'Subscribe to continue'
 }
 
+/** The title small in the bar, where half of a narrow phone's width is all there is. */
+export const paywallBarTitle = (trial: boolean): string =>
+  trial ? 'Free trial' : 'Subscription'
+
 interface PaywallProps {
   readonly offer: OfferState
   readonly trial: boolean
@@ -93,7 +97,7 @@ export function PaywallContent({
             }
             message={
               offer === 'offline'
-                ? `Starting ${trial ? 'the trial' : 'your subscription'} needs signal.${accepting ? ' Your plan stays here until you do.' : ''}`
+                ? `Starting ${trial ? 'the trial' : 'your subscription'} needs signal.${accepting ? ' Your plan is still waiting.' : ''}`
                 : `The App Store did not answer.${accepting ? ' Your plan is still waiting.' : ''}`
             }
             onRetry={onReload}
@@ -191,9 +195,14 @@ export function PaywallFooter({
   outcome,
   now,
   onBuy,
+  onCheck,
 }: Pick<PaywallProps, 'plan' | 'trial' | 'outcome' | 'now'> & {
   readonly onBuy: () => unknown
+  readonly onCheck: () => unknown
 }) {
+  // Never a second purchase while the first may have gone through.
+  if (outcome === 'unclear')
+    return <Button testID="check-again" label="Check again" onPress={onCheck} />
   if (plan === undefined)
     return (
       <Placeholder label="Bringing in the price">

@@ -15,11 +15,13 @@ import { fileURLToPath } from 'node:url'
 
 const APP = 'dev.trainwise.app'
 const STOREKIT_GROUP = 'group.com.apple.storekit'
+// The simulator's own App Store server, which remembers what was bought even once the app is gone.
+const STORE_SERVER = 'com.apple.ASOctaneSupportXPCService'
 
 const run = (command, ...args) =>
   execFileSync(command, args, { encoding: 'utf8' }).trim()
 
-const groupOf = (container) => {
+const identifierOf = (container) => {
   const metadata = join(
     container,
     '.com.apple.mobile_container_manager.metadata.plist'
@@ -43,17 +45,24 @@ export const reinstall = (device) => {
 
 /** Gives the app on this simulator the StoreKit configuration, forgetting what it bought; the app must be installed. */
 export const giveStoreKit = (device) => {
-  const groups = join(
+  const containers = join(
     homedir(),
     'Library/Developer/CoreSimulator/Devices',
     device,
-    'data/Containers/Shared/AppGroup'
+    'data/Containers'
   )
-  const storeKit = readdirSync(groups)
-    .map((name) => join(groups, name))
-    .find((container) => groupOf(container) === STOREKIT_GROUP)
+  const containerOf = (kind, identifier) =>
+    readdirSync(join(containers, kind))
+      .map((name) => join(containers, kind, name))
+      .find((container) => identifierOf(container) === identifier)
+  const storeKit = containerOf('Shared/AppGroup', STOREKIT_GROUP)
   if (storeKit === undefined)
     throw new Error(`${device} has no StoreKit data; boot it once first.`)
+  // Absent until the first purchase on this simulator.
+  const server = containerOf('Data/System', STORE_SERVER)
+  if (server !== undefined)
+    for (const file of ['store.db', 'store.db-shm', 'store.db-wal'])
+      rmSync(join(server, 'Documents/Persistence', file), { force: true })
   const folder = join(storeKit, 'Documents/Persistence/Octane', APP)
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
