@@ -28,7 +28,6 @@ export interface SubscriptionSummary {
 }
 
 const PLANS = { monthly: 'Monthly', yearly: 'Yearly' } as const
-const EACH = { monthly: 'every month', yearly: 'every year' } as const
 
 // On one line, so large text never parts a day from its month.
 const dayOf = (at: Date, today: Date): string =>
@@ -80,8 +79,8 @@ export const summaryOf = (
   if (kind === 'granted') return grantedUntil(day)
 
   const store = STORE_NAMES[held.store ?? 'other']
-  const inWords = (words: string) => ({
-    row: words,
+  const inWords = (words: string, row = words) => ({
+    row,
     headline:
       billing === null
         ? words
@@ -112,23 +111,25 @@ export const summaryOf = (
     cancelBy(endsAt) < today
       ? undefined
       : `Cancel by ${dayOf(cancelBy(endsAt), today)}`
-  const again = `renews by itself${billing === null ? '' : ` ${EACH[billing]}`}`
   if (kind === 'trial')
     return {
       ...inWords(`Free until ${day}`),
       explanation: renews
         ? [
-            `After that you pay for it, and it ${again}.`,
+            'After that you pay for it, and it renews by itself.',
             ...(stopBy === undefined ? [] : [`${stopBy} and you pay nothing.`]),
           ].join(' ')
         : `You cancelled it, so you pay nothing. ${STILL_READABLE}`,
       step: 'manage',
     }
   return {
-    ...inWords(renews ? `Renews on ${day}` : `Open until ${day}`),
+    // Never what renews: a switch to the other plan can be waiting for that day.
+    ...(renews
+      ? inWords(`Next payment on ${day}`, `Renews on ${day}`)
+      : inWords(`Open until ${day}`)),
     explanation: renews
       ? [
-          `It ${again}.`,
+          'It renews by itself.',
           ...(stopBy === undefined
             ? []
             : [`${stopBy} and you pay nothing more.`]),

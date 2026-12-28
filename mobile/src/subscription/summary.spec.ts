@@ -33,11 +33,11 @@ describe('the Subscription screen', () => {
   it('leads with the plan and the day it renews, and leaves the plan out when TrainWise does not know it', () => {
     expect(summaryOf(held(), TODAY)).toMatchObject({
       row: 'Renews on 12 May 2028',
-      headline: 'Yearly, renews on 12 May 2028',
+      headline: 'Yearly, next payment on 12 May 2028',
       step: 'manage or refund',
     })
     expect(summaryOf(held({ billing: null }), TODAY)?.headline).toBe(
-      'Renews on 12 May 2028'
+      'Next payment on 12 May 2028'
     )
   })
 

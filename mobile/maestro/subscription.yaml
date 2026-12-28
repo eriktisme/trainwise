@@ -48,7 +48,7 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible:
       id: subscription-headline
-      text: 'Yearly, renews on \d+.*'
+      text: 'Yearly, next payment on \d+.*'
     timeout: 15000
 - assertVisible:
     id: manage-subscription
