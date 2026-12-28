@@ -12,6 +12,7 @@ const subscription = (
   status: 'active',
   store: 'app_store',
   productId: 'prodmonthly',
+  billing: 'monthly',
   periodEndsAt: days(20),
   renewal: 'will_renew',
   ...given,
@@ -42,6 +43,7 @@ describe('an Entitlement read from RevenueCat', () => {
     const granted = subscription({
       store: 'promotional',
       productId: null,
+      billing: null,
       periodEndsAt: days(90),
       renewal: 'will_not_renew',
     })

@@ -33,6 +33,7 @@ const reading = (active: boolean, endsAt: Date | null): EntitlementRead => ({
   endsAt,
   kind: active ? 'paid' : null,
   productId: 'prodmonthly',
+  billing: 'monthly',
   store: 'app store',
   renews: active,
   onTrial: false,
@@ -159,6 +160,7 @@ describe('access before launch', () => {
       kind: 'granted',
       endsAt: january(20).toISOString(),
       store: null,
+      billing: null,
       renews: false,
       hadTrial: true,
     })

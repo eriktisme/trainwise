@@ -12,6 +12,7 @@ const NONE: Entitlement = {
   endsAt: null,
   kind: null,
   store: null,
+  billing: null,
   renews: false,
   hadTrial: false,
 }
@@ -27,6 +28,7 @@ export const storedEntitlementOf = async (
       endsAt: entitlements.endsAt,
       kind: entitlements.kind,
       store: entitlements.store,
+      billing: entitlements.billing,
       renews: entitlements.renews,
       hadTrial: entitlements.hadTrial,
     })
@@ -57,6 +59,7 @@ export const entitlementOf = async (
     endsAt: isoInstant(betaEnds),
     kind: 'granted',
     store: null,
+    billing: null,
     renews: false,
     hadTrial: stored.hadTrial,
   }
