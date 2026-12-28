@@ -3,7 +3,11 @@ import { Athlete, ErasedAccount, ErasureRefusal } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import type { Context } from 'hono'
 
-import { athleteOfUser, currentAthlete } from '@/domain/contexts/athletes'
+import {
+  athleteOfUser,
+  currentAthlete,
+  entitlementOf,
+} from '@/domain/contexts/athletes'
 import { connect } from '@/domain/db/connection'
 import { ClaudeRefused } from '@/domain/erasure'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
@@ -28,12 +32,19 @@ import {
 import { isoInstant } from '@/domain/platform/time-zone'
 
 export const answerMe = async (c: Context<V1>) => {
-  const athlete = await asSignedInAthlete(c, currentAthlete)
+  const { athlete, entitlement } = await asSignedInAthlete(
+    c,
+    async (scope) => ({
+      athlete: await currentAthlete(scope),
+      entitlement: await entitlementOf(scope),
+    })
+  )
   return c.json(
     Athlete.parse({
       id: athlete.id,
       synthetic: athlete.synthetic,
       createdAt: isoInstant(athlete.createdAt),
+      entitlement,
     })
   )
 }

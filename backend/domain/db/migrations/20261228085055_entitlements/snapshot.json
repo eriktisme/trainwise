@@ -1,0 +1,261 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6a712312-f429-42b8-8403-17cbfb2593ce",
+  "prevIds": [
+    "790def67-d9e7-4594-a305-4740dcf25e44"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "entitlements"
+      ],
+      "writes": [
+        "s|tbl|athletes.entitlements",
+        "n|tbl|athletes.entitlements",
+        "e|tbl|athletes.entitlements",
+        "n|rel|athletes.entitlements",
+        "n|type|athletes.entitlements",
+        "n|rel|athletes.entitlements_pkey"
+      ],
+      "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "entitlements"
+      ],
+      "writes": [
+        "s|fk|athletes.entitlements.entitlements_athlete_id_athletes_id_fkey",
+        "n|fk|athletes.entitlements.entitlements_athlete_id_athletes_id_fkey",
+        "e|fk|athletes.entitlements.entitlements_athlete_id_athletes_id_fkey",
+        "n|con|athletes.entitlements.entitlements_athlete_id_athletes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|athletes.entitlements",
+        "n|sch|athletes",
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes",
+        "n|col|athletes.entitlements.athlete_id",
+        "n|col|athletes.athletes.id",
+        "e|uniqueness|athletes.athletes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "name": "entitlements",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "product_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "store",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "renews",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "had_trial",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "read_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "entitlements_athlete_id_athletes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "athlete_id"
+        ],
+        "schemaTo": "athletes",
+        "tableTo": "athletes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "entitlements_pkey",
+        "columns": [
+          "athlete_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "entitlements_kind",
+        "value": "\"kind\" in ('trial', 'paid', 'grace period', 'granted')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "entitlements_store",
+        "value": "\"store\" in ('app store', 'play store', 'other')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

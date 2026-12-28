@@ -72,6 +72,7 @@ export const updatePageForPhone = (
     chosenSports,
     coachSettings,
     consents,
+    entitlement,
     interruptions,
     seasonPlans,
     notPlanned,
@@ -140,6 +141,7 @@ export const updatePageForPhone = (
           },
     coachSettings: coachSettings ?? null,
     consents,
+    entitlement,
     // Field by field, so nothing but type, dates, restriction, easing back in and the Sports Still Possible leaves for the phone.
     interruptions: interruptions.flatMap(
       ({

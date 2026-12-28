@@ -19,6 +19,7 @@ A User whose Athlete is real is refused one, so a person's own training is never
 | What is stored                                            | `adapters/tables.ts`                                   |
 | Which time off is allowed, and how it ends or splits      | `domain/interruption.ts`                               |
 | How Thresholds are copied and their history kept          | `adapters/thresholds.ts` and `domain/thresholds.ts`    |
+| Whether an Athlete has access, and how it is read         | `queries/entitlement.ts` and `adapters/revenuecat.ts`  |
 | Who may be tracked, and what an Athlete agreed to         | `queries/tracking-choice.ts` and `queries/consents.ts` |
 
 ## Availability and Interruptions
@@ -31,14 +32,12 @@ The app calls it time off; the code says Interruption, as [`GLOSSARY.md`](../../
 Nothing here rebuilds a plan: the Training Engine reads these when it plans, and its [README](../../engine/README.md#interruptions-and-restrictions) says what each does to a plan.
 
 - **Availability is set as a whole**, so the phone sends everything the Athlete sees on the screen.
-  Recovery days, which `PRODUCT.md` lists under recurring availability, are not built.
 - **Interruptions may overlap.** A holiday can fall during an injury, and refusing that would make the Athlete cut one in two to describe what happened.
   Each keeps its own Restriction, and both hold.
 - **Only an illness, injury or surgery may carry a Restriction or run until cleared.** Time off for any other reason has dates, and may name Sports Still Possible instead.
   The table's checks hold this too, so a change to `MEDICAL_TYPES` is a migration as well.
 - **Ending is not removing.** Ending gives it a last day and keeps it, so the Training Engine and the Coach still see that training was limited then.
 - **Removing is for a mistake**, and deletes the row, health data included, so it leaves no trace.
-  No tombstone is needed: the phone drops one that stops arriving in the Update, and a repeat of the add that made it is answered from the [`sync`](../sync/README.md) ledger rather than run again.
 - **Dates are calendar days where the Athlete is, and are never compared with today on the server**, which may not know their [time zone](#time-zone) and never knows how long a Command waited on an offline phone.
 - **A change that leaves out a field an older app does not know keeps the stored one**, so an older phone never resets the choice to ease back in or the Sports Still Possible.
   Tests: `keeps the stored choice when a change leaves it out` and `keeps the stored Sports when a change leaves them out`.
@@ -92,7 +91,6 @@ A Workout the Athlete did not do is marked missed early on their own next mornin
 - **One zone per Athlete.** With two phones in different zones, such as one left at home while travelling, it follows whichever asked last.
 - **When it changes, the watch and the Missed Workouts follow at once**, rather than at the next approval or nightly run.
 - **Until a phone sends one**, the backend assumes any zone on Earth: a Workout is missed only once its day has ended everywhere, and for part of the day a change to today's Workout reaches the app but not the watch.
-- **Read across athletes by the hourly run**, which asks for [matching](../training/README.md#matching-activities-to-workouts) where a day reached 04:00.
 
 ## Consents
 
@@ -140,8 +138,7 @@ An Athlete changes one in Intervals.icu, and the next Sync copies it, as [`provi
 When recent training shows a Threshold has likely moved, [`planning`](../planning/README.md#threshold-proposals) proposes the new value, and approving it only tells the Athlete to change it there.
 
 - **The database holds TrainWise to it.** Only `trainwise_mirror` may write a Threshold, a Zone, the resting heart rate, the weight or their history, and only the jobs Worker's login may take that role, so no request can change one whatever its code does.
-  Tests: `reads Thresholds and Zones, and can write none of them, only the Athlete's time zone and consents` and `writes only Thresholds and Zones, and reads only what writing them needs`.
-- **Whole, every time.** Mirroring replaces everything at once and drops a Sport Intervals.icu no longer has, so TrainWise never holds a mix of old and new.
+  Tests: `reads Thresholds, Zones and the Entitlement, and can write none of them, only the Athlete's time zone and consents` and `writes only Thresholds, Zones and the Entitlement, and reads only what writing them needs`.
 - **Exactly as Intervals.icu keeps them**, in its units, and as many Zones as the Athlete set there rather than a fixed five.
 - **The weight is mirrored under the same rule**, since a ride's [Forecast](../planning/README.md#forecasts) carries it up the course's climbs.
   It stays out of the Update, since no screen shows it; the Forecast names it among what it rests on.
@@ -151,19 +148,27 @@ When recent training shows a Threshold has likely moved, [`planning`](../plannin
 An Athlete wants to see months of work paying off, so TrainWise keeps how each Threshold moved, not only where it stands.
 
 - **Threshold pace, power and heart rate only.** Zones, the maximum heart rate, the resting heart rate and the weight are left out, since none of them is a sign of getting fitter.
-- **Only the mirror adds to it, and only the erasure deletes from it**, so the rule above holds for the history too.
 - **A value Intervals.icu no longer holds adds nothing**, so the history keeps the last one it had.
   Test: `keeps nothing when no value moved, and nothing for a value the Provider dropped`.
 - **For anyone who connects now, it starts at the first copy from Intervals.icu**, with each Threshold held then, dated when Intervals.icu says that Sport's settings last changed, or at the copy when it does not say.
-  Each Activity at Intervals.icu carries the Threshold it was analysed with, which would reach further back, but its documentation does not say that this was the setting in force then, so it is not read.
+  An Activity's own Threshold would reach further back, but may not be the one in force then.
+
+## Entitlements
+
+RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
+
+- **`hasAccess` is the one check**, and a grace period counts.
+- **Only RevenueCat's API gives access.** Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
+  Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
+- **Only `trainwise_mirror` writes it**, as with Thresholds.
+- **The nightly run asks again about everyone without access**, in case a webhook never came.
+- **A customer RevenueCat does not have changes nothing**, since that does not say a subscription ended.
 
 ## Export Tokens
 
 An Athlete may let a script of their own fetch their [Export](../../../../GLOSSARY.md) without signing in, so the owner's Monday season log reads real numbers rather than screenshots, and any Athlete can keep their own log.
-The token is the one credential TrainWise makes itself, so it is built to be worth little when it leaks.
 What it opens is the API's to decide, as [the backend](../../../README.md#export-tokens) describes.
 
-- **One per Athlete**, so making a token replaces the last.
 - **Only its fingerprint is kept**, and the token is shown once.
 - **It names its User**, so the API checks it as that User, under the same row-level security as a session.
   Searching every Athlete's fingerprints instead would need a role that reads across Athletes, which the API never takes.
@@ -178,13 +183,14 @@ What it opens is the API's to decide, as [the backend](../../../README.md#export
 The numbers an athlete notices, each changed only together with its constant.
 None is recorded as the owner's choice, so each is a default.
 
-| What                                     | Limit                                  | Held by                                           |
-| ---------------------------------------- | -------------------------------------- | ------------------------------------------------- |
-| Hours a week they can train              | Half an hour to 40, in half-hour steps | `MOST_HOURS_PER_WEEK` in `domain/availability.ts` |
-| Quiet hours, until they change them      | 22:00 to 07:00                         | `DEFAULT_COACH_SETTINGS`                          |
-| The daily reminder, until they change it | Off, and at 07:30 once turned on       | `DEFAULT_COACH_SETTINGS`                          |
-| Every other Coach Setting                | On, until they turn it off             | `DEFAULT_COACH_SETTINGS`                          |
-| How long an Export Token lasts           | 90 days from making or renewing it     | `EXPORT_TOKEN_DAYS`                               |
+| What                                      | Limit                                  | Held by                                           |
+| ----------------------------------------- | -------------------------------------- | ------------------------------------------------- |
+| Hours a week they can train               | Half an hour to 40, in half-hour steps | `MOST_HOURS_PER_WEEK` in `domain/availability.ts` |
+| Quiet hours, until they change them       | 22:00 to 07:00                         | `DEFAULT_COACH_SETTINGS`                          |
+| The daily reminder, until they change it  | Off, and at 07:30 once turned on       | `DEFAULT_COACH_SETTINGS`                          |
+| Every other Coach Setting                 | On, until they turn it off             | `DEFAULT_COACH_SETTINGS`                          |
+| How long access outlasts a failed renewal | 16 days                                | `GRACE_PERIOD_DAYS`, and App Store Connect        |
+| How long an Export Token lasts            | 90 days from making or renewing it     | `EXPORT_TOKEN_DAYS`                               |
 
 ## Owner choices
 

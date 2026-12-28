@@ -9,6 +9,7 @@ import { Forecast } from './forecasts'
 import { COACH_TURNS_PER_PAGE, CoachTurn } from './coach'
 import { CoachSettings } from './coach-settings'
 import { Consents } from './consents'
+import { Entitlement } from './entitlements'
 import {
   ExerciseChange,
   ExerciseList,
@@ -121,6 +122,11 @@ export const UpdatePage = z.object({
    * record; absent from an older API, which leaves what the phone has.
    */
   consents: Consents.optional(),
+  /**
+   * The Athlete's Entitlement, whole on every page, since it is one small
+   * record; absent from an older API, which leaves what the phone has.
+   */
+  entitlement: Entitlement.optional(),
   /**
    * Every Interruption, ended or not, whole on every page, since an Athlete
    * has few, so one they removed stops arriving; absent from an older API.

@@ -27,6 +27,8 @@ flowchart LR
   api -->|the Coach| gateway[AI Gateway] --> claude[Claude]
   jobs -->|the Coach, unasked| gateway
   ci[CI's Coach eval] -->|its own key| claude
+  revenuecat[RevenueCat] -.->|webhooks| api
+  jobs -->|who has access| revenuecat
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
   consoleapi -.->|errors| sentry
@@ -74,7 +76,7 @@ pnpm env:stop
 pnpm env:reset backend   # wipe the local data
 ```
 
-The first start gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of training each.
+The first start adds the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment).
 
 Nothing fires a Cron Trigger on its own locally, so ask for one by its expression on the jobs Worker's address:
 
@@ -82,11 +84,11 @@ Nothing fires a Cron Trigger on its own locally, so ask for one by its expressio
 curl "http://127.0.0.1:<port>/cdn-cgi/local/scheduled?cron=0+*+*+*+*"   # relay the outbox now
 ```
 
-Each Worker's `wrangler.json` says `production`, and only the local environment overrides it, so the routes and Commands made for tests are never on in a deployed Worker.
+Each Worker's `wrangler.json` says `production`, and only the local environment overrides it, so the routes and Commands made for tests are never on when deployed.
 
 ## Outside services
 
-Every service in the first table is faked in tests and locally, by one extra Worker, except PostHog, which gets nothing locally.
+Every service in the first table is faked in tests and locally, by an extra Worker, except PostHog, which gets nothing locally.
 So a `backend/.env` that holds a deploy's keys never sends local work to a real service, deletes a real Clerk User or spends on the model.
 To reach a real one locally, add its switch and its values to `backend/.env`, which git ignores, and restart the backend.
 A test environment always uses the fakes.
@@ -99,6 +101,7 @@ A test environment always uses the fakes.
 | PostHog       | One product event, and deleting an erased person | `POSTHOG=real`   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY` |
 | Claude        | The Coach                                        | `CLAUDE=real`    | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                        |
 | Brevo         | The season log's list, for the waitlist          | none             | none, as it is always fake                                              |
+| RevenueCat    | Who has access                                   | none             | as Brevo                                                                |
 
 Signing in needs `CLERK_ISSUER` and `CLERK_JWT_KEY` in `backend/.env` whatever the switches say, from a Clerk development instance.
 
@@ -511,14 +514,14 @@ The jobs Worker has a login and a Hyperdrive of its own, so it never shares a po
 The login is granted each role without inheriting it, and each transaction takes the one role it needs.
 So a job that forgets a filter cannot mix one Athlete's rows with everyone's.
 
-| Role                | What it may do                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| `trainwise_relay`   | Move messages in the outbox, which holds IDs and not training; it reads no other schema             |
-| `trainwise_jobs`    | Read across real Athletes                                                                           |
-| `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                      |
-| `trainwise_mirror`  | Write an Athlete's Thresholds and Zones, which no other role may, since TrainWise only mirrors them |
-| `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day  |
-| `trainwise_revoker` | Read and delete erased Athletes' tokens still to revoke                                             |
+| Role                | What it may do                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `trainwise_relay`   | Move messages in the outbox, which holds IDs and not training; it reads no other schema            |
+| `trainwise_jobs`    | Read across real Athletes                                                                          |
+| `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                     |
+| `trainwise_mirror`  | Write an Athlete's Thresholds, Zones and Entitlement, which no other role may                      |
+| `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day |
+| `trainwise_revoker` | Read and delete erased Athletes' tokens still to revoke                                            |
 
 A job first finds the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens that Athlete's transaction, so a job cannot act for a Synthetic Athlete at all.
 A new role, grant or membership needs its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.

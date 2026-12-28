@@ -515,7 +515,7 @@ The device check needs Gateway to filter the Mac's traffic, so under Zero Trust,
 
 TrainWise is one subscription, paid monthly or yearly, and an Athlete can use everything free for the first 14 days.
 Apple sells it, and RevenueCat tells the API who has paid.
-No deploy needs this step yet: do it any time before the app goes to App Review.
+A deploy needs only [the API key and the webhook](#revenuecat-the-api-key-and-the-webhook), and so the project they belong to; do the rest any time before the app goes to App Review.
 
 The code will use these names, and a product's or an offering's can never be changed, so copy them exactly:
 
@@ -528,7 +528,7 @@ The code will use these names, and a product's or an offering's can never be cha
 
 Three parts wait for something that is not there yet:
 
-- **The webhook** stays disabled until the API has a route for it, which [#574](https://github.com/eriktisme/trainwise/issues/574) builds.
+- **The webhook** stays disabled until the API that answers it is deployed.
 - **App Review** of the products waits for the first app version that has the subscription screen, since [Apple reviews a first subscription together with an app version](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/).
 - **The waitlist's codes** wait until the app is on the App Store, since [nobody can redeem one before](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-subscription-offer-codes/); the offer behind them can be made now.
 
@@ -663,9 +663,9 @@ On the app's page, leave Track new purchases from server-to-server notifications
    ```
 
 4. Check that the list of webhooks shows it as Disabled.
-   Once [#574](https://github.com/eriktisme/trainwise/issues/574) is deployed, set it to Active and send a test event.
+   Once step 10 has deployed the API, set it to Active and send a test event, which must be answered with a 200.
 
-All three stay in 1Password for now: #574 adds their lines to step 9, with the code that reads them.
+Step 9 hands all three to the deploy.
 
 ## 9. GitHub: fill in the production Environment
 
@@ -693,6 +693,8 @@ op read -n 'op://TrainWise/Better Stack/api token' | gh secret set BETTER_STACK_
 op read -n 'op://TrainWise/Console/owner email' | gh secret set CONSOLE_OWNER_EMAIL --env production
 op read -n 'op://TrainWise/Brevo/api key' | gh secret set BREVO_API_KEY --env production
 op read -n 'op://TrainWise/Brevo/webhook secret' | gh secret set BREVO_WEBHOOK_SECRET --env production
+op read -n 'op://TrainWise/RevenueCat/secret api key' | gh secret set REVENUECAT_API_KEY --env production
+op read -n 'op://TrainWise/RevenueCat/webhook signing secret' | gh secret set REVENUECAT_WEBHOOK_SECRET --env production
 
 op read -n 'op://TrainWise/Cloudflare/account id' | gh variable set CLOUDFLARE_ACCOUNT_ID --env production
 gh variable set CLOUDFLARE_SECRETS_STORE_ID --env production   # after step 12, from Secrets Store in the dashboard
@@ -708,14 +710,15 @@ op read -n 'op://TrainWise/Grafana/instance id' | gh variable set GRAFANA_INSTAN
 op read -n 'op://TrainWise/Grafana/url' | gh variable set GRAFANA_URL --env production
 op read -n 'op://TrainWise/Brevo/list id' | gh variable set BREVO_LIST_ID --env production
 op read -n 'op://TrainWise/Brevo/doi template id' | gh variable set BREVO_DOI_TEMPLATE_ID --env production
+op read -n 'op://TrainWise/RevenueCat/project id' | gh variable set REVENUECAT_PROJECT_ID --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 17 secrets
-gh variable list --env production   # 13 variables, or 14 after step 12
+gh secret list --env production     # 19 secrets
+gh variable list --env production   # 14 variables, or 15 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.

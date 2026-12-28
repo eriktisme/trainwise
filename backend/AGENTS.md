@@ -37,6 +37,7 @@ These are the rules that cost the most when missed.
   A new role, grant or membership gets its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.
 - TrainWise never changes a Threshold or a Zone itself; it only mirrors Intervals.icu.
   Only `trainwise_mirror`, which only the jobs Worker's login may take, writes them, through `mirrorThresholds`; never grant a write on them to `trainwise_api`.
+  The same holds for an Entitlement, which mirrors RevenueCat, through `storeEntitlement`.
 - No rule or trigger on an app table.
   Either runs as the table's owner, past every grant and policy, so `domain/db/roles.integration.spec.ts` refuses both.
 - A message is recorded with `recordMessage` in the transaction of the change it announces, and carries IDs, never a person's data, because it waits in Cloudflare's queue for days.

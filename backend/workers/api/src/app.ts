@@ -37,6 +37,7 @@ import {
   updatesBudget,
   type V1,
 } from './requests'
+import { revenueCatWebhook } from './revenuecat'
 import { answerScenario } from './scenarios'
 import { brevoWebhook } from './season-log'
 import { answerUpdate } from './updates'
@@ -135,6 +136,8 @@ app.route('/', providerCallbacks)
 app.post('/webhooks/clerk', clerkWebhook)
 
 app.post('/webhooks/brevo', brevoWebhook)
+
+app.post('/webhooks/revenuecat', revenueCatWebhook)
 
 /*
  * Ready means the database answers, so a deploy or a local start that cannot

@@ -457,7 +457,7 @@ describe('an Update with Missed Workouts', () => {
 })
 
 // Each statement is a round trip to Postgres every time the app opens, so raising this is a line a pull request shows.
-const FOREGROUND_UPDATE_STATEMENTS = 79
+const FOREGROUND_UPDATE_STATEMENTS = 80
 
 describe('a foreground Update', () => {
   it('sends Postgres no more statements than the ceiling', async () => {
