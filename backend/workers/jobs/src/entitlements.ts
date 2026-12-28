@@ -2,6 +2,7 @@ import {
   asRealAthlete,
   athletesWithoutAccess,
   type EntitlementRefresh,
+  hasAccess,
   noteRevenueCatCustomer,
   readRevenueCat,
   type RevenueCatEvent,
@@ -9,6 +10,7 @@ import {
   storeEntitlement,
 } from '@/domain/contexts/athletes'
 import type { JobsConnection } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import {
   messageIdFor,
   type QueuedMessage,
@@ -53,28 +55,46 @@ export const receiveRevenueCatWebhook = async (
  * Stores what RevenueCat says now. Read twice, it stores the same or
  * something newer. A customer RevenueCat does not know keeps what is stored:
  * that says nothing about a subscription having ended, a stored end still
- * ends access on its day, and the nightly run asks again after it.
+ * ends access on its day, and the nightly run asks again after it. An
+ * Athlete whose access starts has their Season Plan drafted again, from what
+ * they changed or reported while it stayed as it was.
  */
 const readEntitlement = async (
   connection: JobsConnection,
   settings: RevenueCatSettings,
-  athleteId: string
+  athleteId: string,
+  launch: LaunchSettings
 ): Promise<EntitlementRefresh> => {
   const readAt = new Date()
   const answer = await readRevenueCat(settings, athleteId, readAt)
   if (answer.outcome !== 'read') return answer
-  await asRealAthlete(connection, athleteId, (athlete) =>
-    storeEntitlement(athlete, answer.entitlement, readAt)
-  )
+  await asRealAthlete(connection, athleteId, async (athlete) => {
+    // Before storing, which leaves the transaction as trainwise_mirror, which cannot add a message.
+    if (
+      answer.entitlement.active &&
+      !(await hasAccess(athlete, launch, readAt))
+    )
+      await recordMessage(athlete, {
+        type: 'season plan inputs changed',
+        payload: {},
+      })
+    await storeEntitlement(athlete, answer.entitlement, readAt)
+  })
   return { outcome: 'read' }
 }
 
 export const deliverReadEntitlement = async (
   connection: JobsConnection,
   settings: RevenueCatSettings,
-  message: QueuedMessage
+  message: QueuedMessage,
+  launch: LaunchSettings
 ): Promise<Delivered> => {
-  const answer = await readEntitlement(connection, settings, message.athleteId)
+  const answer = await readEntitlement(
+    connection,
+    settings,
+    message.athleteId,
+    launch
+  )
   if (answer.outcome === 'unavailable')
     throw new RetryLater('RevenueCatUnavailable', answer.retryAfterSeconds)
   return handledWithoutWork(connection, message, answer.outcome)
@@ -84,7 +104,8 @@ export const deliverReadEntitlement = async (
 export const refreshEntitlement = async (
   connection: JobsConnection,
   settings: RevenueCatSettings,
-  athleteId: string
+  athleteId: string,
+  launch: LaunchSettings
 ): Promise<EntitlementRefresh> => {
   // Noted before asking, so the nightly run finds a purchase RevenueCat does not show yet.
   const noted = await asRealAthlete(connection, athleteId, async (athlete) => {
@@ -92,7 +113,7 @@ export const refreshEntitlement = async (
     return true
   })
   return noted === true
-    ? readEntitlement(connection, settings, athleteId)
+    ? readEntitlement(connection, settings, athleteId, launch)
     : { outcome: 'not a real athlete' }
 }
 

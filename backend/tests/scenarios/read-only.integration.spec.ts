@@ -184,6 +184,49 @@ describe('an Athlete whose subscription ended', () => {
   })
 })
 
+describe('an Athlete whose access starts again', () => {
+  it.each([
+    ['subscribes again', 'user_back_after_lapse', 'expired', 'active'],
+    ['was a beta tester and starts a trial', 'user_back_tester', null, 'trial'],
+  ] as const)(
+    'and %s has the pain they reported meanwhile reach their plan',
+    async (_, user, before, after) => {
+      await approvedSeasonPlan(worker, user)
+      if (before === null) await joinedBeforeLaunch(user)
+      else await subscribe(user, before)
+      await send(
+        user,
+        command('reportPain', {
+          id: uuidv7(),
+          area: 'knee',
+          severity: 'severe',
+          changesMovement: true,
+        })
+      )
+      const athleteId = await athleteIdOf(user)
+      const drafts = `select 1 from planning.season_plan_versions where athlete_id = '${athleteId}'`
+      // Spent without a Draft, since their plan stays as it is.
+      await waitForRows(
+        ownerUrl,
+        `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+         where m.type = 'season plan inputs changed' and m.athlete_id = '${athleteId}'`,
+        (rows) => rows.length > 0
+      )
+      const held = await asOwner(ownerUrl, drafts, [])
+
+      await subscribe(user, after)
+
+      const now = await waitForRows(
+        ownerUrl,
+        drafts,
+        (rows) => rows.length > held.length
+      )
+      expect(held).toHaveLength(1)
+      expect(now).toHaveLength(2)
+    }
+  )
+})
+
 describe('an Athlete in a grace period', () => {
   it('keeps the Coach and changing their plan', async () => {
     const user = 'user_grace'

@@ -13,7 +13,7 @@ import { entitlements } from './tables'
 const asMirror = ({ tx }: AthleteScope) =>
   tx.execute(sql`set local role trainwise_mirror`)
 
-/** Keeps that RevenueCat knows the Athlete, so the nightly run reads them until they have access, and that they had a trial, when it says so. */
+/** Keeps that RevenueCat may know the Athlete, so the nightly run reads them until they have access, and that they had a trial, when it says so. */
 export const noteRevenueCatCustomer = async (
   athlete: AthleteScope,
   hadTrial: boolean

@@ -233,18 +233,19 @@ export const gatherUpdatePage = async (
     // Only the last page, as for Forecasts, so an Update of many pages reads it once.
     thresholdHistory: last ? await thresholdHistoryOf(scope) : null,
     thresholdProposals: likelyThresholds,
-    insights: last ? (heldBack ? [] : await insightsOf(scope)) : null,
+    insights: last ? await insightsOf(scope) : null,
     // Only the last page, as for Insights, from the race recaps of the last six weeks, passed ones too.
     races: last ? await raceRecapsOf(scope) : null,
-    // Only the last page, as for Insights, with the smaller Wins of the Week it looks back on.
-    weeklyReview: last
-      ? weeklyReviewForPhone(
-          review,
-          review === null
-            ? []
-            : await smallerWinsOfWeek(scope, review.week.weekOf)
-        )
-      : undefined,
+    // Only the last page, as for Insights, with the smaller Wins of the Week it looks back on; without access the phone keeps the last one it got.
+    weeklyReview:
+      last && !heldBack
+        ? weeklyReviewForPhone(
+            review,
+            review === null
+              ? []
+              : await smallerWinsOfWeek(scope, review.week.weekOf)
+          )
+        : undefined,
     // A whole list, so only the last page carries it, and only to a phone that keeps the turns it is about.
     conversations:
       last && asked.wantsCoachTurns ? await conversationsOf(scope) : null,

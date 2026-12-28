@@ -319,7 +319,8 @@ const deliveriesOf = (
       connection,
       importSettings(env),
       { waitedOn: intervalsBudget(env), background: backgroundBudget(env) },
-      message
+      message,
+      launchSettingsOf(env)
     ),
   'workout missed': (connection, message) =>
     deliverMissedWorkout(connection, message, launchSettingsOf(env)),
@@ -341,7 +342,12 @@ const deliveriesOf = (
   'week closed': (connection, message) =>
     deliverWeekClosed(connection, posthogSettings(env), message),
   'read entitlement': (connection, message) =>
-    deliverReadEntitlement(connection, revenueCatSettings(env), message),
+    deliverReadEntitlement(
+      connection,
+      revenueCatSettings(env),
+      message,
+      launchSettingsOf(env)
+    ),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
   'erase account': async (connection, message) => {
     const { userId } = message.payload
@@ -779,7 +785,12 @@ export class IntervalsCalendar extends WorkerEntrypoint<JobsEnv> {
 export class Entitlements extends WorkerEntrypoint<JobsEnv> {
   async refresh(athleteId: string): Promise<EntitlementRefresh> {
     const refresh = await withConnection(this.env, (connection) =>
-      refreshEntitlement(connection, revenueCatSettings(this.env), athleteId)
+      refreshEntitlement(
+        connection,
+        revenueCatSettings(this.env),
+        athleteId,
+        launchSettingsOf(this.env)
+      )
     )
     log({ service: SERVICE, event: `entitlement ${refresh.outcome}` })
     return refresh

@@ -136,7 +136,7 @@ export const whyNoAccess = async (
 ): Promise<NoAccess | undefined> =>
   noAccessBy(await entitlementOf(athlete, launch, now), launch, now)
 
-/** As trainwise_jobs: every real Athlete RevenueCat knows whose stored Entitlement is not active or ended by `now`, without the leeway, so a renewal is found as soon as it can be. */
+/** As trainwise_jobs: every real Athlete with a stored Entitlement that gives no access at `now`, without the leeway, so a renewal is found as soon as it can be. */
 export const athletesWithoutAccess = async (
   tx: Transaction,
   now: Date

@@ -275,4 +275,37 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     expect(turn?.outcome).toBe('failed')
     expect(line.micros).toBe(turn?.cost_micros)
   })
+
+  it('calls the model no further once access ends part-way, and keeps the Insight', async () => {
+    const user = 'user_access_ends_part_way'
+    const athleteId = await missingOneWeekday(user)
+    await update(user)
+    await waitForRows(
+      ownerUrl,
+      `select 1 from coaching.batches where athlete_id = '${athleteId}' and id is not null`,
+      (rows) => rows.length > 0
+    )
+
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, ends_at) values ($1, now() - interval '1 day')`,
+      [athleteId]
+    )
+    await waitForRows(
+      ownerUrl,
+      `select 1 from coaching.turns where athlete_id = '${athleteId}' and outcome is not null`,
+      (rows) => rows.length === 1
+    )
+    const [turn] = await preparedTurns(athleteId)
+    const page = await update(user)
+
+    expect(turn).toMatchObject({ outcome: 'failed', suggests_id: null })
+    // All of it takes four calls.
+    expect(Number(turn?.cost_micros)).toBeLessThan(4 * 3000)
+    expect(page.insights?.map(({ kind }) => kind)).toEqual([
+      'missed-workouts-pattern',
+    ])
+    // Left out rather than null, which would take the last one off the phone.
+    expect(page).not.toHaveProperty('weeklyReview')
+  })
 })
