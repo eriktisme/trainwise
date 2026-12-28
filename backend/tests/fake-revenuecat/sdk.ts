@@ -12,6 +12,7 @@ export interface Bought {
 interface Transaction {
   readonly productId?: string
   readonly originalTransactionId?: string
+  readonly originalPurchaseDate?: number
   readonly purchaseDate?: number
   /** 1 is an introductory offer, which is the free trial. */
   readonly offerType?: number
@@ -149,14 +150,15 @@ export const sdkRoutes = (
       app_user_id: string
       fetch_token?: string
     }>()
-    const {
-      productId,
-      originalTransactionId = '',
-      offerType,
-    } = newestIn(token) ?? {}
+    const newest = newestIn(token)
+    // A restore on a phone that bought nothing.
+    if (newest === undefined) return subscriber(c, id)
+    const { productId, originalTransactionId, originalPurchaseDate } = newest
     if (!isProduct(productId))
       return c.json({ code: 7103, message: 'The receipt is not valid.' }, 400)
-    const owner = owners.get(originalTransactionId)
+    // A simulator numbers its purchases from 0 again once the StoreKit file is reset, so the date tells them apart.
+    const bought = `${originalTransactionId} ${originalPurchaseDate}`
+    const owner = owners.get(bought)
     // As the project's restore setting has it: an active subscription stays with whoever bought it.
     if (
       owner !== undefined &&
@@ -171,10 +173,10 @@ export const sdkRoutes = (
       )
     // The SDK sends a transaction again on a restore, which buys nothing new.
     if (owner !== id) {
-      owners.set(originalTransactionId, id)
+      owners.set(bought, id)
       await buy(id, {
         product: productId,
-        onTrial: offerType === 1,
+        onTrial: newest.offerType === 1,
       })
     }
     return subscriber(c, id)

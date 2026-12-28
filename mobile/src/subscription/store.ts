@@ -33,6 +33,18 @@ export type Failure = 'offline' | 'failed'
 
 let athleteId: string | undefined
 let known: Promise<Failure | undefined> | undefined
+// One at a time, so a slow answer for whoever signed out never lands after the next person's.
+let last: Promise<unknown> = Promise.resolve()
+
+const switchTo = async (id: string, key: string): Promise<void> => {
+  try {
+    await Purchases.logIn(id)
+  } catch (error) {
+    if (failureOf(error) === 'offline') throw error
+    // logIn names the last Athlete too, whom RevenueCat refuses once erased; configuring again names only this one, as a restart does.
+    Purchases.configure({ apiKey: key, appUserID: id })
+  }
+}
 
 const identify = async (): Promise<Failure | undefined> => {
   if (Platform.OS !== 'ios' || !apiKey) return 'failed'
@@ -40,32 +52,41 @@ const identify = async (): Promise<Failure | undefined> => {
   if (!me.ok) return me.reason === 'offline' ? 'offline' : 'failed'
   const { id } = me.data
   if (athleteId === undefined) {
-    if (__DEV__) {
-      // The SDK logs with console.error, which would put React Native's error screen over the app whenever the simulator has no StoreKit file.
-      Purchases.setLogHandler(() => undefined)
-      if (typeof FAKE_URL === 'string') await Purchases.setProxyURL(FAKE_URL)
-    }
+    // The SDK logs with console.error, also for what the app answers itself, such as no signal or an erased Athlete's ID.
+    Purchases.setLogHandler(() => undefined)
+    if (__DEV__ && typeof FAKE_URL === 'string')
+      await Purchases.setProxyURL(FAKE_URL)
     Purchases.configure({ apiKey, appUserID: id })
-  } else if (athleteId !== id) await Purchases.logIn(id)
+  } else if (athleteId !== id) await switchTo(id, apiKey)
   athleteId = id
   return undefined
 }
 
 /** Ties the store to the signed-in Athlete, once; asked again after a failure. */
 export const identified = (): Promise<Failure | undefined> => {
-  known ??= identify()
+  if (known !== undefined) return known
+  const asked: Promise<Failure | undefined> = last
+    .then(identify)
     .catch((error: unknown): Failure => {
+      if (failureOf(error) === 'offline') return 'offline'
       Sentry.captureException(error)
       return 'failed'
     })
     .then((failure) => {
-      if (failure !== undefined) known = undefined
+      if (failure !== undefined && known === asked) known = undefined
       return failure
     })
-  return known
+  known = asked
+  last = asked
+  return asked
 }
 
-/** Forgets who is signed in, so the next person is tied to the store before anything is bought. */
+/**
+ * Forgets who is signed in, so the next person is tied to the store before
+ * anything is bought. The SDK keeps the last Athlete until then: its logOut
+ * would make an anonymous customer, and RevenueCat's advice for an app with
+ * only its own IDs is logIn with the next one, which moves no purchases.
+ */
 export const forgetAthlete = (): void => {
   known = undefined
 }
@@ -112,7 +133,9 @@ export const loadOffer = async (offering: string): Promise<Offer | Failure> => {
       ),
     }
   } catch (error) {
-    return failureOf(error) === 'offline' ? 'offline' : 'failed'
+    if (failureOf(error) === 'offline') return 'offline'
+    Sentry.captureException(error)
+    return 'failed'
   }
 }
 
