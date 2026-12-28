@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react-native'
 import { addDatabaseChangeListener } from 'expo-sqlite'
 import { getTableName } from 'drizzle-orm'
+import { AppState } from 'react-native'
 
 import { type Database, onClose } from '@/db/database'
 import { entitlement } from '@/db/schema'
@@ -8,14 +9,9 @@ import { watchTables } from '@/db/table-changes'
 import { approveDraft } from '@/plan/approve'
 
 import { awaitAccess } from './await-access'
-import {
-  keepOutcome,
-  readDraftToAccept,
-  readUnclearPurchase,
-  takeDraftToAccept,
-  waitsFor,
-} from './draft-to-accept'
+import { takeDraftToAccept, waitsFor } from './draft-to-accept'
 import { hasAccess } from './entitlement'
+import { findPurchase } from './find-purchase'
 import { checkAgain, forgetAthlete, identified } from './store'
 
 /** The paywall while it is open: the Draft it was opened to accept, if any, and how it closes. */
@@ -44,18 +40,6 @@ export const whileOpen = (db: Database, open: OpenPaywall): (() => void) => {
   }
 }
 
-/** Looks once for a purchase the app was closed on, such as in the App Store, which tells an app that is not open nothing. */
-const findPurchase = async (
-  db: Database,
-  isOpen: () => boolean
-): Promise<void> => {
-  const unclear = readUnclearPurchase(db) !== undefined
-  if (!unclear && readDraftToAccept(db) === undefined) return
-  if ((await checkAgain()) !== 'bought' || !isOpen()) return
-  if (unclear) keepOutcome(db, 'bought', undefined, new Date())
-  await awaitAccess(db)
-}
-
 /**
  * Ties the store to the signed-in Athlete, and accepts the first Season Plan
  * they subscribed for once TrainWise confirms their access, whatever screen
@@ -64,8 +48,19 @@ const findPurchase = async (
 export const followSubscription = (db: Database): void => {
   void identified()
   let open = true
-  findPurchase(db, () => open).catch((error: unknown) => {
-    if (open) Sentry.captureException(error)
+  const look = () => {
+    findPurchase(db, {
+      isOpen: () => open,
+      checkAgain,
+      awaitAccess: () => awaitAccess(db),
+    }).catch((error: unknown) => {
+      if (open) Sentry.captureException(error)
+    })
+  }
+  look()
+  // Again each time, since the first look may have had no signal.
+  const front = AppState.addEventListener('change', (state) => {
+    if (state === 'active') look()
   })
   let timer: ReturnType<typeof setTimeout> | undefined
   const stop = watchTables(
@@ -80,6 +75,7 @@ export const followSubscription = (db: Database): void => {
   )
   onClose(db, () => {
     open = false
+    front.remove()
     clearTimeout(timer)
     stop()
     forgetAthlete()

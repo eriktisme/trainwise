@@ -21,9 +21,10 @@ import {
   UNCLEAR_PURCHASE_TABLES,
 } from './draft-to-accept'
 import { ENTITLEMENT_TABLES, readEntitlement } from './entitlement'
+import { whileAsking } from './find-purchase'
 import { whileOpen } from './follow'
 import type { PricedPlan } from './offer'
-import { type Bought, checked, mayBuy } from './outcome'
+import { type Bought, checked, mayBuy, openedAgain } from './outcome'
 import {
   AccessSlow,
   PaywallContent,
@@ -69,18 +70,19 @@ export function Paywall({ draftId, back, backTo }: PaywallProps) {
     undefined
   )
   // Returned, so the button is busy until it ends and ignores a second tap.
-  const run = async (act: () => Promise<Bought>, asked = false) => {
-    const next = await act()
-    await keepThenAsk(db, next, draftId, () =>
-      next === 'bought'
-        ? awaitAccess(db)
-        : asked
-          ? Promise.resolve()
-          : refreshEntitlement(db)
-    )
-    startTransition(() => setOutcome(next))
-    return next
-  }
+  const run = (act: () => Promise<Bought>, asked = false) =>
+    whileAsking(async () => {
+      const next = await act()
+      await keepThenAsk(db, next, draftId, () =>
+        next === 'bought'
+          ? awaitAccess(db)
+          : asked
+            ? Promise.resolve()
+            : refreshEntitlement(db)
+      )
+      startTransition(() => setOutcome(next))
+      return next
+    })
 
   const answered = typeof offer === 'string' ? undefined : offer
   const trial = access?.hadTrial !== true && (answered?.trial ?? true)
@@ -117,7 +119,7 @@ export function Paywall({ draftId, back, backTo }: PaywallProps) {
     const left = await redeem(waitlist, () =>
       keepOutcome(db, 'unclear', draftId, new Date())
     )
-    return left === 'unclear' ? look() : left
+    return left === 'unclear' ? look() : openedAgain(outcome, left)
   }
   const onBuy = async () => {
     if (plan === undefined) return
