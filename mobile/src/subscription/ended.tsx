@@ -1,3 +1,4 @@
+import type { AccessEnded } from '@repo/contracts'
 import { Linking, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
@@ -7,8 +8,8 @@ import { Text } from '@/ui/text'
 
 import { ENTITLEMENT_TABLES, readEnded } from './entitlement'
 
-/** Whether the Athlete's access ended, so TrainWise only shows what it holds. */
-export const useSubscriptionEnded = (): boolean => {
+/** What ended, once the Athlete's access did, so TrainWise only shows what it holds. */
+export const useAccessEnded = (): AccessEnded | undefined => {
   // Read again each day, as access without a renewal ends on its own.
   useToday()
   return useLiveQuery(readEnded, ENTITLEMENT_TABLES)
@@ -19,17 +20,29 @@ export const subscribeAgain = (): void => {
   void Linking.openURL('https://apps.apple.com/account/subscriptions')
 }
 
+const WORDS: Readonly<
+  Record<AccessEnded, { readonly line: string; readonly button: string }>
+> = {
+  'subscription ended': {
+    line: 'Your subscription has ended. Your training stays here.',
+    button: 'Subscribe again',
+  },
+  'free time ended': {
+    line: 'Your free time has ended. Your training stays here.',
+    button: 'Subscribe',
+  },
+}
+
 /** Said at the top of Today and the Coach once access ended: one line and a way back, above everything they still hold. */
-export function SubscriptionEnded() {
+export function AccessEndedLine({ ended }: { readonly ended: AccessEnded }) {
+  const { line, button } = WORDS[ended]
   return (
     <View testID="subscription-ended" className="gap-1">
-      <Text variant="caption">
-        Your subscription has ended. Your training stays here.
-      </Text>
+      <Text variant="caption">{line}</Text>
       <Button
         testID="subscribe-again"
         variant="plain"
-        label="Subscribe again"
+        label={button}
         onPress={subscribeAgain}
       />
     </View>

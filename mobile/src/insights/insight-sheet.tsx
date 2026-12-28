@@ -39,7 +39,7 @@ const dayOfMonth = (day: string) => {
 /** When the Coach can answer again, said beside the button it holds back. */
 export const whenAsking = (status: CoachStatus): string | undefined =>
   status.kind === 'ended'
-    ? 'Subscribe again to ask the Coach.'
+    ? 'Subscribe to ask the Coach.'
     : status.kind === 'off'
       ? 'Turn the Coach on in Privacy to ask it.'
       : status.kind === 'offline'

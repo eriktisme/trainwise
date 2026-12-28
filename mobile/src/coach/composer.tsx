@@ -21,7 +21,7 @@ const HELD: Partial<
   Record<CoachStatus['kind'], { readonly long: string; readonly short: string }>
 > = {
   off: { long: 'Turn the Coach on to ask', short: 'Coach off' },
-  ended: { long: 'Subscribe again to ask', short: 'Ended' },
+  ended: { long: 'Subscribe to ask', short: 'Ended' },
 }
 
 const keep = (_: string, text: string) => text

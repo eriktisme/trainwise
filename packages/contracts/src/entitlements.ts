@@ -56,15 +56,21 @@ export const endHasPassed = (
   endsAt !== null &&
   Date.parse(endsAt) + (store === null ? 0 : ACCESS_LEEWAY_MS) <= now.getTime()
 
+/** What ended: a subscription, or free time TrainWise gave, such as a beta tester's until launch day. */
+export type AccessEnded = 'subscription ended' | 'free time ended'
+
 /**
- * Whether the Athlete had access and it ended, which makes TrainWise
- * read-only; one who never had access has not lapsed. One the store renews
- * goes on until the server says it ended, since a phone without signal
- * cannot know that it was renewed.
+ * What ended, for an Athlete who had access and no longer does, which makes
+ * TrainWise read-only; undefined with access, and for one who never had it.
+ * One the store renews goes on until the server says it ended, since a phone
+ * without signal cannot know that it was renewed.
  */
-export const hasLapsed = (
+export const accessEnded = (
   held: Pick<Entitlement, 'active' | 'endsAt' | 'store' | 'renews'>,
   now: Date
-): boolean =>
-  held.endsAt !== null &&
-  (!held.active || (!held.renews && endHasPassed(held, now)))
+): AccessEnded | undefined => {
+  if (held.endsAt === null) return undefined
+  if (held.active && (held.renews || !endHasPassed(held, now))) return undefined
+  // Every subscription keeps its store once it ended; free time never had one.
+  return held.store === null ? 'free time ended' : 'subscription ended'
+}

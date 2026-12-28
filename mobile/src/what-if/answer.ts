@@ -640,9 +640,8 @@ export const failureOf = (
     case 'rejected':
       if (failure.status === 402)
         return {
-          title: 'Your subscription has ended',
-          message:
-            'Your plan stays as it is. Subscribe again to explore a change to it.',
+          title: 'Your plan stays as it is',
+          message: 'Subscribe to explore a change to it.',
           retry: false,
         }
       return {

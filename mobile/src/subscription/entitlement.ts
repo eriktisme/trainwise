@@ -1,4 +1,8 @@
-import { type Entitlement, hasLapsed } from '@repo/contracts'
+import {
+  type AccessEnded,
+  accessEnded,
+  type Entitlement,
+} from '@repo/contracts'
 
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
@@ -38,15 +42,17 @@ export const replaceEntitlement = (
   tx.insert(schema.entitlement).values(row).run()
 }
 
-/** Whether the Athlete's access ended, so TrainWise only shows what it holds; false until an Update says so. */
-export const readEnded = (db: PhoneDatabase, now = new Date()): boolean => {
+/** What ended, once the Athlete's access did, so TrainWise only shows what it holds; undefined until an Update says so. */
+export const readEnded = (
+  db: PhoneDatabase,
+  now = new Date()
+): AccessEnded | undefined => {
   const held = readEntitlement(db)
-  return (
-    held !== undefined &&
-    hasLapsed({ ...held, endsAt: held.endsAt?.toISOString() ?? null }, now)
-  )
+  return held === undefined
+    ? undefined
+    : accessEnded({ ...held, endsAt: held.endsAt?.toISOString() ?? null }, now)
 }
 
 /** Whether the Athlete's plan stays as it is, since their access ended; until they accept a first one, they may still set it up. */
 export const planStays = (db: PhoneDatabase, now = new Date()): boolean =>
-  readEnded(db, now) && readSeasonPlans(db).current !== undefined
+  readEnded(db, now) !== undefined && readSeasonPlans(db).current !== undefined

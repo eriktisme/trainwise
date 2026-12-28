@@ -71,6 +71,8 @@ const NEEDS_ACCESS: Readonly<
 const MESSAGES: Readonly<Record<NoAccess, string>> = {
   'subscription ended':
     'Your subscription has ended, so your plan stays as it is. Subscribe again to change it.',
+  'free time ended':
+    'Your free time has ended, so your plan stays as it is. Subscribe to change it.',
   'no subscription': 'Subscribe to start your plan.',
 }
 

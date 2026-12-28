@@ -34,8 +34,9 @@ export {
   EntitlementBilling,
   EntitlementKind,
   EntitlementStore,
+  type AccessEnded,
+  accessEnded,
   endHasPassed,
-  hasLapsed,
 } from './entitlements'
 export { Offering, OfferingAnswer } from './offerings'
 export {

@@ -17,7 +17,7 @@ import { Text } from '@/ui/text'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import type { CoachTurnOutcome } from '@/db/schema'
-import { subscribeAgain, useSubscriptionEnded } from '@/subscription/ended'
+import { subscribeAgain } from '@/subscription/ended'
 import { formatLongDay } from '@/format/format'
 import { WITHOUT_COACH } from '@/pain/advice'
 import { useToday } from '@/format/today'
@@ -174,25 +174,18 @@ function Drafted({ turn }: { readonly turn: TurnRow }) {
   })
 }
 
-// The API refused it for want of access; one who never subscribed is not told it ended.
+// The API refused it for want of access: a subscription or free time that ended, or none yet.
 function WithoutAccess() {
-  const ended = useSubscriptionEnded()
   return (
     <View
       testID="subscription-ended-turn"
       className="gap-2 rounded-xl bg-surface p-3"
     >
       <Text className="text-md font-medium">
-        {ended
-          ? 'Your subscription has ended, so nothing was sent to Anthropic.'
-          : 'The Coach comes with a subscription, so nothing was sent to Anthropic.'}
+        The Coach comes with a subscription, so nothing was sent to Anthropic.
       </Text>
       <View className="self-start">
-        <Button
-          variant="outline"
-          label={ended ? 'Subscribe again' : 'Subscribe'}
-          onPress={subscribeAgain}
-        />
+        <Button variant="outline" label="Subscribe" onPress={subscribeAgain} />
       </View>
     </View>
   )

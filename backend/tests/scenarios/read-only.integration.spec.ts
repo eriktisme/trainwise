@@ -216,11 +216,11 @@ describe('an Athlete who never subscribed', () => {
 
   it.each([
     ['joined after launch', 'user_never_subscribed', 'no subscription'],
-    ['was a beta tester', 'user_tester_no_plan', 'subscription ended'],
+    ['was a beta tester', 'user_tester_no_plan', 'free time ended'],
   ])(
     'and %s can set up and see their first Season Plan, and neither accept it nor ask the Coach',
     async (_, user, reason) => {
-      if (reason === 'subscription ended') await joinedBeforeLaunch(user)
+      if (reason === 'free time ended') await joinedBeforeLaunch(user)
 
       const { answers, drafted } = await setUp(user)
       const asked = await askCoach(environment, clerk, user, 'Is this right?')

@@ -11,7 +11,7 @@ import { useAnimatedRef, useScrollOffset } from 'react-native-reanimated'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { importProgress } from '@/db/schema'
-import { SubscriptionEnded, useSubscriptionEnded } from '@/subscription/ended'
+import { AccessEndedLine, useAccessEnded } from '@/subscription/ended'
 import { useToday } from '@/format/today'
 import { describeArrival } from '@/home/arriving'
 import { Arriving, NextDays, WeekLine } from '@/home/sections'
@@ -45,7 +45,7 @@ export default function Home() {
     await Promise.all([pullToUpdate(db), refreshIntervals()])
   }, undefined)
   const today = useToday()
-  const ended = useSubscriptionEnded()
+  const ended = useAccessEnded()
   const day = dayOf(today)
   const plan = useHomePlan(day, rows)
   const scrolled = useAnimatedRef<ScrollView>()
@@ -106,7 +106,7 @@ export default function Home() {
             <HomeDateLine today={today} />
             {ended ? (
               <View className="pt-2">
-                <SubscriptionEnded />
+                <AccessEndedLine ended={ended} />
               </View>
             ) : null}
             <ChangesNotice />

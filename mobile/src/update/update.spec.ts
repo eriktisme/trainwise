@@ -997,21 +997,21 @@ describe('the subscription on the phone', () => {
   it('has not ended on a phone kept offline past its renewal, until TrainWise says so', async () => {
     const later = new Date('2026-12-12T07:00:00Z')
 
-    expect(readEnded(await phoneHolding(BOUGHT), later)).toBe(false)
+    expect(readEnded(await phoneHolding(BOUGHT), later)).toBeUndefined()
     expect(
       readEnded(
         await phoneHolding({ ...BOUGHT, active: false, renews: false }),
         later
       )
-    ).toBe(true)
+    ).toBe('subscription ended')
   })
 
   it('ends without signal an hour after the end of one that was cancelled, as on the server', async () => {
     const db = await phoneHolding({ ...BOUGHT, renews: false })
 
-    expect(readEnded(db, new Date('2026-12-10T07:59:00Z'))).toBe(false)
+    expect(readEnded(db, new Date('2026-12-10T07:59:00Z'))).toBeUndefined()
     const ended = new Date('2026-12-10T08:00:00Z')
-    expect(readEnded(db, ended)).toBe(true)
+    expect(readEnded(db, ended)).toBe('subscription ended')
     // With no plan accepted yet, setting one up goes on.
     expect(planStays(db, ended)).toBe(false)
   })
@@ -1024,7 +1024,9 @@ describe('the subscription on the phone', () => {
       renews: false,
     })
 
-    expect(readEnded(db, new Date('2026-12-10T06:59:00Z'))).toBe(false)
-    expect(readEnded(db, new Date('2026-12-10T07:00:00Z'))).toBe(true)
+    expect(readEnded(db, new Date('2026-12-10T06:59:00Z'))).toBeUndefined()
+    expect(readEnded(db, new Date('2026-12-10T07:00:00Z'))).toBe(
+      'free time ended'
+    )
   })
 })

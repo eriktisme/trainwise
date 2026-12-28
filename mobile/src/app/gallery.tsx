@@ -131,7 +131,7 @@ import {
   SAMPLE_WEEK_CARD,
   SAMPLE_WORKOUT_CARD,
 } from '@/coach/cards/samples'
-import { SubscriptionEnded } from '@/subscription/ended'
+import { AccessEndedLine } from '@/subscription/ended'
 import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
@@ -1399,7 +1399,7 @@ const INSIGHT_SHEETS: readonly {
   },
   {
     title: 'Subscription ended',
-    status: { kind: 'ended' },
+    status: { kind: 'ended', what: 'subscription ended' },
     insight: STANDING_INSIGHTS[1],
   },
   {
@@ -2131,8 +2131,9 @@ export default function Gallery() {
             </View>
           </Section>
 
-          <Section title="Subscription ended">
-            <SubscriptionEnded />
+          <Section title="Access ended">
+            <AccessEndedLine ended="subscription ended" />
+            <AccessEndedLine ended="free time ended" />
           </Section>
           <Section title="Coach turns">
             {/* A turn reads the phone's database, which the gallery has none of, so only what heads an unasked one. */}

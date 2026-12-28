@@ -157,7 +157,7 @@ RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The nightly run asks again about everyone without access**, in case a webhook never came.
-- **A customer RevenueCat does not have changes nothing**, since that does not say a subscription ended.
+- **A customer RevenueCat does not have changes nothing**.
 
 ## Export Tokens
 
@@ -193,8 +193,9 @@ None is recorded as the owner's choice, so each is a default.
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
-- A subscription gives access for 1 hour past its end date, since a renewal arrives just after it (`ACCESS_LEEWAY_MS`).
-- A Synthetic Athlete has access, so demos and tests keep working (`SYNTHETIC_ACCESS`).
-- Everyone is a beta tester, free until launch, provisionally 31 March 2027 and movable (`LAUNCH_AT`, `BETA_TESTERS`).
+- A subscription gives access for 1 hour past its end, since a renewal arrives late (`ACCESS_LEEWAY_MS`).
+- A Synthetic Athlete has access, for demos and tests (`SYNTHETIC_ACCESS`).
+- Everyone is a beta tester, free until launch, provisionally 31 March 2027 (`LAUNCH_AT`, `BETA_TESTERS`).
+- A beta tester reads that their free time ended, and is offered the trial (`accessEnded`).
 - From launch day, who never subscribed may set up and see a first Season Plan, no more (`whyPlanStays`).
-- Without access no Proposal can be accepted, one that eases pain included (`NEEDS_ACCESS`).
+- Without access no Proposal can be accepted, not even for pain (`NEEDS_ACCESS`).

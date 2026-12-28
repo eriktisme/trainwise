@@ -1,4 +1,9 @@
-import { type Entitlement, endHasPassed } from '@repo/contracts'
+import {
+  type AccessEnded,
+  accessEnded,
+  type Entitlement,
+  endHasPassed,
+} from '@repo/contracts'
 import { eq, lte, not, or } from 'drizzle-orm'
 
 import type { AthleteScope, Transaction } from '@/domain/db/connection'
@@ -72,7 +77,7 @@ export const storedEntitlementOf = async (
 /**
  * The Athlete's Entitlement at `now`: their own while it is active, or until
  * launch a beta tester's. From launch day a beta tester who never subscribed
- * has one that ended that day, so TrainWise is read-only for them too.
+ * has free time that ended that day, so TrainWise is read-only for them too.
  */
 export const entitlementOf = async (
   athlete: AthleteScope,
@@ -108,17 +113,19 @@ export const hasAccess = async (
 ): Promise<boolean> => (await entitlementOf(athlete, launch, now)).active
 
 /** Why TrainWise does not do for the Athlete what only access allows. */
-export type NoAccess = 'subscription ended' | 'no subscription'
+export type NoAccess = AccessEnded | 'no subscription'
 
 /** Why the Entitlement gives no access at `now`, or undefined while nothing is held back; one who never had access is held back only from launch day. */
 export const noAccessBy = (
-  { active, endsAt }: Entitlement,
+  entitlement: Entitlement,
   launch: LaunchSettings,
   now: Date
 ): NoAccess | undefined => {
-  if (active) return undefined
-  if (endsAt !== null) return 'subscription ended'
-  return hasLaunched(launch, now) ? 'no subscription' : undefined
+  if (entitlement.active) return undefined
+  return (
+    accessEnded(entitlement, now) ??
+    (hasLaunched(launch, now) ? 'no subscription' : undefined)
+  )
 }
 
 /** As `noAccessBy`, for the Athlete: what to ask before calling the model, or working on their training on its own. */

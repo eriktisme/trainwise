@@ -4,7 +4,7 @@ import { Keyboard, View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { activities } from '@/db/schema'
-import { SubscriptionEnded } from '@/subscription/ended'
+import { AccessEndedLine } from '@/subscription/ended'
 import { useToday } from '@/format/today'
 import { useHomePlan } from '@/home/today-plan'
 import { WITHOUT_COACH } from '@/pain/advice'
@@ -68,7 +68,7 @@ export function CoachStart() {
     useLiveQuery(readConversationStates, CONVERSATION_TABLES)
   )
   const ready = status.kind === 'ready'
-  const ended = status.kind === 'ended'
+  const ended = status.kind === 'ended' ? status.what : undefined
   const coach = useConsents().coach
 
   const ask = (question: string) => {
@@ -102,7 +102,11 @@ export function CoachStart() {
         <Text variant="title">Coach</Text>
         <AiLabel />
       </View>
-      {ended ? <SubscriptionEnded /> : coach ? null : <CoachKeptOff />}
+      {ended ? (
+        <AccessEndedLine ended={ended} />
+      ) : coach ? null : (
+        <CoachKeptOff />
+      )}
       <View className="gap-2">
         <Text variant="heading">Ask about</Text>
         <View className="flex-row flex-wrap gap-2">

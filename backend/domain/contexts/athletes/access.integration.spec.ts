@@ -103,7 +103,10 @@ describe('access', () => {
 
     await joined('before')
     expect(await accessAt(user, -1, launch)).toEqual(ACCESS)
-    expect(await accessAt(user, 0, launch)).toEqual(ENDED)
+    expect(await accessAt(user, 0, launch)).toEqual({
+      ...ENDED,
+      why: 'free time ended',
+    })
     await joined('after')
     expect(await accessAt(user, 1, launch)).toEqual({
       has: false,

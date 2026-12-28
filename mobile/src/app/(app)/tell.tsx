@@ -3,7 +3,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useDatabase } from '@/db/context'
-import { useSubscriptionEnded } from '@/subscription/ended'
+import { useAccessEnded } from '@/subscription/ended'
 import { startChange } from '@/subscription/start-change'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -21,7 +21,7 @@ export default function TellSheet() {
   const { top } = useSafeAreaInsets()
   const back = encodeURIComponent(from)
   const db = useDatabase()
-  const ended = useSubscriptionEnded()
+  const ended = useAccessEnded()
   return (
     // A sheet that fits its content stops at the status bar, so at the largest text sizes it scrolls, clipped to the sheet's rounded top.
     <ScrollView
