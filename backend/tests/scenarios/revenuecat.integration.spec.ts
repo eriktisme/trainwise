@@ -45,8 +45,11 @@ const fake = async (path: string, body: unknown): Promise<unknown> =>
     )
   ).json()
 
-const subscribe = (id: string, state: SubscriberState) =>
-  fake(`/subscribers/${id}`, { state })
+const subscribe = (
+  id: string,
+  state: SubscriberState,
+  product = 'trainwise.monthly'
+) => fake(`/subscribers/${id}`, { state, product })
 
 /** Sends the webhooks of the state last set, and answers how the API answered each. */
 const announce = async (id: string, secret?: string): Promise<number[]> => {
@@ -94,6 +97,7 @@ describe('a RevenueCat webhook', () => {
       active: true,
       kind: 'paid',
       store: 'app store',
+      billing: 'monthly',
       renews: true,
       hadTrial: false,
     })
@@ -153,9 +157,10 @@ describe('a RevenueCat webhook', () => {
       me('user_trial_ended'),
       me('user_trial_paid_on'),
     ])
-    await subscribe(ended.id, 'trial')
+    await subscribe(ended.id, 'trial', 'trainwise.yearly')
     await announce(ended.id)
     await readTimes(ended.id, 1)
+    expect((await me('user_trial_ended')).entitlement?.billing).toBe('yearly')
     await subscribe(ended.id, 'expired')
     await announce(ended.id)
     await subscribe(paidOn.id, 'trial')

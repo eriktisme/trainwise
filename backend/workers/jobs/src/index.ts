@@ -235,7 +235,18 @@ const revenueCatSettings = (env: JobsEnv) => ({
   apiUrl: env.REVENUECAT_URL,
   projectId: env.REVENUECAT_PROJECT_ID,
   apiKey: env.REVENUECAT_API_KEY,
+  productIds: {
+    monthly: env.REVENUECAT_MONTHLY_PRODUCT_ID,
+    yearly: env.REVENUECAT_YEARLY_PRODUCT_ID,
+  },
 })
+
+/** What a retried erasure is reported as, by the service it waits on. */
+const WAITING_ON = {
+  PostHog: 'PostHogUnavailable',
+  Anthropic: 'ClaudeBatchesRunning',
+  RevenueCat: 'RevenueCatUnavailable',
+} as const
 
 // One per message type.
 const deliveriesOf = (
@@ -338,7 +349,8 @@ const deliveriesOf = (
       importSettings(env),
       intervalsBudget(env),
       posthogSettings(env),
-      claudeSettings(env)
+      claudeSettings(env),
+      revenueCatSettings(env)
     )
     if (erasure.outcome === 'unavailable' && erasure.refused !== undefined)
       Sentry.captureException(new ClaudeRefused(erasure.refused), {
@@ -346,9 +358,7 @@ const deliveriesOf = (
       })
     if (erasure.outcome === 'unavailable')
       throw new RetryLater(
-        erasure.waitingOn === 'PostHog'
-          ? 'PostHogUnavailable'
-          : 'ClaudeBatchesRunning',
+        WAITING_ON[erasure.waitingOn],
         erasure.retryAfterSeconds
       )
     return { delivered: 'handled', outcome: erasure.outcome }
@@ -736,7 +746,8 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
         importSettings(this.env),
         intervalsBudget(this.env),
         posthogSettings(this.env),
-        claudeSettings(this.env)
+        claudeSettings(this.env),
+        revenueCatSettings(this.env)
       )
     )
     log({ service: SERVICE, event: `erasure ${erasure.outcome}` })

@@ -31,6 +31,7 @@ export {
 } from './consents'
 export {
   Entitlement,
+  EntitlementBilling,
   EntitlementKind,
   EntitlementStore,
   endHasPassed,

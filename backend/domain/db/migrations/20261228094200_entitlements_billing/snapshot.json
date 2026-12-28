@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "99df9323-9ac7-4b6b-944c-c993beff706b",
+  "prevIds": [
+    "b89041b2-47e1-4cd9-abf0-7113d4f96552"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "entitlements",
+        "billing"
+      ],
+      "writes": [
+        "s|col|athletes.entitlements.billing",
+        "n|col|athletes.entitlements.billing",
+        "e|col|athletes.entitlements.billing"
+      ],
+      "reads": [
+        "n|tbl|athletes.entitlements",
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "athletes",
+        "entitlements"
+      ],
+      "writes": [
+        "s|ck|athletes.entitlements.entitlements_billing",
+        "n|ck|athletes.entitlements.entitlements_billing",
+        "e|ck|athletes.entitlements.entitlements_billing",
+        "n|con|athletes.entitlements.entitlements_billing"
+      ],
+      "reads": [
+        "n|tbl|athletes.entitlements",
+        "n|sch|athletes",
+        "n|col|athletes.entitlements.billing"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "billing",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
+        "table": "entitlements",
+        "name": "entitlements_billing",
+        "value": "\"billing\" in ('monthly', 'yearly')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

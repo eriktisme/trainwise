@@ -3,8 +3,11 @@ import { sql } from 'drizzle-orm'
 import {
   asRealAthlete,
   athletesEraser,
+  blockRevenueCatCustomer,
   forgetErased,
   rememberErased,
+  type RevenueCatBlock,
+  type RevenueCatSettings,
 } from '@/domain/contexts/athletes'
 import {
   type AsAthlete,
@@ -28,7 +31,7 @@ import { syncEraser } from '@/domain/contexts/sync'
 import { trainingEraser } from '@/domain/contexts/training'
 import { wellnessEraser } from '@/domain/contexts/wellness'
 import { eraseFromAudit } from '@/domain/console'
-import type { JobsConnection } from '@/domain/db/connection'
+import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import type { Eraser } from '@/domain/db/eraser'
 import { outboxEraser } from '@/domain/outbox'
 import {
@@ -36,7 +39,9 @@ import {
   type PostHogSettings,
 } from '@/domain/platform/posthog'
 
-import { erase } from './erase'
+import { log } from '@/domain/platform/log'
+
+import { erase, type RowsErased } from './erase'
 
 export type { Erasure } from './erase'
 export { ClaudeRefused } from '@/domain/contexts/coaching'
@@ -64,16 +69,89 @@ export const ERASERS: readonly Eraser[] = [
   athletesEraser,
 ]
 
+// Thrown to roll the rows back, since only an error does.
+class CustomerNotBlocked extends Error {
+  override name = 'CustomerNotBlocked'
+  readonly retryAfterSeconds?: number
+
+  constructor(retryAfterSeconds?: number) {
+    super('RevenueCat did not block the customer.')
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}
+
+/*
+ * One transaction, which blocks the customer at RevenueCat last, once every
+ * row is gone, and rolls back when that fails: an Athlete who keeps their
+ * account keeps their subscription with it. It stays open for that one
+ * request, 10 seconds at most, as an Import's page does.
+ */
+export const eraseRows = async (
+  connection: JobsConnection,
+  {
+    athleteId,
+    userId,
+  }: { readonly athleteId: string; readonly userId: string },
+  {
+    revocation: revocationFor,
+    blockCustomer,
+  }: {
+    /** What revoking the token later needs, when it could not be revoked now. */
+    readonly revocation?: (
+      athlete: AthleteScope
+    ) => ReturnType<typeof revocationOf>
+    readonly blockCustomer: () => Promise<RevenueCatBlock>
+  }
+): Promise<RowsErased> => {
+  try {
+    const erased = await asRealAthlete(
+      connection,
+      athleteId,
+      async (athlete) => {
+        const revocation = await revocationFor?.(athlete)
+        await athlete.tx.execute(sql`set local role trainwise_erasure`)
+        // A Workflow may have recorded a send since deleteBatches; holding the User's lock alone, none can record one now, or after the Athlete is gone.
+        if (await sendsBatches(athlete)) return 'batches left' as const
+        if (revocation !== undefined)
+          await keepRevocation(athlete.tx, revocation)
+        await eraseFromAudit(athlete)
+        for (const eraser of ERASERS) await eraser.erase(athlete)
+        await rememberErased(athlete)
+        const block = await blockCustomer()
+        if (block.outcome === 'unavailable')
+          throw new CustomerNotBlocked(block.retryAfterSeconds)
+        // RevenueCat's docs do not say when it answers these, so they are counted.
+        if (
+          block.outcome === 'already blocked' ||
+          block.outcome === 'customer not found'
+        )
+          log({ service: 'jobs', event: `revenuecat ${block.outcome}` })
+        return 'erased' as const
+      },
+      userId
+    )
+    return erased ?? 'not found'
+  } catch (error) {
+    if (!(error instanceof CustomerNotBlocked)) throw error
+    return {
+      outcome: 'unavailable',
+      retryAfterSeconds: error.retryAfterSeconds,
+    }
+  }
+}
+
 /**
  * Erases a real Athlete's account: revokes their Intervals.icu token, or
  * keeps it sealed to revoke later when Intervals.icu does not answer, and
  * empties their TrainWise routines in Hevy, deletes their PostHog person
- * and the product events the app sent, and the Message Batches the Coach
- * sent to Anthropic, then deletes every row of theirs in one transaction as trainwise_erasure, which
- * may delete only that Athlete's rows, moves the console's audit lines about
- * them to a random ID, and remembers the User was erased, so
- * signIn makes them no new Athlete. The transaction holds the User's lock
- * alone, so it waits for every transaction of theirs already running.
+ * and the product events the app sent, the Message Batches the Coach sent
+ * to Anthropic, then deletes every row of
+ * theirs in one transaction as trainwise_erasure, which may delete only that
+ * Athlete's rows, moves the console's audit lines about
+ * them to a random ID, remembers the User was erased, so signIn makes them
+ * no new Athlete, and blocks their ID at RevenueCat. The transaction holds
+ * the User's lock alone, so it waits for every transaction of theirs already
+ * running.
  * asRealAthlete never acts for a Synthetic Athlete, or for an Athlete that is
  * not this User's, so neither is erased this way.
  */
@@ -86,7 +164,8 @@ export const eraseAthlete = (
   settings: ImportSettings,
   budget: RequestBudget,
   posthog: PostHogSettings,
-  claude: ClaudeSettings
+  claude: ClaudeSettings,
+  revenueCat: RevenueCatSettings
 ) =>
   erase({
     revoke: async () => {
@@ -126,26 +205,17 @@ export const eraseAthlete = (
         throw error
       }
     },
-    deleteRows: async ({ revokeLater }) =>
-      (await asRealAthlete(
+    deleteRows: ({ revokeLater }) =>
+      eraseRows(
         connection,
-        athleteId,
-        async (athlete) => {
-          const revocation = revokeLater
-            ? await revocationOf(athlete, settings)
-            : undefined
-          await athlete.tx.execute(sql`set local role trainwise_erasure`)
-          // A Workflow may have recorded a send since deleteBatches; holding the User's lock alone, none can record one now, or after the Athlete is gone.
-          if (await sendsBatches(athlete)) return 'batches left' as const
-          if (revocation !== undefined)
-            await keepRevocation(athlete.tx, revocation)
-          await eraseFromAudit(athlete)
-          for (const eraser of ERASERS) await eraser.erase(athlete)
-          await rememberErased(athlete)
-          return 'erased' as const
-        },
-        userId
-      )) ?? 'not found',
+        { athleteId, userId },
+        {
+          revocation: revokeLater
+            ? (athlete) => revocationOf(athlete, settings)
+            : undefined,
+          blockCustomer: () => blockRevenueCatCustomer(revenueCat, athleteId),
+        }
+      ),
   })
 
 /** Forgets the Users erased more than a day ago, whose sessions ran out long before. */

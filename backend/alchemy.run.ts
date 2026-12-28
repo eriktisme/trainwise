@@ -402,6 +402,12 @@ export default Alchemy.Stack(
         REVENUECAT_URL: 'https://api.revenuecat.com',
         REVENUECAT_PROJECT_ID: Config.String('REVENUECAT_PROJECT_ID'),
         REVENUECAT_API_KEY: Config.Redacted('REVENUECAT_API_KEY'),
+        REVENUECAT_MONTHLY_PRODUCT_ID: Config.String(
+          'REVENUECAT_MONTHLY_PRODUCT_ID'
+        ),
+        REVENUECAT_YEARLY_PRODUCT_ID: Config.String(
+          'REVENUECAT_YEARLY_PRODUCT_ID'
+        ),
         ...LAUNCH_SETTINGS,
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The Coach prepares Proposals here on its own, through the same gateway and token as the API's.
