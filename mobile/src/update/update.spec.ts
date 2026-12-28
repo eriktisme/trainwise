@@ -975,36 +975,39 @@ describe('Readiness on the phone', () => {
   })
 })
 
-describe('the subscription on the phone', () => {
-  const bought = {
-    active: true,
-    endsAt: '2026-12-10T07:00:00.000Z',
-    kind: 'paid',
-    store: 'app store',
-    renews: true,
-    hadTrial: true,
-  } as const
-  const held = async (entitlement: Entitlement) => {
-    const db = openDatabase()
-    const { fetchPage } = api({
-      ok: true,
-      data: { ...page('c1', {}), entitlement },
-    })
-    await runUpdate({ db, fetchPage, now })
-    return db
-  }
+const BOUGHT = {
+  active: true,
+  endsAt: '2026-12-10T07:00:00.000Z',
+  kind: 'paid',
+  store: 'app store',
+  renews: true,
+  hadTrial: true,
+} as const
+const phoneHolding = async (entitlement: Entitlement) => {
+  const db = openDatabase()
+  const { fetchPage } = api({
+    ok: true,
+    data: { ...page('c1', {}), entitlement },
+  })
+  await runUpdate({ db, fetchPage, now })
+  return db
+}
 
+describe('the subscription on the phone', () => {
   it('has not ended on a phone kept offline past its renewal, until TrainWise says so', async () => {
     const later = new Date('2026-12-12T07:00:00Z')
 
-    expect(readEnded(await held(bought), later)).toBe(false)
+    expect(readEnded(await phoneHolding(BOUGHT), later)).toBe(false)
     expect(
-      readEnded(await held({ ...bought, active: false, renews: false }), later)
+      readEnded(
+        await phoneHolding({ ...BOUGHT, active: false, renews: false }),
+        later
+      )
     ).toBe(true)
   })
 
   it('ends without signal an hour after the end of one that was cancelled, as on the server', async () => {
-    const db = await held({ ...bought, renews: false })
+    const db = await phoneHolding({ ...BOUGHT, renews: false })
 
     expect(readEnded(db, new Date('2026-12-10T07:59:00Z'))).toBe(false)
     expect(readEnded(db, new Date('2026-12-10T08:00:00Z'))).toBe(true)
