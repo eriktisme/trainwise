@@ -1,0 +1,166 @@
+import { type Context, Hono } from 'hono'
+
+import type { Customer } from './app'
+import { type Product, PRODUCTS } from './products'
+
+/** A purchase, as the phone's receipt tells of it. */
+export interface Bought {
+  readonly product: Product
+  readonly onTrial: boolean
+}
+
+interface Transaction {
+  readonly productId?: string
+  readonly originalTransactionId?: string
+  readonly offerDiscountType?: string
+}
+
+// The packages step 8i of first_deploy.md makes.
+const OFFERINGS = {
+  default: { $rc_annual: 'trainwise.yearly', $rc_monthly: 'trainwise.monthly' },
+  waitlist: { $rc_annual: 'trainwise.yearly' },
+} as const
+
+const at = (ms: number): string =>
+  new Date(ms).toISOString().replace(/\.\d+/, '')
+
+const subscriberBody = (id: string, { firstSeen, subscriptions }: Customer) => {
+  const bought = subscriptions.flatMap((subscription) =>
+    subscription.product === null
+      ? []
+      : [{ ...subscription, product: subscription.product }]
+  )
+  const running = subscriptions.findLast(
+    ({ accessEndsAt }) => accessEndsAt > Date.now()
+  )
+  return {
+    request_date: at(Date.now()),
+    request_date_ms: Date.now(),
+    subscriber: {
+      original_app_user_id: id,
+      first_seen: at(firstSeen),
+      subscriptions: Object.fromEntries(
+        bought.map((subscription) => [
+          subscription.product,
+          {
+            store: 'app_store',
+            period_type: subscription.isTrial ? 'trial' : 'normal',
+            purchase_date: at(subscription.periodStartsAt),
+            expires_date: at(subscription.accessEndsAt),
+            is_sandbox: true,
+            ownership_type: 'PURCHASED',
+          },
+        ])
+      ),
+      non_subscriptions: {},
+      entitlements:
+        running === undefined
+          ? {}
+          : {
+              trainwise: {
+                product_identifier: running.product ?? 'rc_promo_trainwise',
+                purchase_date: at(running.periodStartsAt),
+                expires_date: at(running.accessEndsAt),
+              },
+            },
+    },
+  }
+}
+
+const isProduct = (id: string | undefined): id is Product =>
+  id !== undefined && id in PRODUCTS
+
+// The payload of StoreKit's signed transaction; the fake trusts it, as it only ever meets the simulator's.
+const transactionIn = (token: string): Transaction => {
+  try {
+    return JSON.parse(
+      Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()
+    )
+  } catch {
+    return {}
+  }
+}
+
+/** Stands in for the API RevenueCat's SDK calls from the app, reached through its proxy URL. */
+export const sdkRoutes = (
+  customerOf: (id: string) => Customer,
+  buy: (id: string, bought: Bought) => Promise<void>
+) => {
+  const app = new Hono()
+  const owners = new Map<string, string>()
+  const subscriber = (c: Context, id: string) =>
+    c.json(subscriberBody(id, customerOf(id)))
+
+  app.get('/subscribers/:id', (c) => subscriber(c, c.req.param('id')))
+
+  app.post('/subscribers/identify', async (c) =>
+    subscriber(
+      c,
+      (await c.req.json<{ new_app_user_id: string }>()).new_app_user_id
+    )
+  )
+
+  app.get('/subscribers/:id/offerings', (c) =>
+    c.json({
+      current_offering_id: 'default',
+      offerings: Object.entries(OFFERINGS).map(([identifier, packages]) => ({
+        identifier,
+        description: identifier,
+        metadata: {},
+        packages: Object.entries(packages).map(([name, product]) => ({
+          identifier: name,
+          platform_product_identifier: product,
+        })),
+      })),
+    })
+  )
+
+  app.get('/product_entitlement_mapping', (c) =>
+    c.json({
+      product_entitlement_mapping: Object.fromEntries(
+        Object.keys(PRODUCTS).map((product) => [
+          product,
+          { product_identifier: product, entitlements: ['trainwise'] },
+        ])
+      ),
+    })
+  )
+
+  app.post('/receipts', async (c) => {
+    const { app_user_id: id, fetch_token: token } = await c.req.json<{
+      app_user_id: string
+      fetch_token?: string
+    }>()
+    const transaction = transactionIn(token ?? '')
+    const { productId, originalTransactionId = '' } = transaction
+    if (!isProduct(productId))
+      return c.json({ code: 7103, message: 'The receipt is not valid.' }, 400)
+    const owner = owners.get(originalTransactionId)
+    // As the project's restore setting has it: an active subscription stays with whoever bought it.
+    if (
+      owner !== undefined &&
+      owner !== id &&
+      customerOf(owner).subscriptions.some(
+        ({ accessEndsAt }) => accessEndsAt > Date.now()
+      )
+    )
+      return c.json(
+        { code: 7102, message: 'The receipt belongs to another customer.' },
+        400
+      )
+    // The SDK sends a transaction again on a restore, which buys nothing new.
+    if (owner !== id) {
+      owners.set(originalTransactionId, id)
+      await buy(id, {
+        product: productId,
+        onTrial: transaction.offerDiscountType === 'FREE_TRIAL',
+      })
+    }
+    return subscriber(c, id)
+  })
+
+  // Attributes, attribution and events, which nothing here reads.
+  app.post('*', (c) => c.json({}))
+
+  return app
+}
