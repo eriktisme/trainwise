@@ -684,6 +684,18 @@ export class Relay extends WorkerEntrypoint<JobsEnv> {
   }
 }
 
+/** Relays what was just recorded at once, without the caller waiting for it; the hourly relay makes up for one that fails. */
+const nudgeRelay = (env: JobsEnv, ctx: ExecutionContext, by: string) =>
+  ctx.waitUntil(
+    relay(env, by).catch((error: unknown) => {
+      log({
+        service: SERVICE,
+        event: 'relay nudge failed',
+        reason: errorIdentity(error),
+      })
+    })
+  )
+
 /*
  * The API's service binding for Intervals.icu's webhooks, and for Hevy's and
  * RevenueCat's, each of which the API has already checked came from them.
@@ -734,15 +746,7 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
   }
 
   private nudge() {
-    this.ctx.waitUntil(
-      relay(this.env, 'on webhook').catch((error: unknown) => {
-        log({
-          service: SERVICE,
-          event: 'relay nudge failed',
-          reason: errorIdentity(error),
-        })
-      })
-    )
+    nudgeRelay(this.env, this.ctx, 'on webhook')
   }
 }
 
@@ -793,6 +797,8 @@ export class Entitlements extends WorkerEntrypoint<JobsEnv> {
       )
     )
     log({ service: SERVICE, event: `entitlement ${refresh.outcome}` })
+    // Access may have started, which has the Season Plan drafted again.
+    if (refresh.outcome === 'read') nudgeRelay(this.env, this.ctx, 'on refresh')
     return refresh
   }
 }

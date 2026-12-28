@@ -276,7 +276,7 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     expect(line.micros).toBe(turn?.cost_micros)
   })
 
-  it('calls the model no further once access ends part-way, and keeps the Insight', async () => {
+  it('calls the model no further once access ends part-way, and keeps the Insight for a week', async () => {
     const user = 'user_access_ends_part_way'
     const athleteId = await missingOneWeekday(user)
     await update(user)
@@ -307,5 +307,17 @@ describe('the Coach, after an Update raises an Insight that calls for a change',
     ])
     // Left out rather than null, which would take the last one off the phone.
     expect(page).not.toHaveProperty('weeklyReview')
+
+    const raisedDaysAgo = async (days: number) => {
+      await asOwner(
+        ownerUrl,
+        'update coaching.insights set raised_on = $1 where athlete_id = $2',
+        [inDays(-days), athleteId]
+      )
+      return (await update(user)).insights?.length
+    }
+    // Without a time zone it may be tomorrow for them already, so not on the sixth.
+    expect(await raisedDaysAgo(5)).toBe(1)
+    expect(await raisedDaysAgo(7)).toBe(0)
   })
 })

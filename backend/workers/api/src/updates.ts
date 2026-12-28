@@ -4,6 +4,7 @@ import {
   FOREGROUND_PARAMETER,
   TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
+  showsWithoutAccess,
 } from '@repo/contracts'
 import type { Context } from 'hono'
 
@@ -49,6 +50,7 @@ import {
   recentPainReportsOf,
   seasonPlansOf,
   thresholdProposalsOf,
+  todayOf,
   weeklyReviewOf,
 } from '@/domain/contexts/planning'
 import {
@@ -105,6 +107,18 @@ export interface UpdateAsked {
   readonly now: Date
   readonly noticeAt: Date | undefined
   readonly launch: LaunchSettings
+}
+
+// Without access nothing passes an Insight any more, so each goes a week after it was raised.
+const insightsShownTo = async (
+  scope: AthleteScope,
+  asked: UpdateAsked,
+  heldBack: boolean
+) => {
+  const open = await insightsOf(scope)
+  if (!heldBack) return open
+  const today = await todayOf(scope, asked.noticeAt ?? asked.now)
+  return open.filter((insight) => showsWithoutAccess(insight, today))
 }
 
 /** Everything one page of an Update holds for the Athlete, read and worked out in their transaction. */
@@ -233,7 +247,7 @@ export const gatherUpdatePage = async (
     // Only the last page, as for Forecasts, so an Update of many pages reads it once.
     thresholdHistory: last ? await thresholdHistoryOf(scope) : null,
     thresholdProposals: likelyThresholds,
-    insights: last ? await insightsOf(scope) : null,
+    insights: last ? await insightsShownTo(scope, asked, heldBack) : null,
     // Only the last page, as for Insights, from the race recaps of the last six weeks, passed ones too.
     races: last ? await raceRecapsOf(scope) : null,
     // Only the last page, as for Insights, with the smaller Wins of the Week it looks back on; without access the phone keeps the last one it got.

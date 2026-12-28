@@ -198,4 +198,4 @@ None is recorded as the owner's choice, so each is a default.
 - A beta tester reads that their free time ended, and is offered the trial (`accessEnded`).
 - From launch day, who never subscribed may set up and see a first Season Plan, no more (`whyPlanStays`).
 - Without access no Proposal can be accepted, not even for pain (`COMMAND_ACCESS`).
-- Without access, Insights and the last Weekly Review stay, and none are new (`gatherUpdatePage`).
+- Without access an Insight stays a week, the last Weekly Review for good (`showsWithoutAccess`).

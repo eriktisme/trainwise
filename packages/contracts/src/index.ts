@@ -46,6 +46,8 @@ export {
   MOST_INSIGHTS,
   MOST_RACE_RESULTS,
   RaceResult,
+  showsWithoutAccess,
+  WIN_DAYS,
 } from './insights'
 export {
   CheckIn,

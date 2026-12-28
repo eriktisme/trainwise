@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
-import { subscribeAgain, useAccessEnded } from '@/subscription/ended'
+import { subscribeAgain } from '@/subscription/ended'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import {
@@ -33,7 +33,6 @@ import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const TITLE = 'A change to your plan'
 
-/** A Proposal with every change it makes, why, and what it does to the Week, read from the phone so it opens offline. */
 const NOT_PROPOSED: Readonly<
   Record<WhyNotProposed, { readonly title: string; readonly message: string }>
 > = {
@@ -54,6 +53,7 @@ const NOT_PROPOSED: Readonly<
   },
 }
 
+/** A Proposal with every change it makes, why, and what it does to the Week, read from the phone so it opens offline. */
 export default function ProposalScreen() {
   const { id, from } = useLocalSearchParams<{
     id: string
@@ -67,7 +67,6 @@ export default function ProposalScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const proposal = useProposalViews().find((each) => each.id === id)
   const { approve, decline } = useProposalAnswers()
-  const ended = useAccessEnded()
   const notProposed = refusedScenarioFor(
     useLiveQuery(readRefusedScenarios, PROPOSED_TABLES),
     id
@@ -95,9 +94,9 @@ export default function ProposalScreen() {
             <ErrorState
               {...NOT_PROPOSED[notProposed.why]}
               action={
-                ended === undefined
-                  ? { label: 'Look at it again', onPress: lookAgain }
-                  : { label: 'Subscribe', onPress: subscribeAgain }
+                notProposed.why === 'no access'
+                  ? { label: 'Subscribe', onPress: subscribeAgain }
+                  : { label: 'Look at it again', onPress: lookAgain }
               }
             />
           </View>

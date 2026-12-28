@@ -13,7 +13,7 @@ import { agreeTo } from '@/tests/consents'
 import { migratedDatabase } from '@/tests/database'
 import type { SubscriberState } from '@/tests/fake-revenuecat/app'
 import { asOwner, runCron, waitForRows } from '@/tests/jobs'
-import { subscribed } from '@/tests/revenuecat'
+import { atRevenueCat, subscribed } from '@/tests/revenuecat'
 import {
   AVAILABILITY,
   busyTimeOff,
@@ -220,6 +220,22 @@ describe('an Athlete whose access starts again', () => {
       ownerUrl,
       versions,
       (rows) => rows.length === athletes.length
+    )
+
+    // Bought with the app open, which asks for a refresh rather than waiting for the webhook.
+    const buyer = 'user_back_refreshes'
+    await subscribe(buyer, 'expired')
+    const buyerId = await athleteIdOf(buyer)
+    await atRevenueCat(environment, buyerId, 'active')
+    await fetch(`${environment.services.api?.url}/v1/entitlement/refresh`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${await clerk.sessionToken(buyer)}` },
+    })
+    await waitForRows(
+      ownerUrl,
+      `select 1 from outbox.messages where athlete_id = '${buyerId}'
+       and type = 'season plan inputs changed' and relayed_at is not null`,
+      (rows) => rows.length === 1
     )
 
     expect(meanwhile).toEqual([])

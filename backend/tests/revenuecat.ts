@@ -3,6 +3,19 @@ import type { TestEnvironment } from '@evandam93/dev-env'
 import type { SubscriberState } from '@/tests/fake-revenuecat/app'
 import { waitForRows } from '@/tests/jobs'
 
+const post = (environment: TestEnvironment, path: string, body: unknown) =>
+  fetch(`${environment.services.revenuecat?.url}/_fake/revenuecat${path}`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+
+/** Puts the Athlete's subscription in a state at the fake RevenueCat, telling no one. */
+export const atRevenueCat = (
+  environment: TestEnvironment,
+  athleteId: string,
+  state: SubscriberState
+) => post(environment, `/subscribers/${athleteId}`, { state })
+
 /** Puts the Athlete's subscription in a state at the fake RevenueCat, announces it by webhook, and waits until TrainWise read it. */
 export const subscribed = async (
   environment: TestEnvironment,
@@ -10,14 +23,9 @@ export const subscribed = async (
   athleteId: string,
   state: SubscriberState
 ): Promise<void> => {
-  const post = (path: string, body: unknown) =>
-    fetch(`${environment.services.revenuecat?.url}/_fake/revenuecat${path}`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    })
   const since = new Date().toISOString()
-  await post(`/subscribers/${athleteId}`, { state })
-  await post('/webhooks/send', {
+  await atRevenueCat(environment, athleteId, state)
+  await post(environment, '/webhooks/send', {
     to: `${environment.services.api?.url}/webhooks/revenuecat`,
     id: athleteId,
   })

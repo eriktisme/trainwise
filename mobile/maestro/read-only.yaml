@@ -98,6 +98,11 @@ tags:
       id: paywall
     timeout: 15000
 - assertVisible: Subscribe to continue
+# The prices have come from the store.
+- extendedWaitUntil:
+    visible:
+      id: subscribe
+    timeout: 60000
 - takeScreenshot: read-only-subscribe-${THEME || 'default'}
 - tapOn: Back to .*
 - extendedWaitUntil:
