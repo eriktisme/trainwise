@@ -677,14 +677,14 @@ describe('reading across athletes', () => {
   })
 })
 
-const THRESHOLDS = `
+const MIRRORED = `
   select oid from pg_class
-  where oid in ('athletes.sport_thresholds'::regclass, 'athletes.athlete_profiles'::regclass, 'athletes.threshold_history'::regclass)
+  where oid in ('athletes.sport_thresholds'::regclass, 'athletes.athlete_profiles'::regclass, 'athletes.threshold_history'::regclass, 'athletes.entitlements'::regclass)
 `
 
-// Only mirroring Intervals.icu changes a Threshold, so no request can, whatever its code does.
-describe('the API and Thresholds', () => {
-  it("reads Thresholds and Zones, and can write none of them, only the Athlete's time zone and consents", async () => {
+// Only mirroring Intervals.icu changes a Threshold, and RevenueCat an Entitlement, so no request can, whatever its code does.
+describe('the API and what is mirrored', () => {
+  it("reads Thresholds, Zones and the Entitlement, and can write none of them, only the Athlete's time zone and consents", async () => {
     const privileges = await query(
       tablePrivileges('trainwise_api', `select 'athletes'::regnamespace`)
     )
@@ -695,6 +695,7 @@ describe('the API and Thresholds', () => {
           'athletes.sport_thresholds',
           'athletes.athlete_profiles',
           'athletes.threshold_history',
+          'athletes.entitlements',
         ].includes(String(row.table))
       )
     ).toEqual([
@@ -715,6 +716,11 @@ describe('the API and Thresholds', () => {
           'coach_agreed, coach_answered_at, coach_wording, health_data_agreed_at, health_data_wording, time_zone, tracking_answered_at, tracking_choice, tracking_wording',
       },
       {
+        table: 'athletes.entitlements',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
         table: 'athletes.sport_thresholds',
         privilege: 'SELECT',
         columns: 'every column',
@@ -729,7 +735,7 @@ describe('the API and Thresholds', () => {
 })
 
 describe('the mirror', () => {
-  it('writes only Thresholds and Zones, and reads only what writing them needs', async () => {
+  it('writes only Thresholds, Zones and the Entitlement, and reads only what writing them needs', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_mirror', APP_SCHEMAS)
     )
@@ -744,6 +750,21 @@ describe('the mirror', () => {
         table: 'athletes.athlete_profiles',
         privilege: 'UPDATE',
         columns: 'resting_heart_rate, thresholds_mirrored_at, weight_kilograms',
+      },
+      {
+        table: 'athletes.entitlements',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.entitlements',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.entitlements',
+        privilege: 'UPDATE',
+        columns: 'every column',
       },
       {
         table: 'athletes.sport_thresholds',
@@ -784,7 +805,7 @@ describe('the mirror', () => {
       from pg_policy p
       where 'trainwise_mirror'::regrole = any (p.polroles)
         and not (
-          p.polrelid in (${THRESHOLDS})
+          p.polrelid in (${MIRRORED})
           and coalesce(pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid))
             = '(athlete_id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))'
           and coalesce(pg_get_expr(p.polwithcheck, p.polrelid), pg_get_expr(p.polqual, p.polrelid))
@@ -1199,6 +1220,16 @@ describe('the erasure', () => {
       },
       {
         table: 'athletes.coach_settings',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
+      },
+      {
+        table: 'athletes.entitlements',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.entitlements',
         privilege: 'SELECT',
         columns: 'athlete_id',
       },

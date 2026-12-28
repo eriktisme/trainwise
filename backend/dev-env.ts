@@ -24,6 +24,8 @@ import {
   localPostHogBindings,
   localTurnstileBindings,
 } from './tests/fake-intervals/local'
+import { FAKE_REVENUECAT_WEBHOOK_SECRET } from './tests/fake-revenuecat/app'
+import { localRevenueCatBindings } from './tests/fake-revenuecat/local'
 import {
   LOCAL_SEED,
   seedSyntheticAthletes,
@@ -226,6 +228,13 @@ export default defineManifest({
         // The Coach prepares Proposals here on its own, reaching the same Claude as the API.
         ...(await claudeBindings(settings, addressOf)),
         ...(await posthogBindings(settings, addressOf)),
+        ...(await localRevenueCatBindings(() =>
+          addressOf('backend', 'revenuecat').then(
+            (address) => `http://${address}`,
+            // A spec that is not about a subscription starts no fake.
+            () => ''
+          )
+        )),
         ...(await localHeartbeatBindings(settings, () =>
           addressOf('backend', 'intervals').then(
             (address) => `http://${address}`,
@@ -284,6 +293,7 @@ export default defineManifest({
         PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
         INTERVALS_WEBHOOK_SECRET: LOCAL_WEBHOOK_SECRET,
         CLERK_WEBHOOK_SIGNING_SECRET: LOCAL_CLERK_WEBHOOK_SECRET,
+        REVENUECAT_WEBHOOK_SECRET: FAKE_REVENUECAT_WEBHOOK_SECRET,
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await localTurnstileBindings(() =>

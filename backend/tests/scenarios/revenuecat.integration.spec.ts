@@ -1,95 +1,207 @@
-import { createHmac } from 'node:crypto'
-import { once } from 'node:events'
-import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
-import { text } from 'node:stream/consumers'
+import { createHmac, randomUUID } from 'node:crypto'
 
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
+import { Athlete, UpdatePage } from '@repo/contracts'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { localClerk } from '@/tests/clerk'
+import { migratedDatabase } from '@/tests/database'
 import {
-  FAKE_REVENUECAT_KEY,
-  FAKE_REVENUECAT_PROJECT,
   FAKE_REVENUECAT_WEBHOOK_SECRET,
+  type SubscriberState,
 } from '@/tests/fake-revenuecat/app'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 
+const NIGHTLY = '30 3 * * *'
+
+const clerk = await localClerk()
 let environment: TestEnvironment
+let ownerUrl: string
 
 beforeAll(async () => {
-  environment = await startTestEnvironment('backend', { with: ['revenuecat'] })
+  environment = await startTestEnvironment('backend', {
+    with: ['api', 'jobs', 'revenuecat'],
+    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+  })
+  ownerUrl = (await migratedDatabase(environment)).ownerUrl
 })
 
-const call = async (path: string, body?: unknown) => {
-  const response = await fetch(
-    `${environment.services.revenuecat?.url}${path}`,
-    {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: { Authorization: `Bearer ${FAKE_REVENUECAT_KEY}` },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }
-  )
-  return (await response.json()) as {
-    items: { status: string; gives_access: boolean }[]
-    sent: { type: string; status: number }[]
-  }
+const webhookUrl = () => `${environment.services.api?.url}/webhooks/revenuecat`
+
+const answerTo = async (user: string, path: string): Promise<unknown> => {
+  const response = await fetch(`${environment.services.api?.url}${path}`, {
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(user)}` },
+  })
+  return response.json()
 }
 
-/** Stands where the API's webhook route will, and keeps each request as it arrived. */
-const receiver = async () => {
-  const received: { body: string; signature: string }[] = []
-  const server = createServer((request, response) => {
-    void text(request).then((body) => {
-      received.push({
-        body,
-        signature: String(request.headers['x-revenuecat-webhook-signature']),
-      })
-      response.end()
-    })
-  }).listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const { port } = server.address() as AddressInfo
-  return { received, server, url: `http://127.0.0.1:${port}/` }
-}
+const me = async (user: string) => Athlete.parse(await answerTo(user, '/v1/me'))
 
-describe('the fake RevenueCat', () => {
-  it('reads an expired subscriber back through its REST API', async () => {
-    await call('/_fake/revenuecat/subscribers/athlete-1', { state: 'expired' })
-
-    const { items } = await call(
-      `/v2/projects/${FAKE_REVENUECAT_PROJECT}/customers/athlete-1/subscriptions`
+const fake = async (path: string, body: unknown): Promise<unknown> =>
+  (
+    await fetch(
+      `${environment.services.revenuecat?.url}/_fake/revenuecat${path}`,
+      { method: 'POST', body: JSON.stringify(body) }
     )
+  ).json()
 
-    expect(items).toMatchObject([{ status: 'expired', gives_access: false }])
+const subscribe = (id: string, state: SubscriberState) =>
+  fake(`/subscribers/${id}`, { state })
+
+/** Sends the webhooks of the state last set, and answers how the API answered each. */
+const announce = async (id: string, secret?: string): Promise<number[]> => {
+  const { sent } = (await fake('/webhooks/send', {
+    to: webhookUrl(),
+    id,
+    secret,
+  })) as { sent: { status: number }[] }
+  return sent.map(({ status }) => status)
+}
+
+/** Waits until this many reads of the Athlete's Entitlement were asked for, and every one handled. */
+const readTimes = (athleteId: string, count: number) =>
+  waitForRows(
+    ownerUrl,
+    `select h.message_id from outbox.messages m
+     left join outbox.handled_messages h on h.message_id = m.id
+     where m.type = 'read entitlement' and m.athlete_id = '${athleteId}'`,
+    (rows) => rows.length === count && rows.every((row) => row.message_id)
+  )
+
+const stored = (athleteId: string) =>
+  asOwner(
+    ownerUrl,
+    'select active, product_id, had_trial from athletes.entitlements where athlete_id = $1',
+    [athleteId]
+  )
+
+describe('a RevenueCat webhook', () => {
+  it('changes nothing with the wrong secret, and with the right one gives access, on the Athlete and in their Update', async () => {
+    const { id, entitlement: before } = await me('user_buys')
+    await subscribe(id, 'active')
+
+    expect(await announce(id, 'not-the-secret')).toEqual([401])
+    expect(await stored(id)).toEqual([])
+    expect(before).toMatchObject({ active: false, hadTrial: false })
+
+    expect(await announce(id)).toEqual([200])
+    // RevenueCat may deliver one twice, which asks nothing more.
+    expect(await announce(id)).toEqual([200])
+    await readTimes(id, 1)
+
+    const { entitlement } = await me('user_buys')
+    expect(entitlement).toMatchObject({
+      active: true,
+      kind: 'paid',
+      store: 'app store',
+      renews: true,
+      hadTrial: false,
+    })
+    expect(
+      UpdatePage.parse(await answerTo('user_buys', '/v1/updates')).entitlement
+    ).toEqual(entitlement)
+    expect(await stored(id)).toMatchObject([{ product_id: 'prodmonthly' }])
   })
 
-  it('sends the webhooks of a grace period, each signed over its body', async () => {
-    const { received, server, url } = await receiver()
-    try {
-      await call('/_fake/revenuecat/subscribers/athlete-2', {
-        state: 'in grace period',
-      })
+  it("stores what RevenueCat's API says, not what the webhook says", async () => {
+    const { id } = await me('user_payload')
+    await subscribe(id, 'expired')
+    const body = JSON.stringify({
+      event: {
+        id: randomUUID(),
+        type: 'INITIAL_PURCHASE',
+        app_user_id: id,
+        expiration_at_ms: Date.now() + 365 * 86_400_000,
+      },
+    })
+    const sentAt = Math.floor(Date.now() / 1000)
+    const hmac = createHmac('sha256', FAKE_REVENUECAT_WEBHOOK_SECRET)
+      .update(`${sentAt}.${body}`)
+      .digest('hex')
 
-      const { sent } = await call('/_fake/revenuecat/webhooks/send', {
-        to: url,
-        id: 'athlete-2',
-      })
+    const response = await fetch(webhookUrl(), {
+      method: 'POST',
+      headers: { 'X-RevenueCat-Webhook-Signature': `t=${sentAt},v1=${hmac}` },
+      body,
+    })
+    await readTimes(id, 1)
 
-      expect(sent).toEqual([
-        { type: 'BILLING_ISSUE', status: 200 },
-        { type: 'CANCELLATION', status: 200 },
-      ])
-      expect(received).toHaveLength(2)
-      for (const { body, signature } of received) {
-        // As RevenueCat's docs tell a server to check it.
-        const [, sentAt, hmac] = /^t=(\d+),v1=(\w+)$/.exec(signature) ?? []
-        expect(hmac).toBe(
-          createHmac('sha256', FAKE_REVENUECAT_WEBHOOK_SECRET)
-            .update(`${sentAt}.${body}`)
-            .digest('hex')
-        )
-      }
-    } finally {
-      server.close()
-    }
+    expect(response.status).toBe(200)
+    expect(await stored(id)).toMatchObject([{ active: false }])
+    expect((await me('user_payload')).entitlement).toMatchObject({
+      active: false,
+      kind: null,
+    })
+  })
+
+  it('is paid until the end of the next period once the store has charged for it early, a trial included', async () => {
+    const { id } = await me('user_renewed_early')
+    await subscribe(id, 'trial')
+    await subscribe(id, 'renewed early')
+    await announce(id)
+    await readTimes(id, 1)
+
+    const { entitlement } = await me('user_renewed_early')
+    expect(entitlement).toMatchObject({ kind: 'paid', hadTrial: true })
+    expect(Date.parse(entitlement?.endsAt ?? '')).toBeGreaterThan(
+      Date.now() + 30 * 86_400_000
+    )
+  })
+
+  it('still counts a trial that ended, also one only the webhook told of', async () => {
+    const [ended, paidOn] = await Promise.all([
+      me('user_trial_ended'),
+      me('user_trial_paid_on'),
+    ])
+    await subscribe(ended.id, 'trial')
+    await announce(ended.id)
+    await readTimes(ended.id, 1)
+    await subscribe(ended.id, 'expired')
+    await announce(ended.id)
+    await subscribe(paidOn.id, 'trial')
+    await subscribe(paidOn.id, 'active')
+    await announce(paidOn.id)
+    await Promise.all([readTimes(ended.id, 2), readTimes(paidOn.id, 1)])
+
+    expect((await me('user_trial_ended')).entitlement).toMatchObject({
+      active: false,
+      hadTrial: true,
+    })
+    expect((await me('user_trial_paid_on')).entitlement).toMatchObject({
+      active: true,
+      kind: 'paid',
+      hadTrial: true,
+    })
+  })
+})
+
+describe('the nightly run', () => {
+  it('reads again an Entitlement whose end has passed, and keeps one RevenueCat has no customer for', async () => {
+    const [renewed, unknown, current] = await Promise.all([
+      me('user_renewed'),
+      me('user_unknown'),
+      me('user_current'),
+    ])
+    await subscribe(renewed.id, 'active')
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, active, ends_at, kind, product_id, store)
+       select id, true, now() + ends_in, 'paid', 'prodyearly', 'app store'
+       from (values ($1::uuid, interval '-1 hour'), ($2, interval '-1 hour'), ($3, interval '1 day')) as given(id, ends_in)`,
+      [renewed.id, unknown.id, current.id]
+    )
+    expect((await me('user_renewed')).entitlement).toMatchObject({
+      active: false,
+      kind: null,
+    })
+
+    await runCron(environment, NIGHTLY)
+    await Promise.all([readTimes(renewed.id, 1), readTimes(unknown.id, 1)])
+
+    expect((await me('user_renewed')).entitlement?.active).toBe(true)
+    expect(await stored(unknown.id)).toMatchObject([
+      { active: true, product_id: 'prodyearly' },
+    ])
+    await readTimes(current.id, 0)
   })
 })

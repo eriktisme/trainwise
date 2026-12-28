@@ -398,6 +398,9 @@ export default Alchemy.Stack(
         HEVY_AUTH_URL: 'https://hevy.com',
         HEVY_CLIENT_ID: Config.String('HEVY_CLIENT_ID'),
         HEVY_CLIENT_SECRET: Config.Redacted('HEVY_CLIENT_SECRET'),
+        REVENUECAT_URL: 'https://api.revenuecat.com',
+        REVENUECAT_PROJECT_ID: Config.String('REVENUECAT_PROJECT_ID'),
+        REVENUECAT_API_KEY: Config.Redacted('REVENUECAT_API_KEY'),
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The Coach prepares Proposals here on its own, through the same gateway and token as the API's.
         CLAUDE_URL: claudeUrl,
@@ -522,6 +525,7 @@ export default Alchemy.Stack(
         HEVY_AUTH_URL: 'https://hevy.com',
         HEVY_CLIENT_ID: Config.String('HEVY_CLIENT_ID'),
         HEVY_CLIENT_SECRET: Config.Redacted('HEVY_CLIENT_SECRET'),
+        REVENUECAT_WEBHOOK_SECRET: Config.Redacted('REVENUECAT_WEBHOOK_SECRET'),
         // Replacing it means every Athlete connects again.
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The webhook secret set on the Intervals.icu app's management page; empty refuses every webhook.

@@ -7,6 +7,7 @@ import {
   type WorkflowStep,
 } from 'cloudflare:workers'
 
+import type { RevenueCatEvent } from '@/domain/contexts/athletes'
 import { sweepLostBatches } from '@/domain/contexts/coaching'
 import {
   type Clearing,
@@ -63,6 +64,11 @@ import {
   askForForecasts,
   deliverUpdateForecasts,
 } from './forecasts'
+import {
+  askForEntitlements,
+  deliverReadEntitlement,
+  receiveRevenueCatWebhook,
+} from './entitlements'
 import { deliverMissedWorkout } from './missed-workouts'
 import {
   ATHLETE_GONE,
@@ -224,6 +230,12 @@ const posthogSettings = (env: JobsEnv) => ({
   projectKey: env.POSTHOG_PROJECT_KEY,
 })
 
+const revenueCatSettings = (env: JobsEnv) => ({
+  apiUrl: env.REVENUECAT_URL,
+  projectId: env.REVENUECAT_PROJECT_ID,
+  apiKey: env.REVENUECAT_API_KEY,
+})
+
 // One per message type.
 const deliveriesOf = (
   env: JobsEnv
@@ -307,6 +319,8 @@ const deliveriesOf = (
     deliverWriteWorkoutReview(connection, claudeSettings(env), message),
   'week closed': (connection, message) =>
     deliverWeekClosed(connection, posthogSettings(env), message),
+  'read entitlement': (connection, message) =>
+    deliverReadEntitlement(connection, revenueCatSettings(env), message),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
   'erase account': async (connection, message) => {
     const { userId } = message.payload
@@ -645,10 +659,11 @@ export class Relay extends WorkerEntrypoint<JobsEnv> {
 }
 
 /*
- * The API's service binding for Intervals.icu's webhooks, which the API has
- * already checked came from Intervals.icu. Only this Worker's login can find
- * every Athlete holding an account, so the API hands the events on, and
- * answers Intervals.icu once they are recorded; the fetching waits in the queue.
+ * The API's service binding for Intervals.icu's webhooks, and for Hevy's and
+ * RevenueCat's, each of which the API has already checked came from them.
+ * Only this Worker's login can find every Athlete a webhook is about, so the
+ * API hands the events on, and answers once they are recorded; the fetching
+ * waits in the queue.
  */
 export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
   async receive(events: readonly WebhookEvent[]): Promise<number> {
@@ -674,6 +689,20 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
       receiveHevyWebhook(connection, saved)
     )
     log({ service: SERVICE, event: 'hevy webhook received', count: recorded })
+    if (recorded > 0) this.nudge()
+    return recorded
+  }
+
+  /** RevenueCat's webhook, which the API has already checked RevenueCat signed. */
+  async receiveRevenueCat(event: RevenueCatEvent): Promise<number> {
+    const recorded = await withConnection(this.env, (connection) =>
+      receiveRevenueCatWebhook(connection, event)
+    )
+    log({
+      service: SERVICE,
+      event: 'revenuecat webhook received',
+      count: recorded,
+    })
     if (recorded > 0) this.nudge()
     return recorded
   }
@@ -794,6 +823,16 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, (connection) => askForForecasts(connection, day))
     )
     log({ service: SERVICE, event: 'forecasts asked for', count: forecasts })
+    const entitlements = await step.do('ask for every read of access', () =>
+      withConnection(this.env, (connection) =>
+        askForEntitlements(connection, event.timestamp, day)
+      )
+    )
+    log({
+      service: SERVICE,
+      event: 'entitlements asked for',
+      count: entitlements,
+    })
     // Without it they would wait for the hourly relay.
     if (
       asked +
@@ -802,7 +841,8 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
         deliveries +
         hevyReads +
         matching +
-        forecasts >
+        forecasts +
+        entitlements >
       0
     )
       await step.do('relay the Syncs asked for', () =>

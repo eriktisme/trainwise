@@ -1,10 +1,14 @@
 import { z } from 'zod'
 
+import { Entitlement } from './entitlements'
+
 export const Athlete = z.object({
   id: z.uuid(),
   // Optional, so an app still parses an API that predates it.
   synthetic: z.boolean().default(false),
   createdAt: z.iso.datetime(),
+  /** Absent from an API that predates it. */
+  entitlement: Entitlement.optional(),
 })
 
 export type Athlete = z.infer<typeof Athlete>
