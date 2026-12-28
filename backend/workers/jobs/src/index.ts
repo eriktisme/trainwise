@@ -66,6 +66,7 @@ import {
 } from './forecasts'
 import {
   askForEntitlements,
+  deliverGrantBetaAccess,
   deliverReadEntitlement,
   receiveRevenueCatWebhook,
 } from './entitlements'
@@ -234,6 +235,7 @@ const revenueCatSettings = (env: JobsEnv) => ({
   apiUrl: env.REVENUECAT_URL,
   projectId: env.REVENUECAT_PROJECT_ID,
   apiKey: env.REVENUECAT_API_KEY,
+  entitlementId: env.REVENUECAT_ENTITLEMENT_ID,
 })
 
 // One per message type.
@@ -321,6 +323,8 @@ const deliveriesOf = (
     deliverWeekClosed(connection, posthogSettings(env), message),
   'read entitlement': (connection, message) =>
     deliverReadEntitlement(connection, revenueCatSettings(env), message),
+  'grant beta access': (connection, message) =>
+    deliverGrantBetaAccess(connection, revenueCatSettings(env), message),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
   'erase account': async (connection, message) => {
     const { userId } = message.payload

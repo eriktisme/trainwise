@@ -74,17 +74,17 @@ export type ClerkLookup =
   /** Clerk refused TrainWise itself, such as a revoked key; it says nothing about whether the User exists. */
   | { readonly outcome: 'refused'; readonly status: number }
 
-const Users = z.array(
-  z.object({
-    id: z.string(),
-    email_addresses: z.array(
-      z.object({
-        email_address: z.string(),
-        verification: z.object({ status: z.string() }).nullish(),
-      })
-    ),
-  })
-)
+const ClerkUser = z.object({
+  id: z.string(),
+  email_addresses: z.array(
+    z.object({
+      email_address: z.string(),
+      verification: z.object({ status: z.string() }).nullish(),
+    })
+  ),
+})
+
+const Users = z.array(ClerkUser)
 
 /**
  * The User who has proved this address theirs, primary or secondary, in any
@@ -126,6 +126,92 @@ export const findClerkUserByEmail = async (
   return owner === undefined
     ? { outcome: 'no user' }
     : { outcome: 'found', userId: owner.id }
+}
+
+export type WaitlistLookup =
+  | { readonly outcome: 'on waitlist' }
+  | { readonly outcome: 'not on waitlist' }
+  | { readonly outcome: 'unavailable'; readonly retryAfterSeconds?: number }
+  | { readonly outcome: 'refused'; readonly status: number }
+
+const WaitlistEntries = z.object({
+  data: z.array(
+    z.object({ email_address: z.string(), created_at: z.number() })
+  ),
+})
+
+// The most Clerk answers in one page.
+const WAITLIST_PAGE = 500
+
+const getFromClerk = async <T>(
+  settings: ClerkSettings,
+  path: string,
+  shape: z.ZodType<T>,
+  fetcher: typeof fetch
+): Promise<
+  | { readonly outcome: 'got'; readonly body: T }
+  | Extract<WaitlistLookup, { outcome: 'unavailable' | 'refused' }>
+> => {
+  const response = await fetcher(new URL(path, settings.apiUrl), {
+    headers: { Authorization: `Bearer ${settings.secretKey}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => undefined)
+  if (response === undefined) return { outcome: 'unavailable' }
+  if (response.status === 429 || response.status >= 500)
+    return { outcome: 'unavailable', retryAfterSeconds: retryAfterOf(response) }
+  if (!response.ok) return { outcome: 'refused', status: response.status }
+  const body = shape.safeParse(await response.json().catch(() => undefined))
+  return body.success
+    ? { outcome: 'got', body: body.data }
+    : { outcome: 'unavailable' }
+}
+
+/**
+ * Whether the User joined the waitlist before `closedAt`, when there is one,
+ * with an address they have proved theirs. Both are read from Clerk, so
+ * TrainWise keeps no email. A User Clerk does not have is not on it.
+ */
+export const isOnWaitlist = async (
+  settings: ClerkSettings,
+  userId: string,
+  closedAt: Date | null,
+  fetcher: typeof fetch = fetch
+): Promise<WaitlistLookup> => {
+  if (settings.apiUrl === '' || settings.secretKey === '')
+    throw new Error('Clerk is not configured for this Worker.')
+  const user = await getFromClerk(
+    settings,
+    `/v1/users/${encodeURIComponent(userId)}`,
+    ClerkUser,
+    fetcher
+  )
+  if (user.outcome === 'refused' && user.status === 404)
+    return { outcome: 'not on waitlist' }
+  if (user.outcome !== 'got') return user
+  for (const { email_address: address, verification } of user.body
+    .email_addresses) {
+    if (verification?.status !== 'verified') continue
+    const wanted = address.toLowerCase()
+    const query = new URLSearchParams({
+      query: wanted,
+      limit: String(WAITLIST_PAGE),
+    })
+    const entries = await getFromClerk(
+      settings,
+      `/v1/waitlist_entries?${query}`,
+      WaitlistEntries,
+      fetcher
+    )
+    if (entries.outcome !== 'got') return entries
+    // Clerk does not say its filter matches the whole address, so it is compared here.
+    const joined = entries.body.data.some(
+      (entry) =>
+        entry.email_address.toLowerCase() === wanted &&
+        (closedAt === null || entry.created_at < closedAt.getTime())
+    )
+    if (joined) return { outcome: 'on waitlist' }
+  }
+  return { outcome: 'not on waitlist' }
 }
 
 export type ClerkWebhook =

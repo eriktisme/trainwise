@@ -131,7 +131,11 @@ export {
   type RevenueCatEvent,
   revenueCatEventOf,
 } from './domain/revenuecat-webhook'
-export { readRevenueCat, type RevenueCatSettings } from './adapters/revenuecat'
+export {
+  grantEntitlement,
+  readRevenueCat,
+  type RevenueCatSettings,
+} from './adapters/revenuecat'
 /** The only ways an Entitlement changes: from RevenueCat, as trainwise_mirror. */
 export {
   noteRevenueCatCustomer,

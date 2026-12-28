@@ -8,6 +8,7 @@ import {
   clerkWebhookOf,
   deleteClerkUser,
   findClerkUserByEmail,
+  isOnWaitlist,
 } from './clerk'
 
 const SETTINGS = { apiUrl: 'https://clerk.test', secretKey: 'sk_test' }
@@ -94,6 +95,65 @@ describe('finding a User at Clerk by email', () => {
       outcome: 'refused',
       status: 401,
     })
+  })
+})
+
+describe('looking for a User on the waitlist', () => {
+  const JOINED = Date.parse('2026-12-01T12:00:00Z')
+
+  const look = (
+    entries: readonly { email_address: string; created_at: number }[],
+    {
+      status = 'verified',
+      closedAt = null,
+    }: { status?: string; closedAt?: Date | null } = {}
+  ) =>
+    isOnWaitlist(SETTINGS, 'user_a', closedAt, async (input) => {
+      const { pathname } = new URL(input as URL)
+      if (pathname === '/v1/waitlist_entries')
+        return Response.json({ data: entries, total_count: entries.length })
+      return Response.json({
+        id: 'user_a',
+        email_addresses: [
+          { email_address: 'Runner@example.com', verification: { status } },
+        ],
+      })
+    })
+  const entry = (address: string) => ({
+    email_address: address,
+    created_at: JOINED,
+  })
+
+  it('finds an address in any case, and none that only contains it', async () => {
+    expect(await look([entry('runner@Example.com')])).toEqual({
+      outcome: 'on waitlist',
+    })
+    expect(await look([entry('trailrunner@example.com')])).toEqual({
+      outcome: 'not on waitlist',
+    })
+  })
+
+  it('does not count an address the User never verified', async () => {
+    expect(
+      await look([entry('runner@example.com')], { status: 'unverified' })
+    ).toEqual({ outcome: 'not on waitlist' })
+  })
+
+  it('counts joining before the waitlist closed, and not from then on', async () => {
+    const at = (closedAt: number) =>
+      look([entry('runner@example.com')], { closedAt: new Date(closedAt) })
+
+    expect(await at(JOINED + 1)).toEqual({ outcome: 'on waitlist' })
+    expect(await at(JOINED)).toEqual({ outcome: 'not on waitlist' })
+  })
+
+  it('tells Clerk failing or refusing TrainWise apart from a User it does not have', async () => {
+    const at = (status: number) =>
+      isOnWaitlist(SETTINGS, 'user_a', null, answering(status))
+
+    expect(await at(404)).toEqual({ outcome: 'not on waitlist' })
+    expect(await at(503)).toMatchObject({ outcome: 'unavailable' })
+    expect(await at(401)).toEqual({ outcome: 'refused', status: 401 })
   })
 })
 

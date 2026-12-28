@@ -1,6 +1,7 @@
 import {
   asRealAthlete,
   athletesWithoutAccess,
+  grantEntitlement,
   noteRevenueCatCustomer,
   readRevenueCat,
   type RevenueCatEvent,
@@ -70,6 +71,27 @@ export const deliverReadEntitlement = async (
       storeEntitlement(athlete, answer.entitlement, readAt)
     )
   return handledWithoutWork(connection, message, answer.outcome)
+}
+
+/** Gives a beta tester access until the launch the message names, and stores it at once rather than wait for RevenueCat's webhook. */
+export const deliverGrantBetaAccess = async (
+  connection: JobsConnection,
+  settings: RevenueCatSettings & { readonly entitlementId: string },
+  message: QueuedMessage
+): Promise<Delivered> => {
+  const { athleteId } = message
+  const until = new Date(String(message.payload.until))
+  // RevenueCat refuses an end that has passed.
+  if (until <= new Date())
+    return handledWithoutWork(connection, message, 'launched')
+  // Before RevenueCat hears of them: it is never told of a Synthetic Athlete, or of one erased since.
+  const isReal = await asRealAthlete(connection, athleteId, async () => true)
+  if (isReal !== true)
+    return handledWithoutWork(connection, message, 'not a real athlete')
+  const answer = await grantEntitlement(settings, athleteId, until)
+  if (answer.outcome === 'unavailable')
+    throw new RetryLater('RevenueCatUnavailable', answer.retryAfterSeconds)
+  return deliverReadEntitlement(connection, settings, message)
 }
 
 /** Has every Entitlement that gives no access read again, so a webhook that never came, such as a renewal's, is made up for within a day. */

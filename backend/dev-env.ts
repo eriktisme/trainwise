@@ -294,6 +294,9 @@ export default defineManifest({
         INTERVALS_WEBHOOK_SECRET: LOCAL_WEBHOOK_SECRET,
         CLERK_WEBHOOK_SIGNING_SECRET: LOCAL_CLERK_WEBHOOK_SECRET,
         REVENUECAT_WEBHOOK_SECRET: FAKE_REVENUECAT_WEBHOOK_SECRET,
+        // Only a spec that names a launch has beta testers here.
+        LAUNCH_AT: settings.launchAt ?? '',
+        BETA_TESTERS: settings.betaTesters ?? 'nobody',
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await localTurnstileBindings(() =>

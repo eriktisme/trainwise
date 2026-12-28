@@ -68,28 +68,39 @@ const Customer = z.object({
   }),
 })
 
+type Unavailable = Extract<RevenueCatAnswer, { outcome: 'unavailable' }>
+
 type Got<T> =
   | { readonly outcome: 'got'; readonly body: T }
   | Exclude<RevenueCatAnswer, { readonly outcome: 'read' }>
 
-const get = async <T>(
+/** Sends one request about the project's customers, a POST when it has a body; any answer but a passing failure is the caller's to judge. */
+const ask = async (
   settings: RevenueCatSettings,
-  athleteId: string,
   path: string,
-  shape: z.ZodType<T>
-): Promise<Got<T>> => {
+  body?: Readonly<Record<string, string | number>>
+): Promise<
+  { readonly outcome: 'answered'; readonly response: Response } | Unavailable
+> => {
+  if ([settings.apiUrl, settings.projectId, settings.apiKey].includes(''))
+    throw new Error('RevenueCat is not configured for this Worker.')
   const response = await fetch(
     new URL(
-      `/v2/projects/${encodeURIComponent(settings.projectId)}/customers/${encodeURIComponent(athleteId)}${path}`,
+      `/v2/projects/${encodeURIComponent(settings.projectId)}/customers${path}`,
       settings.apiUrl
     ),
     {
-      headers: { Authorization: `Bearer ${settings.apiKey}` },
+      headers: {
+        Authorization: `Bearer ${settings.apiKey}`,
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
       signal: AbortSignal.timeout(TIMEOUT_MS),
+      ...(body === undefined
+        ? {}
+        : { method: 'POST', body: JSON.stringify(body) }),
     }
   ).catch(() => undefined)
   if (response === undefined) return { outcome: 'unavailable' }
-  if (response.status === 404) return { outcome: 'customer not found' }
   if (response.status === 429 || response.status >= 500) {
     const seconds = Number(response.headers.get('Retry-After'))
     return {
@@ -98,6 +109,19 @@ const get = async <T>(
         Number.isInteger(seconds) && seconds > 0 ? seconds : undefined,
     }
   }
+  return { outcome: 'answered', response }
+}
+
+const get = async <T>(
+  settings: RevenueCatSettings,
+  athleteId: string,
+  path: string,
+  shape: z.ZodType<T>
+): Promise<Got<T>> => {
+  const answer = await ask(settings, `/${encodeURIComponent(athleteId)}${path}`)
+  if (answer.outcome !== 'answered') return answer
+  const { response } = answer
+  if (response.status === 404) return { outcome: 'customer not found' }
   if (!response.ok) throw new RevenueCatRefused(response.status)
   const sent: unknown = await response.json().catch(() => undefined)
   // Cut off on the way, unlike a body of another shape, which is a fault to look into.
@@ -116,8 +140,6 @@ export const readRevenueCat = async (
   athleteId: string,
   readAt: Date
 ): Promise<RevenueCatAnswer> => {
-  if ([settings.apiUrl, settings.projectId, settings.apiKey].includes(''))
-    throw new Error('RevenueCat is not configured for this Worker.')
   const entitled: EntitledSubscription[] = []
   let entitlementId: string | undefined
   for (let after: string | undefined, more = true; more;) {
@@ -161,4 +183,35 @@ export const readRevenueCat = async (
     outcome: 'read',
     entitlement: entitlementFrom(entitled, active?.expires_at, readAt),
   }
+}
+
+/**
+ * Grants the Athlete the Entitlement until `until`, making them RevenueCat's
+ * customer first, since it grants nothing to one it does not have. Asked
+ * twice it grants once: RevenueCat ignores a grant ending within two hours
+ * of an earlier one.
+ */
+export const grantEntitlement = async (
+  settings: RevenueCatSettings & {
+    /** RevenueCat's own ID of the `trainwise` entitlement, which TrainWise's key may not look up. */
+    readonly entitlementId: string
+  },
+  athleteId: string,
+  until: Date
+): Promise<{ readonly outcome: 'granted' } | Unavailable> => {
+  if (settings.entitlementId === '')
+    throw new Error('RevenueCat is not configured for this Worker.')
+  const made = await ask(settings, '', { id: athleteId })
+  if (made.outcome !== 'answered') return made
+  // 409 is a customer it already has.
+  if (!made.response.ok && made.response.status !== 409)
+    throw new RevenueCatRefused(made.response.status)
+  const granted = await ask(
+    settings,
+    `/${encodeURIComponent(athleteId)}/actions/grant_entitlement`,
+    { entitlement_id: settings.entitlementId, expires_at: until.getTime() }
+  )
+  if (granted.outcome !== 'answered') return granted
+  if (!granted.response.ok) throw new RevenueCatRefused(granted.response.status)
+  return { outcome: 'granted' }
 }

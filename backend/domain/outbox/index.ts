@@ -47,6 +47,7 @@ export const MESSAGE_TYPES = [
   'write workout review',
   'week closed',
   'read entitlement',
+  'grant beta access',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]
