@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { checked, mayBuy, noteFor, purchaseFailure } from './outcome'
+import {
+  checked,
+  mayBuy,
+  noteFor,
+  openedAgain,
+  purchaseFailure,
+} from './outcome'
 
 describe('a purchase that ended in an error', () => {
   it.each([
@@ -40,3 +46,11 @@ describe('a purchase that ended in an error', () => {
     expect(noteFor(purchaseFailure({ code: '1' }), true)).toBeUndefined()
   })
 })
+
+it.each(['failed', 'offline'] as const)(
+  'leaves an unclear visit to the App Store unclear when opening it again ends as %s',
+  (next) => {
+    expect(openedAgain('unclear', next)).toBe('unclear')
+    expect(openedAgain(undefined, next)).toBe(next)
+  }
+)

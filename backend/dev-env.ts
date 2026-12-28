@@ -314,7 +314,7 @@ export default defineManifest({
         CLERK_WEBHOOK_SIGNING_SECRET: LOCAL_CLERK_WEBHOOK_SECRET,
         REVENUECAT_WEBHOOK_SECRET: FAKE_REVENUECAT_WEBHOOK_SECRET,
         ...launchBindings(settings),
-        WAITLIST_OFFER_CODE: settings.waitlistOfferCode ?? '',
+        WAITLIST_OFFER_CODE: settings.waitlistOfferCode ?? 'FIRSTYEAR',
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await localTurnstileBindings(() =>

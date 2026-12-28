@@ -57,14 +57,18 @@ const withStoreKitConfiguration: ConfigPlugin = (config) =>
     },
   ])
 
-// Without it nobody could subscribe, which only a person trying to would notice.
+// Without the first nobody could subscribe, and without the second nobody from the waitlist, which only a person trying to would notice.
+const missing = [
+  'EXPO_PUBLIC_REVENUECAT_IOS_KEY',
+  'EXPO_PUBLIC_APP_STORE_ID',
+].filter((name) => !process.env[name])
 if (
   process.env.EAS_BUILD_PROFILE === 'production' &&
   process.env.EAS_BUILD_PLATFORM === 'ios' &&
-  !process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY
+  missing.length > 0
 )
   throw new Error(
-    'Set EXPO_PUBLIC_REVENUECAT_IOS_KEY on EAS first, as step 8i of backend/first_deploy.md says.'
+    `Set ${missing.join(' and ')} on EAS first, as step 8i of backend/first_deploy.md says.`
   )
 
 const PRODUCTION_API_URL = 'https://api.trainwise.dev'

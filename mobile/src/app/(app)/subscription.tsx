@@ -16,7 +16,7 @@ import {
 import { ENTITLEMENT_TABLES, readEntitlement } from '@/subscription/entitlement'
 import { askRefund, type Managed, openInStore } from '@/subscription/manage'
 import type { Bought } from '@/subscription/outcome'
-import { restore } from '@/subscription/store'
+import { checkAgain, restore } from '@/subscription/store'
 import { SubscriptionView } from '@/subscription/subscription-view'
 import { summaryOf } from '@/subscription/summary'
 import { useNow } from '@/subscription/use-now'
@@ -65,6 +65,13 @@ export default function SubscriptionScreen() {
           onRefund={() => run(() => askRefund(store))}
           onSubscribe={() => router.push('/subscribe?from=Subscription')}
           onRestore={() => run(restore)}
+          onCheck={() =>
+            run(async () => {
+              await checkAgain()
+              // Found once stays found, so nothing is offered for sale.
+              return 'bought'
+            })
+          }
         />
       </Screen>
     </View>

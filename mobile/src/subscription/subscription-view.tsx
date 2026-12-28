@@ -7,7 +7,7 @@ import { Text } from '@/ui/text'
 
 import type { EntitlementRow } from './entitlement'
 import type { Managed } from './manage'
-import { type Bought, noteFor } from './outcome'
+import { type Bought, noteFor, slowToArrive } from './outcome'
 import { STORE_NAMES, type SubscriptionSummary } from './summary'
 import { TRIAL_DAYS } from './trial'
 
@@ -31,6 +31,7 @@ interface SubscriptionViewProps {
   readonly onRefund: () => unknown
   readonly onSubscribe: () => unknown
   readonly onRestore: () => unknown
+  readonly onCheck: () => unknown
 }
 
 /** The subscription in one large line, what it means, and what can be done about it in the store. */
@@ -44,6 +45,7 @@ export function SubscriptionView({
   onRefund,
   onSubscribe,
   onRestore,
+  onCheck,
 }: SubscriptionViewProps) {
   if (summary === undefined)
     return (
@@ -77,10 +79,17 @@ export function SubscriptionView({
         </View>
       )}
       {found ? (
-        <Text testID="access-slow">
-          Your subscription was found. It is taking longer than usual to reach
-          TrainWise, and everything opens up by itself as soon as it does.
-        </Text>
+        <View className="gap-4">
+          <Text testID="access-slow">
+            {`Your subscription was found. ${slowToArrive(false)}`}
+          </Text>
+          <Button
+            testID="check-again"
+            variant="outline"
+            label="Check again"
+            onPress={onCheck}
+          />
+        </View>
       ) : null}
       <Outcome outcome={outcome} storeName={storeName} />
       {needsStore && offline ? (

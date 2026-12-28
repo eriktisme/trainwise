@@ -2753,7 +2753,12 @@ export default function Gallery() {
               <PaywallSample key={title} title={title} {...state} />
             ))}
             <Text variant="label">Access slow to arrive</Text>
-            <AccessSlow accepting back="Plan" onBack={nothing} />
+            <AccessSlow
+              accepting
+              back="Plan"
+              onBack={nothing}
+              onCheck={nothing}
+            />
           </Section>
 
           <Section title="Subscription">
@@ -2774,6 +2779,7 @@ export default function Gallery() {
                     onRefund={nothing}
                     onSubscribe={nothing}
                     onRestore={nothing}
+                    onCheck={nothing}
                   />
                 </View>
               )
@@ -2796,6 +2802,12 @@ const GALLERY_OFFER: Offer = {
     { id: 'monthly', price: '€12.99' },
   ],
   trial: true,
+}
+
+const GALLERY_WAITLIST: Offer = {
+  plans: GALLERY_OFFER.plans.slice(0, 1),
+  trial: true,
+  waitlist: { firstYear: '€99.99', redeemUrl: '' },
 }
 
 const GALLERY_SUBSCRIPTION: EntitlementRow = {
@@ -2871,6 +2883,16 @@ const GALLERY_PAYWALLS: readonly PaywallState[] = [
   },
   { title: 'No reminders allowed', reminds: false },
   { title: "Another account's subscription", outcome: 'other account' },
+  { title: 'From the waitlist', offer: GALLERY_WAITLIST },
+  {
+    title: 'From the waitlist, not seen yet',
+    offer: GALLERY_WAITLIST,
+    outcome: 'unclear',
+  },
+  {
+    title: 'From the waitlist, had a trial before',
+    offer: { ...GALLERY_OFFER, trial: false, missedWaitlistOffer: true },
+  },
 ]
 
 function PaywallSample({
@@ -2910,6 +2932,7 @@ function PaywallSample({
         <PaywallFooter
           plan={plan}
           trial={trial}
+          waitlist={answered?.waitlist}
           outcome={outcome}
           now={now}
           onBuy={nothing}

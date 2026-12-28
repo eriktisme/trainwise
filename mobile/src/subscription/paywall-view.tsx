@@ -10,13 +10,15 @@ import { firstLineHeight, Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
 
 import {
+  billed,
   footerOf,
   planChoice,
   type PricedPlan,
   type TimelinePoint,
   timelineOf,
+  type WaitlistOffer,
 } from './offer'
-import { type Bought, mayBuy, noteFor } from './outcome'
+import { type Bought, mayBuy, noteFor, slowToArrive } from './outcome'
 import type { OfferState } from './use-offer'
 
 const INCLUDED = [
@@ -69,6 +71,7 @@ export function PaywallContent({
   onPrivacy,
 }: PaywallProps) {
   const note = noteFor(outcome, accepting)
+  const isWaitlist = typeof offer !== 'string' && offer.waitlist !== undefined
   return (
     <View className="gap-6">
       <View className="gap-2">
@@ -89,8 +92,9 @@ export function PaywallContent({
           <ErrorState title={note.title} message={note.message} />
         </View>
       )}
-      {/* Nothing to choose while an earlier purchase may have gone through. */}
-      {!mayBuy(outcome) ? null : offer === 'offline' || offer === 'failed' ? (
+      {/* Nothing to choose while an earlier purchase may have gone through; the waitlist's offer has no choice. */}
+      {!mayBuy(outcome) && !isWaitlist ? null : offer === 'offline' ||
+        offer === 'failed' ? (
         <View testID="paywall-no-prices">
           <ErrorState
             title={
@@ -99,7 +103,7 @@ export function PaywallContent({
             message={
               offer === 'offline'
                 ? `Starting ${trial ? 'the trial' : 'your subscription'} needs signal.${accepting ? ' Your plan is still waiting.' : ''}`
-                : `The App Store did not answer.${accepting ? ' Your plan is still waiting.' : ''}`
+                : `Try again in a moment.${accepting ? ' Your plan is still waiting.' : ''}`
             }
             onRetry={onReload}
           />
@@ -120,14 +124,38 @@ export function PaywallContent({
         >
           {offer === 'loading' || plan === undefined ? null : (
             <View className="gap-6">
-              <ChoiceList
-                label="How to pay"
-                choices={offer.plans.map(planChoice)}
-                value={plan.id}
-                onChange={onChoose}
-              />
+              {offer.waitlist === undefined ? (
+                <View className="gap-2">
+                  <ChoiceList
+                    label="How to pay"
+                    choices={offer.plans.map(planChoice)}
+                    value={plan.id}
+                    onChange={onChoose}
+                  />
+                  {offer.missedWaitlistOffer ? (
+                    <Text testID="missed-waitlist-offer">
+                      The waitlist price is for a first subscription only.
+                    </Text>
+                  ) : null}
+                </View>
+              ) : (
+                <View testID="waitlist-offer" className="gap-0.5">
+                  <Text variant="label">Your waitlist offer</Text>
+                  <Text variant="heading">
+                    {`${offer.waitlist.firstYear} for your first year`}
+                  </Text>
+                  <Text>{`Then ${billed(plan)}`}</Text>
+                </View>
+              )}
               {trial ? (
-                <Timeline points={timelineOf(plan, now, reminds)} />
+                <Timeline
+                  points={timelineOf(
+                    plan,
+                    now,
+                    reminds,
+                    offer.waitlist?.firstYear
+                  )}
+                />
               ) : null}
             </View>
           )}
@@ -193,17 +221,31 @@ export function Timeline({
 export function PaywallFooter({
   plan,
   trial,
+  waitlist,
   outcome,
   now,
   onBuy,
   onCheck,
 }: Pick<PaywallProps, 'plan' | 'trial' | 'outcome' | 'now'> & {
+  readonly waitlist?: WaitlistOffer
   readonly onBuy: () => unknown
   readonly onCheck: () => unknown
 }) {
   // Never a second purchase while the first may have gone through.
   if (!mayBuy(outcome))
-    return <Button testID="check-again" label="Check again" onPress={onCheck} />
+    return (
+      <>
+        <Button testID="check-again" label="Check again" onPress={onCheck} />
+        {waitlist === undefined ? null : (
+          <Button
+            testID="open-app-store"
+            variant="outline"
+            label="Open the App Store again"
+            onPress={onBuy}
+          />
+        )}
+      </>
+    )
   if (plan === undefined)
     return (
       <Placeholder label="Bringing in the price">
@@ -214,7 +256,12 @@ export function PaywallFooter({
         </View>
       </Placeholder>
     )
-  const { terms, cancel, button } = footerOf(plan, trial, now)
+  const { terms, cancel, button } = footerOf(
+    plan,
+    trial,
+    now,
+    waitlist?.firstYear
+  )
   return (
     <>
       <View className="gap-0.5">
@@ -241,19 +288,25 @@ export function AccessSlow({
   accepting,
   back,
   onBack,
+  onCheck,
 }: Pick<PaywallProps, 'accepting'> & {
   /** The screen the way back leads to, when no plan waits. */
   readonly back: string
   readonly onBack: () => unknown
+  readonly onCheck: () => unknown
 }) {
   return (
     <View testID="access-slow" className="gap-4">
-      <Text>
-        {`It is taking longer than usual to reach TrainWise. You can go back: ${accepting ? 'your plan is accepted by itself as soon as it does' : 'everything opens up by itself as soon as it does'}.`}
-      </Text>
+      <Text>{`${slowToArrive(accepting)} You can go back meanwhile.`}</Text>
       <Button
         label={accepting ? 'Back to your plan' : `Back to ${back}`}
         onPress={onBack}
+      />
+      <Button
+        testID="check-again"
+        variant="outline"
+        label="Check again"
+        onPress={onCheck}
       />
     </View>
   )

@@ -605,11 +605,18 @@ The waitlist's first year, on `trainwise.yearly` alone, as [Apple's guide to off
    An offer cannot be edited once it exists, so be sure of this answer first.
 5. Choose the same countries, then Pay up front, for 1 year, at USD 109.99 in the United States and EUR 99.99 in every euro country, and confirm.
 
-Create no code yet: nobody can redeem one until the app is on the App Store.
-Then create one custom code with no end date for this offer, which every Athlete from the waitlist shares, and hand it to the next deploy, so the API can give it to them alone:
+The App Store does not tell an app what a code costs, so the app reads the first year's price from a second offer that nobody can buy, with the same price in every country.
+On `trainwise.yearly`, choose the add button, then [Create Promotional Offer](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-promotional-offers-for-auto-renewable-subscriptions/), with the reference name `Waitlist first year, for its price` and the promotional offer identifier `waitlist_first_year`.
+Choose Pay up front, for 1 year, and the same prices as the code's offer.
+When one of the two changes, change the other too.
+
+Create the code once the app is live on the App Store and before launch day: Apple accepts a code only from then on, which can take up to an hour.
+Make it one custom code with no end date for this offer, which every Athlete from the waitlist shares.
+Store it as `WAITLIST_OFFER_CODE`, then deploy, also before launch day, so the API can give it to them alone:
 
 ```bash
-gh secret set WAITLIST_OFFER_CODE --env production   # paste the code when it asks
+pbpaste | tw_keep RevenueCat 'waitlist offer code'
+op read -n 'op://TrainWise/RevenueCat/waitlist offer code' | gh secret set WAITLIST_OFFER_CODE --env production
 ```
 
 ### RevenueCat: the project, the entitlement and the offerings
@@ -655,6 +662,14 @@ Before the first build on EAS, give the project the same variable, from `mobile/
 
 ```bash
 eas env:create --environment production --name EXPO_PUBLIC_REVENUECAT_IOS_KEY --visibility plaintext --value "$(op read 'op://TrainWise/RevenueCat/ios public sdk key')"
+```
+
+The app also needs its own number in the App Store, to open the page where the waitlist's code is redeemed.
+In App Store Connect, open the app's App Information and copy the Apple ID, which is digits only and no secret:
+
+```bash
+pbpaste | tw_keep RevenueCat 'app store id'
+eas env:create --environment production --name EXPO_PUBLIC_APP_STORE_ID --visibility plaintext --value "$(op read 'op://TrainWise/RevenueCat/app store id')"
 ```
 
 ### RevenueCat: the API key and the webhook

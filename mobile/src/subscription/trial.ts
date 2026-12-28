@@ -41,5 +41,9 @@ export const trialDays = (now: Date) => {
     remindOn: formatDayOfYear(daysBefore(endsAt, REMIND_DAYS_BEFORE), now),
     cancelBy: formatDayOfYear(cancelBy(endsAt), now),
     endsOn: formatDayOfYear(endsAt, now),
+    yearLaterOn: formatDayOfYear(
+      new Date(endsAt.getFullYear() + 1, endsAt.getMonth(), endsAt.getDate()),
+      now
+    ),
   }
 }

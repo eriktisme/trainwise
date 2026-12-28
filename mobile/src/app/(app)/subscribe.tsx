@@ -14,8 +14,8 @@ export default function SubscribeScreen() {
     ({ routes, index }) => earlierScreens(routes, index)[0]?.title
   )
   return accept === undefined ? (
-    <Paywall offering="default" back={from ?? before ?? 'Home'} />
+    <Paywall back={from ?? before ?? 'Home'} />
   ) : (
-    <Paywall offering="default" draftId={accept} back="Plan" backTo="/plan" />
+    <Paywall draftId={accept} back="Plan" backTo="/plan" />
   )
 }

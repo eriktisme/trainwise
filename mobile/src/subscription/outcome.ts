@@ -57,9 +57,19 @@ export const checked = (store: Bought, answered: boolean): Bought => {
   return store === 'failed' || store === 'offline' ? 'unclear' : store
 }
 
+/** How opening the App Store again ended: not getting there says nothing about an earlier visit that is still unclear. */
+export const openedAgain = (before: Bought | undefined, next: Bought): Bought =>
+  before === 'unclear' && (next === 'failed' || next === 'offline')
+    ? before
+    : next
+
 /** Whether to offer buying: never while an earlier purchase may have gone through. */
 export const mayBuy = (outcome: Bought | undefined): boolean =>
   outcome !== 'unclear' && outcome !== 'bought'
+
+/** What a purchase or a restore says while TrainWise has not confirmed it, on every screen the same. */
+export const slowToArrive = (accepting: boolean): string =>
+  `It is taking longer than usual to reach TrainWise. ${accepting ? 'Your plan is accepted' : 'Everything opens up'} by itself as soon as it does.`
 
 interface Note {
   readonly title: string

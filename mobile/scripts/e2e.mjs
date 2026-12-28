@@ -1,7 +1,7 @@
 // Runs Maestro with this checkout's local API, fake Intervals.icu, fake RevenueCat and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync or a subscription end.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { deleteUser, developmentKey, testUsers } from './clerk-test-users.mjs'
@@ -93,7 +93,7 @@ const runTag = `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`
 // Stopping the run stops Maestro, but this script carries on, to delete the run's test Users below.
 process.on('SIGINT', () => {})
 process.on('SIGTERM', () => {})
-const maestro = (...tags) =>
+const maestro = (tags, flows = args.length === 0 ? ['maestro'] : args) =>
   spawnSync(
     'maestro',
     [
@@ -109,7 +109,7 @@ const maestro = (...tags) =>
       `RUN_TAG=${runTag}`,
       ...bundler,
       ...theme,
-      ...(args.length === 0 ? ['maestro'] : args),
+      ...flows,
     ],
     { cwd: mobile, stdio: 'inherit' }
   ).status
@@ -117,14 +117,24 @@ const maestro = (...tags) =>
 // A flow cannot set the text size it needs, so those tagged `largest-text` run after the rest, with the simulator at its largest text size and then back.
 const LARGEST = 'largest-text'
 const files = args.filter((arg) => arg.endsWith('.yaml'))
-// A flow that opens the App Store's sheet needs the StoreKit file, which goes with the app's state, so those tagged `storekit` run on their own too, on the app installed afresh.
+// A flow that opens the App Store's sheet needs the StoreKit file, which goes with the app's state, so each tagged `storekit` runs on its own too, on the app installed afresh, without what the one before bought or typed.
 const STOREKIT = 'storekit'
-const tagged = (tag) =>
-  files.filter((file) =>
+const tagged = (tag, among = files) =>
+  among.filter((file) =>
     readFileSync(resolve(mobile, file), 'utf8').includes(`- ${tag}`)
   )
 const largest = tagged(LARGEST)
-const storeKit = tagged(STOREKIT)
+const storeKit = tagged(
+  STOREKIT,
+  files.length > 0
+    ? files
+    : readdirSync(join(mobile, 'maestro'))
+        .filter((name) => name.endsWith('.yaml'))
+        .map((name) => `maestro/${name}`)
+)
+const withoutFlows = args.filter(
+  (arg) => arg !== 'maestro' && !files.includes(arg)
+)
 const contentSize = (...size) =>
   spawnSync(
     'xcrun',
@@ -141,18 +151,19 @@ const bootedDevice = () =>
   ).flat()[0].udid
 const statuses = []
 if (files.length === 0 || largest.length + storeKit.length < files.length)
-  statuses.push(maestro(`--exclude-tags=${LARGEST},${STOREKIT}`))
-if (statuses[0] !== null && (files.length === 0 || storeKit.length > 0)) {
+  statuses.push(maestro([`--exclude-tags=${LARGEST},${STOREKIT}`]))
+for (const flow of storeKit) {
+  if (statuses.includes(null)) break
   const simulator = device ?? bootedDevice()
   reinstall(simulator)
   giveStoreKit(simulator)
-  statuses.push(maestro(`--include-tags=${STOREKIT}`))
+  statuses.push(maestro([], [...withoutFlows, flow]))
 }
 // Null when the run was stopped.
 if (!statuses.includes(null) && (files.length === 0 || largest.length > 0)) {
   const before = contentSize()
   contentSize('accessibility-extra-extra-extra-large')
-  statuses.push(maestro(`--include-tags=${LARGEST}`))
+  statuses.push(maestro([`--include-tags=${LARGEST}`]))
   contentSize(before || 'large')
 }
 

@@ -1,14 +1,18 @@
+import * as Sentry from '@sentry/react-native'
 import { addDatabaseChangeListener } from 'expo-sqlite'
 import { getTableName } from 'drizzle-orm'
+import { AppState } from 'react-native'
 
 import { type Database, onClose } from '@/db/database'
 import { entitlement } from '@/db/schema'
 import { watchTables } from '@/db/table-changes'
 import { approveDraft } from '@/plan/approve'
 
+import { awaitAccess } from './await-access'
 import { takeDraftToAccept, waitsFor } from './draft-to-accept'
 import { hasAccess } from './entitlement'
-import { forgetAthlete, identified } from './store'
+import { findPurchase } from './find-purchase'
+import { checkAgain, forgetAthlete, identified } from './store'
 
 /** The paywall while it is open: the Draft it was opened to accept, if any, and how it closes. */
 interface OpenPaywall {
@@ -43,6 +47,21 @@ export const whileOpen = (db: Database, open: OpenPaywall): (() => void) => {
  */
 export const followSubscription = (db: Database): void => {
   void identified()
+  let open = true
+  const look = () => {
+    findPurchase(db, {
+      isOpen: () => open,
+      checkAgain,
+      awaitAccess: () => awaitAccess(db),
+    }).catch((error: unknown) => {
+      if (open) Sentry.captureException(error)
+    })
+  }
+  look()
+  // Again each time, since the first look may have had no signal.
+  const front = AppState.addEventListener('change', (state) => {
+    if (state === 'active') look()
+  })
   let timer: ReturnType<typeof setTimeout> | undefined
   const stop = watchTables(
     db.$client,
@@ -55,6 +74,8 @@ export const followSubscription = (db: Database): void => {
     }
   )
   onClose(db, () => {
+    open = false
+    front.remove()
     clearTimeout(timer)
     stop()
     forgetAthlete()

@@ -1,7 +1,7 @@
-import { Athlete } from '@repo/contracts'
+import { Athlete, OfferingAnswer } from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
 import Constants from 'expo-constants'
-import { Platform } from 'react-native'
+import { AppState, Linking, Platform } from 'react-native'
 import Purchases, {
   type CustomerInfo,
   INTRO_ELIGIBILITY_STATUS,
@@ -13,7 +13,13 @@ import { callApi } from '@/api/client'
 import { testOffline } from '@/api/test-offline'
 
 import { buyAs } from './customer'
-import { billed, type Offer, type PricedPlan } from './offer'
+import {
+  billed,
+  type Offer,
+  type PricedPlan,
+  redeemUrlOf,
+  type WaitlistOffer,
+} from './offer'
 import {
   type Bought,
   failureOf,
@@ -30,9 +36,18 @@ const apiKey = __DEV__
   ? 'appl_local_only'
   : process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY
 
+// The App Store's own number for the app; a development build opens a page that is not there.
+const APP_STORE_ID = __DEV__
+  ? '0000000000'
+  : process.env.EXPO_PUBLIC_APP_STORE_ID
+
+// StoreKit does not say what a code costs, so a promotional offer at the same price, made in step 8i of first_deploy.md, does.
+const WAITLIST_PRICE = 'waitlist_first_year'
+
 export type Failure = 'offline' | 'failed'
 
 let athleteId: string | undefined
+let joinedWaitlist: boolean | undefined
 let known: Promise<Failure | undefined> | undefined
 // One at a time, so a slow answer for whoever signed out never lands after the next person's.
 let last: Promise<unknown> = Promise.resolve()
@@ -77,6 +92,7 @@ export const identified = (): Promise<Failure | undefined> => {
  */
 export const forgetAthlete = (): void => {
   known = undefined
+  joinedWaitlist = undefined
 }
 
 const pricedPlan = (
@@ -89,9 +105,10 @@ const pricedPlan = (
     id === 'yearly' ? (product.pricePerMonthString ?? undefined) : undefined,
 })
 
+// The SDK leaves out a package the offering does not have, though its type says null.
 const packagesOf = ({ annual, monthly }: PurchasesOffering) => [
-  ...(annual === null ? [] : [{ id: 'yearly' as const, pack: annual }]),
-  ...(monthly === null ? [] : [{ id: 'monthly' as const, pack: monthly }]),
+  ...(annual ? [{ id: 'yearly' as const, pack: annual }] : []),
+  ...(monthly ? [{ id: 'monthly' as const, pack: monthly }] : []),
 ]
 
 const offeringNamed = async (
@@ -99,26 +116,69 @@ const offeringNamed = async (
 ): Promise<PurchasesOffering | undefined> =>
   (await Purchases.getOfferings()).all[name]
 
-/** What an offering sells now, priced by the store. */
-export const loadOffer = async (offering: string): Promise<Offer | Failure> => {
+const askOffering = async (): Promise<OfferingAnswer | Failure> => {
+  const signedIn = known
+  const answer = await callApi('/v1/offering', OfferingAnswer)
+  if (!answer.ok) return answer.reason === 'offline' ? 'offline' : 'failed'
+  // An answer for whoever signed out meanwhile says nothing about the next person.
+  if (known === signedIn)
+    joinedWaitlist =
+      answer.data.offering === 'waitlist' || answer.data.missedWaitlistOffer
+  return answer.data
+}
+
+const soldIn = async (offering: OfferingAnswer['offering']) => {
+  const found = await offeringNamed(offering)
+  const packages = found === undefined ? [] : packagesOf(found)
+  if (packages.length === 0)
+    throw new Error(`RevenueCat sells nothing in ${offering}.`)
+  const ids = packages.map(({ pack }) => pack.product.identifier)
+  const eligible = Object.values(
+    await Purchases.checkTrialOrIntroductoryPriceEligibility(ids)
+  ).map(({ status }) => status)
+  return { packages, eligible }
+}
+
+const {
+  INTRO_ELIGIBILITY_STATUS_ELIGIBLE: ELIGIBLE,
+  INTRO_ELIGIBILITY_STATUS_INELIGIBLE: INELIGIBLE,
+} = INTRO_ELIGIBILITY_STATUS
+
+/** The waitlist's first year, or undefined for an Apple Account that subscribed before, whose code Apple would refuse. */
+const waitlistOffer = async (redeemUrl: string): Promise<Offer | undefined> => {
+  const { packages, eligible } = await soldIn('waitlist')
+  if (eligible.includes(INELIGIBLE)) return undefined
+  const firstYear = packages
+    .flatMap(({ pack }) => pack.product.discounts ?? [])
+    .find(({ identifier }) => identifier === WAITLIST_PRICE)?.priceString
+  if (firstYear === undefined)
+    throw new Error('The App Store has no price for the waitlist offer.')
+  return {
+    plans: packages.map(({ id, pack }) => pricedPlan(id, pack)),
+    trial: true,
+    waitlist: { firstYear, redeemUrl },
+  }
+}
+
+/** What TrainWise sells this Athlete now, priced by the store. */
+export const loadOffer = async (): Promise<Offer | Failure> => {
   if (testOffline()) return 'offline'
   const failure = await identified()
   if (failure !== undefined) return failure
+  const answer = await askOffering()
+  if (typeof answer === 'string') return answer
   try {
-    const found = await offeringNamed(offering)
-    const packages = found === undefined ? [] : packagesOf(found)
-    if (packages.length === 0) return 'failed'
-    const ids = packages.map(({ pack }) => pack.product.identifier)
-    const eligible =
-      await Purchases.checkTrialOrIntroductoryPriceEligibility(ids)
+    const redeemUrl = redeemUrlOf(answer, APP_STORE_ID)
+    const waitlist =
+      redeemUrl === undefined ? undefined : await waitlistOffer(redeemUrl)
+    if (waitlist !== undefined) return waitlist
+    const { packages, eligible } = await soldIn('default')
     return {
       plans: packages.map(({ id, pack }) => pricedPlan(id, pack)),
       // Apple gives one trial to an Apple Account, whichever TrainWise account it was for.
-      trial: ids.every(
-        (id) =>
-          eligible[id]?.status ===
-          INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE
-      ),
+      trial: eligible.every((status) => status === ELIGIBLE),
+      missedWaitlistOffer:
+        answer.missedWaitlistOffer || redeemUrl !== undefined,
     }
   } catch (error) {
     if (failureOf(error) === 'offline') return 'offline'
@@ -162,12 +222,9 @@ export const restore = async (): Promise<Bought> => {
 }
 
 /** Buys a plan in the store's own sheet. Bought is only the store's word: access waits for TrainWise's. */
-export const buy = (
-  offering: string,
-  plan: PricedPlan['id']
-): Promise<Bought> =>
+export const buy = (plan: PricedPlan['id']): Promise<Bought> =>
   settled(async () => {
-    const found = await offeringNamed(offering)
+    const found = await offeringNamed('default')
     const pack = found && packagesOf(found).find(({ id }) => id === plan)?.pack
     if (pack === undefined) return 'failed'
     try {
@@ -185,6 +242,39 @@ export const buy = (
     return 'bought'
   })
 
+// Settles the next time the app is in front after having left it.
+const backInFront = () => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  let left = false
+  const listener = AppState.addEventListener('change', (state) => {
+    if (state !== 'active') left = true
+    else if (left) resolve()
+  })
+  return { back: promise, listener }
+}
+
+/**
+ * Opens the App Store's page for the waitlist's code, and settles once the
+ * Athlete is back. The App Store does not say what they did there, so it is
+ * unclear until checkAgain looks; `onLeave` keeps that, in case iOS closes
+ * the app meanwhile.
+ */
+export const redeem = (
+  { redeemUrl }: WaitlistOffer,
+  onLeave: () => void
+): Promise<Bought> =>
+  settled(async () => {
+    const { back, listener } = backInFront()
+    try {
+      onLeave()
+      await Linking.openURL(redeemUrl)
+      await back
+      return 'unclear'
+    } finally {
+      listener.remove()
+    }
+  })
+
 /** Sends what this Apple Account bought to RevenueCat again, without a question from Apple, and says whether there is a subscription. */
 export const checkAgain = (): Promise<Bought> =>
   settled(async () => {
@@ -196,9 +286,11 @@ export const checkAgain = (): Promise<Bought> =>
     }
   })
 
-/** What the running trial turns into, such as "€129.99 a year"; undefined while the store cannot say. */
+/** What the running trial turns into, such as "€129.99 a year"; undefined while the store cannot say, and for an Athlete from the waitlist, whose first year may cost less. */
 export const trialPrice = async (): Promise<string | undefined> => {
   if ((await identified()) !== undefined) return undefined
+  if (joinedWaitlist === undefined) await askOffering()
+  if (joinedWaitlist !== false) return undefined
   try {
     const { entitlements } = await Purchases.getCustomerInfo()
     const productId = entitlements.active[ENTITLEMENT]?.productIdentifier
