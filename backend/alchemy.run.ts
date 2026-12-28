@@ -309,6 +309,11 @@ export default Alchemy.Stack(
     const webhooksBinding = named(wrangler.services, 'binding', 'WEBHOOKS')
     const erasureBinding = named(wrangler.services, 'binding', 'ERASURE')
     const calendarBinding = named(wrangler.services, 'binding', 'CALENDAR')
+    const entitlementsBinding = named(
+      wrangler.services,
+      'binding',
+      'ENTITLEMENTS'
+    )
 
     /*
      * A thin pass-through to Claude for the Coach, with Bring Your Own Key:
@@ -518,6 +523,11 @@ export default Alchemy.Stack(
         ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
         // Before a disconnect, deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, through the budget.
         CALENDAR: Cloudflare.WorkerEntrypoint(jobs, calendarBinding.entrypoint),
+        // Reads an Athlete's Entitlement at RevenueCat at once, after a purchase.
+        ENTITLEMENTS: Cloudflare.WorkerEntrypoint(
+          jobs,
+          entitlementsBinding.entrypoint
+        ),
         // Deletes the erased Athlete's User at Clerk, adds an address to its waitlist, and looks there for the Athlete who opens the paywall.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),

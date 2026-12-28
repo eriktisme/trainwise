@@ -14,6 +14,7 @@ import { answerMe, clerkWebhook, eraseAccount } from './account'
 import { answerCoachMessage } from './coach'
 import { answerCommands } from './commands'
 import { appVersionOf } from './app-version'
+import { refreshMyEntitlement } from './entitlement'
 import {
   answerExport,
   answerExportToken,
@@ -31,6 +32,7 @@ import {
   coachRequestsBudget,
   commandsBudget,
   databaseUrlOf,
+  entitlementBudget,
   exportsBudget,
   intervalsBudget,
   offeringBudget,
@@ -105,6 +107,8 @@ v1.get('/me', answerMe)
 v1.delete('/me', intervalsBudget, eraseAccount)
 
 v1.get('/offering', offeringBudget, answerOffering)
+
+v1.post('/entitlement/refresh', entitlementBudget, refreshMyEntitlement)
 
 v1.get('/updates', updatesBudget, answerUpdate)
 
