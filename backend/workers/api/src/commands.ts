@@ -229,6 +229,9 @@ const COMMAND_HANDLERS = {
   markExercise: announcingPlanInputs(HANDLERS.markExercise),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
+const CHECKED_HANDLERS: Required<CommandHandlers<AthleteScope>> =
+  refusedOnceEnded(COMMAND_HANDLERS)
+
 /*
  * Each Draft the phone asks for runs the Training Engine and stores a whole
  * Season Plan that is never deleted, so a phone stuck in a loop is turned
@@ -238,9 +241,9 @@ const withinDraftBudget =
   (
     spendDraft: () => Promise<boolean>
   ): CommandHandler<'draftSeasonPlan', AthleteScope> =>
-  async (athlete, payload) =>
+  async (athlete, payload, command) =>
     (await spendDraft())
-      ? COMMAND_HANDLERS.draftSeasonPlan(athlete, payload)
+      ? CHECKED_HANDLERS.draftSeasonPlan(athlete, payload, command)
       : refusedForNow(
           'too many drafts',
           'You asked for a new plan several times in a minute, so this one was not made. Wait a minute, then ask again.'
@@ -264,10 +267,10 @@ export const commandHandlersFor = (
   environment: string | undefined,
   spendDraft: () => Promise<boolean>
 ): CommandHandlers<AthleteScope> => {
-  const handlers = refusedOnceEnded({
-    ...COMMAND_HANDLERS,
+  const handlers = {
+    ...CHECKED_HANDLERS,
     draftSeasonPlan: withinDraftBudget(spendDraft),
-  })
+  }
   return environment === 'local'
     ? handlers
     : Object.fromEntries(
