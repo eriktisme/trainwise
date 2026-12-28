@@ -549,6 +549,10 @@ export default Alchemy.Stack(
         BREVO_WEBHOOK_SECRET: Config.Redacted('BREVO_WEBHOOK_SECRET'),
         LAUNCH_AT: LAUNCH_AT.toISOString(),
         BETA_TESTERS,
+        // Empty until the app is on sale and first_deploy.md's step 8i makes the code.
+        WAITLIST_OFFER_CODE: Config.Redacted('WAITLIST_OFFER_CODE').pipe(
+          Config.withDefault(Redacted.make(''))
+        ),
         ...rateLimits,
       },
       domain: API_HOST,

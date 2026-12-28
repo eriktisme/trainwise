@@ -134,6 +134,20 @@ describe('a RevenueCat webhook', () => {
     })
   })
 
+  it('is paid until the end of the next period once the store has charged for it early, a trial included', async () => {
+    const { id } = await me('user_renewed_early')
+    await subscribe(id, 'trial')
+    await subscribe(id, 'renewed early')
+    await announce(id)
+    await readTimes(id, 1)
+
+    const { entitlement } = await me('user_renewed_early')
+    expect(entitlement).toMatchObject({ kind: 'paid', hadTrial: true })
+    expect(Date.parse(entitlement?.endsAt ?? '')).toBeGreaterThan(
+      Date.now() + 30 * 86_400_000
+    )
+  })
+
   it('still counts a trial that ended, also one only the webhook told of', async () => {
     const [ended, paidOn] = await Promise.all([
       me('user_trial_ended'),

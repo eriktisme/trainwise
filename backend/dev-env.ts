@@ -297,6 +297,7 @@ export default defineManifest({
         // Only a spec that names a launch has beta testers here.
         LAUNCH_AT: settings.launchAt ?? '',
         BETA_TESTERS: settings.betaTesters ?? 'nobody',
+        WAITLIST_OFFER_CODE: settings.waitlistOfferCode ?? '',
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await localTurnstileBindings(() =>

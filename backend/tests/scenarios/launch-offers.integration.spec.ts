@@ -23,6 +23,7 @@ beforeAll(async () => {
       clerkIssuer: clerk.issuer,
       launchAt: LAUNCH_AT,
       betaTesters: 'everyone before launch',
+      waitlistOfferCode: 'FIRSTYEAR',
     },
   })
   ownerUrl = (await migratedDatabase(environment)).ownerUrl
@@ -55,7 +56,7 @@ const signedUp = (id: string, email: string) =>
   atClerk('/_fake/clerk/users', { id, email, verified: true })
 
 describe('the offering', () => {
-  it('is waitlist for an Athlete whose email is on the waitlist, and default for one who is not', async () => {
+  it('is waitlist for an Athlete whose email is on the waitlist, until they had a trial, and default for one who is not', async () => {
     await atClerk('/v1/waitlist_entries', {
       email_address: 'early@example.com',
       notify: false,
@@ -65,8 +66,27 @@ describe('the offering', () => {
     const offering = async (user: string) =>
       OfferingAnswer.parse(await (await as(user, '/v1/offering')).json())
 
-    expect(await offering('user_early')).toEqual({ offering: 'waitlist' })
-    expect(await offering('user_later')).toEqual({ offering: 'default' })
+    expect(await offering('user_early')).toEqual({
+      offering: 'waitlist',
+      offerCode: 'FIRSTYEAR',
+      missedWaitlistOffer: false,
+    })
+    expect(await offering('user_later')).toEqual({
+      offering: 'default',
+      missedWaitlistOffer: false,
+    })
+
+    const { id } = await me('user_early')
+    await asOwner(
+      ownerUrl,
+      'insert into athletes.entitlements (athlete_id, had_trial) values ($1, true)',
+      [id]
+    )
+    // The code is for new subscribers only.
+    expect(await offering('user_early')).toEqual({
+      offering: 'default',
+      missedWaitlistOffer: true,
+    })
   })
 
   it('is not guessed while Clerk is failing', async () => {

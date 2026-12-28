@@ -37,6 +37,7 @@
     "BREVO_DOI_TEMPLATE_ID": "",
     "SEASON_LOG_CONFIRMED_URL": "",
     "LAUNCH_AT": "",
+    "WAITLIST_OFFER_CODE": "",
     "BETA_TESTERS": "nobody"
   },
   "services": [

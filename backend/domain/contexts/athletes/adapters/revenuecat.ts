@@ -47,7 +47,7 @@ const Subscriptions = z.object({
     z.object({
       id: z.string(),
       product_id: z.string().nullable(),
-      current_period_ends_at: moment,
+      ends_at: moment,
       gives_access: z.boolean(),
       auto_renewal_status: z.string(),
       status: z.string(),
@@ -67,6 +67,19 @@ const Customer = z.object({
     ),
   }),
 })
+
+const Backoff = z.object({ backoff_ms: z.number().positive() })
+
+const waitOf = async (response: Response): Promise<number | undefined> => {
+  const seconds = Number(response.headers.get('Retry-After'))
+  if (Number.isInteger(seconds) && seconds > 0) return seconds
+  const sent = Backoff.safeParse(await response.json().catch(() => undefined))
+  return sent.success ? Math.ceil(sent.data.backoff_ms / 1000) : undefined
+}
+
+// 423 is RevenueCat changing the customer in another request.
+const isPassing = (status: number): boolean =>
+  status === 423 || status === 429 || status >= 500
 
 type Unavailable = Extract<RevenueCatAnswer, { outcome: 'unavailable' }>
 
@@ -101,14 +114,8 @@ const ask = async (
     }
   ).catch(() => undefined)
   if (response === undefined) return { outcome: 'unavailable' }
-  if (response.status === 429 || response.status >= 500) {
-    const seconds = Number(response.headers.get('Retry-After'))
-    return {
-      outcome: 'unavailable',
-      retryAfterSeconds:
-        Number.isInteger(seconds) && seconds > 0 ? seconds : undefined,
-    }
-  }
+  if (isPassing(response.status))
+    return { outcome: 'unavailable', retryAfterSeconds: await waitOf(response) }
   return { outcome: 'answered', response }
 }
 
@@ -161,7 +168,7 @@ export const readRevenueCat = async (
         status: item.status,
         store: item.store,
         productId: item.product_id,
-        periodEndsAt: item.current_period_ends_at,
+        periodEndsAt: item.ends_at,
         renewal: item.auto_renewal_status,
       })
     }

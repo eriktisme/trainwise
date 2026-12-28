@@ -1,17 +1,21 @@
-import { type Offering, OfferingAnswer } from '@repo/contracts'
+import { OfferingAnswer } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import type { Context } from 'hono'
 import { routePath } from 'hono/route'
 
+import { entitlementOf } from '@/domain/contexts/athletes'
 import { ClerkRefused, isOnWaitlist } from '@/domain/platform/clerk'
 import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
-import { SERVICE, type V1 } from './requests'
+import { asSignedInAthlete, SERVICE, type V1 } from './requests'
 
 // Clerk named no wait.
 const RETRY_AFTER_SECONDS = 60
+
+const offer = (c: Context<V1>, answer: Partial<OfferingAnswer>) =>
+  c.json(OfferingAnswer.parse({ offering: 'default', ...answer }))
 
 /*
  * Which offering the paywall shows. With Clerk out of reach it answers 503
@@ -42,7 +46,15 @@ export const answerOffering = async (c: Context<V1>) => {
       'Retry-After': String(wait ?? RETRY_AFTER_SECONDS),
     })
   }
-  const offering: Offering =
-    lookup.outcome === 'on waitlist' ? 'waitlist' : 'default'
-  return c.json(OfferingAnswer.parse({ offering }))
+  if (lookup.outcome === 'not on waitlist') return offer(c, {})
+  // Settled here rather than on the phone, so one who had a trial is never sent the code.
+  const { hadTrial } = await asSignedInAthlete(c, (athlete) =>
+    entitlementOf(athlete)
+  )
+  if (hadTrial) return offer(c, { missedWaitlistOffer: true })
+  const code = c.env.WAITLIST_OFFER_CODE
+  return offer(c, {
+    offering: 'waitlist',
+    offerCode: code === '' ? undefined : code,
+  })
 }

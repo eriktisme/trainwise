@@ -18,6 +18,7 @@ export interface EntitledSubscription {
   readonly status: string
   readonly store: string
   readonly productId: string | null
+  /** The end of the last period paid for, which is the next one's once the store has renewed ahead of time. */
   readonly periodEndsAt: Date | null
   readonly renewal: string
 }
@@ -27,11 +28,17 @@ export const GRACE_PERIOD_DAYS = 16
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const RENEWING = ['will_renew', 'will_change_product', 'has_already_renewed']
+const RENEWED_EARLY = 'has_already_renewed'
 
-const kindOf = ({ status, store }: EntitledSubscription): EntitlementKind => {
+const RENEWING = ['will_renew', 'will_change_product', RENEWED_EARLY]
+
+const kindOf = ({
+  status,
+  store,
+  renewal,
+}: EntitledSubscription): EntitlementKind => {
   if (store === 'promotional') return 'granted'
-  if (status === 'trialing') return 'trial'
+  if (status === 'trialing') return renewal === RENEWED_EARLY ? 'paid' : 'trial'
   return status === 'in_grace_period' ? 'grace period' : 'paid'
 }
 
@@ -39,6 +46,20 @@ const storeOf = (store: string): EntitlementStore | null => {
   if (store === 'promotional') return null
   if (store === 'app_store') return 'app store'
   return store === 'play_store' ? 'play store' : 'other'
+}
+
+// The store may charge a day before the next period starts, and RevenueCat's end of access may still be the old one's.
+const accessEndOf = (
+  { renewal, periodEndsAt }: EntitledSubscription,
+  accessEndsAt: Date | null | undefined
+): Date | null => {
+  if (accessEndsAt === undefined) return periodEndsAt
+  return renewal === RENEWED_EARLY &&
+    accessEndsAt !== null &&
+    periodEndsAt !== null &&
+    periodEndsAt > accessEndsAt
+    ? periodEndsAt
+    : accessEndsAt
 }
 
 const endOf = ({ periodEndsAt }: EntitledSubscription): number =>
@@ -85,7 +106,7 @@ export const entitlementFrom = (
     }
   }
   const kind = kindOf(giving)
-  const endsAt = accessEndsAt === undefined ? giving.periodEndsAt : accessEndsAt
+  const endsAt = accessEndOf(giving, accessEndsAt)
   return {
     active: true,
     // RevenueCat's docs do not say its end counts the grace period, so one already past is put where the store's ends.

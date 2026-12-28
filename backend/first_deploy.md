@@ -533,7 +533,7 @@ Three parts wait for something that is not there yet:
 
 - **The webhook** stays disabled until the API that answers it is deployed.
 - **App Review** of the products waits for the first app version that has the subscription screen, since [Apple reviews a first subscription together with an app version](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/).
-- **The waitlist's codes** wait until the app is on the App Store, since [nobody can redeem one before](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-subscription-offer-codes/); the offer behind them can be made now.
+- **The waitlist's code** waits until the app is on the App Store, since [nobody can redeem one before](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-subscription-offer-codes/); the offer behind them can be made now.
 
 ### Apple: the account, the agreement and the lower commission
 
@@ -605,8 +605,12 @@ The waitlist's first year, on `trainwise.yearly` alone, as [Apple's guide to off
    An offer cannot be edited once it exists, so be sure of this answer first.
 5. Choose the same countries, then Pay up front, for 1 year, at USD 109.99 in the United States and EUR 99.99 in every euro country, and confirm.
 
-Create no codes yet.
-Apple's one-time-use codes expire at most six months after they are made, and [#578](https://github.com/eriktisme/trainwise/issues/578) decides how the app hands them out.
+Create no code yet: nobody can redeem one until the app is on the App Store.
+Then create one custom code with no end date for this offer, which every Athlete from the waitlist shares, and hand it to the next deploy, so the API can give it to them alone:
+
+```bash
+gh secret set WAITLIST_OFFER_CODE --env production   # paste the code when it asks
+```
 
 ### RevenueCat: the project, the entitlement and the offerings
 
@@ -727,7 +731,7 @@ With no value on the command line, [`gh secret set`](https://cli.github.com/manu
 Then check that all of them are there:
 
 ```bash
-gh secret list --env production     # 19 secrets
+gh secret list --env production     # 19 secrets, or 20 with the waitlist's code
 gh variable list --env production   # 15 variables, or 16 after step 12
 ```
 
