@@ -639,6 +639,7 @@ On the app's page, leave Track new purchases from server-to-server notifications
 
 1. Under API keys, choose New secret API key, name it `trainwise-api`, and choose version V2, since a key works with one version of [RevenueCat's API](https://www.revenuecat.com/docs/api-v2) only.
    Give it two permissions and no more: `customer_information:customers:read_write` and `customer_information:subscriptions:read`.
+   Open Customer information permissions and set them on their own rows, since the menu beside that heading sets every row at once.
    It begins `sk_`; copy it and keep it:
 
    ```bash
@@ -651,15 +652,17 @@ On the app's page, leave Track new purchases from server-to-server notifications
    pbpaste | tw_keep RevenueCat 'project id'
    ```
 
-2. Under Integrations, Webhooks, choose Add new configuration, name it `trainwise-api`, with the URL `https://api.trainwise.dev/webhooks/revenuecat`, for production and sandbox purchases, and every event.
-3. Turn on HMAC webhook signing, and copy the signing secret, which RevenueCat shows only once; if it is lost, Rotate secret makes a new one.
+2. Under Integrations, Webhooks, choose Add new configuration, name it `trainwise-api`, with the URL `https://api.trainwise.dev/webhooks/revenuecat`, for production and sandbox purchases, all apps, and Recommended events.
+   Those leave out only repeats of a trial's start and events about experiments, which say nothing about who has paid.
+   Set the Webhook status to Disabled, and save.
+3. Open the saved webhook, since the option is not there before, turn on HMAC webhook signing, and copy the signing secret, which RevenueCat shows only once; if it is lost, Rotate secret makes a new one.
    RevenueCat signs every webhook with it, as [its webhook guide](https://www.revenuecat.com/docs/integrations/webhooks#webhook-signature-verification-hmac) describes.
 
    ```bash
    pbpaste | tw_keep RevenueCat 'webhook signing secret'
    ```
 
-4. Set the Webhook status to Disabled, and save.
+4. Check that the list of webhooks shows it as Disabled.
    Once [#574](https://github.com/eriktisme/trainwise/issues/574) is deployed, set it to Active and send a test event.
 
 All three stay in 1Password for now: #574 adds their lines to step 9, with the code that reads them.
