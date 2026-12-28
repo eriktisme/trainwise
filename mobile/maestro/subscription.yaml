@@ -1,0 +1,65 @@
+# The account menu's Subscription row and its screen say the plan and the day it renews, and deleting the account warns that the store goes on billing it.
+appId: dev.trainwise.app
+---
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: subscription
+- runFlow:
+    file: sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: open-subscription
+      text: 'Subscription, 14 days free with your first season plan'
+    timeout: 30000
+- tapOn:
+    id: open-subscription
+- extendedWaitUntil:
+    visible: Not started yet
+    timeout: 15000
+- assertVisible:
+    id: restore-purchases
+- tapOn: Back to Home
+- runScript:
+    file: scripts/set-subscription.js
+    env:
+      STATE: active
+# A pull on Home fetches what the store told TrainWise.
+- extendedWaitUntil:
+    visible:
+      id: home-date
+    timeout: 15000
+- swipe:
+    direction: DOWN
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: open-subscription
+      text: 'Subscription, Renews on \d+ .*'
+    timeout: 30000
+- takeScreenshot: account-menu-subscription-${THEME || 'default'}
+- tapOn:
+    id: open-subscription
+- extendedWaitUntil:
+    visible:
+      id: subscription-headline
+      text: 'Yearly, renews on \d+ .*'
+    timeout: 15000
+- assertVisible:
+    id: manage-subscription
+- assertVisible:
+    id: ask-refund
+- takeScreenshot: subscription-${THEME || 'default'}
+- tapOn: Back to Home
+- tapOn:
+    id: account
+- tapOn:
+    id: open-delete-account
+- scrollUntilVisible:
+    element: Cancel in the App Store
+- takeScreenshot: delete-account-subscribed-${THEME || 'default'}

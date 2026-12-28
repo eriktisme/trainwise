@@ -15,12 +15,13 @@ export const readEntitlement = (
 /** Whole on every page; the same as the phone holds is left alone, so no screen redraws for nothing. */
 export const replaceEntitlement = (
   tx: PhoneDatabase,
-  { endsAt, ...given }: Entitlement
+  { endsAt, billing, ...given }: Entitlement
 ): void => {
   const row: EntitlementRow = {
     id: 1,
     ...given,
     endsAt: endsAt === null ? null : new Date(endsAt),
+    billing: billing ?? null,
   }
   const held = readEntitlement(tx)
   if (
@@ -29,6 +30,7 @@ export const replaceEntitlement = (
     held.endsAt?.getTime() === row.endsAt?.getTime() &&
     held.kind === row.kind &&
     held.store === row.store &&
+    held.billing === row.billing &&
     held.renews === row.renews &&
     held.hadTrial === row.hadTrial
   )

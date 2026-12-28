@@ -1116,6 +1116,7 @@ export const entitlement = sqliteTable(
     endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
     kind: text('kind').$type<Entitlement['kind']>(),
     store: text('store').$type<Entitlement['store']>(),
+    billing: text('billing').$type<NonNullable<Entitlement['billing']>>(),
     renews: integer('renews', { mode: 'boolean' }).notNull(),
     hadTrial: integer('had_trial', { mode: 'boolean' }).notNull(),
   },

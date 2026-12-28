@@ -4,15 +4,13 @@ import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
-import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { useUpdatesUntil } from '@/update/keep-updating'
-import { updateNow } from '@/update/background'
 import { Screen } from '@/ui/screen'
-import { LONGER_AFTER_MS } from '@/ui/wait-stage'
 
+import { accessArrived, awaitAccess } from './await-access'
 import {
   DRAFT_TO_ACCEPT_TABLES,
   keepThenAsk,
@@ -21,7 +19,7 @@ import {
   stillWaits,
   UNCLEAR_PURCHASE_TABLES,
 } from './draft-to-accept'
-import { ENTITLEMENT_TABLES, hasAccess, readEntitlement } from './entitlement'
+import { ENTITLEMENT_TABLES, readEntitlement } from './entitlement'
 import { whileOpen } from './follow'
 import type { PricedPlan } from './offer'
 import { type Bought, checked, mayBuy } from './outcome'
@@ -40,23 +38,6 @@ import { useOffer } from './use-offer'
 const TERMS =
   'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 const PRIVACY = 'https://docs.trainwise.dev/getting-started/privacy'
-
-const ASK_EVERY_MS = 2000
-
-const accessArrived = (db: Database): boolean => hasAccess(db, new Date())
-
-// Keeps the button working while TrainWise hears of the purchase, which usually takes seconds.
-const awaitAccess = async (db: Database): Promise<void> => {
-  const until = Date.now() + LONGER_AFTER_MS
-  while (!accessArrived(db) && Date.now() < until) {
-    await Promise.race([
-      updateNow(db),
-      new Promise((resolve) => setTimeout(resolve, until - Date.now())),
-    ])
-    if (!accessArrived(db))
-      await new Promise((resolve) => setTimeout(resolve, ASK_EVERY_MS))
-  }
-}
 
 const choose = (_: PricedPlan['id'], next: PricedPlan['id']) => next
 
