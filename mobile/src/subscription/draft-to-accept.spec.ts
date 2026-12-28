@@ -10,10 +10,14 @@ import { runUpdate } from '@/update/update'
 import {
   acceptOnAccess,
   keepOutcome,
+  keepThenAsk,
   needsAccess,
+  readDraftToAccept,
   readUnclearPurchase,
+  stillWaits,
   takeDraftToAccept,
 } from './draft-to-accept'
+import { readEntitlement } from './entitlement'
 
 const NOW = new Date('2026-12-07T10:00:00Z')
 
@@ -101,7 +105,7 @@ describe('the plan an Athlete subscribed for', () => {
   it('is accepted once, and only when access arrives', async () => {
     const { db, update } = phone()
     await update({ seasonPlans: { current: null, draft } })
-    acceptOnAccess(db, draft.id)
+    acceptOnAccess(db, draft.id, NOW)
     expect(takeDraftToAccept(db, NOW)).toBeUndefined()
     await update({ entitlement: access })
     expect(takeDraftToAccept(db, NOW)).toBe(draft.id)
@@ -111,7 +115,7 @@ describe('the plan an Athlete subscribed for', () => {
   it('is not accepted when another Draft has replaced it', async () => {
     const { db, update } = phone()
     await update({ seasonPlans: { current: null, draft } })
-    acceptOnAccess(db, draft.id)
+    acceptOnAccess(db, draft.id, NOW)
     await update({
       entitlement: access,
       seasonPlans: { current: null, draft: newer },
@@ -121,7 +125,7 @@ describe('the plan an Athlete subscribed for', () => {
 
   it('is the one tapped last, when an earlier one was kept', async () => {
     const { db, update } = phone()
-    acceptOnAccess(db, draft.id)
+    acceptOnAccess(db, draft.id, NOW)
     await update({
       entitlement: access,
       seasonPlans: { current: null, draft: newer },
@@ -147,5 +151,31 @@ describe('the plan an Athlete subscribed for', () => {
     expect(readUnclearPurchase(db)).toBeDefined()
     keepOutcome(db, 'nothing to restore', undefined, NOW)
     expect(readUnclearPurchase(db)).toBeUndefined()
+  })
+
+  it('is kept before TrainWise is asked, so closing the app then loses nothing', async () => {
+    const { db } = phone()
+    let kept: unknown
+    await keepThenAsk(db, 'unclear', draft.id, async () => {
+      kept = readUnclearPurchase(db)?.draftId
+    })
+    expect(kept).toBe(draft.id)
+  })
+})
+
+const ended = (at: number) => ({
+  entitlement: { ...noAccess, endsAt: new Date(at).toISOString() },
+})
+
+describe('a subscription bought without a plan to accept', () => {
+  it('is not offered again until access arrives, or has come and ended', async () => {
+    const { db, update } = phone()
+    const waits = () => stillWaits(readDraftToAccept(db), readEntitlement(db))
+    // Subscribing again: the earlier one ended before this purchase.
+    await update(ended(NOW.getTime() - 1000))
+    keepOutcome(db, 'bought', undefined, NOW)
+    expect(waits()).toBe(true)
+    await update(ended(NOW.getTime() + 1000))
+    expect(waits()).toBe(false)
   })
 })

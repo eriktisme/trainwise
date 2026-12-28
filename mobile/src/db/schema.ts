@@ -1122,16 +1122,15 @@ export const entitlement = sqliteTable(
   (table) => [check('entitlement_one_row', sql`${table.id} = 1`)]
 )
 
-/**
- * The first Season Plan's Draft the Athlete accepted and then subscribed
- * for, one row, kept until TrainWise confirms their access, so it is
- * accepted then even if the app was closed meanwhile.
- */
+/** The purchase that waits for access, and the Draft to accept once it arrives, if it was made for one. */
 export const draftToAccept = sqliteTable(
   'draft_to_accept',
   {
     id: integer('id').primaryKey(),
-    draftId: text('draft_id').notNull(),
+    draftId: text('draft_id'),
+    boughtAt: integer('bought_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(new Date(0)),
   },
   (table) => [check('draft_to_accept_one_row', sql`${table.id} = 1`)]
 )

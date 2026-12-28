@@ -5,8 +5,8 @@ import * as schema from '@/db/schema'
 import { readSeasonPlans } from '@/plan/rows'
 import type { PhoneDatabase } from '@/update/update'
 
-import { hasAccess, readEntitlement } from './entitlement'
-import type { Bought } from './outcome'
+import { type EntitlementRow, hasAccess, readEntitlement } from './entitlement'
+import { type Bought, mayBuy } from './outcome'
 
 /** Whether accepting this Draft waits for a subscription: only the first Season Plan does, and only once TrainWise has said there is no access. */
 export const needsAccess = (db: PhoneDatabase, now: Date): boolean =>
@@ -14,18 +14,30 @@ export const needsAccess = (db: PhoneDatabase, now: Date): boolean =>
   readEntitlement(db) !== undefined &&
   !hasAccess(db, now)
 
-/** Keeps the Draft to accept once TrainWise confirms the access just bought. */
-export const acceptOnAccess = (db: PhoneDatabase, draftId: string): void => {
+/** Keeps a purchase until access arrives, and the Draft to accept then, if it was made for one. */
+export const acceptOnAccess = (
+  db: PhoneDatabase,
+  draftId: string | undefined,
+  boughtAt: Date
+): void => {
+  const row = { draftId: draftId ?? null, boughtAt }
   db.insert(schema.draftToAccept)
-    .values({ id: 1, draftId })
-    .onConflictDoUpdate({ target: schema.draftToAccept.id, set: { draftId } })
+    .values({ id: 1, ...row })
+    .onConflictDoUpdate({ target: schema.draftToAccept.id, set: row })
     .run()
 }
 
 export const DRAFT_TO_ACCEPT_TABLES = [schema.draftToAccept]
 
-export const readDraftToAccept = (db: PhoneDatabase): string | undefined =>
-  db.select().from(schema.draftToAccept).get()?.draftId
+export const readDraftToAccept = (db: PhoneDatabase) =>
+  db.select().from(schema.draftToAccept).get()
+
+/** Whether a purchase still waits for access. One whose access came and ended while the phone was off no longer does, so it may be made again. */
+export const stillWaits = (
+  bought: ReturnType<typeof readDraftToAccept>,
+  held: EntitlementRow | undefined
+): boolean =>
+  bought !== undefined && !(held?.endsAt && held.endsAt > bought.boughtAt)
 
 export const UNCLEAR_PURCHASE_TABLES = [schema.unclearPurchase]
 
@@ -51,13 +63,25 @@ export const keepOutcome = (
   const draftId = tapped ?? readUnclearPurchase(db)?.draftId ?? undefined
   if (outcome === 'unclear') keepUnclear(db, draftId)
   else clearTable(db, schema.unclearPurchase)
-  if (outcome === 'bought' && draftId !== undefined) acceptOnAccess(db, draftId)
+  if (outcome === 'bought') acceptOnAccess(db, draftId, now)
+}
+
+/** Keeps how it ended before asking TrainWise, which can take long enough for the app to be closed. */
+export const keepThenAsk = async (
+  db: PhoneDatabase,
+  outcome: Bought,
+  tapped: string | undefined,
+  ask: () => Promise<unknown>
+): Promise<void> => {
+  keepOutcome(db, outcome, tapped, new Date())
+  if (!mayBuy(outcome)) await ask()
 }
 
 /** Has an earlier purchase that still waits accept this Draft, the one tapped last. */
 export const waitsFor = (db: PhoneDatabase, tapped: string): void => {
   const kept = readDraftToAccept(db)
-  if (kept !== undefined && kept !== tapped) acceptOnAccess(db, tapped)
+  if (kept !== undefined && kept.draftId !== tapped)
+    acceptOnAccess(db, tapped, kept.boughtAt)
   const unclear = readUnclearPurchase(db)
   if (unclear !== undefined && unclear.draftId !== tapped)
     keepUnclear(db, tapped)
@@ -76,7 +100,7 @@ export const takeDraftToAccept = (
 ): string | undefined => {
   if (!hasAccess(db, now)) return undefined
   const draftId =
-    tapped ?? readDraftToAccept(db) ?? readUnclearPurchase(db)?.draftId
+    tapped ?? readDraftToAccept(db)?.draftId ?? readUnclearPurchase(db)?.draftId
   clearTable(db, schema.draftToAccept)
   clearTable(db, schema.unclearPurchase)
   if (draftId === undefined || draftId === null) return undefined

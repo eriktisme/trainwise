@@ -26,6 +26,10 @@ export const daysBefore = (at: Date, days: number): Date =>
 export const cancelBy = (endsAt: Date): Date =>
   daysBefore(new Date(endsAt.getTime() - DAY_MS), 1)
 
+/** The start of this minute, not of the day: a trial counts hours from the moment it starts. */
+export const thisMinute = (at: Date): Date =>
+  new Date(Math.floor(at.getTime() / 60_000) * 60_000)
+
 /** The days that matter for a trial started now, in words. */
 export const trialDays = (now: Date) => {
   const endsAt = new Date(now.getTime() + TRIAL_DAYS * DAY_MS)

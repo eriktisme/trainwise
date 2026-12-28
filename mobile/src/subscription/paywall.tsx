@@ -6,7 +6,6 @@ import { View } from 'react-native'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
-import { useToday } from '@/format/today'
 import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { useUpdatesUntil } from '@/update/keep-updating'
@@ -16,9 +15,10 @@ import { LONGER_AFTER_MS } from '@/ui/wait-stage'
 
 import {
   DRAFT_TO_ACCEPT_TABLES,
-  keepOutcome,
+  keepThenAsk,
   readDraftToAccept,
   readUnclearPurchase,
+  stillWaits,
   UNCLEAR_PURCHASE_TABLES,
 } from './draft-to-accept'
 import { ENTITLEMENT_TABLES, hasAccess, readEntitlement } from './entitlement'
@@ -33,6 +33,7 @@ import {
   paywallTitle,
 } from './paywall-view'
 import { buy, checkAgain, restore } from './store'
+import { useNow } from './use-now'
 import { useOffer } from './use-offer'
 
 // Apple's standard terms of use, which hold for an app that sets none of its own.
@@ -74,7 +75,7 @@ interface PaywallProps {
 export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
   const db = useDatabase()
   const router = useRouter()
-  const now = useToday()
+  const now = useNow()
   const held = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
   const bought = useLiveQuery(readDraftToAccept, DRAFT_TO_ACCEPT_TABLES)
   const unclear = useLiveQuery(readUnclearPurchase, UNCLEAR_PURCHASE_TABLES)
@@ -90,11 +91,9 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
   // Returned, so the button is busy until it ends and ignores a second tap.
   const run = async (act: () => Promise<Bought>) => {
     const next = await act()
-    // TrainWise may know more than the store said.
-    if (next === 'unclear') await updateNow(db)
-    // Kept before the wait, so the plan is accepted even if the app closes now.
-    keepOutcome(db, next, draftId, new Date())
-    if (next === 'bought') await awaitAccess(db)
+    await keepThenAsk(db, next, draftId, () =>
+      next === 'bought' ? awaitAccess(db) : updateNow(db)
+    )
     startTransition(() => setOutcome(next))
     return next
   }
@@ -117,10 +116,8 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
   const outcome = unclear === undefined ? attempt : 'unclear'
   const check = () =>
     run(async () => checked(await checkAgain(), (await updateNow(db)).ok))
-  // One that has ended since may be bought again, whatever Draft still waits for it.
-  const lapsed = held !== undefined && !held.active && held.endsAt !== null
   const accepting = draftId !== undefined
-  const slow = outcome === 'bought' || (bought !== undefined && !lapsed)
+  const slow = outcome === 'bought' || stillWaits(bought, held)
 
   return (
     <View
