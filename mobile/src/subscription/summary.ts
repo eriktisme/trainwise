@@ -30,6 +30,10 @@ export interface SubscriptionSummary {
 const PLANS = { monthly: 'Monthly', yearly: 'Yearly' } as const
 const EACH = { monthly: 'every month', yearly: 'every year' } as const
 
+// On one line, so large text never parts a day from its month.
+const dayOf = (at: Date, today: Date): string =>
+  formatDayOfYear(at, today).replaceAll(' ', '\u00a0')
+
 const STILL_READABLE = 'You can still read all your training after that day.'
 
 const never: SubscriptionSummary = {
@@ -68,7 +72,7 @@ export const summaryOf = (
 ): SubscriptionSummary | undefined => {
   if (held === undefined) return undefined
   const { active, endsAt, kind, billing, renews, hadTrial } = held
-  const day = endsAt === null ? undefined : formatDayOfYear(endsAt, today)
+  const day = endsAt === null ? undefined : dayOf(endsAt, today)
   if (!active) return endsAt === null && !hadTrial ? never : endedOn(day)
   const isPast = endsAt !== null && endsAt < today
   // One that renews has most likely done so, which the phone hears with its next Update.
@@ -107,7 +111,7 @@ export const summaryOf = (
   const stopBy =
     cancelBy(endsAt) < today
       ? undefined
-      : `Cancel by ${formatDayOfYear(cancelBy(endsAt), today)}`
+      : `Cancel by ${dayOf(cancelBy(endsAt), today)}`
   const again = `renews by itself${billing === null ? '' : ` ${EACH[billing]}`}`
   if (kind === 'trial')
     return {
@@ -152,7 +156,7 @@ export const stillBilled = (
     store,
     message:
       held.kind === 'trial' && held.endsAt !== null && held.endsAt >= today
-        ? `You start paying for it on ${formatDayOfYear(held.endsAt, today)}, unless you cancel it in ${store}.`
+        ? `You start paying for it on ${dayOf(held.endsAt, today)}, unless you cancel it in ${store}.`
         : `You keep paying for it until you cancel it in ${store}.`,
   }
 }

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import type { EntitlementRow } from './entitlement'
-import { stillBilled, summaryOf } from './summary'
+import * as summary from './summary'
+
+// The dates' spaces never break a line, which these read past.
+const plain = <T>(words: T): T =>
+  words === undefined
+    ? words
+    : JSON.parse(JSON.stringify(words).replaceAll('\u00a0', ' '))
+const summaryOf = (...given: Parameters<typeof summary.summaryOf>) =>
+  plain(summary.summaryOf(...given))
+const stillBilled = (...given: Parameters<typeof summary.stillBilled>) =>
+  plain(summary.stillBilled(...given))
 
 const TODAY = new Date(2027, 10, 5)
 
@@ -32,12 +42,12 @@ describe('the Subscription screen', () => {
   })
 
   it('names the last day to cancel a trial without paying, offers no refund, and stops naming it once it has passed', () => {
-    const summary = summaryOf(trial, TODAY)
-    expect(summary).toMatchObject({
+    const said = summaryOf(trial, TODAY)
+    expect(said).toMatchObject({
       row: 'Free until 17 November',
       step: 'manage',
     })
-    expect(summary?.explanation).toContain('Cancel by 15 November')
+    expect(said?.explanation).toContain('Cancel by 15 November')
     expect(summaryOf(trial, new Date(2027, 10, 15))?.explanation).toContain(
       'Cancel by 15 November'
     )
@@ -53,21 +63,21 @@ describe('the Subscription screen', () => {
   })
 
   it('sends a failed payment to the store it was bought in', () => {
-    const summary = summaryOf(
+    const said = summaryOf(
       held({ kind: 'grace period', store: 'play store', renews: false }),
       TODAY
     )
-    expect(summary?.step).toBe('update payment')
-    expect(summary?.caution).toContain('Google Play')
+    expect(said?.step).toBe('update payment')
+    expect(said?.caution).toContain('Google Play')
   })
 
   it('offers no store for time TrainWise gave', () => {
-    const summary = summaryOf(
+    const said = summaryOf(
       held({ kind: 'granted', store: null, billing: null, renews: false }),
       TODAY
     )
-    expect(summary?.row).toBe('Free until 12 May 2028')
-    expect(summary?.step).toBeUndefined()
+    expect(said?.row).toBe('Free until 12 May 2028')
+    expect(said?.step).toBeUndefined()
   })
 
   it('offers to subscribe again once it ended, also when the phone has not heard since', () => {
@@ -87,7 +97,7 @@ describe('the Subscription screen', () => {
   })
 
   it('offers no purchase before the first Season Plan', () => {
-    const summary = summaryOf(
+    const said = summaryOf(
       held({
         active: false,
         endsAt: null,
@@ -99,8 +109,8 @@ describe('the Subscription screen', () => {
       }),
       TODAY
     )
-    expect(summary?.headline).toBe('Not started yet')
-    expect(summary?.step).toBeUndefined()
+    expect(said?.headline).toBe('Not started yet')
+    expect(said?.step).toBeUndefined()
   })
 })
 

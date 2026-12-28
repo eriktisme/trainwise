@@ -18,6 +18,11 @@ Signing out therefore leaves the SDK as it is, and the next person to sign in re
 `/subscribe?from=Today` opens it from any screen and goes back there, with no plan to accept.
 Accept on a first Season Plan names its Draft instead, which is accepted once access arrives.
 
+## Changing, cancelling and refunds
+
+The Subscription screen shows what TrainWise last said, and leaves everything else to the store it was bought in, because only the store can change what it bills.
+Its words for each state are in `summary.ts`, and the gallery shows them all.
+
 ## Buying on the simulator
 
 A development build buys from the fake RevenueCat that comes with `pnpm env:start backend`, whichever key is set.
@@ -29,7 +34,7 @@ pnpm --filter mobile storekit <udid>
 ```
 
 The simulator keeps it until the app is uninstalled.
-`POST /v1/_fake/trial` at the fake starts a trial without it, for whoever is signed in to the app.
+`POST /v1/_fake/trial` at the fake starts a trial without it, for whoever is signed in to the app, and `POST /v1/_fake/subscription` puts theirs in any state, such as cancelled.
 
 ## Owner choices
 

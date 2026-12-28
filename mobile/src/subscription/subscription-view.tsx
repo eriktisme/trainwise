@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { Text as NativeText, View } from 'react-native'
 
 import { Button } from '@/ui/button'
 import { ListRow } from '@/ui/list-row'
@@ -46,9 +46,13 @@ export function SubscriptionView({
   return (
     <View className="gap-6">
       <View className="gap-2">
-        <Text testID="subscription-headline" className={HEADLINE}>
+        <NativeText
+          testID="subscription-headline"
+          maxFontSizeMultiplier={2}
+          className="font-sans text-2xl font-bold text-foreground"
+        >
           {headline}
-        </Text>
+        </NativeText>
         {explanation === undefined ? null : <Text>{explanation}</Text>}
       </View>
       {caution === undefined ? null : (
@@ -114,8 +118,6 @@ export function SubscriptionView({
     </View>
   )
 }
-
-const HEADLINE = 'text-2xl font-semibold'
 
 function Outcome({
   outcome,

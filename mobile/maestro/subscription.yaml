@@ -40,7 +40,7 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible:
       id: open-subscription
-      text: 'Subscription, Renews on \d+ .*'
+      text: 'Subscription, Renews on \d+.*'
     timeout: 30000
 - takeScreenshot: account-menu-subscription-${THEME || 'default'}
 - tapOn:
@@ -48,7 +48,7 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible:
       id: subscription-headline
-      text: 'Yearly, renews on \d+ .*'
+      text: 'Yearly, renews on \d+.*'
     timeout: 15000
 - assertVisible:
     id: manage-subscription
