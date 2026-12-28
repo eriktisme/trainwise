@@ -70,15 +70,9 @@ tags:
 - tapOn: OK
 # TrainWise hears of it from RevenueCat, and accepts the plan already tapped Accept on.
 - extendedWaitUntil:
-    notVisible:
-      id: paywall
+    visible:
+      id: tab-plan
     timeout: 60000
-# Asked once the trial has started, for the reminder before it ends.
-- runFlow:
-    when:
-      visible: Allow
-    commands:
-      - tapOn: Allow
 - scrollUntilVisible:
     element:
       id: plan-status

@@ -11,6 +11,6 @@ appId: dev.trainwise.app
     commands:
       - runScript: ../scripts/start-trial.js
       - extendedWaitUntil:
-          notVisible:
-            id: paywall
+          visible:
+            id: tab-plan
           timeout: 45000
