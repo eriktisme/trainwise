@@ -541,10 +541,13 @@ Do these in order: Apple allows no new app or product until the agreement is acc
    RevenueCat's guide says [a new D-U-N-S Number can take up to two weeks](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/app-store-connect-setup-guide).
 2. In [App Store Connect](https://appstoreconnect.apple.com), open Business, then the Agreements tab, find the Paid Apps row, choose View and Agree to Terms, and accept, as [Apple's guide](https://developer.apple.com/help/app-store-connect/manage-agreements/sign-and-update-agreements/) describes.
    Only the Account Holder can, and it cannot be undone.
-3. On the same tab, add a bank account under Bank Accounts, and complete each form under Tax Forms.
+3. On the same tab, complete each form under Tax Forms, then add a bank account under Bank Accounts, which Apple processes once the forms are in.
    Every developer fills in a US tax form, also outside the United States.
+   Check each form before you submit it: [only Apple can change one afterwards](https://developer.apple.com/help/app-store-connect/manage-tax-information/provide-tax-information/).
 4. Under Compliance on the same tab, complete the Digital Services Act requirements.
    Apple shows a trader's address, phone number and email address on the app's page in the EU, so choose ones that may be public.
+   For an organization that is the address of its D-U-N-S Number; an individual may give a P.O. Box.
+   Have a document ready that proves the address.
 5. As soon as the agreement is accepted, [enroll in the App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/), which lowers Apple's commission to 15%.
    It asks for every other developer account you own or control.
    The lower rate starts 15 days after the end of Apple's fiscal month in which it approves you, so do not leave this until launch.
@@ -571,6 +574,7 @@ Do these in order: Apple allows no new app or product until the agreement is acc
    See Additional Prices shows more prices to choose from.
 6. On each product, under Availability, choose the countries to sell in.
 7. On each product, under Purchase Options, choose Edit and answer No to multiple seats, which [Apple allows by default](https://developer.apple.com/help/app-store-connect/manage-subscriptions/manage-purchase-options-for-auto-renewable-subscriptions): a subscription is for one Athlete.
+   Leave the App Store as the only place to buy it.
 8. Leave Family Sharing off on both, since each family member would have their own Spend Cap.
    [Apple does not let you turn it off again](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/turn-on-family-sharing-for-in-app-purchases/).
 9. In the group, choose Edit Order, and put both products on the same level, since both unlock everything.
@@ -593,7 +597,7 @@ The waitlist's first year, on `trainwise.yearly` alone, as [Apple's guide to off
 
 1. Under Subscription Prices, choose the add button, then Create Offer Codes, and enter the reference name `waitlist-first-year`.
 2. Leave the box that stops the subscription renewing unticked, so the second year renews at the normal price.
-3. Under customer eligibility, choose New subscribers only.
+3. Under customer eligibility, choose New subscribers, and nothing else.
 4. When asked whether people can redeem both the code and the introductory offer, choose Yes, so the 14 free days come before the first year is paid.
    An offer cannot be edited once it exists, so be sure of this answer first.
 5. Choose the same countries, then Pay up front, for 1 year, at USD 109.99 in the United States and EUR 99.99 in every euro country, and confirm.
@@ -627,15 +631,24 @@ RevenueCat is free until it tracks 2,500 US dollars of sales a month, then takes
 An offering holds products, not discounts, so `waitlist` only tells the app whom to show the first year offer to.
 The lower price comes from redeeming a code.
 
-In Project settings, General, under Handling multiple app user IDs, choose [Keep with original App User ID](https://www.revenuecat.com/docs/projects/restore-behavior), since a subscription belongs to one Athlete.
+In Project settings, General, under Handling multiple app user IDs, choose [Transfer if there are no active subscriptions](https://www.revenuecat.com/docs/projects/restore-behavior).
+An active subscription then stays with the Athlete who bought it, and someone whose subscription ended can subscribe again from a new account.
+On the app's page, leave Track new purchases from server-to-server notifications off, as [RevenueCat recommends with that choice](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications).
 
 ### RevenueCat: the API key and the webhook
 
-1. Under API keys, choose New secret API key, name it `trainwise-api`, and choose version V1, the version of [RevenueCat's API](https://www.revenuecat.com/docs/api-v1) that returns a subscriber with their entitlements.
+1. Under API keys, choose New secret API key, name it `trainwise-api`, and choose version V2, since a key works with one version of [RevenueCat's API](https://www.revenuecat.com/docs/api-v2) only.
+   Give it two permissions and no more: `customer_information:customers:read_write` and `customer_information:subscriptions:read`.
    It begins `sk_`; copy it and keep it:
 
    ```bash
    pbpaste | tw_keep RevenueCat 'secret api key'
+   ```
+
+   Every request names the project too, so copy its ID from Project settings, General:
+
+   ```bash
+   pbpaste | tw_keep RevenueCat 'project id'
    ```
 
 2. Under Integrations, Webhooks, choose Add new configuration, name it `trainwise-api`, with the URL `https://api.trainwise.dev/webhooks/revenuecat`, for production and sandbox purchases, and every event.
@@ -649,7 +662,7 @@ In Project settings, General, under Handling multiple app user IDs, choose [Keep
 4. Set the Webhook status to Disabled, and save.
    Once [#574](https://github.com/eriktisme/trainwise/issues/574) is deployed, set it to Active and send a test event.
 
-Both secrets stay in 1Password for now: #574 adds their lines to step 9, with the code that reads them.
+All three stay in 1Password for now: #574 adds their lines to step 9, with the code that reads them.
 
 ## 9. GitHub: fill in the production Environment
 
