@@ -4,7 +4,7 @@ import { formatDayOfYear } from '@/format/format'
 export const TRIAL_DAYS = 14
 
 /** How long before the trial ends its reminder comes. */
-export const REMIND_DAYS_BEFORE = 2
+export const REMIND_DAYS_BEFORE = 3
 
 /** The same clock time, this many days before. */
 export const daysBefore = (at: Date, days: number): Date =>

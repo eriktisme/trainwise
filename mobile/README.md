@@ -533,7 +533,7 @@ The owner set the first three; the others are defaults.
 | Home's coming days                                 | Up to 3                                                                      | `NEXT_DAYS`                                                 |
 | The reminder to set an accepted Threshold          | Until it changes, or for 14 days                                             | `REMINDER_DAYS` in `src/thresholds/proposal-view.ts`        |
 | Daily reminders scheduled ahead                    | 7 days                                                                       | `REMINDER_DAYS` in `src/notifications/reminder.ts`          |
-| The trial, and its reminder                        | 14 days, 2 before it ends                                                    | `TRIAL_DAYS` and `REMIND_DAYS_BEFORE`                       |
+| The trial, and its reminder                        | 14 days, 3 before it ends                                                    | `TRIAL_DAYS` and `REMIND_DAYS_BEFORE`                       |
 | A Workout Review still notifies                    | 2 days after it was written                                                  | `RECENT_MS` in `src/notifications/workout-reviews.ts`       |
 | Apple Health is read back                          | 43 days, today included                                                      | `HEALTH_DAYS`                                               |
 | Last night's sleep is sent                         | Once the athlete opens the app, or 2 hours after it ended                    | `NIGHT_OVER_MS`                                             |
@@ -565,6 +565,7 @@ The owner set the first three; the others are defaults.
 - Check-ins have a switch in the Coach's settings, which changes only the Notification (`notifyCheckIns`).
 - A Forecast's row leads with its range, then its date and distance (`src/forecast/forecast-rows.tsx`).
 - A Workout Review waits in Waiting for you, as an Insight does (`src/waiting/waiting.tsx`).
+- The trial's reminder comes three days before the trial ends, so a full day is left before the last day to cancel (`REMIND_DAYS_BEFORE`).
 - A crash report is always sent, whatever the athlete answered about how they use the app, because it is how a bug that hit them gets fixed.
   It says who they are only if they allowed product events (`nameInCrashReports`).
 

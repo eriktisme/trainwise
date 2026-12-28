@@ -9,9 +9,9 @@ import type { Notifier } from './notice'
 import type { Reminder } from './reminder'
 
 /**
- * The reminder that the free trial is about to end, two days before it does,
- * with the date and the price, `price` being such as "€129.99 a year". Its
- * day is the last to cancel without paying, so quiet hours bring it forward,
+ * The reminder that the free trial is about to end, with the date and the
+ * price, `price` being such as "€129.99 a year". It leaves a full day before
+ * the last day to cancel without paying, so quiet hours bring it forward,
  * never to the next day. None without a trial that will turn into a paid
  * subscription, so cancelling takes it away.
  */

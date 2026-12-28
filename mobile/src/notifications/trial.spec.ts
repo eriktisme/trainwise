@@ -69,9 +69,9 @@ const phone = (permission: Permission = 'granted') => {
 }
 
 describe('the reminder that the trial is ending', () => {
-  it('comes two days before, with the date and the price', async () => {
+  it('comes three days before, with the date and the price', async () => {
     const reminder = await phone()(trial)
-    expect(reminder?.at).toEqual(new Date(2026, 11, 19, 18, 30))
+    expect(reminder?.at).toEqual(new Date(2026, 11, 18, 18, 30))
     expect(reminder?.title).toContain('21 December')
     expect(reminder?.body).toContain('€129.99 a year')
   })
@@ -87,7 +87,7 @@ describe('the reminder that the trial is ending', () => {
   })
 
   it('is not scheduled again after it came', async () => {
-    expect(await phone()(trial, new Date(2026, 11, 19, 18, 31))).toBeUndefined()
+    expect(await phone()(trial, new Date(2026, 11, 18, 18, 31))).toBeUndefined()
   })
 
   it('is not scheduled without permission to notify', async () => {
@@ -98,7 +98,7 @@ describe('the reminder that the trial is ending', () => {
     ['before quiet hours that begin that evening', '18:00', '07:00', [17, 59]],
     ['after quiet hours that end that day', '22:00', '19:00', [19, 0]],
   ] as const)(
-    'comes %s, still on the day to cancel',
+    'comes %s, still a full day before the last to cancel',
     async (_, from, until, at) => {
       const settings = {
         ...DEFAULT_COACH_SETTINGS,
@@ -107,7 +107,7 @@ describe('the reminder that the trial is ending', () => {
         quietUntil: until,
       } as const
       const reminder = await phone()(trial, NOW, settings)
-      expect(reminder?.at).toEqual(new Date(2026, 11, 19, ...at))
+      expect(reminder?.at).toEqual(new Date(2026, 11, 18, ...at))
     }
   )
 })
