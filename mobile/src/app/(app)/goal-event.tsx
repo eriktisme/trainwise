@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState, useMemo } from 'react'
 import { Alert, View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { confirmSaved } from '@/ui/saved'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -121,7 +122,11 @@ function GoalEventForm({
     startGoalEventForm(start)
   )
   const act = (action: GoalEventFormAction) =>
-    startTransition(() => dispatch(action))
+    startChange(db, () => startTransition(() => dispatch(action)))
+  // Before the keyboard opens, so nothing is typed that could not be kept.
+  const onField = () => {
+    startChange(db, () => {})
+  }
   const edit = (change: Partial<GoalEventInput>) =>
     act({ type: 'edit', change })
   const { input, problems } = state
@@ -129,8 +134,11 @@ function GoalEventForm({
 
   const remove = () => {
     if (event === null) return
+    startChange(db, () => confirmRemove(event))
+  }
+  const confirmRemove = ({ id, name }: GoalEvent) =>
     Alert.alert(
-      `Remove ${event.name}?`,
+      `Remove ${name}?`,
       'TrainWise stops planning your season around it.',
       [
         { text: 'Cancel', style: 'cancel' },
@@ -143,13 +151,12 @@ function GoalEventForm({
             else router.back()
             saveChange(db, {
               name: 'removeGoalEvent',
-              payload: { id: event.id },
+              payload: { id },
             })
           },
         },
       ]
     )
-  }
 
   return (
     <View testID="goal-event" className="flex-1 bg-background">
@@ -158,6 +165,7 @@ function GoalEventForm({
         back={back}
       >
         <TextField
+          onFocus={onField}
           testID="goal-event-name"
           label="Event"
           defaultValue={start.name}
@@ -199,6 +207,7 @@ function GoalEventForm({
         </View>
         <View className="gap-2">
           <TextField
+            onFocus={onField}
             key={state.presets}
             testID="goal-event-distance"
             label="Distance in km"
@@ -249,6 +258,7 @@ function GoalEventForm({
             ))}
           </View>
           <TextField
+            onFocus={onField}
             testID="goal-event-climbing"
             label="Total climbing in m"
             defaultValue={start.climbing}
@@ -284,6 +294,7 @@ function GoalEventForm({
                 <View className={stacked ? 'gap-4' : 'flex-row gap-2'}>
                   <View className={stacked ? '' : 'flex-1'}>
                     <TextField
+                      onFocus={onField}
                       testID="goal-event-minimum"
                       label="Happy with"
                       // From the draft, so they keep what was typed when the text size flips how they sit.
@@ -297,6 +308,7 @@ function GoalEventForm({
                   </View>
                   <View className={stacked ? '' : 'flex-1'}>
                     <TextField
+                      onFocus={onField}
                       testID="goal-event-stretch"
                       label="Stretch"
                       defaultValue={input.stretch}

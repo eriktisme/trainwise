@@ -2,6 +2,7 @@ import type { Availability } from '@repo/contracts'
 import { type ReactNode, startTransition, useActionState } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
@@ -107,7 +108,8 @@ function AvailabilityFields({
     availability: withMoreHours(held ?? STARTING_AVAILABILITY, moreHours),
     tried: false,
   })
-  const change = (next: AvailabilityEdit) => startTransition(() => edit(next))
+  const change = (next: AvailabilityEdit) =>
+    startChange(db, () => startTransition(() => edit(next)))
   const { availability } = draft
   const problem = whyRefused(availability)
   const timesOn = (day: string) =>
@@ -215,7 +217,11 @@ function AvailabilityFields({
         {draft.tried && problem !== undefined ? (
           <FieldProblem message={REFUSAL_WORDS[problem]} />
         ) : null}
-        <Button testID="save-availability" label={saveLabel} onPress={save} />
+        <Button
+          testID="save-availability"
+          label={saveLabel}
+          onPress={() => startChange(db, save)}
+        />
         {saved}
       </View>
     </View>

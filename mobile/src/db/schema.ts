@@ -97,7 +97,7 @@ export type CoachTurnOutcome =
   | 'signed out'
   /** TrainWise holds no agreement to the Coach, so nothing went to Anthropic. */
   | 'coach off'
-  /** The Athlete's subscription ended, so nothing went to Anthropic. */
+  /** The Athlete has no access, mostly since their subscription ended, so nothing went to Anthropic. */
   | 'subscription ended'
 
 const activityColumns = () => ({

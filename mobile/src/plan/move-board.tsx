@@ -7,6 +7,8 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated'
 
+import { planStays } from '@/subscription/entitlement'
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
@@ -215,6 +217,7 @@ function Held({
     onUpdate: (event) => {
       // An update that reaches the screen after the finger lifted would open the list again.
       if (held === RELEASED || large || !movable || view === undefined) return
+      if (planStays(db)) return
       if (held !== workoutId) {
         held = workoutId
         lifted()
@@ -234,6 +237,11 @@ function Held({
     onDeactivate: (event) => {
       held = RELEASED
       if (view === undefined) return
+      // Before the row lifts, so nothing looks moved.
+      if (planStays(db)) {
+        if (!event.canceled) startChange(db, () => {})
+        return
+      }
       if (large) {
         openSheet(workoutId, from)
         return
@@ -262,7 +270,9 @@ function Held({
             ? undefined
             : [{ name: 'move', label: 'Move or change' }]
         }
-        onAccessibilityAction={() => openSheet(workoutId, from)}
+        onAccessibilityAction={() =>
+          startChange(db, () => openSheet(workoutId, from))
+        }
       >
         {children}
       </View>

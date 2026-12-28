@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
-import { readEnded } from '@/subscription/entitlement'
+import { planStays, readEnded } from '@/subscription/entitlement'
 import { reportErrorsTo } from '@/crash-reports/report'
 import * as schema from '@/db/schema'
 import { readForecasts, readForecastStates } from '@/forecast/rows'
@@ -1010,6 +1010,21 @@ describe('the subscription on the phone', () => {
     const db = await phoneHolding({ ...BOUGHT, renews: false })
 
     expect(readEnded(db, new Date('2026-12-10T07:59:00Z'))).toBe(false)
-    expect(readEnded(db, new Date('2026-12-10T08:00:00Z'))).toBe(true)
+    const ended = new Date('2026-12-10T08:00:00Z')
+    expect(readEnded(db, ended)).toBe(true)
+    // With no plan accepted yet, setting one up goes on.
+    expect(planStays(db, ended)).toBe(false)
+  })
+
+  it('ends on launch day itself for a beta tester, since no store renews it', async () => {
+    const db = await phoneHolding({
+      ...BOUGHT,
+      kind: 'granted',
+      store: null,
+      renews: false,
+    })
+
+    expect(readEnded(db, new Date('2026-12-10T06:59:00Z'))).toBe(false)
+    expect(readEnded(db, new Date('2026-12-10T07:00:00Z'))).toBe(true)
   })
 })

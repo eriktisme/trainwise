@@ -2,6 +2,7 @@ import type { ExerciseMarkKind } from '@repo/contracts'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import type { Database } from '@/db/database'
 import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
@@ -49,7 +50,9 @@ export function MarkToggles({
   )
   const mark = markOf(state, hevyTemplateId)
   const toggle = (kind: ExerciseMarkKind) =>
-    startTransition(() => say(toggleMark(db, state, hevyTemplateId, kind)))
+    startChange(db, () =>
+      startTransition(() => say(toggleMark(db, state, hevyTemplateId, kind)))
+    )
   return (
     <View className="gap-2">
       <View className="flex-row flex-wrap gap-2">

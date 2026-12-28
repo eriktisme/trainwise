@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { Alert, View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { confirmSaved } from '@/ui/saved'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -71,14 +72,16 @@ export default function ChangeTimeOffScreen() {
             testID="end-time-off"
             label={untilCleared ? "I've been cleared today" : 'End it today'}
             variant="outline"
-            onPress={() => {
-              saveChange(db, {
-                name: 'endInterruption',
-                payload: { id: timeOff.id, endsOn: today },
+            onPress={() =>
+              startChange(db, () => {
+                saveChange(db, {
+                  name: 'endInterruption',
+                  payload: { id: timeOff.id, endsOn: today },
+                })
+                confirmSaved()
+                router.back()
               })
-              confirmSaved()
-              router.back()
-            }}
+            }
           />
         </Card>
       ) : null}

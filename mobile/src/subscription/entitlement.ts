@@ -2,6 +2,7 @@ import { type Entitlement, hasLapsed } from '@repo/contracts'
 
 import { clearTable } from '@/db/clear'
 import * as schema from '@/db/schema'
+import { readSeasonPlans } from '@/plan/rows'
 import type { PhoneDatabase } from '@/update/update'
 
 export type EntitlementRow = typeof schema.entitlement.$inferSelect
@@ -45,3 +46,7 @@ export const readEnded = (db: PhoneDatabase, now = new Date()): boolean => {
     hasLapsed({ ...held, endsAt: held.endsAt?.toISOString() ?? null }, now)
   )
 }
+
+/** Whether the Athlete's plan stays as it is, since their access ended; until they accept a first one, they may still set it up. */
+export const planStays = (db: PhoneDatabase, now = new Date()): boolean =>
+  readEnded(db, now) && readSeasonPlans(db).current !== undefined

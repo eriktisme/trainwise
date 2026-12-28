@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { Text as NativeText, Pressable, View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { useToday } from '@/format/today'
@@ -92,10 +93,12 @@ export function RecapFooter({ view }: { readonly view: RaceRecapView }) {
           testID="add-next-goal-event"
           label="Add a Goal Event"
           onPress={() =>
-            router.push({
-              pathname: '/goal-event',
-              params: { from: 'Your race' },
-            })
+            startChange(db, () =>
+              router.push({
+                pathname: '/goal-event',
+                params: { from: 'Your race' },
+              })
+            )
           }
         />
         <Button

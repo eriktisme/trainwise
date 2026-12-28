@@ -22,6 +22,8 @@ interface TextFieldProps {
   readonly keyboardType?: TextInputProps['keyboardType']
   /** Moves on to the next field from the keyboard's Next key, which the keyboard may cover at the largest text size. */
   readonly onNext?: () => void
+  /** Called as the field takes the keyboard. */
+  readonly onFocus?: () => void
   readonly testID?: string
 }
 
@@ -38,6 +40,7 @@ export function TextField({
   placeholder,
   keyboardType,
   onNext,
+  onFocus,
   testID,
 }: TextFieldProps) {
   const revealOnFocus = useRevealOnFocus()
@@ -57,7 +60,10 @@ export function TextField({
         returnKeyType={onNext === undefined ? undefined : 'next'}
         onSubmitEditing={onNext}
         autoCorrect={false}
-        onFocus={revealOnFocus}
+        onFocus={() => {
+          revealOnFocus()
+          onFocus?.()
+        }}
         // Font size without the role's line height: iOS draws a TextInput's text lower when it has one and is not focused.
         className={`min-h-11 rounded-lg border bg-surface px-3 py-2.5 font-sans text-(length:--text-base) text-foreground ${problem === undefined ? 'border-border' : 'border-caution'}`}
         placeholderTextColorClassName="accent-muted"

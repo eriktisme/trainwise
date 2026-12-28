@@ -2,6 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useDatabase } from '@/db/context'
+import { useSubscriptionEnded } from '@/subscription/ended'
+import { startChange } from '@/subscription/start-change'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 
@@ -17,6 +20,8 @@ export default function TellSheet() {
   const { height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
   const back = encodeURIComponent(from)
+  const db = useDatabase()
+  const ended = useSubscriptionEnded()
   return (
     // A sheet that fits its content stops at the status bar, so at the largest text sizes it scrolls, clipped to the sheet's rounded top.
     <ScrollView
@@ -30,20 +35,26 @@ export default function TellSheet() {
         <ListRow
           testID="something-hurts"
           title="Something hurts"
-          detail="It eases your coming days"
+          detail={
+            ended ? 'What to do about it today' : 'It eases your coming days'
+          }
           onPress={() => router.replace(`/pain?from=${back}`)}
         />
         <ListRow
           testID="tell-time-off"
           title="Time off"
           detail="Travel, illness, a busy week"
-          onPress={() => router.replace(`/time-off/add?from=${back}`)}
+          onPress={() =>
+            startChange(db, () => router.replace(`/time-off/add?from=${back}`))
+          }
         />
         <ListRow
           testID="tell-goal-event"
           title="A goal event"
           detail="A race to train for"
-          onPress={() => router.replace(`/goal-event?from=${back}`)}
+          onPress={() =>
+            startChange(db, () => router.replace(`/goal-event?from=${back}`))
+          }
           last
         />
       </View>

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { ForecastRows } from '@/forecast/forecast-rows'
@@ -14,8 +15,6 @@ import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { updateNow } from '@/update/background'
 
-const add = () => router.push('/goal-event')
-
 /** The Athlete's Goal Events, soonest first, each with its range on the day and opening its Forecast. */
 export default function GoalEvents() {
   const { from } = useLocalSearchParams<{
@@ -25,6 +24,7 @@ export default function GoalEvents() {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const forecasts = useLiveQuery(readForecastStates, FORECAST_TABLES)
   const db = useDatabase()
+  const add = () => startChange(db, () => router.push('/goal-event'))
   const [, refresh, refreshing] = useActionState(async () => {
     await updateNow(db)
   }, undefined)

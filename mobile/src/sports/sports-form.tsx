@@ -3,6 +3,7 @@ import { gte } from 'drizzle-orm'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
@@ -159,7 +160,8 @@ function SportsFields({
     focus: startFocus,
     tried: false,
   })
-  const act = (next: Edit) => startTransition(() => change(next))
+  const act = (next: Edit) =>
+    startChange(db, () => startTransition(() => change(next)))
   const problem = whyRefused(draft.sports)
 
   const save = () => {
@@ -202,7 +204,11 @@ function SportsFields({
         ) : null}
       </View>
       <View className="mt-auto">
-        <Button testID="save-sports" label={saveLabel} onPress={save} />
+        <Button
+          testID="save-sports"
+          label={saveLabel}
+          onPress={() => startChange(db, save)}
+        />
       </View>
     </View>
   )

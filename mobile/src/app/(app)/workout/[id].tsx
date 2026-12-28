@@ -3,6 +3,7 @@ import type { LiftedSession } from '@repo/strength'
 import { desc, eq } from 'drizzle-orm'
 import { router, useLocalSearchParams } from 'expo-router'
 
+import { startChange } from '@/subscription/start-change'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -104,10 +105,12 @@ const likeSwapOf = (
   return {
     title: listed.title,
     onLike: () =>
-      saveChange(db, {
-        name: 'markExercise',
-        payload: { hevyTemplateId: listed.id, mark: 'like' },
-      }),
+      startChange(db, () =>
+        saveChange(db, {
+          name: 'markExercise',
+          payload: { hevyTemplateId: listed.id, mark: 'like' },
+        })
+      ),
     onJustToday: () => {
       db.insert(seenHints)
         .values({ hint: hint(listed.id) })
@@ -140,11 +143,14 @@ const exerciseChangingOf = (
     notes: changeNotes(facts.planned, edits),
     onOpen: (at) => router.push(`/exercise/${workoutId}/${at}`),
     onUndo: (at) =>
-      saveChange(db, {
-        name: 'changeWorkoutExercises',
-        payload: { workoutId, exercises: undoAt(facts.planned, edits, at) },
-      }),
-    onReorder: () => router.push(`/reorder/${workoutId}`),
+      startChange(db, () =>
+        saveChange(db, {
+          name: 'changeWorkoutExercises',
+          payload: { workoutId, exercises: undoAt(facts.planned, edits, at) },
+        })
+      ),
+    onReorder: () =>
+      startChange(db, () => router.push(`/reorder/${workoutId}`)),
     ...(refused === undefined
       ? {}
       : {
@@ -281,10 +287,12 @@ export default function WorkoutScreen() {
             variant="outline"
             label="Move or change"
             onPress={() =>
-              router.push({
-                pathname: '/move-workout/[id]',
-                params: { id: workout.id ?? '', from: 'Workout' },
-              })
+              startChange(db, () =>
+                router.push({
+                  pathname: '/move-workout/[id]',
+                  params: { id: workout.id ?? '', from: 'Workout' },
+                })
+              )
             }
           />
         ) : undefined

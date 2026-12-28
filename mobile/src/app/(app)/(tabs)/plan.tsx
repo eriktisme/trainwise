@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { ACTIVITY_TABLES } from '@/activities/rows'
 import { useAvailability } from '@/availability/availability-form'
 import { useDatabase } from '@/db/context'
@@ -93,14 +94,15 @@ export default function Plan() {
   const facts = events.map(({ id, name, priority }) => ({ id, name, priority }))
 
   // Returned, so the button ignores a second tap until the Update is done.
-  const draftPlan = () => {
-    saveChange(db, {
-      name: 'draftSeasonPlan',
-      payload: { id: newId(), startsOn: today },
+  const draftPlan = () =>
+    startChange(db, () => {
+      saveChange(db, {
+        name: 'draftSeasonPlan',
+        payload: { id: newId(), startsOn: today },
+      })
+      // An Update sends first, then brings the Draft the Training Engine made.
+      return updateNow(db)
     })
-    // An Update sends first, then brings the Draft the Training Engine made.
-    return updateNow(db)
-  }
 
   return (
     <Screen
@@ -150,7 +152,7 @@ export default function Plan() {
                 testID="explore-what-if"
                 variant="plain"
                 label="Explore a what-if"
-                onPress={() => router.push('/what-if')}
+                onPress={() => startChange(db, () => router.push('/what-if'))}
               />
             ) : null}
           </View>
