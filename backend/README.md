@@ -36,7 +36,7 @@ flowchart LR
   jobs -.->|logs and traces| grafana
   consoleapi -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
-  api -->|deletes an erased User, joins the waitlist| clerk[Clerk]
+  api -->|erased Users, the waitlist| clerk[Clerk]
   consoleapi -->|finds a User by email| clerk
   api -->|asks for the season log's confirmation| brevo[Brevo]
   brevo -.->|confirms, unsubscribes| api
@@ -137,7 +137,7 @@ Step 8e of [`first_deploy.md`](first_deploy.md#8e-grafana-cloud-the-service-leve
 
 The app signs people in with Clerk and sends each request its Clerk session token, which the API checks against Clerk's public key, so no request waits on a call to Clerk.
 
-The API calls Clerk only to delete the User of an Athlete who erases their account, as [erasing an account](domain/erasure/README.md) describes, and to add an address to the waitlist.
+The API calls Clerk only to delete the User of an Athlete who [erases their account](domain/erasure/README.md), to add an address to the waitlist, and to pick an Athlete's offering.
 The trainwise.dev site, in [`site/`](../site/README.md), hands that address to the API's `Waitlist` entrypoint over a service binding, so the site's Worker holds no secret and `api.trainwise.dev` gains no public route.
 The API asks Cloudflare Turnstile whether a person sent the form before it calls Clerk.
 
@@ -660,6 +660,7 @@ The budgets are in `workers/api/wrangler.json`, and the reasons for them beside 
 | Drafts of a Season Plan                            | 3        | `DRAFTS_LIMIT`         |
 | What-ifs                                           | 20       | `SCENARIOS_LIMIT`      |
 | Exports and Export Token changes                   | 10       | `EXPORTS_LIMIT`        |
+| Paywall openings                                   | 10       | `OFFERING_LIMIT`       |
 
 Without a session, one address gets 10 requests in 10 seconds, then nothing for 10 seconds, in `alchemy.run.ts`.
 

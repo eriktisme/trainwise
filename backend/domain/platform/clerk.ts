@@ -198,7 +198,7 @@ export const isOnWaitlist = async (
     })
     const entries = await getFromClerk(
       settings,
-      `/v1/waitlist_entries?${query}`,
+      `/v1/waitlist_entries?${query.toString()}`,
       WaitlistEntries,
       fetcher
     )

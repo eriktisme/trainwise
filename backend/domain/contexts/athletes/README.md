@@ -106,8 +106,6 @@ The app asks, as [`mobile/README.md`](../../../../mobile/README.md#consents) des
 - **No answer means no**, for all three.
 - **Each goes through its one check.** An import, a call to Claude or a PostHog event added later asks it too.
 - **When and to which words.** Each answer is kept with when the Athlete gave it and the version of the words they saw, `CONSENT_WORDING`, so a later change of words can ask again.
-  Neither is shown to the Athlete.
-  The same answer to the same words again keeps when it was first given.
   Test: `keeps when an answer was first given, when the same one arrives again`.
 - **Health data is withdrawn only by deleting the account**, which erases what it allowed.
   Test: `refuses withdrawing the health data agreement, which only deleting the account does`.
@@ -163,6 +161,9 @@ RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The nightly run asks again about everyone without access**, in case a webhook never came.
 - **A customer RevenueCat does not have changes nothing**, since that does not say a subscription ended.
+- **A beta tester is granted access at RevenueCat until launch**, the first time their phone asks for an Update.
+  Launch day, and who is a beta tester, are set in `domain/platform/launch.ts`.
+  Test: `has access from their first Update until launch, and not after`.
 
 ## Export Tokens
 
@@ -171,7 +172,6 @@ What it opens is the API's to decide, as [the backend](../../../README.md#export
 
 - **Only its fingerprint is kept**, and the token is shown once.
 - **It names its User**, so the API checks it as that User, under the same row-level security as a session.
-  Searching every Athlete's fingerprints instead would need a role that reads across Athletes, which the API never takes.
   The User's Clerk ID is in it in plain sight: it is an identifier, not a secret.
 - **It runs out**, and the Athlete may renew it.
 - **The Athlete sees when it last opened an Export**, so they notice a use they do not recognise.

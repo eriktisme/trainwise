@@ -22,7 +22,7 @@ Each shape's comments say what it holds.
 | Activities, their Matches and Activity Questions           | `src/activities.ts`                          | [Training](../../backend/domain/contexts/training/README.md)                                                                                     |
 | Readiness, Wellness and Check-ins                          | `src/readiness.ts`                           | [Wellness](../../backend/domain/contexts/wellness/README.md)                                                                                     |
 | The Athlete, their consents, time off, Sports and settings | `src/athletes.ts`                            | [Athletes](../../backend/domain/contexts/athletes/README.md), and [erasing an account](../../backend/domain/erasure/README.md)                   |
-| Whether the Athlete has access                             | `src/entitlements.ts`                        | [Athletes](../../backend/domain/contexts/athletes/README.md#entitlements)                                                                        |
+| Whether the Athlete has access, and what the paywall sells | `src/entitlements.ts` and `src/offerings.ts` | [Athletes](../../backend/domain/contexts/athletes/README.md#entitlements)                                                                        |
 | The Coach, its cards, Insights and Workout Reviews         | `src/coach.ts`                               | [Coaching](../../backend/domain/contexts/coaching/README.md)                                                                                     |
 | Connecting Intervals.icu and Hevy, and what was sent there | `src/providers.ts`                           | [Providers](../../backend/domain/contexts/providers/README.md)                                                                                   |
 | What the support console asks the backend                  | `src/console.ts`                             | [The console](../../backend/README.md#the-console-one-athlete-at-a-time)                                                                         |
@@ -95,7 +95,6 @@ That is too much to send every few seconds during an Import.
   It then names the lowest it holds and the newest it knows.
   The API sends the Versions again unless the one held is the lower of the phone's newest and its own.
 - **So a new part arrives once, whichever side ships first.** With the API at 6 and the app at 5, the phone keeps 5 and nothing is sent again; once the app is at 6, they come once more.
-  An API rolled back sends its own shape again.
   A phone from before formats names none and is matched by IDs alone, since it would drop the new field anyway.
   Test: `sends a held Version again once the phone keeps the format the API sends, and never while it cannot`.
 - **What Workouts share is sent once, and named by its place in the list**: steps, targets, lists of Exercises and reasons.

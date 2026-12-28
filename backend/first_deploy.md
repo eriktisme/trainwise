@@ -652,6 +652,12 @@ On the app's page, leave Track new purchases from server-to-server notifications
    pbpaste | tw_keep RevenueCat 'project id'
    ```
 
+   Granting a beta tester access names the entitlement by RevenueCat's own ID, not `trainwise`, so open it under Entitlements and copy the ID that begins `entl`:
+
+   ```bash
+   pbpaste | tw_keep RevenueCat 'entitlement id'
+   ```
+
 2. Under Integrations, Webhooks, choose Add new configuration, name it `trainwise-api`, with the URL `https://api.trainwise.dev/webhooks/revenuecat`, for production and sandbox purchases, all apps, and Recommended events.
    Those leave out only repeats of a trial's start and events about experiments, which say nothing about who has paid.
    Set the Webhook status to Disabled, and save.
@@ -665,7 +671,7 @@ On the app's page, leave Track new purchases from server-to-server notifications
 4. Check that the list of webhooks shows it as Disabled.
    Once step 10 has deployed the API, set it to Active and send a test event, which must be answered with a 200.
 
-Step 9 hands all three to the deploy.
+Step 9 hands all four to the deploy.
 
 ## 9. GitHub: fill in the production Environment
 
@@ -711,6 +717,7 @@ op read -n 'op://TrainWise/Grafana/url' | gh variable set GRAFANA_URL --env prod
 op read -n 'op://TrainWise/Brevo/list id' | gh variable set BREVO_LIST_ID --env production
 op read -n 'op://TrainWise/Brevo/doi template id' | gh variable set BREVO_DOI_TEMPLATE_ID --env production
 op read -n 'op://TrainWise/RevenueCat/project id' | gh variable set REVENUECAT_PROJECT_ID --env production
+op read -n 'op://TrainWise/RevenueCat/entitlement id' | gh variable set REVENUECAT_ENTITLEMENT_ID --env production
 ```
 
 With no value on the command line, [`gh secret set`](https://cli.github.com/manual/gh_secret_set) and [`gh variable set`](https://cli.github.com/manual/gh_variable_set) read it from standard input, so no value is an argument, and the JWT key keeps its line breaks.
@@ -718,7 +725,7 @@ Then check that all of them are there:
 
 ```bash
 gh secret list --env production     # 19 secrets
-gh variable list --env production   # 14 variables, or 15 after step 12
+gh variable list --env production   # 15 variables, or 16 after step 12
 ```
 
 Nothing is left to delete: every value stays only in 1Password and GitHub.

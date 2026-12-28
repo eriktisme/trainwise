@@ -64,7 +64,11 @@ import {
   launchSettingsOf,
 } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
-import { knownTimeZone } from '@/domain/platform/time-zone'
+import {
+  isoInstant,
+  knownTimeZone,
+  utcDayOf,
+} from '@/domain/platform/time-zone'
 
 import { asSignedInAthlete, SERVICE, type V1 } from './requests'
 import { type UpdatePlace, decodeCursor } from './update-cursor'
@@ -116,12 +120,12 @@ const askForBetaAccess = async (
     active &&
     (kind !== 'granted' || endsAt === null || new Date(endsAt) >= until)
   if (lasts) return
-  const day = now.toISOString().slice(0, 10)
+  const ends = isoInstant(until)
   await recordMessage(scope, {
     type: 'grant beta access',
-    payload: { until: until.toISOString() },
+    payload: { until: ends },
     id: messageIdFor(
-      `grant-beta-access:${scope.athleteId}:${until.toISOString()}:${day}`
+      `grant-beta-access:${scope.athleteId}:${ends}:${utcDayOf(now)}`
     ),
   })
 }
