@@ -56,6 +56,7 @@ import {
 } from '@/domain/contexts/training'
 import { readinessToday } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
+import { type LaunchSettings, launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { knownTimeZone } from '@/domain/platform/time-zone'
 
@@ -102,6 +103,7 @@ export interface UpdateAsked {
   // Read once for the whole page, so every part of it answers the same moment.
   readonly now: Date
   readonly noticeAt: Date | undefined
+  readonly launch: LaunchSettings
 }
 
 /** Everything one page of an Update holds for the Athlete, read and worked out in their transaction. */
@@ -202,7 +204,7 @@ export const gatherUpdatePage = async (
     chosenSports: await chosenSportsOf(scope),
     coachSettings: await storedCoachSettingsOf(scope),
     consents: await consentsOf(scope),
-    entitlement: await entitlementOf(scope),
+    entitlement: await entitlementOf(scope, asked.launch, asked.now),
     interruptions: await interruptionsOf(scope),
     seasonPlans: plans,
     notPlanned: await notPlannedOf(scope),
@@ -264,6 +266,7 @@ export const answerUpdate = async (c: Context<V1>) => {
         c.env.ENVIRONMENT,
         c.req.header(TEST_DAYS_AHEAD_HEADER)
       ),
+      launch: launchSettingsOf(c.env),
     })
   )
   // Never the zone itself, which says roughly where the Athlete is.

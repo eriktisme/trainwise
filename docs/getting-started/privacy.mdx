@@ -15,10 +15,12 @@ keywords:
     'waitlist',
     'season log',
     'Brevo',
+    'RevenueCat',
+    'subscription',
     'export',
     'token',
   ]
-lastUpdatedDate: 2026-12-23
+lastUpdatedDate: 2026-12-28
 ---
 
 TrainWise asks before it uses your data, and asks separately for each thing it does with it.
@@ -83,6 +85,24 @@ This goes to PostHog, an analytics service in the EU, with your account ID, the 
 Whatever you answer, PostHog gets your account ID for experiments, which let some athletes try a new feature first.
 
 To change your answer, open **Privacy** and switch **Let TrainWise learn how you use the app**.
+
+## Your subscription
+
+Apple takes the payment, and TrainWise never sees your card or your Apple Account.
+RevenueCat, a US company, keeps track of who has a subscription, so TrainWise knows when to open up.
+
+The app talks to RevenueCat from the moment you sign in, whether or not you subscribe, and it learns:
+
+- your account ID
+- what you bought and when, whether it is a trial, and whether it renews
+- your phone's model, system and languages, the app's version, and the country of your App Store
+- the ID Apple gives your phone for TrainWise, which other companies' apps do not get
+
+Never included:
+
+- sleep, heart rate, HRV, pain or any other health value
+- your workouts, or what you and the Coach write
+- your name or your email
 
 ## When something goes wrong
 
@@ -150,7 +170,12 @@ TrainWise keeps those encrypted, without your name or email, and tries every hou
 They are deleted as soon as the connection has ended, and after 30 days at the latest.
 If TrainWise is still among the apps you have authorised in Intervals.icu then, remove it there yourself.
 
-What TrainWise learned about how you use the app is deleted from PostHog too.
+What TrainWise learned about how you use the app is deleted from PostHog too, and what RevenueCat keeps about you is deleted there.
+Deleting your account does not cancel a subscription: you do that in the App Store, under your Apple Account's subscriptions.
+RevenueCat, the service that tells TrainWise who has a subscription, knows you by an account ID that does not name you.
+Its record of you is deleted too, and it keeps that ID, so that the record cannot come back.
+
+Deleting your account does not cancel a subscription: you do that in the App Store.
 
 1. Open the account menu and tap **Delete my account**.
 2. Read what goes, then tap **Delete my account**.
@@ -167,7 +192,7 @@ This cannot be undone.
 
 ## The waitlist and the season log
 
-Joining the waitlist on trainwise.dev keeps your email with Clerk, the service that signs you in to the app, so TrainWise can send your invite.
+Joining the waitlist on trainwise.dev keeps your email with Clerk, the service that signs you in to the app, so TrainWise can send your invite and recognize you in the app.
 Cloudflare Turnstile checks that a person sent the form.
 Joining alone sends you nothing but the invite.
 

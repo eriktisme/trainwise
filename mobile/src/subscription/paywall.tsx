@@ -22,7 +22,7 @@ import {
 import { ENTITLEMENT_TABLES, hasAccess, readEntitlement } from './entitlement'
 import { whileOpen } from './follow'
 import type { PricedPlan } from './offer'
-import type { Bought } from './outcome'
+import { type Bought, checked } from './outcome'
 import {
   AccessSlow,
   PaywallContent,
@@ -64,7 +64,8 @@ interface PaywallProps {
   readonly draftId?: string
   /** The screen it was opened from, for the link back. */
   readonly back: string
-  readonly backTo: Href
+  /** Where the link back always goes; without it, the screen before. */
+  readonly backTo?: Href
 }
 
 /** Sells the subscription, and closes once TrainWise itself confirms access, never on the store's word alone. */
@@ -99,7 +100,11 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
   const trial = held?.hadTrial !== true && (answered?.trial ?? true)
   const plan =
     answered?.plans.find(({ id }) => id === chosen) ?? answered?.plans[0]
-  const close = () => router.dismissTo(backTo)
+  const close = () => {
+    if (backTo !== undefined) router.dismissTo(backTo)
+    else if (router.canGoBack()) router.back()
+    else router.replace('/')
+  }
   const onBuy = async () => {
     if (plan === undefined) return
     const next = await run(() => buy(offering, plan.id))
@@ -136,7 +141,12 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
               outcome={outcome}
               now={now}
               onBuy={onBuy}
-              onCheck={() => run(checkAgain)}
+              onCheck={() =>
+                run(async () => {
+                  const found = await checkAgain()
+                  return checked(found, (await updateNow(db)).ok)
+                })
+              }
             />
           )
         }

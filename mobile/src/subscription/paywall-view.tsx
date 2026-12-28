@@ -16,7 +16,7 @@ import {
   type TimelinePoint,
   timelineOf,
 } from './offer'
-import { type Bought, noteFor } from './outcome'
+import { type Bought, mayBuy, noteFor } from './outcome'
 import type { OfferState } from './use-offer'
 
 const INCLUDED = [
@@ -201,7 +201,7 @@ export function PaywallFooter({
   readonly onCheck: () => unknown
 }) {
   // Never a second purchase while the first may have gone through.
-  if (outcome === 'unclear')
+  if (!mayBuy(outcome))
     return <Button testID="check-again" label="Check again" onPress={onCheck} />
   if (plan === undefined)
     return (

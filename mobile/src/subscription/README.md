@@ -15,7 +15,8 @@ Signing out therefore leaves the SDK as it is, and the next person to sign in re
 ## Opening the paywall
 
 `Paywall` takes the name of an offering, the group of prices RevenueCat keeps, and where its link back leads.
-`/subscribe` opens it from anywhere; Accept adds the Draft to accept.
+`/subscribe?from=Today` opens it from any screen and goes back there, with no plan to accept.
+Accept on a first Season Plan names its Draft instead, which is accepted once access arrives.
 
 ## Buying on the simulator
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { noteFor, purchaseFailure } from './outcome'
+import { checked, mayBuy, noteFor, purchaseFailure } from './outcome'
 
 describe('a purchase that ended in an error', () => {
   it.each([
@@ -15,6 +15,25 @@ describe('a purchase that ended in an error', () => {
   it('is said not to have gone through when Apple does not allow it', () => {
     const notAllowed = purchaseFailure({ code: '3' })
     expect(noteFor(notAllowed, true)?.title).toContain('did not go through')
+  })
+
+  it('is found by Check again when Apple took it and only the answer failed', () => {
+    const after = purchaseFailure({ code: '16' })
+    expect(mayBuy(after)).toBe(false)
+    expect(checked('bought', true)).toBe('bought')
+  })
+
+  it('may be made again once neither the store nor TrainWise knows of one', () => {
+    const after = purchaseFailure({ code: '2' })
+    expect(mayBuy(after)).toBe(false)
+    expect(mayBuy(checked('nothing to restore', true))).toBe(true)
+  })
+
+  it.each([
+    ['TrainWise did not answer', 'nothing to restore', false],
+    ['the store did not answer', 'offline', true],
+  ] as const)('may not be made again while %s', (_, store, answered) => {
+    expect(mayBuy(checked(store, answered))).toBe(false)
   })
 
   it('says nothing when the Athlete cancelled it', () => {

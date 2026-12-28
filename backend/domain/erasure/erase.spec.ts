@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest'
 import type { Revoking } from '@/domain/contexts/providers'
 import type { PostHogDeletion } from '@/domain/platform/posthog'
 
-import { erase } from './erase'
+import { erase, type RowsErased } from './erase'
 
 const recording = (
   revoking: Revoking,
-  forgetting: PostHogDeletion = { outcome: 'deleted' }
+  forgetting: PostHogDeletion = { outcome: 'deleted' },
+  erased: RowsErased = 'erased'
 ) => {
   const steps: string[] = []
   const ports = {
@@ -25,7 +26,7 @@ const recording = (
     },
     deleteRows: async ({ revokeLater }: { revokeLater: boolean }) => {
       steps.push(revokeLater ? 'delete rows, revoke later' : 'delete rows')
-      return 'erased' as const
+      return erased
     },
   }
   return { ports, steps }
@@ -80,5 +81,18 @@ describe('erasing an Athlete', () => {
       retryAfterSeconds: 60,
     })
     expect(steps).toEqual(['revoke', 'forget person'])
+  })
+
+  it('waits on RevenueCat as long as it asks, when that kept the rows', async () => {
+    const { ports } = recording({ outcome: 'revoked' }, undefined, {
+      outcome: 'unavailable',
+      retryAfterSeconds: 30,
+    })
+
+    expect(await erase(ports)).toEqual({
+      outcome: 'unavailable',
+      waitingOn: 'RevenueCat',
+      retryAfterSeconds: 30,
+    })
   })
 })

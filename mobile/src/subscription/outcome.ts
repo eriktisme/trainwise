@@ -47,6 +47,20 @@ export const purchaseFailure = (error: unknown): Bought => {
   return outcome === 'failed' || outcome === 'offline' ? 'unclear' : outcome
 }
 
+/**
+ * What Check again found, from the store's answer and whether TrainWise
+ * answered too. Only when both did and neither knows a subscription is
+ * buying offered again.
+ */
+export const checked = (store: Bought, answered: boolean): Bought => {
+  if (store === 'nothing to restore') return answered ? store : 'unclear'
+  return store === 'failed' || store === 'offline' ? 'unclear' : store
+}
+
+/** Whether to offer buying: never while an earlier purchase may have gone through. */
+export const mayBuy = (outcome: Bought | undefined): boolean =>
+  outcome !== 'unclear' && outcome !== 'bought'
+
 interface Note {
   readonly title: string
   readonly message: string

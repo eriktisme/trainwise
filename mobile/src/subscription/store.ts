@@ -194,9 +194,7 @@ export const checkAgain = (): Promise<Bought> =>
     } catch (error) {
       return purchaseFailure(error)
     }
-  }).then((outcome) =>
-    outcome === 'failed' || outcome === 'offline' ? 'unclear' : outcome
-  )
+  })
 
 /** What the running trial turns into, such as "€129.99 a year"; undefined while the store cannot say. */
 export const trialPrice = async (): Promise<string | undefined> => {

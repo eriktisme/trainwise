@@ -72,6 +72,12 @@ const intervalsBindings = async (
       )
   )
 
+// Only a spec that names a launch has beta testers here.
+const launchBindings = (settings: Readonly<Record<string, string>>) => ({
+  LAUNCH_AT: settings.launchAt ?? '',
+  BETA_TESTERS: settings.betaTesters ?? 'nobody',
+})
+
 // Deleting a User on erasure and finding one for the console reach the fake Clerk, which the fake Intervals.icu's Worker serves, unless the developer opts in.
 const clerkBackendBindings = async (
   settings: Readonly<Record<string, string>>,
@@ -247,6 +253,7 @@ export default defineManifest({
             () => ''
           )
         )),
+        ...launchBindings(settings),
         ...(await localHeartbeatBindings(settings, () =>
           addressOf('backend', 'intervals').then(
             (address) => `http://${address}`,
@@ -306,6 +313,8 @@ export default defineManifest({
         INTERVALS_WEBHOOK_SECRET: LOCAL_WEBHOOK_SECRET,
         CLERK_WEBHOOK_SIGNING_SECRET: LOCAL_CLERK_WEBHOOK_SECRET,
         REVENUECAT_WEBHOOK_SECRET: FAKE_REVENUECAT_WEBHOOK_SECRET,
+        ...launchBindings(settings),
+        WAITLIST_OFFER_CODE: settings.waitlistOfferCode ?? '',
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await localTurnstileBindings(() =>

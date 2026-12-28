@@ -9,7 +9,24 @@ export const addFakeClerk = (app: Hono): void => {
   const waitlistFailing: number[] = []
   const lookupsFailing: number[] = []
   const users: { id: string; email: string; verified: boolean }[] = []
-  const waitlist: { id: string; email_address: string }[] = []
+  const waitlist: {
+    id: string
+    object: 'waitlist_entry'
+    email_address: string
+    status: 'pending'
+    created_at: number
+    updated_at: number
+  }[] = []
+  const userBody = ({ id, email, verified }: (typeof users)[number]) => ({
+    id,
+    object: 'user',
+    email_addresses: [
+      {
+        email_address: email,
+        verification: { status: verified ? 'verified' : 'unverified' },
+      },
+    ],
+  })
 
   // Only the exact-email filter, which matches unverified addresses too, so the caller must check.
   app.get('/v1/users', (c) => {
@@ -20,19 +37,20 @@ export const addFakeClerk = (app: Hono): void => {
       return c.json({ errors: [{ code: 'failing' }] }, failed as 500)
     const addresses = c.req.queries('email_address') ?? []
     return c.json(
-      users
-        .filter(({ email }) => addresses.includes(email))
-        .map(({ id, email, verified }) => ({
-          id,
-          object: 'user',
-          email_addresses: [
-            {
-              email_address: email,
-              verification: { status: verified ? 'verified' : 'unverified' },
-            },
-          ],
-        }))
+      users.filter(({ email }) => addresses.includes(email)).map(userBody)
     )
+  })
+
+  app.get('/v1/users/:id', (c) => {
+    if (c.req.header('Authorization') !== `Bearer ${FAKE_CLERK_SECRET}`)
+      return c.json({ errors: [{ code: 'authentication_invalid' }] }, 401)
+    const failed = lookupsFailing.shift()
+    if (failed !== undefined)
+      return c.json({ errors: [{ code: 'failing' }] }, failed as 500)
+    const user = users.find(({ id }) => id === c.req.param('id'))
+    return user === undefined
+      ? c.json({ errors: [{ code: 'resource_not_found' }] }, 404)
+      : c.json(userBody(user))
   })
 
   // For tests: a User signs up with this address.
@@ -76,9 +94,28 @@ export const addFakeClerk = (app: Hono): void => {
       (entry) => entry.email_address === email_address
     )
     if (existing !== undefined) return c.json(existing)
-    const entry = { id: `wle_fake_${waitlist.length + 1}`, email_address }
+    const now = Date.now()
+    const entry = {
+      id: `wle_fake_${waitlist.length + 1}`,
+      object: 'waitlist_entry',
+      email_address,
+      status: 'pending',
+      created_at: now,
+      updated_at: now,
+    } as const
     waitlist.push(entry)
     return c.json(entry)
+  })
+
+  // Clerk does not say whether its filter matches part of an address, so this one does, and the caller must check.
+  app.get('/v1/waitlist_entries', (c) => {
+    if (c.req.header('Authorization') !== `Bearer ${FAKE_CLERK_SECRET}`)
+      return c.json({ errors: [{ code: 'authentication_invalid' }] }, 401)
+    const query = c.req.query('query') ?? ''
+    const data = waitlist.filter(({ email_address }) =>
+      email_address.includes(query)
+    )
+    return c.json({ data, total_count: data.length })
   })
 
   app.get('/_fake/clerk/waitlist', (c) => c.json({ waitlist }))

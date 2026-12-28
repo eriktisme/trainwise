@@ -1,4 +1,8 @@
-import type { EntitlementKind, EntitlementStore } from '@repo/contracts'
+import type {
+  EntitlementBilling,
+  EntitlementKind,
+  EntitlementStore,
+} from '@repo/contracts'
 
 /** What RevenueCat says of an Athlete's Entitlement at one moment. */
 export interface EntitlementRead {
@@ -6,6 +10,7 @@ export interface EntitlementRead {
   readonly endsAt: Date | null
   readonly kind: EntitlementKind | null
   readonly productId: string | null
+  readonly billing: EntitlementBilling | null
   readonly store: EntitlementStore | null
   readonly renews: boolean
   /** A trial is running; RevenueCat does not show one that ended. */
@@ -18,6 +23,7 @@ export interface EntitledSubscription {
   readonly status: string
   readonly store: string
   readonly productId: string | null
+  readonly billing: EntitlementBilling | null
   /** The end of the last period paid for, which is the next one's once the store has renewed ahead of time. */
   readonly periodEndsAt: Date | null
   readonly renewal: string
@@ -100,6 +106,7 @@ export const entitlementFrom = (
           : new Date(Math.min(endOf(last), readAt.getTime())),
       kind: null,
       productId: last?.productId ?? null,
+      billing: last?.billing ?? null,
       store: last === undefined ? null : storeOf(last.store),
       renews: false,
       onTrial,
@@ -116,6 +123,7 @@ export const entitlementFrom = (
         : endsAt,
     kind,
     productId: giving.productId,
+    billing: giving.billing,
     store: storeOf(giving.store),
     renews: RENEWING.includes(giving.renewal),
     onTrial,

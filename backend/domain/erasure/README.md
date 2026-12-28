@@ -4,7 +4,7 @@ An Athlete can ask for everything TrainWise keeps about them to be erased, from 
 When their User is deleted at Clerk instead, such as by the owner in Clerk's dashboard, TrainWise erases the same, as [a User deleted at Clerk](#a-user-deleted-at-clerk) describes.
 Illness, injury and surgery are health data, and what someone trains for and how they train says a lot about them, so erasing deletes all but [what is kept](#what-is-kept).
 
-The app's side, asking twice and deleting the phone's own file, is in [`mobile/README.md`](../../../mobile/README.md#deleting-an-account).
+The app's side is in [`mobile/README.md`](../../../mobile/README.md#deleting-an-account).
 
 ## Where to start
 
@@ -28,23 +28,20 @@ Each step done twice changes nothing, so the same request, sent again after any 
    A token that is refused or does not open can be used by nobody, so it stops nothing.
    Hevy's API cannot revoke a token, so the routines TrainWise made there are renamed and emptied, best effort, and the Athlete removes TrainWise in Hevy.
 3. **The product events.** The jobs Worker deletes the PostHog person named by the User's Clerk ID, with every event the app sent.
-   It comes before the rows, while the Athlete is still there to say whose person to delete.
    Test: `deletes no row while PostHog cannot delete the person, so a retry still knows whose events to delete`.
 4. **The Coach's batches.** The jobs Worker deletes at Anthropic each [Message Batch the Coach sent](../contexts/coaching/README.md#when-the-coach-acts-on-its-own) that is still recorded, since Anthropic keeps a batch for 29 days.
-   It comes before the rows, while their record is still there.
    One still running is cancelled first, and deleted by the retry.
-   Sometimes a send has no batch recorded yet, because it is still on its way or its answer was lost.
-   Erasing never waits for one.
-   It keeps the send as a lost send, which names no one, and the hourly sweep deletes any batch it made, once that batch ended.
+   A send with no batch recorded yet is kept as a lost send, which names no one, and the hourly sweep deletes any batch it made, once that batch ended.
    Test: `waits on no send still on its way, and the hourly sweep deletes the batch it made`.
 5. **The rows.** One transaction, acting for the Athlete and only if they are still the User's the API named, moves [the audit log](#the-audit-log)'s lines off them, keeps a token still to revoke, runs every context's eraser and remembers the erased User.
-   Either every row goes or none does, so an Athlete is never left half erased with part of their data still showing.
    A batch recorded since step 4 makes it delete nothing, so the retry deletes that batch first.
-6. **The User.** The API checks the User has no Athlete left, since deleting them at Clerk cannot be undone, then deletes the User at Clerk, which signs them out everywhere and stops them signing in again.
+6. **The RevenueCat customer.** The same transaction ends by blocking the Athlete's ID at RevenueCat, which deletes the customer for good, and rolls back when that fails, so an Athlete who keeps their account keeps their subscription.
+   Test: `keeps every row while RevenueCat is unavailable or refuses, so the Athlete can keep their account`.
+7. **The User.** The API checks the User has no Athlete left, since deleting them at Clerk cannot be undone, then deletes the User at Clerk, which signs them out everywhere and stops them signing in again.
 
-When PostHog, Anthropic or Clerk is out of reach, busy or failing, the API answers 503 with a `Retry-After`, and the app asks the Athlete to try again.
+When PostHog, Anthropic, RevenueCat or Clerk is out of reach, busy or failing, the API answers 503 with a `Retry-After`, and the app asks the Athlete to try again.
 When one of them refuses TrainWise itself, such as for a revoked key, no retry helps until someone fixes it, so it is reported to Sentry with its status and no ID.
-For Anthropic and Clerk the Athlete still gets the 503, and the log says `erasure failed`; for PostHog the API answers 500.
+For Anthropic and Clerk the Athlete still gets the 503, and the log says `erasure failed`; for PostHog and RevenueCat the API answers 500.
 Test: `reports a Clerk refusal, which no retry fixes, naming no one, and still asks the Athlete to try again`.
 
 ## A User deleted at Clerk
@@ -58,11 +55,9 @@ Clerk then sends a `user.deleted` webhook, through Svix, to `POST /webhooks/cler
 2. **The ask.** In one transaction, the API finds the User's Athlete, without making one, and records an `erase account` message for it, named after the Athlete, so a second delivery records nothing new, and answers 200.
    A User with no Athlete, such as one already erased through Delete my account, answers 200 and logs `erasure skipped`.
    A Synthetic Athlete's User answers 200 and records nothing, as `DELETE /v1/me` refuses to erase one.
-3. **The erasure.** The jobs Worker takes steps 2 to 5 above for that Athlete, and skips step 6, since Clerk has already deleted the User.
-   While PostHog is unavailable, or a batch of the Coach's is still being cancelled, it throws `RetryLater`, so the queue tries again, waiting longer each time, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
-   When PostHog or Anthropic refuses TrainWise itself, such as for a revoked key, fix what it refused, then send the message again, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) says.
-
-The webhook does not wait for the erasure, since Svix gives up on an endpoint that keeps failing, and a message in the outbox is retried and reported by TrainWise itself.
+3. **The erasure.** The jobs Worker takes steps 2 to 6 above for that Athlete, and skips step 7, since Clerk has already deleted the User.
+   While PostHog or RevenueCat is unavailable, or a batch of the Coach's is still being cancelled, it throws `RetryLater`, so the queue tries again, waiting longer each time, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) describes; the erasure deletes the message with the Athlete's other rows.
+   When PostHog, Anthropic or RevenueCat refuses TrainWise itself, such as for a revoked key, fix what it refused, then send the message again, as [When a message keeps failing](../../README.md#when-a-message-keeps-failing) says.
 
 ## A token revoked later
 
@@ -120,7 +115,7 @@ Tests: `only deletes, and moves audit lines off the Athlete, reading no more tha
 
 ## What is kept
 
-Some things stay for a while, or are not TrainWise's to delete, such as those below.
+These stay for a while, or are not TrainWise's to delete.
 `KEPT` in `erasure.integration.spec.ts` gives every table that may keep a row, and why.
 
 - **Their Clerk ID**, in `athletes.erased_users`, until the first nightly run more than a day later.
@@ -128,6 +123,7 @@ Some things stay for a while, or are not TrainWise's to delete, such as those be
 - **At Anthropic, a batch a send whose answer was lost made**, until the first hourly sweep after it ended: under a day for most, and at most about 25 hours.
   Until then `coaching.lost_sends` keeps that send's custom ID and time, which name no one.
 - **Their Intervals.icu calendar.** Planned Workouts and races of days that may already be past stay, as the Athlete's own record.
+- **At RevenueCat, their Athlete's ID**, on its block list; the customer goes a little later, since RevenueCat queues deletions.
 - **Their Hevy account.** The two routines stay, renamed `TrainWise: disconnected` and emptied when Hevy answers, with the workouts the Athlete logged, which were always theirs.
   Hevy lists TrainWise among their connected apps until they remove it, though TrainWise holds no token any more.
 - **Messages in flight.** One already in Cloudflare's queue still arrives, carrying the Athlete's ID and never their data, finds no Athlete and does nothing.
@@ -149,3 +145,4 @@ The 30 days are as long as the GDPR gives to act on a request to erase; the minu
 ## Owner choices
 
 - An erasure never waits for Intervals.icu: everything is deleted at once, and only what ends the connection there is kept for later, so an outage never holds back a deletion (`erases everything at once, and ends the connection there once Intervals.icu answers`).
+- Their ID is blocked at RevenueCat rather than only deleted, so a phone still signed in cannot bring the record back (`deletes their customer at RevenueCat for good, and a later webhook brings nothing back`).

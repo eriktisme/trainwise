@@ -27,6 +27,10 @@ An **Athlete** has access while their **Entitlement** is active, and an **Athlet
 On screen it is called your subscription, the word the App Store uses.
 _Avoid_: membership, licence, plan, since the plan is the **Season Plan**
 
+**Offering**:
+What the paywall sells an **Athlete**: the default one, or the first year offer for an **Athlete** who joined the waitlist before launch.
+_Avoid_: offer, which is a store's discount, package, promotion
+
 ## Goals
 
 **Goal Event**:

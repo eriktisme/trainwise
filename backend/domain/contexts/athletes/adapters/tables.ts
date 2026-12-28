@@ -1,4 +1,5 @@
 import type {
+  EntitlementBilling,
   EntitlementKind,
   EntitlementStore,
   TrackingChoice,
@@ -348,6 +349,7 @@ export const entitlements = athletesSchema
       // RevenueCat's own ID of the product, not the store's; null for a granted one.
       productId: text('product_id'),
       store: text('store').$type<EntitlementStore>(),
+      billing: text('billing').$type<EntitlementBilling>(),
       renews: boolean('renews').notNull().default(false),
       // Set, never cleared: RevenueCat's API shows a trial only while it runs.
       hadTrial: boolean('had_trial').notNull().default(false),
@@ -362,6 +364,10 @@ export const entitlements = athletesSchema
       check(
         'entitlements_store',
         sql`${table.store} in ('app store', 'play store', 'other')`
+      ),
+      check(
+        'entitlements_billing',
+        sql`${table.billing} in ('monthly', 'yearly')`
       ),
     ]
   )

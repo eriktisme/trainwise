@@ -1,3 +1,4 @@
+import type { RevenueCatBlock } from '@/domain/contexts/athletes'
 import type { Revoking } from '@/domain/contexts/providers'
 import type { PostHogDeletion } from '@/domain/platform/posthog'
 
@@ -7,12 +8,18 @@ export type Erasure =
   | {
       readonly outcome: 'unavailable'
       /** The outside service erasing waits on, for a log line and a report. */
-      readonly waitingOn: 'PostHog' | 'Anthropic'
+      readonly waitingOn: 'PostHog' | 'Anthropic' | 'RevenueCat'
       /** Only when the service named one; each caller has its own wait otherwise. */
       readonly retryAfterSeconds?: number
       /** Anthropic's status when it refused, TrainWise's own fault, which the caller reports. */
       readonly refused?: number
     }
+
+export type RowsErased =
+  | 'erased'
+  | 'not found'
+  | 'batches left'
+  | Extract<RevenueCatBlock, { readonly outcome: 'unavailable' }>
 
 export interface ErasurePorts {
   /** Revokes what the Athlete let a Provider give TrainWise, before the token is deleted; `later` leaves that for later. */
@@ -25,11 +32,12 @@ export interface ErasurePorts {
    * Runs every context's eraser in one transaction, which with `revokeLater`
    * also keeps what revoking the token later needs, unless a batch the Coach
    * sent since deleteBatches is still recorded; `not found` when there is no
-   * Athlete it may erase.
+   * Athlete it may erase. Blocks their ID at RevenueCat last, and deletes
+   * nothing when that is unavailable.
    */
   readonly deleteRows: (options: {
     readonly revokeLater: boolean
-  }) => Promise<'erased' | 'not found' | 'batches left'>
+  }) => Promise<RowsErased>
 }
 
 /*
@@ -37,7 +45,8 @@ export interface ErasurePorts {
  * for Intervals.icu, whose token can be revoked later, then deletes the
  * PostHog person, while the Athlete is still there to say whose, then the
  * Coach's Message Batches at Anthropic, while their record is, then every
- * row in one transaction, so a failure part-way leaves the Athlete whole and
+ * row in one transaction that ends by blocking their ID at RevenueCat, so a
+ * failure part-way leaves the Athlete whole, their subscription included, and
  * a retry starts again. Each step done twice changes nothing.
  */
 export const erase = async (ports: ErasurePorts): Promise<Erasure> => {
@@ -58,5 +67,7 @@ export const erase = async (ports: ErasurePorts): Promise<Erasure> => {
   const deleted = await ports.deleteRows({
     revokeLater: revoking.outcome === 'later',
   })
+  if (typeof deleted === 'object')
+    return { ...deleted, waitingOn: 'RevenueCat' }
   return deleted === 'batches left' ? waitOnAnthropic : { outcome: deleted }
 }

@@ -323,6 +323,7 @@ const signatureOf = async (body: string, secret: string): Promise<string> => {
 /** Stands in for RevenueCat's REST API v2 and its webhooks, so nothing local or in a test ever reaches it. */
 export const fakeRevenueCat = () => {
   const customers = new Map<string, Customer>()
+  const blocked = new Set<string>()
   const app = new Hono()
   let webhooksTo: string | undefined
 
@@ -352,6 +353,11 @@ export const fakeRevenueCat = () => {
 
   app.post('/v2/projects/:project/customers', async (c) => {
     const { id } = await c.req.json<{ id: string }>()
+    if (blocked.has(id))
+      return c.json(
+        errorBody('unprocessable_entity_error', 'Customer is blocked.'),
+        422
+      )
     if (customers.has(id))
       return c.json(
         errorBody('resource_already_exists', 'Customer already exists.'),
@@ -369,12 +375,18 @@ export const fakeRevenueCat = () => {
     return c.json(customerBody(id, customer))
   })
 
-  app.delete('/v2/projects/:project/customers/:id', (c) => {
+  // Deletes the customer, if any, and never makes one for the ID again.
+  app.post('/v2/projects/:project/customers/blocked_customers/:id', (c) => {
     const id = c.req.param('id')
+    if (blocked.has(id))
+      return c.json(
+        errorBody('resource_already_exists', 'Customer is already blocked.'),
+        409
+      )
+    blocked.add(id)
     const customer = customers.get(id)
-    if (customer === undefined) return c.json(customerMissing, 404)
-    customer.isBeingDeleted = true
-    return c.json({ object: 'customer', id, deleted_at: Date.now() })
+    if (customer !== undefined) customer.isBeingDeleted = true
+    return c.json({ object: 'blocked_customer', id })
   })
 
   app.get('/v2/projects/:project/customers/:id/subscriptions', (c) => {
@@ -476,6 +488,8 @@ export const fakeRevenueCat = () => {
 
   // For tests: puts a customer's store subscription in a state, without telling anyone.
   app.post('/_fake/revenuecat/subscribers/:id', async (c) => {
+    if (blocked.has(c.req.param('id')))
+      return c.json({ message: 'This customer is blocked.' }, 409)
     const { state, product = 'trainwise.monthly' } = await c.req.json<{
       state: SubscriberState
       product?: Product
@@ -531,10 +545,16 @@ export const fakeRevenueCat = () => {
   const buy = async (id: string, { product, onTrial }: Bought) => {
     const { events } = setState(id, onTrial ? 'trial' : 'active', product)
     if (webhooksTo !== undefined)
-      await announce(webhooksTo, events, FAKE_REVENUECAT_WEBHOOK_SECRET)
+      // RevenueCat takes a purchase whether or not its webhook arrives.
+      await announce(webhooksTo, events, FAKE_REVENUECAT_WEBHOOK_SECRET).catch(
+        () => undefined
+      )
   }
 
-  app.route('/v1', sdkRoutes(customerOf, buy))
+  app.route(
+    '/v1',
+    sdkRoutes(customerOf, buy, (id) => blocked.has(id))
+  )
 
   return app
 }

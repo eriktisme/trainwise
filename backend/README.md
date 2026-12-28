@@ -36,7 +36,7 @@ flowchart LR
   jobs -.->|logs and traces| grafana
   consoleapi -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
-  api -->|deletes an erased User, joins the waitlist| clerk[Clerk]
+  api -->|erased Users, the waitlist| clerk[Clerk]
   consoleapi -->|finds a User by email| clerk
   api -->|asks for the season log's confirmation| brevo[Brevo]
   brevo -.->|confirms, unsubscribes| api
@@ -101,7 +101,7 @@ A test environment always uses the fakes.
 | PostHog       | One product event, and deleting an erased person | `POSTHOG=real`   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY` |
 | Claude        | The Coach                                        | `CLAUDE=real`    | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                        |
 | Brevo         | The season log's list, for the waitlist          | none             | none, as it is always fake                                              |
-| RevenueCat    | Who has access                                   | none             | as Brevo                                                                |
+| RevenueCat    | Access, erased customers                         | none             | as Brevo                                                                |
 
 Signing in needs `CLERK_ISSUER` and `CLERK_JWT_KEY` in `backend/.env` whatever the switches say, from a Clerk development instance.
 
@@ -137,7 +137,7 @@ Step 8e of [`first_deploy.md`](first_deploy.md#8e-grafana-cloud-the-service-leve
 
 The app signs people in with Clerk and sends each request its Clerk session token, which the API checks against Clerk's public key, so no request waits on a call to Clerk.
 
-The API calls Clerk only to delete the User of an Athlete who erases their account, as [erasing an account](domain/erasure/README.md) describes, and to add an address to the waitlist.
+The API calls Clerk only to delete the User of an Athlete who [erases their account](domain/erasure/README.md), to add an address to the waitlist, and to pick an Athlete's offering.
 The trainwise.dev site, in [`site/`](../site/README.md), hands that address to the API's `Waitlist` entrypoint over a service binding, so the site's Worker holds no secret and `api.trainwise.dev` gains no public route.
 The API asks Cloudflare Turnstile whether a person sent the form before it calls Clerk.
 
@@ -563,7 +563,6 @@ The workflow migrates the database, updates the Workers, the trainwise.dev [home
 - **Going back** means reverting on `master` and deploying again.
   A revert keeps any migration that has already run, which is safe because the database only changes in ways the live code survives.
   For data a deploy has damaged, [restoring the database](#restoring-the-database) is the last resort.
-- **At launch**, switch the production Clerk instance to waitlist mode by hand, in Clerk's dashboard, so the app accepts only invited people.
 
 `pnpm cloud:plan`, from `backend/`, shows what a deploy would change, and changes nothing.
 It needs every value the Deploy step of `.github/workflows/deploy.yml` names:
@@ -660,6 +659,7 @@ The budgets are in `workers/api/wrangler.json`, and the reasons for them beside 
 | Drafts of a Season Plan                            | 3        | `DRAFTS_LIMIT`         |
 | What-ifs                                           | 20       | `SCENARIOS_LIMIT`      |
 | Exports and Export Token changes                   | 10       | `EXPORTS_LIMIT`        |
+| Paywall openings                                   | 10       | `OFFERING_LIMIT`       |
 
 Without a session, one address gets 10 requests in 10 seconds, then nothing for 10 seconds, in `alchemy.run.ts`.
 

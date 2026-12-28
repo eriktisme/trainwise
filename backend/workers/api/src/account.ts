@@ -17,6 +17,7 @@ import {
   clerkWebhookOf,
   deleteClerkUser,
 } from '@/domain/platform/clerk'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
@@ -36,7 +37,7 @@ export const answerMe = async (c: Context<V1>) => {
     c,
     async (scope) => ({
       athlete: await currentAthlete(scope),
-      entitlement: await entitlementOf(scope),
+      entitlement: await entitlementOf(scope, launchSettingsOf(c.env)),
     })
   )
   return c.json(
@@ -162,8 +163,9 @@ const askToErase = async (
  * Clerk's webhooks, through Svix: a User deleted outside the app, such as in
  * Clerk's dashboard, is erased as Delete my account erases one, without
  * deleting them at Clerk, which already has. The jobs Worker erases them from
- * the outbox, retrying while PostHog or Anthropic is unavailable, so the webhook
- * answers once that is asked for, and a second delivery changes nothing.
+ * the outbox, retrying while a service it deletes from is unavailable, so the webhook
+ * answers once that is asked for, since Svix gives up on an endpoint that
+ * keeps failing, and a second delivery changes nothing.
  */
 export const clerkWebhook = async (c: Context<{ Bindings: ApiEnv }>) => {
   const webhook = await clerkWebhookOf(

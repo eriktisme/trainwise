@@ -1,0 +1,2 @@
+ALTER TABLE "athletes"."entitlements" ADD COLUMN "billing" text;--> statement-breakpoint
+ALTER TABLE "athletes"."entitlements" ADD CONSTRAINT "entitlements_billing" CHECK ("billing" in ('monthly', 'yearly'));

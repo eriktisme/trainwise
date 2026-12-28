@@ -99,13 +99,32 @@ const newestIn = (receipt: string | undefined): Transaction | undefined =>
 /** Stands in for the API RevenueCat's SDK calls from the app, reached through its proxy URL. */
 export const sdkRoutes = (
   customerOf: (id: string) => Customer,
-  buy: (id: string, bought: Bought) => Promise<void>
+  buy: (id: string, bought: Bought) => Promise<void>,
+  isBlocked: (id: string) => boolean
 ) => {
   const app = new Hono()
   const owners = new Map<string, string>()
   let inApp: string | undefined
   const subscriber = (c: Context, id: string) =>
     c.json(subscriberBody(id, customerOf(id)))
+
+  // Every request that names an erased Athlete, the next person's sign-in after them included.
+  app.use('*', async (c, next) => {
+    const body =
+      c.req.method === 'POST'
+        ? await c.req
+            .json<{ app_user_id?: string; new_app_user_id?: string }>()
+            .catch(() => undefined)
+        : undefined
+    const named = [
+      c.req.path.match(/\/subscribers\/([^/]+)/)?.[1],
+      body?.app_user_id,
+      body?.new_app_user_id,
+    ]
+    return named.some((id) => id !== undefined && isBlocked(id))
+      ? c.json({ code: 7225, message: 'This customer is blocked.' }, 403)
+      : next()
+  })
 
   app.get('/subscribers/:id', (c) => {
     inApp = c.req.param('id')
