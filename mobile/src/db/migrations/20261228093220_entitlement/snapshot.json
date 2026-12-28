@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "02b28ee9-5d76-4301-a09a-0d59a886cf31",
+  "id": "6fb8ad7b-f1a8-4311-ba15-0434a9349100",
   "prevIds": [
     "98ece1b9-ace0-42f2-a534-dfcdd1826d0f"
   ],
@@ -2577,7 +2577,7 @@
     {
       "table": "entitlement",
       "name": "ends_at",
-      "type": "text",
+      "type": "integer",
       "notNull": false,
       "autoincrement": false,
       "default": null,

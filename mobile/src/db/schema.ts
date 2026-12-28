@@ -429,7 +429,7 @@ export const entitlement = sqliteTable(
   {
     id: integer('id').primaryKey(),
     active: integer('active', { mode: 'boolean' }).notNull(),
-    endsAt: text('ends_at'),
+    endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
     kind: text('kind').$type<Entitlement['kind']>(),
     store: text('store').$type<Entitlement['store']>(),
     renews: integer('renews', { mode: 'boolean' }).notNull(),

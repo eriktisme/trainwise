@@ -5,7 +5,7 @@ import { useToday } from '@/format/today'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
 
-import { ENTITLEMENT_TABLES, readEnded } from './rows'
+import { ENTITLEMENT_TABLES, readEnded } from './entitlement'
 
 /** Whether the Athlete's access ended, so TrainWise only shows what it holds. */
 export const useSubscriptionEnded = (): boolean => {

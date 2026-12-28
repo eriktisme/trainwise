@@ -2,7 +2,7 @@ import { readConsents } from '@/consents/rows'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { coachTurns, consents, updateState } from '@/db/schema'
-import { useSubscriptionEnded } from '@/entitlement/subscription-ended'
+import { useSubscriptionEnded } from '@/subscription/ended'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
 

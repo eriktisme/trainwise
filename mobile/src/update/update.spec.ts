@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
 import { readConversation, startTurn } from '@/coach/rows'
-import { readEnded } from '@/entitlement/rows'
+import { readEnded } from '@/subscription/entitlement'
 import { reportErrorsTo } from '@/crash-reports/report'
 import * as schema from '@/db/schema'
 import { readForecasts, readForecastStates } from '@/forecast/rows'

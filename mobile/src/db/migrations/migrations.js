@@ -68,7 +68,7 @@ import m0064 from './20261219182217_forecast-judgement/migration.sql';
 import m0065 from './20261220124027_activity-exercises/migration.sql';
 import m0066 from './20261221105508_still-possible/migration.sql';
 import m0067 from './20261221111538_coach-time-off/migration.sql';
-import m0068 from './20261228091225_entitlement/migration.sql';
+import m0068 from './20261228093220_entitlement/migration.sql';
 
   export default {
     migrations: {
@@ -140,7 +140,7 @@ import m0068 from './20261228091225_entitlement/migration.sql';
 "20261220124027_activity-exercises": m0065,
 "20261221105508_still-possible": m0066,
 "20261221111538_coach-time-off": m0067,
-"20261228091225_entitlement": m0068
+"20261228093220_entitlement": m0068
 }
   }
   

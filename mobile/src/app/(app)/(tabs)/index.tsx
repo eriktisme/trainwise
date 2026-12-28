@@ -11,10 +11,7 @@ import { useAnimatedRef, useScrollOffset } from 'react-native-reanimated'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { importProgress } from '@/db/schema'
-import {
-  SubscriptionEnded,
-  useSubscriptionEnded,
-} from '@/entitlement/subscription-ended'
+import { SubscriptionEnded, useSubscriptionEnded } from '@/subscription/ended'
 import { useToday } from '@/format/today'
 import { describeArrival } from '@/home/arriving'
 import { Arriving, NextDays, WeekLine } from '@/home/sections'

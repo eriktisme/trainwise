@@ -131,7 +131,7 @@ import {
   SAMPLE_WEEK_CARD,
   SAMPLE_WORKOUT_CARD,
 } from '@/coach/cards/samples'
-import { SubscriptionEnded } from '@/entitlement/subscription-ended'
+import { SubscriptionEnded } from '@/subscription/ended'
 import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'

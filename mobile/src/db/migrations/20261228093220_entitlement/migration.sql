@@ -1,7 +1,7 @@
 CREATE TABLE `entitlement` (
 	`id` integer PRIMARY KEY,
 	`active` integer NOT NULL,
-	`ends_at` text,
+	`ends_at` integer,
 	`kind` text,
 	`store` text,
 	`renews` integer NOT NULL,
