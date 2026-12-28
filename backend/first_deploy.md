@@ -610,8 +610,9 @@ On `trainwise.yearly`, choose the add button, then [Create Promotional Offer](ht
 Choose Pay up front, for 1 year, and the same prices as the code's offer.
 When one of the two changes, change the other too.
 
-Create no code yet: nobody can redeem one until the app is on the App Store.
-Then create one custom code with no end date for this offer, which every Athlete from the waitlist shares, and hand it to the next deploy, so the API can give it to them alone:
+Create the code once the app is live on the App Store and before launch day: Apple accepts a code only from then on, which can take up to an hour.
+Make it one custom code with no end date for this offer, which every Athlete from the waitlist shares.
+Store it as `WAITLIST_OFFER_CODE`, then deploy, also before launch day, so the API can give it to them alone:
 
 ```bash
 pbpaste | tw_keep RevenueCat 'waitlist offer code'
