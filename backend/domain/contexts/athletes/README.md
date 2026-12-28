@@ -161,7 +161,7 @@ RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The nightly run asks again about everyone without access**, in case a webhook never came.
 - **A customer RevenueCat does not have changes nothing**, since that does not say a subscription ended.
-- **A beta tester is granted access at RevenueCat until launch**, from their first Update.
+- **A beta tester is granted access until launch**.
   Test: `has access from their first Update until launch, and not after`.
 
 ## Export Tokens
