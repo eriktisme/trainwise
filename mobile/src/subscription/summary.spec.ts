@@ -90,6 +90,24 @@ describe('the Subscription screen', () => {
       })
   })
 
+  it('offers the trial once free time from TrainWise ended, also when the phone has not heard since', () => {
+    const given = held({
+      kind: 'granted',
+      endsAt: new Date(2027, 10, 3),
+      store: null,
+      billing: null,
+      renews: false,
+      hadTrial: false,
+    })
+    for (const row of [given, { ...given, active: false, kind: null }])
+      expect(summaryOf(row, TODAY)).toMatchObject({
+        row: 'Your free time has ended',
+        headline: 'Your free time ended on 3 November',
+        step: 'try free',
+        restores: true,
+      })
+  })
+
   it('does not say a renewing subscription ended while the phone has not heard of the renewal', () => {
     expect(summaryOf(held({ endsAt: new Date(2027, 10, 3) }), TODAY)?.row).toBe(
       'Was due to renew on 3 November'

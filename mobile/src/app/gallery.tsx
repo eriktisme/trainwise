@@ -2820,6 +2820,14 @@ const GALLERY_SUBSCRIPTIONS: readonly SubscriptionSample[] = [
     renews: false,
     endsAt: new Date(2026, 11, 3),
   },
+  {
+    title: 'Free time ended',
+    active: false,
+    store: null,
+    renews: false,
+    hadTrial: false,
+    endsAt: new Date(2026, 11, 3),
+  },
   { title: 'Never subscribed', active: false, endsAt: null, hadTrial: false },
 ]
 

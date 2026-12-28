@@ -9,6 +9,7 @@ import type { EntitlementRow } from './entitlement'
 import type { Managed } from './manage'
 import { type Bought, noteFor } from './outcome'
 import { STORE_NAMES, type SubscriptionSummary } from './summary'
+import { TRIAL_DAYS } from './trial'
 
 interface SubscriptionViewProps {
   /** Undefined until TrainWise has said anything. */
@@ -42,7 +43,8 @@ export function SubscriptionView({
     )
   const { headline, explanation, caution, step, restores = false } = summary
   const storeName = STORE_NAMES[store ?? 'other']
-  const inStore = step !== undefined && step !== 'subscribe'
+  const inStore =
+    step !== undefined && step !== 'subscribe' && step !== 'try free'
   return (
     <View className="gap-6">
       <View className="gap-2">
@@ -104,6 +106,13 @@ export function SubscriptionView({
         <Button
           testID="subscribe-again"
           label="Subscribe again"
+          onPress={onSubscribe}
+        />
+      ) : null}
+      {step === 'try free' ? (
+        <Button
+          testID="try-free"
+          label={`Try ${TRIAL_DAYS} days free`}
           onPress={onSubscribe}
         />
       ) : null}

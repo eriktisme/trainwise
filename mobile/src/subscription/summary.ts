@@ -22,7 +22,12 @@ export interface SubscriptionSummary {
   readonly explanation?: string
   /** A payment that did not go through, which only the Athlete can settle. */
   readonly caution?: string
-  readonly step?: 'manage' | 'manage or refund' | 'update payment' | 'subscribe'
+  readonly step?:
+    | 'manage'
+    | 'manage or refund'
+    | 'update payment'
+    | 'subscribe'
+    | 'try free'
   /** Whether to offer Restore purchases, once nothing is running. */
   readonly restores?: boolean
 }
@@ -32,6 +37,8 @@ const PLANS = { monthly: 'Monthly', yearly: 'Yearly' } as const
 // On one line, so large text never parts a day from its month.
 const dayOf = (at: Date, today: Date): string =>
   formatDayOfYear(at, today).replaceAll(' ', '\u00a0')
+
+const STAYS = 'Your training stays here, and you can still read all of it.'
 
 const STILL_READABLE = 'You can still read all your training after that day.'
 
@@ -48,8 +55,19 @@ const endedOn = (day: string | undefined): SubscriptionSummary => {
   return {
     row: words,
     headline: words,
-    explanation: 'Your training stays here, and you can still read all of it.',
+    explanation: STAYS,
     step: 'subscribe',
+    restores: true,
+  }
+}
+
+const freeTimeEndedOn = (day: string | undefined): SubscriptionSummary => {
+  const words = 'Your free time has ended'
+  return {
+    row: words,
+    headline: day === undefined ? words : `Your free time ended on ${day}`,
+    explanation: STAYS,
+    step: 'try free',
     restores: true,
   }
 }
@@ -64,6 +82,9 @@ const grantedUntil = (day: string | undefined): SubscriptionSummary => {
   }
 }
 
+/** Whether what ended is time TrainWise gave, rather than a subscription, which always has a store. */
+const wasFreeTime = ({ store }: EntitlementRow): boolean => store === null
+
 /** What the phone last heard of the subscription, or undefined before TrainWise has said; `today` is midnight at its start. */
 export const summaryOf = (
   held: EntitlementRow | undefined,
@@ -72,10 +93,11 @@ export const summaryOf = (
   if (held === undefined) return undefined
   const { active, endsAt, kind, billing, renews, hadTrial } = held
   const day = endsAt === null ? undefined : dayOf(endsAt, today)
-  if (!active) return endsAt === null && !hadTrial ? never : endedOn(day)
+  const ended = wasFreeTime(held) ? freeTimeEndedOn(day) : endedOn(day)
+  if (!active) return endsAt === null && !hadTrial ? never : ended
   const isPast = endsAt !== null && endsAt < today
   // One that renews has most likely done so, which the phone hears with its next Update.
-  if (isPast && (!renews || kind === 'grace period')) return endedOn(day)
+  if (isPast && (!renews || kind === 'grace period')) return ended
   if (kind === 'granted') return grantedUntil(day)
 
   const store = STORE_NAMES[held.store ?? 'other']

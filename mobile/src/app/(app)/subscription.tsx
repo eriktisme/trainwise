@@ -51,7 +51,7 @@ export default function SubscriptionScreen() {
           outcome={outcome}
           onManage={() => run(() => openInStore(store))}
           onRefund={() => run(() => askRefund(store))}
-          onSubscribe={() => router.push('/subscribe')}
+          onSubscribe={() => router.push('/subscribe?from=Subscription')}
           onRestore={() => run(restore)}
         />
       </Screen>
