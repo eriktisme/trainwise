@@ -13,7 +13,6 @@ import {
   goalEvents,
   importProgress,
 } from '@/db/schema'
-import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { CheckList } from '@/ui/check-list'
 import { ChoiceList } from '@/ui/choice-list'
@@ -169,11 +168,13 @@ function SportsFields({
       act({ kind: 'tried' })
       return
     }
-    saveChange(db, {
-      name: 'chooseSports',
-      payload: { sports: draft.sports, strengthFocus: draft.focus },
+    startChange(db, (write) => {
+      write({
+        name: 'chooseSports',
+        payload: { sports: draft.sports, strengthFocus: draft.focus },
+      })
+      onSaved()
     })
-    onSaved()
   }
 
   return (
@@ -204,11 +205,7 @@ function SportsFields({
         ) : null}
       </View>
       <View className="mt-auto">
-        <Button
-          testID="save-sports"
-          label={saveLabel}
-          onPress={() => startChange(db, save)}
-        />
+        <Button testID="save-sports" label={saveLabel} onPress={save} />
       </View>
     </View>
   )

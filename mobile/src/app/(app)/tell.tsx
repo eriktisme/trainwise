@@ -45,7 +45,11 @@ export default function TellSheet() {
           title="Time off"
           detail="Travel, illness, a busy week"
           onPress={() =>
-            startChange(db, () => router.replace(`/time-off/add?from=${back}`))
+            startChange(
+              db,
+              () => router.replace(`/time-off/add?from=${back}`),
+              'sheet'
+            )
           }
         />
         <ListRow
@@ -53,7 +57,11 @@ export default function TellSheet() {
           title="A goal event"
           detail="A race to train for"
           onPress={() =>
-            startChange(db, () => router.replace(`/goal-event?from=${back}`))
+            startChange(
+              db,
+              () => router.replace(`/goal-event?from=${back}`),
+              'sheet'
+            )
           }
           last
         />

@@ -16,6 +16,22 @@ export const readRefusedScenarios = (db: Database) =>
     )
     .all()
 
+/** Why TrainWise made no Proposal of a what-if. */
+export type WhyNotProposed = 'too large' | 'no access' | 'plan changed'
+
+const NO_ACCESS: readonly string[] = [
+  'subscription ended',
+  'free time ended',
+  'no subscription',
+]
+
+const whyOf = (reason: string | null): WhyNotProposed =>
+  reason === 'scenario too large'
+    ? 'too large'
+    : reason !== null && NO_ACCESS.includes(reason)
+      ? 'no access'
+      : 'plan changed'
+
 /** The refused what-if that was to draft Proposal `proposalId`, or undefined when none was refused. */
 export const refusedScenarioFor = (
   rows: readonly {
@@ -28,7 +44,7 @@ export const refusedScenarioFor = (
   | {
       readonly outboxId: string
       readonly change: ScenarioChange
-      readonly tooLarge: boolean
+      readonly why: WhyNotProposed
     }
   | undefined => {
   for (const row of rows) {
@@ -37,7 +53,7 @@ export const refusedScenarioFor = (
       return {
         outboxId: row.id,
         change: payload.data.change,
-        tooLarge: row.reason === 'scenario too large',
+        why: whyOf(row.reason),
       }
   }
   return undefined

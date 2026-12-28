@@ -182,3 +182,63 @@ export const COMMAND_REFUSALS = {
   alreadyExists: 'already exists',
   cannotBeSaved: 'cannot be saved',
 } as const
+
+/**
+ * Whether each Command needs access to TrainWise: `always`, or only `once
+ * planned`, for what setting up a first Season Plan takes, which goes on
+ * without it until the Athlete approves one. The API refuses by it, and the
+ * app opens the way to subscribe instead. A new one fails type-check until
+ * it says.
+ */
+export const COMMAND_ACCESS = {
+  addGoalEvent: 'once planned',
+  changeGoalEvent: 'once planned',
+  removeGoalEvent: 'once planned',
+  setAvailability: 'once planned',
+  chooseSports: 'once planned',
+  addInterruption: 'once planned',
+  changeInterruption: 'once planned',
+  endInterruption: 'once planned',
+  // Deletes what may be health data, so it always works.
+  removeInterruption: 'never',
+  draftSeasonPlan: 'once planned',
+  approveSeasonPlan: 'always',
+  declineSeasonPlan: 'never',
+  approveProposal: 'always',
+  declineProposal: 'never',
+  approveThresholdProposal: 'once planned',
+  declineThresholdProposal: 'never',
+  chooseWorkoutOption: 'always',
+  applyWorkoutOption: 'always',
+  undoWorkoutChange: 'always',
+  changeWorkoutExercises: 'always',
+  markExercise: 'once planned',
+  proposeScenario: 'always',
+  // Pain is always kept, whoever reports it.
+  reportPain: 'never',
+  recordCheckIn: 'never',
+  recordWellness: 'never',
+  answerActivityQuestion: 'never',
+  explainActivity: 'never',
+  rateEffort: 'never',
+  hideBests: 'never',
+  setCoachSettings: 'never',
+  setTrackingChoice: 'never',
+  answerConsent: 'never',
+  dismissInsight: 'never',
+  pinConversation: 'never',
+  unpinConversation: 'never',
+  archiveConversation: 'never',
+  unarchiveConversation: 'never',
+  deleteConversation: 'never',
+  readWorkoutReview: 'never',
+  dismissWorkoutReview: 'never',
+  noop: 'never',
+  draftTestProposal: 'never',
+  planTestWorkoutToday: 'never',
+  judgeTestWeek: 'never',
+  raceTestGoalEvent: 'never',
+  seedTestSeason: 'never',
+} as const satisfies Readonly<
+  Record<CommandName, 'once planned' | 'always' | 'never'>
+>

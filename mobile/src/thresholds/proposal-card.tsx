@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { AccessibilityInfo, Text as NativeText, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
+import { startChange } from '@/subscription/start-change'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -110,20 +111,21 @@ export const useThresholdAnswers = () => {
   return {
     /** Whether approving leaves a step at Intervals.icu, which a Synthetic Athlete has none of. */
     oneStepLeft: stepLeft,
-    approve: (id: string) => {
-      const commandId = saveChange(db, {
-        name: 'approveThresholdProposal',
-        payload: { id },
-      })
-      if (stepLeft) rememberApproval(db, id, commandId, new Date())
-      tell('proposal_accepted', { kind: 'threshold' })
-      planApproved()
-      AccessibilityInfo.announceForAccessibility(
-        stepLeft ? 'Accepted. One step left.' : 'Accepted.'
-      )
-      // Returned, so the button waits for the Update that sends it.
-      return updateNow(db)
-    },
+    approve: (id: string) =>
+      startChange(db, (write) => {
+        const commandId = write({
+          name: 'approveThresholdProposal',
+          payload: { id },
+        })
+        if (stepLeft) rememberApproval(db, id, commandId, new Date())
+        tell('proposal_accepted', { kind: 'threshold' })
+        planApproved()
+        AccessibilityInfo.announceForAccessibility(
+          stepLeft ? 'Accepted. One step left.' : 'Accepted.'
+        )
+        // Returned, so the button waits for the Update that sends it.
+        return updateNow(db)
+      }),
     decline: (id: string) => {
       saveChange(db, { name: 'declineThresholdProposal', payload: { id } })
       tell('proposal_declined', { kind: 'threshold' })
@@ -410,7 +412,8 @@ export function ThresholdProposals({ from }: { readonly from: string }) {
             }
             onApprove={() => {
               const sent = approve(proposal.id)
-              if (oneStepLeft) router.push(`/threshold-approved/${proposal.id}`)
+              if (sent !== undefined && oneStepLeft)
+                router.push(`/threshold-approved/${proposal.id}`)
               return sent
             }}
             onDecline={() => decline(proposal.id)}

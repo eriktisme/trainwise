@@ -48,10 +48,14 @@ export const readEnded = (
   now = new Date()
 ): AccessEnded | undefined => {
   const held = readEntitlement(db)
-  return held === undefined
-    ? undefined
-    : accessEnded({ ...held, endsAt: held.endsAt?.toISOString() ?? null }, now)
+  return held === undefined ? undefined : endedOf(held, now)
 }
+
+export const endedOf = (
+  held: EntitlementRow,
+  now: Date
+): AccessEnded | undefined =>
+  accessEnded({ ...held, endsAt: held.endsAt?.toISOString() ?? null }, now)
 
 /** Whether the Athlete's plan stays as it is, since their access ended; until they accept a first one, they may still set it up. */
 export const planStays = (db: PhoneDatabase, now = new Date()): boolean =>

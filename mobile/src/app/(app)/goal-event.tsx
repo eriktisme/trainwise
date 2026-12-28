@@ -28,7 +28,7 @@ import {
   startGoalEventForm,
 } from '@/goal-events/form-state'
 import { fromRow, readGoalEvent, GOAL_EVENT_TABLES } from '@/goal-events/rows'
-import { newId, saveChange } from '@/outbox/send'
+import { newId } from '@/outbox/send'
 import { AboveKeyboard } from '@/ui/above-keyboard'
 import { Button } from '@/ui/button'
 import { ChoiceList } from '@/ui/choice-list'
@@ -113,7 +113,9 @@ function GoalEventForm({
       others,
       today: () => calendarDate(new Date()),
       newId,
-      save: (command) => saveChange(db, command),
+      save: (command) => {
+        startChange(db, (write) => write(command))
+      },
       done: () => {
         confirmSaved()
         router.back()
@@ -145,15 +147,17 @@ function GoalEventForm({
         {
           text: 'Remove',
           style: 'destructive',
-          onPress: () => {
-            // Its Forecast goes too, so a removal from there returns to whatever opened the Forecast.
-            if (opener === 'forecast' && router.canDismiss()) router.dismiss(2)
-            else router.back()
-            saveChange(db, {
-              name: 'removeGoalEvent',
-              payload: { id },
-            })
-          },
+          onPress: () =>
+            startChange(db, (write) => {
+              // Its Forecast goes too, so a removal from there returns to whatever opened the Forecast.
+              if (opener === 'forecast' && router.canDismiss())
+                router.dismiss(2)
+              else router.back()
+              write({
+                name: 'removeGoalEvent',
+                payload: { id },
+              })
+            }),
         },
       ]
     )

@@ -68,10 +68,10 @@ function TimeOffDraftCard({
     timeOff,
   })
   const add = () =>
-    startChange(db, () => {
+    startChange(db, (write) => {
       // Adding time off is not a refusal, so it is the saved-form tap, never the warning.
       saved()
-      return addDraftedTimeOff(db, turn.id, draft)
+      return addDraftedTimeOff(db, write, turn.id, draft)
     })
   if (view.state === 'added')
     return (

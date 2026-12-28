@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
+import { subscribeAgain, useAccessEnded } from '@/subscription/ended'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import {
@@ -26,12 +27,33 @@ import {
   PROPOSED_TABLES,
   readRefusedScenarios,
   refusedScenarioFor,
+  type WhyNotProposed,
 } from '@/what-if/proposed'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const TITLE = 'A change to your plan'
 
 /** A Proposal with every change it makes, why, and what it does to the Week, read from the phone so it opens offline. */
+const NOT_PROPOSED: Readonly<
+  Record<WhyNotProposed, { readonly title: string; readonly message: string }>
+> = {
+  'too large': {
+    title: 'Too much of your season for one change',
+    message:
+      'Planned again on your plan as it is now, this what-if changes more than one Proposal can hold, so it was not proposed. Your plan stays as it is.',
+  },
+  'no access': {
+    title: 'Your plan stays as it is',
+    message:
+      'This what-if was not proposed, because changing your plan comes with a subscription.',
+  },
+  'plan changed': {
+    title: 'Your plan changed since this what-if',
+    message:
+      'It no longer fits your plan as it is now, so it was not proposed. Your plan stays as it is.',
+  },
+}
+
 export default function ProposalScreen() {
   const { id, from } = useLocalSearchParams<{
     id: string
@@ -45,6 +67,7 @@ export default function ProposalScreen() {
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const proposal = useProposalViews().find((each) => each.id === id)
   const { approve, decline } = useProposalAnswers()
+  const ended = useAccessEnded()
   const notProposed = refusedScenarioFor(
     useLiveQuery(readRefusedScenarios, PROPOSED_TABLES),
     id
@@ -70,17 +93,12 @@ export default function ProposalScreen() {
         {notProposed !== undefined ? (
           <View testID="proposal-not-proposed">
             <ErrorState
-              title={
-                notProposed.tooLarge
-                  ? 'Too much of your season for one change'
-                  : 'Your plan changed since this what-if'
+              {...NOT_PROPOSED[notProposed.why]}
+              action={
+                ended === undefined
+                  ? { label: 'Look at it again', onPress: lookAgain }
+                  : { label: 'Subscribe', onPress: subscribeAgain }
               }
-              message={
-                notProposed.tooLarge
-                  ? 'Planned again on your plan as it is now, this what-if changes more than one Proposal can hold, so it was not proposed. Your plan stays as it is.'
-                  : 'It no longer fits your plan as it is now, so it was not proposed. Your plan stays as it is.'
-              }
-              action={{ label: 'Look at it again', onPress: lookAgain }}
             />
           </View>
         ) : state === 'offline' ? (
@@ -108,8 +126,10 @@ export default function ProposalScreen() {
   }
 
   // Back to the card, which shows the answer until the Update after it.
-  const answer = (send: (id: string) => Promise<unknown>) => () => {
+  const answer = (send: (id: string) => Promise<unknown> | undefined) => () => {
     const sent = send(proposal.id)
+    // Nothing sent, so the way to subscribe opened over this screen.
+    if (sent === undefined) return undefined
     if (router.canGoBack()) router.back()
     else router.replace(backTo)
     return sent

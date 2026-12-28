@@ -110,6 +110,7 @@ export {
   Command,
   COMMAND_BATCH_LIMIT,
   COMMAND_PAYLOADS,
+  COMMAND_ACCESS,
   COMMAND_REFUSALS,
   CommandAnswer,
   CommandAnswers,

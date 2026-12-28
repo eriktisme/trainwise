@@ -73,8 +73,8 @@ export default function ChangeTimeOffScreen() {
             label={untilCleared ? "I've been cleared today" : 'End it today'}
             variant="outline"
             onPress={() =>
-              startChange(db, () => {
-                saveChange(db, {
+              startChange(db, (write) => {
+                write({
                   name: 'endInterruption',
                   payload: { id: timeOff.id, endsOn: today },
                 })
@@ -89,14 +89,16 @@ export default function ChangeTimeOffScreen() {
         key={timeOff.id}
         initial={draftOf(timeOff)}
         saveLabel="Save changes"
-        onSave={(draft) => {
-          saveChange(db, {
-            name: 'changeInterruption',
-            payload: interruptionOf(timeOff.id, draft),
+        onSave={(draft) =>
+          startChange(db, (write) => {
+            write({
+              name: 'changeInterruption',
+              payload: interruptionOf(timeOff.id, draft),
+            })
+            confirmSaved()
+            router.back()
           })
-          confirmSaved()
-          router.back()
-        }}
+        }
       />
       <Button
         testID="remove-time-off"

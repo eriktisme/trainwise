@@ -1,4 +1,4 @@
-import type { CommandName } from '@repo/contracts'
+import { COMMAND_ACCESS, type CommandName } from '@repo/contracts'
 
 import { type NoAccess, whyNoAccess } from '@/domain/contexts/athletes'
 import { whyPlanStays } from '@/domain/contexts/planning'
@@ -9,64 +9,6 @@ import {
 } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { LaunchSettings } from '@/domain/platform/launch'
-
-/**
- * Whether each Command needs access: `always`, or only `once planned`, for
- * what setting up a first Season Plan takes, which goes on without it until
- * the Athlete approves one. A new one fails type-check until it says.
- */
-const NEEDS_ACCESS: Readonly<
-  Record<CommandName, 'once planned' | 'always' | 'never'>
-> = {
-  addGoalEvent: 'once planned',
-  changeGoalEvent: 'once planned',
-  removeGoalEvent: 'once planned',
-  setAvailability: 'once planned',
-  chooseSports: 'once planned',
-  addInterruption: 'once planned',
-  changeInterruption: 'once planned',
-  endInterruption: 'once planned',
-  // Deletes what may be health data, so it always works.
-  removeInterruption: 'never',
-  draftSeasonPlan: 'once planned',
-  approveSeasonPlan: 'always',
-  declineSeasonPlan: 'never',
-  approveProposal: 'always',
-  declineProposal: 'never',
-  approveThresholdProposal: 'once planned',
-  declineThresholdProposal: 'never',
-  chooseWorkoutOption: 'always',
-  applyWorkoutOption: 'always',
-  undoWorkoutChange: 'always',
-  changeWorkoutExercises: 'always',
-  markExercise: 'once planned',
-  proposeScenario: 'always',
-  // Pain is always kept, whoever reports it.
-  reportPain: 'never',
-  recordCheckIn: 'never',
-  recordWellness: 'never',
-  answerActivityQuestion: 'never',
-  explainActivity: 'never',
-  rateEffort: 'never',
-  hideBests: 'never',
-  setCoachSettings: 'never',
-  setTrackingChoice: 'never',
-  answerConsent: 'never',
-  dismissInsight: 'never',
-  pinConversation: 'never',
-  unpinConversation: 'never',
-  archiveConversation: 'never',
-  unarchiveConversation: 'never',
-  deleteConversation: 'never',
-  readWorkoutReview: 'never',
-  dismissWorkoutReview: 'never',
-  noop: 'never',
-  draftTestProposal: 'never',
-  planTestWorkoutToday: 'never',
-  judgeTestWeek: 'never',
-  raceTestGoalEvent: 'never',
-  seedTestSeason: 'never',
-}
 
 const MESSAGES: Readonly<Record<NoAccess, string>> = {
   'subscription ended':
@@ -94,7 +36,7 @@ export const refusedWithoutAccess = <H extends CommandHandlers<AthleteScope>>(
     }
   return Object.fromEntries(
     Object.entries(handlers).map(([name, handle]) => {
-      const needs = NEEDS_ACCESS[name as CommandName]
+      const needs = COMMAND_ACCESS[name as CommandName]
       return [
         name,
         needs === 'never'

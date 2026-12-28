@@ -11,7 +11,7 @@ import { formatDayOfYear } from '@/format/format'
 import { NextGoalEvent } from '@/goal-events/next-goal-event'
 import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
 import { ChangesNotice } from '@/outbox/changes-notice'
-import { newId, saveChange } from '@/outbox/send'
+import { newId } from '@/outbox/send'
 import { dateOf } from '@/plan/days'
 import { DraftToAnswer } from '@/plan/draft-card'
 import {
@@ -95,8 +95,8 @@ export default function Plan() {
 
   // Returned, so the button ignores a second tap until the Update is done.
   const draftPlan = () =>
-    startChange(db, () => {
-      saveChange(db, {
+    startChange(db, (write) => {
+      write({
         name: 'draftSeasonPlan',
         payload: { id: newId(), startsOn: today },
       })

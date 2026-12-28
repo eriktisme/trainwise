@@ -2,9 +2,8 @@ import type { ExerciseMarkKind } from '@repo/contracts'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
-import { startChange } from '@/subscription/start-change'
+import { startChange, type Write } from '@/subscription/start-change'
 import type { Database } from '@/db/database'
-import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { Chip } from '@/ui/chip'
 import { Icon } from '@/ui/icon'
@@ -14,7 +13,7 @@ import { markOf, markRefusal, type MarkState } from './marks'
 
 /** Marks an exercise, or takes the mark off when it has this one already, or says why TrainWise would not keep it. */
 export const toggleMark = (
-  db: Database,
+  write: Write,
   state: MarkState,
   hevyTemplateId: string,
   mark: ExerciseMarkKind
@@ -24,7 +23,7 @@ export const toggleMark = (
     mark: markOf(state, hevyTemplateId) === mark ? null : mark,
   }
   const refusal = markRefusal(state, payload)
-  if (refusal === undefined) saveChange(db, { name: 'markExercise', payload })
+  if (refusal === undefined) write({ name: 'markExercise', payload })
   return refusal
 }
 
@@ -50,8 +49,13 @@ export function MarkToggles({
   )
   const mark = markOf(state, hevyTemplateId)
   const toggle = (kind: ExerciseMarkKind) =>
-    startChange(db, () =>
-      startTransition(() => say(toggleMark(db, state, hevyTemplateId, kind)))
+    startChange(
+      db,
+      (write) =>
+        startTransition(() =>
+          say(toggleMark(write, state, hevyTemplateId, kind))
+        ),
+      'sheet'
     )
   return (
     <View className="gap-2">

@@ -8,7 +8,6 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { availability as availabilityTable } from '@/db/schema'
 import { formatHours } from '@/format/format'
-import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { refused } from '@/ui/haptics'
 import { Choice, ChoiceGrid } from '@/ui/choice'
@@ -123,8 +122,10 @@ function AvailabilityFields({
       change({ kind: 'tried' })
       return
     }
-    saveChange(db, { name: 'setAvailability', payload: availability })
-    onSaved()
+    startChange(db, (write) => {
+      write({ name: 'setAvailability', payload: availability })
+      onSaved()
+    })
   }
 
   return (
@@ -217,11 +218,7 @@ function AvailabilityFields({
         {draft.tried && problem !== undefined ? (
           <FieldProblem message={REFUSAL_WORDS[problem]} />
         ) : null}
-        <Button
-          testID="save-availability"
-          label={saveLabel}
-          onPress={() => startChange(db, save)}
-        />
+        <Button testID="save-availability" label={saveLabel} onPress={save} />
         {saved}
       </View>
     </View>

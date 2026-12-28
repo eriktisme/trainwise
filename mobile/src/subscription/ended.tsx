@@ -1,18 +1,32 @@
 import type { AccessEnded } from '@repo/contracts'
-import { Linking, View } from 'react-native'
+import { useSyncExternalStore } from 'react'
+import { AppState, Linking, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
-import { useToday } from '@/format/today'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
 
-import { ENTITLEMENT_TABLES, readEnded } from './entitlement'
+import { endedOf, ENTITLEMENT_TABLES, readEntitlement } from './entitlement'
+
+// Access without a renewal ends by the clock, with no Update to say so.
+const everyMinute = (onChange: () => void) => {
+  const timer = setInterval(onChange, 60_000)
+  // A timer stops while the app is in the background.
+  const subscription = AppState.addEventListener('change', (state) => {
+    if (state === 'active') onChange()
+  })
+  return () => {
+    clearInterval(timer)
+    subscription.remove()
+  }
+}
 
 /** What ended, once the Athlete's access did, so TrainWise only shows what it holds. */
 export const useAccessEnded = (): AccessEnded | undefined => {
-  // Read again each day, as access without a renewal ends on its own.
-  useToday()
-  return useLiveQuery(readEnded, ENTITLEMENT_TABLES)
+  const held = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
+  return useSyncExternalStore(everyMinute, () =>
+    held === undefined ? undefined : endedOf(held, new Date())
+  )
 }
 
 /** Where every way to subscribe again leads: Apple's own list of subscriptions, until the app has a screen of its own (#576). */

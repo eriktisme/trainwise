@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { eq } from 'drizzle-orm'
 
+import { startChange } from '@/subscription/start-change'
 import { addDraftedTimeOff } from '@/coach/add-time-off'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { coachTurns } from '@/db/schema'
-import { newId, saveChange } from '@/outbox/send'
+import { newId } from '@/outbox/send'
 import { draftOf, interruptionOf, newDraft } from '@/time-off/rules'
 import { useToday } from '@/time-off/today'
 import { TimeOffForm } from '@/time-off/time-off-form'
@@ -40,22 +41,25 @@ export default function AddTimeOffScreen() {
       <TimeOffForm
         initial={drafted === undefined ? newDraft(today) : draftOf(drafted)}
         saveLabel="Add to my plan"
-        onSave={(changed) => {
-          if (drafted === undefined || turn === undefined)
-            saveChange(db, {
-              name: 'addInterruption',
-              payload: interruptionOf(newId(), changed),
-            })
-          // Under the draft's ID, so the card in the Coach says it was added and waits for the new Draft.
-          else
-            void addDraftedTimeOff(
-              db,
-              turn,
-              interruptionOf(drafted.id, changed)
-            )
-          confirmSaved()
-          router.back()
-        }}
+        onSave={(changed) =>
+          startChange(db, (write) => {
+            if (drafted === undefined || turn === undefined)
+              write({
+                name: 'addInterruption',
+                payload: interruptionOf(newId(), changed),
+              })
+            // Under the draft's ID, so the card in the Coach says it was added and waits for the new Draft.
+            else
+              void addDraftedTimeOff(
+                db,
+                write,
+                turn,
+                interruptionOf(drafted.id, changed)
+              )
+            confirmSaved()
+            router.back()
+          })
+        }
       />
     </Screen>
   )

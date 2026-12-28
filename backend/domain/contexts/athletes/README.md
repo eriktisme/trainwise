@@ -152,7 +152,7 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 
 - **`whyNoAccess` is the one check**, and a grace period counts.
-- **Without access TrainWise is read-only**: `NEEDS_ACCESS` names the Commands refused.
+- **Without access TrainWise is read-only**: `COMMAND_ACCESS` names the Commands refused.
 - **Only RevenueCat's API gives access**, except before launch (`entitlementOf`). Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
@@ -198,4 +198,4 @@ None is recorded as the owner's choice, so each is a default.
 - Everyone is a beta tester, free until launch, provisionally 31 March 2027 (`LAUNCH_AT`, `BETA_TESTERS`).
 - A beta tester reads that their free time ended, and is offered the trial (`accessEnded`).
 - From launch day, who never subscribed may set up and see a first Season Plan, no more (`whyPlanStays`).
-- Without access no Proposal can be accepted, not even for pain (`NEEDS_ACCESS`).
+- Without access no Proposal can be accepted, not even for pain (`COMMAND_ACCESS`).

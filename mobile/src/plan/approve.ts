@@ -9,8 +9,8 @@ import { updateNow } from '@/update/background'
 
 /** Approves the Draft, which shows as the plan at once; the Update that follows brings when TrainWise approved it. */
 export const approveDraft = (db: Database, id: string) =>
-  startChange(db, () => {
-    saveChange(db, { name: 'approveSeasonPlan', payload: { id } })
+  startChange(db, (write) => {
+    write({ name: 'approveSeasonPlan', payload: { id } })
     tell('season_plan_accepted')
     planApproved()
     return updateNow(db)

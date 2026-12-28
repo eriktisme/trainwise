@@ -31,7 +31,6 @@ import { MOVE_TABLES, moveFactsOf, readMoveState } from '@/plan/hand-change'
 import { canChange } from '@/plan/workout-options'
 import { type ExerciseChanging, WorkoutView } from '@/plan/workout-view'
 import { dismissRefused } from '@/outbox/outbox'
-import { saveChange } from '@/outbox/send'
 import { endOfNextWeek } from '@/plan/days'
 import { useHevy } from '@/providers/hevy'
 import { useIntervals } from '@/providers/intervals'
@@ -105,8 +104,8 @@ const likeSwapOf = (
   return {
     title: listed.title,
     onLike: () =>
-      startChange(db, () =>
-        saveChange(db, {
+      startChange(db, (write) =>
+        write({
           name: 'markExercise',
           payload: { hevyTemplateId: listed.id, mark: 'like' },
         })
@@ -143,8 +142,8 @@ const exerciseChangingOf = (
     notes: changeNotes(facts.planned, edits),
     onOpen: (at) => router.push(`/exercise/${workoutId}/${at}`),
     onUndo: (at) =>
-      startChange(db, () =>
-        saveChange(db, {
+      startChange(db, (write) =>
+        write({
           name: 'changeWorkoutExercises',
           payload: { workoutId, exercises: undoAt(facts.planned, edits, at) },
         })
