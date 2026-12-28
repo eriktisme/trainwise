@@ -8,7 +8,6 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
-import type { PhoneDatabase } from '@/update/update'
 import { runUpdate } from '@/update/update'
 
 import type { Notifier, Permission } from './notice'
@@ -27,7 +26,7 @@ const trial: Entitlement = {
 }
 
 const phone = (permission: Permission = 'granted') => {
-  const db: PhoneDatabase = drizzle({ client: new Database(':memory:') })
+  const db = drizzle({ client: new Database(':memory:') })
   migrate(db, {
     migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
   })

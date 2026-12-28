@@ -8,6 +8,7 @@ export type Bought =
   | 'waiting for approval'
   | 'other account'
   | 'nothing to restore'
+  | 'not restored'
 
 // RevenueCat's error codes, from PURCHASES_ERROR_CODE, whose module loads native code no spec has.
 const OUTCOMES: Readonly<Record<string, Bought>> = {
@@ -33,25 +34,28 @@ interface Note {
   readonly message: string
 }
 
-/** What the paywall says after an attempt that brought no access, or nothing when there is nothing to say. */
-export const noteFor = (outcome: Bought | undefined): Note | undefined => {
+/** What the paywall says after an attempt that brought no access, or nothing when there is nothing to say; `accepting` a first Season Plan, that it still waits. */
+export const noteFor = (
+  outcome: Bought | undefined,
+  accepting: boolean
+): Note | undefined => {
   switch (outcome) {
     case 'failed':
       return {
         title: 'The purchase did not go through',
-        message: 'You have not subscribed, and your plan is still waiting.',
+        message: accepting
+          ? 'You have not subscribed, and your plan is still waiting.'
+          : 'You have not subscribed.',
       }
     case 'offline':
       return {
         title: 'No signal',
-        message:
-          'The App Store could not be reached. Try again once you have signal; your plan is still waiting.',
+        message: `The App Store could not be reached. Try again once you have signal${accepting ? '; your plan is still waiting' : ''}.`,
       }
     case 'waiting for approval':
       return {
         title: 'Waiting for approval',
-        message:
-          'The App Store asked someone to approve this purchase. Once they have, accept your plan again.',
+        message: `The App Store asked someone to approve this purchase. ${accepting ? 'Once they have, accept your plan again.' : 'TrainWise opens up once they have.'}`,
       }
     case 'other account':
       return {
@@ -63,6 +67,11 @@ export const noteFor = (outcome: Bought | undefined): Note | undefined => {
       return {
         title: 'No subscription found',
         message: 'This Apple Account has no active TrainWise subscription.',
+      }
+    case 'not restored':
+      return {
+        title: 'Your purchases could not be restored',
+        message: 'The App Store did not answer. Try again in a moment.',
       }
     default:
       return undefined

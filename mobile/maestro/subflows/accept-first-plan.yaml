@@ -1,0 +1,16 @@
+# Accepts the first Season Plan from its card in view, which opens the paywall for an Athlete without a subscription.
+# The trial starts at the fake RevenueCat, so the plan is accepted by itself once TrainWise confirms it; trial.yaml buys one in the App Store's sheet.
+appId: dev.trainwise.app
+---
+- tapOn:
+    id: approve-draft
+- runFlow:
+    when:
+      visible:
+        id: paywall
+    commands:
+      - runScript: ../scripts/start-trial.js
+      - extendedWaitUntil:
+          notVisible:
+            id: paywall
+          timeout: 45000

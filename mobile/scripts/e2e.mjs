@@ -17,7 +17,11 @@ const info = JSON.parse(
 const services = info.environments.find(
   ({ target, mode }) => target === 'backend' && mode === 'dev'
 )?.services
-if (services?.api?.url === undefined || services.intervals?.url === undefined) {
+if (
+  services?.api?.url === undefined ||
+  services.intervals?.url === undefined ||
+  services.revenuecat?.url === undefined
+) {
   process.stderr.write('Start the backend first: pnpm env:start backend\n')
   process.exit(1)
 }
@@ -98,6 +102,8 @@ const maestro = (...tags) =>
       `API_URL=${services.api.url}`,
       '-e',
       `INTERVALS_URL=${services.intervals.url}`,
+      '-e',
+      `REVENUECAT_URL=${services.revenuecat.url}`,
       '-e',
       `RUN_TAG=${runTag}`,
       ...bundler,

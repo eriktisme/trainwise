@@ -5,7 +5,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { describe, expect, it } from 'vitest'
 
 import { phase } from '@/plan/fixtures'
-import { type PhoneDatabase, runUpdate } from '@/update/update'
+import { runUpdate } from '@/update/update'
 
 import {
   acceptOnAccess,
@@ -36,7 +36,7 @@ const access: Entitlement = {
 }
 
 const phone = () => {
-  const db: PhoneDatabase = drizzle({ client: new Database(':memory:') })
+  const db = drizzle({ client: new Database(':memory:') })
   migrate(db, {
     migrationsFolder: new URL('../db/migrations', import.meta.url).pathname,
   })

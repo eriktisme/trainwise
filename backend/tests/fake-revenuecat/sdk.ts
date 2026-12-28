@@ -88,10 +88,14 @@ export const sdkRoutes = (
 ) => {
   const app = new Hono()
   const owners = new Map<string, string>()
+  let inApp: string | undefined
   const subscriber = (c: Context, id: string) =>
     c.json(subscriberBody(id, customerOf(id)))
 
-  app.get('/subscribers/:id', (c) => subscriber(c, c.req.param('id')))
+  app.get('/subscribers/:id', (c) => {
+    inApp = c.req.param('id')
+    return subscriber(c, inApp)
+  })
 
   app.post('/subscribers/identify', async (c) =>
     subscriber(
@@ -157,6 +161,14 @@ export const sdkRoutes = (
       })
     }
     return subscriber(c, id)
+  })
+
+  // For Maestro's flows: a trial for whoever the app last signed in, without the App Store.
+  app.post('/_fake/trial', async (c) => {
+    if (inApp === undefined)
+      return c.json({ message: 'Nobody is signed in to the app.' }, 409)
+    await buy(inApp, { product: 'trainwise.yearly', onTrial: true })
+    return c.body(null, 204)
   })
 
   // Attributes, attribution and events, which nothing here reads.

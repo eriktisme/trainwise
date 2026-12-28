@@ -26,12 +26,16 @@ const INCLUDED = [
 ] as const
 
 /** The paywall's title, which promises free days only to an Athlete who gets them. */
-export const paywallTitle = (trial: boolean): string =>
-  trial ? 'Try TrainWise free for 14 days' : 'Subscribe to start your plan'
+export const paywallTitle = (trial: boolean, accepting: boolean): string => {
+  if (trial) return 'Try TrainWise free for 14 days'
+  return accepting ? 'Subscribe to start your plan' : 'Subscribe to continue'
+}
 
 interface PaywallProps {
   readonly offer: OfferState
   readonly trial: boolean
+  /** Whether it was opened to accept a first Season Plan, rather than to subscribe again. */
+  readonly accepting: boolean
   readonly plan: PricedPlan | undefined
   readonly onChoose: (id: PricedPlan['id']) => void
   /** How the last attempt ended, or undefined before one. */
@@ -49,6 +53,7 @@ interface PaywallProps {
 export function PaywallContent({
   offer,
   trial,
+  accepting,
   plan,
   onChoose,
   outcome,
@@ -59,7 +64,7 @@ export function PaywallContent({
   onTerms,
   onPrivacy,
 }: PaywallProps) {
-  const note = noteFor(outcome)
+  const note = noteFor(outcome, accepting)
   return (
     <View className="gap-6">
       <View className="gap-2">
@@ -88,8 +93,8 @@ export function PaywallContent({
             }
             message={
               offer === 'offline'
-                ? `Starting ${trial ? 'the trial' : 'your subscription'} needs signal. Your plan stays here until you do.`
-                : 'The App Store did not answer. Your plan is still waiting.'
+                ? `Starting ${trial ? 'the trial' : 'your subscription'} needs signal.${accepting ? ' Your plan stays here until you do.' : ''}`
+                : `The App Store did not answer.${accepting ? ' Your plan is still waiting.' : ''}`
             }
             onRetry={onReload}
           />
@@ -218,14 +223,24 @@ export function PaywallFooter({
 }
 
 /** Paid for, while TrainWise has not confirmed it yet: nothing more to do, and never a second purchase. */
-export function AccessSlow({ onBack }: { readonly onBack: () => unknown }) {
+export function AccessSlow({
+  accepting,
+  back,
+  onBack,
+}: Pick<PaywallProps, 'accepting'> & {
+  /** The screen the way back leads to, when no plan waits. */
+  readonly back: string
+  readonly onBack: () => unknown
+}) {
   return (
     <View testID="access-slow" className="gap-4">
       <Text>
-        It is taking longer than usual to reach TrainWise. You can go back: your
-        plan is accepted by itself as soon as it does.
+        {`It is taking longer than usual to reach TrainWise. You can go back: ${accepting ? 'your plan is accepted by itself as soon as it does' : 'everything opens up by itself as soon as it does'}.`}
       </Text>
-      <Button label="Back to your plan" onPress={onBack} />
+      <Button
+        label={accepting ? 'Back to your plan' : `Back to ${back}`}
+        onPress={onBack}
+      />
     </View>
   )
 }

@@ -137,12 +137,14 @@ export const buy = (
   })
 
 /** Brings back a subscription this Apple Account already has. */
-export const restore = (): Promise<Bought> =>
-  settled(async () =>
+export const restore = async (): Promise<Bought> => {
+  const outcome = await settled(async () =>
     isEntitled(await Purchases.restorePurchases())
       ? 'bought'
       : 'nothing to restore'
   )
+  return outcome === 'failed' ? 'not restored' : outcome
+}
 
 /** What the running trial turns into, such as "€129.99 a year"; undefined while the store cannot say. */
 export const trialPrice = async (): Promise<string | undefined> => {

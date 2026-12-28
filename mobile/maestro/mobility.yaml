@@ -102,8 +102,7 @@ appId: dev.trainwise.app
     element:
       id: approve-draft
     timeout: 60000
-- tapOn:
-    id: approve-draft
+- runFlow: subflows/accept-first-plan.yaml
 - scrollUntilVisible:
     element:
       id: plan-status

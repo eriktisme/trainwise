@@ -107,10 +107,12 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
   }
   // One that has ended since may be bought again, whatever Draft still waits for it.
   const ended = held !== undefined && !held.active && held.endsAt !== null
+  const accepting = draftId !== undefined
   const slow = outcome === 'bought' || (bought !== undefined && !ended)
 
   return (
     <View
+      testID="paywall"
       className="flex-1"
       ref={(node) =>
         node === null ? undefined : whileOpen(db, { draftId, close })
@@ -120,7 +122,7 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
         title={
           slow
             ? `Your ${trial ? 'trial' : 'subscription'} has started`
-            : paywallTitle(trial)
+            : paywallTitle(trial, accepting)
         }
         back={back}
         backTo={backTo}
@@ -137,11 +139,12 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
         }
       >
         {slow ? (
-          <AccessSlow onBack={close} />
+          <AccessSlow accepting={accepting} back={back} onBack={close} />
         ) : (
           <PaywallContent
             offer={offer}
             trial={trial}
+            accepting={accepting}
             plan={plan}
             onChoose={(id) => startTransition(() => setChosen(id))}
             outcome={outcome}

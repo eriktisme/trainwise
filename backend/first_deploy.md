@@ -635,6 +635,21 @@ In Project settings, General, under Handling multiple app user IDs, choose [Tran
 An active subscription then stays with the Athlete who bought it, and someone whose subscription ended can subscribe again from a new account.
 On the app's page, leave Track new purchases from server-to-server notifications off, as [RevenueCat recommends with that choice](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications).
 
+### RevenueCat: the app's key
+
+Under API keys, copy the public SDK key of the `TrainWise` App Store app, which begins `appl_` and is made to ship inside the app:
+
+```bash
+pbpaste | tw_keep RevenueCat 'ios public sdk key'
+```
+
+`mobile/.envrc` reads it as `EXPO_PUBLIC_REVENUECAT_IOS_KEY`.
+Before the first build on EAS, give the project the same variable, from `mobile/`:
+
+```bash
+eas env:create --environment production --name EXPO_PUBLIC_REVENUECAT_IOS_KEY --visibility plaintext --value "$(op read 'op://TrainWise/RevenueCat/ios public sdk key')"
+```
+
 ### RevenueCat: the API key and the webhook
 
 1. Under API keys, choose New secret API key, name it `trainwise-api`, and choose version V2, since a key works with one version of [RevenueCat's API](https://www.revenuecat.com/docs/api-v2) only.

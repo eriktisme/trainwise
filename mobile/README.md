@@ -38,13 +38,7 @@ pnpm --filter mobile e2e       # the Maestro flows, with the app on a simulator 
 `ios` and `android` first write the native project from `app.config.ts`, so a build always carries the current icon, permission texts and config plugins.
 The icons are rendered from the brand package's SVGs with `pnpm --filter mobile icons`, so change the mark there rather than editing a PNG.
 
-To buy a subscription on the simulator, first run the app once from Xcode, opened so it finds Node:
-
-```bash
-open --env PATH="$PATH" -a Xcode mobile/ios/TrainWise.xcworkspace --args -UseSanitizedBuildSystemEnvironment NO
-```
-
-Only Xcode hands over `mobile/TrainWise.storekit`, a stand-in for the App Store, kept until the app is uninstalled.
+Buying the subscription on the simulator is in [its own README](src/subscription/README.md).
 
 ### On your own iPhone
 
@@ -101,6 +95,7 @@ The app reads these at build time, from the environment or `mobile/.env`, which 
 | `EXPO_PUBLIC_API_URL`                    | Overrides the API; an EAS build uses `api.trainwise.dev`, development the local API   |
 | `EXPO_PUBLIC_SENTRY_DSN`                 | Where crashes are reported; without it, nothing is sent                               |
 | `EXPO_PUBLIC_POSTHOG_KEY`                | The PostHog EU project's key; without it, PostHog stays off and every flag is off     |
+| `EXPO_PUBLIC_REVENUECAT_IOS_KEY`         | RevenueCat's public SDK key; without it, a Release build shows no prices              |
 | `EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY` | `1` lets iOS wake the app for new Apple Health data; only with a paid Apple team      |
 | `SENTRY_ORG`, `SENTRY_PROJECT`           | Where an EAS build uploads source maps                                                |
 | `SENTRY_AUTH_TOKEN`                      | The token for that upload, kept as an EAS secret; without it a build skips the upload |
@@ -538,6 +533,7 @@ The owner set the first three; the others are defaults.
 | Home's coming days                                 | Up to 3                                                                      | `NEXT_DAYS`                                                 |
 | The reminder to set an accepted Threshold          | Until it changes, or for 14 days                                             | `REMINDER_DAYS` in `src/thresholds/proposal-view.ts`        |
 | Daily reminders scheduled ahead                    | 7 days                                                                       | `REMINDER_DAYS` in `src/notifications/reminder.ts`          |
+| The trial, and its reminder                        | 14 days, 2 before it ends                                                    | `TRIAL_DAYS` and `REMIND_DAYS_BEFORE`                       |
 | A Workout Review still notifies                    | 2 days after it was written                                                  | `RECENT_MS` in `src/notifications/workout-reviews.ts`       |
 | Apple Health is read back                          | 43 days, today included                                                      | `HEALTH_DAYS`                                               |
 | Last night's sleep is sent                         | Once the athlete opens the app, or 2 hours after it ended                    | `NIGHT_OVER_MS`                                             |
