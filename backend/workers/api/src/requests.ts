@@ -2,7 +2,11 @@ import { routePath } from 'hono/route'
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, type MiddlewareHandler } from 'hono'
 
-import { type RevenueCatEvent, signInTelling } from '@/domain/contexts/athletes'
+import {
+  type EntitlementRefresh,
+  type RevenueCatEvent,
+  signInTelling,
+} from '@/domain/contexts/athletes'
 import type {
   Clearing,
   HevyWorkoutSaved,
@@ -46,6 +50,10 @@ export type ApiEnv = Env & {
   // The jobs Worker's IntervalsCalendar entrypoint, which deletes TrainWise's events still to come through the Intervals.icu budget.
   readonly CALENDAR: {
     readonly clear: (athleteId: string) => Promise<Clearing>
+  }
+  // The jobs Worker's Entitlements entrypoint, which reads the Athlete's Entitlement at RevenueCat and stores it as trainwise_mirror.
+  readonly ENTITLEMENTS: {
+    readonly refresh: (athleteId: string) => Promise<EntitlementRefresh>
   }
 }
 
@@ -157,6 +165,9 @@ export const commandsBudget = withinBudget('COMMANDS_LIMIT')
 
 // Each asks Clerk at least twice, and the paywall asks once each time it opens, so 10 a minute caps an app stuck in a loop.
 export const offeringBudget = withinBudget('OFFERING_LIMIT')
+
+// Each takes up to two of the 480 requests a minute RevenueCat allows all of TrainWise, so 5 a minute is a purchase and a few taps on Check again.
+export const entitlementBudget = withinBudget('ENTITLEMENT_LIMIT')
 
 // Connecting takes two requests, and disconnecting and erasing one each, at Intervals.icu or Hevy; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled.
 export const intervalsBudget = withinBudget('INTERVALS_LIMIT')
