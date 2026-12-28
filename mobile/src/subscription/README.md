@@ -31,6 +31,10 @@ pnpm --filter mobile storekit <udid>
 The simulator keeps it until the app is uninstalled.
 `POST /v1/_fake/trial` at the fake starts a trial without it, for whoever is signed in to the app.
 
+## Owner choices
+
+- The trial's reminder comes three days before the trial ends, so a full day is left before the last day to cancel (`REMIND_DAYS_BEFORE`).
+
 ## The SDK's version
 
 `react-native-purchases` stays at version 11 while the app installs its native code with CocoaPods, because later versions come only through Swift Package Manager.

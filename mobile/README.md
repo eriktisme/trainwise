@@ -565,7 +565,6 @@ The owner set the first three; the others are defaults.
 - Check-ins have a switch in the Coach's settings, which changes only the Notification (`notifyCheckIns`).
 - A Forecast's row leads with its range, then its date and distance (`src/forecast/forecast-rows.tsx`).
 - A Workout Review waits in Waiting for you, as an Insight does (`src/waiting/waiting.tsx`).
-- The trial's reminder comes three days before the trial ends, so a full day is left before the last day to cancel (`REMIND_DAYS_BEFORE`).
 - A crash report is always sent, whatever the athlete answered about how they use the app, because it is how a bug that hit them gets fixed.
   It says who they are only if they allowed product events (`nameInCrashReports`).
 
