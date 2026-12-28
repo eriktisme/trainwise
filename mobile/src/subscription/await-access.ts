@@ -12,8 +12,10 @@ export const accessArrived = (db: Database): boolean =>
 
 /** Has TrainWise read the Entitlement at RevenueCat now; whether it did. */
 export const refreshEntitlement = (db: Database): Promise<boolean> =>
-  refreshWith(db, () =>
-    callApi('/v1/entitlement/refresh', Athlete, { method: 'POST' })
+  refreshWith(
+    db,
+    () => callApi('/v1/entitlement/refresh', Athlete, { method: 'POST' }),
+    () => updateNow(db)
   )
 
 /** Keeps a button working while TrainWise hears of a purchase, which usually takes seconds. */

@@ -3,7 +3,7 @@ import type { Athlete } from '@repo/contracts'
 import type { ApiResult } from '@/api/client'
 import type { PhoneDatabase } from '@/update/update'
 
-import { replaceEntitlement } from './entitlement'
+import { hasSubscription, replaceEntitlement } from './entitlement'
 
 /** How long a purchase is waited for before the Athlete may leave it to arrive by itself. */
 export const ACCESS_WAIT_MS = 20_000
@@ -12,10 +12,11 @@ const FIRST_GAP_MS = 3000
 
 const askAgainAt = new WeakMap<object, number>()
 
-/** Has TrainWise read the Entitlement at RevenueCat now, and keeps the answer. False when it did not answer, or asked to wait and that is not over. */
+/** Has TrainWise read the Entitlement at RevenueCat now, and keeps the answer, with an `update` after one that brought a subscription. False when it did not answer, or asked to wait and that is not over. */
 export const refreshWith = async (
   db: PhoneDatabase,
-  ask: () => Promise<ApiResult<Athlete>>
+  ask: () => Promise<ApiResult<Athlete>>,
+  update: () => unknown
 ): Promise<boolean> => {
   if (Date.now() < (askAgainAt.get(db) ?? 0)) return false
   const answer = await ask()
@@ -26,6 +27,8 @@ export const refreshWith = async (
   const { entitlement } = answer.data
   if (entitlement === undefined) return false
   db.transaction((tx) => replaceEntitlement(tx, entitlement))
+  // One already on its way may hold the Entitlement from before, so the last word is a newer one's.
+  if (hasSubscription(db, new Date())) void update()
   return true
 }
 

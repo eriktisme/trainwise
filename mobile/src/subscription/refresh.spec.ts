@@ -5,8 +5,9 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
+import { coalesced } from '@/update/follow'
 
-import { hasSubscription } from './entitlement'
+import { hasSubscription, replaceEntitlement } from './entitlement'
 import { ACCESS_WAIT_MS, askUntil, refreshWith } from './refresh'
 
 const phone = () => {
@@ -48,7 +49,11 @@ const waitFor = async (answers: ApiResult<Athlete>[]) => {
   let tookMs = 0
   const arrived = () => hasSubscription(db, new Date())
   const waiting = askUntil(arrived, () =>
-    refreshWith(db, async () => answers[Math.min(asked++, answers.length - 1)]!)
+    refreshWith(
+      db,
+      async () => answers[Math.min(asked++, answers.length - 1)]!,
+      () => undefined
+    )
   ).then(() => {
     tookMs = Date.now() - started
   })
@@ -80,10 +85,14 @@ it.each([429, 503])(
     const db = phone()
     let asked = 0
     const refresh = (result: ApiResult<Athlete>) =>
-      refreshWith(db, async () => {
-        asked += 1
-        return result
-      })
+      refreshWith(
+        db,
+        async () => {
+          asked += 1
+          return result
+        },
+        () => undefined
+      )
     await refresh(busy(status, 60))
     vi.advanceTimersByTime(59_000)
     expect(await refresh(answer(trial))).toBe(false)
@@ -92,3 +101,19 @@ it.each([429, 503])(
     expect(await refresh(answer(trial))).toBe(true)
   }
 )
+
+it('keeps the access it brought when an Update already on its way lands after it', async () => {
+  const db = phone()
+  let held: Entitlement = { ...trial, active: false, kind: null }
+  const update = coalesced(async () => {
+    const page = held
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    db.transaction((tx) => replaceEntitlement(tx, page))
+  })
+  const onItsWay = update()
+  held = trial
+  await refreshWith(db, async () => answer(held), update)
+  await vi.advanceTimersByTimeAsync(5000)
+  await onItsWay
+  expect(hasSubscription(db, new Date())).toBe(true)
+})
