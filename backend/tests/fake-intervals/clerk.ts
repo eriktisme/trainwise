@@ -85,7 +85,7 @@ export const addFakeClerk = (app: Hono): void => {
   app.post('/_fake/clerk/waitlist/in-app', (c) => {
     if (stranger === undefined)
       return c.json({ message: 'No User asked for the prices yet.' }, 409)
-    const email = `${stranger}@example.com`
+    const email = `${stranger.toLowerCase()}@example.com`
     users.push({ id: stranger, email, verified: true })
     join(email)
     return c.body(null, 204)

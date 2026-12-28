@@ -105,9 +105,10 @@ const pricedPlan = (
     id === 'yearly' ? (product.pricePerMonthString ?? undefined) : undefined,
 })
 
+// The SDK leaves out a package the offering does not have, though its type says null.
 const packagesOf = ({ annual, monthly }: PurchasesOffering) => [
-  ...(annual === null ? [] : [{ id: 'yearly' as const, pack: annual }]),
-  ...(monthly === null ? [] : [{ id: 'monthly' as const, pack: monthly }]),
+  ...(annual ? [{ id: 'yearly' as const, pack: annual }] : []),
+  ...(monthly ? [{ id: 'monthly' as const, pack: monthly }] : []),
 ]
 
 const offeringNamed = async (
