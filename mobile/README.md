@@ -36,8 +36,15 @@ pnpm --filter mobile e2e       # the Maestro flows, with the app on a simulator 
 ```
 
 `ios` and `android` first write the native project from `app.config.ts`, so a build always carries the current icon, permission texts and config plugins.
-For the same reason, a library with native code, or a new icon or splash, shows only after a new build.
 The icons are rendered from the brand package's SVGs with `pnpm --filter mobile icons`, so change the mark there rather than editing a PNG.
+
+To buy a subscription on the simulator, first run the app once from Xcode, opened so it finds Node:
+
+```bash
+open --env PATH="$PATH" -a Xcode mobile/ios/TrainWise.xcworkspace --args -UseSanitizedBuildSystemEnvironment NO
+```
+
+Only Xcode hands over `mobile/TrainWise.storekit`, a stand-in for the App Store, kept until the app is uninstalled.
 
 ### On your own iPhone
 
@@ -68,7 +75,7 @@ pnpm --filter mobile ios --device   # pick the iPhone from the list, and the Per
   That regenerates the native project without a team, because Expo only lets Xcode renew the expired profile then; for the same reason, leave `ios.appleTeamId` unset while signing with a free Apple ID.
 
 A free Apple ID cannot use TestFlight, the App Store, Sign in with Apple or push notifications, according to Apple's [supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios), and signs up to 3 devices.
-HealthKit is available to it, so a paid account waits until the app needs one of the others.
+HealthKit is available to it.
 
 A development build needs the bundler on the Mac, so it stops working once you leave the house.
 A Release build carries its JavaScript inside the app and talks to the production API and Clerk instance:
@@ -80,7 +87,7 @@ pnpm --filter mobile ios --device "<your iPhone's name>" --configuration Release
 ```
 
 Name the iPhone, because the list to pick it from only appears in an interactive terminal.
-Both builds use the same app identifier, so installing one replaces the other, and both run for 7 days.
+Installing either build replaces the other.
 
 ## Settings
 

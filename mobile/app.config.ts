@@ -1,9 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type { ExpoConfig } from 'expo/config'
-import { withDangerousMod, type ConfigPlugin } from 'expo/config-plugins'
+import {
+  IOSConfig,
+  withDangerousMod,
+  type ConfigPlugin,
+} from 'expo/config-plugins'
 
 // With its extension: Expo loads this file through Node, which resolves no other way.
 import { localApiUrl, type DevEnvInfo } from './src/api/local-url.ts'
@@ -23,6 +27,28 @@ const withNodeFromPath: ConfigPlugin = (config) =>
         join(modConfig.modRequest.platformProjectRoot, '.xcode.env.local'),
         'export NODE_BINARY=$(command -v node)\n'
       )
+      return modConfig
+    },
+  ])
+
+// Lets a run from Xcode buy TrainWise.storekit's subscriptions on the simulator; only the scheme names the file, so no build ships it.
+const withStoreKitConfiguration: ConfigPlugin = (config) =>
+  withDangerousMod(config, [
+    'ios',
+    async (modConfig) => {
+      const [path] = IOSConfig.Paths.findSchemePaths(
+        modConfig.modRequest.projectRoot
+      )
+      if (path === undefined) throw new Error('The iOS project has no scheme.')
+      const scheme = await readFile(path, 'utf8')
+      if (!scheme.includes('StoreKitConfigurationFileReference'))
+        await writeFile(
+          path,
+          scheme.replace(
+            '</LaunchAction>',
+            '<StoreKitConfigurationFileReference identifier = "../../TrainWise.storekit"></StoreKitConfigurationFileReference></LaunchAction>'
+          )
+        )
       return modConfig
     },
   ])
@@ -185,4 +211,5 @@ const config = (): ExpoConfig => ({
   experiments: { reactCompiler: true, typedRoutes: true },
 })
 
-export default (): ExpoConfig => withNodeFromPath(config())
+export default (): ExpoConfig =>
+  withStoreKitConfiguration(withNodeFromPath(config()))

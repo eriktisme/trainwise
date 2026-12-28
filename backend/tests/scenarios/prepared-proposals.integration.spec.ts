@@ -58,7 +58,14 @@ const missingOneWeekday = async (
     const athlete = await signIn(user)
     if (coachOn) await agreeTo(athlete, 'coach')
     const plan = uuidv7()
-    await setAvailability(athlete, AVAILABILITY)
+    // A free fourth day, so a Workout too short to shorten can still move, whatever weekday the plan starts on.
+    await setAvailability(athlete, {
+      ...AVAILABILITY,
+      preferredDays: [
+        ...AVAILABILITY.preferredDays,
+        { day: 'saturday', times: ['morning'] },
+      ],
+    })
     await addGoalEvent(athlete, halfMarathon(), {
       id: uuidv7(),
       createdAt: new Date(),

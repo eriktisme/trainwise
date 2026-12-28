@@ -187,6 +187,13 @@ export default defineManifest({
       sources: ['tests/fake-intervals'],
       readinessPath: '/health',
     },
+    // Its own Worker, so a test that is not about a subscription never starts it.
+    revenuecat: {
+      kind: 'worker',
+      configs: ['tests/fake-revenuecat/wrangler.json'],
+      sources: ['tests/fake-revenuecat'],
+      readinessPath: '/health',
+    },
     // Its own process, so its Cron Triggers answer on its own port; started before the API, for the API's binding to it.
     jobs: {
       kind: 'worker',
