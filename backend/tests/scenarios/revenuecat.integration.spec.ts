@@ -37,6 +37,13 @@ const answerTo = async (user: string, path: string): Promise<unknown> => {
 
 const me = async (user: string) => Athlete.parse(await answerTo(user, '/v1/me'))
 
+/** Has the API read their Entitlement now, as the app does after a purchase. */
+const refresh = async (user: string) =>
+  fetch(`${environment.services.api?.url}/v1/entitlement/refresh`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(user)}` },
+  })
+
 const fake = async (path: string, body: unknown): Promise<unknown> =>
   (
     await fetch(
@@ -180,14 +187,56 @@ describe('a RevenueCat webhook', () => {
   })
 })
 
+describe('a refresh the app asks for', () => {
+  it('gives access before any webhook, and leaves it when RevenueCat has no customer', async () => {
+    const [bought, unknown] = await Promise.all([
+      me('user_bought'),
+      me('user_kept'),
+    ])
+    await subscribe(bought.id, 'trial')
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, active, ends_at, kind)
+       values ($1, true, now() + interval '1 day', 'paid')`,
+      [unknown.id]
+    )
+
+    const answer = Athlete.parse(await (await refresh('user_bought')).json())
+    expect(answer).toEqual(await me('user_bought'))
+    expect(answer.entitlement).toMatchObject({ active: true, kind: 'trial' })
+    expect(
+      Athlete.parse(await (await refresh('user_kept')).json()).entitlement
+    ).toMatchObject({ active: true, kind: 'paid' })
+  })
+
+  it('answers 503 while RevenueCat is unavailable, and asks it nothing for a Synthetic Athlete', async () => {
+    const { id } = await me('user_synthetic')
+    await asOwner(
+      ownerUrl,
+      'update athletes.athletes set synthetic = true where id = $1',
+      [id]
+    )
+    // Fails the next request alone, so the Synthetic Athlete's would use it up.
+    await fake('/fail', { status: 503, retryAfter: '7' })
+
+    expect((await refresh('user_synthetic')).status).toBe(200)
+    const waiting = await refresh('user_waiting')
+    expect(waiting.status).toBe(503)
+    expect(waiting.headers.get('Retry-After')).toBe('7')
+  })
+})
+
 describe('the nightly run', () => {
-  it('reads again an Entitlement whose end has passed, and keeps one RevenueCat has no customer for', async () => {
-    const [renewed, unknown, current] = await Promise.all([
+  it('reads again an Entitlement whose end has passed and a purchase the app asked about too early, and keeps one RevenueCat has no customer for', async () => {
+    const [renewed, early, unknown, current] = await Promise.all([
       me('user_renewed'),
+      me('user_early'),
       me('user_unknown'),
       me('user_current'),
     ])
     await subscribe(renewed.id, 'active')
+    expect((await refresh('user_early')).status).toBe(200)
+    await subscribe(early.id, 'active')
     await asOwner(
       ownerUrl,
       `insert into athletes.entitlements (athlete_id, active, ends_at, kind, product_id, store)
@@ -201,9 +250,12 @@ describe('the nightly run', () => {
     })
 
     await runCron(environment, NIGHTLY)
-    await Promise.all([readTimes(renewed.id, 1), readTimes(unknown.id, 1)])
+    await Promise.all(
+      [renewed, early, unknown].map(({ id }) => readTimes(id, 1))
+    )
 
     expect((await me('user_renewed')).entitlement?.active).toBe(true)
+    expect((await me('user_early')).entitlement?.active).toBe(true)
     expect(await stored(unknown.id)).toMatchObject([
       { active: true, product_id: 'prodyearly' },
     ])

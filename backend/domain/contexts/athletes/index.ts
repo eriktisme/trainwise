@@ -137,6 +137,7 @@ export {
 } from './domain/revenuecat-webhook'
 export {
   blockRevenueCatCustomer,
+  type EntitlementRefresh,
   readRevenueCat,
   type RevenueCatBlock,
   type RevenueCatSettings,

@@ -1,6 +1,7 @@
 import {
   asRealAthlete,
   athletesWithoutAccess,
+  type EntitlementRefresh,
   noteRevenueCatCustomer,
   readRevenueCat,
   type RevenueCatEvent,
@@ -49,27 +50,50 @@ export const receiveRevenueCatWebhook = async (
 }
 
 /*
- * Stores what RevenueCat says now, whatever the webhook that asked said. A
- * second delivery stores the same or something newer. A customer RevenueCat
- * does not know keeps what is stored: that says nothing about a subscription
- * having ended, a stored end still ends access on its day, and the nightly
- * run asks again after it.
+ * Stores what RevenueCat says now. Read twice, it stores the same or
+ * something newer. A customer RevenueCat does not know keeps what is stored:
+ * that says nothing about a subscription having ended, a stored end still
+ * ends access on its day, and the nightly run asks again after it.
  */
+const readEntitlement = async (
+  connection: JobsConnection,
+  settings: RevenueCatSettings,
+  athleteId: string
+): Promise<EntitlementRefresh> => {
+  const readAt = new Date()
+  const answer = await readRevenueCat(settings, athleteId, readAt)
+  if (answer.outcome !== 'read') return answer
+  await asRealAthlete(connection, athleteId, (athlete) =>
+    storeEntitlement(athlete, answer.entitlement, readAt)
+  )
+  return { outcome: 'read' }
+}
+
 export const deliverReadEntitlement = async (
   connection: JobsConnection,
   settings: RevenueCatSettings,
   message: QueuedMessage
 ): Promise<Delivered> => {
-  const { athleteId } = message
-  const readAt = new Date()
-  const answer = await readRevenueCat(settings, athleteId, readAt)
+  const answer = await readEntitlement(connection, settings, message.athleteId)
   if (answer.outcome === 'unavailable')
     throw new RetryLater('RevenueCatUnavailable', answer.retryAfterSeconds)
-  if (answer.outcome === 'read')
-    await asRealAthlete(connection, athleteId, (athlete) =>
-      storeEntitlement(athlete, answer.entitlement, readAt)
-    )
   return handledWithoutWork(connection, message, answer.outcome)
+}
+
+/** Reads the Entitlement of an Athlete who just bought or restored a subscription, while they wait. */
+export const refreshEntitlement = async (
+  connection: JobsConnection,
+  settings: RevenueCatSettings,
+  athleteId: string
+): Promise<EntitlementRefresh> => {
+  // Noted before asking, so the nightly run finds a purchase RevenueCat does not show yet.
+  const noted = await asRealAthlete(connection, athleteId, async (athlete) => {
+    await noteRevenueCatCustomer(athlete, false)
+    return true
+  })
+  return noted === true
+    ? readEntitlement(connection, settings, athleteId)
+    : { outcome: 'not a real athlete' }
 }
 
 /** Has every Entitlement that gives no access read again, so a webhook that never came, such as a renewal's, is made up for within a day. */
