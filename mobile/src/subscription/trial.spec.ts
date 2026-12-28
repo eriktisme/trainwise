@@ -8,5 +8,6 @@ it('names the days of a trial the clocks change in, counted from the time it sta
     remindOn: '31 October',
     cancelBy: '1 November',
     endsOn: '3 November',
+    yearLaterOn: '3 November 2028',
   })
 })

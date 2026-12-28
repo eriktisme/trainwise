@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react-native'
 import { addDatabaseChangeListener } from 'expo-sqlite'
 import { getTableName } from 'drizzle-orm'
 
@@ -6,9 +7,16 @@ import { entitlement } from '@/db/schema'
 import { watchTables } from '@/db/table-changes'
 import { approveDraft } from '@/plan/approve'
 
-import { takeDraftToAccept, waitsFor } from './draft-to-accept'
+import { awaitAccess } from './await-access'
+import {
+  keepOutcome,
+  readDraftToAccept,
+  readUnclearPurchase,
+  takeDraftToAccept,
+  waitsFor,
+} from './draft-to-accept'
 import { hasAccess } from './entitlement'
-import { forgetAthlete, identified } from './store'
+import { checkAgain, forgetAthlete, identified } from './store'
 
 /** The paywall while it is open: the Draft it was opened to accept, if any, and how it closes. */
 interface OpenPaywall {
@@ -36,6 +44,18 @@ export const whileOpen = (db: Database, open: OpenPaywall): (() => void) => {
   }
 }
 
+/** Looks once for a purchase the app was closed on, such as in the App Store, which tells an app that is not open nothing. */
+const findPurchase = async (
+  db: Database,
+  isOpen: () => boolean
+): Promise<void> => {
+  const unclear = readUnclearPurchase(db) !== undefined
+  if (!unclear && readDraftToAccept(db) === undefined) return
+  if ((await checkAgain()) !== 'bought' || !isOpen()) return
+  if (unclear) keepOutcome(db, 'bought', undefined, new Date())
+  await awaitAccess(db)
+}
+
 /**
  * Ties the store to the signed-in Athlete, and accepts the first Season Plan
  * they subscribed for once TrainWise confirms their access, whatever screen
@@ -43,6 +63,10 @@ export const whileOpen = (db: Database, open: OpenPaywall): (() => void) => {
  */
 export const followSubscription = (db: Database): void => {
   void identified()
+  let open = true
+  findPurchase(db, () => open).catch((error: unknown) => {
+    if (open) Sentry.captureException(error)
+  })
   let timer: ReturnType<typeof setTimeout> | undefined
   const stop = watchTables(
     db.$client,
@@ -55,6 +79,7 @@ export const followSubscription = (db: Database): void => {
     }
   )
   onClose(db, () => {
+    open = false
     clearTimeout(timer)
     stop()
     forgetAthlete()

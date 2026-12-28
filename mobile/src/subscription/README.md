@@ -4,7 +4,7 @@ TrainWise is free for 14 days and paid after that.
 An athlete is asked once it can show them something of their own: when they accept their first Season Plan.
 
 Apple takes the payment, through RevenueCat's SDK.
-What the phone hears from Apple only says that something was bought; the plan is accepted once TrainWise itself confirms access, which arrives with an Update.
+What the phone hears from Apple only says that something was bought; the plan is accepted once TrainWise itself confirms access, which the app asks TrainWise to look up right after a purchase, and otherwise arrives with an Update.
 If that takes a while the athlete can leave the screen, or close the app, and the plan is still accepted when it comes.
 
 ## Who the store knows
@@ -14,9 +14,17 @@ Signing out therefore leaves the SDK as it is, and the next person to sign in re
 
 ## Opening the paywall
 
-`Paywall` takes the name of an offering, the group of prices RevenueCat keeps, and where its link back leads.
+`Paywall` takes where its link back leads.
 `/subscribe?from=Today` opens it from any screen and goes back there, with no plan to accept.
 Accept on a first Season Plan names its Draft instead, which is accepted once access arrives.
+
+## The waitlist's first year
+
+Someone who joined the waitlist before launch sees one offer instead of a choice of plans: a cheaper first year.
+Apple sells it only through a code, so the button opens the App Store with the code filled in, and the app learns what happened there by looking when the athlete is back, or when it next opens.
+Until it finds a subscription it says it has not seen one, never that nothing was paid.
+Which prices an athlete sees is TrainWise's answer, asked each time the screen opens; without one the screen shows no prices, rather than a higher one than they were promised.
+Apple does not say what a code costs, so the price comes from a promotional offer that nobody can buy, `waitlist_first_year`, which must cost the same.
 
 ## Buying on the simulator
 
@@ -29,6 +37,7 @@ pnpm --filter mobile storekit <udid>
 ```
 
 The simulator keeps it until the app is uninstalled.
+It cannot redeem a code: `maestro/waitlist-offer.yaml` starts the trial at the fake instead, as if the App Store had.
 `POST /v1/_fake/trial` at the fake starts a trial without it, for whoever is signed in to the app.
 
 ## Owner choices

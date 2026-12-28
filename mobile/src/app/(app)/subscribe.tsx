@@ -9,8 +9,8 @@ export default function SubscribeScreen() {
     from?: string
   }>()
   return accept === undefined ? (
-    <Paywall offering="default" back={from ?? 'Home'} />
+    <Paywall back={from ?? 'Home'} />
   ) : (
-    <Paywall offering="default" draftId={accept} back="Plan" backTo="/plan" />
+    <Paywall draftId={accept} back="Plan" backTo="/plan" />
   )
 }

@@ -4,24 +4,23 @@ import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
-import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { useUpdatesUntil } from '@/update/keep-updating'
-import { updateNow } from '@/update/background'
 import { Screen } from '@/ui/screen'
-import { LONGER_AFTER_MS } from '@/ui/wait-stage'
 
+import { accessArrived, awaitAccess, refreshEntitlement } from './await-access'
 import {
   DRAFT_TO_ACCEPT_TABLES,
+  keepOutcome,
   keepThenAsk,
   readDraftToAccept,
   readUnclearPurchase,
   stillWaits,
   UNCLEAR_PURCHASE_TABLES,
 } from './draft-to-accept'
-import { ENTITLEMENT_TABLES, hasAccess, readEntitlement } from './entitlement'
+import { ENTITLEMENT_TABLES, readEntitlement } from './entitlement'
 import { whileOpen } from './follow'
 import type { PricedPlan } from './offer'
 import { type Bought, checked, mayBuy } from './outcome'
@@ -32,7 +31,7 @@ import {
   paywallBarTitle,
   paywallTitle,
 } from './paywall-view'
-import { buy, checkAgain, restore } from './store'
+import { buy, checkAgain, redeem, restore } from './store'
 import { useNow } from './use-now'
 import { useOffer } from './use-offer'
 
@@ -41,28 +40,9 @@ const TERMS =
   'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 const PRIVACY = 'https://docs.trainwise.dev/getting-started/privacy'
 
-const ASK_EVERY_MS = 2000
-
-const accessArrived = (db: Database): boolean => hasAccess(db, new Date())
-
-// Keeps the button working while TrainWise hears of the purchase, which usually takes seconds.
-const awaitAccess = async (db: Database): Promise<void> => {
-  const until = Date.now() + LONGER_AFTER_MS
-  while (!accessArrived(db) && Date.now() < until) {
-    await Promise.race([
-      updateNow(db),
-      new Promise((resolve) => setTimeout(resolve, until - Date.now())),
-    ])
-    if (!accessArrived(db))
-      await new Promise((resolve) => setTimeout(resolve, ASK_EVERY_MS))
-  }
-}
-
 const choose = (_: PricedPlan['id'], next: PricedPlan['id']) => next
 
 interface PaywallProps {
-  /** Which of RevenueCat's offerings to sell. */
-  readonly offering: string
   /** The Draft whose Accept opened it, accepted once access arrives. */
   readonly draftId?: string
   /** The screen it was opened from, for the link back. */
@@ -72,14 +52,14 @@ interface PaywallProps {
 }
 
 /** Sells the subscription, and closes once TrainWise itself confirms access, never on the store's word alone. */
-export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
+export function Paywall({ draftId, back, backTo }: PaywallProps) {
   const db = useDatabase()
   const router = useRouter()
   const now = useNow()
   const held = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
   const bought = useLiveQuery(readDraftToAccept, DRAFT_TO_ACCEPT_TABLES)
   const unclear = useLiveQuery(readUnclearPurchase, UNCLEAR_PURCHASE_TABLES)
-  const { offer, reload } = useOffer(offering)
+  const { offer, reload } = useOffer()
   const reminds = useNotifyPermission() !== 'denied'
   const [chosen, setChosen] = useActionState(choose, 'yearly')
   useUpdatesUntil('access', accessArrived)
@@ -89,10 +69,14 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
     undefined
   )
   // Returned, so the button is busy until it ends and ignores a second tap.
-  const run = async (act: () => Promise<Bought>) => {
+  const run = async (act: () => Promise<Bought>, asked = false) => {
     const next = await act()
     await keepThenAsk(db, next, draftId, () =>
-      next === 'bought' ? awaitAccess(db) : updateNow(db)
+      next === 'bought'
+        ? awaitAccess(db)
+        : asked
+          ? Promise.resolve()
+          : refreshEntitlement(db)
     )
     startTransition(() => setOutcome(next))
     return next
@@ -107,15 +91,41 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
     else if (router.canGoBack()) router.back()
     else router.replace('/')
   }
+  const waitlist = answered?.waitlist
+  const look = async (): Promise<Bought> => {
+    const store = await checkAgain()
+    if (store === 'bought') return store
+    const found = checked(store, await refreshEntitlement(db))
+    // What was done in the App Store can take a moment to show, and opening it again buys nothing twice.
+    return waitlist !== undefined && found === 'nothing to restore'
+      ? 'unclear'
+      : found
+  }
+  const check = () => run(look, true)
+  const [, wait, away] = useActionState(
+    async (_: undefined, work: Promise<unknown>) => {
+      await work
+      return undefined
+    },
+    undefined
+  )
+  const buyOrRedeem = async (id: PricedPlan['id']): Promise<Bought> => {
+    if (waitlist === undefined) return buy(id)
+    const left = await redeem(waitlist, () =>
+      keepOutcome(db, 'unclear', draftId, new Date())
+    )
+    return left === 'unclear' ? look() : left
+  }
   const onBuy = async () => {
     if (plan === undefined) return
-    const next = await run(() => buy(offering, plan.id))
+    const work = run(() => buyOrRedeem(plan.id), waitlist !== undefined)
+    startTransition(() => wait(work))
+    const next = await work
     // After the purchase, so iOS's question never lies over the App Store's sheet.
     if (next === 'bought' && trial) NOTIFIER.ask()
   }
-  const outcome = unclear === undefined ? attempt : 'unclear'
-  const check = () =>
-    run(async () => checked(await checkAgain(), (await updateNow(db)).ok))
+  // Kept as unclear from the moment they leave for the App Store, but said only once they are back.
+  const outcome = unclear === undefined || away ? attempt : 'unclear'
   const accepting = draftId !== undefined
   const slow = outcome === 'bought' || stillWaits(bought, held)
 
@@ -143,6 +153,7 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
             <PaywallFooter
               plan={plan}
               trial={trial}
+              waitlist={waitlist}
               outcome={outcome}
               now={now}
               onBuy={onBuy}
@@ -152,7 +163,15 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
         }
       >
         {slow ? (
-          <AccessSlow accepting={accepting} back={back} onBack={close} />
+          <AccessSlow
+            accepting={accepting}
+            back={back}
+            onBack={close}
+            onCheck={async () => {
+              await checkAgain()
+              await awaitAccess(db)
+            }}
+          />
         ) : (
           <PaywallContent
             offer={offer}

@@ -37,6 +37,10 @@ export const replaceEntitlement = (
   tx.insert(schema.entitlement).values(row).run()
 }
 
+/** Whether a subscription gives the access, not free time TrainWise gave, which says nothing about a purchase. */
+export const hasSubscription = (db: PhoneDatabase, now: Date): boolean =>
+  hasAccess(db, now) && readEntitlement(db)?.kind !== 'granted'
+
 /** Whether the Athlete has access now, as TrainWise last said; a phone long without signal stops at the day it ends. */
 export const hasAccess = (db: PhoneDatabase, now: Date): boolean => {
   const held = readEntitlement(db)
