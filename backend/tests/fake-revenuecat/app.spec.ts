@@ -1,30 +1,36 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ENTITLEMENT_ID,
   FAKE_REVENUECAT_KEY,
+  FAKE_REVENUECAT_PROJECT,
   fakeRevenueCat,
+  PRODUCTS,
   type SubscriberState,
 } from './app'
 
-const CUSTOMER = '/v1/subscribers/athlete-1'
+const CUSTOMER = `/v2/projects/${FAKE_REVENUECAT_PROJECT}/customers/athlete-1`
+const DAY_MS = 24 * 60 * 60 * 1000
 
-interface Info {
-  readonly request_date_ms: number
-  readonly subscriber: {
-    readonly entitlements: {
-      readonly trainwise?: {
-        readonly expires_date: string
-        readonly grace_period_expires_date: string | null
-        readonly product_identifier: string
-      }
-    }
-    readonly subscriptions: Readonly<
-      Record<
-        string,
-        { readonly period_type: string; readonly refunded_at: string | null }
-      >
-    >
+interface Customer {
+  readonly active_entitlements: {
+    readonly items: readonly {
+      readonly entitlement_id: string
+      readonly expires_at: number
+    }[]
   }
+}
+
+interface Subscriptions {
+  readonly items: readonly {
+    readonly id: string
+    readonly status: string
+    readonly gives_access: boolean
+    readonly store: string
+    readonly product_id: string | null
+    readonly current_period_ends_at: number
+  }[]
+  readonly next_page: string | null
 }
 
 const start = () => {
@@ -35,85 +41,127 @@ const start = () => {
       headers: { Authorization: `Bearer ${FAKE_REVENUECAT_KEY}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-  const read = async () => (await (await call(CUSTOMER)).json()) as Info
+  const entitlements = async () =>
+    ((await (await call(CUSTOMER)).json()) as Customer).active_entitlements
+      .items
+  const list = async (path = `${CUSTOMER}/subscriptions`) =>
+    (await (await call(path)).json()) as Subscriptions
   const set = (state: SubscriberState, product?: string) =>
     call('/_fake/revenuecat/subscribers/athlete-1', 'POST', { state, product })
-  return { fake, call, read, set }
-}
-
-/** Whether the entitlement gives access, as RevenueCat's docs say to work it out. */
-const hasAccess = ({ request_date_ms: now, subscriber }: Info): boolean => {
-  const { trainwise } = subscriber.entitlements
-  if (trainwise === undefined) return false
-  return (
-    Date.parse(trainwise.grace_period_expires_date ?? trainwise.expires_date) >
-    now
-  )
+  const grant = (endsAt: number) =>
+    call(`${CUSTOMER}/actions/grant_entitlement`, 'POST', {
+      entitlement_id: ENTITLEMENT_ID,
+      expires_at: endsAt,
+    })
+  return { fake, call, entitlements, list, set, grant }
 }
 
 describe('the fake RevenueCat', () => {
   it.each([
-    ['trial', true, 'trial'],
-    ['active', true, 'normal'],
-    ['in grace period', true, 'normal'],
-    ['expired', false, 'normal'],
-    ['refunded', false, 'normal'],
+    ['trial', 'trialing', true],
+    ['active', 'active', true],
+    ['in grace period', 'in_grace_period', true],
+    ['expired', 'expired', false],
+    ['refunded', 'expired', false],
   ] as const)(
     'reads back a subscriber who is %s',
-    async (state, access, period) => {
-      const { read, set } = start()
+    async (state, status, access) => {
+      const { entitlements, list, set } = start()
 
       await set(state)
 
-      const info = await read()
-      const subscription = info.subscriber.subscriptions['trainwise.monthly']
-      expect(hasAccess(info)).toBe(access)
-      expect(subscription?.period_type).toBe(period)
-      expect(subscription?.refunded_at != null).toBe(state === 'refunded')
+      expect((await list()).items).toMatchObject([
+        { status, gives_access: access, store: 'app_store' },
+      ])
+      expect(await entitlements()).toHaveLength(access ? 1 : 0)
     }
   )
 
-  it('replaces the monthly subscription when the yearly one is bought', async () => {
-    const { read, set } = start()
+  it('keeps access until the grace period ends, not the period', async () => {
+    const { entitlements, list, set } = start()
+
+    await set('in grace period')
+
+    const [subscription] = (await list()).items
+    const [entitlement] = await entitlements()
+    expect(entitlement?.expires_at).toBe(
+      (subscription?.current_period_ends_at ?? 0) + 16 * DAY_MS
+    )
+  })
+
+  it('keeps one subscription when a trial turns into a paid one', async () => {
+    const { list, set } = start()
     await set('trial')
+    const [trial] = (await list()).items
 
     await set('active', 'trainwise.yearly')
 
-    expect(Object.keys((await read()).subscriber.subscriptions)).toEqual([
-      'trainwise.yearly',
+    expect((await list()).items).toMatchObject([
+      { id: trial?.id, product_id: PRODUCTS['trainwise.yearly'].id },
     ])
   })
 
-  it('keeps access through a granted entitlement after the subscription expired', async () => {
-    const { call, read, set } = start()
-    await set('expired')
+  it('lists the ended subscription beside the new one, a page at a time', async () => {
+    const { list, set } = start()
+    await set('active')
+    await set('active', 'trainwise.yearly')
 
-    const granted = await call(
-      `${CUSTOMER}/entitlements/trainwise/promotional`,
-      'POST',
-      { end_time_ms: Date.now() + 60_000 }
-    )
+    const first = await list(`${CUSTOMER}/subscriptions?limit=1`)
+    const second = await list(first.next_page ?? '')
 
-    expect(granted.status).toBe(201)
-    expect(hasAccess(await read())).toBe(true)
+    expect(first.items).toMatchObject([{ status: 'expired' }])
+    expect(second.items).toMatchObject([{ status: 'active' }])
+    expect(second.next_page).toBeNull()
   })
 
-  it('forgets a deleted customer, and answers 404 the second time', async () => {
-    const { call, read, set } = start()
+  it('gives access through a granted entitlement until its end, once', async () => {
+    const { call, entitlements, list, grant } = start()
+    await call(`/v2/projects/${FAKE_REVENUECAT_PROJECT}/customers`, 'POST', {
+      id: 'athlete-1',
+    })
+    const endsAt = Date.now() + DAY_MS
+
+    const statuses = [
+      (await grant(endsAt)).status,
+      (await grant(endsAt + 60_000)).status,
+    ]
+
+    expect(statuses).toEqual([201, 201])
+    expect(await entitlements()).toMatchObject([
+      { entitlement_id: ENTITLEMENT_ID, expires_at: endsAt },
+    ])
+    expect((await list()).items).toMatchObject([
+      { store: 'promotional', product_id: null },
+    ])
+  })
+
+  it('does not know a customer nobody made, even to grant to', async () => {
+    const { call, grant } = start()
+
+    expect((await call(CUSTOMER)).status).toBe(404)
+    expect((await grant(Date.now() + DAY_MS)).status).toBe(404)
+  })
+
+  it('still finds a deleted customer once, as the deletion is queued', async () => {
+    const { call, set } = start()
     await set('active')
 
     const statuses = [
       (await call(CUSTOMER, 'DELETE')).status,
+      (await call(CUSTOMER)).status,
+      (await call(CUSTOMER)).status,
       (await call(CUSTOMER, 'DELETE')).status,
     ]
 
-    expect(statuses).toEqual([200, 404])
-    expect((await read()).subscriber.entitlements).toEqual({})
+    expect(statuses).toEqual([200, 200, 404, 404])
   })
 
-  it('refuses a request without the secret API key', async () => {
-    const { fake } = start()
+  it('refuses a request without the key, or for another project', async () => {
+    const { fake, call } = start()
 
     expect((await fake.request(CUSTOMER)).status).toBe(401)
+    expect((await call('/v2/projects/other/customers/athlete-1')).status).toBe(
+      403
+    )
   })
 })

@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import {
   FAKE_REVENUECAT_KEY,
+  FAKE_REVENUECAT_PROJECT,
   FAKE_REVENUECAT_WEBHOOK_SECRET,
 } from '@/tests/fake-revenuecat/app'
 
@@ -28,8 +29,7 @@ const call = async (path: string, body?: unknown) => {
     }
   )
   return (await response.json()) as {
-    request_date: string
-    subscriber: { entitlements: { trainwise: { expires_date: string } } }
+    items: { status: string; gives_access: boolean }[]
     sent: { type: string; status: number }[]
   }
 }
@@ -55,11 +55,11 @@ describe('the fake RevenueCat', () => {
   it('reads an expired subscriber back through its REST API', async () => {
     await call('/_fake/revenuecat/subscribers/athlete-1', { state: 'expired' })
 
-    const { request_date, subscriber } = await call('/v1/subscribers/athlete-1')
+    const { items } = await call(
+      `/v2/projects/${FAKE_REVENUECAT_PROJECT}/customers/athlete-1/subscriptions`
+    )
 
-    expect(
-      Date.parse(subscriber.entitlements.trainwise.expires_date)
-    ).toBeLessThan(Date.parse(request_date))
+    expect(items).toMatchObject([{ status: 'expired', gives_access: false }])
   })
 
   it('sends the webhooks of a grace period, each signed over its body', async () => {

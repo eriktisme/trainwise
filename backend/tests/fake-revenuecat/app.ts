@@ -7,11 +7,16 @@ export const FAKE_REVENUECAT_KEY = 'sk_local_only'
 export const FAKE_REVENUECAT_WEBHOOK_SECRET =
   'local-only-revenuecat-webhook-secret'
 
-export const ENTITLEMENT = 'trainwise'
+export const FAKE_REVENUECAT_PROJECT = 'projlocal'
 
-const PRODUCTS = {
-  'trainwise.monthly': { days: 30, price: 13.99 },
-  'trainwise.yearly': { days: 365, price: 139.99 },
+/** What webhooks call the entitlement; the REST API names it by `ENTITLEMENT_ID`. */
+export const ENTITLEMENT = 'trainwise'
+export const ENTITLEMENT_ID = 'entltrainwise'
+
+/** By the store's identifier, as webhooks name them; the REST API uses `id`. */
+export const PRODUCTS = {
+  'trainwise.monthly': { id: 'prodmonthly', days: 30, price: 13.99 },
+  'trainwise.yearly': { id: 'prodyearly', days: 365, price: 139.99 },
 } as const
 
 type Product = keyof typeof PRODUCTS
@@ -23,30 +28,24 @@ export type SubscriberState =
   | 'expired'
   | 'refunded'
 
-const DAY_MS = 24 * 60 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * HOUR_MS
 const TRIAL_DAYS = 14
 // One of the lengths App Store Connect offers.
 const GRACE_DAYS = 16
 
-// RevenueCat's dates carry no milliseconds.
-const iso = (ms: number): string =>
-  new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z')
-
 interface Subscription {
-  readonly auto_resume_date: null
-  readonly billing_issues_detected_at: string | null
-  readonly expires_date: string
-  readonly grace_period_expires_date: string | null
-  readonly is_sandbox: boolean
-  readonly original_purchase_date: string
-  readonly ownership_type: 'PURCHASED'
-  readonly period_type: 'normal' | 'trial'
-  readonly price: { readonly amount: number; readonly currency: string }
-  readonly purchase_date: string
-  readonly refunded_at: string | null
-  readonly store: 'app_store' | 'promotional'
-  readonly store_transaction_id: string
-  readonly unsubscribe_detected_at: string | null
+  readonly id: string
+  /** Null for a granted entitlement, which RevenueCat also lists as a subscription. */
+  readonly product: Product | null
+  readonly isTrial: boolean
+  readonly startsAt: number
+  readonly periodStartsAt: number
+  readonly periodEndsAt: number
+  /** Later than the period's end only in a grace period. */
+  readonly accessEndsAt: number
+  readonly revenue: number
+  readonly transactionId: string
 }
 
 type WebhookEvent = Readonly<Record<string, unknown>> & {
@@ -54,44 +53,47 @@ type WebhookEvent = Readonly<Record<string, unknown>> & {
 }
 
 interface Customer {
-  readonly firstSeen: string
-  readonly subscriptions: Map<string, Subscription>
+  readonly firstSeen: number
+  subscriptions: readonly Subscription[]
+  isBeingDeleted: boolean
   /** What the last state set is announced with, kept so a second delivery repeats its IDs. */
   events: readonly WebhookEvent[]
 }
 
+const newId = (prefix: string): string =>
+  `${prefix}${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
+
 const subscriptionIn = (
   state: SubscriberState,
   product: Product,
+  before: Subscription | undefined,
   now: number
 ): Subscription => {
   const isTrial = state === 'trial'
   const days = isTrial ? TRIAL_DAYS : PRODUCTS[product].days
   const isOver = state === 'expired' || state === 'in grace period'
-  const purchasedAt = now - (isOver ? days + 1 : 1) * DAY_MS
-  const expiresAt = state === 'refunded' ? now : purchasedAt + days * DAY_MS
+  const periodStartsAt = now - (isOver ? days + 1 : 1) * DAY_MS
+  const periodEndsAt =
+    state === 'refunded' ? now : periodStartsAt + days * DAY_MS
+  // RevenueCat makes a new subscription after a lapse, and when a paid one changes product.
+  const isSame =
+    before !== undefined &&
+    before.accessEndsAt > now &&
+    (before.isTrial || before.product === product)
+  const hadTrial = !isTrial && (before === undefined || isSame)
   return {
-    auto_resume_date: null,
-    billing_issues_detected_at:
-      state === 'in grace period' ? iso(expiresAt) : null,
-    expires_date: iso(expiresAt),
-    grace_period_expires_date:
-      state === 'in grace period' ? iso(expiresAt + GRACE_DAYS * DAY_MS) : null,
-    is_sandbox: false,
-    original_purchase_date: iso(
-      isTrial ? purchasedAt : purchasedAt - TRIAL_DAYS * DAY_MS
-    ),
-    ownership_type: 'PURCHASED',
-    period_type: isTrial ? 'trial' : 'normal',
-    price: {
-      amount: isTrial ? 0 : PRODUCTS[product].price,
-      currency: 'USD',
-    },
-    purchase_date: iso(purchasedAt),
-    refunded_at: state === 'refunded' ? iso(now) : null,
-    store: 'app_store',
-    store_transaction_id: String(now),
-    unsubscribe_detected_at: state === 'expired' ? iso(expiresAt) : null,
+    id: isSame ? before.id : newId('sub'),
+    product,
+    isTrial,
+    startsAt: hadTrial ? periodStartsAt - TRIAL_DAYS * DAY_MS : periodStartsAt,
+    periodStartsAt,
+    periodEndsAt,
+    accessEndsAt:
+      state === 'in grace period'
+        ? periodEndsAt + GRACE_DAYS * DAY_MS
+        : periodEndsAt,
+    revenue: isTrial || state === 'refunded' ? 0 : PRODUCTS[product].price,
+    transactionId: String(now),
   }
 }
 
@@ -117,15 +119,15 @@ const eventsFor = (
     aliases: [appUserId],
     subscriber_attributes: {},
     product_id: product,
-    period_type: subscription.period_type.toUpperCase(),
-    purchased_at_ms: Date.parse(subscription.purchase_date),
-    expiration_at_ms: Date.parse(subscription.expires_date),
+    period_type: subscription.isTrial ? 'TRIAL' : 'NORMAL',
+    purchased_at_ms: subscription.periodStartsAt,
+    expiration_at_ms: subscription.periodEndsAt,
     environment: 'PRODUCTION',
     entitlement_id: null,
     entitlement_ids: [ENTITLEMENT],
     presented_offering_id: 'default',
-    transaction_id: subscription.store_transaction_id,
-    original_transaction_id: subscription.store_transaction_id,
+    transaction_id: subscription.transactionId,
+    original_transaction_id: subscription.transactionId,
     is_family_share: false,
     country_code: 'US',
     store: 'APP_STORE',
@@ -143,24 +145,22 @@ const eventsFor = (
     trial: [event('INITIAL_PURCHASE', 0)],
     active: [
       event('RENEWAL', price, {
-        is_trial_conversion: before?.period_type === 'trial',
+        is_trial_conversion: before?.isTrial === true,
       }),
     ],
     // RevenueCat sends both at once, though access goes on until the grace period ends.
     'in grace period': [
       event('BILLING_ISSUE', 0, {
-        grace_period_expiration_at_ms: Date.parse(
-          subscription.grace_period_expires_date ?? ''
-        ),
+        grace_period_expiration_at_ms: subscription.accessEndsAt,
       }),
       event('CANCELLATION', 0, { cancel_reason: 'BILLING_ERROR' }),
     ],
     expired: [
       event('EXPIRATION', 0, {
         expiration_reason:
-          before?.billing_issues_detected_at == null
-            ? 'UNSUBSCRIBE'
-            : 'BILLING_ERROR',
+          before !== undefined && before.accessEndsAt > before.periodEndsAt
+            ? 'BILLING_ERROR'
+            : 'UNSUBSCRIBE',
       }),
     ],
     refunded: [
@@ -170,47 +170,113 @@ const eventsFor = (
   return events[state]
 }
 
-const customerInfo = (appUserId: string, customer: Customer) => {
-  const now = Date.now()
-  // As RevenueCat does: of several purchases, the entitlement shows the one that ends last.
-  const last = [...customer.subscriptions]
-    .toSorted(([, a], [, b]) => (a.expires_date < b.expires_date ? 1 : -1))
-    .at(0)
-  const hasStoreSubscription = [...customer.subscriptions.values()].some(
-    ({ store, expires_date, grace_period_expires_date }) =>
-      store === 'app_store' &&
-      Date.parse(grace_period_expires_date ?? expires_date) > now
+const listOf = <T>(
+  url: string,
+  items: readonly T[],
+  nextPage: string | null = null
+) => ({ object: 'list', items, next_page: nextPage, url })
+
+const customerPath = (id: string): string =>
+  `/v2/projects/${FAKE_REVENUECAT_PROJECT}/customers/${encodeURIComponent(id)}`
+
+const customerBody = (id: string, { firstSeen, subscriptions }: Customer) => {
+  const accessEndsAt = Math.max(
+    0,
+    ...subscriptions.map((subscription) => subscription.accessEndsAt)
   )
   return {
-    request_date: iso(now),
-    request_date_ms: now,
-    subscriber: {
-      entitlements:
-        last === undefined
-          ? {}
-          : {
-              [ENTITLEMENT]: {
-                expires_date: last[1].expires_date,
-                grace_period_expires_date: last[1].grace_period_expires_date,
-                product_identifier: last[0],
-                purchase_date: last[1].purchase_date,
-              },
+    object: 'customer',
+    id,
+    project_id: FAKE_REVENUECAT_PROJECT,
+    first_seen_at: firstSeen,
+    last_seen_at: firstSeen,
+    last_seen_app_version: null,
+    last_seen_country: null,
+    last_seen_platform: null,
+    last_seen_platform_version: null,
+    active_entitlements: listOf(
+      `${customerPath(id)}/active_entitlements`,
+      accessEndsAt > Date.now()
+        ? [
+            {
+              object: 'customer.active_entitlement',
+              entitlement_id: ENTITLEMENT_ID,
+              expires_at: accessEndsAt,
             },
-      first_seen: customer.firstSeen,
-      last_seen: customer.firstSeen,
-      management_url: hasStoreSubscription
-        ? 'https://apps.apple.com/account/subscriptions'
-        : null,
-      non_subscriptions: {},
-      original_app_user_id: appUserId,
-      original_application_version: null,
-      original_purchase_date: null,
-      other_purchases: {},
-      subscriber_attributes: {},
-      subscriptions: Object.fromEntries(customer.subscriptions),
-    },
+          ]
+        : []
+    ),
   }
 }
+
+const statusOf = (
+  { isTrial, periodEndsAt, accessEndsAt }: Subscription,
+  now: number
+) => {
+  if (accessEndsAt <= now) return 'expired'
+  if (periodEndsAt <= now) return 'in_grace_period'
+  return isTrial ? 'trialing' : 'active'
+}
+
+const subscriptionBody = (customerId: string, subscription: Subscription) => {
+  const { id, product, periodEndsAt, revenue } = subscription
+  const status = statusOf(subscription, Date.now())
+  const isGranted = product === null
+  return {
+    object: 'subscription',
+    id,
+    customer_id: customerId,
+    original_customer_id: customerId,
+    product_id: isGranted ? null : PRODUCTS[product].id,
+    starts_at: subscription.startsAt,
+    current_period_starts_at: subscription.periodStartsAt,
+    current_period_ends_at: periodEndsAt,
+    ends_at: periodEndsAt,
+    gives_access: status !== 'expired',
+    pending_payment: status === 'in_grace_period',
+    auto_renewal_status:
+      isGranted || status === 'expired' ? 'will_not_renew' : 'will_renew',
+    status,
+    total_revenue_in_usd: {
+      currency: 'USD',
+      gross: revenue,
+      commission: 0,
+      tax: 0,
+      proceeds: revenue,
+    },
+    presented_offering_id: null,
+    entitlements: listOf(
+      `/v2/projects/${FAKE_REVENUECAT_PROJECT}/subscriptions/${id}/entitlements`,
+      [
+        {
+          object: 'entitlement',
+          state: 'active',
+          project_id: FAKE_REVENUECAT_PROJECT,
+          id: ENTITLEMENT_ID,
+          lookup_key: ENTITLEMENT,
+          display_name: 'TrainWise',
+          created_at: 0,
+        },
+      ]
+    ),
+    environment: 'production',
+    store: isGranted ? 'promotional' : 'app_store',
+    store_subscription_identifier: subscription.transactionId,
+    ownership: 'purchased',
+    management_url: isGranted
+      ? null
+      : 'https://apps.apple.com/account/subscriptions',
+  }
+}
+
+const errorBody = (type: string, message: string) => ({
+  type,
+  message,
+  retryable: false,
+  doc_url: `https://errors.rev.cat/${type.replaceAll('_', '-')}`,
+})
+
+const customerMissing = errorBody('resource_missing', 'Customer not found.')
 
 /** The X-RevenueCat-Webhook-Signature header, over the exact bytes of the body. */
 const signatureOf = async (body: string, secret: string): Promise<string> => {
@@ -232,15 +298,16 @@ const signatureOf = async (body: string, secret: string): Promise<string> => {
   return `t=${sentAt},v1=${hex}`
 }
 
-/** Stands in for RevenueCat's REST API v1 and its webhooks, so nothing local or in a test ever reaches it. */
+/** Stands in for RevenueCat's REST API v2 and its webhooks, so nothing local or in a test ever reaches it. */
 export const fakeRevenueCat = () => {
   const customers = new Map<string, Customer>()
   const app = new Hono()
 
   const customerOf = (appUserId: string): Customer => {
     const customer = customers.get(appUserId) ?? {
-      firstSeen: iso(Date.now()),
-      subscriptions: new Map<string, Subscription>(),
+      firstSeen: Date.now(),
+      subscriptions: [],
+      isBeingDeleted: false,
       events: [],
     }
     customers.set(appUserId, customer)
@@ -249,54 +316,108 @@ export const fakeRevenueCat = () => {
 
   app.get('/health', (c) => c.json({ status: 'ok' }))
 
-  app.use('/v1/*', async (c, next) => {
+  app.use('/v2/projects/:project/*', async (c, next) => {
     if (c.req.header('Authorization') !== `Bearer ${FAKE_REVENUECAT_KEY}`)
-      return c.json({ code: 7225, message: 'Invalid API Key.' }, 401)
+      return c.json(errorBody('authentication_error', 'Invalid API key.'), 401)
+    if (c.req.param('project') !== FAKE_REVENUECAT_PROJECT)
+      return c.json(
+        errorBody('authorization_error', 'The API key is for another project.'),
+        403
+      )
     return next()
   })
 
-  // Reading a customer RevenueCat has never seen makes one.
-  app.get('/v1/subscribers/:id', (c) => {
-    const id = c.req.param('id')
-    const status = customers.has(id) ? 200 : 201
-    return c.json(customerInfo(id, customerOf(id)), status)
+  app.post('/v2/projects/:project/customers', async (c) => {
+    const { id } = await c.req.json<{ id: string }>()
+    if (customers.has(id))
+      return c.json(
+        errorBody('resource_already_exists', 'Customer already exists.'),
+        409
+      )
+    return c.json(customerBody(id, customerOf(id)), 201)
   })
 
-  app.delete('/v1/subscribers/:id', (c) => {
+  app.get('/v2/projects/:project/customers/:id', (c) => {
     const id = c.req.param('id')
-    if (!customers.delete(id)) return c.json({}, 404)
-    return c.json({ app_user_id: id, deleted: true })
+    const customer = customers.get(id)
+    if (customer === undefined) return c.json(customerMissing, 404)
+    // RevenueCat queues a deletion, so the first read after one still finds the customer.
+    if (customer.isBeingDeleted) customers.delete(id)
+    return c.json(customerBody(id, customer))
+  })
+
+  app.delete('/v2/projects/:project/customers/:id', (c) => {
+    const id = c.req.param('id')
+    const customer = customers.get(id)
+    if (customer === undefined) return c.json(customerMissing, 404)
+    customer.isBeingDeleted = true
+    return c.json({ object: 'customer', id, deleted_at: Date.now() })
+  })
+
+  app.get('/v2/projects/:project/customers/:id/subscriptions', (c) => {
+    const id = c.req.param('id')
+    const customer = customers.get(id)
+    if (customer === undefined) return c.json(customerMissing, 404)
+    const { subscriptions } = customer
+    const limit = Math.min(100, Math.max(1, Number(c.req.query('limit') ?? 20)))
+    const after = c.req.query('starting_after')
+    const start = subscriptions.findIndex((item) => item.id === after) + 1
+    const page = subscriptions.slice(start, start + limit)
+    const url = `${customerPath(id)}/subscriptions`
+    return c.json(
+      listOf(
+        url,
+        page.map((subscription) => subscriptionBody(id, subscription)),
+        start + limit < subscriptions.length
+          ? `${url}?starting_after=${page.at(-1)?.id}&limit=${limit}`
+          : null
+      )
+    )
   })
 
   app.post(
-    `/v1/subscribers/:id/entitlements/${ENTITLEMENT}/promotional`,
+    '/v2/projects/:project/customers/:id/actions/grant_entitlement',
     async (c) => {
-      const { end_time_ms: endsAt } = await c.req.json<{
-        end_time_ms?: number
-      }>()
-      // RevenueCat also takes a duration, which it has deprecated.
-      if (endsAt === undefined)
-        return c.json({ message: 'Bad parameters end_time_ms' }, 400)
       const id = c.req.param('id')
-      const customer = customerOf(id)
-      const now = iso(Date.now())
-      customer.subscriptions.set(`rc_promo_${ENTITLEMENT}_custom`, {
-        auto_resume_date: null,
-        billing_issues_detected_at: null,
-        expires_date: iso(endsAt),
-        grace_period_expires_date: null,
-        is_sandbox: false,
-        original_purchase_date: now,
-        ownership_type: 'PURCHASED',
-        period_type: 'normal',
-        price: { amount: 0, currency: 'USD' },
-        purchase_date: now,
-        refunded_at: null,
-        store: 'promotional',
-        store_transaction_id: crypto.randomUUID(),
-        unsubscribe_detected_at: null,
-      })
-      return c.json(customerInfo(id, customer), 201)
+      const { entitlement_id: entitlementId, expires_at: endsAt } =
+        await c.req.json<{ entitlement_id?: string; expires_at?: number }>()
+      const now = Date.now()
+      if (endsAt === undefined || endsAt <= now)
+        return c.json(
+          {
+            ...errorBody('parameter_error', 'expires_at must be in the future'),
+            param: 'expires_at',
+          },
+          400
+        )
+      const customer = customers.get(id)
+      if (customer === undefined) return c.json(customerMissing, 404)
+      if (entitlementId !== ENTITLEMENT_ID)
+        return c.json(
+          errorBody('resource_missing', 'Entitlement not found.'),
+          404
+        )
+      // RevenueCat ignores a grant that ends within two hours of an earlier one.
+      const isRepeat = customer.subscriptions.some(
+        ({ product, accessEndsAt }) =>
+          product === null && Math.abs(accessEndsAt - endsAt) < 2 * HOUR_MS
+      )
+      if (!isRepeat)
+        customer.subscriptions = [
+          ...customer.subscriptions,
+          {
+            id: newId('sub'),
+            product: null,
+            isTrial: false,
+            startsAt: now,
+            periodStartsAt: now,
+            periodEndsAt: endsAt,
+            accessEndsAt: endsAt,
+            revenue: 0,
+            transactionId: crypto.randomUUID(),
+          },
+        ]
+      return c.json(customerBody(id, customer), 201)
     }
   )
 
@@ -309,22 +430,27 @@ export const fakeRevenueCat = () => {
     const id = c.req.param('id')
     const customer = customerOf(id)
     const now = Date.now()
-    const before = [...customer.subscriptions].find(
-      ([, { store }]) => store === 'app_store'
+    const before = customer.subscriptions.findLast(
+      (subscription) => subscription.product !== null
     )
-    const subscription = subscriptionIn(state, product, now)
-    // One subscription group, so a new product replaces the old one.
-    if (before !== undefined) customer.subscriptions.delete(before[0])
-    customer.subscriptions.set(product, subscription)
-    customer.events = eventsFor(
-      state,
-      id,
-      product,
+    const subscription = subscriptionIn(state, product, before, now)
+    customer.subscriptions = [
+      ...customer.subscriptions
+        .filter(({ id: subscriptionId }) => subscriptionId !== subscription.id)
+        // One subscription group, so a new subscription ends the one before it.
+        .map((other) =>
+          other === before
+            ? {
+                ...other,
+                periodEndsAt: Math.min(other.periodEndsAt, now),
+                accessEndsAt: Math.min(other.accessEndsAt, now),
+              }
+            : other
+        ),
       subscription,
-      before?.[1],
-      now
-    )
-    return c.json(customerInfo(id, customer))
+    ]
+    customer.events = eventsFor(state, id, product, subscription, before, now)
+    return c.json(customerBody(id, customer))
   })
 
   /*
