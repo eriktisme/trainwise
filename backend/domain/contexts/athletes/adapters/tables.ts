@@ -1,4 +1,8 @@
-import type { TrackingChoice } from '@repo/contracts'
+import type {
+  EntitlementKind,
+  EntitlementStore,
+  TrackingChoice,
+} from '@repo/contracts'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -322,4 +326,43 @@ export const exportTokens = athletesSchema
     // When an Export it opened was last answered, so the Athlete can see a token they did not use.
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
   })
+  .enableRLS()
+
+/*
+ * What RevenueCat last said of the Athlete's subscription, at most one row
+ * each. A row without access is read again every night, so one exists from
+ * RevenueCat's first webhook about the Athlete, before anything was read.
+ */
+export const entitlements = athletesSchema
+  .table(
+    'entitlements',
+    {
+      athleteId: uuid('athlete_id')
+        .primaryKey()
+        .references(() => athletes.id),
+      // As RevenueCat last said; access also needs ends_at to be still to come.
+      active: boolean('active').notNull().default(false),
+      // Null while active only for one with no end.
+      endsAt: timestamp('ends_at', { withTimezone: true }),
+      kind: text('kind').$type<EntitlementKind>(),
+      // RevenueCat's own ID of the product, not the store's; null for a granted one.
+      productId: text('product_id'),
+      store: text('store').$type<EntitlementStore>(),
+      renews: boolean('renews').notNull().default(false),
+      // Set, never cleared: RevenueCat's API shows a trial only while it runs.
+      hadTrial: boolean('had_trial').notNull().default(false),
+      // When RevenueCat was asked, so an answer that arrives late never replaces a newer one.
+      readAt: timestamp('read_at', { withTimezone: true }),
+    },
+    (table) => [
+      check(
+        'entitlements_kind',
+        sql`${table.kind} in ('trial', 'paid', 'grace period', 'granted')`
+      ),
+      check(
+        'entitlements_store',
+        sql`${table.store} in ('app store', 'play store', 'other')`
+      ),
+    ]
+  )
   .enableRLS()
