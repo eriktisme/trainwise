@@ -8,6 +8,7 @@ import { useLiveQuery } from '@/db/live-query'
 import { NOTIFIER } from '@/notifications/notifier'
 import { useNotifyPermission } from '@/notifications/permission'
 import { useUpdatesUntil } from '@/update/keep-updating'
+import { updateNow } from '@/update/background'
 import { Screen } from '@/ui/screen'
 
 import { accessArrived, awaitAccess } from './await-access'
