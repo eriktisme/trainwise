@@ -29,7 +29,7 @@ export const Entitlement = z.object({
   kind: EntitlementKind.nullable(),
   /** The store of the current subscription, or of the last one; null for a granted one, and with none. */
   store: EntitlementStore.nullable(),
-  /** Whether the store will renew it at `endsAt`; false once the Athlete cancelled, though access goes on until then. */
+  /** Whether the store will renew it when its period ends; false once the Athlete cancelled, though access goes on until `endsAt`. */
   renews: z.boolean(),
   /** Whether the Athlete ever had a free trial, on either store, so no second one is offered. */
   hadTrial: z.boolean(),

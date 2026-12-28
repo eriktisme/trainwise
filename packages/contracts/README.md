@@ -3,7 +3,7 @@
 The shapes of what the TrainWise app and the API say to each other, written once so the two cannot disagree.
 
 Each shape is a [Zod](https://zod.dev) schema, and its type has the same name.
-The API checks nearly every answer with it, so a mistake fails on the server rather than on a phone, and the app checks what it receives with the same one.
+The API checks nearly every answer with it, so a mistake fails on the server, and the app checks what it receives.
 Both get their types from it, so a breaking change fails type-check on both sides.
 
 Type-check sees only the newest app and the newest API.
@@ -22,6 +22,7 @@ Each shape's comments say what it holds.
 | Activities, their Matches and Activity Questions           | `src/activities.ts`                          | [Training](../../backend/domain/contexts/training/README.md)                                                                                     |
 | Readiness, Wellness and Check-ins                          | `src/readiness.ts`                           | [Wellness](../../backend/domain/contexts/wellness/README.md)                                                                                     |
 | The Athlete, their consents, time off, Sports and settings | `src/athletes.ts`                            | [Athletes](../../backend/domain/contexts/athletes/README.md), and [erasing an account](../../backend/domain/erasure/README.md)                   |
+| Whether the Athlete has access                             | `src/entitlements.ts`                        | [Athletes](../../backend/domain/contexts/athletes/README.md#entitlements)                                                                        |
 | The Coach, its cards, Insights and Workout Reviews         | `src/coach.ts`                               | [Coaching](../../backend/domain/contexts/coaching/README.md)                                                                                     |
 | Connecting Intervals.icu and Hevy, and what was sent there | `src/providers.ts`                           | [Providers](../../backend/domain/contexts/providers/README.md)                                                                                   |
 | What the support console asks the backend                  | `src/console.ts`                             | [The console](../../backend/README.md#the-console-one-athlete-at-a-time)                                                                         |

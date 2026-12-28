@@ -299,6 +299,12 @@ describe('erasing an account', () => {
          values ($1, 'fingerprint', now(), now() + interval '90 days')`,
         [athleteId]
       )
+    // An Entitlement; revenuecat.integration.spec.ts reads one for real.
+    await asOwner(
+      ownerUrl,
+      'insert into athletes.entitlements (athlete_id) values ($1), ($2)',
+      [erased, kept]
+    )
     // A pinned Conversation; conversations.integration.spec.ts pins one for real.
     for (const athleteId of [erased, kept])
       await asOwner(

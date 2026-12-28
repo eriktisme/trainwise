@@ -37,7 +37,15 @@ export const storeEntitlement = async (
   await noteRevenueCatCustomer(athlete, onTrial)
   await athlete.tx
     .update(entitlements)
-    .set({ ...read, readAt })
+    .set({
+      ...read,
+      // One that ended early is dated by the first read to find it so.
+      endsAt:
+        read.active || read.endsAt === null
+          ? read.endsAt
+          : sql`case when ${entitlements.active} then ${read.endsAt}::timestamptz else least(${entitlements.endsAt}, ${read.endsAt}::timestamptz) end`,
+      readAt,
+    })
     .where(
       and(
         eq(entitlements.athleteId, athlete.athleteId),
