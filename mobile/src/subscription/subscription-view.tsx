@@ -53,6 +53,8 @@ export function SubscriptionView({
     )
   const { headline, explanation, caution, step, inStore, restores } = summary
   const storeName = STORE_NAMES[store ?? 'other']
+  // Found but not open yet, so nothing is offered for sale.
+  const found = outcome === 'bought' && waits
   const needsStore = inStore !== undefined || step === 'update payment'
   return (
     <View className="gap-6">
@@ -74,7 +76,13 @@ export function SubscriptionView({
           />
         </View>
       )}
-      <Outcome outcome={outcome} waits={waits} storeName={storeName} />
+      {found ? (
+        <Text testID="access-slow">
+          Your subscription was found. It is taking longer than usual to reach
+          TrainWise, and everything opens up by itself as soon as it does.
+        </Text>
+      ) : null}
+      <Outcome outcome={outcome} storeName={storeName} />
       {needsStore && offline ? (
         <View testID="subscription-offline">
           <ErrorState
@@ -83,7 +91,8 @@ export function SubscriptionView({
           />
         </View>
       ) : null}
-      {step === undefined || (step === 'update payment' && offline) ? null : (
+      {step === undefined ||
+      (step === 'update payment' ? offline : found) ? null : (
         <Button
           {...STEPS[step]}
           onPress={step === 'update payment' ? onManage : onSubscribe}
@@ -124,9 +133,8 @@ export function SubscriptionView({
 
 function Outcome({
   outcome,
-  waits,
   storeName,
-}: Pick<SubscriptionViewProps, 'outcome' | 'waits'> & {
+}: Pick<SubscriptionViewProps, 'outcome'> & {
   readonly storeName: string
 }) {
   if (outcome === 'refund asked')
@@ -135,13 +143,6 @@ function Outcome({
         Apple has your refund request, and tells you by email what it decides.
       </Text>
     )
-  if (outcome === 'bought')
-    return waits ? (
-      <Text testID="access-slow">
-        Your subscription was found. It is taking longer than usual to reach
-        TrainWise, and everything opens up by itself as soon as it does.
-      </Text>
-    ) : null
   const note =
     outcome === 'failed'
       ? {
