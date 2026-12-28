@@ -23,7 +23,7 @@ export type EntitlementStore = z.infer<typeof EntitlementStore>
 export const Entitlement = z.object({
   /** Whether they had access when the API answered; a phone that kept it checks `endsAt` too. */
   active: z.boolean(),
-  /** When access ends, or ended; null when it never began, or while active when it has no end. */
+  /** When access ends, or ended, without its leeway; null when it never began, or while active when it has no end. */
   endsAt: z.iso.datetime().nullable(),
   /** Null while not active, since what it was then is not known for sure. */
   kind: EntitlementKind.nullable(),
@@ -37,6 +37,16 @@ export const Entitlement = z.object({
 
 export type Entitlement = z.infer<typeof Entitlement>
 
+/** How long access goes on past its end, so a renewal still on its way from the store does not cut off an Athlete who paid. */
+export const ACCESS_LEEWAY_MS = 60 * 60 * 1000
+
+/** Whether an end date, with its leeway, has passed; the server and the phone both ask this. */
+export const endHasPassed = (
+  endsAt: Entitlement['endsAt'],
+  now: Date
+): boolean =>
+  endsAt !== null && Date.parse(endsAt) + ACCESS_LEEWAY_MS <= now.getTime()
+
 /**
  * Whether the Athlete had access and it ended, which makes TrainWise
  * read-only; one who never had access has not lapsed. One the store renews
@@ -47,4 +57,4 @@ export const hasLapsed = (
   { active, endsAt, renews }: Pick<Entitlement, 'active' | 'endsAt' | 'renews'>,
   now: Date
 ): boolean =>
-  endsAt !== null && (!active || (!renews && new Date(endsAt) <= now))
+  endsAt !== null && (!active || (!renews && endHasPassed(endsAt, now)))

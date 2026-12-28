@@ -59,7 +59,6 @@ A plan should train what the Athlete wants to train, not only what they trained 
 
 - **At least one of running and cycling**, since strength and mobility are planned around the runs and rides.
   The phone holds the same rule, so a refused choice never shows.
-- **Mobility is off until the Athlete ticks it**, and setup never pre-fills it, so an Athlete who does not want it sees nothing new.
 - **Strength and the gym are two things.** Choosing strength says the Athlete wants it; the gym in their Availability says what equipment they have.
 - **An app too old to know the Strength Focus never resets it.**
   Test: `keeps the Strength Focus when an older app sends none, and changes it when one arrives`.
@@ -78,7 +77,6 @@ The Athlete decides how the Coach reaches them and what it does unasked, as sect
 - **Whatever the Athlete asks for always works**, such as reporting pain or changing a Workout.
 - **Two phones that changed different settings both keep theirs.**
   Test: `both keep the Coach Settings they changed, the newer change of one winning`.
-- **A job reads them as the Athlete**, through `asRealAthlete`, never across athletes.
 
 ## Time zone
 
@@ -106,7 +104,6 @@ The app asks, as [`mobile/README.md`](../../../../mobile/README.md#consents) des
 - **Each goes through its one check.** An import, a call to Claude or a PostHog event added later asks it too.
 - **When and to which words.** Each answer is kept with when the Athlete gave it and the version of the words they saw, `CONSENT_WORDING`, so a later change of words can ask again.
   Neither is shown to the Athlete.
-  The same answer to the same words again keeps when it was first given.
   Test: `keeps when an answer was first given, when the same one arrives again`.
 - **Health data is withdrawn only by deleting the account**, which erases what it allowed.
   Test: `refuses withdrawing the health data agreement, which only deleting the account does`.
@@ -199,3 +196,5 @@ None is recorded as the owner's choice, so each is a default.
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
+- Access goes on for 1 hour past its end date, since a renewal reaches TrainWise a moment after the old period ends and a paying Athlete should not lose the Coach meanwhile (`ACCESS_LEEWAY_MS`).
+- A Synthetic Athlete has access until a subscription that ended is stored for it, so demos and tests keep the Coach and planning (`SYNTHETIC`).

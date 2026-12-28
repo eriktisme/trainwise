@@ -1,10 +1,10 @@
-import { type Entitlement, hasLapsed } from '@repo/contracts'
+import { type Entitlement, endHasPassed, hasLapsed } from '@repo/contracts'
 import { eq, lte, not, or } from 'drizzle-orm'
 
 import type { AthleteScope, Transaction } from '@/domain/db/connection'
 import { isoInstant } from '@/domain/platform/time-zone'
 
-import { entitlements } from '../adapters/tables'
+import { athletes, entitlements } from '../adapters/tables'
 
 const NONE: Entitlement = {
   active: false,
@@ -15,30 +15,40 @@ const NONE: Entitlement = {
   hadTrial: false,
 }
 
-/** The Athlete's Entitlement at `now`; one whose end has passed is not active, whatever RevenueCat last said. */
+// Jobs never read one from RevenueCat, so without a stored one it counts as granted, and demos and tests keep the Coach.
+const SYNTHETIC: Entitlement = { ...NONE, active: true, kind: 'granted' }
+
+/** The Athlete's Entitlement at `now`; one whose end and its leeway have passed is not active, whatever RevenueCat last said. */
 export const entitlementOf = async (
   { tx, athleteId }: AthleteScope,
   now = new Date()
 ): Promise<Entitlement> => {
-  const [row] = await tx
+  const [found] = await tx
     .select({
-      active: entitlements.active,
-      endsAt: entitlements.endsAt,
-      kind: entitlements.kind,
-      store: entitlements.store,
-      renews: entitlements.renews,
-      hadTrial: entitlements.hadTrial,
+      synthetic: athletes.synthetic,
+      held: {
+        active: entitlements.active,
+        endsAt: entitlements.endsAt,
+        kind: entitlements.kind,
+        store: entitlements.store,
+        renews: entitlements.renews,
+        hadTrial: entitlements.hadTrial,
+      },
     })
-    .from(entitlements)
-    .where(eq(entitlements.athleteId, athleteId))
-  if (row === undefined) return NONE
-  const active = row.active && (row.endsAt === null || row.endsAt > now)
+    .from(athletes)
+    .leftJoin(entitlements, eq(entitlements.athleteId, athletes.id))
+    .where(eq(athletes.id, athleteId))
+  if (found === undefined) return NONE
+  const { held, synthetic } = found
+  if (held === null) return synthetic ? SYNTHETIC : NONE
+  const endsAt = held.endsAt === null ? null : isoInstant(held.endsAt)
+  const active = held.active && !endHasPassed(endsAt, now)
   return {
-    ...row,
+    ...held,
     active,
-    endsAt: row.endsAt === null ? null : isoInstant(row.endsAt),
-    kind: active ? row.kind : null,
-    renews: active && row.renews,
+    endsAt,
+    kind: active ? held.kind : null,
+    renews: active && held.renews,
   }
 }
 
@@ -54,7 +64,7 @@ export const accessEnded = async (
   now = new Date()
 ): Promise<boolean> => hasLapsed(await entitlementOf(athlete, now), now)
 
-/** As trainwise_jobs: every real Athlete RevenueCat knows whose stored Entitlement gives no access at `now`. */
+/** As trainwise_jobs: every real Athlete RevenueCat knows whose stored Entitlement is not active or ended by `now`, without the leeway, so a renewal is found as soon as it can be. */
 export const athletesWithoutAccess = async (
   tx: Transaction,
   now: Date

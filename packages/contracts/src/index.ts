@@ -33,6 +33,7 @@ export {
   Entitlement,
   EntitlementKind,
   EntitlementStore,
+  endHasPassed,
   hasLapsed,
 } from './entitlements'
 export {
