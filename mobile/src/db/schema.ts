@@ -1,4 +1,5 @@
 import type {
+  Entitlement,
   ExerciseEdit,
   ExerciseMarkKind,
   ListedExercise,
@@ -1102,3 +1103,35 @@ export const appleHealthSent = sqliteTable(
 export const seenHints = sqliteTable('seen_hints', {
   hint: text('hint').primaryKey(),
 })
+
+/**
+ * The Athlete's Entitlement as TrainWise last sent it, one row; none until an
+ * Update brings one. Read only, so it has no confirmed copy.
+ */
+export const entitlement = sqliteTable(
+  'entitlement',
+  {
+    id: integer('id').primaryKey(),
+    active: integer('active', { mode: 'boolean' }).notNull(),
+    endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
+    kind: text('kind').$type<Entitlement['kind']>(),
+    store: text('store').$type<Entitlement['store']>(),
+    renews: integer('renews', { mode: 'boolean' }).notNull(),
+    hadTrial: integer('had_trial', { mode: 'boolean' }).notNull(),
+  },
+  (table) => [check('entitlement_one_row', sql`${table.id} = 1`)]
+)
+
+/**
+ * The first Season Plan's Draft the Athlete accepted and then subscribed
+ * for, one row, kept until TrainWise confirms their access, so it is
+ * accepted then even if the app was closed meanwhile.
+ */
+export const draftToAccept = sqliteTable(
+  'draft_to_accept',
+  {
+    id: integer('id').primaryKey(),
+    draftId: text('draft_id').notNull(),
+  },
+  (table) => [check('draft_to_accept_one_row', sql`${table.id} = 1`)]
+)

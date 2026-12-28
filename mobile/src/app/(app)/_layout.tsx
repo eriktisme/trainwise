@@ -8,6 +8,7 @@ import { type Database, phoneDatabase } from '@/db/database'
 import { followProductEvents } from '@/product-events/follow'
 import { ConnectedStack } from '@/providers/connected-stack'
 import { ErrorState } from '@/ui/states'
+import { followSubscription } from '@/subscription/follow'
 import { syncInBackground } from '@/update/sync'
 import { followWidget } from '@/widgets/write'
 
@@ -29,6 +30,7 @@ function WithDatabase({ userId }: { readonly userId: string }) {
       syncInBackground(opened)
       followProductEvents(opened, userId)
       followWidget(opened)
+      followSubscription(opened)
     })
   )
 

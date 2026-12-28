@@ -1,0 +1,70 @@
+/** How buying or restoring ended, as the store tells it. */
+export type Bought =
+  | 'bought'
+  | 'cancelled'
+  | 'offline'
+  | 'failed'
+  /** Such as a child's purchase a parent must allow first. */
+  | 'waiting for approval'
+  | 'other account'
+  | 'nothing to restore'
+
+// RevenueCat's error codes, from PURCHASES_ERROR_CODE, whose module loads native code no spec has.
+const OUTCOMES: Readonly<Record<string, Bought>> = {
+  1: 'cancelled',
+  7: 'other account',
+  10: 'offline',
+  13: 'other account',
+  20: 'waiting for approval',
+  35: 'offline',
+}
+
+/** What an error from RevenueCat's SDK means for the Athlete. */
+export const failureOf = (error: unknown): Bought => {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String(error.code)
+      : ''
+  return OUTCOMES[code] ?? 'failed'
+}
+
+interface Note {
+  readonly title: string
+  readonly message: string
+}
+
+/** What the paywall says after an attempt that brought no access, or nothing when there is nothing to say. */
+export const noteFor = (outcome: Bought | undefined): Note | undefined => {
+  switch (outcome) {
+    case 'failed':
+      return {
+        title: 'The purchase did not go through',
+        message: 'You have not subscribed, and your plan is still waiting.',
+      }
+    case 'offline':
+      return {
+        title: 'No signal',
+        message:
+          'The App Store could not be reached. Try again once you have signal; your plan is still waiting.',
+      }
+    case 'waiting for approval':
+      return {
+        title: 'Waiting for approval',
+        message:
+          'The App Store asked someone to approve this purchase. Once they have, accept your plan again.',
+      }
+    case 'other account':
+      return {
+        title: 'This subscription belongs to another TrainWise account',
+        message:
+          'Sign in with the account that subscribed to use it. It cannot be moved to this one while it is active.',
+      }
+    case 'nothing to restore':
+      return {
+        title: 'No subscription found',
+        message: 'This Apple Account has no active TrainWise subscription.',
+      }
+    default:
+      return undefined
+  }
+}

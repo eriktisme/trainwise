@@ -98,6 +98,7 @@ const phone = (place: AppPlace, permission: Permission) => {
       dismissed.push(notificationId)
     },
     remind: async () => {},
+    remindOfTrial: async () => {},
     silence: async () => {},
   }
   return { state, posted, held, dismissed, notifier }

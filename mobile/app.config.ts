@@ -10,7 +10,11 @@ import {
 } from 'expo/config-plugins'
 
 // With its extension: Expo loads this file through Node, which resolves no other way.
-import { localApiUrl, type DevEnvInfo } from './src/api/local-url.ts'
+import {
+  type DevEnvInfo,
+  localApiUrl,
+  localRevenueCatUrl,
+} from './src/api/local-url.ts'
 
 const BUNDLE_ID = 'dev.trainwise.app'
 
@@ -55,31 +59,37 @@ const withStoreKitConfiguration: ConfigPlugin = (config) =>
 
 const PRODUCTION_API_URL = 'https://api.trainwise.dev'
 
+const localServices = (): DevEnvInfo | undefined => {
+  try {
+    const root = join(__dirname, '..')
+    return JSON.parse(
+      execFileSync(
+        join(root, 'node_modules/.bin/dev-env'),
+        ['info', '--json'],
+        { cwd: root, encoding: 'utf8' }
+      )
+    ) as DevEnvInfo
+  } catch {
+    return undefined
+  }
+}
+
 /*
  * Where the app finds the API. EXPO_PUBLIC_API_URL wins; a build on EAS, which
  * sets EAS_BUILD, talks to the production API; in development it is this
  * checkout's local API, which dev-env keeps on the same port across restarts,
- * so nothing is copied by hand. It is read once, when the bundler starts.
+ * so nothing is copied by hand. It is read once, when the bundler starts, as
+ * is the fake RevenueCat a development build buys from.
  */
-const apiUrl = (): string | undefined => {
-  if (process.env.EXPO_PUBLIC_API_URL !== undefined)
-    return process.env.EXPO_PUBLIC_API_URL
-  if (process.env.EAS_BUILD === 'true') return PRODUCTION_API_URL
-  try {
-    const root = join(__dirname, '..')
-    const info = JSON.parse(
-      execFileSync(
-        join(root, 'node_modules/.bin/dev-env'),
-        ['info', '--json'],
-        {
-          cwd: root,
-          encoding: 'utf8',
-        }
-      )
-    ) as DevEnvInfo
-    return localApiUrl(info)
-  } catch {
-    return undefined
+const addresses = (): Record<string, string | undefined> => {
+  const local = process.env.EAS_BUILD === 'true' ? undefined : localServices()
+  return {
+    apiUrl:
+      process.env.EXPO_PUBLIC_API_URL ??
+      (process.env.EAS_BUILD === 'true'
+        ? PRODUCTION_API_URL
+        : local && localApiUrl(local)),
+    revenueCatUrl: local && localRevenueCatUrl(local),
   }
 }
 
@@ -207,7 +217,7 @@ const config = (): ExpoConfig => ({
       },
     ],
   ],
-  extra: { apiUrl: apiUrl() },
+  extra: addresses(),
   experiments: { reactCompiler: true, typedRoutes: true },
 })
 

@@ -42,6 +42,8 @@ export interface Notifier {
   readonly dismiss: (notificationId: string) => Promise<unknown>
   /** Replaces every daily reminder scheduled on this phone with these. */
   readonly remind: (reminders: readonly Reminder[]) => Promise<void>
+  /** Replaces the reminder that the free trial is ending, or takes it away. */
+  readonly remindOfTrial: (reminder: Reminder | undefined) => Promise<void>
   /** Cancels everything scheduled on this phone, once the person's database closes. */
   readonly silence: () => Promise<void>
 }
