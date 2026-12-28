@@ -142,18 +142,21 @@ describe('the fake RevenueCat', () => {
     expect((await grant(Date.now() + DAY_MS)).status).toBe(404)
   })
 
-  it('still finds a deleted customer once, as the deletion is queued', async () => {
+  it('still finds a blocked customer once, as the deletion is queued, and never makes one again', async () => {
     const { call, set } = start()
     await set('active')
+    const customers = CUSTOMER.replace('/athlete-1', '')
 
     const statuses = [
-      (await call(CUSTOMER, 'DELETE')).status,
+      (await call(`${customers}/blocked_customers/athlete-1`, 'POST')).status,
       (await call(CUSTOMER)).status,
       (await call(CUSTOMER)).status,
-      (await call(CUSTOMER, 'DELETE')).status,
+      (await set('active')).status,
+      (await call(customers, 'POST', { id: 'athlete-1' })).status,
+      (await call(CUSTOMER)).status,
     ]
 
-    expect(statuses).toEqual([200, 200, 404, 404])
+    expect(statuses).toEqual([200, 200, 404, 409, 422, 404])
   })
 
   it('refuses a request without the key, or for another project', async () => {

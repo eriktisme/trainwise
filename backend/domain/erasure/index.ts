@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import {
   asRealAthlete,
   athletesEraser,
-  deleteRevenueCatCustomer,
+  blockRevenueCatCustomer,
   forgetErased,
   rememberErased,
   type RevenueCatSettings,
@@ -130,7 +130,7 @@ export const eraseAthlete = (
         throw error
       }
     },
-    deleteCustomer: () => deleteRevenueCatCustomer(revenueCat, athleteId),
+    blockCustomer: () => blockRevenueCatCustomer(revenueCat, athleteId),
     deleteRows: async ({ revokeLater }) =>
       (await asRealAthlete(
         connection,

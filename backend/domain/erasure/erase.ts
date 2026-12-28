@@ -1,4 +1,4 @@
-import type { RevenueCatDeletion } from '@/domain/contexts/athletes'
+import type { RevenueCatBlock } from '@/domain/contexts/athletes'
 import type { Revoking } from '@/domain/contexts/providers'
 import type { PostHogDeletion } from '@/domain/platform/posthog'
 
@@ -22,8 +22,8 @@ export interface ErasurePorts {
   readonly forgetPerson: () => Promise<PostHogDeletion>
   /** Deletes the Message Batches the Coach sent at Anthropic; false while one it cancelled still runs, one is still being sent, or Anthropic is unavailable, and its status when it refused. */
   readonly deleteBatches: () => Promise<boolean | { readonly refused: number }>
-  /** Deletes the Athlete's customer at RevenueCat; one it does not have is no failure. */
-  readonly deleteCustomer: () => Promise<RevenueCatDeletion>
+  /** Deletes the Athlete's customer at RevenueCat for good, by blocking their ID; one it does not have is no failure. */
+  readonly blockCustomer: () => Promise<RevenueCatBlock>
   /**
    * Runs every context's eraser in one transaction, which with `revokeLater`
    * also keeps what revoking the token later needs, unless a batch the Coach
@@ -59,7 +59,7 @@ export const erase = async (ports: ErasurePorts): Promise<Erasure> => {
   // A refusal leaves every row, so the batches are still recorded to delete once someone fixes it.
   if (deleting !== true)
     return { ...waitOnAnthropic, refused: deleting.refused }
-  const customer = await ports.deleteCustomer()
+  const customer = await ports.blockCustomer()
   if (customer.outcome === 'unavailable')
     return { ...customer, waitingOn: 'RevenueCat' }
   const deleted = await ports.deleteRows({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { RevenueCatDeletion } from '@/domain/contexts/athletes'
+import type { RevenueCatBlock } from '@/domain/contexts/athletes'
 import type { Revoking } from '@/domain/contexts/providers'
 import type { PostHogDeletion } from '@/domain/platform/posthog'
 
@@ -9,7 +9,7 @@ import { erase } from './erase'
 const recording = (
   revoking: Revoking,
   forgetting: PostHogDeletion = { outcome: 'deleted' },
-  deleting: RevenueCatDeletion = { outcome: 'deleted' }
+  blocking: RevenueCatBlock = { outcome: 'blocked' }
 ) => {
   const steps: string[] = []
   const ports = {
@@ -25,9 +25,9 @@ const recording = (
       steps.push('delete batches')
       return true
     },
-    deleteCustomer: async () => {
-      steps.push('delete customer')
-      return deleting
+    blockCustomer: async () => {
+      steps.push('block customer')
+      return blocking
     },
     deleteRows: async ({ revokeLater }: { revokeLater: boolean }) => {
       steps.push(revokeLater ? 'delete rows, revoke later' : 'delete rows')
@@ -46,7 +46,7 @@ describe('erasing an Athlete', () => {
       'revoke',
       'forget person',
       'delete batches',
-      'delete customer',
+      'block customer',
       'delete rows',
     ])
   })
@@ -59,7 +59,7 @@ describe('erasing an Athlete', () => {
       'revoke',
       'forget person',
       'delete batches',
-      'delete customer',
+      'block customer',
       'delete rows',
     ])
   })
@@ -72,7 +72,7 @@ describe('erasing an Athlete', () => {
       'revoke',
       'forget person',
       'delete batches',
-      'delete customer',
+      'block customer',
       'delete rows, revoke later',
     ])
   })

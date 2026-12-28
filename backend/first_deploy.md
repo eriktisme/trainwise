@@ -660,7 +660,8 @@ On the app's page, leave Track new purchases from server-to-server notifications
    ```
 
    A subscription names its product by RevenueCat's own ID, not `trainwise.yearly`, so the API needs both IDs to say whether someone pays monthly or yearly.
-   Open each product under Product catalog, Products, and copy the ID that begins `prod`:
+   Open each product under Product catalog, Products, and copy the ID that begins `prod`.
+   Take them from the App Store app's products, since the Test Store has its own two with other IDs, and check that the two you copied differ:
 
    ```bash
    pbpaste | tw_keep RevenueCat 'monthly product id'

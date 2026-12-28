@@ -407,7 +407,7 @@ describe('erasing an account', () => {
     expect((await batchesApi(`/${batchOf[kept]}`)).status).toBe(200)
   })
 
-  it('deletes their customer at RevenueCat, whose later webhook brings nothing back', async () => {
+  it('deletes their customer at RevenueCat for good, and a later webhook brings nothing back', async () => {
     const revenueCat = async (path: string, body?: unknown) =>
       fetch(`${environment.services.revenuecat?.url}${path}`, {
         headers: { Authorization: `Bearer ${FAKE_REVENUECAT_KEY}` },
@@ -444,6 +444,11 @@ describe('erasing an account', () => {
     // RevenueCat queues the deletion, so the first read may still find the customer.
     await customer(id)
     expect((await customer(id)).status).toBe(404)
+    const again = await revenueCat(
+      `/v2/projects/${FAKE_REVENUECAT_PROJECT}/customers`,
+      { id }
+    )
+    expect(again.ok).toBe(false)
   })
 
   it('waits on no send still on its way, and the hourly sweep deletes the batch it made', async () => {

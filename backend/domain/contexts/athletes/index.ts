@@ -133,9 +133,9 @@ export {
   revenueCatEventOf,
 } from './domain/revenuecat-webhook'
 export {
-  deleteRevenueCatCustomer,
+  blockRevenueCatCustomer,
   readRevenueCat,
-  type RevenueCatDeletion,
+  type RevenueCatBlock,
   type RevenueCatSettings,
 } from './adapters/revenuecat'
 /** The only ways an Entitlement changes: from RevenueCat, as trainwise_mirror. */

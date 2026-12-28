@@ -94,7 +94,7 @@ type Got<T> =
 const ask = async (
   settings: RevenueCatSettings,
   path: string,
-  method: 'GET' | 'DELETE' = 'GET'
+  method: 'GET' | 'POST' = 'GET'
 ): Promise<
   { readonly outcome: 'answered'; readonly response: Response } | Unavailable
 > => {
@@ -200,28 +200,31 @@ export const readRevenueCat = async (
   }
 }
 
-export type RevenueCatDeletion =
-  | { readonly outcome: 'deleted' | 'customer not found' | 'skipped' }
+export type RevenueCatBlock =
+  | { readonly outcome: 'blocked' | 'customer not found' | 'skipped' }
   | Unavailable
 
 /**
- * Deletes the Athlete's customer at RevenueCat, which queues it; done twice
- * it changes nothing. It does not cancel the subscription, which only the
- * Athlete can do, in the store. Skipped without an address, which only a
- * local environment started without the fake lacks.
+ * Blocks the Athlete's ID at RevenueCat, which deletes any customer it has,
+ * queued, and never makes one again, so a phone still signed in cannot bring
+ * it back. It does not cancel the subscription, which only the Athlete can
+ * do, in the store. Skipped without an address, which only a local
+ * environment started without the fake lacks.
  */
-export const deleteRevenueCatCustomer = async (
+export const blockRevenueCatCustomer = async (
   settings: RevenueCatSettings,
   athleteId: string
-): Promise<RevenueCatDeletion> => {
+): Promise<RevenueCatBlock> => {
   if (settings.apiUrl === '') return { outcome: 'skipped' }
   const answer = await ask(
     settings,
-    `/${encodeURIComponent(athleteId)}`,
-    'DELETE'
+    `/blocked_customers/${encodeURIComponent(athleteId)}`,
+    'POST'
   )
   if (answer.outcome !== 'answered') return answer
-  if (answer.response.status === 404) return { outcome: 'customer not found' }
-  if (!answer.response.ok) throw new RevenueCatRefused(answer.response.status)
-  return { outcome: 'deleted' }
+  const { ok, status } = answer.response
+  if (status === 404) return { outcome: 'customer not found' }
+  // RevenueCat's 409 is a uniqueness violation: the ID is on the block list already.
+  if (!ok && status !== 409) throw new RevenueCatRefused(status)
+  return { outcome: 'blocked' }
 }

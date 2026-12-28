@@ -163,7 +163,7 @@ const askToErase = async (
  * Clerk's webhooks, through Svix: a User deleted outside the app, such as in
  * Clerk's dashboard, is erased as Delete my account erases one, without
  * deleting them at Clerk, which already has. The jobs Worker erases them from
- * the outbox, retrying while PostHog or Anthropic is unavailable, so the webhook
+ * the outbox, retrying while a service it deletes from is unavailable, so the webhook
  * answers once that is asked for, and a second delivery changes nothing.
  */
 export const clerkWebhook = async (c: Context<{ Bindings: ApiEnv }>) => {
