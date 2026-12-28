@@ -29,7 +29,6 @@ export {
   ConsentRefusal,
   Consents,
 } from './consents'
-export { Entitlement, EntitlementKind, EntitlementStore } from './entitlements'
 export {
   Entitlement,
   EntitlementKind,
