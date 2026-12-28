@@ -185,15 +185,18 @@ describe('an Athlete whose subscription ended', () => {
 })
 
 describe('an Athlete whose access starts again', () => {
-  it.each([
-    ['subscribes again', 'user_back_after_lapse', 'expired', 'active'],
-    ['was a beta tester and starts a trial', 'user_back_tester', null, 'trial'],
-  ] as const)(
-    'and %s has the pain they reported meanwhile reach their plan',
-    async (_, user, before, after) => {
-      await approvedSeasonPlan(worker, user)
-      if (before === null) await joinedBeforeLaunch(user)
-      else await subscribe(user, before)
+  it('has the pain they reported meanwhile reach their plan, also as a beta tester who starts a trial', async () => {
+    const lapsed = 'user_back_after_lapse'
+    const tester = 'user_back_tester'
+    for (const user of [lapsed, tester]) await approvedSeasonPlan(worker, user)
+    await subscribe(lapsed, 'expired')
+    await joinedBeforeLaunch(tester)
+    const athletes = [await athleteIdOf(lapsed), await athleteIdOf(tester)]
+    const oneOfThem = `athlete_id in ('${athletes.join("', '")}')`
+    const versions = `select athlete_id, count(*)::int as held from planning.season_plan_versions
+      where ${oneOfThem} group by athlete_id having count(*) > 1`
+
+    for (const user of [lapsed, tester])
       await send(
         user,
         command('reportPain', {
@@ -203,28 +206,25 @@ describe('an Athlete whose access starts again', () => {
           changesMovement: true,
         })
       )
-      const athleteId = await athleteIdOf(user)
-      const drafts = `select 1 from planning.season_plan_versions where athlete_id = '${athleteId}'`
-      // Spent without a Draft, since their plan stays as it is.
-      await waitForRows(
-        ownerUrl,
-        `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
-         where m.type = 'season plan inputs changed' and m.athlete_id = '${athleteId}'`,
-        (rows) => rows.length > 0
-      )
-      const held = await asOwner(ownerUrl, drafts, [])
+    // Spent without a Draft, since their plan stays as it is.
+    await waitForRows(
+      ownerUrl,
+      `select 1 from outbox.messages m join outbox.handled_messages h on h.message_id = m.id
+       where m.type = 'season plan inputs changed' and m.${oneOfThem}`,
+      (rows) => rows.length === athletes.length
+    )
+    const meanwhile = await asOwner(ownerUrl, versions, [])
+    await subscribe(lapsed, 'active')
+    await subscribe(tester, 'trial')
+    const since = await waitForRows(
+      ownerUrl,
+      versions,
+      (rows) => rows.length === athletes.length
+    )
 
-      await subscribe(user, after)
-
-      const now = await waitForRows(
-        ownerUrl,
-        drafts,
-        (rows) => rows.length > held.length
-      )
-      expect(held).toHaveLength(1)
-      expect(now).toHaveLength(2)
-    }
-  )
+    expect(meanwhile).toEqual([])
+    expect(since.map(({ held }) => held)).toEqual([2, 2])
+  })
 })
 
 describe('an Athlete in a grace period', () => {

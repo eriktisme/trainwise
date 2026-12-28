@@ -50,8 +50,14 @@ const lowMorning = async (userId: string) => {
 }
 
 describe('an easier day when the night arrives', () => {
-  it('is offered once the nightly pass brings a night that says to go easier, before the phone asks for an Update', async () => {
+  it('is offered once the nightly pass brings a night that says to go easier, before the phone asks for an Update, and never once access ended', async () => {
     const { athleteId, today } = await lowMorning(USER)
+    const ended = await lowMorning('user_night_without_access')
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, ends_at) values ($1, now() - interval '1 day')`,
+      [ended.athleteId]
+    )
 
     await runCron(environment, NIGHTLY)
 
@@ -70,29 +76,18 @@ describe('an easier day when the night arrives', () => {
         }),
       ])
     )
-  })
-
-  it('is not offered once access ended', async () => {
-    const { athleteId, today } = await lowMorning('user_night_without_access')
-    await asOwner(
-      ownerUrl,
-      `insert into athletes.entitlements (athlete_id, ends_at) values ($1, now() - interval '1 day')`,
-      [athleteId]
-    )
-
-    await runCron(environment, NIGHTLY)
-
     // Stored with the night, in the transaction that would offer it.
     await waitForRows(
       ownerUrl,
-      `select 1 from wellness.measures where athlete_id = '${athleteId}' and day = '${today}' and measure = 'resting heart rate' and value = 70`,
+      `select 1 from wellness.measures where athlete_id = '${ended.athleteId}'
+       and day = '${today}' and measure = 'resting heart rate' and value = 70`,
       (rows) => rows.length > 0
     )
     expect(
       await asOwner(
         ownerUrl,
         'select 1 from planning.proposals where athlete_id = $1',
-        [athleteId]
+        [ended.athleteId]
       )
     ).toEqual([])
   })
