@@ -7,6 +7,11 @@ Apple takes the payment, through RevenueCat's SDK.
 What the phone hears from Apple only says that something was bought; the plan is accepted once TrainWise itself confirms access, which arrives with an Update.
 If that takes a while the athlete can leave the screen, or close the app, and the plan is still accepted when it comes.
 
+## Who the store knows
+
+RevenueCat knows an athlete by TrainWise's own ID and nothing else, so nobody is ever an anonymous customer.
+Signing out therefore leaves the SDK as it is, and the next person to sign in replaces the last one before anything can be bought.
+
 ## Opening the paywall
 
 `Paywall` takes the name of an offering, the group of prices RevenueCat keeps, and where its link back leads.
@@ -15,10 +20,11 @@ If that takes a while the athlete can leave the screen, or close the app, and th
 ## Buying on the simulator
 
 A development build buys from the fake RevenueCat that comes with `pnpm env:start backend`, whichever key is set.
-The prices and Apple's sheet come from `mobile/TrainWise.storekit`, a stand-in for the App Store that only Xcode hands over, so run the app once from Xcode, opened so it finds Node:
+The prices and Apple's sheet come from `mobile/TrainWise.storekit`, a stand-in for the App Store.
+Give it to a simulator that has the app installed, by the simulator's ID:
 
 ```bash
-open --env PATH="$PATH" -a Xcode mobile/ios/TrainWise.xcworkspace --args -UseSanitizedBuildSystemEnvironment NO
+pnpm --filter mobile storekit <udid>
 ```
 
 The simulator keeps it until the app is uninstalled.
