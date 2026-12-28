@@ -125,6 +125,7 @@ export {
   athletesWithoutAccess,
   entitlementOf,
   hasAccess,
+  storedEntitlementOf,
 } from './queries/entitlement'
 export {
   isFromRevenueCat,

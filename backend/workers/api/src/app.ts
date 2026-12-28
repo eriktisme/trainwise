@@ -22,6 +22,7 @@ import {
   makeToken,
   renewToken,
 } from './export'
+import { answerOffering } from './offering'
 import { providerCallbacks, providers } from './providers'
 import {
   type ApiEnv,
@@ -32,6 +33,7 @@ import {
   databaseUrlOf,
   exportsBudget,
   intervalsBudget,
+  offeringBudget,
   scenariosBudget,
   SERVICE,
   updatesBudget,
@@ -101,6 +103,8 @@ v1.use(async (c, next) => {
 v1.get('/me', answerMe)
 
 v1.delete('/me', intervalsBudget, eraseAccount)
+
+v1.get('/offering', offeringBudget, answerOffering)
 
 v1.get('/updates', updatesBudget, answerUpdate)
 

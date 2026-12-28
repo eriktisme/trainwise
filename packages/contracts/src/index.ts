@@ -30,6 +30,7 @@ export {
   Consents,
 } from './consents'
 export { Entitlement, EntitlementKind, EntitlementStore } from './entitlements'
+export { Offering, OfferingAnswer } from './offerings'
 export {
   DismissInsight,
   Insight,
