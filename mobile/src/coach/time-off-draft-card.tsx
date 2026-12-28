@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
+import { startChange } from '@/subscription/start-change'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
@@ -59,6 +60,7 @@ function TimeOffDraftCard({
 }) {
   const db = useDatabase()
   const today = useToday()
+  const chosen = useChosenSports()
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const view = timeOffDraftView({
     draft,
@@ -66,11 +68,12 @@ function TimeOffDraftCard({
     answer: turn.timeOffAnswers[draft.id],
     timeOff,
   })
-  const add = () => {
-    // Adding time off is not a refusal, so it is the saved-form tap, never the warning.
-    saved()
-    return addDraftedTimeOff(db, turn.id, draft)
-  }
+  const add = () =>
+    startChange(db, (write) => {
+      // Adding time off is not a refusal, so it is the saved-form tap, never the warning.
+      saved()
+      return addDraftedTimeOff(db, write, turn.id, draft)
+    })
   if (view.state === 'added')
     return (
       <View testID="time-off-draft-added" className="gap-3">
@@ -107,12 +110,15 @@ function TimeOffDraftCard({
     <DraftedTimeOff
       draft={draft}
       today={today}
+      chosen={chosen}
       onAdd={add}
       onChange={() =>
-        router.push({
-          pathname: '/time-off/add',
-          params: { from: 'Coach', turn: turn.id, draft: draft.id },
-        })
+        startChange(db, () =>
+          router.push({
+            pathname: '/time-off/add',
+            params: { from: 'Coach', turn: turn.id, draft: draft.id },
+          })
+        )
       }
       onDecline={() => answerTimeOffDraft(db, turn.id, draft.id, 'declined')}
     />
@@ -123,18 +129,19 @@ function TimeOffDraftCard({
 export function DraftedTimeOff({
   draft,
   today,
+  chosen,
   onAdd,
   onChange,
   onDecline,
 }: {
   readonly draft: Interruption
   readonly today: string
+  readonly chosen: ReturnType<typeof useChosenSports>
   readonly onAdd: () => unknown
   readonly onChange: () => unknown
   readonly onDecline: () => unknown
 }) {
   const still = useReduceMotion()
-  const chosen = useChosenSports()
   const stillPossible = draft.stillPossible ?? []
   const rows = [
     { label: 'What', value: TYPE_NAMES[draft.type] },

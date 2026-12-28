@@ -78,6 +78,9 @@ import {
   PaywallFooter,
   paywallTitle,
 } from '@/subscription/paywall-view'
+import type { EntitlementRow } from '@/subscription/entitlement'
+import { SubscriptionView } from '@/subscription/subscription-view'
+import { summaryOf } from '@/subscription/summary'
 import type { OfferState } from '@/subscription/use-offer'
 import type { WeeklyReviewRow } from '@/weekly-review/rows'
 import { weeklyReviewView } from '@/weekly-review/view'
@@ -140,6 +143,7 @@ import {
   SAMPLE_WEEK_CARD,
   SAMPLE_WORKOUT_CARD,
 } from '@/coach/cards/samples'
+import { AccessEndedLine } from '@/subscription/ended'
 import { Unasked } from '@/coach/turn-view'
 import { ProposalAnswered, ProposalCard } from '@/plan/proposal-card'
 import { WeekBars } from '@/plan/week-bars'
@@ -1406,6 +1410,11 @@ const INSIGHT_SHEETS: readonly {
     insight: STANDING_INSIGHTS[1],
   },
   {
+    title: 'Subscription ended',
+    status: { kind: 'ended', what: 'subscription ended' },
+    insight: STANDING_INSIGHTS[1],
+  },
+  {
     title: 'No longer waits',
     status: { kind: 'ready' },
     insight: STANDING_INSIGHTS[2],
@@ -2134,6 +2143,10 @@ export default function Gallery() {
             </View>
           </Section>
 
+          <Section title="Access ended">
+            <AccessEndedLine ended="subscription ended" />
+            <AccessEndedLine ended="free time ended" />
+          </Section>
           <Section title="Coach turns">
             {/* A turn reads the phone's database, which the gallery has none of, so only what heads an unasked one. */}
             <Unasked />
@@ -2473,6 +2486,7 @@ export default function Gallery() {
             <DraftedTimeOff
               draft={{ ...SAMPLE_TIME_OFF_DRAFT, stillPossible: ['running'] }}
               today="2026-12-21"
+              chosen={['running', 'cycling']}
               onAdd={nothing}
               onChange={nothing}
               onDecline={nothing}
@@ -2747,6 +2761,31 @@ export default function Gallery() {
             />
           </Section>
 
+          <Section title="Subscription">
+            {GALLERY_SUBSCRIPTIONS.map(
+              ({ title, offline, outcome, ...held }) => (
+                <View key={title} className="gap-3 pb-6">
+                  <Text variant="label">{title}</Text>
+                  <SubscriptionView
+                    summary={summaryOf(
+                      { ...GALLERY_SUBSCRIPTION, ...held },
+                      new Date(2026, 11, 28)
+                    )}
+                    store={held.store ?? GALLERY_SUBSCRIPTION.store}
+                    offline={offline ?? false}
+                    outcome={outcome}
+                    waits
+                    onManage={nothing}
+                    onRefund={nothing}
+                    onSubscribe={nothing}
+                    onRestore={nothing}
+                    onCheck={nothing}
+                  />
+                </View>
+              )
+            )}
+          </Section>
+
           <Text testID="gallery-end" variant="caption" className="pt-4">
             The tab bar sits below.
           </Text>
@@ -2770,6 +2809,57 @@ const GALLERY_WAITLIST: Offer = {
   trial: true,
   waitlist: { firstYear: '€99.99', redeemUrl: '' },
 }
+
+const GALLERY_SUBSCRIPTION: EntitlementRow = {
+  id: 1,
+  active: true,
+  endsAt: new Date(2027, 11, 12),
+  kind: 'paid',
+  store: 'app store',
+  billing: 'yearly',
+  renews: true,
+  hadTrial: true,
+}
+
+interface SubscriptionSample extends Partial<EntitlementRow> {
+  readonly title: string
+  readonly offline?: boolean
+  readonly outcome?: 'refund asked' | 'failed' | 'bought'
+}
+
+const GALLERY_SUBSCRIPTIONS: readonly SubscriptionSample[] = [
+  { title: 'Renewing' },
+  { title: 'Trial', kind: 'trial', endsAt: new Date(2027, 0, 9) },
+  { title: 'Cancelled', renews: false },
+  { title: 'Payment failed', kind: 'grace period' },
+  { title: 'Given by TrainWise', kind: 'granted', store: null, billing: null },
+  { title: 'Bought in Google Play', store: 'play store' },
+  { title: 'Offline', offline: true },
+  { title: 'Refund asked', outcome: 'refund asked' },
+  { title: 'Store did not open', outcome: 'failed' },
+  {
+    title: 'Ended',
+    active: false,
+    renews: false,
+    endsAt: new Date(2026, 11, 3),
+  },
+  {
+    title: 'Restored, not open yet',
+    active: false,
+    renews: false,
+    endsAt: new Date(2026, 11, 3),
+    outcome: 'bought',
+  },
+  {
+    title: 'Free time ended',
+    active: false,
+    store: null,
+    renews: false,
+    hadTrial: false,
+    endsAt: new Date(2026, 11, 3),
+  },
+  { title: 'Never subscribed', active: false, endsAt: null, hadTrial: false },
+]
 
 interface PaywallState {
   readonly title: string

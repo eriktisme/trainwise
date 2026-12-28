@@ -1,12 +1,18 @@
 import { type Context, Hono } from 'hono'
 
-import type { Customer } from './app'
+import {
+  type Customer,
+  MANAGEMENT_URLS,
+  type SubscriberState,
+  type SubscriberStore,
+} from './app'
 import { type Product, PRODUCTS } from './products'
 
-/** A purchase, as the phone's receipt tells of it. */
-export interface Bought {
+/** What happened to a subscription in its store. */
+export interface SubscriptionChange {
+  readonly state: SubscriberState
   readonly product: Product
-  readonly onTrial: boolean
+  readonly store?: SubscriberStore
 }
 
 interface Transaction {
@@ -46,15 +52,22 @@ const subscriberBody = (id: string, { firstSeen, subscriptions }: Customer) => {
         bought.map((subscription) => [
           subscription.product,
           {
-            store: 'app_store',
+            store: subscription.store,
             period_type: subscription.isTrial ? 'trial' : 'normal',
             purchase_date: at(subscription.periodStartsAt),
             expires_date: at(subscription.accessEndsAt),
+            unsubscribe_detected_at: subscription.isCancelled
+              ? at(subscription.periodStartsAt)
+              : null,
             is_sandbox: true,
             ownership_type: 'PURCHASED',
           },
         ])
       ),
+      management_url:
+        running === undefined || running.product === null
+          ? null
+          : MANAGEMENT_URLS[running.store],
       non_subscriptions: {},
       entitlements:
         running === undefined
@@ -96,10 +109,12 @@ const newestIn = (receipt: string | undefined): Transaction | undefined =>
     .toSorted((a, b) => (a.purchaseDate ?? 0) - (b.purchaseDate ?? 0))
     .at(-1)
 
+const NOBODY = { message: 'Nobody is signed in to the app.' }
+
 /** Stands in for the API RevenueCat's SDK calls from the app, reached through its proxy URL. */
 export const sdkRoutes = (
   customerOf: (id: string) => Customer,
-  buy: (id: string, bought: Bought) => Promise<void>,
+  change: (id: string, to: SubscriptionChange) => Promise<void>,
   isBlocked: (id: string) => boolean
 ) => {
   const app = new Hono()
@@ -193,19 +208,24 @@ export const sdkRoutes = (
     // The SDK sends a transaction again on a restore, which buys nothing new.
     if (owner !== id) {
       owners.set(bought, id)
-      await buy(id, {
+      await change(id, {
         product: productId,
-        onTrial: newest.offerType === 1,
+        state: newest.offerType === 1 ? 'trial' : 'active',
       })
     }
     return subscriber(c, id)
   })
 
-  // For Maestro's flows: a trial for whoever the app last signed in, without the App Store.
+  // For Maestro's flows, both for whoever the app last signed in, without the App Store: a trial, or any state.
   app.post('/_fake/trial', async (c) => {
-    if (inApp === undefined)
-      return c.json({ message: 'Nobody is signed in to the app.' }, 409)
-    await buy(inApp, { product: 'trainwise.yearly', onTrial: true })
+    if (inApp === undefined) return c.json(NOBODY, 409)
+    await change(inApp, { product: 'trainwise.yearly', state: 'trial' })
+    return c.body(null, 204)
+  })
+
+  app.post('/_fake/subscription', async (c) => {
+    if (inApp === undefined) return c.json(NOBODY, 409)
+    await change(inApp, await c.req.json<SubscriptionChange>())
     return c.body(null, 204)
   })
 

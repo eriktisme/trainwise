@@ -20,6 +20,7 @@ import { type QueuedMessage, recordMessage } from '@/domain/outbox'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { AVAILABILITY, halfMarathon, inDays, today } from '@/tests/season-plans'
+import { NO_LAUNCH } from '@/tests/launch'
 
 import { deliverMissedWorkout } from '../../workers/jobs/src/missed-workouts'
 
@@ -98,8 +99,8 @@ describe('a Workout no longer missed', () => {
   it('withdraws the Proposal still waiting to answer it, once, however often its message is delivered', async () => {
     const { proposal, message } = await noLongerMissed()
 
-    const first = await deliverMissedWorkout(jobs, message)
-    const second = await deliverMissedWorkout(jobs, message)
+    const first = await deliverMissedWorkout(jobs, message, NO_LAUNCH)
+    const second = await deliverMissedWorkout(jobs, message, NO_LAUNCH)
     const answers = await asOwner(
       ownerUrl,
       'select answer from planning.proposal_answers where proposal_id = $1',

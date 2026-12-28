@@ -140,6 +140,7 @@ describe('a Check-in', () => {
         outbox: db.select().from(schema.outbox).all(),
         failure: null,
         hasPlan: true,
+        planStays: false,
       }).state
     ).toBe('waiting')
   })

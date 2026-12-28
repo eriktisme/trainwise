@@ -125,8 +125,8 @@ So the Coach can show one card of their own data beside a short answer: a Week o
 
 ## Coach consent
 
-The Coach sends the Athlete's words and what it looks up, health data among it, to Anthropic, so nothing calls Claude until the Athlete turns it on, as [Consents](../athletes/README.md#consents) describes.
-`agreedToCoach` is the check, and each of the three ways to the model makes it before anything is spent:
+The Coach sends the Athlete's words and what it looks up, health data among it, to Anthropic, so nothing calls Claude until the Athlete [turns it on](../athletes/README.md#consents).
+`agreedToCoach` is the check, and `whyNoAccess` for a [subscription that ended](../athletes/README.md#entitlements); each of the three ways to the model makes both first:
 
 - **A message** is answered 403 with `coach off`, before anything is kept.
   Test: `asks Anthropic nothing until the Athlete turns the Coach on, and nothing once they turn it off`.
@@ -134,7 +134,7 @@ The Coach sends the Athlete's words and what it looks up, health data among it, 
 - **A prepared Proposal** is neither asked for nor started, and one under way stops before its next call.
   Test: `prepares nothing while the Athlete has not turned the Coach on`.
 
-A new way to call Claude for an Athlete needs the same check.
+A new way to call Claude for an Athlete needs both checks.
 Turning the Coach off keeps every Conversation and the Coach Settings, and the plan still adapts through the Proposals TrainWise drafts by its rules.
 
 ## The Spend Cap

@@ -17,6 +17,7 @@ import { erasureMarker } from '@/account/erasure-marker'
 import { callApi } from '@/api/client'
 import { pausedDatabase, pauseSyncing } from '@/db/database'
 import { followProductEvents } from '@/product-events/follow'
+import { StillBilledNote } from '@/subscription/still-billed'
 import { syncInBackground } from '@/update/sync'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
@@ -160,6 +161,7 @@ export default function DeleteAccountScreen() {
             ))}
           </View>
         </Card>
+        <StillBilledNote />
         {erasing.step === 'failed' ? (
           <View testID={`delete-account-${erasing.reason}`}>
             <ErrorState

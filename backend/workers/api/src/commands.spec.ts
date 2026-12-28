@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { AthleteScope } from '@/domain/db/connection'
+import { NO_LAUNCH } from '@/tests/launch'
 
 import { commandHandlersFor } from './commands'
 
@@ -15,9 +16,11 @@ describe('the Commands for the tests', () => {
     'raceTestGoalEvent',
     'seedTestSeason',
   ])('has %s only in the local environment', (name) => {
-    expect(commandHandlersFor('local', ALWAYS)).toHaveProperty(name)
+    expect(commandHandlersFor('local', ALWAYS, NO_LAUNCH)).toHaveProperty(name)
     for (const environment of ['production', 'preview', '', undefined])
-      expect(commandHandlersFor(environment, ALWAYS)).not.toHaveProperty(name)
+      expect(
+        commandHandlersFor(environment, ALWAYS, NO_LAUNCH)
+      ).not.toHaveProperty(name)
   })
 })
 
@@ -25,7 +28,8 @@ describe('a Draft the phone asks for', () => {
   it('is refused, with a sentence for the Athlete, once their budget of Drafts is spent', async () => {
     const draft = commandHandlersFor(
       'production',
-      async () => false
+      async () => false,
+      NO_LAUNCH
     ).draftSeasonPlan
     // Refused before it reaches the database, so no Athlete is needed.
     const answer = await draft?.(

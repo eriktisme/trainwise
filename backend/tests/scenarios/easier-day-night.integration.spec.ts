@@ -7,7 +7,7 @@ import { connect, type Connection } from '@/domain/db/connection'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
-import { runCron, waitForRows } from '@/tests/jobs'
+import { asOwner, runCron, waitForRows } from '@/tests/jobs'
 import { goEasierOn } from '@/tests/season-plans'
 
 const NIGHTLY = '30 3 * * *'
@@ -32,20 +32,32 @@ afterAll(async () => {
   await worker.close()
 })
 
+/** An Athlete whose night, still at Intervals.icu, says to go easier today. */
+const lowMorning = async (userId: string) => {
+  const athletes = importing(environment, clerk)
+  const connected = await athletes.connectAs(userId)
+  await athletes.importEnded(connected)
+  const today = await worker.asUser(userId, async (user) => {
+    const athlete = await signIn(user)
+    await keepTimeZone(athlete, 'UTC')
+    const day = await todayOf(athlete)
+    await goEasierOn(athlete, day)
+    return day
+  })
+  // Tonight's resting heart rate, far above the made-up nights before it.
+  await athletes.fake(`/_fake/wellness/${today}`, { restingHR: 70 })
+  return { athleteId: connected.athleteId, today }
+}
+
 describe('an easier day when the night arrives', () => {
-  it('is offered once the nightly pass brings a night that says to go easier, before the phone asks for an Update', async () => {
-    const athletes = importing(environment, clerk)
-    const connected = await athletes.connectAs(USER)
-    await athletes.importEnded(connected)
-    const today = await worker.asUser(USER, async (user) => {
-      const athlete = await signIn(user)
-      await keepTimeZone(athlete, 'UTC')
-      const day = await todayOf(athlete)
-      await goEasierOn(athlete, day)
-      return day
-    })
-    // Tonight's resting heart rate, far above the made-up nights before it.
-    await athletes.fake(`/_fake/wellness/${today}`, { restingHR: 70 })
+  it('is offered once the nightly pass brings a night that says to go easier, before the phone asks for an Update, and never once access ended', async () => {
+    const { athleteId, today } = await lowMorning(USER)
+    const ended = await lowMorning('user_night_without_access')
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, ends_at) values ($1, now() - interval '1 day')`,
+      [ended.athleteId]
+    )
 
     await runCron(environment, NIGHTLY)
 
@@ -53,7 +65,7 @@ describe('an easier day when the night arrives', () => {
       ownerUrl,
       `select p.reasons from planning.proposals p
        left join planning.proposal_answers a on a.proposal_id = p.id
-       where p.athlete_id = '${connected.athleteId}' and a.proposal_id is null`,
+       where p.athlete_id = '${athleteId}' and a.proposal_id is null`,
       (rows) => rows.length > 0
     )
     expect(offered[0]?.reasons).toEqual(
@@ -64,5 +76,19 @@ describe('an easier day when the night arrives', () => {
         }),
       ])
     )
+    // Stored with the night, in the transaction that would offer it.
+    await waitForRows(
+      ownerUrl,
+      `select 1 from wellness.measures where athlete_id = '${ended.athleteId}'
+       and day = '${today}' and measure = 'resting heart rate' and value = 70`,
+      (rows) => rows.length > 0
+    )
+    expect(
+      await asOwner(
+        ownerUrl,
+        'select 1 from planning.proposals where athlete_id = $1',
+        [ended.athleteId]
+      )
+    ).toEqual([])
   })
 })

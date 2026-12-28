@@ -87,7 +87,7 @@ describe('accepting a Season Plan', () => {
     expect(needsAccess(db, NOW)).toBe(true)
     await update({ entitlement: access })
     expect(needsAccess(db, NOW)).toBe(false)
-    expect(needsAccess(db, new Date('2026-12-21T10:00:01Z'))).toBe(true)
+    expect(needsAccess(db, new Date('2026-12-21T11:00:01Z'))).toBe(true)
   })
 
   it('needs none for a new version of a plan already accepted', async () => {
@@ -143,6 +143,15 @@ describe('the plan an Athlete subscribed for', () => {
     await update({ entitlement: access })
     expect(takeDraftToAccept(db, NOW)).toBe(draft.id)
     expect(readUnclearPurchase(db)).toBeUndefined()
+  })
+
+  it('is still accepted when a restore finds the same purchase while access is on its way', async () => {
+    const { db, update } = phone()
+    await update({ seasonPlans: { current: null, draft } })
+    keepOutcome(db, 'bought', draft.id, NOW)
+    keepOutcome(db, 'bought', undefined, NOW)
+    await update({ entitlement: access })
+    expect(takeDraftToAccept(db, NOW)).toBe(draft.id)
   })
 
   it('no longer waits once a check finds no subscription', () => {

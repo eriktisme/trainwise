@@ -190,14 +190,18 @@ export const loadOffer = async (): Promise<Offer | Failure> => {
 const isEntitled = ({ entitlements }: CustomerInfo): boolean =>
   entitlements.active[ENTITLEMENT] !== undefined
 
-const settled = async (work: () => Promise<Bought>): Promise<Bought> => {
+/** Has the SDK act for the signed-in Athlete, or says why it cannot, or throws. Asked again before everything done in the store, since what is done as someone else cannot be undone. */
+export const asAthlete = async (): Promise<Failure | undefined> => {
   const failure = await identified()
-  if (failure !== undefined) return failure
+  if (failure === undefined && apiKey && athleteId !== undefined)
+    await buyAs(Purchases, apiKey, athleteId)
+  return failure
+}
+
+const settled = async (work: () => Promise<Bought>): Promise<Bought> => {
   try {
-    // Asked again before every purchase and restore, since one made as someone else cannot be undone.
-    if (apiKey && athleteId !== undefined)
-      await buyAs(Purchases, apiKey, athleteId)
-    return await work()
+    const failure = await asAthlete()
+    return failure ?? (await work())
   } catch (error) {
     const outcome = failureOf(error)
     if (outcome === 'failed') Sentry.captureException(error)

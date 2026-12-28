@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 
 import { type Product, PRODUCTS } from './products'
-import { type Bought, sdkRoutes } from './sdk'
+import { sdkRoutes, type SubscriptionChange } from './sdk'
 
 export { PRODUCTS } from './products'
 
@@ -21,10 +21,18 @@ export const ENTITLEMENT_ID = 'entltrainwise'
 export type SubscriberState =
   | 'trial'
   | 'active'
+  | 'cancelled'
   | 'renewed early'
   | 'in grace period'
   | 'expired'
   | 'refunded'
+
+export type SubscriberStore = 'app_store' | 'play_store'
+
+export const MANAGEMENT_URLS = {
+  app_store: 'https://apps.apple.com/account/subscriptions',
+  play_store: 'https://play.google.com/store/account/subscriptions',
+} as const
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -36,6 +44,9 @@ interface Subscription {
   readonly id: string
   /** Null for a granted entitlement, which RevenueCat also lists as a subscription. */
   readonly product: Product | null
+  readonly store: SubscriberStore
+  /** Whether its next renewal is turned off, though access goes on. */
+  readonly isCancelled: boolean
   readonly isTrial: boolean
   readonly startsAt: number
   readonly periodStartsAt: number
@@ -66,11 +77,14 @@ const newId = (prefix: string): string =>
 const subscriptionIn = (
   state: SubscriberState,
   product: Product,
+  store: SubscriberStore,
   before: Subscription | undefined,
   now: number
 ): Subscription => {
   const isEarly = state === 'renewed early'
-  const isTrial = state === 'trial' || (isEarly && before?.isTrial === true)
+  const isTrial =
+    state === 'trial' ||
+    ((isEarly || state === 'cancelled') && before?.isTrial === true)
   const days = isTrial ? TRIAL_DAYS : PRODUCTS[product].days
   const isOver = state === 'expired' || state === 'in grace period'
   // Apple charges up to a day before the period ends.
@@ -88,6 +102,8 @@ const subscriptionIn = (
   return {
     id: isSame ? before.id : newId('sub'),
     product,
+    store,
+    isCancelled: state === 'cancelled',
     isTrial,
     startsAt: hadTrial ? periodStartsAt - TRIAL_DAYS * DAY_MS : periodStartsAt,
     periodStartsAt,
@@ -137,7 +153,7 @@ const eventsFor = (
     original_transaction_id: subscription.transactionId,
     is_family_share: false,
     country_code: 'US',
-    store: 'APP_STORE',
+    store: subscription.store.toUpperCase(),
     currency: 'USD',
     price,
     price_in_purchased_currency: price,
@@ -155,6 +171,7 @@ const eventsFor = (
         is_trial_conversion: before?.isTrial === true,
       }),
     ],
+    cancelled: [event('CANCELLATION', 0, { cancel_reason: 'UNSUBSCRIBE' })],
     'renewed early': [
       event('RENEWAL', price, {
         period_type: 'NORMAL',
@@ -234,10 +251,11 @@ const statusOf = (
 }
 
 const renewalOf = (
-  { product, nextPeriodEndsAt }: Subscription,
+  { product, isCancelled, nextPeriodEndsAt }: Subscription,
   status: string
 ) => {
-  if (product === null || status === 'expired') return 'will_not_renew'
+  if (product === null || isCancelled || status === 'expired')
+    return 'will_not_renew'
   return nextPeriodEndsAt === undefined ? 'will_renew' : 'has_already_renewed'
 }
 
@@ -282,12 +300,10 @@ const subscriptionBody = (customerId: string, subscription: Subscription) => {
       ]
     ),
     environment: 'production',
-    store: isGranted ? 'promotional' : 'app_store',
+    store: isGranted ? 'promotional' : subscription.store,
     store_subscription_identifier: subscription.transactionId,
     ownership: 'purchased',
-    management_url: isGranted
-      ? null
-      : 'https://apps.apple.com/account/subscriptions',
+    management_url: isGranted ? null : MANAGEMENT_URLS[subscription.store],
   }
 }
 
@@ -451,6 +467,8 @@ export const fakeRevenueCat = () => {
           {
             id: newId('sub'),
             product: null,
+            store: 'app_store',
+            isCancelled: false,
             isTrial: false,
             startsAt: now,
             periodStartsAt: now,
@@ -467,14 +485,15 @@ export const fakeRevenueCat = () => {
   const setState = (
     id: string,
     state: SubscriberState,
-    product: Product
+    product: Product,
+    store: SubscriberStore = 'app_store'
   ): Customer => {
     const customer = customerOf(id)
     const now = Date.now()
     const before = customer.subscriptions.findLast(
       (subscription) => subscription.product !== null
     )
-    const subscription = subscriptionIn(state, product, before, now)
+    const subscription = subscriptionIn(state, product, store, before, now)
     customer.subscriptions = [
       ...customer.subscriptions
         .filter(({ id: subscriptionId }) => subscriptionId !== subscription.id)
@@ -556,8 +575,11 @@ export const fakeRevenueCat = () => {
     return c.body(null, 204)
   })
 
-  const buy = async (id: string, { product, onTrial }: Bought) => {
-    const { events } = setState(id, onTrial ? 'trial' : 'active', product)
+  const change = async (
+    id: string,
+    { state, product, store }: SubscriptionChange
+  ) => {
+    const { events } = setState(id, state, product, store)
     if (webhooksTo !== undefined)
       // RevenueCat takes a purchase whether or not its webhook arrives.
       await announce(webhooksTo, events, FAKE_REVENUECAT_WEBHOOK_SECRET).catch(
@@ -567,7 +589,7 @@ export const fakeRevenueCat = () => {
 
   app.route(
     '/v1',
-    sdkRoutes(customerOf, buy, (id) => blocked.has(id))
+    sdkRoutes(customerOf, change, (id) => blocked.has(id))
   )
 
   return app

@@ -61,6 +61,10 @@ export const checked = (store: Bought, answered: boolean): Bought => {
 export const mayBuy = (outcome: Bought | undefined): boolean =>
   outcome !== 'unclear' && outcome !== 'bought'
 
+/** What a purchase or a restore says while TrainWise has not confirmed it, on every screen the same. */
+export const slowToArrive = (accepting: boolean): string =>
+  `It is taking longer than usual to reach TrainWise. ${accepting ? 'Your plan is accepted' : 'Everything opens up'} by itself as soon as it does.`
+
 interface Note {
   readonly title: string
   readonly message: string

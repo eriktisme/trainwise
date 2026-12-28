@@ -6,7 +6,9 @@ import {
   currentAthlete,
   type Thresholds,
   timeZoneOf,
+  whyNoAccess,
 } from '@/domain/contexts/athletes'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import {
   currentSeasonPlanAsChangedOf,
   currentSeasonPlanOf,
@@ -743,7 +745,8 @@ export const catchUpIntervalsActivities = async (
 /**
  * Brings a real Athlete's wellness of the days of `window` in from
  * Intervals.icu, in one request through the budget, and stores it through
- * `wellness` as their own token reads it.
+ * `wellness` as their own token reads it. An easier day is offered only with
+ * access.
  */
 export const syncIntervalsWellness = async (
   connection: JobsConnection,
@@ -756,7 +759,8 @@ export const syncIntervalsWellness = async (
     history?: { readonly connectedAt: string; readonly year: number }
   },
   settings: ImportSettings,
-  budget: RequestBudget
+  budget: RequestBudget,
+  launch: LaunchSettings
 ) =>
   syncWellness(
     {
@@ -786,7 +790,8 @@ export const syncIntervalsWellness = async (
               now: new Date(),
               deciding: 'night-arrived',
             })
-            await offerEasierDay(athlete, stored.readiness)
+            if ((await whyNoAccess(athlete, launch)) === undefined)
+              await offerEasierDay(athlete, stored.readiness)
           }
           if (
             recorded.outcome === 'stored' &&

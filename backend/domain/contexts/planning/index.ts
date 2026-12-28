@@ -248,6 +248,7 @@ export {
   seasonPlanWithPastOf,
   type SeasonPlansNow,
   seasonPlansOf,
+  whyPlanStays,
 } from './queries/season-plans'
 export {
   athletesWithApprovedPlans,

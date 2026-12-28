@@ -97,6 +97,8 @@ export type CoachTurnOutcome =
   | 'signed out'
   /** TrainWise holds no agreement to the Coach, so nothing went to Anthropic. */
   | 'coach off'
+  /** The Athlete has no access, mostly since their subscription ended, so nothing went to Anthropic. */
+  | 'subscription ended'
 
 const activityColumns = () => ({
   id: text('id').primaryKey(),
@@ -1116,6 +1118,7 @@ export const entitlement = sqliteTable(
     endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
     kind: text('kind').$type<Entitlement['kind']>(),
     store: text('store').$type<Entitlement['store']>(),
+    billing: text('billing').$type<NonNullable<Entitlement['billing']>>(),
     renews: integer('renews', { mode: 'boolean' }).notNull(),
     hadTrial: integer('had_trial', { mode: 'boolean' }).notNull(),
   },

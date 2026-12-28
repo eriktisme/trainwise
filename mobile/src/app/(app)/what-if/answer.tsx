@@ -3,10 +3,11 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useRef } from 'react'
 import { View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
-import { newId, saveChange } from '@/outbox/send'
+import { newId } from '@/outbox/send'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
@@ -111,15 +112,19 @@ export default function WhatIfAnswer() {
   const again = () => router.setParams({ at: explore(change) })
   const shown = shownOf(explored, change, facts)
 
-  const propose = () => {
-    // A second tap, before the screen gives way to the Proposal, would draft a second one.
-    if (proposed.current) return
-    proposed.current = true
-    const id = newId()
-    saveChange(db, { name: 'proposeScenario', payload: { id, change } })
-    void updateNow(db)
-    router.replace({ pathname: '/proposal/[id]', params: { id, from: 'Plan' } })
-  }
+  const propose = () =>
+    startChange(db, (write) => {
+      // A second tap, before the screen gives way to the Proposal, would draft a second one.
+      if (proposed.current) return
+      proposed.current = true
+      const id = newId()
+      write({ name: 'proposeScenario', payload: { id, change } })
+      void updateNow(db)
+      router.replace({
+        pathname: '/proposal/[id]',
+        params: { id, from: 'Plan' },
+      })
+    })
 
   const notProposal =
     shown.kind === 'answered' ? shown.answer.notProposal : undefined

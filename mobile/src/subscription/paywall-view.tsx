@@ -18,7 +18,7 @@ import {
   timelineOf,
   type WaitlistOffer,
 } from './offer'
-import { type Bought, mayBuy, noteFor } from './outcome'
+import { type Bought, mayBuy, noteFor, slowToArrive } from './outcome'
 import type { OfferState } from './use-offer'
 
 const INCLUDED = [
@@ -297,9 +297,7 @@ export function AccessSlow({
 }) {
   return (
     <View testID="access-slow" className="gap-4">
-      <Text>
-        {`It is taking longer than usual to reach TrainWise. You can go back: ${accepting ? 'your plan is accepted by itself as soon as it does' : 'everything opens up by itself as soon as it does'}.`}
-      </Text>
+      <Text>{`${slowToArrive(accepting)} You can go back meanwhile.`}</Text>
       <Button
         label={accepting ? 'Back to your plan' : `Back to ${back}`}
         onPress={onBack}

@@ -26,6 +26,11 @@ Until it finds a subscription it says it has not seen one, never that nothing wa
 Which prices an athlete sees is TrainWise's answer, asked each time the screen opens; without one the screen shows no prices, rather than a higher one than they were promised.
 Apple does not say what a code costs, so the price comes from a promotional offer that nobody can buy, `waitlist_first_year`, which must cost the same.
 
+## Changing, cancelling and refunds
+
+The Subscription screen shows what TrainWise last said, and leaves everything else to the store it was bought in, because only the store can change what it bills.
+Its words for each state are in `summary.ts`, and the gallery shows them all.
+
 ## Buying on the simulator
 
 A development build buys from the fake RevenueCat that comes with `pnpm env:start backend`, whichever key is set.
@@ -38,7 +43,7 @@ pnpm --filter mobile storekit <udid>
 
 The simulator keeps it until the app is uninstalled.
 It cannot redeem a code: `maestro/waitlist-offer.yaml` starts the trial at the fake instead, as if the App Store had.
-`POST /v1/_fake/trial` at the fake starts a trial without it, for whoever is signed in to the app.
+`POST /v1/_fake/trial` at the fake starts a trial without it, for whoever is signed in to the app, and `POST /v1/_fake/subscription` puts theirs in any state, such as cancelled.
 
 ## Owner choices
 
