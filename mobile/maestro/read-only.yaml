@@ -4,15 +4,16 @@
 appId: dev.trainwise.app
 ---
 # A subscription that ended stays so, so each run signs up an Athlete of its own.
-# Leaves the Athlete with an approved Season Plan, on the Plan tab.
+# A made-up season with a plan and training behind it, on Home.
 - runScript:
     file: scripts/test-address.js
     env:
       KIND: lapsed
 - runFlow:
-    file: plan.yaml
+    file: subflows/test-season.yaml
     env:
-      EMAIL: ${output.email}
+      PREFIX: lapsed
+      ADDRESS: ${output.email}
 - tapOn:
     id: tab-coach
 - runFlow: subflows/coach-on.yaml
@@ -110,6 +111,7 @@ appId: dev.trainwise.app
       id: plan-season
     visibilityPercentage: 10
     timeout: 90000
+- takeScreenshot: read-only-plan-${THEME || 'default'}
 - tapOn:
     id: tab-activities
 - extendedWaitUntil:
@@ -123,6 +125,7 @@ appId: dev.trainwise.app
     visible:
       id: activity-facts
     timeout: 15000
+- takeScreenshot: read-only-activity-${THEME || 'default'}
 - tapOn: Back to Activities
 - tapOn:
     id: tab-home

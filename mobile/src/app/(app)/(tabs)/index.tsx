@@ -104,7 +104,11 @@ export default function Home() {
               <Text variant="title">Today</Text>
             </View>
             <HomeDateLine today={today} />
-            {ended ? <SubscriptionEnded /> : null}
+            {ended ? (
+              <View className="pt-2">
+                <SubscriptionEnded />
+              </View>
+            ) : null}
             <ChangesNotice />
             <LostNotice />
             <ImportNotice />
