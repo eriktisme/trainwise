@@ -13,12 +13,13 @@ export const SIGNED_OUT_PATHS = [
   '/providers/hevy/callback',
 ]
 
-// Served without a session or a rate limit by IP: the API refuses any without its secret or signature, and Intervals.icu or Hevy may send many at once.
+// Served without a session or a rate limit by IP: the API refuses any without its secret or signature, and Intervals.icu, Hevy or RevenueCat may send many at once.
 export const WEBHOOK_PATHS = [
   '/providers/intervals/webhook',
   '/providers/hevy/webhook',
   '/webhooks/clerk',
   '/webhooks/brevo',
+  '/webhooks/revenuecat',
 ]
 
 // The site's waitlist form, limited so a script cannot fill Clerk's waitlist, and listed here because the zone's one rate limiting rule spans every hostname.

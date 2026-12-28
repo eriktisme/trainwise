@@ -2,7 +2,7 @@ import { routePath } from 'hono/route'
 import * as Sentry from '@sentry/cloudflare'
 import { type Context, type MiddlewareHandler } from 'hono'
 
-import { signInTelling } from '@/domain/contexts/athletes'
+import { type RevenueCatEvent, signInTelling } from '@/domain/contexts/athletes'
 import type {
   Clearing,
   HevyWorkoutSaved,
@@ -37,6 +37,7 @@ export type ApiEnv = Env & {
   readonly WEBHOOKS: {
     readonly receive: (events: readonly WebhookEvent[]) => Promise<number>
     readonly receiveHevy: (saved: HevyWorkoutSaved) => Promise<number>
+    readonly receiveRevenueCat: (event: RevenueCatEvent) => Promise<number>
   }
   // The jobs Worker's Erasure entrypoint, which revokes through the Intervals.icu budget and deletes as trainwise_erasure.
   readonly ERASURE: {
