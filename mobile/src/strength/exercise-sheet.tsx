@@ -10,9 +10,9 @@ import { startTransition, useActionState } from 'react'
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { saveChange } from '@/outbox/send'
 import { exerciseRows } from '@/plan/workout'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
@@ -117,11 +117,16 @@ export function ExerciseSheet({
   const asked = draft ?? sheet.now
   const hold = exercise.set.reps === null
   const step = (by: Partial<SetsAndEach>) =>
-    startTransition(() =>
-      setDraft({
-        sets: asked.sets + (by.sets ?? 0),
-        each: asked.each + (by.each ?? 0),
-      })
+    startChange(
+      db,
+      () =>
+        startTransition(() =>
+          setDraft({
+            sets: asked.sets + (by.sets ?? 0),
+            each: asked.each + (by.each ?? 0),
+          })
+        ),
+      'sheet'
     )
   const shown = exerciseRows([
     {
@@ -146,13 +151,18 @@ export function ExerciseSheet({
     },
     facts.minutes
   )
-  const save = (exercises: ReturnType<typeof swapped>) => {
-    saveChange(db, {
-      name: 'changeWorkoutExercises',
-      payload: { workoutId, exercises },
-    })
-    close()
-  }
+  const save = (exercises: ReturnType<typeof swapped>) =>
+    startChange(
+      db,
+      (write) => {
+        write({
+          name: 'changeWorkoutExercises',
+          payload: { workoutId, exercises },
+        })
+        close()
+      },
+      'sheet'
+    )
   const matches =
     state.list === undefined
       ? []
@@ -305,10 +315,16 @@ export function ExerciseSheet({
             testID="exercise-search"
             variant="plain"
             label="Search your Hevy list"
-            onPress={() => {
-              close()
-              router.push(`/exercise-search/${workoutId}/${at}`)
-            }}
+            onPress={() =>
+              startChange(
+                db,
+                () => {
+                  close()
+                  router.push(`/exercise-search/${workoutId}/${at}`)
+                },
+                'sheet'
+              )
+            }
           />
         )}
       </View>

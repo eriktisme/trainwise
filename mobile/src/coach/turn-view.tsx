@@ -17,6 +17,7 @@ import { Text } from '@/ui/text'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import type { CoachTurnOutcome } from '@/db/schema'
+import { subscribeAgain } from '@/subscription/ended'
 import { formatLongDay } from '@/format/format'
 import { WITHOUT_COACH } from '@/pain/advice'
 import { useToday } from '@/format/today'
@@ -173,6 +174,23 @@ function Drafted({ turn }: { readonly turn: TurnRow }) {
   })
 }
 
+// The API refused it for want of access: a subscription or free time that ended, or none yet.
+function WithoutAccess() {
+  return (
+    <View
+      testID="subscription-ended-turn"
+      className="gap-2 rounded-xl bg-surface p-3"
+    >
+      <Text className="text-md font-medium">
+        The Coach comes with a subscription, so nothing was sent to Anthropic.
+      </Text>
+      <View className="self-start">
+        <Button variant="outline" label="Subscribe" onPress={subscribeAgain} />
+      </View>
+    </View>
+  )
+}
+
 /** How a turn ended when the Coach did not answer, with a way to ask again where that can help. */
 // Each way a turn can end without an answer that Try again can mend, and how it is said.
 const UNANSWERED: Partial<
@@ -264,6 +282,7 @@ function Ending({
         </View>
       </View>
     )
+  if (turn.outcome === 'subscription ended') return <WithoutAccess />
   const unanswered = UNANSWERED[turn.outcome ?? 'answered']
   if (unanswered !== undefined)
     return (

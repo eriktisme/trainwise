@@ -3,6 +3,7 @@ import { gte } from 'drizzle-orm'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
@@ -12,7 +13,6 @@ import {
   goalEvents,
   importProgress,
 } from '@/db/schema'
-import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { CheckList } from '@/ui/check-list'
 import { ChoiceList } from '@/ui/choice-list'
@@ -159,7 +159,8 @@ function SportsFields({
     focus: startFocus,
     tried: false,
   })
-  const act = (next: Edit) => startTransition(() => change(next))
+  const act = (next: Edit) =>
+    startChange(db, () => startTransition(() => change(next)))
   const problem = whyRefused(draft.sports)
 
   const save = () => {
@@ -167,11 +168,13 @@ function SportsFields({
       act({ kind: 'tried' })
       return
     }
-    saveChange(db, {
-      name: 'chooseSports',
-      payload: { sports: draft.sports, strengthFocus: draft.focus },
+    startChange(db, (write) => {
+      write({
+        name: 'chooseSports',
+        payload: { sports: draft.sports, strengthFocus: draft.focus },
+      })
+      onSaved()
     })
-    onSaved()
   }
 
   return (

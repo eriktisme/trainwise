@@ -1,6 +1,8 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
 
+import { useDatabase } from '@/db/context'
+import { startChange } from '@/subscription/start-change'
 import { useLiveQuery } from '@/db/live-query'
 import {
   describeTimeOff,
@@ -47,10 +49,10 @@ function Rows({
   )
 }
 
-const add = () => router.push('/time-off/add')
-
 /** The Athlete's time off, now and to come, then past, with a way to add more. */
 export default function TimeOffScreen() {
+  const db = useDatabase()
+  const add = () => startChange(db, () => router.push('/time-off/add'))
   const all = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const { current, past } = splitByToday(all, useToday())
 

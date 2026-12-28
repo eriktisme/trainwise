@@ -104,8 +104,10 @@ export default function ThresholdProposalScreen() {
             testID="approve-threshold-proposal-screen"
             label="Accept"
             onPress={() => {
-              router.setParams({ answered: 'here' })
               const sent = approve(proposal.id)
+              // Nothing sent, so the way to subscribe opened over this screen.
+              if (sent === undefined) return undefined
+              router.setParams({ answered: 'here' })
               // The step at Intervals.icu takes this screen's place, over the one it came from.
               if (oneStepLeft)
                 router.replace(`/threshold-approved/${proposal.id}`)

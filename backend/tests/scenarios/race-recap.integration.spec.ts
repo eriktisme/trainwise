@@ -37,6 +37,7 @@ import {
   today,
 } from '@/tests/season-plans'
 import { onFixedWeekday } from '@/tests/weekdays'
+import { NO_LAUNCH } from '@/tests/launch'
 
 import { deliverUpdateForecasts } from '../../workers/jobs/src/forecasts'
 import { racesForPhone } from '../../workers/api/src/races'
@@ -110,14 +111,14 @@ const raced = async (
     await recordMessage(athlete, matching)
     return matching
   })
-  await deliverMatchActivities(jobs, message)
+  await deliverMatchActivities(jobs, message, NO_LAUNCH)
   const [forecasts] = await asOwner(
     ownerUrl,
     `select id, type, athlete_id as "athleteId", payload from outbox.messages
      where athlete_id = $1 and type = 'update forecasts' order by created_at desc, id desc limit 1`,
     [message.athleteId]
   )
-  return deliverUpdateForecasts(jobs, forecasts as QueuedMessage)
+  return deliverUpdateForecasts(jobs, forecasts as QueuedMessage, NO_LAUNCH)
 }
 
 // At 5:00/km unless told, so every run is an effort the Forecast reads.

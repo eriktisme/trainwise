@@ -1,9 +1,11 @@
+import { WIN_DAYS as sharedWinDays } from '@repo/contracts'
 import { describe, expect, it } from 'vitest'
 
 import {
   type InsightInput,
   moreAvailabilityFor,
   noticeInsights,
+  WIN_DAYS,
 } from './insights'
 import type { Phase, Workout } from './plan'
 
@@ -43,6 +45,10 @@ const building = (step: number) =>
   })
 
 describe('noticing what the Athlete should know', () => {
+  it('holds a Win as long as an Insight stays without access, in @repo/contracts', () => {
+    expect(WIN_DAYS).toBe(sharedWinDays)
+  })
+
   it('notices Fatigue rising at the end of four Weeks in a row, by a tenth in all, and not three', () => {
     expect(kinds({ loads: building(5) })).toEqual(['fatigue-rising fatigue'])
     // A lighter fourth Week, as the plan has it.

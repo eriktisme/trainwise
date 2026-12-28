@@ -3,9 +3,9 @@ import { isStrength } from '@repo/strength'
 import { router } from 'expo-router'
 import { View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { saveChange } from '@/outbox/send'
 import { useHevy } from '@/providers/hevy'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -54,10 +54,12 @@ function Marked({
               muted ? 'Kept until you connect Hevy' : 'Tap to take it off'
             }
             onPress={() =>
-              saveChange(db, {
-                name: 'markExercise',
-                payload: { hevyTemplateId, mark: null },
-              })
+              startChange(db, (write) =>
+                write({
+                  name: 'markExercise',
+                  payload: { hevyTemplateId, mark: null },
+                })
+              )
             }
             last={index === marked.length - 1}
           />

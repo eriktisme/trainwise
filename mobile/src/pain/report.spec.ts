@@ -40,6 +40,7 @@ const facts = (overrides: Partial<ComingDaysFacts> = {}): ComingDaysFacts => ({
   outbox: [{ name: 'reportPain', payload: { id: PAIN }, status: 'waiting' }],
   failure: null,
   hasPlan: true,
+  planStays: false,
   ...overrides,
 })
 
@@ -54,6 +55,13 @@ describe('the coming days after reporting pain', () => {
     expect(comingDaysOf(facts({ failure: 'offline' }))).toEqual({
       state: 'offline',
     })
+  })
+
+  it('promises no change to a plan that stays as it is, with signal or without', () => {
+    for (const failure of [null, 'offline'])
+      expect(comingDaysOf(facts({ planStays: true, failure }))).toEqual({
+        state: 'nothing to change',
+      })
   })
 
   it('waits too for pain sent as the answer "it hurt" to a question about an Activity', () => {

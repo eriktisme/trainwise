@@ -1,3 +1,4 @@
+import { showsWithoutAccess } from '@repo/contracts'
 import { router } from 'expo-router'
 import { AccessibilityInfo, Pressable, View } from 'react-native'
 
@@ -6,6 +7,8 @@ import { useLiveQuery } from '@/db/live-query'
 import { useFlag } from '@/flags/use-flag'
 import { saveChange } from '@/outbox/send'
 import { useToday } from '@/format/today'
+import { useAccessEnded } from '@/subscription/ended'
+import { dayOf } from '@/time-off/rules'
 import { Icon } from '@/ui/icon'
 import { Text } from '@/ui/text'
 
@@ -17,7 +20,13 @@ export const useInsightViews = (): InsightView[] => {
   const inputs = useLiveQuery(readInsightInputs, INSIGHT_TABLES)
   const today = useToday()
   const bestsShown = useFlag('progress-bests')
-  return insightViews(inputs, today, bestsShown)
+  const day = dayOf(today)
+  // As the server drops them, also on a phone that has not updated since.
+  const rows =
+    useAccessEnded() === undefined
+      ? inputs.rows
+      : inputs.rows.filter((row) => showsWithoutAccess(row, day))
+  return insightViews({ ...inputs, rows }, today, bestsShown)
 }
 
 /** The Insights riding on a waiting Proposal of either kind, by that Proposal's ID. */

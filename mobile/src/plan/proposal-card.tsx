@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { AccessibilityInfo, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { confirmedSeasonPlanVersions, outbox } from '@/db/schema'
@@ -63,14 +64,15 @@ const DECLINED = 'Your plan stays as it is.'
 export const useProposalAnswers = () => {
   const db = useDatabase()
   return {
-    approve: (id: string) => {
-      saveChange(db, { name: 'approveProposal', payload: { id } })
-      tell('proposal_accepted', { kind: 'plan' })
-      planApproved()
-      AccessibilityInfo.announceForAccessibility(`Accepted. ${APPROVED}`)
-      // Returned, so the button waits for the Update that sends it and brings the plan back.
-      return updateNow(db)
-    },
+    approve: (id: string) =>
+      startChange(db, (write) => {
+        write({ name: 'approveProposal', payload: { id } })
+        tell('proposal_accepted', { kind: 'plan' })
+        planApproved()
+        AccessibilityInfo.announceForAccessibility(`Accepted. ${APPROVED}`)
+        // Returned, so the button waits for the Update that sends it and brings the plan back.
+        return updateNow(db)
+      }),
     decline: (id: string) => {
       saveChange(db, { name: 'declineProposal', payload: { id } })
       tell('proposal_declined', { kind: 'plan' })

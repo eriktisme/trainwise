@@ -2,12 +2,12 @@ import type { Availability } from '@repo/contracts'
 import { type ReactNode, startTransition, useActionState } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { availability as availabilityTable } from '@/db/schema'
 import { formatHours } from '@/format/format'
-import { saveChange } from '@/outbox/send'
 import { Button } from '@/ui/button'
 import { refused } from '@/ui/haptics'
 import { Choice, ChoiceGrid } from '@/ui/choice'
@@ -107,7 +107,8 @@ function AvailabilityFields({
     availability: withMoreHours(held ?? STARTING_AVAILABILITY, moreHours),
     tried: false,
   })
-  const change = (next: AvailabilityEdit) => startTransition(() => edit(next))
+  const change = (next: AvailabilityEdit) =>
+    startChange(db, () => startTransition(() => edit(next)))
   const { availability } = draft
   const problem = whyRefused(availability)
   const timesOn = (day: string) =>
@@ -121,8 +122,10 @@ function AvailabilityFields({
       change({ kind: 'tried' })
       return
     }
-    saveChange(db, { name: 'setAvailability', payload: availability })
-    onSaved()
+    startChange(db, (write) => {
+      write({ name: 'setAvailability', payload: availability })
+      onSaved()
+    })
   }
 
   return (

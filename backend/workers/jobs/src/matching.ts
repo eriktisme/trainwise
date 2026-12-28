@@ -1,4 +1,8 @@
-import { timeZoneOf, timeZonesAcrossAthletes } from '@/domain/contexts/athletes'
+import {
+  timeZoneOf,
+  timeZonesAcrossAthletes,
+  whyNoAccess,
+} from '@/domain/contexts/athletes'
 import {
   athletesWithApprovedPlans,
   closeWeeks,
@@ -8,6 +12,7 @@ import {
 } from '@/domain/contexts/planning'
 import { matchActivities } from '@/domain/contexts/training'
 import type { JobsConnection } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { type QueuedMessage, recordMessage } from '@/domain/outbox'
 import { dayIn } from '@/domain/platform/time-zone'
 
@@ -32,7 +37,8 @@ const isDay = (value: unknown): value is string =>
  */
 export const deliverMatchActivities = async (
   connection: JobsConnection,
-  message: QueuedMessage
+  message: QueuedMessage,
+  launch: LaunchSettings
 ): Promise<Delivered> => {
   const { from, until } = message.payload
   const days = isDay(from) && isDay(until) ? { from, until } : undefined
@@ -45,9 +51,12 @@ export const deliverMatchActivities = async (
     )
     // The hourly run matches each Athlete at 04:00 where they are, which closes Sunday's Week on Monday morning.
     const closed = await closeWeeks(athlete)
-    await offerMoreAvailability(athlete, closed)
+    // Their history goes on without access; only what would change the plan stops.
+    const heldBack = (await whyNoAccess(athlete, launch)) !== undefined
+    if (!heldBack) await offerMoreAvailability(athlete, closed)
     // A late Activity, dated before an approved plan's first day, reaches it only through a redraft.
     const redraft =
+      !heldBack &&
       days !== undefined &&
       message.payload.stored === true &&
       (await redraftForHistory(athlete, days.from))

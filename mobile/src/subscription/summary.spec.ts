@@ -88,18 +88,19 @@ describe('the Subscription screen', () => {
     expect(said?.step).toBeUndefined()
   })
 
-  it('offers to subscribe again from the minute it ended, also when the phone has not heard since, and the store, where a failed payment is settled', () => {
+  it('offers to subscribe again once access ended, an hour after its end while the phone has not heard, and the store, where a failed payment is settled', () => {
     const over = { endsAt: new Date(2027, 10, 5, 9), renews: false }
     for (const row of [held({ ...over, active: false }), held(over)])
-      expect(summaryOf(row, new Date(2027, 10, 5, 9))).toMatchObject({
+      expect(summaryOf(row, new Date(2027, 10, 5, 10))).toMatchObject({
         row: 'Ended on 5 November',
         step: 'subscribe again',
         inStore: 'manage',
         restores: true,
       })
-    expect(summaryOf(held(over), new Date(2027, 10, 5, 8))?.row).toBe(
+    expect(summaryOf(held(over), new Date(2027, 10, 5, 9, 59))?.row).toBe(
       'Open until 5 November'
     )
+    expect(summaryOf({ ...none, hadTrial: true }, TODAY)?.row).toBe('Ended')
   })
 
   it('offers the trial once free time from TrainWise ended, also when the phone has not heard since', () => {
@@ -168,9 +169,8 @@ describe('leaving TrainWise', () => {
     )
   })
 
-  it('says nothing of one that does not renew, of free time, or with no subscription', () => {
+  it('says nothing of one that does not renew, or of free time', () => {
     expect(stillBilled(held({ renews: false }), TODAY)).toBeUndefined()
     expect(stillBilled({ ...none, endsAt: TODAY }, TODAY)).toBeUndefined()
-    expect(stillBilled(undefined, TODAY)).toBeUndefined()
   })
 })

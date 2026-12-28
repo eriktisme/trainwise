@@ -145,6 +145,7 @@ describe('answering a message on the phone', () => {
 
   it.each([
     { status: 403, reason: 'rejected', outcome: 'coach off' },
+    { status: 402, reason: 'rejected', outcome: 'subscription ended' },
     { status: 500, reason: 'failed', outcome: 'failed' },
     { status: undefined, reason: 'offline', outcome: 'dropped' },
   ] as const)(

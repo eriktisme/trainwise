@@ -45,6 +45,7 @@ import {
   relayWaiting,
   resendLost,
 } from '@/domain/outbox'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import {
@@ -271,7 +272,7 @@ const deliveriesOf = (
       message
     ),
   'season plan inputs changed': (connection, message) =>
-    deliverSeasonPlanInputsChanged(connection, message),
+    deliverSeasonPlanInputsChanged(connection, message, launchSettingsOf(env)),
   'sync activity': (connection, message) =>
     deliverSyncActivity(
       connection,
@@ -301,7 +302,7 @@ const deliveriesOf = (
       message
     ),
   'match activities': (connection, message) =>
-    deliverMatchActivities(connection, message),
+    deliverMatchActivities(connection, message, launchSettingsOf(env)),
   'sync hevy workouts': (connection, message) =>
     deliverHevyRead(connection, importSettings(env), message),
   'sync hevy exercises': (connection, message) =>
@@ -318,24 +319,35 @@ const deliveriesOf = (
       connection,
       importSettings(env),
       { waitedOn: intervalsBudget(env), background: backgroundBudget(env) },
-      message
+      message,
+      launchSettingsOf(env)
     ),
   'workout missed': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'workout no longer missed': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'answer missed workouts': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'update forecasts': (connection, message) =>
-    deliverUpdateForecasts(connection, message),
+    deliverUpdateForecasts(connection, message, launchSettingsOf(env)),
   'prepare proposal': (connection, message) =>
     deliverPrepareProposal(connection, env.PREPARE_PROPOSAL, message),
   'write workout review': (connection, message) =>
-    deliverWriteWorkoutReview(connection, claudeSettings(env), message),
+    deliverWriteWorkoutReview(
+      connection,
+      claudeSettings(env),
+      launchSettingsOf(env),
+      message
+    ),
   'week closed': (connection, message) =>
     deliverWeekClosed(connection, posthogSettings(env), message),
   'read entitlement': (connection, message) =>
-    deliverReadEntitlement(connection, revenueCatSettings(env), message),
+    deliverReadEntitlement(
+      connection,
+      revenueCatSettings(env),
+      message,
+      launchSettingsOf(env)
+    ),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
   'erase account': async (connection, message) => {
     const { userId } = message.payload
@@ -672,6 +684,18 @@ export class Relay extends WorkerEntrypoint<JobsEnv> {
   }
 }
 
+/** Relays what was just recorded at once, without the caller waiting for it; the hourly relay makes up for one that fails. */
+const nudgeRelay = (env: JobsEnv, ctx: ExecutionContext, by: string) =>
+  ctx.waitUntil(
+    relay(env, by).catch((error: unknown) => {
+      log({
+        service: SERVICE,
+        event: 'relay nudge failed',
+        reason: errorIdentity(error),
+      })
+    })
+  )
+
 /*
  * The API's service binding for Intervals.icu's webhooks, and for Hevy's and
  * RevenueCat's, each of which the API has already checked came from them.
@@ -722,15 +746,7 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
   }
 
   private nudge() {
-    this.ctx.waitUntil(
-      relay(this.env, 'on webhook').catch((error: unknown) => {
-        log({
-          service: SERVICE,
-          event: 'relay nudge failed',
-          reason: errorIdentity(error),
-        })
-      })
-    )
+    nudgeRelay(this.env, this.ctx, 'on webhook')
   }
 }
 
@@ -773,9 +789,16 @@ export class IntervalsCalendar extends WorkerEntrypoint<JobsEnv> {
 export class Entitlements extends WorkerEntrypoint<JobsEnv> {
   async refresh(athleteId: string): Promise<EntitlementRefresh> {
     const refresh = await withConnection(this.env, (connection) =>
-      refreshEntitlement(connection, revenueCatSettings(this.env), athleteId)
+      refreshEntitlement(
+        connection,
+        revenueCatSettings(this.env),
+        athleteId,
+        launchSettingsOf(this.env)
+      )
     )
     log({ service: SERVICE, event: `entitlement ${refresh.outcome}` })
+    // Access may have started, which has the Season Plan drafted again.
+    if (refresh.outcome === 'read') nudgeRelay(this.env, this.ctx, 'on refresh')
     return refresh
   }
 }
@@ -949,6 +972,7 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
     const steps = preparingSteps(
       (use) => withConnection(this.env, use),
       claudeSettings(this.env),
+      launchSettingsOf(this.env),
       event.payload
     )
     const firstMs = Number(this.env.BATCH_POLL_MS)

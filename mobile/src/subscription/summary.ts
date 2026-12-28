@@ -1,6 +1,8 @@
+import type { AccessEnded } from '@repo/contracts'
+
 import { formatDayOfYear } from '@/format/format'
 
-import type { EntitlementRow } from './entitlement'
+import { endedOf, endPassed, type EntitlementRow } from './entitlement'
 import { cancelBy, mayBeCharged } from './trial'
 
 type Store = NonNullable<EntitlementRow['store']>
@@ -94,16 +96,15 @@ const grantedUntil = (day: string | undefined): SubscriptionSummary => {
   }
 }
 
-/** Whether what ended is time TrainWise gave, rather than a subscription, which always has a store. */
-const wasFreeTime = ({ store }: EntitlementRow): boolean => store === null
+/** What ended, by the same rule as the rest of the app; a row that is not active and has no end was a subscription too, unless none ever began. */
+const whatEnded = (held: EntitlementRow, now: Date): AccessEnded | undefined =>
+  endedOf(held, now) ??
+  (!held.active && held.hadTrial ? 'subscription ended' : undefined)
 
-const isPast = ({ endsAt }: EntitlementRow, now: Date): boolean =>
-  endsAt !== null && endsAt <= now
-
-/** Whether it ended, as far as the phone can tell: one that renews, or whose payment the store was still trying, may have gone on since. */
-const hasEnded = (held: EntitlementRow, now: Date): boolean =>
-  !held.active ||
-  (isPast(held, now) && !held.renews && held.kind !== 'grace period')
+/** Whether its end came and went with no word of a renewal or a payment since. */
+const isOverdue = (held: EntitlementRow, now: Date): boolean =>
+  held.endsAt !== null &&
+  (held.renews ? held.endsAt <= now : endPassed(held, now))
 
 /** What the phone last heard of the subscription, or undefined before TrainWise has said. */
 export const summaryOf = (
@@ -114,11 +115,10 @@ export const summaryOf = (
   const { active, endsAt, kind, billing, renews, hadTrial } = held
   const day = endsAt === null ? undefined : dayOf(endsAt, now)
   const store = STORE_NAMES[held.store ?? 'other']
-  if (!active && endsAt === null && !hadTrial) return never
-  if (hasEnded(held, now))
-    return wasFreeTime(held)
-      ? freeTimeEndedOn(day, hadTrial)
-      : endedOn(day, store)
+  const ended = whatEnded(held, now)
+  if (ended === 'free time ended') return freeTimeEndedOn(day, hadTrial)
+  if (ended !== undefined) return endedOn(day, store)
+  if (!active) return never
   if (kind === 'granted') return grantedUntil(day)
 
   const inWords = (words: string, row = words) => ({
@@ -134,7 +134,7 @@ export const summaryOf = (
       explanation: `You manage it in ${store}.`,
       inStore: 'manage',
     }
-  if (isPast(held, now))
+  if (isOverdue(held, now))
     return {
       ...inWords(
         kind === 'grace period'
@@ -196,14 +196,14 @@ export const stillBilled = (
   if (held === undefined || held.store === null) return undefined
   const { kind, endsAt } = held
   const store = STORE_NAMES[held.store]
-  if (hasEnded(held, now))
+  if (whatEnded(held, now) !== undefined)
     return {
       store,
       message: `If you did not cancel it in ${store}, it can still bill you.`,
     }
   // The store keeps trying a payment that failed, whether or not it says the subscription renews.
   if (!held.renews && kind !== 'grace period') return undefined
-  if (kind !== 'trial' || endsAt === null || isPast(held, now))
+  if (kind !== 'trial' || endsAt === null || isOverdue(held, now))
     return {
       store,
       message: `You keep paying for it until you cancel it in ${store}.`,

@@ -1,8 +1,9 @@
 import type { PlannedWorkout } from '@repo/contracts'
 
+import { startChange } from '@/subscription/start-change'
 import type { Database } from '@/db/database'
 import { withdrawWaiting } from '@/outbox/outbox'
-import { newId, saveChange } from '@/outbox/send'
+import { newId } from '@/outbox/send'
 import { updateNow } from '@/update/background'
 import { showToast } from '@/ui/toast'
 
@@ -12,15 +13,21 @@ import { changedWords, type HandChoice } from './move'
 /**
  * Takes back a change by hand: one still waiting for signal never leaves
  * the phone, and one TrainWise already made is undone by another change.
+ * Answers whether it was, which it is not once access ended.
  */
-export const undoHandChange = (db: Database, changeId: string): void => {
+export const undoHandChange = (db: Database, changeId: string): boolean => {
   const waiting = waitingChangeRow(db, changeId)
-  if (waiting !== undefined && withdrawWaiting(db, waiting)) return
-  saveChange(db, {
-    name: 'undoWorkoutChange',
-    payload: { id: newId(), changeId },
-  })
-  void updateNow(db)
+  if (waiting !== undefined && withdrawWaiting(db, waiting)) return true
+  return (
+    startChange(db, (write) => {
+      write({
+        name: 'undoWorkoutChange',
+        payload: { id: newId(), changeId },
+      })
+      void updateNow(db)
+      return true
+    }) ?? false
+  )
 }
 
 /**
@@ -34,15 +41,17 @@ export const applyHandChoice = (
   workout: PlannedWorkout,
   other: PlannedWorkout | undefined
 ): void => {
-  const changeId = newId()
-  saveChange(db, {
-    name: 'applyWorkoutOption',
-    payload: { changeId, ...choice },
-  })
-  showToast({
-    message: changedWords(workout, choice, other),
-    onUndo: () => undoHandChange(db, changeId),
-    onExpire: () => void updateNow(db),
+  startChange(db, (write) => {
+    const changeId = newId()
+    write({
+      name: 'applyWorkoutOption',
+      payload: { changeId, ...choice },
+    })
+    showToast({
+      message: changedWords(workout, choice, other),
+      onUndo: () => void undoHandChange(db, changeId),
+      onExpire: () => void updateNow(db),
+    })
   })
 }
 
@@ -57,6 +66,6 @@ export const moveBack = (
     applyHandChoice(db, choice, workout, undefined)
     return
   }
-  undoHandChange(db, undo)
-  showToast({ message: changedWords(workout, choice, undefined) })
+  if (undoHandChange(db, undo))
+    showToast({ message: changedWords(workout, choice, undefined) })
 }

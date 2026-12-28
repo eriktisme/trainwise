@@ -83,6 +83,8 @@ export interface ComingDaysFacts {
   /** Why the last Update failed, or null. */
   readonly failure: string | null
   readonly hasPlan: boolean
+  /** Whether the plan stays as it is without access, so no Proposal comes. */
+  readonly planStays: boolean
 }
 
 const namesPain = (payload: unknown, painId: string) =>
@@ -113,6 +115,7 @@ export const comingDaysOf = ({
   outbox,
   failure,
   hasPlan,
+  planStays,
 }: ComingDaysFacts): ComingDays => {
   const proposal = proposals.find(({ reasons }) =>
     reasons.some(
@@ -127,6 +130,7 @@ export const comingDaysOf = ({
   if (sending === undefined)
     return { state: hasPlan ? 'nothing to change' : 'no plan' }
   if (sending.status === 'refused') return { state: 'refused' }
+  if (planStays) return { state: 'nothing to change' }
   // Rate limited is a short wait the next Update ends, as Last updated treats it.
   if (failure === null || failure === 'rate limited')
     return { state: 'waiting' }

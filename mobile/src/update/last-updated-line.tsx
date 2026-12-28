@@ -57,7 +57,8 @@ export function ProblemLine({ className }: { readonly className?: string }) {
 
 /**
  * Changes still saving, once that wait shows, in a pill that fades in over
- * the content and out again, so it never moves what is under it. Place it
+ * the content and out again, at its end, clear of the title at its start,
+ * so it never moves what is under it. Place it
  * with `className`, such as `top-full` under a bar; it takes no space.
  */
 export function SavingLine({ className }: { readonly className: string }) {
@@ -74,7 +75,7 @@ export function SavingLine({ className }: { readonly className: string }) {
       accessibilityElementsHidden={!shown}
       importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
       style={fadeTo(shown, still)}
-      className={`absolute inset-x-0 items-center px-4 ${className}`}
+      className={`absolute inset-x-0 items-end px-4 ${className}`}
     >
       <View className="rounded-full border border-border bg-surface px-3 py-1.5">
         <Text

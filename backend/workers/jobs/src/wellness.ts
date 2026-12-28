@@ -7,6 +7,7 @@ import {
   wellnessWindowOf,
 } from '@/domain/contexts/providers'
 import type { JobsConnection } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { handleOnce, hasLaterAbout, type QueuedMessage } from '@/domain/outbox'
 
 import { askEveryone } from './asks'
@@ -30,7 +31,8 @@ export const deliverSyncWellness = async (
     readonly waitedOn: RequestBudget
     readonly background: RequestBudget
   },
-  message: QueuedMessage
+  message: QueuedMessage,
+  launch: LaunchSettings
 ): Promise<Delivered> => {
   const window = wellnessWindowOf(message.payload.window)
   if (window === undefined)
@@ -52,7 +54,8 @@ export const deliverSyncWellness = async (
           : undefined,
     },
     settings,
-    message.payload.background === true ? budgets.background : budgets.waitedOn
+    message.payload.background === true ? budgets.background : budgets.waitedOn,
+    launch
   )
   if (syncing.outcome === 'unavailable')
     throw new RetryLater('IntervalsUnavailable', syncing.retryAfterSeconds)
