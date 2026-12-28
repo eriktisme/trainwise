@@ -7,7 +7,10 @@ import {
   type WorkflowStep,
 } from 'cloudflare:workers'
 
-import type { RevenueCatEvent } from '@/domain/contexts/athletes'
+import type {
+  EntitlementRefresh,
+  RevenueCatEvent,
+} from '@/domain/contexts/athletes'
 import { sweepLostBatches } from '@/domain/contexts/coaching'
 import {
   type Clearing,
@@ -68,6 +71,7 @@ import {
   askForEntitlements,
   deliverReadEntitlement,
   receiveRevenueCatWebhook,
+  refreshEntitlement,
 } from './entitlements'
 import { deliverMissedWorkout } from './missed-workouts'
 import {
@@ -762,6 +766,17 @@ export class IntervalsCalendar extends WorkerEntrypoint<JobsEnv> {
     )
     log({ service: SERVICE, event: `calendar ${clearing.outcome}` })
     return clearing
+  }
+}
+
+// The API's service binding for a purchase just made, since only this Worker's login may store an Entitlement.
+export class Entitlements extends WorkerEntrypoint<JobsEnv> {
+  async refresh(athleteId: string): Promise<EntitlementRefresh> {
+    const refresh = await withConnection(this.env, (connection) =>
+      refreshEntitlement(connection, revenueCatSettings(this.env), athleteId)
+    )
+    log({ service: SERVICE, event: `entitlement ${refresh.outcome}` })
+    return refresh
   }
 }
 

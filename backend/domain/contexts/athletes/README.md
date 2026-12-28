@@ -159,7 +159,7 @@ RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 - **Only RevenueCat's API gives access**, except before launch (`entitlementOf`). Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
-- **The nightly run asks again about everyone without access**, in case a webhook never came.
+- **The app can ask at once**, and the nightly run asks for everyone without access.
 - **A customer RevenueCat does not have changes nothing**, since that does not say a subscription ended.
 
 ## Export Tokens

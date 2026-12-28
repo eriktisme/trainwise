@@ -324,6 +324,7 @@ const signatureOf = async (body: string, secret: string): Promise<string> => {
 export const fakeRevenueCat = () => {
   const customers = new Map<string, Customer>()
   const blocked = new Set<string>()
+  let failure: { status: 429 | 503; retryAfter: string } | undefined
   const app = new Hono()
   let webhooksTo: string | undefined
 
@@ -348,6 +349,13 @@ export const fakeRevenueCat = () => {
         errorBody('authorization_error', 'The API key is for another project.'),
         403
       )
+    if (failure !== undefined) {
+      const { status, retryAfter } = failure
+      failure = undefined
+      return c.json(errorBody('server_error', 'Try again later.'), status, {
+        'Retry-After': retryAfter,
+      })
+    }
     return next()
   })
 
@@ -485,6 +493,12 @@ export const fakeRevenueCat = () => {
     customer.events = eventsFor(state, id, product, subscription, before, now)
     return customer
   }
+
+  // For tests: the next request to the API fails with this status and Retry-After.
+  app.post('/_fake/revenuecat/fail', async (c) => {
+    failure = await c.req.json()
+    return c.json({})
+  })
 
   // For tests: puts a customer's store subscription in a state, without telling anyone.
   app.post('/_fake/revenuecat/subscribers/:id', async (c) => {

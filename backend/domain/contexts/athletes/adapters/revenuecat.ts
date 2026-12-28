@@ -200,6 +200,13 @@ export const readRevenueCat = async (
   }
 }
 
+/** What asking for the Athlete's Entitlement to be read at once came to. */
+export type EntitlementRefresh =
+  | {
+      readonly outcome: 'read' | 'customer not found' | 'not a real athlete'
+    }
+  | Unavailable
+
 export type RevenueCatBlock =
   | {
       readonly outcome:
