@@ -49,7 +49,7 @@ export default function LeaveTrainWiseSheet() {
       <Button
         testID="leave-cancel"
         variant="outline"
-        label="Cancel"
+        label="Not now"
         onPress={() => router.back()}
       />
     </ScrollView>
