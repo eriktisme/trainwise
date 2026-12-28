@@ -2,82 +2,92 @@ import { startTestEnvironment } from '@evandam93/dev-env'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
-  accessEnded,
-  addSyntheticAthlete,
   entitlementOf,
-  hasAccess,
   signIn,
+  storeEntitlement,
 } from '@/domain/contexts/athletes'
-import { connect, type Connection } from '@/domain/db/connection'
+import {
+  actForUser,
+  connect,
+  type JobsConnection,
+} from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
-import { asOwner } from '@/tests/jobs'
 
-let api: Connection
-let ownerUrl: string
+import type { EntitlementRead } from './domain/entitlement'
+
+let jobs: JobsConnection
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', { with: [] })
-  const database = await migratedDatabase(environment)
-  ownerUrl = database.ownerUrl
-  api = await connect(database.workerUrl)
+  const { jobsUrl } = await migratedDatabase(environment)
+  jobs = await connect(jobsUrl, { login: 'jobs' })
 })
 
-afterAll(async () => {
-  await api.close()
+afterAll(() => jobs.close())
+
+const january = (day: number) => new Date(Date.UTC(2027, 0, day))
+
+const reading = (active: boolean, endsAt: Date | null): EntitlementRead => ({
+  active,
+  endsAt,
+  kind: active ? 'paid' : null,
+  productId: 'prodmonthly',
+  store: 'app store',
+  renews: active,
+  onTrial: false,
 })
 
-const END = new Date('2026-12-28T12:00:00Z')
-
-/** An Entitlement that ends, or ended, at `END`. */
-const hold = (athleteId: string, active: boolean) =>
-  asOwner(
-    ownerUrl,
-    `insert into athletes.entitlements (athlete_id, active, ends_at, kind, renews)
-     values ($1, $2, $3, 'paid', $2)`,
-    [athleteId, active, END.toISOString()]
-  )
-
-const accessAt = (user: string, minutesAfterEnd: number) =>
-  api.asUser(user, async (scope) => {
-    const athlete = await signIn(scope)
-    const now = new Date(END.getTime() + minutesAfterEnd * 60_000)
-    return {
-      has: await hasAccess(athlete, now),
-      told: (await entitlementOf(athlete, now)).active,
-      ended: await accessEnded(athlete, now),
-    }
+/** What is stored after RevenueCat answered each of these, asked on that day of January. */
+const after = (
+  user: string,
+  ...reads: readonly (readonly [day: number, read: EntitlementRead])[]
+) =>
+  jobs[actForUser](user, async (signedIn) => {
+    const athlete = await signIn(signedIn)
+    for (const [day, read] of reads)
+      await storeEntitlement(athlete, read, january(day))
+    return entitlementOf(athlete, january(1))
   })
 
-const signedIn = (user: string) =>
-  api.asUser(user, async (scope) => (await signIn(scope)).athleteId)
+const endedOn = (day: number) => ({
+  active: false,
+  endsAt: january(day).toISOString(),
+})
 
-const ACCESS = { has: true, told: true, ended: false }
-const ENDED = { has: false, told: false, ended: true }
+describe('storing an Entitlement', () => {
+  it('dates its end by when access ended, and later reads leave that', async () => {
+    const over = reading(false, january(5))
 
-describe('access', () => {
-  it('goes on for an hour past its end, while a renewal may be on its way', async () => {
-    await hold(await signedIn('user_renewing'), true)
-
-    expect(await accessAt('user_renewing', 59)).toEqual(ACCESS)
-    expect(await accessAt('user_renewing', 60)).toEqual(ENDED)
+    // The period ended on the 5th, and its grace period on the 21st.
+    expect(
+      await after(
+        'user_grace',
+        [6, reading(true, january(21))],
+        [22, over],
+        [23, over]
+      )
+    ).toMatchObject(endedOn(21))
+    // Refunded on the 8th, well before the period's end.
+    expect(
+      await after(
+        'user_refund',
+        [6, reading(true, january(30))],
+        [8, reading(false, january(8))],
+        [9, reading(false, january(9))]
+      )
+    ).toMatchObject(endedOn(8))
+    expect(
+      await after('user_no_end', [2, reading(true, null)], [9, over])
+    ).toMatchObject(endedOn(5))
   })
 
-  it('stops at once when RevenueCat says it ended', async () => {
-    await hold(await signedIn('user_reported_ended'), false)
-
-    expect(await accessAt('user_reported_ended', 1)).toEqual(ENDED)
-  })
-
-  it('is a Synthetic Athlete’s without a subscription, until one that ended is stored', async () => {
-    const user = 'user_synthetic_access'
-    const athleteId = await api.asUser(user, async (scope) => {
-      const added = await addSyntheticAthlete(scope)
-      if (added.outcome === 'real athlete') throw new Error('Not synthetic.')
-      return added.bound.athleteId
-    })
-
-    expect(await accessAt(user, 0)).toEqual(ACCESS)
-    await hold(athleteId, false)
-    expect(await accessAt(user, 0)).toEqual(ENDED)
+  it('never replaces an answer with an older one that arrives late', async () => {
+    expect(
+      await after(
+        'user_late',
+        [6, reading(true, january(30))],
+        [5, reading(false, january(5))]
+      )
+    ).toMatchObject({ active: true, endsAt: january(30).toISOString() })
   })
 })
