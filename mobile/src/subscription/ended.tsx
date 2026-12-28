@@ -1,6 +1,7 @@
 import type { AccessEnded } from '@repo/contracts'
+import { router } from 'expo-router'
 import { useSyncExternalStore } from 'react'
-import { AppState, Linking, View } from 'react-native'
+import { AppState, View } from 'react-native'
 
 import { useLiveQuery } from '@/db/live-query'
 import { Button } from '@/ui/button'
@@ -29,9 +30,9 @@ export const useAccessEnded = (): AccessEnded | undefined => {
   )
 }
 
-/** Where every way to subscribe again leads: Apple's own list of subscriptions, until the app has a screen of its own (#576). */
+/** Where every way to subscribe again leads. */
 export const subscribeAgain = (): void => {
-  void Linking.openURL('https://apps.apple.com/account/subscriptions')
+  router.push('/subscribe')
 }
 
 const WORDS: Readonly<

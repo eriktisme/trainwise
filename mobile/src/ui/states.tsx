@@ -92,13 +92,13 @@ export function ErrorState({
         </View>
       </View>
       {onRetry === undefined ? null : (
-        <Button label="Try again" onPress={onRetry} variant="outline" />
+        <Button label="Try again" onPress={onRetry} variant="onCaution" />
       )}
       {action === undefined ? null : (
         <Button
           label={action.label}
           onPress={action.onPress}
-          variant="outline"
+          variant="onCaution"
         />
       )}
     </View>

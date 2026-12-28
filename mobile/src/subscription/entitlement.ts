@@ -2,6 +2,7 @@ import {
   type AccessEnded,
   accessEnded,
   type Entitlement,
+  endHasPassed,
 } from '@repo/contracts'
 
 import { clearTable } from '@/db/clear'
@@ -60,3 +61,16 @@ export const endedOf = (
 /** Whether the Athlete's plan stays as it is, since their access ended; until they accept a first one, they may still set it up. */
 export const planStays = (db: PhoneDatabase, now = new Date()): boolean =>
   readEnded(db, now) !== undefined && readSeasonPlans(db).current !== undefined
+
+/** Whether the Athlete has access now, as TrainWise last said; a phone long without signal stops where the server would. */
+export const hasAccess = (db: PhoneDatabase, now: Date): boolean => {
+  const held = readEntitlement(db)
+  return (
+    held !== undefined &&
+    held.active &&
+    !endHasPassed(
+      { store: held.store, endsAt: held.endsAt?.toISOString() ?? null },
+      now
+    )
+  )
+}

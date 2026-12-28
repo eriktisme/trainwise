@@ -1,5 +1,10 @@
 import { Hono } from 'hono'
 
+import { type Product, PRODUCTS } from './products'
+import { type Bought, sdkRoutes } from './sdk'
+
+export { PRODUCTS } from './products'
+
 /** The secret API key the fake answers to; never a real RevenueCat key. */
 export const FAKE_REVENUECAT_KEY = 'sk_local_only'
 
@@ -12,14 +17,6 @@ export const FAKE_REVENUECAT_PROJECT = 'projlocal'
 /** What webhooks call the entitlement; the REST API names it by `ENTITLEMENT_ID`. */
 export const ENTITLEMENT = 'trainwise'
 export const ENTITLEMENT_ID = 'entltrainwise'
-
-/** By the store's identifier, as webhooks name them; the REST API uses `id`. */
-export const PRODUCTS = {
-  'trainwise.monthly': { id: 'prodmonthly', days: 30, price: 13.99 },
-  'trainwise.yearly': { id: 'prodyearly', days: 365, price: 139.99 },
-} as const
-
-type Product = keyof typeof PRODUCTS
 
 export type SubscriberState =
   | 'trial'
@@ -55,7 +52,7 @@ type WebhookEvent = Readonly<Record<string, unknown>> & {
   readonly type: string
 }
 
-interface Customer {
+export interface Customer {
   readonly firstSeen: number
   subscriptions: readonly Subscription[]
   isBeingDeleted: boolean
@@ -329,6 +326,7 @@ export const fakeRevenueCat = () => {
   const blocked = new Set<string>()
   let failure: { status: 429 | 503; retryAfter: string } | undefined
   const app = new Hono()
+  let webhooksTo: string | undefined
 
   const customerOf = (appUserId: string): Customer => {
     const customer = customers.get(appUserId) ?? {
@@ -466,21 +464,11 @@ export const fakeRevenueCat = () => {
     }
   )
 
-  // For tests: the next request to the API fails with this status and Retry-After.
-  app.post('/_fake/revenuecat/fail', async (c) => {
-    failure = await c.req.json()
-    return c.json({})
-  })
-
-  // For tests: puts a customer's store subscription in a state, without telling anyone.
-  app.post('/_fake/revenuecat/subscribers/:id', async (c) => {
-    if (blocked.has(c.req.param('id')))
-      return c.json({ message: 'This customer is blocked.' }, 409)
-    const { state, product = 'trainwise.monthly' } = await c.req.json<{
-      state: SubscriberState
-      product?: Product
-    }>()
-    const id = c.req.param('id')
+  const setState = (
+    id: string,
+    state: SubscriberState,
+    product: Product
+  ): Customer => {
     const customer = customerOf(id)
     const now = Date.now()
     const before = customer.subscriptions.findLast(
@@ -503,8 +491,47 @@ export const fakeRevenueCat = () => {
       subscription,
     ]
     customer.events = eventsFor(state, id, product, subscription, before, now)
-    return c.json(customerBody(id, customer))
+    return customer
+  }
+
+  // For tests: the next request to the API fails with this status and Retry-After.
+  app.post('/_fake/revenuecat/fail', async (c) => {
+    failure = await c.req.json()
+    return c.json({})
   })
+
+  // For tests: puts a customer's store subscription in a state, without telling anyone.
+  app.post('/_fake/revenuecat/subscribers/:id', async (c) => {
+    if (blocked.has(c.req.param('id')))
+      return c.json({ message: 'This customer is blocked.' }, 409)
+    const { state, product = 'trainwise.monthly' } = await c.req.json<{
+      state: SubscriberState
+      product?: Product
+    }>()
+    const id = c.req.param('id')
+    return c.json(customerBody(id, setState(id, state, product)))
+  })
+
+  const announce = async (
+    to: string,
+    events: readonly WebhookEvent[],
+    secret: string
+  ) => {
+    const sent: { type: string; status: number }[] = []
+    for (const event of events) {
+      const body = JSON.stringify({ api_version: '1.0', event })
+      const response = await fetch(to, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-RevenueCat-Webhook-Signature': await signatureOf(body, secret),
+        },
+        body,
+      })
+      sent.push({ type: event.type, status: response.status })
+    }
+    return sent
+  }
 
   /*
    * For tests: sends the webhooks for the state last set, to the URL given,
@@ -520,21 +547,28 @@ export const fakeRevenueCat = () => {
     const events = customers.get(id)?.events ?? []
     if (events.length === 0)
       return c.json({ message: 'Set a state for this subscriber first.' }, 409)
-    const sent: { type: string; status: number }[] = []
-    for (const event of events) {
-      const body = JSON.stringify({ api_version: '1.0', event })
-      const response = await fetch(to, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-RevenueCat-Webhook-Signature': await signatureOf(body, secret),
-        },
-        body,
-      })
-      sent.push({ type: event.type, status: response.status })
-    }
-    return c.json({ sent })
+    return c.json({ sent: await announce(to, events, secret) })
   })
+
+  // Where a purchase in the app is announced, which dev-env sets once the API runs.
+  app.post('/_fake/revenuecat/webhooks/to', async (c) => {
+    webhooksTo = (await c.req.json<{ to: string }>()).to
+    return c.body(null, 204)
+  })
+
+  const buy = async (id: string, { product, onTrial }: Bought) => {
+    const { events } = setState(id, onTrial ? 'trial' : 'active', product)
+    if (webhooksTo !== undefined)
+      // RevenueCat takes a purchase whether or not its webhook arrives.
+      await announce(webhooksTo, events, FAKE_REVENUECAT_WEBHOOK_SECRET).catch(
+        () => undefined
+      )
+  }
+
+  app.route(
+    '/v1',
+    sdkRoutes(customerOf, buy, (id) => blocked.has(id))
+  )
 
   return app
 }

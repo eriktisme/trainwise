@@ -182,6 +182,18 @@ export default defineManifest({
     await setLocalWorkerPassword(ownerUrl)
     await seedLocal(address)
   },
+  // Tells the fake RevenueCat, which starts before the API, where to announce a purchase made in the app.
+  afterStart: async ({ ports }) => {
+    await fetch(
+      `http://127.0.0.1:${ports.revenuecat}/_fake/revenuecat/webhooks/to`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          to: `http://127.0.0.1:${ports.api}/webhooks/revenuecat`,
+        }),
+      }
+    )
+  },
   // Marks every test environment, so none ever reaches the real Intervals.icu.
   testSettings: { intervals: 'fake' },
   services: {

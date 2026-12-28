@@ -61,6 +61,7 @@ const phone = () => {
       dismissed.push(notificationId)
     },
     remind: async () => {},
+    remindOfTrial: async () => {},
     silence: async () => {},
   }
   return { posted, dismissed, notifier }
