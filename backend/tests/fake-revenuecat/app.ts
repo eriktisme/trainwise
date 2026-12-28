@@ -21,6 +21,7 @@ export const ENTITLEMENT_ID = 'entltrainwise'
 export type SubscriberState =
   | 'trial'
   | 'active'
+  | 'renewed early'
   | 'in grace period'
   | 'expired'
   | 'refunded'
@@ -41,6 +42,8 @@ interface Subscription {
   readonly periodEndsAt: number
   /** Later than the period's end only in a grace period. */
   readonly accessEndsAt: number
+  /** Set once the store has charged for the period after this one. */
+  readonly nextPeriodEndsAt?: number
   readonly revenue: number
   readonly transactionId: string
 }
@@ -66,10 +69,14 @@ const subscriptionIn = (
   before: Subscription | undefined,
   now: number
 ): Subscription => {
-  const isTrial = state === 'trial'
+  const isEarly = state === 'renewed early'
+  const isTrial = state === 'trial' || (isEarly && before?.isTrial === true)
   const days = isTrial ? TRIAL_DAYS : PRODUCTS[product].days
   const isOver = state === 'expired' || state === 'in grace period'
-  const periodStartsAt = now - (isOver ? days + 1 : 1) * DAY_MS
+  // Apple charges up to a day before the period ends.
+  const periodStartsAt = isEarly
+    ? now - days * DAY_MS + 12 * HOUR_MS
+    : now - (isOver ? days + 1 : 1) * DAY_MS
   const periodEndsAt =
     state === 'refunded' ? now : periodStartsAt + days * DAY_MS
   // RevenueCat makes a new subscription after a lapse, and when a paid one changes product.
@@ -89,6 +96,9 @@ const subscriptionIn = (
       state === 'in grace period'
         ? periodEndsAt + GRACE_DAYS * DAY_MS
         : periodEndsAt,
+    nextPeriodEndsAt: isEarly
+      ? periodEndsAt + PRODUCTS[product].days * DAY_MS
+      : undefined,
     revenue: isTrial || state === 'refunded' ? 0 : PRODUCTS[product].price,
     transactionId: String(now),
   }
@@ -143,6 +153,14 @@ const eventsFor = (
     active: [
       event('RENEWAL', price, {
         is_trial_conversion: before?.isTrial === true,
+      }),
+    ],
+    'renewed early': [
+      event('RENEWAL', price, {
+        period_type: 'NORMAL',
+        is_trial_conversion: subscription.isTrial,
+        purchased_at_ms: subscription.periodEndsAt,
+        expiration_at_ms: subscription.nextPeriodEndsAt,
       }),
     ],
     // RevenueCat sends both at once, though access goes on until the grace period ends.
@@ -215,8 +233,16 @@ const statusOf = (
   return isTrial ? 'trialing' : 'active'
 }
 
+const renewalOf = (
+  { product, nextPeriodEndsAt }: Subscription,
+  status: string
+) => {
+  if (product === null || status === 'expired') return 'will_not_renew'
+  return nextPeriodEndsAt === undefined ? 'will_renew' : 'has_already_renewed'
+}
+
 const subscriptionBody = (customerId: string, subscription: Subscription) => {
-  const { id, product, periodEndsAt, revenue } = subscription
+  const { id, product, periodEndsAt, nextPeriodEndsAt, revenue } = subscription
   const status = statusOf(subscription, Date.now())
   const isGranted = product === null
   return {
@@ -228,11 +254,10 @@ const subscriptionBody = (customerId: string, subscription: Subscription) => {
     starts_at: subscription.startsAt,
     current_period_starts_at: subscription.periodStartsAt,
     current_period_ends_at: periodEndsAt,
-    ends_at: periodEndsAt,
+    ends_at: nextPeriodEndsAt ?? periodEndsAt,
     gives_access: status !== 'expired',
     pending_payment: status === 'in_grace_period',
-    auto_renewal_status:
-      isGranted || status === 'expired' ? 'will_not_renew' : 'will_renew',
+    auto_renewal_status: renewalOf(subscription, status),
     status,
     total_revenue_in_usd: {
       currency: 'USD',

@@ -28,6 +28,23 @@ export const noteRevenueCatCustomer = async (
     })
 }
 
+/*
+ * When access ended, once RevenueCat says it has. RevenueCat then gives only
+ * the last period's end, which leaves out a grace period and, for a refund,
+ * is still to come, so the end access was stored with counts too, up to the
+ * read that found it over. Later reads keep the first answer.
+ */
+const endedAt = (periodEndedAt: Date | null, readAt: Date) => {
+  const period = sql`${periodEndedAt}::timestamptz`
+  const read = sql`${readAt}::timestamptz`
+  const { active, endsAt } = entitlements
+  return sql`case
+    when not ${active} then coalesce(${endsAt}, ${period})
+    when ${endsAt} is null then coalesce(${period}, ${read})
+    else greatest(least(${endsAt}, ${read}), ${period})
+  end`
+}
+
 /** Replaces the Entitlement with what RevenueCat said when asked at `readAt`, unless a later answer is stored already. */
 export const storeEntitlement = async (
   athlete: AthleteScope,
@@ -39,11 +56,7 @@ export const storeEntitlement = async (
     .update(entitlements)
     .set({
       ...read,
-      // One that ended early is dated by the first read to find it so.
-      endsAt:
-        read.active || read.endsAt === null
-          ? read.endsAt
-          : sql`case when ${entitlements.active} then ${read.endsAt}::timestamptz else least(${entitlements.endsAt}, ${read.endsAt}::timestamptz) end`,
+      endsAt: read.active ? read.endsAt : endedAt(read.endsAt, readAt),
       readAt,
     })
     .where(
