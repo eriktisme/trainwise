@@ -161,8 +161,7 @@ RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The nightly run asks again about everyone without access**, in case a webhook never came.
 - **A customer RevenueCat does not have changes nothing**, since that does not say a subscription ended.
-- **A beta tester is granted access at RevenueCat until launch**, the first time their phone asks for an Update.
-  Launch day, and who is a beta tester, are set in `domain/platform/launch.ts`.
+- **A beta tester is granted access at RevenueCat until launch**, from their first Update.
   Test: `has access from their first Update until launch, and not after`.
 
 ## Export Tokens
@@ -198,3 +197,5 @@ None is recorded as the owner's choice, so each is a default.
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
+- Launch day is provisionally 31 March 2027 (`LAUNCH_AT`).
+- Everyone using TrainWise before launch is a beta tester (`BETA_TESTERS`).

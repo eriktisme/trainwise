@@ -2,13 +2,13 @@
 export type BetaTesters = 'nobody' | 'everyone before launch'
 
 /**
- * When TrainWise opens to everyone, null until the owner names the day, such
- * as `new Date('2030-01-31T00:00:00Z')`. Beta testers use it free until then,
- * and joining the waitlist from then on earns no first year offer.
+ * When TrainWise opens to everyone. Beta testers use it free until then, and
+ * joining the waitlist from then on earns no first year offer.
  */
-export const LAUNCH_AT: Date | null = null
+// Provisional: moving it later extends the access beta testers were granted, but moving it earlier does not shorten it.
+export const LAUNCH_AT = new Date('2027-03-31T00:00:00Z')
 
-export const BETA_TESTERS: BetaTesters = 'nobody'
+export const BETA_TESTERS: BetaTesters = 'everyone before launch'
 
 /** The two above, as a Worker reads them from its settings, where a test names its own. */
 export interface LaunchSettings {

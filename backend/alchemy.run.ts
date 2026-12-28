@@ -547,7 +547,7 @@ export default Alchemy.Stack(
         SEASON_LOG_CONFIRMED_URL: `https://${SITE_HOST}/season-log/confirmed`,
         // The bearer token set on Brevo's webhook, which keeps a confirmed address and removes one that unsubscribed; empty refuses every call.
         BREVO_WEBHOOK_SECRET: Config.Redacted('BREVO_WEBHOOK_SECRET'),
-        LAUNCH_AT: LAUNCH_AT?.toISOString() ?? '',
+        LAUNCH_AT: LAUNCH_AT.toISOString(),
         BETA_TESTERS,
         ...rateLimits,
       },

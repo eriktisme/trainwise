@@ -236,7 +236,7 @@ The API only accepts sign-ins signed by the production Clerk instance, so it nee
    ```
 
 6. On the same page, copy the Secret key, which begins `sk_live_`, and keep it.
-   The API uses it to delete an Athlete's User when they erase their account and to add an address to the waitlist, and the console API to find a User by email.
+   The API uses it to delete an Athlete's User when they erase their account, to add an address to the waitlist and to look for one there, and the console API to find a User by email.
 
    ```bash
    pbpaste | tw_keep Clerk 'secret key'
@@ -258,6 +258,9 @@ The API only accepts sign-ins signed by the production Clerk instance, so it nee
    ```bash
    pbpaste | tw_keep Clerk 'webhook signing secret'
    ```
+
+9. Before the first TestFlight build for anyone outside the team, switch the instance to [waitlist mode](https://clerk.com/docs/guides/secure/restricting-access#waitlist), so only invited people can sign up.
+   At launch, open sign-up to everyone.
 
 ## 7. The state passphrase
 
