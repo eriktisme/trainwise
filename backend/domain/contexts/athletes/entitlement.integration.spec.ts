@@ -38,16 +38,20 @@ const reading = (active: boolean, endsAt: Date | null): EntitlementRead => ({
 })
 
 /** What is stored after RevenueCat answered each of these, asked on that day of January. */
-const after = (
+const after = async (
   user: string,
   ...reads: readonly (readonly [day: number, read: EntitlementRead])[]
-) =>
-  jobs[actForUser](user, async (signedIn) => {
+) => {
+  await jobs[actForUser](user, async (signedIn) => {
     const athlete = await signIn(signedIn)
     for (const [day, read] of reads)
       await storeEntitlement(athlete, read, january(day))
-    return entitlementOf(athlete, january(1))
   })
+  // Read on its own, as a request would, since storing one goes on as the role that may write it.
+  return jobs[actForUser](user, async (signedIn) =>
+    entitlementOf(await signIn(signedIn), january(1))
+  )
+}
 
 const endedOn = (day: number) => ({
   active: false,

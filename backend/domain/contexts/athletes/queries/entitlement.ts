@@ -23,24 +23,25 @@ export const entitlementOf = async (
   { tx, athleteId }: AthleteScope,
   now = new Date()
 ): Promise<Entitlement> => {
-  const [held] = await tx
+  // One statement for both, since every Update asks this.
+  const [found] = await tx
     .select({
-      active: entitlements.active,
-      endsAt: entitlements.endsAt,
-      kind: entitlements.kind,
-      store: entitlements.store,
-      renews: entitlements.renews,
-      hadTrial: entitlements.hadTrial,
+      synthetic: athletes.synthetic,
+      held: {
+        active: entitlements.active,
+        endsAt: entitlements.endsAt,
+        kind: entitlements.kind,
+        store: entitlements.store,
+        renews: entitlements.renews,
+        hadTrial: entitlements.hadTrial,
+      },
     })
-    .from(entitlements)
-    .where(eq(entitlements.athleteId, athleteId))
-  if (held === undefined) {
-    const [athlete] = await tx
-      .select({ synthetic: athletes.synthetic })
-      .from(athletes)
-      .where(eq(athletes.id, athleteId))
-    return athlete?.synthetic === true ? SYNTHETIC_ACCESS : NONE
-  }
+    .from(athletes)
+    .leftJoin(entitlements, eq(entitlements.athleteId, athletes.id))
+    .where(eq(athletes.id, athleteId))
+  if (found === undefined) return NONE
+  const { held, synthetic } = found
+  if (held === null) return synthetic ? SYNTHETIC_ACCESS : NONE
   const endsAt = held.endsAt === null ? null : isoInstant(held.endsAt)
   const active = held.active && !endHasPassed(endsAt, now)
   return {
