@@ -37,7 +37,7 @@ export default function SubscriptionScreen() {
     (_: Outcome | undefined, next: Outcome) => next,
     undefined
   )
-  // One for the whole screen: a row does not ignore a second tap itself, and nothing here may run beside something else.
+  // One for all that asks the store: a row does not ignore a second tap itself, and a restore never runs beside a refund.
   const guard = useRef(createGuard())
   const run = (act: () => Promise<Outcome>) =>
     guard.current(async () => {

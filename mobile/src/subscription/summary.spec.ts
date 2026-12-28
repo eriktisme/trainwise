@@ -27,6 +27,17 @@ const held = (given: Partial<EntitlementRow> = {}): EntitlementRow => ({
   ...given,
 })
 
+const none = held({
+  active: false,
+  endsAt: null,
+  kind: null,
+  store: null,
+  billing: null,
+  renews: false,
+  hadTrial: false,
+})
+const free = { ...none, active: true, kind: 'granted' } as const
+
 const trial = held({ kind: 'trial', endsAt: new Date(2027, 10, 17, 10) })
 
 describe('the Subscription screen', () => {
@@ -72,10 +83,7 @@ describe('the Subscription screen', () => {
   })
 
   it('offers no store for time TrainWise gave', () => {
-    const said = summaryOf(
-      held({ kind: 'granted', store: null, billing: null, renews: false }),
-      TODAY
-    )
+    const said = summaryOf({ ...free, endsAt: held().endsAt }, TODAY)
     expect(said?.row).toBe('Free until 12 May 2028')
     expect(said?.step).toBeUndefined()
   })
@@ -95,22 +103,18 @@ describe('the Subscription screen', () => {
   })
 
   it('offers the trial once free time from TrainWise ended, also when the phone has not heard since', () => {
-    const given = held({
-      kind: 'granted',
-      endsAt: new Date(2027, 10, 3),
-      store: null,
-      billing: null,
-      renews: false,
-      hadTrial: false,
-    })
-    for (const row of [given, { ...given, active: false, kind: null }])
+    const endsAt = new Date(2027, 10, 3)
+    for (const row of [
+      { ...free, endsAt },
+      { ...none, endsAt },
+    ])
       expect(summaryOf(row, TODAY)).toMatchObject({
         row: 'Your free time has ended',
         headline: 'Your free time ended on 3 November',
         step: 'try free',
         restores: true,
       })
-    expect(summaryOf({ ...given, hadTrial: true }, TODAY)?.step).toBe(
+    expect(summaryOf({ ...none, endsAt, hadTrial: true }, TODAY)?.step).toBe(
       'subscribe'
     )
   })
@@ -132,18 +136,7 @@ describe('the Subscription screen', () => {
   })
 
   it('offers no purchase before the first Season Plan', () => {
-    const said = summaryOf(
-      held({
-        active: false,
-        endsAt: null,
-        kind: null,
-        store: null,
-        billing: null,
-        renews: false,
-        hadTrial: false,
-      }),
-      TODAY
-    )
+    const said = summaryOf(none, TODAY)
     expect(said?.headline).toBe('Not started yet')
     expect(said?.step).toBeUndefined()
   })
@@ -177,8 +170,7 @@ describe('leaving TrainWise', () => {
 
   it('says nothing of one that does not renew, of free time, or with no subscription', () => {
     expect(stillBilled(held({ renews: false }), TODAY)).toBeUndefined()
-    const free = { kind: null, store: null, renews: false } as const
-    expect(stillBilled(held({ ...free, active: false }), TODAY)).toBeUndefined()
+    expect(stillBilled({ ...none, endsAt: TODAY }, TODAY)).toBeUndefined()
     expect(stillBilled(undefined, TODAY)).toBeUndefined()
   })
 })
