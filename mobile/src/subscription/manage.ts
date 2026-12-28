@@ -3,7 +3,7 @@ import { Linking, Platform } from 'react-native'
 import Purchases from 'react-native-purchases'
 
 import type { EntitlementRow } from './entitlement'
-import { identified } from './store'
+import { asAthlete } from './store'
 
 type Store = EntitlementRow['store']
 
@@ -41,8 +41,8 @@ const open = async (url: string | null | undefined): Promise<Managed> => {
 
 // RevenueCat knows the page of the store it was bought in, whichever phone this is.
 const managementUrl = async (): Promise<string | null> => {
-  if ((await identified()) !== undefined) return null
   try {
+    if ((await asAthlete()) !== undefined) return null
     return (await Purchases.getCustomerInfo()).managementURL
   } catch {
     return null
@@ -55,8 +55,8 @@ export const openInStore = async (store: Store): Promise<Managed> =>
 
 const requestRefund = async (): Promise<Managed> => {
   const { REFUND_REQUEST_STATUS } = Purchases
-  if ((await identified()) !== undefined) return 'failed'
   try {
+    if ((await asAthlete()) !== undefined) return 'failed'
     switch (await Purchases.beginRefundRequestForActiveEntitlement()) {
       case REFUND_REQUEST_STATUS.SUCCESS:
         return 'refund asked'

@@ -34,7 +34,7 @@ describe('the Subscription screen', () => {
     expect(summaryOf(held(), TODAY)).toMatchObject({
       row: 'Renews on 12 May 2028',
       headline: 'Yearly, next payment on 12 May 2028',
-      step: 'manage or refund',
+      inStore: 'manage or refund',
     })
     expect(summaryOf(held({ billing: null }), TODAY)?.headline).toBe(
       'Next payment on 12 May 2028'
@@ -45,7 +45,7 @@ describe('the Subscription screen', () => {
     const said = summaryOf(trial, TODAY)
     expect(said).toMatchObject({
       row: 'Free until 17 November',
-      step: 'manage',
+      inStore: 'manage',
     })
     expect(said?.explanation).toContain('Cancel by 15 November')
     expect(summaryOf(trial, new Date(2027, 10, 15))?.explanation).toContain(
@@ -56,10 +56,10 @@ describe('the Subscription screen', () => {
     )
   })
 
-  it('never says a cancelled subscription renews', () => {
-    expect(summaryOf(held({ renews: false }), TODAY)?.row).toBe(
-      'Open until 12 May 2028'
-    )
+  it('never says a subscription that does not renew will, nor that the Athlete cancelled it, which TrainWise does not know', () => {
+    const said = summaryOf(held({ renews: false }), TODAY)
+    expect(said?.row).toBe('Open until 12 May 2028')
+    expect(said?.explanation).not.toContain('cancelled')
   })
 
   it('sends a failed payment to the store it was bought in', () => {
@@ -80,14 +80,18 @@ describe('the Subscription screen', () => {
     expect(said?.step).toBeUndefined()
   })
 
-  it('offers to subscribe again once it ended, also when the phone has not heard since', () => {
-    const over = { endsAt: new Date(2027, 10, 3), renews: false }
+  it('offers to subscribe again from the minute it ended, also when the phone has not heard since, and the store, where a failed payment is settled', () => {
+    const over = { endsAt: new Date(2027, 10, 5, 9), renews: false }
     for (const row of [held({ ...over, active: false }), held(over)])
-      expect(summaryOf(row, TODAY)).toMatchObject({
-        row: 'Ended on 3 November',
-        step: 'subscribe',
+      expect(summaryOf(row, new Date(2027, 10, 5, 9))).toMatchObject({
+        row: 'Ended on 5 November',
+        step: 'subscribe again',
+        inStore: 'manage',
         restores: true,
       })
+    expect(summaryOf(held(over), new Date(2027, 10, 5, 8))?.row).toBe(
+      'Open until 5 November'
+    )
   })
 
   it('offers the trial once free time from TrainWise ended, also when the phone has not heard since', () => {
@@ -106,12 +110,25 @@ describe('the Subscription screen', () => {
         step: 'try free',
         restores: true,
       })
+    expect(summaryOf({ ...given, hadTrial: true }, TODAY)?.step).toBe(
+      'subscribe'
+    )
   })
 
-  it('does not say a renewing subscription ended while the phone has not heard of the renewal', () => {
+  it('does not say one ended that renews, or whose payment the store was trying, while the phone has not heard since', () => {
     expect(summaryOf(held({ endsAt: new Date(2027, 10, 3) }), TODAY)?.row).toBe(
       'Was due to renew on 3 November'
     )
+    const said = summaryOf(
+      held({
+        kind: 'grace period',
+        renews: false,
+        endsAt: new Date(2027, 10, 3),
+      }),
+      TODAY
+    )
+    expect(said?.row).toBe('Was open until 3 November')
+    expect(said?.step).toBeUndefined()
   })
 
   it('offers no purchase before the first Season Plan', () => {
@@ -141,9 +158,27 @@ describe('leaving TrainWise', () => {
     ).toBeDefined()
   })
 
-  it('says nothing once nothing more is billed', () => {
-    for (const given of [{ renews: false }, { active: false, renews: false }])
-      expect(stillBilled(held(given), TODAY)).toBeUndefined()
+  it('says that the first payment may already have been taken from a day before the trial ends', () => {
+    const before = stillBilled(trial, new Date(2027, 10, 16, 9))
+    const since = stillBilled(trial, new Date(2027, 10, 16, 10))
+    expect(before?.message).toContain('You start paying')
+    expect(since?.message).toContain('may already have been taken')
+    expect(summaryOf(trial, new Date(2027, 10, 16, 10))?.explanation).toContain(
+      'may already have been taken'
+    )
+  })
+
+  it('says of one that ended only what the store can still do', () => {
+    const over = held({ active: false, kind: null, renews: false })
+    expect(stillBilled(over, TODAY)?.message).toBe(
+      'If you did not cancel it in the App Store, it can still bill you.'
+    )
+  })
+
+  it('says nothing of one that does not renew, of free time, or with no subscription', () => {
+    expect(stillBilled(held({ renews: false }), TODAY)).toBeUndefined()
+    const free = { kind: null, store: null, renews: false } as const
+    expect(stillBilled(held({ ...free, active: false }), TODAY)).toBeUndefined()
     expect(stillBilled(undefined, TODAY)).toBeUndefined()
   })
 })

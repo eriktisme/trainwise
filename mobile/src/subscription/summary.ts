@@ -1,7 +1,7 @@
 import { formatDayOfYear } from '@/format/format'
 
 import type { EntitlementRow } from './entitlement'
-import { cancelBy } from './trial'
+import { cancelBy, mayBeCharged } from './trial'
 
 type Store = NonNullable<EntitlementRow['store']>
 
@@ -22,12 +22,14 @@ export interface SubscriptionSummary {
   readonly explanation?: string
   /** A payment that did not go through, which only the Athlete can settle. */
   readonly caution?: string
+  /** The one next step, if there is one. */
   readonly step?:
-    | 'manage'
-    | 'manage or refund'
     | 'update payment'
     | 'subscribe'
+    | 'subscribe again'
     | 'try free'
+  /** What can be done in the store. */
+  readonly inStore?: 'manage' | 'manage or refund'
   /** Whether to offer Restore purchases, once nothing is running. */
   readonly restores?: boolean
 }
@@ -35,8 +37,11 @@ export interface SubscriptionSummary {
 const PLANS = { monthly: 'Monthly', yearly: 'Yearly' } as const
 
 // On one line, so large text never parts a day from its month.
-const dayOf = (at: Date, today: Date): string =>
-  formatDayOfYear(at, today).replaceAll(' ', '\u00a0')
+const dayOf = (at: Date, now: Date): string =>
+  formatDayOfYear(at, now).replaceAll(' ', '\u00a0')
+
+const startOfDay = (at: Date): Date =>
+  new Date(at.getFullYear(), at.getMonth(), at.getDate())
 
 const STAYS = 'Your training stays here, and you can still read all of it.'
 
@@ -50,24 +55,31 @@ const never: SubscriptionSummary = {
   restores: true,
 }
 
-const endedOn = (day: string | undefined): SubscriptionSummary => {
+const endedOn = (
+  day: string | undefined,
+  store: string
+): SubscriptionSummary => {
   const words = day === undefined ? 'Ended' : `Ended on ${day}`
   return {
     row: words,
     headline: words,
-    explanation: STAYS,
-    step: 'subscribe',
+    explanation: `${STAYS} If a payment failed, you settle it in ${store}.`,
+    step: 'subscribe again',
+    inStore: 'manage',
     restores: true,
   }
 }
 
-const freeTimeEndedOn = (day: string | undefined): SubscriptionSummary => {
+const freeTimeEndedOn = (
+  day: string | undefined,
+  hadTrial: boolean
+): SubscriptionSummary => {
   const words = 'Your free time has ended'
   return {
     row: words,
     headline: day === undefined ? words : `Your free time ended on ${day}`,
     explanation: STAYS,
-    step: 'try free',
+    step: hadTrial ? 'subscribe' : 'try free',
     restores: true,
   }
 }
@@ -85,22 +97,30 @@ const grantedUntil = (day: string | undefined): SubscriptionSummary => {
 /** Whether what ended is time TrainWise gave, rather than a subscription, which always has a store. */
 const wasFreeTime = ({ store }: EntitlementRow): boolean => store === null
 
-/** What the phone last heard of the subscription, or undefined before TrainWise has said; `today` is midnight at its start. */
+const isPast = ({ endsAt }: EntitlementRow, now: Date): boolean =>
+  endsAt !== null && endsAt <= now
+
+/** Whether it ended, as far as the phone can tell: one that renews, or whose payment the store was still trying, may have gone on since. */
+const hasEnded = (held: EntitlementRow, now: Date): boolean =>
+  !held.active ||
+  (isPast(held, now) && !held.renews && held.kind !== 'grace period')
+
+/** What the phone last heard of the subscription, or undefined before TrainWise has said. */
 export const summaryOf = (
   held: EntitlementRow | undefined,
-  today: Date
+  now: Date
 ): SubscriptionSummary | undefined => {
   if (held === undefined) return undefined
   const { active, endsAt, kind, billing, renews, hadTrial } = held
-  const day = endsAt === null ? undefined : dayOf(endsAt, today)
-  const ended = wasFreeTime(held) ? freeTimeEndedOn(day) : endedOn(day)
-  if (!active) return endsAt === null && !hadTrial ? never : ended
-  const isPast = endsAt !== null && endsAt < today
-  // One that renews has most likely done so, which the phone hears with its next Update.
-  if (isPast && (!renews || kind === 'grace period')) return ended
+  const day = endsAt === null ? undefined : dayOf(endsAt, now)
+  const store = STORE_NAMES[held.store ?? 'other']
+  if (!active && endsAt === null && !hadTrial) return never
+  if (hasEnded(held, now))
+    return wasFreeTime(held)
+      ? freeTimeEndedOn(day, hadTrial)
+      : endedOn(day, store)
   if (kind === 'granted') return grantedUntil(day)
 
-  const store = STORE_NAMES[held.store ?? 'other']
   const inWords = (words: string, row = words) => ({
     row,
     headline:
@@ -112,7 +132,17 @@ export const summaryOf = (
     return {
       ...inWords('Open'),
       explanation: `You manage it in ${store}.`,
-      step: 'manage',
+      inStore: 'manage',
+    }
+  if (isPast(held, now))
+    return {
+      ...inWords(
+        kind === 'grace period'
+          ? `Was open until ${day}`
+          : `Was due to renew on ${day}`
+      ),
+      explanation: `TrainWise has not heard yet whether ${kind === 'grace period' ? 'your payment went through' : 'it did'}. The new date shows here once it has.`,
+      inStore: 'manage',
     }
   if (kind === 'grace period')
     return {
@@ -121,18 +151,11 @@ export const summaryOf = (
       caution: `Update how you pay in ${store} by ${day}, or your subscription ends then.`,
       step: 'update payment',
     }
-  if (isPast)
-    return {
-      ...inWords(`Was due to renew on ${day}`),
-      explanation:
-        'TrainWise has not heard yet whether it did. The new date shows here once it has.',
-      step: 'manage',
-    }
 
   const stopBy =
-    cancelBy(endsAt) < today
+    cancelBy(endsAt) < startOfDay(now)
       ? undefined
-      : `Cancel by ${dayOf(cancelBy(endsAt), today)}`
+      : `Cancel by ${dayOf(cancelBy(endsAt), now)}`
   if (kind === 'trial')
     return {
       ...inWords(`Free until ${day}`),
@@ -140,9 +163,12 @@ export const summaryOf = (
         ? [
             'After that you pay for it, and it renews by itself.',
             ...(stopBy === undefined ? [] : [`${stopBy} and you pay nothing.`]),
+            ...(mayBeCharged(endsAt, now)
+              ? ['The first payment may already have been taken.']
+              : []),
           ].join(' ')
-        : `You cancelled it, so you pay nothing. ${STILL_READABLE}`,
-      step: 'manage',
+        : `It does not renew, so you pay nothing. ${STILL_READABLE}`,
+      inStore: 'manage',
     }
   return {
     // Never what renews: a switch to the other plan can be waiting for that day.
@@ -156,30 +182,36 @@ export const summaryOf = (
             ? []
             : [`${stopBy} and you pay nothing more.`]),
         ].join(' ')
-      : `You cancelled it, so you pay nothing more. ${STILL_READABLE}`,
+      : `It does not renew, so you pay nothing more. ${STILL_READABLE}`,
     // Only the two stores have a page to ask on that TrainWise can name.
-    step: held.store === 'other' ? 'manage' : 'manage or refund',
+    inStore: held.store === 'other' ? 'manage' : 'manage or refund',
   }
 }
 
-/** What someone leaving TrainWise needs to know of a subscription still being billed, or undefined when none is. */
+/** What someone leaving TrainWise needs to know of a subscription the store bills or can still bill, or undefined when there is none. */
 export const stillBilled = (
   held: EntitlementRow | undefined,
-  today: Date
+  now: Date
 ): { readonly store: string; readonly message: string } | undefined => {
+  if (held === undefined || held.store === null) return undefined
+  const { kind, endsAt } = held
+  const store = STORE_NAMES[held.store]
+  if (hasEnded(held, now))
+    return {
+      store,
+      message: `If you did not cancel it in ${store}, it can still bill you.`,
+    }
   // The store keeps trying a payment that failed, whether or not it says the subscription renews.
-  if (
-    held === undefined ||
-    !held.active ||
-    !(held.renews || held.kind === 'grace period')
-  )
-    return undefined
-  const store = STORE_NAMES[held.store ?? 'other']
+  if (!held.renews && kind !== 'grace period') return undefined
+  if (kind !== 'trial' || endsAt === null || isPast(held, now))
+    return {
+      store,
+      message: `You keep paying for it until you cancel it in ${store}.`,
+    }
   return {
     store,
-    message:
-      held.kind === 'trial' && held.endsAt !== null && held.endsAt >= today
-        ? `You start paying for it on ${dayOf(held.endsAt, today)}, unless you cancel it in ${store}.`
-        : `You keep paying for it until you cancel it in ${store}.`,
+    message: mayBeCharged(endsAt, now)
+      ? `The first payment may already have been taken. You keep paying for it until you cancel it in ${store}.`
+      : `You start paying for it on ${dayOf(endsAt, now)}, unless you cancel it in ${store}.`,
   }
 }

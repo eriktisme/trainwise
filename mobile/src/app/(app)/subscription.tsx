@@ -1,19 +1,26 @@
 import { useNetworkState } from 'expo-network'
 import { useRouter } from 'expo-router'
-import { startTransition, useActionState } from 'react'
+import { startTransition, useActionState, useRef } from 'react'
 import { View } from 'react-native'
 
 import { testOffline } from '@/api/test-offline'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { useToday } from '@/format/today'
 import { awaitAccess } from '@/subscription/await-access'
+import {
+  DRAFT_TO_ACCEPT_TABLES,
+  keepThenAsk,
+  readDraftToAccept,
+  stillWaits,
+} from '@/subscription/draft-to-accept'
 import { ENTITLEMENT_TABLES, readEntitlement } from '@/subscription/entitlement'
 import { askRefund, type Managed, openInStore } from '@/subscription/manage'
 import type { Bought } from '@/subscription/outcome'
 import { restore } from '@/subscription/store'
 import { SubscriptionView } from '@/subscription/subscription-view'
 import { summaryOf } from '@/subscription/summary'
+import { useNow } from '@/subscription/use-now'
+import { createGuard } from '@/ui/guard'
 import { Screen } from '@/ui/screen'
 
 type Outcome = Bought | Managed
@@ -24,24 +31,28 @@ export default function SubscriptionScreen() {
   const router = useRouter()
   const held = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
   const { isConnected, isInternetReachable } = useNetworkState()
-  const today = useToday()
+  const bought = useLiveQuery(readDraftToAccept, DRAFT_TO_ACCEPT_TABLES)
+  const now = useNow()
   const [outcome, setOutcome] = useActionState(
     (_: Outcome | undefined, next: Outcome) => next,
     undefined
   )
-  // Returned, so the button is busy until it ends and ignores a second tap.
-  const run = async (act: () => Promise<Outcome>) => {
-    const next = await act()
-    if (next === 'bought') await awaitAccess(db)
-    startTransition(() => setOutcome(next))
-  }
+  // One for the whole screen: a row does not ignore a second tap itself, and nothing here may run beside something else.
+  const guard = useRef(createGuard())
+  const run = (act: () => Promise<Outcome>) =>
+    guard.current(async () => {
+      const next = await act()
+      if (next === 'bought')
+        await keepThenAsk(db, next, undefined, () => awaitAccess(db))
+      startTransition(() => setOutcome(next))
+    })
   const store = held?.store ?? null
 
   return (
     <View testID="subscription" className="flex-1">
       <Screen title="Subscription" back="Home">
         <SubscriptionView
-          summary={summaryOf(held, today)}
+          summary={summaryOf(held, now)}
           store={store}
           offline={
             testOffline() ||
@@ -49,6 +60,7 @@ export default function SubscriptionScreen() {
             isInternetReachable === false
           }
           outcome={outcome}
+          waits={stillWaits(bought, held)}
           onManage={() => run(() => openInStore(store))}
           onRefund={() => run(() => askRefund(store))}
           onSubscribe={() => router.push('/subscribe?from=Subscription')}

@@ -2759,6 +2759,7 @@ export default function Gallery() {
                     store={held.store ?? GALLERY_SUBSCRIPTION.store}
                     offline={offline ?? false}
                     outcome={outcome}
+                    waits
                     onManage={nothing}
                     onRefund={nothing}
                     onSubscribe={nothing}
@@ -2801,7 +2802,7 @@ const GALLERY_SUBSCRIPTION: EntitlementRow = {
 interface SubscriptionSample extends Partial<EntitlementRow> {
   readonly title: string
   readonly offline?: boolean
-  readonly outcome?: 'refund asked' | 'failed'
+  readonly outcome?: 'refund asked' | 'failed' | 'bought'
 }
 
 const GALLERY_SUBSCRIPTIONS: readonly SubscriptionSample[] = [
@@ -2819,6 +2820,13 @@ const GALLERY_SUBSCRIPTIONS: readonly SubscriptionSample[] = [
     active: false,
     renews: false,
     endsAt: new Date(2026, 11, 3),
+  },
+  {
+    title: 'Restored, not open yet',
+    active: false,
+    renews: false,
+    endsAt: new Date(2026, 11, 3),
+    outcome: 'bought',
   },
   {
     title: 'Free time ended',

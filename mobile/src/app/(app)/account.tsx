@@ -5,12 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAppleHealth } from '@/apple-health/apple-health'
 import { useLiveQuery } from '@/db/live-query'
-import { useToday } from '@/format/today'
 import { useHevy } from '@/providers/hevy'
 import { useIntervals } from '@/providers/intervals'
 import { connectionsValue } from '@/providers/connections'
 import { ENTITLEMENT_TABLES, readEntitlement } from '@/subscription/entitlement'
 import { summaryOf } from '@/subscription/summary'
+import { useNow } from '@/subscription/use-now'
 import { Stacking } from '@/ui/stacking'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -30,7 +30,7 @@ export default function AccountSheet() {
   const health = useAppleHealth().state
   const name = useAccountName()
   const held = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
-  const today = useToday()
+  const now = useNow()
   const { height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
 
@@ -89,7 +89,7 @@ export default function AccountSheet() {
         <ListRow
           testID="open-subscription"
           title="Subscription"
-          detail={summaryOf(held, today)?.row}
+          detail={summaryOf(held, now)?.row}
           onPress={() => router.replace('/subscription')}
         />
         <ListRow

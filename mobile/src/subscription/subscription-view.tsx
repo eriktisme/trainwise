@@ -11,6 +11,13 @@ import { type Bought, noteFor } from './outcome'
 import { STORE_NAMES, type SubscriptionSummary } from './summary'
 import { TRIAL_DAYS } from './trial'
 
+const STEPS = {
+  'update payment': { testID: 'update-payment', label: 'Update how you pay' },
+  subscribe: { testID: 'subscribe-again', label: 'Subscribe' },
+  'subscribe again': { testID: 'subscribe-again', label: 'Subscribe again' },
+  'try free': { testID: 'try-free', label: `Try ${TRIAL_DAYS} days free` },
+} as const
+
 interface SubscriptionViewProps {
   /** Undefined until TrainWise has said anything. */
   readonly summary: SubscriptionSummary | undefined
@@ -18,6 +25,8 @@ interface SubscriptionViewProps {
   readonly offline: boolean
   /** How the last thing tapped ended, or undefined before one. */
   readonly outcome: Bought | Managed | undefined
+  /** Whether something bought still waits for TrainWise to open up. */
+  readonly waits: boolean
   readonly onManage: () => unknown
   readonly onRefund: () => unknown
   readonly onSubscribe: () => unknown
@@ -30,6 +39,7 @@ export function SubscriptionView({
   store,
   offline,
   outcome,
+  waits,
   onManage,
   onRefund,
   onSubscribe,
@@ -41,10 +51,9 @@ export function SubscriptionView({
         Your subscription shows here once TrainWise has updated with a signal.
       </Text>
     )
-  const { headline, explanation, caution, step, restores = false } = summary
+  const { headline, explanation, caution, step, inStore, restores } = summary
   const storeName = STORE_NAMES[store ?? 'other']
-  const inStore =
-    step !== undefined && step !== 'subscribe' && step !== 'try free'
+  const needsStore = inStore !== undefined || step === 'update payment'
   return (
     <View className="gap-6">
       <View className="gap-2">
@@ -65,8 +74,8 @@ export function SubscriptionView({
           />
         </View>
       )}
-      <Outcome outcome={outcome} storeName={storeName} />
-      {inStore && offline ? (
+      <Outcome outcome={outcome} waits={waits} storeName={storeName} />
+      {needsStore && offline ? (
         <View testID="subscription-offline">
           <ErrorState
             title="No signal"
@@ -74,23 +83,22 @@ export function SubscriptionView({
           />
         </View>
       ) : null}
-      {step === 'update payment' && !offline ? (
+      {step === undefined || (step === 'update payment' && offline) ? null : (
         <Button
-          testID="update-payment"
-          label="Update how you pay"
-          onPress={onManage}
+          {...STEPS[step]}
+          onPress={step === 'update payment' ? onManage : onSubscribe}
         />
-      ) : null}
-      {(step === 'manage' || step === 'manage or refund') && !offline ? (
+      )}
+      {inStore !== undefined && !offline ? (
         <View className="border-t border-border">
           <ListRow
             testID="manage-subscription"
             title={`Manage in ${storeName}`}
             ends="elsewhere"
             onPress={() => void onManage()}
-            last={step === 'manage'}
+            last={inStore === 'manage'}
           />
-          {step === 'manage' ? null : (
+          {inStore === 'manage' ? null : (
             <ListRow
               testID="ask-refund"
               title="Ask for a refund"
@@ -102,21 +110,7 @@ export function SubscriptionView({
           )}
         </View>
       ) : null}
-      {step === 'subscribe' ? (
-        <Button
-          testID="subscribe-again"
-          label="Subscribe again"
-          onPress={onSubscribe}
-        />
-      ) : null}
-      {step === 'try free' ? (
-        <Button
-          testID="try-free"
-          label={`Try ${TRIAL_DAYS} days free`}
-          onPress={onSubscribe}
-        />
-      ) : null}
-      {restores ? (
+      {restores === true ? (
         <Button
           testID="restore-purchases"
           variant="plain"
@@ -130,9 +124,9 @@ export function SubscriptionView({
 
 function Outcome({
   outcome,
+  waits,
   storeName,
-}: {
-  readonly outcome: SubscriptionViewProps['outcome']
+}: Pick<SubscriptionViewProps, 'outcome' | 'waits'> & {
   readonly storeName: string
 }) {
   if (outcome === 'refund asked')
@@ -141,6 +135,13 @@ function Outcome({
         Apple has your refund request, and tells you by email what it decides.
       </Text>
     )
+  if (outcome === 'bought')
+    return waits ? (
+      <Text testID="access-slow">
+        Your subscription was found. It is taking longer than usual to reach
+        TrainWise, and everything opens up by itself as soon as it does.
+      </Text>
+    ) : null
   const note =
     outcome === 'failed'
       ? {
