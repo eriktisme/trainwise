@@ -70,6 +70,15 @@ import { NextDays, WeekLine } from '@/home/sections'
 import { nextDaysOf, todayOf, weekGlance } from '@/home/today'
 import { painAdvice } from '@/pain/advice'
 import { phase, week, workout } from '@/plan/fixtures'
+import type { Offer, PricedPlan } from '@/subscription/offer'
+import type { Bought } from '@/subscription/outcome'
+import {
+  AccessSlow,
+  PaywallContent,
+  PaywallFooter,
+  paywallTitle,
+} from '@/subscription/paywall-view'
+import type { OfferState } from '@/subscription/use-offer'
 import type { WeeklyReviewRow } from '@/weekly-review/rows'
 import { weeklyReviewView } from '@/weekly-review/view'
 import {
@@ -2725,6 +2734,14 @@ export default function Gallery() {
             <ChangedWeeks answer={WHAT_IF_ANSWER} />
           </Section>
 
+          <Section title="Paywall">
+            {GALLERY_PAYWALLS.map(({ title, ...state }) => (
+              <PaywallSample key={title} title={title} {...state} />
+            ))}
+            <Text variant="label">Access slow to arrive</Text>
+            <AccessSlow accepting back="Plan" onBack={nothing} />
+          </Section>
+
           <Text testID="gallery-end" variant="caption" className="pt-4">
             The tab bar sits below.
           </Text>
@@ -2733,7 +2750,88 @@ export default function Gallery() {
       </View>
     </ScopedTheme>
   )
-} // A season of signs, as an athlete with a marathon in April would see them on 17 December.
+}
+
+const GALLERY_OFFER: Offer = {
+  plans: [
+    { id: 'yearly', price: '€129.99', perMonth: '€10.83' },
+    { id: 'monthly', price: '€12.99' },
+  ],
+  trial: true,
+}
+
+interface PaywallState {
+  readonly title: string
+  readonly offer?: OfferState
+  readonly outcome?: Bought
+  readonly reminds?: boolean
+  readonly accepting?: boolean
+}
+
+const GALLERY_PAYWALLS: readonly PaywallState[] = [
+  { title: 'A trial' },
+  { title: 'Prices loading', offer: 'loading' },
+  { title: 'Failed', outcome: 'failed' },
+  { title: 'Not seen yet', outcome: 'unclear' },
+  { title: 'Offline', offer: 'offline' },
+  { title: 'Had a trial before', offer: { ...GALLERY_OFFER, trial: false } },
+  {
+    title: 'Subscribing again',
+    offer: { ...GALLERY_OFFER, trial: false },
+    accepting: false,
+  },
+  { title: 'No reminders allowed', reminds: false },
+  { title: "Another account's subscription", outcome: 'other account' },
+]
+
+function PaywallSample({
+  title,
+  offer = GALLERY_OFFER,
+  outcome,
+  reminds = true,
+  accepting = true,
+}: PaywallState) {
+  const [chosen, choosePlan] = useActionState(
+    (_: PricedPlan['id'], next: PricedPlan['id']) => next,
+    'yearly'
+  )
+  const answered = typeof offer === 'string' ? undefined : offer
+  const trial = answered?.trial ?? true
+  const plan = answered?.plans.find(({ id }) => id === chosen)
+  const now = new Date(2026, 11, 28)
+  return (
+    <View className="gap-4 pb-6">
+      <Text variant="label">{title}</Text>
+      <Text variant="title">{paywallTitle(trial, accepting)}</Text>
+      <PaywallContent
+        offer={offer}
+        trial={trial}
+        accepting={accepting}
+        plan={plan}
+        onChoose={(id) => startTransition(() => choosePlan(id))}
+        outcome={outcome}
+        reminds={reminds}
+        now={now}
+        onReload={nothing}
+        onRestore={nothing}
+        onTerms={nothing}
+        onPrivacy={nothing}
+      />
+      {offer === 'offline' ? null : (
+        <PaywallFooter
+          plan={plan}
+          trial={trial}
+          outcome={outcome}
+          now={now}
+          onBuy={nothing}
+          onCheck={nothing}
+        />
+      )}
+    </View>
+  )
+}
+
+// A season of signs, as an athlete with a marathon in April would see them on 17 December.
 const SIGNS_DAY = '2026-12-17'
 const galleryPace = (seconds: number, setAt: string) => ({
   sport: 'running' as const,

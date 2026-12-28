@@ -40,6 +40,7 @@ import { dayOf } from '@/time-off/rules'
 import { heldSeasonPlansOf, replaceSeasonPlans } from '@/plan/rows'
 import { replaceNotPlanned } from '@/plan/not-planned'
 import { replaceWeeklyReview } from '@/weekly-review/rows'
+import { replaceEntitlement } from '@/subscription/entitlement'
 import { replaceWorkoutReviews } from '@/workout-reviews/rows'
 import { COMMAND_APPLIES } from '@/outbox/commands'
 import { type AnyApplies, hasPending, rebuild } from '@/outbox/replay'
@@ -422,6 +423,7 @@ export const storePage = (
       replaceChosenSports(tx, page.chosenSports)
     if (page.coachSettings !== undefined)
       replaceCoachSettings(tx, page.coachSettings)
+    if (page.entitlement !== undefined) replaceEntitlement(tx, page.entitlement)
     if (page.consents !== undefined) replaceConsents(tx, page.consents)
     if (page.interruptions !== undefined)
       replaceInterruptions(tx, page.interruptions)

@@ -148,6 +148,7 @@ const phone = () => {
     },
     dismiss: async () => {},
     remind: async () => {},
+    remindOfTrial: async () => {},
     silence: async () => {},
   }
   return { posted, notifier }

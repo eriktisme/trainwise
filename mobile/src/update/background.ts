@@ -17,10 +17,12 @@ import { NOTIFIER } from '@/notifications/notifier'
 import { tellOfProposals } from '@/notifications/proposals'
 import { tellOfQuestions } from '@/notifications/questions'
 import { scheduleReminders } from '@/notifications/reminder'
+import { scheduleTrialReminder } from '@/notifications/trial'
 import { tellOfWeeklyReview } from '@/notifications/weekly-review'
 import { tellOfWorkoutReviews } from '@/notifications/workout-reviews'
 import { caughtUp, retryLater, sendInBackground, sendNow } from '@/outbox/send'
 import { dayOf } from '@/plan/days'
+import { trialPrice } from '@/subscription/store'
 import * as haptics from '@/ui/haptics'
 import { afterUpdate } from '@/product-events/follow'
 import { writeWidget } from '@/widgets/write'
@@ -140,6 +142,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
       tellOfWeeklyReview(db, NOTIFIER, new Date()),
       tellOfWorkoutReviews(db, NOTIFIER, new Date()),
       scheduleReminders(db, NOTIFIER, new Date()),
+      scheduleTrialReminder(db, NOTIFIER, trialPrice, new Date()),
     ]).catch((error: unknown) => Sentry.captureException(error))
   return updated
 }

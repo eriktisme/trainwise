@@ -42,8 +42,7 @@ appId: dev.trainwise.app
             id: approve-draft
           centerElement: true
           timeout: 90000
-      - tapOn:
-          id: approve-draft
+      - runFlow: subflows/accept-first-plan.yaml
       # Approve sits below the status at the largest text size, so the status is scrolled back to as it arrives.
       - scrollUntilVisible:
           element:

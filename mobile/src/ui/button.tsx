@@ -10,7 +10,8 @@ import { useWaitStage } from './use-wait-stage'
 /*
  * Filled is the one next step on a screen, outline is every other action
  * beside it, and plain is a quiet action in a line of text, such as showing a
- * chart as a table. Destructive is the last step of something that cannot be
+ * chart as a table. On a caution note, onCaution takes outline's place.
+ * Destructive is the last step of something that cannot be
  * undone, whose label says what goes. Every button is at least 44 points tall.
  */
 const VARIANTS = {
@@ -23,6 +24,12 @@ const VARIANTS = {
     box: 'items-center min-h-11 rounded-lg border border-border px-4',
     label: 'text-center text-md font-medium text-foreground',
     spinner: 'accent-muted',
+  },
+  onCaution: {
+    // The hairline of outline disappears on a caution note's fill.
+    box: 'items-center min-h-11 rounded-lg border border-caution px-4',
+    label: 'text-center text-md font-medium text-foreground',
+    spinner: 'accent-caution',
   },
   destructive: {
     box: 'items-center min-h-12 rounded-lg bg-danger px-4',

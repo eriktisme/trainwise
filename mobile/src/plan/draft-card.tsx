@@ -5,6 +5,7 @@ import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { formatDayOfYear } from '@/format/format'
 import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
+import { needsAccess } from '@/subscription/draft-to-accept'
 import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { useToday } from '@/time-off/today'
 import { Button } from '@/ui/button'
@@ -43,7 +44,11 @@ export function DraftToAnswer({
       cannotAccept={cannotAccept}
       current={current}
       draft={draft}
-      onApprove={() => approveDraft(db, draft.id)}
+      onApprove={() =>
+        needsAccess(db, new Date())
+          ? router.push(`/subscribe?accept=${draft.id}`)
+          : approveDraft(db, draft.id)
+      }
       onDecline={() => declineDraft(db, draft.id)}
       own={own}
       today={today}
