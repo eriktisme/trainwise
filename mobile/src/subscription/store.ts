@@ -13,7 +13,12 @@ import { callApi } from '@/api/client'
 import { testOffline } from '@/api/test-offline'
 
 import { billed, type Offer, type PricedPlan } from './offer'
-import { type Bought, failureOf, purchaseFailure } from './outcome'
+import {
+  type Bought,
+  failureOf,
+  isAlreadyBought,
+  purchaseFailure,
+} from './outcome'
 
 const ENTITLEMENT = 'trainwise'
 
@@ -126,6 +131,16 @@ const settled = async (work: () => Promise<Bought>): Promise<Bought> => {
   }
 }
 
+/** Brings back a subscription this Apple Account already has. */
+export const restore = async (): Promise<Bought> => {
+  const outcome = await settled(async () =>
+    isEntitled(await Purchases.restorePurchases())
+      ? 'bought'
+      : 'nothing to restore'
+  )
+  return outcome === 'failed' ? 'not restored' : outcome
+}
+
 /** Buys a plan in the store's own sheet. Bought is only the store's word: access waits for TrainWise's. */
 export const buy = (
   offering: string,
@@ -138,6 +153,7 @@ export const buy = (
     try {
       await Purchases.purchasePackage(pack)
     } catch (error) {
+      if (isAlreadyBought(error)) return restore()
       const outcome = purchaseFailure(error)
       // Otherwise nobody would hear that the receipt did not arrive.
       if (outcome === 'bought' || outcome === 'failed')
@@ -146,16 +162,6 @@ export const buy = (
     }
     return 'bought'
   })
-
-/** Brings back a subscription this Apple Account already has. */
-export const restore = async (): Promise<Bought> => {
-  const outcome = await settled(async () =>
-    isEntitled(await Purchases.restorePurchases())
-      ? 'bought'
-      : 'nothing to restore'
-  )
-  return outcome === 'failed' ? 'not restored' : outcome
-}
 
 /** What the running trial turns into, such as "€129.99 a year"; undefined while the store cannot say. */
 export const trialPrice = async (): Promise<string | undefined> => {

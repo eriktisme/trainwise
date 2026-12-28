@@ -18,6 +18,7 @@ const OUTCOMES: Readonly<Record<string, Bought>> = {
   13: 'other account',
   20: 'waiting for approval',
   35: 'offline',
+  40: 'other account',
 }
 
 const codeOf = (error: unknown): string =>
@@ -31,6 +32,10 @@ export const failureOf = (error: unknown): Bought =>
 
 // Apple has taken these, and only RevenueCat did not take the receipt yet, which its SDK sends again by itself.
 const TAKEN = new Set(['8', '12', '16'])
+
+/** Whether the Apple Account already has this subscription, so there is nothing to buy but something to restore. */
+export const isAlreadyBought = (error: unknown): boolean =>
+  codeOf(error) === '6'
 
 /** How a purchase that ended in this error stands; one Apple took is bought, so nobody is told they have not paid. */
 export const purchaseFailure = (error: unknown): Bought =>
