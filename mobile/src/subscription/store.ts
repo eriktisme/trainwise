@@ -13,7 +13,7 @@ import { callApi } from '@/api/client'
 import { testOffline } from '@/api/test-offline'
 
 import { billed, type Offer, type PricedPlan } from './offer'
-import { type Bought, failureOf } from './outcome'
+import { type Bought, failureOf, purchaseFailure } from './outcome'
 
 const ENTITLEMENT = 'trainwise'
 
@@ -135,7 +135,15 @@ export const buy = (
     const found = await offeringNamed(offering)
     const pack = found && packagesOf(found).find(({ id }) => id === plan)?.pack
     if (pack === undefined) return 'failed'
-    await Purchases.purchasePackage(pack)
+    try {
+      await Purchases.purchasePackage(pack)
+    } catch (error) {
+      const outcome = purchaseFailure(error)
+      // Otherwise nobody would hear that the receipt did not arrive.
+      if (outcome === 'bought' || outcome === 'failed')
+        Sentry.captureException(error)
+      return outcome
+    }
     return 'bought'
   })
 

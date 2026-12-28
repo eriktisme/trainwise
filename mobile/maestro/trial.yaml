@@ -35,18 +35,18 @@ tags:
     id: subscribe
 # The App Store's sheet, closed without buying: the paywall is as it was, with no error, and the plan still waits.
 - extendedWaitUntil:
-    visible: TrainWise yearly
+    visible: 'TrainWise yearly.*'
     timeout: 20000
-- tapOn: Close|Cancel|Dismiss
+- tapOn: Close
 - extendedWaitUntil:
-    notVisible: TrainWise yearly
+    notVisible: 'TrainWise yearly.*'
     timeout: 10000
 - extendedWaitUntil:
     visible: Start 14 days free
     timeout: 10000
 - assertNotVisible:
     id: paywall-note
-- tapOn: Plan
+- tapOn: Back to Plan
 - scrollUntilVisible:
     element:
       id: approve-draft
@@ -61,7 +61,7 @@ tags:
 - tapOn:
     id: subscribe
 - extendedWaitUntil:
-    visible: TrainWise yearly
+    visible: 'TrainWise yearly.*'
     timeout: 20000
 - tapOn: Subscribe
 - extendedWaitUntil:

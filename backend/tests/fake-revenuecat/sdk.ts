@@ -12,7 +12,9 @@ export interface Bought {
 interface Transaction {
   readonly productId?: string
   readonly originalTransactionId?: string
-  readonly offerDiscountType?: string
+  readonly purchaseDate?: number
+  /** 1 is an introductory offer, which is the free trial. */
+  readonly offerType?: number
 }
 
 // The packages step 8i of first_deploy.md makes.
@@ -70,16 +72,28 @@ const subscriberBody = (id: string, { firstSeen, subscriptions }: Customer) => {
 const isProduct = (id: string | undefined): id is Product =>
   id !== undefined && id in PRODUCTS
 
-// The payload of StoreKit's signed transaction; the fake trusts it, as it only ever meets the simulator's.
-const transactionIn = (token: string): Transaction => {
+const decoded = (base64: string | undefined): unknown => {
   try {
-    return JSON.parse(
-      Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()
-    )
+    return JSON.parse(Buffer.from(base64 ?? '', 'base64').toString())
   } catch {
-    return {}
+    return undefined
   }
 }
+
+/*
+ * The newest transaction in the receipt the SDK makes on a simulator, which
+ * holds StoreKit's signed ones. The fake trusts them unchecked, as it only
+ * ever meets the simulator's.
+ */
+const newestIn = (receipt: string | undefined): Transaction | undefined =>
+  (
+    (decoded(receipt) as { transactions?: string[] } | undefined)
+      ?.transactions ?? []
+  )
+    .map((signed) => decoded(signed.split('.')[1]) as Transaction | undefined)
+    .filter((transaction) => transaction !== undefined)
+    .toSorted((a, b) => (a.purchaseDate ?? 0) - (b.purchaseDate ?? 0))
+    .at(-1)
 
 /** Stands in for the API RevenueCat's SDK calls from the app, reached through its proxy URL. */
 export const sdkRoutes = (
@@ -135,8 +149,11 @@ export const sdkRoutes = (
       app_user_id: string
       fetch_token?: string
     }>()
-    const transaction = transactionIn(token ?? '')
-    const { productId, originalTransactionId = '' } = transaction
+    const {
+      productId,
+      originalTransactionId = '',
+      offerType,
+    } = newestIn(token) ?? {}
     if (!isProduct(productId))
       return c.json({ code: 7103, message: 'The receipt is not valid.' }, 400)
     const owner = owners.get(originalTransactionId)
@@ -157,7 +174,7 @@ export const sdkRoutes = (
       owners.set(originalTransactionId, id)
       await buy(id, {
         product: productId,
-        onTrial: transaction.offerDiscountType === 'FREE_TRIAL',
+        onTrial: offerType === 1,
       })
     }
     return subscriber(c, id)

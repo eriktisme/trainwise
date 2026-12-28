@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import { fakeRevenueCat } from './app'
 
-const tokenOf = (transaction: object) =>
-  `header.${Buffer.from(JSON.stringify(transaction)).toString('base64url')}.signature`
+const encoded = (value: object) =>
+  Buffer.from(JSON.stringify(value)).toString('base64')
 
-const TRIAL = tokenOf({
+const receiptOf = (transaction: object) =>
+  encoded({ transactions: [`header.${encoded(transaction)}.signature`] })
+
+const TRIAL = receiptOf({
   productId: 'trainwise.yearly',
   originalTransactionId: '1',
-  offerDiscountType: 'FREE_TRIAL',
+  offerType: 1,
 })
 
 const start = () => {

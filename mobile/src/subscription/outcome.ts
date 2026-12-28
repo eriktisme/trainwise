@@ -20,14 +20,21 @@ const OUTCOMES: Readonly<Record<string, Bought>> = {
   35: 'offline',
 }
 
+const codeOf = (error: unknown): string =>
+  typeof error === 'object' && error !== null && 'code' in error
+    ? String(error.code)
+    : ''
+
 /** What an error from RevenueCat's SDK means for the Athlete. */
-export const failureOf = (error: unknown): Bought => {
-  const code =
-    typeof error === 'object' && error !== null && 'code' in error
-      ? String(error.code)
-      : ''
-  return OUTCOMES[code] ?? 'failed'
-}
+export const failureOf = (error: unknown): Bought =>
+  OUTCOMES[codeOf(error)] ?? 'failed'
+
+// Apple has taken these, and only RevenueCat did not take the receipt yet, which its SDK sends again by itself.
+const TAKEN = new Set(['8', '12', '16'])
+
+/** How a purchase that ended in this error stands; one Apple took is bought, so nobody is told they have not paid. */
+export const purchaseFailure = (error: unknown): Bought =>
+  TAKEN.has(codeOf(error)) ? 'bought' : failureOf(error)
 
 interface Note {
   readonly title: string
