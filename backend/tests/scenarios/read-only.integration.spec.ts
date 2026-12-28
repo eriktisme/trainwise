@@ -25,6 +25,8 @@ import {
 } from '@/tests/season-plans'
 
 const NIGHTLY = '30 3 * * *'
+// Launch was an hour ago, so whoever signs in here joined after it, unless a test says otherwise.
+const LAUNCH_AT = new Date(Date.now() - 60 * 60 * 1000)
 
 const clerk = await localClerk()
 let environment: TestEnvironment
@@ -34,7 +36,12 @@ let worker: Connection
 beforeAll(async () => {
   environment = await startTestEnvironment('backend', {
     with: ['api', 'jobs', 'intervals', 'revenuecat'],
-    settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
+    settings: {
+      clerkJwtKey: clerk.jwtKey,
+      clerkIssuer: clerk.issuer,
+      launchAt: LAUNCH_AT.toISOString(),
+      betaTesters: 'everyone before launch',
+    },
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
@@ -50,6 +57,14 @@ const athleteIdOf = (user: string) =>
 
 const subscribe = async (user: string, state: SubscriberState) =>
   subscribed(environment, ownerUrl, await athleteIdOf(user), state)
+
+/** Makes the Athlete one who used TrainWise before launch day, as a beta tester. */
+const joinedBeforeLaunch = async (user: string) =>
+  asOwner(
+    ownerUrl,
+    'update athletes.athletes set created_at = $1 where id = $2',
+    [new Date(LAUNCH_AT.getTime() - 1).toISOString(), await athleteIdOf(user)]
+  )
 
 const get = async (user: string, path: string): Promise<Response> =>
   fetch(`${environment.services.api?.url}${path}`, {
@@ -98,6 +113,7 @@ describe('an Athlete whose subscription ended', () => {
   it('is refused a new answer from the Coach without calling the model, and still reads the earlier one', async () => {
     const user = 'user_lapsed_coach'
     const before = { id: uuidv7(), conversationId: uuidv7() }
+    await subscribe(user, 'active')
     await askCoach(environment, clerk, user, 'How was my week?', before)
     await subscribe(user, 'expired')
 
@@ -185,21 +201,56 @@ describe('an Athlete in a grace period', () => {
 })
 
 describe('an Athlete who never subscribed', () => {
-  it('can set up and see their first Season Plan', async () => {
-    const user = 'user_never_subscribed'
+  const setUp = async (user: string) => {
     const draft = uuidv7()
-
     const answers = await send(
       user,
       command('setAvailability', AVAILABILITY),
       command('addGoalEvent', halfMarathon()),
-      command('draftSeasonPlan', { id: draft, startsOn: today() })
+      command('draftSeasonPlan', { id: draft, startsOn: today() }),
+      command('approveSeasonPlan', { id: draft })
     )
     const page = UpdatePage.parse(await (await get(user, '/v1/updates')).json())
+    return { answers, page, drafted: page.seasonPlans?.draft?.id === draft }
+  }
+
+  it.each([
+    ['joined after launch', 'user_never_subscribed', 'no subscription'],
+    ['was a beta tester', 'user_tester_no_plan', 'subscription ended'],
+  ])(
+    'and %s can set up and see their first Season Plan, and neither accept it nor ask the Coach',
+    async (_, user, reason) => {
+      if (reason === 'subscription ended') await joinedBeforeLaunch(user)
+
+      const { answers, drafted } = await setUp(user)
+      const asked = await askCoach(environment, clerk, user, 'Is this right?')
+
+      expect(answers).toMatchObject([
+        { status: 'accepted' },
+        { status: 'accepted' },
+        { status: 'accepted' },
+        { status: 'refused', reason },
+      ])
+      expect(drafted).toBe(true)
+      expect(asked.status).toBe(402)
+      expect(await turnsOf(user)).toEqual([])
+    }
+  )
+
+  it('keeps the plan they had as a beta tester as it is, and is told their access ended on launch day', async () => {
+    const user = 'user_tester_with_plan'
+    await approvedSeasonPlan(worker, user)
+    await joinedBeforeLaunch(user)
+
+    const { answers, page } = await setUp(user)
 
     expect(answers.map(({ status }) => status)).toEqual(
-      Array.from({ length: 3 }, () => 'accepted')
+      answers.map(() => 'refused')
     )
-    expect(page.seasonPlans?.draft?.id).toBe(draft)
+    expect(page.seasonPlans?.current).not.toBeNull()
+    expect(page.entitlement).toMatchObject({
+      active: false,
+      endsAt: LAUNCH_AT.toISOString(),
+    })
   })
 })

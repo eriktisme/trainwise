@@ -3,10 +3,10 @@ import { type CoachEnding, errorIdentity } from '@repo/contracts'
 import { and, eq } from 'drizzle-orm'
 
 import {
-  accessEnded,
   agreedToCoach,
   coachSettingsOf,
   timeZoneOf,
+  whyNoAccess,
 } from '@/domain/contexts/athletes'
 import {
   goalEventsOf,
@@ -42,6 +42,7 @@ import {
   WIN_DAYS,
 } from '@/domain/engine'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { dayIn, recordedZone, todayFor } from '@/domain/platform/time-zone'
 
@@ -158,6 +159,9 @@ type CoachServices = Pick<
   CoachPorts,
   'claude' | 'nearCap' | 'rejected' | 'used' | 'failed'
 >
+
+/** What a turn the Coach takes on its own needs too: when access starts to matter, which it checks itself. */
+type OwnTurnServices = CoachServices & { readonly launch: LaunchSettings }
 
 // The Coach's ports for one message, with the tools `uses` keeps; one moment for the whole turn, so its note and every tool count the same today.
 const coachPortsOf = (
@@ -460,7 +464,11 @@ const preparingPorts = (
 }
 
 // Why the Coach may not prepare a Proposal for the Insight, or the Insight; checked at each step that may cost or draft, since a turn can last hours.
-const preparable = async (athlete: AthleteScope, insightId: string) => {
+const preparable = async (
+  athlete: AthleteScope,
+  launch: LaunchSettings,
+  insightId: string
+) => {
   const [row] = await athlete.tx
     .select()
     .from(insights)
@@ -470,7 +478,8 @@ const preparable = async (athlete: AthleteScope, insightId: string) => {
   if (row === undefined || row.passedOn !== null) return 'no open insight'
   if (row.dismissedAt !== null) return 'insight dismissed'
   if (!(await agreedToCoach(athlete))) return 'coach off'
-  if (await accessEnded(athlete)) return 'subscription ended'
+  const noAccess = await whyNoAccess(athlete, launch)
+  if (noAccess !== undefined) return noAccess
   if (!(await coachSettingsOf(athlete)).prepareProposals)
     return 'preparing proposals off'
   return insightOf(row)
@@ -487,11 +496,13 @@ const preparable = async (athlete: AthleteScope, insightId: string) => {
  */
 export const startPreparing = async (
   asAthlete: AsAthlete,
-  services: CoachServices,
+  services: OwnTurnServices,
   insightId: string,
   startedAt: Date
 ): Promise<string> => {
-  const found = await asAthlete((athlete) => preparable(athlete, insightId))
+  const found = await asAthlete((athlete) =>
+    preparable(athlete, services.launch, insightId)
+  )
   if (typeof found === 'string') return found
   const { ports } = preparingPorts(asAthlete, services, insightId)
   return openBatched(
@@ -504,12 +515,14 @@ export const startPreparing = async (
 /** Sends the prepared turn's next call to the model as a batch, or answers how the turn ended instead, ending it once the Insight may no longer have one prepared. */
 export const sendPreparing = async (
   asAthlete: AsAthlete,
-  services: CoachServices,
+  services: OwnTurnServices,
   insightId: string,
   step: { readonly call: number; readonly attempt: number }
 ): Promise<{ readonly batchId: string } | { readonly outcome: string }> => {
   const { id, ports } = preparingPorts(asAthlete, services, insightId)
-  const found = await asAthlete((athlete) => preparable(athlete, insightId))
+  const found = await asAthlete((athlete) =>
+    preparable(athlete, services.launch, insightId)
+  )
   if (typeof found === 'string') {
     await abandonBatched(ports, id)
     return { outcome: found }
@@ -539,11 +552,13 @@ export const readPreparing = (
 /** Runs the tools the call asked for, once the Insight may still have a Proposal prepared; the Insight points at the first Proposal one drafts, if it still points at none. */
 export const answerPreparing = async (
   asAthlete: AsAthlete,
-  services: CoachServices,
+  services: OwnTurnServices,
   insightId: string
 ): Promise<string> => {
   const { id, ports } = preparingPorts(asAthlete, services, insightId)
-  const found = await asAthlete((athlete) => preparable(athlete, insightId))
+  const found = await asAthlete((athlete) =>
+    preparable(athlete, services.launch, insightId)
+  )
   if (typeof found === 'string') {
     await abandonPreparing(asAthlete, services, insightId)
     return found
@@ -652,7 +667,7 @@ const PROPOSING: ReadonlySet<string> = new Set([
  */
 export const writeWorkoutReview = async (
   asAthlete: AsAthlete,
-  services: CoachServices,
+  services: OwnTurnServices,
   {
     activityId,
     again,
@@ -662,7 +677,8 @@ export const writeWorkoutReview = async (
   const ids = workoutReviewIdsOf(activityId)
   const found = await asAthlete(async (athlete) => {
     if (!(await agreedToCoach(athlete))) return 'coach off'
-    if (await accessEnded(athlete)) return 'subscription ended'
+    const noAccess = await whyNoAccess(athlete, services.launch)
+    if (noAccess !== undefined) return noAccess
     const settings = await coachSettingsOf(athlete)
     if (!settings.lookAtActivities) return 'looking at activities off'
     const standing = await whyActivityStandsOut(

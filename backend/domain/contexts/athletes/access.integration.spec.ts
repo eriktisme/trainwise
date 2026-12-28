@@ -2,15 +2,17 @@ import { startTestEnvironment } from '@evandam93/dev-env'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
-  accessEnded,
   addSyntheticAthlete,
   entitlementOf,
   hasAccess,
   signIn,
+  whyNoAccess,
 } from '@/domain/contexts/athletes'
 import { connect, type Connection } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
+import { NO_LAUNCH } from '@/tests/launch'
 
 let api: Connection
 let ownerUrl: string
@@ -32,27 +34,31 @@ const END = new Date('2026-12-28T12:00:00Z')
 const hold = (athleteId: string, active: boolean) =>
   asOwner(
     ownerUrl,
-    `insert into athletes.entitlements (athlete_id, active, ends_at, kind, renews)
-     values ($1, $2, $3, 'paid', $2)`,
+    `insert into athletes.entitlements (athlete_id, active, ends_at, kind, store, renews)
+     values ($1, $2, $3, 'paid', 'app store', $2)`,
     [athleteId, active, END.toISOString()]
   )
 
-const accessAt = (user: string, minutesAfterEnd: number) =>
+const accessAt = (
+  user: string,
+  minutesAfterEnd: number,
+  launch: LaunchSettings = NO_LAUNCH
+) =>
   api.asUser(user, async (scope) => {
     const athlete = await signIn(scope)
     const now = new Date(END.getTime() + minutesAfterEnd * 60_000)
     return {
-      has: await hasAccess(athlete, now),
-      told: (await entitlementOf(athlete, now)).active,
-      ended: await accessEnded(athlete, now),
+      has: await hasAccess(athlete, launch, now),
+      told: (await entitlementOf(athlete, launch, now)).active,
+      why: await whyNoAccess(athlete, launch, now),
     }
   })
 
 const signedIn = (user: string) =>
   api.asUser(user, async (scope) => (await signIn(scope)).athleteId)
 
-const ACCESS = { has: true, told: true, ended: false }
-const ENDED = { has: false, told: false, ended: true }
+const ACCESS = { has: true, told: true, why: undefined }
+const ENDED = { has: false, told: false, why: 'subscription ended' }
 
 describe('access', () => {
   it('goes on for an hour past its end, while a renewal may be on its way', async () => {
@@ -79,5 +85,30 @@ describe('access', () => {
     expect(await accessAt(user, 0)).toEqual(ACCESS)
     await hold(athleteId, false)
     expect(await accessAt(user, 0)).toEqual(ENDED)
+  })
+
+  it('of who never subscribed ends on launch day, without the hour a store gets, unless they joined later', async () => {
+    const user = 'user_never_paid'
+    await signedIn(user)
+    const joined = (at: 'before' | 'after') =>
+      asOwner(
+        ownerUrl,
+        'update athletes.athletes set created_at = $1 where user_id = $2',
+        [
+          new Date(END.getTime() + (at === 'before' ? -1 : 1)).toISOString(),
+          user,
+        ]
+      )
+    const launch = { launchAt: END, betaTesters: 'everyone before launch' }
+
+    await joined('before')
+    expect(await accessAt(user, -1, launch)).toEqual(ACCESS)
+    expect(await accessAt(user, 0, launch)).toEqual(ENDED)
+    await joined('after')
+    expect(await accessAt(user, 1, launch)).toEqual({
+      has: false,
+      told: false,
+      why: 'no subscription',
+    })
   })
 })

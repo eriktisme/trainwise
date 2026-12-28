@@ -1,6 +1,6 @@
-import { accessEnded } from '@/domain/contexts/athletes'
-import { redraftSeasonPlan } from '@/domain/contexts/planning'
+import { redraftSeasonPlan, whyPlanStays } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { messageIdFor, type QueuedMessage, whenRecorded } from '@/domain/outbox'
 
 import { type Delivered, handledAsAthlete, handledWithoutWork } from './handled'
@@ -14,7 +14,8 @@ import { type Delivered, handledAsAthlete, handledWithoutWork } from './handled'
  */
 export const deliverSeasonPlanInputsChanged = async (
   connection: JobsConnection,
-  message: QueuedMessage
+  message: QueuedMessage,
+  launch: LaunchSettings
 ): Promise<Delivered> => {
   const recorded = await whenRecorded(connection, message)
   if (recorded === null || recorded.hasLater)
@@ -24,7 +25,8 @@ export const deliverSeasonPlanInputsChanged = async (
       recorded === null ? 'message forgotten' : 'a later change drafts'
     )
   return handledAsAthlete(connection, message, async (athlete) => {
-    if (await accessEnded(athlete)) return 'subscription ended'
+    const noAccess = await whyPlanStays(athlete, launch)
+    if (noAccess !== undefined) return noAccess
     const drafted = await redraftSeasonPlan(athlete, {
       id: messageIdFor(`season-plan-draft:${message.id}`),
     })

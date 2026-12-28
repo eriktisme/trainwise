@@ -1,9 +1,10 @@
-import { accessEnded } from '@/domain/contexts/athletes'
+import { whyNoAccess } from '@/domain/contexts/athletes'
 import {
   answerMissedWorkouts,
   answerOpenMissedWorkouts,
 } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { messageIdFor, type QueuedMessage } from '@/domain/outbox'
 
 import { type Delivered, handledAsAthlete, handledWithoutWork } from './handled'
@@ -22,7 +23,8 @@ const isDay = (value: unknown): value is string =>
  */
 export const deliverMissedWorkout = async (
   connection: JobsConnection,
-  message: QueuedMessage
+  message: QueuedMessage,
+  launch: LaunchSettings
 ): Promise<Delivered> => {
   const { date } = message.payload
   const id = messageIdFor(`missed-workouts-proposal:${message.id}`)
@@ -30,7 +32,8 @@ export const deliverMissedWorkout = async (
   if (!everyWeek && !isDay(date))
     return handledWithoutWork(connection, message, 'no day')
   return handledAsAthlete(connection, message, async (athlete) => {
-    if (await accessEnded(athlete)) return 'subscription ended'
+    const noAccess = await whyNoAccess(athlete, launch)
+    if (noAccess !== undefined) return noAccess
     const answered = everyWeek
       ? await answerOpenMissedWorkouts(athlete, { id })
       : [await answerMissedWorkouts(athlete, { id, day: String(date) })]

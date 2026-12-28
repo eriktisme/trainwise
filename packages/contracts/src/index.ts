@@ -36,6 +36,7 @@ export {
   endHasPassed,
   hasLapsed,
 } from './entitlements'
+export { Offering, OfferingAnswer } from './offerings'
 export {
   DismissInsight,
   Insight,

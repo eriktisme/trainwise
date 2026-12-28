@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
   entitlementOf,
+  hasAccess,
   signIn,
   storeEntitlement,
 } from '@/domain/contexts/athletes'
@@ -12,6 +13,7 @@ import {
   type JobsConnection,
 } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
+import { NO_LAUNCH } from '@/tests/launch'
 
 import type { EntitlementRead } from './domain/entitlement'
 
@@ -37,20 +39,51 @@ const reading = (active: boolean, endsAt: Date | null): EntitlementRead => ({
   onTrial: false,
 })
 
+const launchOn = (day: number) => ({
+  launchAt: january(day),
+  betaTesters: 'everyone before launch',
+})
+
+const store = (
+  user: string,
+  reads: readonly (readonly [day: number, read: EntitlementRead])[]
+) =>
+  jobs[actForUser](user, async (signedIn) => {
+    const athlete = await signIn(signedIn)
+    for (const [day, read] of reads)
+      await storeEntitlement(athlete, read, january(day))
+  })
+
 /** What is stored after RevenueCat answered each of these, asked on that day of January. */
 const after = async (
   user: string,
   ...reads: readonly (readonly [day: number, read: EntitlementRead])[]
 ) => {
-  await jobs[actForUser](user, async (signedIn) => {
-    const athlete = await signIn(signedIn)
-    for (const [day, read] of reads)
-      await storeEntitlement(athlete, read, january(day))
-  })
+  await store(user, reads)
   // Read on its own, as a request would, since storing one goes on as the role that may write it.
   return jobs[actForUser](user, async (signedIn) =>
-    entitlementOf(await signIn(signedIn), january(1))
+    entitlementOf(await signIn(signedIn), NO_LAUNCH, january(1))
   )
+}
+
+/** The Entitlement on that day of January, after RevenueCat gave the answer on the 2nd, with launch on another. */
+const onDay = async (
+  user: string,
+  { day, launch, read }: { day: number; launch: number; read?: EntitlementRead }
+) => {
+  if (read !== undefined) await store(user, [[2, read]])
+  return jobs[actForUser](user, async (signedIn) => {
+    const athlete = await signIn(signedIn)
+    const entitlement = await entitlementOf(
+      athlete,
+      launchOn(launch),
+      january(day)
+    )
+    expect(await hasAccess(athlete, launchOn(launch), january(day))).toBe(
+      entitlement.active
+    )
+    return entitlement
+  })
 }
 
 const endedOn = (day: number) => ({
@@ -93,5 +126,50 @@ describe('storing an Entitlement', () => {
         [5, reading(false, january(5))]
       )
     ).toMatchObject({ active: true, endsAt: january(30).toISOString() })
+  })
+})
+
+describe('access before launch', () => {
+  it('is free until launch day, wherever that has moved to', async () => {
+    const free = (day: number) => ({
+      active: true,
+      kind: 'granted',
+      endsAt: january(day).toISOString(),
+    })
+
+    expect(await onDay('user_beta', { day: 10, launch: 20 })).toMatchObject(
+      free(20)
+    )
+    expect(await onDay('user_beta', { day: 10, launch: 25 })).toMatchObject(
+      free(25)
+    )
+    expect(await onDay('user_beta', { day: 10, launch: 9 })).toMatchObject(
+      endedOn(9)
+    )
+  })
+
+  it('leaves an Athlete who pays or is in a trial their own Entitlement', async () => {
+    const trial = { ...reading(true, january(15)), onTrial: true }
+    const paid = reading(true, january(15))
+
+    expect(
+      await onDay('user_pays', { day: 10, launch: 20, read: paid })
+    ).toMatchObject({
+      kind: 'paid',
+      store: 'app store',
+      renews: true,
+      endsAt: january(15).toISOString(),
+    })
+    // Their own ended on the 15th, and launch is still to come.
+    expect(
+      await onDay('user_tried', { day: 16, launch: 20, read: trial })
+    ).toEqual({
+      active: true,
+      kind: 'granted',
+      endsAt: january(20).toISOString(),
+      store: null,
+      renews: false,
+      hadTrial: true,
+    })
   })
 })

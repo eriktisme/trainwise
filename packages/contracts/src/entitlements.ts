@@ -16,9 +16,10 @@ export const EntitlementStore = z.enum(['app store', 'play store', 'other'])
 export type EntitlementStore = z.infer<typeof EntitlementStore>
 
 /**
- * Whether the Athlete has access to all of TrainWise, as the server knows it
- * from RevenueCat. An Athlete who never had one gets one that is not active,
- * never null.
+ * Whether the Athlete has access to all of TrainWise, as the server decides:
+ * from what RevenueCat says of their subscription, or without one while
+ * TrainWise gives it, as to everyone before launch. An Athlete who never had
+ * access gets one that is not active, never null.
  */
 export const Entitlement = z.object({
   /** Whether they had access when the API answered; a phone that kept it checks `endsAt` too. */
@@ -40,12 +41,13 @@ export type Entitlement = z.infer<typeof Entitlement>
 /** How long access goes on past its end, so a renewal still on its way from the store does not cut off an Athlete who paid. */
 export const ACCESS_LEEWAY_MS = 60 * 60 * 1000
 
-/** Whether an end date, with its leeway, has passed; the server and the phone both ask this. */
+/** Whether access has passed its end, with the leeway where a store may renew it, never for days TrainWise gave; the server and the phone both ask this. */
 export const endHasPassed = (
-  endsAt: Entitlement['endsAt'],
+  { endsAt, store }: Pick<Entitlement, 'endsAt' | 'store'>,
   now: Date
 ): boolean =>
-  endsAt !== null && Date.parse(endsAt) + ACCESS_LEEWAY_MS <= now.getTime()
+  endsAt !== null &&
+  Date.parse(endsAt) + (store === null ? 0 : ACCESS_LEEWAY_MS) <= now.getTime()
 
 /**
  * Whether the Athlete had access and it ended, which makes TrainWise
@@ -54,7 +56,8 @@ export const endHasPassed = (
  * cannot know that it was renewed.
  */
 export const hasLapsed = (
-  { active, endsAt, renews }: Pick<Entitlement, 'active' | 'endsAt' | 'renews'>,
+  held: Pick<Entitlement, 'active' | 'endsAt' | 'store' | 'renews'>,
   now: Date
 ): boolean =>
-  endsAt !== null && (!active || (!renews && endHasPassed(endsAt, now)))
+  held.endsAt !== null &&
+  (!held.active || (!held.renews && endHasPassed(held, now)))

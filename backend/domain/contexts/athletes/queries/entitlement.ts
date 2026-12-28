@@ -1,7 +1,12 @@
-import { type Entitlement, endHasPassed, hasLapsed } from '@repo/contracts'
+import { type Entitlement, endHasPassed } from '@repo/contracts'
 import { eq, lte, not, or } from 'drizzle-orm'
 
 import type { AthleteScope, Transaction } from '@/domain/db/connection'
+import {
+  betaEndsAt,
+  hasLaunched,
+  type LaunchSettings,
+} from '@/domain/platform/launch'
 import { isoInstant } from '@/domain/platform/time-zone'
 
 import { athletes, entitlements } from '../adapters/tables'
@@ -18,16 +23,13 @@ const NONE: Entitlement = {
 // Jobs never read one from RevenueCat, so without a stored one it counts as granted, and demos and tests keep the Coach.
 const SYNTHETIC_ACCESS: Entitlement = { ...NONE, active: true, kind: 'granted' }
 
-/** The Athlete's Entitlement at `now`; one whose end and its leeway have passed is not active, whatever RevenueCat last said. */
-export const entitlementOf = async (
-  { tx, athleteId }: AthleteScope,
-  now = new Date()
-): Promise<Entitlement> => {
-  // One statement for both, since every Update asks this.
+// One statement for all of it, since every Update asks this.
+const heldBy = async ({ tx, athleteId }: AthleteScope) => {
   const [found] = await tx
     .select({
       synthetic: athletes.synthetic,
-      held: {
+      joinedAt: athletes.createdAt,
+      stored: {
         active: entitlements.active,
         endsAt: entitlements.endsAt,
         kind: entitlements.kind,
@@ -39,31 +41,90 @@ export const entitlementOf = async (
     .from(athletes)
     .leftJoin(entitlements, eq(entitlements.athleteId, athletes.id))
     .where(eq(athletes.id, athleteId))
-  if (found === undefined) return NONE
-  const { held, synthetic } = found
-  if (held === null) return synthetic ? SYNTHETIC_ACCESS : NONE
-  const endsAt = held.endsAt === null ? null : isoInstant(held.endsAt)
-  const active = held.active && !endHasPassed(endsAt, now)
+  return found
+}
+
+const asOf = (
+  stored: NonNullable<Awaited<ReturnType<typeof heldBy>>>['stored'],
+  now: Date
+): Entitlement => {
+  if (stored === null) return NONE
+  const endsAt = stored.endsAt === null ? null : isoInstant(stored.endsAt)
+  const active =
+    stored.active && !endHasPassed({ endsAt, store: stored.store }, now)
   return {
-    ...held,
+    ...stored,
     active,
     endsAt,
-    kind: active ? held.kind : null,
-    renews: active && held.renews,
+    kind: active ? stored.kind : null,
+    renews: active && stored.renews,
+  }
+}
+
+/** What RevenueCat last said of the Athlete, as of `now`, without the access TrainWise gives itself; one whose end and its leeway have passed is not active. */
+export const storedEntitlementOf = async (
+  athlete: AthleteScope,
+  now = new Date()
+): Promise<Entitlement> => asOf((await heldBy(athlete))?.stored ?? null, now)
+
+/**
+ * The Athlete's Entitlement at `now`: their own while it is active, or until
+ * launch a beta tester's. From launch day a beta tester who never subscribed
+ * has one that ended that day, so TrainWise is read-only for them too.
+ */
+export const entitlementOf = async (
+  athlete: AthleteScope,
+  launch: LaunchSettings,
+  now = new Date()
+): Promise<Entitlement> => {
+  const held = await heldBy(athlete)
+  // Another's, which row-level security never shows.
+  if (held === undefined) return NONE
+  const { stored, synthetic, joinedAt } = held
+  if (stored === null && synthetic) return SYNTHETIC_ACCESS
+  const own = asOf(stored, now)
+  const betaEnds = betaEndsAt(launch, joinedAt)
+  if (own.active || betaEnds === undefined) return own
+  if (now >= betaEnds)
+    return { ...own, endsAt: own.endsAt ?? isoInstant(betaEnds) }
+  return {
+    active: true,
+    endsAt: isoInstant(betaEnds),
+    kind: 'granted',
+    store: null,
+    renews: false,
+    hadTrial: own.hadTrial,
   }
 }
 
 /** Whether the Athlete has access to all of TrainWise at `now`; the one question to ask before doing something only access allows. */
 export const hasAccess = async (
   athlete: AthleteScope,
+  launch: LaunchSettings,
   now = new Date()
-): Promise<boolean> => (await entitlementOf(athlete, now)).active
+): Promise<boolean> => (await entitlementOf(athlete, launch, now)).active
 
-/** Whether the Athlete had access and it ended by `now`, so TrainWise only shows them what it has; false for one who never had any. */
-export const accessEnded = async (
+/** Why TrainWise does not do for the Athlete what only access allows. */
+export type NoAccess = 'subscription ended' | 'no subscription'
+
+/** Why the Entitlement gives no access at `now`, or undefined while nothing is held back; one who never had access is held back only from launch day. */
+export const noAccessBy = (
+  { active, endsAt }: Entitlement,
+  launch: LaunchSettings,
+  now: Date
+): NoAccess | undefined => {
+  if (active) return undefined
+  if (endsAt !== null) return 'subscription ended'
+  return hasLaunched(launch, now) ? 'no subscription' : undefined
+}
+
+/** As `noAccessBy`, for the Athlete: what to ask before calling the model, or working on their training on its own. */
+export const whyNoAccess = async (
   athlete: AthleteScope,
+  launch: LaunchSettings,
   now = new Date()
-): Promise<boolean> => hasLapsed(await entitlementOf(athlete, now), now)
+): Promise<NoAccess | undefined> =>
+  noAccessBy(await entitlementOf(athlete, launch, now), launch, now)
 
 /** As trainwise_jobs: every real Athlete RevenueCat knows whose stored Entitlement is not active or ended by `now`, without the leeway, so a renewal is found as soon as it can be. */
 export const athletesWithoutAccess = async (

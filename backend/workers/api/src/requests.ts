@@ -155,6 +155,9 @@ export const updatesBudget = withinBudget('UPDATES_LIMIT')
 // One request per send of up to 50 Commands; 60 a minute drains any backlog, and caps an app stuck in a loop.
 export const commandsBudget = withinBudget('COMMANDS_LIMIT')
 
+// Each asks Clerk at least twice, and the paywall asks once each time it opens, so 10 a minute caps an app stuck in a loop.
+export const offeringBudget = withinBudget('OFFERING_LIMIT')
+
 // Connecting takes two requests, and disconnecting and erasing one each, at Intervals.icu or Hevy; 10 a minute leaves room to retry without one Athlete getting TrainWise throttled.
 export const intervalsBudget = withinBudget('INTERVALS_LIMIT')
 

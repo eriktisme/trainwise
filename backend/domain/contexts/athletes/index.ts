@@ -122,10 +122,13 @@ export {
   consentsOf,
 } from './queries/consents'
 export {
-  accessEnded,
   athletesWithoutAccess,
   entitlementOf,
   hasAccess,
+  noAccessBy,
+  storedEntitlementOf,
+  type NoAccess,
+  whyNoAccess,
 } from './queries/entitlement'
 export {
   isFromRevenueCat,

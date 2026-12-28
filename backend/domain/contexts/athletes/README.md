@@ -103,7 +103,6 @@ The app asks, as [`mobile/README.md`](../../../../mobile/README.md#consents) des
 - **No answer means no**, for all three.
 - **Each goes through its one check.** An import, a call to Claude or a PostHog event added later asks it too.
 - **When and to which words.** Each answer is kept with when the Athlete gave it and the version of the words they saw, `CONSENT_WORDING`, so a later change of words can ask again.
-  Neither is shown to the Athlete.
   Test: `keeps when an answer was first given, when the same one arrives again`.
 - **Health data is withdrawn only by deleting the account**, which erases what it allowed.
   Test: `refuses withdrawing the health data agreement, which only deleting the account does`.
@@ -152,11 +151,9 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 
 RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 
-- **`hasAccess` is the one check**, and a grace period counts.
-- **Once access ended, TrainWise is read-only** (`accessEnded`): nothing calls the model, and `CHANGES_PLAN` names the Commands refused.
-  Who never had access is not held back.
-  Test: `can set up and see their first Season Plan`.
-- **Only RevenueCat's API gives access.** Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
+- **`whyNoAccess` is the one check**, and a grace period counts.
+- **Without access TrainWise is read-only**: `NEEDS_ACCESS` names the Commands refused.
+- **Only RevenueCat's API gives access**, except before launch (`entitlementOf`). Its webhook says whom to ask about, and that they had a trial, which the API stops showing once it ends, so that is never cleared.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The nightly run asks again about everyone without access**, in case a webhook never came.
@@ -196,5 +193,8 @@ None is recorded as the owner's choice, so each is a default.
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
-- Access goes on for 1 hour past its end date, since a renewal arrives just after the old period ends, and a paying Athlete keeps the Coach meanwhile (`ACCESS_LEEWAY_MS`).
-- A Synthetic Athlete has access until a subscription that ended is stored for it, so demos and tests keep working (`SYNTHETIC_ACCESS`).
+- A subscription gives access for 1 hour past its end date, since a renewal arrives just after it (`ACCESS_LEEWAY_MS`).
+- A Synthetic Athlete has access, so demos and tests keep working (`SYNTHETIC_ACCESS`).
+- Everyone is a beta tester, free until launch, provisionally 31 March 2027 and movable (`LAUNCH_AT`, `BETA_TESTERS`).
+- From launch day, who never subscribed may set up and see a first Season Plan, no more (`whyPlanStays`).
+- Without access no Proposal can be accepted, one that eases pain included (`NEEDS_ACCESS`).

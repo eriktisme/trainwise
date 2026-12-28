@@ -5,7 +5,8 @@ import {
 } from '@repo/contracts'
 import type { Context } from 'hono'
 
-import { accessEnded } from '@/domain/contexts/athletes'
+import { whyNoAccess } from '@/domain/contexts/athletes'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import {
   exploreScenario,
   type GoalEventOutlook,
@@ -70,11 +71,12 @@ export const scenarioForPhone = (
 export const answerScenario = async (c: Context<V1>) => {
   const body = ExploreScenario.safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ error: 'invalid scenario' }, 400)
-  const explored = await asSignedInAthlete(c, async (athlete) =>
-    (await accessEnded(athlete))
-      ? 'subscription ended'
-      : exploreScenario(athlete, body.data.change)
+  const explored = await asSignedInAthlete(
+    c,
+    async (athlete) =>
+      (await whyNoAccess(athlete, launchSettingsOf(c.env))) ??
+      exploreScenario(athlete, body.data.change)
   )
-  if (explored === 'subscription ended') return c.json({ error: explored }, 402)
+  if (typeof explored === 'string') return c.json({ error: explored }, 402)
   return c.json(scenarioForPhone(explored))
 }

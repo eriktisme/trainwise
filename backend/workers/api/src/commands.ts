@@ -41,10 +41,11 @@ import {
 import type { AthleteScope } from '@/domain/db/connection'
 import { seedTestSeason } from '@/domain/simulation/seed'
 import { type MessageType, recordMessage } from '@/domain/outbox'
+import { type LaunchSettings, launchSettingsOf } from '@/domain/platform/launch'
 import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
-import { refusedOnceEnded } from './read-only'
+import { refusedWithoutAccess } from './read-only'
 import {
   athleteFieldsOf,
   draftsBudgetOf,
@@ -229,9 +230,6 @@ const COMMAND_HANDLERS = {
   markExercise: announcingPlanInputs(HANDLERS.markExercise),
 } satisfies Required<CommandHandlers<AthleteScope>>
 
-const CHECKED_HANDLERS: Required<CommandHandlers<AthleteScope>> =
-  refusedOnceEnded(COMMAND_HANDLERS)
-
 /*
  * Each Draft the phone asks for runs the Training Engine and stores a whole
  * Season Plan that is never deleted, so a phone stuck in a loop is turned
@@ -239,11 +237,12 @@ const CHECKED_HANDLERS: Required<CommandHandlers<AthleteScope>> =
  */
 const withinDraftBudget =
   (
-    spendDraft: () => Promise<boolean>
+    spendDraft: () => Promise<boolean>,
+    draft: CommandHandler<'draftSeasonPlan', AthleteScope>
   ): CommandHandler<'draftSeasonPlan', AthleteScope> =>
   async (athlete, payload, command) =>
     (await spendDraft())
-      ? CHECKED_HANDLERS.draftSeasonPlan(athlete, payload, command)
+      ? draft(athlete, payload, command)
       : refusedForNow(
           'too many drafts',
           'You asked for a new plan several times in a minute, so this one was not made. Wait a minute, then ask again.'
@@ -265,11 +264,16 @@ const LOCAL_ONLY: ReadonlySet<CommandName> = new Set([
  */
 export const commandHandlersFor = (
   environment: string | undefined,
-  spendDraft: () => Promise<boolean>
+  spendDraft: () => Promise<boolean>,
+  launch: LaunchSettings
 ): CommandHandlers<AthleteScope> => {
+  const checked: Required<CommandHandlers<AthleteScope>> = refusedWithoutAccess(
+    COMMAND_HANDLERS,
+    launch
+  )
   const handlers = {
-    ...CHECKED_HANDLERS,
-    draftSeasonPlan: withinDraftBudget(spendDraft),
+    ...checked,
+    draftSeasonPlan: withinDraftBudget(spendDraft, checked.draftSeasonPlan),
   }
   return environment === 'local'
     ? handlers
@@ -311,7 +315,11 @@ export const answerCommands = async (c: Context<V1>) => {
         sentAt: sentAt === undefined ? undefined : new Date(sentAt),
       },
       // The app asks for a Draft only with a tap, and never while one is on its way, so 3 a minute leaves room after a refusal.
-      handlers: commandHandlersFor(c.env.ENVIRONMENT, draftsBudgetOf(c)),
+      handlers: commandHandlersFor(
+        c.env.ENVIRONMENT,
+        draftsBudgetOf(c),
+        launchSettingsOf(c.env)
+      ),
       asAthlete: (work) => inAthleteTransaction(c, connection, work),
       onError: (error, command) => {
         answered(command, 'failed', errorIdentity(error))

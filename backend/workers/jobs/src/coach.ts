@@ -23,6 +23,7 @@ import {
 import type { JobsConnection } from '@/domain/db/connection'
 import { handleOnce, type QueuedMessage } from '@/domain/outbox'
 import { errorIdentity } from '@repo/contracts'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
@@ -51,12 +52,17 @@ const asAthleteOn =
 type Services = Pick<
   CoachPorts,
   'claude' | 'nearCap' | 'rejected' | 'used' | 'failed'
->
+> & { readonly launch: LaunchSettings }
 
 // What a turn reports, logged, and sent to Sentry under its message's type.
-const servicesFor = (claude: ClaudeSettings, pattern: string): Services => {
+const servicesFor = (
+  claude: ClaudeSettings,
+  launch: LaunchSettings,
+  pattern: string
+): Services => {
   const context = { contexts: { [ROUTE_CONTEXT]: { pattern } } }
   return {
+    launch,
     claude: claudeClient(claude, undefined, () => {
       log({ service: SERVICE, event: 'coach clearing refused' })
       Sentry.captureException(new ClearingRefused(), context)
@@ -166,9 +172,10 @@ export const preparingSteps = (
     use: (connection: JobsConnection) => Promise<T>
   ) => Promise<T>,
   claude: ClaudeSettings,
+  launch: LaunchSettings,
   { athleteId, insightId }: PrepareParams
 ) => {
-  const services = servicesFor(claude, 'prepare proposal')
+  const services = servicesFor(claude, launch, 'prepare proposal')
   // An erased Athlete is no failure, and trying the step again finds them no more either.
   const asAthlete = async <T>(
     work: (asAthlete: AsAthlete) => Promise<T>
@@ -213,6 +220,7 @@ export type { CallUse }
 export const deliverWriteWorkoutReview = (
   connection: JobsConnection,
   claude: ClaudeSettings,
+  launch: LaunchSettings,
   message: QueuedMessage
 ) => {
   const { activityId, again } = message.payload
@@ -223,7 +231,7 @@ export const deliverWriteWorkoutReview = (
       ? async (asAthlete) => {
           const outcome = await writeWorkoutReview(
             asAthlete,
-            servicesFor(claude, message.type),
+            servicesFor(claude, launch, message.type),
             { activityId, again: again === true }
           )
           // Another try may still be running, or died, so it is not handled yet; a try after STALE_MS takes a dead one over.

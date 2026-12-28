@@ -1,6 +1,6 @@
 import {
-  accessEnded,
   timeZonesAcrossAthletes,
+  whyNoAccess,
 } from '@/domain/contexts/athletes'
 import {
   athletesWithApprovedPlans,
@@ -9,6 +9,7 @@ import {
   updateForecasts,
 } from '@/domain/contexts/planning'
 import type { JobsConnection } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { hasLaterAbout, type QueuedMessage } from '@/domain/outbox'
 
 import { addDays } from '@/domain/engine'
@@ -29,7 +30,8 @@ import { reachedMatchingHour } from './matching'
  */
 export const deliverUpdateForecasts = async (
   connection: JobsConnection,
-  message: QueuedMessage
+  message: QueuedMessage,
+  launch: LaunchSettings
 ): Promise<Delivered> => {
   // A burst of Activities, an Import or the nightly run asks many times; the latest alone works them out.
   if (await hasLaterAbout(connection, message))
@@ -40,7 +42,8 @@ export const deliverUpdateForecasts = async (
     )
   return handledAsAthlete(connection, message, async (athlete) => {
     const kept = await updateForecasts(athlete)
-    if (await accessEnded(athlete)) return `${kept} kept`
+    if ((await whyNoAccess(athlete, launch)) !== undefined)
+      return `${kept} kept`
     const recovering = (await offerRaceRecovery(athlete)).filter(
       ({ proposal }) => proposal.status === 'drafted'
     ).length

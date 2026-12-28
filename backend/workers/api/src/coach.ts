@@ -10,7 +10,7 @@ import * as Sentry from '@sentry/cloudflare'
 import type { Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 
-import { accessEnded, agreedToCoach } from '@/domain/contexts/athletes'
+import { agreedToCoach, whyNoAccess } from '@/domain/contexts/athletes'
 import {
   askCoach,
   callsTheModel,
@@ -19,6 +19,7 @@ import {
   SpendNearCap,
   ToolFailed,
 } from '@/domain/contexts/coaching'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import { log, OBJECTIVE_EVENTS } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
@@ -72,9 +73,9 @@ export const answerCoachMessage = async (c: Context<V1>) => {
   const message = AskCoach.safeParse(await c.req.json().catch(() => null))
   if (!message.success) return c.json({ error: 'invalid message' }, 400)
   // Nothing reaches Anthropic until the Athlete turned the Coach on.
-  const { agreed, ended } = await asSignedInAthlete(c, async (athlete) => ({
+  const { agreed, noAccess } = await asSignedInAthlete(c, async (athlete) => ({
     agreed: await agreedToCoach(athlete),
-    ended: await accessEnded(athlete),
+    noAccess: await whyNoAccess(athlete, launchSettingsOf(c.env)),
   }))
   if (!agreed) return c.json({ error: 'coach off' }, 403)
   const takesTurn = await callsTheModel(
@@ -82,7 +83,8 @@ export const answerCoachMessage = async (c: Context<V1>) => {
     message.data.id
   )
   // An answer already kept is the Athlete's own, so only a new one is refused.
-  if (takesTurn && ended) return c.json({ error: 'subscription ended' }, 402)
+  if (takesTurn && noAccess !== undefined)
+    return c.json({ error: noAccess }, 402)
   // Each message can call the model several times, so 10 a minute is a chat's pace; waiting on one already asked spends none of it.
   if (takesTurn && !(await spends(c, 'COACH_LIMIT')))
     return rateLimited(c, 'COACH_LIMIT')

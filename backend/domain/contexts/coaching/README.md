@@ -126,7 +126,7 @@ So the Coach can show one card of their own data beside a short answer: a Week o
 ## Coach consent
 
 The Coach sends the Athlete's words and what it looks up, health data among it, to Anthropic, so nothing calls Claude until the Athlete [turns it on](../athletes/README.md#consents).
-`agreedToCoach` is the check, and `accessEnded` for a [subscription that ended](../athletes/README.md#entitlements); each of the three ways to the model makes both first:
+`agreedToCoach` is the check, and `whyNoAccess` for a [subscription that ended](../athletes/README.md#entitlements); each of the three ways to the model makes both first:
 
 - **A message** is answered 403 with `coach off`, before anything is kept.
   Test: `asks Anthropic nothing until the Athlete turns the Coach on, and nothing once they turn it off`.

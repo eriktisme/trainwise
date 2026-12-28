@@ -42,6 +42,7 @@ import {
   relayWaiting,
   resendLost,
 } from '@/domain/outbox'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import {
@@ -256,7 +257,7 @@ const deliveriesOf = (
       message
     ),
   'season plan inputs changed': (connection, message) =>
-    deliverSeasonPlanInputsChanged(connection, message),
+    deliverSeasonPlanInputsChanged(connection, message, launchSettingsOf(env)),
   'sync activity': (connection, message) =>
     deliverSyncActivity(
       connection,
@@ -286,7 +287,7 @@ const deliveriesOf = (
       message
     ),
   'match activities': (connection, message) =>
-    deliverMatchActivities(connection, message),
+    deliverMatchActivities(connection, message, launchSettingsOf(env)),
   'sync hevy workouts': (connection, message) =>
     deliverHevyRead(connection, importSettings(env), message),
   'sync hevy exercises': (connection, message) =>
@@ -306,17 +307,22 @@ const deliveriesOf = (
       message
     ),
   'workout missed': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'workout no longer missed': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'answer missed workouts': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'update forecasts': (connection, message) =>
-    deliverUpdateForecasts(connection, message),
+    deliverUpdateForecasts(connection, message, launchSettingsOf(env)),
   'prepare proposal': (connection, message) =>
     deliverPrepareProposal(connection, env.PREPARE_PROPOSAL, message),
   'write workout review': (connection, message) =>
-    deliverWriteWorkoutReview(connection, claudeSettings(env), message),
+    deliverWriteWorkoutReview(
+      connection,
+      claudeSettings(env),
+      launchSettingsOf(env),
+      message
+    ),
   'week closed': (connection, message) =>
     deliverWeekClosed(connection, posthogSettings(env), message),
   'read entitlement': (connection, message) =>
@@ -923,6 +929,7 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
     const steps = preparingSteps(
       (use) => withConnection(this.env, use),
       claudeSettings(this.env),
+      launchSettingsOf(this.env),
       event.payload
     )
     const firstMs = Number(this.env.BATCH_POLL_MS)
