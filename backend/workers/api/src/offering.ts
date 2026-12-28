@@ -47,11 +47,11 @@ export const answerOffering = async (c: Context<V1>) => {
     })
   }
   if (lookup.outcome === 'not on waitlist') return offer(c, {})
-  // Settled here rather than on the phone, so one who had a trial is never sent the code.
-  const { hadTrial } = await asSignedInAthlete(c, (athlete) =>
+  // Settled here rather than on the phone, so one who subscribed before, with a trial or not, is never sent the code.
+  const { hadTrial, store } = await asSignedInAthlete(c, (athlete) =>
     entitlementOf(athlete)
   )
-  if (hadTrial) return offer(c, { missedWaitlistOffer: true })
+  if (hadTrial || store !== null) return offer(c, { missedWaitlistOffer: true })
   const code = c.env.WAITLIST_OFFER_CODE
   return offer(c, {
     offering: 'waitlist',

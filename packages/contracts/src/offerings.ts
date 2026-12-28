@@ -10,7 +10,7 @@ export const OfferingAnswer = z.object({
   offering: Offering,
   /** The App Store's code for the first year offer, only with `waitlist`; absent until there is one. */
   offerCode: z.string().optional(),
-  /** They joined the waitlist but get `default`, since they had a trial and the code is for new subscribers only. */
+  /** They joined the waitlist but get `default`, since they had a trial or a subscription before and the code is for new subscribers only. */
   missedWaitlistOffer: z.boolean().default(false),
 })
 

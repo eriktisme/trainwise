@@ -161,8 +161,6 @@ RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 - **Only `trainwise_mirror` writes it**, as with Thresholds.
 - **The nightly run asks again about everyone without access**, in case a webhook never came.
 - **A customer RevenueCat does not have changes nothing**, since that does not say a subscription ended.
-- **A beta tester is granted access until launch**.
-  Test: `has access from their first Update until launch, and not after`.
 
 ## Export Tokens
 
@@ -171,6 +169,7 @@ What it opens is the API's to decide, as [the backend](../../../README.md#export
 
 - **Only its fingerprint is kept**, and the token is shown once.
 - **It names its User**, so the API checks it as that User, under the same row-level security as a session.
+  Searching every Athlete's fingerprints instead would need a role that reads across Athletes, which the API never takes.
   The User's Clerk ID is in it in plain sight: it is an identifier, not a secret.
 - **It runs out**, and the Athlete may renew it.
 - **The Athlete sees when it last opened an Export**, so they notice a use they do not recognise.
@@ -197,5 +196,5 @@ None is recorded as the owner's choice, so each is a default.
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
 - Mobility is opt-in: TrainWise plans it only for an Athlete who ticks it (`leaves out training older than twelve weeks, and mobility`).
-- Launch day is provisionally 31 March 2027 (`LAUNCH_AT`).
-- Everyone using TrainWise before launch is a beta tester (`BETA_TESTERS`).
+- Launch is provisionally 31 March 2027 (`LAUNCH_AT`).
+- Everyone using TrainWise before launch is a beta tester, free until then (`BETA_TESTERS`).

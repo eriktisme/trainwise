@@ -55,16 +55,17 @@ const atClerk = async (path: string, body: unknown): Promise<void> => {
 const signedUp = (id: string, email: string) =>
   atClerk('/_fake/clerk/users', { id, email, verified: true })
 
+const offering = async (user: string) =>
+  OfferingAnswer.parse(await (await as(user, '/v1/offering')).json())
+
 describe('the offering', () => {
-  it('is waitlist for an Athlete whose email is on the waitlist, until they had a trial, and default for one who is not', async () => {
+  it('is waitlist for an Athlete whose email is on the waitlist, and default for one who is not', async () => {
     await atClerk('/v1/waitlist_entries', {
       email_address: 'early@example.com',
       notify: false,
     })
     await signedUp('user_early', 'early@example.com')
     await signedUp('user_later', 'later@example.com')
-    const offering = async (user: string) =>
-      OfferingAnswer.parse(await (await as(user, '/v1/offering')).json())
 
     expect(await offering('user_early')).toEqual({
       offering: 'waitlist',
@@ -75,19 +76,30 @@ describe('the offering', () => {
       offering: 'default',
       missedWaitlistOffer: false,
     })
-
-    const { id } = await me('user_early')
-    await asOwner(
-      ownerUrl,
-      'insert into athletes.entitlements (athlete_id, had_trial) values ($1, true)',
-      [id]
-    )
-    // The code is for new subscribers only.
-    expect(await offering('user_early')).toEqual({
-      offering: 'default',
-      missedWaitlistOffer: true,
-    })
   })
+
+  it.each([
+    ['had a trial', 'user_had_trial', true, null],
+    ['subscribed without one', 'user_subscribed', false, 'app store'],
+  ])(
+    'is default for an Athlete from the waitlist who %s, and says they missed the offer',
+    async (_, user, hadTrial, store) => {
+      const email = `${user}@example.com`
+      await atClerk('/v1/waitlist_entries', { email_address: email })
+      await signedUp(user, email)
+      const { id } = await me(user)
+      await asOwner(
+        ownerUrl,
+        'insert into athletes.entitlements (athlete_id, had_trial, store) values ($1, $2, $3)',
+        [id, hadTrial, store]
+      )
+
+      expect(await offering(user)).toEqual({
+        offering: 'default',
+        missedWaitlistOffer: true,
+      })
+    }
+  )
 
   it('is not guessed while Clerk is failing', async () => {
     await atClerk('/_fake/clerk/users/fail', { status: 503 })

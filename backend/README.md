@@ -563,7 +563,6 @@ The workflow migrates the database, updates the Workers, the trainwise.dev [home
 - **Going back** means reverting on `master` and deploying again.
   A revert keeps any migration that has already run, which is safe because the database only changes in ways the live code survives.
   For data a deploy has damaged, [restoring the database](#restoring-the-database) is the last resort.
-- **Sign-up** is by invitation before launch and open from launch on, as [step 6](first_deploy.md#6-clerk-the-production-instance) of the first deploy sets by hand.
 
 `pnpm cloud:plan`, from `backend/`, shows what a deploy would change, and changes nothing.
 It needs every value the Deploy step of `.github/workflows/deploy.yml` names:
