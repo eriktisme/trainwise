@@ -57,6 +57,16 @@ const withStoreKitConfiguration: ConfigPlugin = (config) =>
     },
   ])
 
+// Without it nobody could subscribe, which only a person trying to would notice.
+if (
+  process.env.EAS_BUILD_PROFILE === 'production' &&
+  process.env.EAS_BUILD_PLATFORM === 'ios' &&
+  !process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY
+)
+  throw new Error(
+    'Set EXPO_PUBLIC_REVENUECAT_IOS_KEY on EAS first, as step 8i of backend/first_deploy.md says.'
+  )
+
 const PRODUCTION_API_URL = 'https://api.trainwise.dev'
 
 const localServices = (): DevEnvInfo | undefined => {

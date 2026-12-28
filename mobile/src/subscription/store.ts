@@ -12,6 +12,7 @@ import Purchases, {
 import { callApi } from '@/api/client'
 import { testOffline } from '@/api/test-offline'
 
+import { buyAs } from './customer'
 import { billed, type Offer, type PricedPlan } from './offer'
 import {
   type Bought,
@@ -36,29 +37,17 @@ let known: Promise<Failure | undefined> | undefined
 // One at a time, so a slow answer for whoever signed out never lands after the next person's.
 let last: Promise<unknown> = Promise.resolve()
 
-const switchTo = async (id: string, key: string): Promise<void> => {
-  try {
-    await Purchases.logIn(id)
-  } catch (error) {
-    if (failureOf(error) === 'offline') throw error
-    // logIn names the last Athlete too, whom RevenueCat refuses once erased; configuring again names only this one, as a restart does.
-    Purchases.configure({ apiKey: key, appUserID: id })
-  }
-}
-
 const identify = async (): Promise<Failure | undefined> => {
-  if (Platform.OS !== 'ios' || !apiKey) return 'failed'
+  if (Platform.OS !== 'ios') return 'failed'
+  if (!apiKey) throw new Error('This build has no RevenueCat key.')
   const me = await callApi('/v1/me', Athlete)
   if (!me.ok) return me.reason === 'offline' ? 'offline' : 'failed'
-  const { id } = me.data
-  if (athleteId === undefined) {
-    // The SDK logs with console.error, also for what the app answers itself, such as no signal or an erased Athlete's ID.
-    Purchases.setLogHandler(() => undefined)
-    if (__DEV__ && typeof FAKE_URL === 'string')
-      await Purchases.setProxyURL(FAKE_URL)
-    Purchases.configure({ apiKey, appUserID: id })
-  } else if (athleteId !== id) await switchTo(id, apiKey)
-  athleteId = id
+  // The SDK logs with console.error, also for what the app answers itself, such as no signal.
+  Purchases.setLogHandler(() => undefined)
+  if (__DEV__ && typeof FAKE_URL === 'string')
+    await Purchases.setProxyURL(FAKE_URL)
+  await buyAs(Purchases, apiKey, me.data.id)
+  athleteId = me.data.id
   return undefined
 }
 
@@ -84,8 +73,7 @@ export const identified = (): Promise<Failure | undefined> => {
 /**
  * Forgets who is signed in, so the next person is tied to the store before
  * anything is bought. The SDK keeps the last Athlete until then: its logOut
- * would make an anonymous customer, and RevenueCat's advice for an app with
- * only its own IDs is logIn with the next one, which moves no purchases.
+ * would make an anonymous customer.
  */
 export const forgetAthlete = (): void => {
   known = undefined
@@ -146,6 +134,9 @@ const settled = async (work: () => Promise<Bought>): Promise<Bought> => {
   const failure = await identified()
   if (failure !== undefined) return failure
   try {
+    // Asked again before every purchase and restore, since one made as someone else cannot be undone.
+    if (apiKey && athleteId !== undefined)
+      await buyAs(Purchases, apiKey, athleteId)
     return await work()
   } catch (error) {
     const outcome = failureOf(error)
@@ -161,7 +152,9 @@ export const restore = async (): Promise<Bought> => {
       ? 'bought'
       : 'nothing to restore'
   )
-  return outcome === 'failed' ? 'not restored' : outcome
+  return outcome === 'failed' || outcome === 'offline'
+    ? 'not restored'
+    : outcome
 }
 
 /** Buys a plan in the store's own sheet. Bought is only the store's word: access waits for TrainWise's. */
@@ -176,7 +169,10 @@ export const buy = (
     try {
       await Purchases.purchasePackage(pack)
     } catch (error) {
-      if (isAlreadyBought(error)) return restore()
+      if (isAlreadyBought(error)) {
+        const restored = await restore()
+        return restored === 'not restored' ? 'unclear' : restored
+      }
       const outcome = purchaseFailure(error)
       if (outcome === 'unclear' || outcome === 'failed')
         Sentry.captureException(error)

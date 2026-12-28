@@ -1135,3 +1135,13 @@ export const draftToAccept = sqliteTable(
   },
   (table) => [check('draft_to_accept_one_row', sql`${table.id} = 1`)]
 )
+
+/** The purchase that ended without a clear answer, with the Draft it was for, if any, until a check or access settles it. */
+export const unclearPurchase = sqliteTable(
+  'unclear_purchase',
+  {
+    id: integer('id').primaryKey(),
+    draftId: text('draft_id'),
+  },
+  (table) => [check('unclear_purchase_one_row', sql`${table.id} = 1`)]
+)

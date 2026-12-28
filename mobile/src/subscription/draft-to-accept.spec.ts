@@ -9,7 +9,9 @@ import { runUpdate } from '@/update/update'
 
 import {
   acceptOnAccess,
+  keepOutcome,
   needsAccess,
+  readUnclearPurchase,
   takeDraftToAccept,
 } from './draft-to-accept'
 
@@ -33,6 +35,14 @@ const access: Entitlement = {
   store: 'app store',
   renews: true,
   hadTrial: true,
+}
+const noAccess: Entitlement = {
+  active: false,
+  endsAt: null,
+  kind: null,
+  store: null,
+  renews: false,
+  hadTrial: false,
 }
 
 const phone = () => {
@@ -67,6 +77,9 @@ describe('accepting a Season Plan', () => {
   it('needs access for the first one, until TrainWise says there is, and again once it ends', async () => {
     const { db, update } = phone()
     await update({ seasonPlans: { current: null, draft } })
+    // An app just updated has not heard about access yet, and before launch everyone has it.
+    expect(needsAccess(db, NOW)).toBe(false)
+    await update({ entitlement: noAccess })
     expect(needsAccess(db, NOW)).toBe(true)
     await update({ entitlement: access })
     expect(needsAccess(db, NOW)).toBe(false)
@@ -76,7 +89,10 @@ describe('accepting a Season Plan', () => {
   it('needs none for a new version of a plan already accepted', async () => {
     const { db, update } = phone()
     const current = planOf(draft.id, '2026-12-07T09:00:00Z')
-    await update({ seasonPlans: { current, draft: newer } })
+    await update({
+      entitlement: noAccess,
+      seasonPlans: { current, draft: newer },
+    })
     expect(needsAccess(db, NOW)).toBe(false)
   })
 })
@@ -101,5 +117,35 @@ describe('the plan an Athlete subscribed for', () => {
       seasonPlans: { current: null, draft: newer },
     })
     expect(takeDraftToAccept(db, NOW)).toBeUndefined()
+  })
+
+  it('is the one tapped last, when an earlier one was kept', async () => {
+    const { db, update } = phone()
+    acceptOnAccess(db, draft.id)
+    await update({
+      entitlement: access,
+      seasonPlans: { current: null, draft: newer },
+    })
+    expect(takeDraftToAccept(db, NOW, newer.id)).toBe(newer.id)
+  })
+
+  it('is accepted after an unclear purchase too, once access arrives', async () => {
+    const { db, update } = phone()
+    await update({
+      entitlement: noAccess,
+      seasonPlans: { current: null, draft },
+    })
+    keepOutcome(db, 'unclear', draft.id, NOW)
+    await update({ entitlement: access })
+    expect(takeDraftToAccept(db, NOW)).toBe(draft.id)
+    expect(readUnclearPurchase(db)).toBeUndefined()
+  })
+
+  it('no longer waits once a check finds no subscription', () => {
+    const { db } = phone()
+    keepOutcome(db, 'unclear', draft.id, NOW)
+    expect(readUnclearPurchase(db)).toBeDefined()
+    keepOutcome(db, 'nothing to restore', undefined, NOW)
+    expect(readUnclearPurchase(db)).toBeUndefined()
   })
 })

@@ -15,14 +15,16 @@ import { Screen } from '@/ui/screen'
 import { LONGER_AFTER_MS } from '@/ui/wait-stage'
 
 import {
-  acceptOnAccess,
   DRAFT_TO_ACCEPT_TABLES,
+  keepOutcome,
   readDraftToAccept,
+  readUnclearPurchase,
+  UNCLEAR_PURCHASE_TABLES,
 } from './draft-to-accept'
 import { ENTITLEMENT_TABLES, hasAccess, readEntitlement } from './entitlement'
 import { whileOpen } from './follow'
 import type { PricedPlan } from './offer'
-import { type Bought, checked } from './outcome'
+import { type Bought, checked, mayBuy } from './outcome'
 import {
   AccessSlow,
   PaywallContent,
@@ -75,23 +77,24 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
   const now = useToday()
   const held = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
   const bought = useLiveQuery(readDraftToAccept, DRAFT_TO_ACCEPT_TABLES)
+  const unclear = useLiveQuery(readUnclearPurchase, UNCLEAR_PURCHASE_TABLES)
   const { offer, reload } = useOffer(offering)
   const reminds = useNotifyPermission() !== 'denied'
   const [chosen, setChosen] = useActionState(choose, 'yearly')
   useUpdatesUntil('access', accessArrived)
 
-  const [outcome, setOutcome] = useActionState(
+  const [attempt, setOutcome] = useActionState(
     (_: Bought | undefined, next: Bought) => next,
     undefined
   )
   // Returned, so the button is busy until it ends and ignores a second tap.
   const run = async (act: () => Promise<Bought>) => {
     const next = await act()
-    if (next === 'bought') {
-      // Kept first, so the plan is accepted even if the app closes now.
-      if (draftId !== undefined) acceptOnAccess(db, draftId)
-    }
-    if (next === 'bought' || next === 'unclear') await awaitAccess(db)
+    // TrainWise may know more than the store said.
+    if (next === 'unclear') await updateNow(db)
+    // Kept before the wait, so the plan is accepted even if the app closes now.
+    keepOutcome(db, next, draftId, new Date())
+    if (next === 'bought') await awaitAccess(db)
     startTransition(() => setOutcome(next))
     return next
   }
@@ -111,10 +114,13 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
     // After the purchase, so iOS's question never lies over the App Store's sheet.
     if (next === 'bought' && trial) NOTIFIER.ask()
   }
+  const outcome = unclear === undefined ? attempt : 'unclear'
+  const check = () =>
+    run(async () => checked(await checkAgain(), (await updateNow(db)).ok))
   // One that has ended since may be bought again, whatever Draft still waits for it.
-  const ended = held !== undefined && !held.active && held.endsAt !== null
+  const lapsed = held !== undefined && !held.active && held.endsAt !== null
   const accepting = draftId !== undefined
-  const slow = outcome === 'bought' || (bought !== undefined && !ended)
+  const slow = outcome === 'bought' || (bought !== undefined && !lapsed)
 
   return (
     <View
@@ -141,12 +147,7 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
               outcome={outcome}
               now={now}
               onBuy={onBuy}
-              onCheck={() =>
-                run(async () => {
-                  const found = await checkAgain()
-                  return checked(found, (await updateNow(db)).ok)
-                })
-              }
+              onCheck={check}
             />
           )
         }
@@ -164,7 +165,7 @@ export function Paywall({ offering, draftId, back, backTo }: PaywallProps) {
             reminds={reminds}
             now={now}
             onReload={reload}
-            onRestore={() => run(restore)}
+            onRestore={() => (mayBuy(outcome) ? run(restore) : check())}
             onTerms={() => WebBrowser.openBrowserAsync(TERMS)}
             onPrivacy={() => WebBrowser.openBrowserAsync(PRIVACY)}
           />

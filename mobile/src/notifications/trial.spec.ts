@@ -97,6 +97,7 @@ describe('the reminder that the trial is ending', () => {
   it.each([
     ['before quiet hours that begin that evening', '18:00', '07:00', [17, 59]],
     ['after quiet hours that end that day', '22:00', '19:00', [19, 0]],
+    ['after quiet hours that begin at midnight', '00:00', '19:00', [19, 0]],
   ] as const)(
     'comes %s, still a full day before the last to cancel',
     async (_, from, until, at) => {

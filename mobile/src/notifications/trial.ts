@@ -28,10 +28,12 @@ export const trialReminderOf = (
   const due = daysBefore(endsAt, REMIND_DAYS_BEFORE)
   // Quiet hours that cross midnight began the evening before when the time is before they end.
   const from = atClock(due, settings.quietFrom)
+  const before = new Date(from.getTime() - 60_000)
   const at = !isQuiet(settings, due)
     ? due
-    : from <= due
-      ? new Date(from.getTime() - 60_000)
+    : // From midnight, just before them is already the day before.
+      from <= due && dayOf(before) === dayOf(due)
+      ? before
       : atClock(due, settings.quietUntil)
   if (at <= now || dayOf(at) !== dayOf(due)) return undefined
   return {

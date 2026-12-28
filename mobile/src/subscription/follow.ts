@@ -6,7 +6,7 @@ import { entitlement } from '@/db/schema'
 import { watchTables } from '@/db/table-changes'
 import { approveDraft } from '@/plan/approve'
 
-import { takeDraftToAccept } from './draft-to-accept'
+import { takeDraftToAccept, waitsFor } from './draft-to-accept'
 import { hasAccess } from './entitlement'
 import { forgetAthlete, identified } from './store'
 
@@ -29,6 +29,7 @@ const accessArrived = (db: Database): void => {
 /** Closes the paywall once TrainWise confirms access, for as long as it is open. */
 export const whileOpen = (db: Database, open: OpenPaywall): (() => void) => {
   paywall = open
+  if (open.draftId !== undefined) waitsFor(db, open.draftId)
   accessArrived(db)
   return () => {
     if (paywall === open) paywall = undefined
