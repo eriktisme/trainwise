@@ -89,7 +89,8 @@ export function PaywallContent({
           <ErrorState title={note.title} message={note.message} />
         </View>
       )}
-      {offer === 'offline' || offer === 'failed' ? (
+      {/* Nothing to choose while an earlier purchase may have gone through. */}
+      {!mayBuy(outcome) ? null : offer === 'offline' || offer === 'failed' ? (
         <View testID="paywall-no-prices">
           <ErrorState
             title={
