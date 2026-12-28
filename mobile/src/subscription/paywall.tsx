@@ -1,6 +1,6 @@
 import { type Href, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { startTransition, useActionState } from 'react'
+import { startTransition, useActionState, useOptimistic } from 'react'
 import { View } from 'react-native'
 
 import { useDatabase } from '@/db/context'
@@ -56,7 +56,7 @@ export function Paywall({ draftId, back, backTo }: PaywallProps) {
   const db = useDatabase()
   const router = useRouter()
   const now = useNow()
-  const held = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
+  const access = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
   const bought = useLiveQuery(readDraftToAccept, DRAFT_TO_ACCEPT_TABLES)
   const unclear = useLiveQuery(readUnclearPurchase, UNCLEAR_PURCHASE_TABLES)
   const { offer, reload } = useOffer()
@@ -83,7 +83,7 @@ export function Paywall({ draftId, back, backTo }: PaywallProps) {
   }
 
   const answered = typeof offer === 'string' ? undefined : offer
-  const trial = held?.hadTrial !== true && (answered?.trial ?? true)
+  const trial = access?.hadTrial !== true && (answered?.trial ?? true)
   const plan =
     answered?.plans.find(({ id }) => id === chosen) ?? answered?.plans[0]
   const close = () => {
@@ -92,6 +92,16 @@ export function Paywall({ draftId, back, backTo }: PaywallProps) {
     else router.replace('/')
   }
   const waitlist = answered?.waitlist
+  // While buying the screen stays as it was, though the purchase is kept as soon as it may exist.
+  const [held, hold] = useOptimistic<
+    { readonly outcome: Bought | undefined } | undefined
+  >(undefined)
+  const outcome =
+    held === undefined
+      ? unclear === undefined
+        ? attempt
+        : 'unclear'
+      : held.outcome
   const look = async (): Promise<Bought> => {
     const store = await checkAgain()
     if (store === 'bought') return store
@@ -102,13 +112,6 @@ export function Paywall({ draftId, back, backTo }: PaywallProps) {
       : found
   }
   const check = () => run(look, true)
-  const [, wait, away] = useActionState(
-    async (_: undefined, work: Promise<unknown>) => {
-      await work
-      return undefined
-    },
-    undefined
-  )
   const buyOrRedeem = async (id: PricedPlan['id']): Promise<Bought> => {
     if (waitlist === undefined) return buy(id)
     const left = await redeem(waitlist, () =>
@@ -119,15 +122,17 @@ export function Paywall({ draftId, back, backTo }: PaywallProps) {
   const onBuy = async () => {
     if (plan === undefined) return
     const work = run(() => buyOrRedeem(plan.id), waitlist !== undefined)
-    startTransition(() => wait(work))
+    startTransition(async () => {
+      hold({ outcome })
+      await work
+    })
     const next = await work
     // After the purchase, so iOS's question never lies over the App Store's sheet.
     if (next === 'bought' && trial) NOTIFIER.ask()
   }
-  // Kept as unclear from the moment they leave for the App Store, but said only once they are back.
-  const outcome = unclear === undefined || away ? attempt : 'unclear'
   const accepting = draftId !== undefined
-  const slow = outcome === 'bought' || stillWaits(bought, held)
+  const slow =
+    held === undefined && (outcome === 'bought' || stillWaits(bought, access))
 
   return (
     <View
