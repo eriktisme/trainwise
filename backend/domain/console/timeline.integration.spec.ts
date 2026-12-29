@@ -191,7 +191,7 @@ describe('the Timeline tab', () => {
     )
     // The second Proposal was withdrawn, which nothing here says, since why can be health data.
     expect(before).toEqual([
-      '2026-12-11 subscription access ended',
+      '2026-12-11 subscription access ended false',
       '2026-12-10 connection intervals.icu lost',
       '2026-12-09 delivery intervals.icu 2026-12-12 failed unreachable false true',
       '2026-12-08 plan proposal declined',
@@ -291,45 +291,21 @@ describe('the Timeline tab', () => {
   it('lists the history of the account at the time of each event, and nothing twice that also stands today', async () => {
     const athleteId = await signUp('user_with_history')
     const hevy = { athlete_id: athleteId, provider: 'hevy' }
-    const happened = (
-      kind: string,
-      at: string | null,
-      recorded_at: string,
-      detail: Readonly<Record<string, unknown>> = {}
-    ) =>
-      insert('athletes.account_history', {
-        athlete_id: athleteId,
-        kind,
-        happened_at: at,
-        recorded_at,
-        ...detail,
-      })
-    const sent = { provider: 'hevy', delivery_date: '2026-12-09' }
-    // Told of late, and listed when it happened.
-    await happened('signed in', '2026-12-01T08:00:00Z', '2026-12-08T08:00:00Z')
-    for (const [kind, at] of [
-      ['connection made', '2026-12-02T08:00:00Z'],
-      ['connection removed', '2026-12-03T08:00:00Z'],
-      ['connection made', '2026-12-04T08:00:00Z'],
-    ] as const)
-      await happened(kind, at, at, { provider: 'hevy' })
-    await happened('subscription renewal off', null, '2026-12-05T08:00:00Z')
-    await happened(
-      'delivery failed',
-      '2026-12-06T08:00:00Z',
-      '2026-12-06T08:00:00Z',
-      { ...sent, failure: 'unreachable' }
-    )
-    await happened(
-      'delivery sent',
-      '2026-12-07T08:00:00Z',
-      '2026-12-07T08:00:00Z',
-      sent
-    )
-    await happened(
-      'subscription ended',
-      '2026-12-08T08:00:00Z',
-      '2026-12-09T08:00:00Z'
+    // The sign-in and the end were told of late, and the renewal's own time never.
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.account_history (athlete_id, kind, happened_at, recorded_at, provider, failure, delivery_date)
+       select $1, kind, happened + interval '8 hours', recorded + interval '8 hours', provider, failure, day from (values
+         ('signed in', timestamptz '2026-12-01Z', timestamptz '2026-12-08Z', null, null, null::date),
+         ('connection made', '2026-12-02Z', '2026-12-02Z', 'hevy', null, null),
+         ('connection removed', '2026-12-03Z', '2026-12-03Z', 'hevy', null, null),
+         ('connection made', '2026-12-04Z', '2026-12-04Z', 'hevy', null, null),
+         ('subscription renewal off', null, '2026-12-05Z', null, null, null),
+         ('delivery failed', '2026-12-06Z', '2026-12-06Z', 'hevy', 'unreachable', '2026-12-09'),
+         ('delivery sent', '2026-12-07Z', '2026-12-07Z', 'hevy', null, '2026-12-09'),
+         ('subscription ended', '2026-12-08Z', '2026-12-09Z', null, null, null)
+       ) as h (kind, happened, recorded, provider, failure, day)`,
+      [athleteId]
     )
     // What stands today: all of it in the history, but for one Delivery from before it began.
     await insert('providers.connections', {
@@ -358,29 +334,17 @@ describe('the Timeline tab', () => {
 
     const { rows } = (await timelineOf(athleteId)).events.all
 
-    expect(
-      rows
-        .slice(1)
-        .map((event) =>
-          [
-            event.day,
-            event.kind,
-            'became' in event ? event.became : null,
-            'status' in event ? event.status : null,
-          ]
-            .filter((word) => word !== null)
-            .join(' ')
-        )
-    ).toEqual([
-      '2026-12-08 subscription ended',
-      '2026-12-07 delivery sent',
-      '2026-12-06 delivery failed',
-      '2026-12-05 subscription renewal off',
-      '2026-12-04 connection made',
-      '2026-12-03 connection removed',
-      '2026-12-02 connection made',
+    expect(rows.slice(1).map(line)).toEqual([
+      '2026-12-08 subscription ended false',
+      '2026-12-07 delivery hevy 2026-12-09  sent  false',
+      '2026-12-06 delivery hevy 2026-12-09  failed unreachable true',
+      // Listed when TrainWise learned of it, and saying so.
+      '2026-12-05 subscription renewal off true',
+      '2026-12-04 connection hevy made',
+      '2026-12-03 connection hevy removed',
+      '2026-12-02 connection hevy made',
       '2026-12-01 sign-in',
-      '2026-11-30 delivery sent',
+      '2026-11-30 delivery hevy 2026-12-10 sent  false false',
     ])
   })
 
