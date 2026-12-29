@@ -90,6 +90,7 @@ export const updatePageForPhone = (
     weeklyReview,
     readiness,
     coachTurns,
+    coachLimitRaisedAt,
     conversations,
     workoutReviews,
     exerciseChanges,
@@ -288,6 +289,12 @@ export const updatePageForPhone = (
                 },
         }),
     ...(coachTurns === null ? {} : { coachTurns: coachTurns.turns }),
+    ...(coachLimitRaisedAt === undefined
+      ? {}
+      : {
+          coachLimitRaisedAt:
+            coachLimitRaisedAt === null ? null : isoInstant(coachLimitRaisedAt),
+        }),
     ...(conversations === null
       ? {}
       : {

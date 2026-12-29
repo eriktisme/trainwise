@@ -18,7 +18,6 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import type { CoachTurnOutcome } from '@/db/schema'
 import { subscribeAgain } from '@/subscription/ended'
-import { formatLongDay } from '@/format/format'
 import { WITHOUT_COACH } from '@/pain/advice'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
@@ -33,9 +32,11 @@ import {
 } from './cards/now'
 import { changedSince } from './cards/view'
 
+import { overCapWords } from './limit'
 import { PainDrafts } from './pain-draft-card'
+import { useCoachStatus } from './status'
 import { TimeOffDrafts } from './time-off-draft-card'
-import { resumesOnOf, stepsOf, toolsInBrief, type TurnRow } from './turn'
+import { stepsOf, toolsInBrief, type TurnRow } from './turn'
 
 const readUpdatedAt = (db: Database) => readUpdate(db)?.updatedAt ?? null
 
@@ -222,6 +223,33 @@ const UNANSWERED: Partial<
   },
 }
 
+/** That the month's limit stopped this turn, and what the Athlete can do now. */
+function OverCap({ turn }: { readonly turn: TurnRow }) {
+  const { title, next } = overCapWords(turn, useCoachStatus())
+  return (
+    <View
+      testID="coach-over-cap"
+      accessible
+      className="flex-row items-start gap-2.5 rounded-xl bg-surface p-3"
+    >
+      <Icon
+        name="clock"
+        size={20}
+        line={20}
+        colorClassName="accent-foreground"
+      />
+      <View className="flex-1 gap-0.5">
+        <Text className="text-md font-medium">{title}</Text>
+        {next === undefined ? null : (
+          <Text variant="caption" tone="foreground">
+            {next}
+          </Text>
+        )}
+      </View>
+    </View>
+  )
+}
+
 function Ending({
   turn,
   onRetry,
@@ -235,29 +263,7 @@ function Ending({
         The Coach could not answer that. Try asking another way.
       </Text>
     )
-  if (turn.outcome === 'over cap')
-    return (
-      <View
-        testID="coach-over-cap"
-        accessible
-        className="flex-row items-start gap-2.5 rounded-xl bg-surface p-3"
-      >
-        <Icon
-          name="clock"
-          size={20}
-          line={20}
-          colorClassName="accent-foreground"
-        />
-        <View className="flex-1 gap-0.5">
-          <Text className="text-md font-medium">
-            The Coach has reached this month’s limit
-          </Text>
-          <Text variant="caption" tone="foreground">
-            {`It answers again on ${formatLongDay(new Date(`${resumesOnOf(turn)}T00:00:00`))}. Your plan, changes waiting and Something hurts work as usual.`}
-          </Text>
-        </View>
-      </View>
-    )
+  if (turn.outcome === 'over cap') return <OverCap turn={turn} />
   // Turning it on happens on the Coach tab, which says what it sends to Anthropic first.
   if (turn.outcome === 'coach off')
     return (

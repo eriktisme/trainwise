@@ -8,7 +8,8 @@ import { formatTime } from '../../../../audit/time'
 import type { Look } from '../tabs/tab'
 import { emailToConnectAgain } from './actions'
 import { ActionItem } from './action-item'
-import { FAULT, GONE, SYNTHETIC } from './words'
+import { FAULT, GONE } from './result'
+import { SYNTHETIC } from './words'
 
 const ASKED: Readonly<Record<Exclude<Asked['outcome'], 'failed'>, string>> = {
   sent: 'The email was sent. The check says when they have connected again.',

@@ -340,6 +340,14 @@ describe('erasing an account', () => {
       'insert into support.tickets (athlete_id, confirmed, automatic) values ($1, true, false), ($2, true, false)',
       [erased, kept]
     )
+    // A raised Spend Cap; spend-cap.integration.spec.ts raises one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into coaching.spend_cap_raises (athlete_id, month, cap_micros)
+         values ($1, '2026-12-01', 15000000)`,
+        [athleteId]
+      )
     // An operator's look; audit-log.integration.spec.ts opens an Athlete for real.
     for (const athleteId of [erased, kept])
       await asOwner(

@@ -3,21 +3,14 @@
 import type { AthleteChecks, DidAgain } from '@repo/contracts'
 import { useState, useTransition } from 'react'
 
-import { formatTime } from '../../../../audit/time'
 import { Checks } from '../checks/checks'
+import { RaiseSpendCap } from '../spend-cap/raise-spend-cap'
 import type { Look } from '../tabs/tab'
 import { doAgain, runChecks } from './actions'
 import { ActionItem } from './action-item'
 import { ConnectAgain } from './connect-again'
-import {
-  ACTIONS,
-  changeOf,
-  FAULT,
-  GONE,
-  lostNames,
-  outcomeWords,
-  SYNTHETIC,
-} from './words'
+import { FAULT, GONE, Result } from './result'
+import { ACTIONS, lostNames, outcomeWords, SYNTHETIC } from './words'
 
 interface Said {
   readonly at: string
@@ -26,7 +19,7 @@ interface Said {
   readonly before: AthleteChecks
 }
 
-const Result = ({
+const Outcome = ({
   said: { at, did, before },
   action,
   checks,
@@ -38,27 +31,14 @@ const Result = ({
   if (did === null) return GONE
   if (did === 'fault') return FAULT
   if (did.outcome === 'synthetic') return SYNTHETIC
-  const change = changeOf(action.what, before, checks)
   return (
-    <>
-      <p className="text-pretty">
-        <time dateTime={at}>{formatTime(at)} UTC</time>: {outcomeWords(did)}
-      </p>
-      {change !== null && (
-        <>
-          <p className="mt-1 font-medium">{change.check}</p>
-          {change.fresh.length > 0 && (
-            <ul className="mt-1 flex flex-col gap-1 text-muted">
-              {change.fresh.map((line) => (
-                <li key={line} className="text-pretty">
-                  {line}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </>
+    <Result
+      at={at}
+      words={outcomeWords(did)}
+      check={action.what}
+      before={before}
+      checks={checks}
+    />
   )
 }
 
@@ -93,7 +73,7 @@ const Action = ({
       why={look.why}
       onConfirm={confirm}
       result={
-        said !== null && <Result said={said} action={action} checks={checks} />
+        said !== null && <Outcome said={said} action={action} checks={checks} />
       }
     />
   )
@@ -148,6 +128,7 @@ export const ChecksAndActions = ({
                 onChecks={setChecks}
               />
             ))}
+            <RaiseSpendCap look={look} checks={checks} onChecks={setChecks} />
             {lost !== null && <ConnectAgain look={look} names={lost} />}
           </ul>
         )}

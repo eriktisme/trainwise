@@ -20,9 +20,9 @@ import {
   costOf,
   crossesAlert,
   isCoachModel,
+  isNearCap,
   monthStartOf,
   mostOf,
-  NEAR_CAP,
   UnpricedModel,
 } from '../domain/spend'
 import {
@@ -101,13 +101,13 @@ export const openBatched = async (
   const progress = await ports.turns.progress(ask.id)
   if (progress === null) return 'answering'
   if (progress.messages.length > 0) return 'open'
-  const spent = await ports.turns.spentSince(monthStartOf(ports.now()))
-  if (spent >= NEAR_CAP) return settle(ports, ask.id, progress, 'over cap')
+  const spend = await ports.turns.spendSince(monthStartOf(ports.now()))
+  if (isNearCap(spend)) return settle(ports, ask.id, progress, 'over cap')
   await ports.turns.keep(
     ask.id,
     [
       { role: 'user', content: ask.text },
-      { role: 'system', content: turnNote(await ports.today(), spent) },
+      { role: 'system', content: turnNote(await ports.today(), spend) },
     ],
     []
   )
@@ -141,8 +141,8 @@ export const sendBatched = async (
     ports.failed(new SendLost())
     return { outcome: await settle(ports, id, progress, 'failed') }
   }
-  const spent = await ports.turns.spentSince(monthStartOf(ports.now()))
-  if (spent >= NEAR_CAP)
+  const spend = await ports.turns.spendSince(monthStartOf(ports.now()))
+  if (isNearCap(spend))
     return { outcome: await settle(ports, id, progress, 'over cap') }
   const params = requestOf(
     ports.tools(() => {}),
@@ -328,11 +328,12 @@ export const collectBatched = async (
       [...progress.messages, { role: 'assistant', content: message.content }],
       cost
     )
-    const spent = await ports.turns.spentSince(monthStartOf(ports.now()))
-    if (crossesAlert(spent - cost, spent)) ports.nearCap()
+    const spend = await ports.turns.spendSince(monthStartOf(ports.now()))
+    if (crossesAlert(spend.spentMicros - cost, spend)) ports.nearCap()
   }
-  const pastNearCap =
-    (await ports.turns.spentSince(monthStartOf(ports.now()))) >= NEAR_CAP
+  const pastNearCap = isNearCap(
+    await ports.turns.spendSince(monthStartOf(ports.now()))
+  )
   const use: CallUse = {
     calls: 1,
     inputTokens: message.usage.input_tokens,

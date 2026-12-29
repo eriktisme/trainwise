@@ -20,6 +20,7 @@ import {
 import type { InsightKind, InsightReason } from '@/domain/engine'
 
 import type { ToolCall } from '../app/ports'
+import { HIGHEST_SPEND_CAP, SPEND_CAP } from '../domain/spend'
 import type { Suggestion } from '../domain/insight'
 
 // Grants, policies and FORCE are in the coaching_access migration, which drizzle-kit cannot write.
@@ -198,4 +199,31 @@ export const lostSends = coachingSchema
     athleteId: uuid('athlete_id').notNull(),
     sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
   })
+  .enableRLS()
+
+/**
+ * Each time the owner raised one Athlete's Spend Cap for one calendar month.
+ * The highest of a month is its cap, so a row is only ever added: nothing
+ * lowers a cap, and a month without one has the default.
+ */
+export const spendCapRaises = coachingSchema
+  .table(
+    'spend_cap_raises',
+    {
+      athleteId: uuid('athlete_id').notNull(),
+      // The first day of the month, in UTC.
+      month: date('month', { mode: 'string' }).notNull(),
+      capMicros: integer('cap_micros').notNull(),
+      raisedAt: timestamp('raised_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (table) => [
+      primaryKey({ columns: [table.athleteId, table.month, table.capMicros] }),
+      check(
+        'spend_cap_raises_cap',
+        sql`${table.capMicros} > ${sql.raw(String(SPEND_CAP))} and ${table.capMicros} <= ${sql.raw(String(HIGHEST_SPEND_CAP))}`
+      ),
+    ]
+  )
   .enableRLS()

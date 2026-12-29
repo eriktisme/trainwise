@@ -33,11 +33,6 @@ export const ACTIONS: readonly {
   },
 ]
 
-export const GONE = 'This Athlete no longer exists.'
-
-export const FAULT =
-  'The console got no answer, so this may or may not have been asked for. The Audit tab says which, and the fault is in the logs.'
-
 /** The names of the Connections the checks say are lost, or null when none is. */
 export const lostNames = ({ activities }: AthleteChecks): string | null => {
   if (!('connections' in activities)) return null
@@ -74,12 +69,12 @@ const BEFORE: Readonly<Record<ShownCheck['outcome'], string>> = {
   'could not check': 'had no answer',
 }
 
-const checkOf = (checks: AthleteChecks, what: DoneAgain) =>
+const checkOf = (checks: AthleteChecks, what: keyof AthleteChecks) =>
   shownChecks(checks).find(({ check }) => check === what)
 
 /** What the check behind an action says now against before it, with each line of evidence that is new. */
 export const changeOf = (
-  what: DoneAgain,
+  what: keyof AthleteChecks,
   before: AthleteChecks,
   now: AthleteChecks
 ): { readonly check: string; readonly fresh: readonly string[] } | null => {

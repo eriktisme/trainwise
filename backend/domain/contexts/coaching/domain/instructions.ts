@@ -12,7 +12,7 @@ import {
 } from '@/domain/engine'
 
 import { shownDay } from './display'
-import { SPEND_CAP } from './spend'
+import type { Spend } from './spend'
 
 // Each code as a line the Coach reads, such as `week-load` (share, target): what it means.
 const meanings = (table: Readonly<Record<string, ReasonMeaning>>): string =>
@@ -154,5 +154,8 @@ Each of your turns comes with a note of today's date in the athlete's time zone 
 You can use tools in at most ${MAX_CALLS - 1} rounds before you answer, so read what the question needs, asking for tools in one round when one does not depend on another. The athlete sees only what you write after your last tool call, so call tools without first saying what you will look up, and put your whole answer after the last one: your explanation, the why from the rules behind a draft, and any safety advice. If you reach the limit, answer from what you have read and say what you could not check.`
 
 /** The note each turn adds after the Athlete's message: today, and the share of the month's spend left, never as money. */
-export const turnNote = (today: string, spent: number): string =>
-  `Today is ${shownDay(today, today).display}, ${today}. AI spend left this month: ${Math.max(0, Math.floor(((SPEND_CAP - spent) / SPEND_CAP) * 100))}%.`
+export const turnNote = (
+  today: string,
+  { spentMicros, capMicros }: Spend
+): string =>
+  `Today is ${shownDay(today, today).display}, ${today}. AI spend left this month: ${Math.max(0, Math.floor(((capMicros - spentMicros) / capMicros) * 100))}%.`

@@ -81,12 +81,17 @@ Most of what a check finds is put right by a job TrainWise already has, so an op
 
 What only the Athlete can put right, a lost Connection, they are [emailed about](../support/README.md#what-trainwise-sends).
 
+## Raising the Spend Cap
+
+`raiseSpendCap` raises one Athlete's [Spend Cap](../contexts/coaching/README.md#the-spend-cap) for the current month.
+A raise is added, never changed, and the month's highest counts.
+Its `raised_at` is its Audit Line's time, which finds the amount.
+
 ## The Activities and Delivery tab
 
 `openDeliveryTab` in `delivery.ts` answers where a missing run or a Workout that never reached the watch stopped.
 
 - **It never disagrees with the checks.** Both list Connections and Deliveries through `shownConnectionsOf` and `shownDeliveriesOf` in `checks.ts`, and the second alone decides which Delivery is `wrong`.
-  The tab reads later than the page, so it may be newer.
 - **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
 - **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
 
@@ -111,9 +116,7 @@ What only the Athlete can put right, a lost Connection, they are [emailed about]
 - **It invents no time.** Sign-ins, and each change of a Connection, a subscription or a Delivery, come from [the account's history](../contexts/athletes/README.md#account-history).
   One RevenueCat gives no time for is listed when TrainWise learned of it, and says so.
 - **Nothing is listed twice.** What stands today is added only where the history lacks it: from before it began, or a Delivery still being sent.
-- **Answers to Threshold Proposals are not listed.**
 - **No gaps.** Each source reads its newest by the time it is listed under, one more than the tab shows, so a cut list never makes older events look complete.
-  Each kind has a list of its own, `MOST_EVENTS` long like the whole.
 - **No health data.** It never says why a Draft or a Proposal was made, or that a Proposal was withdrawn.
 - **Days are the Athlete's,** in the zone their phone last sent, or UTC without one.
 
