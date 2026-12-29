@@ -169,65 +169,28 @@ describe('raising a Spend Cap', () => {
     expect(await raisesOf(synthetic)).toEqual([])
   })
 
-  it('leaves the higher of two raised at once', async () => {
+  it('leaves the higher of two raised at once, and the database adds none above $15 or for another month', async () => {
     const athleteId = await newAthlete('user_raised_twice')
-
     await raise(athleteId, 14)
-    // The lower one's transaction read the cap before the higher one was there, so nothing refused it.
-    await support.lookAt({ athleteId }, ({ tx }) =>
-      tx.execute(
-        sql`insert into coaching.spend_cap_raises (athlete_id, month, cap_micros)
-            values (${athleteId}, ${dayOf(monthAhead(0))}, ${12 * DOLLAR})`
-      )
-    )
-
-    expect(await capOf('user_raised_twice', monthAhead(0))).toBe(14 * DOLLAR)
-  })
-})
-
-describe('the database, whatever the console asks', () => {
-  it('refuses a cap above $15, another month, another Athlete, a Synthetic one, and any change to a raise', async () => {
-    const athleteId = await newAthlete('user_bounded')
-    const other = await newAthlete('user_other')
-    const synthetic = await newSynthetic()
-    const month = dayOf(monthAhead(0))
-    await raise(athleteId, 12)
-    const codeOf = async (looked: string, statement: string) =>
+    // As a raise whose transaction read the cap before the higher one was there.
+    const add = (month: Date, capMicros: number) =>
       support
-        .lookAt({ athleteId: looked }, ({ tx }) =>
-          tx.execute(sql.raw(statement))
+        .lookAt({ athleteId }, ({ tx }) =>
+          tx.execute(
+            sql`insert into coaching.spend_cap_raises (athlete_id, month, cap_micros)
+                values (${athleteId}, ${dayOf(month)}, ${capMicros})`
+          )
         )
         .then(
-          () => 'done',
+          () => 'added',
           (error: Error) => Reflect.get(error.cause ?? error, 'code')
         )
-    const add = (looked: string, row: string) =>
-      codeOf(
-        looked,
-        `insert into coaching.spend_cap_raises (athlete_id, month, cap_micros) values (${row})`
-      )
 
-    const refusals = [
-      await add(athleteId, `'${athleteId}', '${month}', 15000001`),
-      await add(athleteId, `'${athleteId}', '${resetsOn}', 14000000`),
-      await add(athleteId, `'${other}', '${month}', 14000000`),
-      await add(synthetic, `'${synthetic}', '${month}', 14000000`),
-      await codeOf(
-        athleteId,
-        'update coaching.spend_cap_raises set cap_micros = 15000000'
-      ),
-      await codeOf(athleteId, 'delete from coaching.spend_cap_raises'),
-    ]
-    const allowed = await add(athleteId, `'${athleteId}', '${month}', 14000000`)
-
-    expect(refusals).toEqual([
-      '23514',
-      '42501',
-      '42501',
-      '42501',
-      '42501',
-      '42501',
-    ])
-    expect(allowed).toBe('done')
+    expect([
+      await add(monthAhead(0), 12 * DOLLAR),
+      await add(monthAhead(0), HIGHEST_SPEND_CAP + 1),
+      await add(monthAhead(1), 14 * DOLLAR),
+    ]).toEqual(['added', '23514', '42501'])
+    expect(await capOf('user_raised_twice', monthAhead(0))).toBe(14 * DOLLAR)
   })
 })

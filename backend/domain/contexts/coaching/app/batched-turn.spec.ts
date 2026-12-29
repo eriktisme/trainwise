@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest'
 import {
   collectBatched,
   MOST_TRIES,
+  openBatched,
   sendBatched,
   SendLost,
   sweepLostSends,
 } from './batched-turn'
-import { COACH_MODEL, SPEND_CAP } from '../domain/spend'
+import { COACH_MODEL, HIGHEST_SPEND_CAP, SPEND_CAP } from '../domain/spend'
 import type { CoachPorts, LostSend } from './ports'
 
 const SENT = Date.parse('2026-12-18T12:00:00Z')
@@ -121,6 +122,14 @@ const PROGRESS = {
   toolCalls: [],
 }
 
+// Anthropic's result file of the turn's first call.
+const answering =
+  (result: object, attempt = 1) =>
+  () => ({
+    asResponse: async () =>
+      new Response(JSON.stringify({ custom_id: `turn-1-${attempt}`, result })),
+  })
+
 describe('a reply that stopped part-way', () => {
   it.each([
     { reason: 'refusal', ends: 'declined' },
@@ -138,15 +147,7 @@ describe('a reply that stopped part-way', () => {
       const ports = {
         now: () => new Date(SENT),
         claude: {
-          get: () => ({
-            asResponse: async () =>
-              new Response(
-                JSON.stringify({
-                  custom_id: 'turn-1-1',
-                  result: { type: 'succeeded', message },
-                })
-              ),
-          }),
+          get: answering({ type: 'succeeded', message }),
         },
         turns: {
           progress: async () => PROGRESS,
@@ -191,12 +192,7 @@ describe('a call that gave no reply', () => {
       const reported: unknown[] = []
       const ports = {
         claude: {
-          get: () => ({
-            asResponse: async () =>
-              new Response(
-                JSON.stringify({ custom_id: `turn-1-${attempt}`, result })
-              ),
-          }),
+          get: answering(result, attempt),
         },
         turns: {
           progress: async () => PROGRESS,
@@ -299,5 +295,75 @@ describe('a call that gave no reply', () => {
       outcome: 'failed',
     })
     expect(reported).toEqual([expect.any(SendLost)])
+  })
+})
+
+describe('a raised Spend Cap', () => {
+  // Each step at a month's spend, past 80% of the default cap or at 80% of the raised one; an answer costs 24 micros.
+  const stepsAt = async (spentMicros: number) => {
+    let alerts = 0
+    const message = {
+      model: COACH_MODEL,
+      content: [{ type: 'tool_use', id: 'c1', name: 'week', input: {} }],
+      stop_reason: 'tool_use',
+      usage: { input_tokens: 1, output_tokens: 2 },
+    }
+    const ports = {
+      now: () => new Date(SENT),
+      today: async () => '2026-12-18',
+      tools: () => [],
+      claude: {
+        beta: {
+          messages: { batches: { create: async () => ({ id: 'made' }) } },
+        },
+        get: answering({ type: 'succeeded', message }),
+      },
+      batches: {
+        sent: async () => undefined,
+        sending: async () => {},
+        keep: async () => true,
+      },
+      turns: {
+        find: async () => null,
+        start: async () => true,
+        progress: async () => PROGRESS,
+        spendSince: async () => ({
+          spentMicros,
+          capMicros: HIGHEST_SPEND_CAP,
+        }),
+        keep: async () => {},
+        hold: async () => {},
+        reply: async () => {},
+        finish: async () => {},
+      },
+      nearCap: () => (alerts += 1),
+    } as unknown as CoachPorts
+    const step = { call: 1, attempt: 1 }
+    return {
+      opened: await openBatched(
+        ports,
+        { id: 'turn', conversationId: 'c', text: 'Look into it.' },
+        new Date(SENT)
+      ),
+      sent: await sendBatched(ports, 'turn', step),
+      next: (await collectBatched(ports, 'turn', { ...step, batchId: 'made' }))
+        .next,
+      alerts,
+    }
+  }
+
+  it('lets unasked work go on past 80% of the default, and stops it and tells TrainWise at 80% of its own', async () => {
+    expect(await stepsAt(SPEND_CAP * 0.8)).toEqual({
+      opened: 'open',
+      sent: { batchId: 'made' },
+      next: 'tools',
+      alerts: 0,
+    })
+    expect(await stepsAt(HIGHEST_SPEND_CAP * 0.8)).toEqual({
+      opened: 'over cap',
+      sent: { outcome: 'over cap' },
+      next: 'over cap',
+      alerts: 1,
+    })
   })
 })

@@ -163,7 +163,9 @@ export const toolsInBrief = (tools: readonly string[]): string | undefined => {
 }
 
 /** The day the Coach answers again after a turn over this month's limit, YYYY-MM-DD: the first of the next month in UTC, as TrainWise counts it. */
-const resumesOnOf = (turn: Pick<TurnRow, 'askedAt' | 'resumesOn'>): string =>
+export const resumesOnOf = (
+  turn: Pick<TurnRow, 'askedAt' | 'resumesOn'>
+): string =>
   turn.resumesOn ??
   new Date(
     Date.UTC(turn.askedAt.getUTCFullYear(), turn.askedAt.getUTCMonth() + 1, 1)

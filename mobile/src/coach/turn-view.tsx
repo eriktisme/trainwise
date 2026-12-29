@@ -18,7 +18,6 @@ import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import type { CoachTurnOutcome } from '@/db/schema'
 import { subscribeAgain } from '@/subscription/ended'
-import { formatLongDay } from '@/format/format'
 import { WITHOUT_COACH } from '@/pain/advice'
 import { useToday } from '@/format/today'
 import { dayOf } from '@/plan/days'
@@ -33,9 +32,11 @@ import {
 } from './cards/now'
 import { changedSince } from './cards/view'
 
+import { overCapWords } from './limit'
 import { PainDrafts } from './pain-draft-card'
+import { useCoachStatus } from './status'
 import { TimeOffDrafts } from './time-off-draft-card'
-import { pausedUntil, stepsOf, toolsInBrief, type TurnRow } from './turn'
+import { stepsOf, toolsInBrief, type TurnRow } from './turn'
 
 const readUpdatedAt = (db: Database) => readUpdate(db)?.updatedAt ?? null
 
@@ -222,16 +223,9 @@ const UNANSWERED: Partial<
   },
 }
 
-const readLimitRaisedAt = (db: Database) =>
-  readUpdate(db)?.coachLimitRaisedAt ?? null
-
-/** That the month's limit stopped this message: until when, or that it no longer does. */
+/** That the month's limit stopped this turn, and what the Athlete can do now. */
 function OverCap({ turn }: { readonly turn: TurnRow }) {
-  const until = pausedUntil(
-    turn,
-    dayOf(useToday()),
-    useLiveQuery(readLimitRaisedAt, UPDATE_TABLES)
-  )
+  const { title, next } = overCapWords(turn, useCoachStatus())
   return (
     <View
       testID="coach-over-cap"
@@ -245,16 +239,12 @@ function OverCap({ turn }: { readonly turn: TurnRow }) {
         colorClassName="accent-foreground"
       />
       <View className="flex-1 gap-0.5">
-        <Text className="text-md font-medium">
-          {until === undefined
-            ? 'The Coach had reached its limit for the month'
-            : 'The Coach has reached this month’s limit'}
-        </Text>
-        <Text variant="caption" tone="foreground">
-          {until === undefined
-            ? 'That has passed, so you can ask this again.'
-            : `It answers again on ${formatLongDay(new Date(`${until}T00:00:00`))}. Your plan, changes waiting and Something hurts work as usual.`}
-        </Text>
+        <Text className="text-md font-medium">{title}</Text>
+        {next === undefined ? null : (
+          <Text variant="caption" tone="foreground">
+            {next}
+          </Text>
+        )}
       </View>
     </View>
   )

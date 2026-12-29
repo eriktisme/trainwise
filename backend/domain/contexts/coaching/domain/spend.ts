@@ -47,7 +47,7 @@ const DEAREST = {
 // The Message Batches API bills every token at half, cache reads and writes included.
 const BATCH_SHARE = 0.5
 
-/** Roughly how many characters of streamed text make one token; hidden thinking streams none, so a call that broke off counts without it. */
+/** Roughly how many characters of streamed text make one token. */
 export const CHARS_PER_TOKEN = 4
 
 /** Whether `model` is Claude Opus 5.5, by its alias or a dated snapshot of it. */
