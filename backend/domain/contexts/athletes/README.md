@@ -156,8 +156,8 @@ RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
 It lives here because other contexts may call this one, which calls none of theirs.
 
 - **A row is only ever added**, through `recordHistory`, in the transaction of the change itself.
-- **Only closed lists**: no free text, no other service's ID, and no place or device.
-- **RevenueCat does not say when an Athlete cancelled or got a refund**, so `happened_at` is then null.
+- **Only closed lists**: no free text, no other service's ID, place or device.
+- **RevenueCat does not say when an Athlete cancelled or was refunded**, so `happened_at` is null.
 - **The sign-in at sign-up may be missing**, since the User may have no Athlete yet.
 
 ## Export Tokens

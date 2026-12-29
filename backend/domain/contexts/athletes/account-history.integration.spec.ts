@@ -113,9 +113,13 @@ describe('the history of a subscription', () => {
             endsAt: january(24),
             storePeriodEndsAt: january(24),
           },
-        ]
+        ],
+        [25, { ...OVER, storePeriodEndsAt: january(8) }]
       )
-    ).toEqual([['subscription started', january(1)]])
+    ).toEqual([
+      ['subscription started', january(1)],
+      ['subscription ended', january(24)],
+    ])
     expect(await historyAfter('user_granted', [2, GRANTED], [9, OVER])).toEqual(
       []
     )

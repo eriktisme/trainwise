@@ -108,7 +108,7 @@ Everything is deleted as `trainwise_erasure`, so an eraser with a wrong filter s
 - **It deletes, and reads no more than the column each delete is filtered by**, on every table an eraser names, through policies that hold it to the Athlete whose User the transaction names.
 - **It changes only the audit log**, moving that Athlete's own lines to an ID that is not theirs, marked erased.
 - **It adds only two things**: a token to revoke later, which it cannot read back, and the transaction's own User to `athletes.erased_users`.
-- **Two runs take it too**, across Athletes: the nightly one to forget an erased User after a day and an account's history after 90, and the hourly one to forget a lost send.
+- **Two runs take it too**, across Athletes: the nightly one to forget an erased User after a day and account history after 90, the hourly one to forget a lost send.
 - **Only the jobs Worker's login may take it**, and does not inherit it, so a transaction holds it only by asking.
 
 Tests: `only deletes, and moves audit lines off the Athlete, reading no more than the column each delete is filtered by`, and the one after it for its policies.
