@@ -59,7 +59,7 @@ Most support questions come down to a handful of failures, so opening an Athlete
   They run one after another, so a stalled one holds the page up by about the second [each query may take](#what-is-guaranteed).
 - **A fault is reported.** One that breaks is logged as `<name> check failed` and sent to Sentry; one that only took too long is not.
 - **No line of their own.** They are part of opening the page, `opened_athlete`; anything read later, such as a tab, is another look.
-- **Two are missing.** Whether the Athlete has access and whether their app is current wait until TrainWise stores a subscription and an app version.
+- **Two are missing.** Whether the Athlete has access is not checked yet, and whether their app is current waits until TrainWise stores an app version.
 
 ## The Activities and Delivery tab
 
@@ -69,6 +69,19 @@ Most support questions come down to a handful of failures, so opening an Athlete
   The tab reads later than the page, so it may be newer.
 - **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
 - **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
+
+## The Timeline tab
+
+`openTimelineTab` in `timeline.ts` puts what the contexts already store in one order, so the owner can say what happened on a day.
+`timeline.integration.spec.ts` holds these rules:
+
+- **It records nothing new.** An event is listed only when its time is stored, so sign-ins, a Connection before the present one, and a subscription starting or renewing are missing, and the tab says so.
+  Of a Delivery only the last change is kept, and nothing once its Workout leaves the plan or its day has passed.
+  Answers to Threshold Proposals are stored but not listed.
+- **No gaps.** Each source reads its newest by the time it is listed under, one more than the tab shows, so a cut list never makes older events look complete.
+  Each kind has a list of its own, `MOST_EVENTS` long like the whole.
+- **No health data.** It never says why a Draft or a Proposal was made, or that a Proposal was withdrawn.
+- **Days are the Athlete's,** in the zone their phone last sent, or UTC without one.
 
 ## The health data gate
 

@@ -21,14 +21,11 @@ import {
 import { use } from 'react'
 
 import { formatDate, formatDay, formatTime } from '../../../../../audit/time'
+import { Gated } from '../gated'
 import { More } from '../more'
 import { Section } from '../section'
 import type { AthleteTab } from '../tab'
 import { readPlanTab } from './actions'
-
-const Gated = () => (
-  <span className="text-muted">Behind the health data gate</span>
-)
 
 const Week = ({
   week,

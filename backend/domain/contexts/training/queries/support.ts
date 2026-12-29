@@ -49,6 +49,43 @@ export const recentActivitiesOf = (
     .orderBy(desc(activities.startedAt), desc(activities.id))
     .limit(limit)
 
+/** An Activity by when TrainWise first stored it, which one changed at its Provider later keeps. */
+export interface StoredActivity extends Pick<
+  RecentActivity,
+  'date' | 'sport' | 'status'
+> {
+  readonly storedAt: Date
+}
+
+/** The Activities TrainWise stored last, at most `limit`, newest stored first. */
+export const storedActivitiesOf = (
+  { tx, athleteId }: ConsoleScope,
+  limit: number
+): Promise<StoredActivity[]> =>
+  tx
+    .select({
+      storedAt: activities.createdAt,
+      date: dayOfActivity,
+      sport: activities.sport,
+      status: activityMatches.status,
+    })
+    .from(activities)
+    .leftJoin(
+      activityMatches,
+      and(
+        eq(activityMatches.activityId, activities.id),
+        eq(activityMatches.athleteId, athleteId)
+      )
+    )
+    .where(eq(activities.athleteId, athleteId))
+    // An Import stores a page at once, so those of one instant stand by their own day.
+    .orderBy(
+      desc(activities.createdAt),
+      desc(activities.startedAt),
+      desc(activities.id)
+    )
+    .limit(limit)
+
 /** When TrainWise first stored the newest Activity it has from each Provider; one changed there later keeps its time. */
 export const newestActivityStoredOf = async ({
   tx,

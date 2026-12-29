@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNull, ne, sql } from 'drizzle-orm'
 
 import type { ConsoleScope } from '@/domain/db/connection'
 import type { Reason } from '@/domain/engine'
@@ -157,6 +157,38 @@ export const proposalStandingsOf = async (
       answeredAt: null,
     }
   })
+}
+
+/** An answer the Athlete gave to a Proposal. */
+export interface ProposalAnswered {
+  readonly answer: 'accepted' | 'declined'
+  readonly answeredAt: Date
+}
+
+/** The newest answers to Proposals, at most `limit`, newest first, however long ago each was drafted; one withdrawn is no answer of the Athlete's. */
+export const proposalAnswersOf = async (
+  { tx, athleteId }: ConsoleScope,
+  limit: number
+): Promise<ProposalAnswered[]> => {
+  const rows = await tx
+    .select({
+      answer: proposalAnswers.answer,
+      answeredAt: proposalAnswers.answeredAt,
+    })
+    .from(proposals)
+    .innerJoin(proposalAnswers, eq(proposalAnswers.proposalId, proposals.id))
+    .where(
+      and(
+        eq(proposals.athleteId, athleteId),
+        ne(proposalAnswers.answer, 'withdrawn')
+      )
+    )
+    .orderBy(desc(proposalAnswers.answeredAt), desc(proposals.id))
+    .limit(limit)
+  return rows.map(({ answer, answeredAt }) => ({
+    answer: answer === 'approved' ? 'accepted' : 'declined',
+    answeredAt,
+  }))
 }
 
 /** The Goal Events on `from` or later, soonest first. */
