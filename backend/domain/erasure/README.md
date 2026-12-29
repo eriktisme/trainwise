@@ -34,7 +34,7 @@ Each step done twice changes nothing, so the same request, sent again, finishes 
    A send with no batch recorded yet is kept as a lost send, which names no one, and the hourly sweep deletes any batch it made, once that batch ended.
    Test: `waits on no send still on its way, and the hourly sweep deletes the batch it made`.
 5. **The rows.** One transaction, acting for the Athlete and only if they are still the User's the API named, keeps a token still to revoke, runs every context's eraser and remembers the erased User.
-   It also deletes unmatched [support Tickets](../support/README.md) from the User's confirmed addresses, which the API asks Clerk for first.
+   It also deletes unmatched [support Tickets](../support/README.md) from the User's confirmed addresses, asked of Clerk first.
    A batch recorded since step 4 makes it delete nothing, so the retry deletes that batch first.
 6. **The RevenueCat customer.** The same transaction ends by blocking the Athlete's ID at RevenueCat, which deletes the customer for good, and rolls back when that fails, so an Athlete who keeps their account keeps their subscription.
    Test: `keeps every row while RevenueCat is unavailable or refuses, so the Athlete can keep their account`.
