@@ -26,9 +26,8 @@ import {
   isCoachModel,
   monthStartOf,
   mostOf,
-  NEAR_CAP,
+  nearCapOf,
   resumesOn,
-  SPEND_CAP,
   UnpricedModel,
 } from '../domain/spend'
 import type { CoachPorts, Emit, ToolCall, Turn, TurnUse } from './ports'
@@ -105,10 +104,7 @@ export const askCoach = async (
   emit: Emit
 ): Promise<CoachEnding> => {
   // Unasked, the Coach leaves the rest of the month's spend for the Athlete's own questions.
-  const cap =
-    ask.insightId === undefined && ask.activityId === undefined
-      ? SPEND_CAP
-      : NEAR_CAP
+  const unasked = ask.insightId !== undefined || ask.activityId !== undefined
   emit({ type: 'working' })
   const now = ports.now()
   const kept = await ports.turns.find(ask.id)
@@ -151,7 +147,10 @@ export const askCoach = async (
   }
   let effort: TurnUse['effort'] = EFFORT.start
   const monthStart = monthStartOf(now)
-  let spent = await ports.turns.spentSince(monthStart)
+  let spend = await ports.turns.spendSince(monthStart)
+  const pastCap = () =>
+    spend.spentMicros >=
+    (unasked ? nearCapOf(spend.capMicros) : spend.capMicros)
   const count = async (called: Called) => {
     if (!isCoachModel(called.model))
       ports.failed(new UnpricedModel(called.model))
@@ -164,9 +163,9 @@ export const askCoach = async (
     use.micros += cost
     await ports.turns.spend(ask.id, cost)
     // Read again rather than added up here, so a message answered alongside counts too.
-    const before = spent
-    spent = await ports.turns.spentSince(monthStart)
-    if (crossesAlert(before, spent)) ports.nearCap()
+    const before = spend.spentMicros
+    spend = await ports.turns.spendSince(monthStart)
+    if (crossesAlert(before, spend)) ports.nearCap()
   }
   // The call being streamed, until what it used is counted.
   let open: { readonly currentMessage: Called | undefined } | undefined
@@ -195,14 +194,14 @@ export const askCoach = async (
     return next(request)
   }
   const work = async () => {
-    if (spent >= cap) outcome = 'over cap'
+    if (pastCap()) outcome = 'over cap'
     else {
       const earlier = await ports.turns.history(ask.conversationId)
       const history = earlier.flatMap((turn) => turn.messages)
       const asked: BetaMessageParam[] = [
         question,
         // After the Athlete's words, so the cached prefix holds every earlier turn.
-        { role: 'system', content: turnNote(await ports.today(), spent) },
+        { role: 'system', content: turnNote(await ports.today(), spend) },
       ]
       // Fixed for the whole turn, so each call clears the same old tool answers and the cache holds.
       const cleared = clearedToolUses(earlier, now)
@@ -299,7 +298,7 @@ export const askCoach = async (
           answer = written === '' ? noted : written
           if (answer !== '') streaming({ type: 'text', text: answer })
         }
-        if (unanswered && spent >= cap) {
+        if (unanswered && pastCap()) {
           outcome = 'over cap'
           break
         }

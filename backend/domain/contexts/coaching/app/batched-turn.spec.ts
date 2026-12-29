@@ -8,7 +8,7 @@ import {
   SendLost,
   sweepLostSends,
 } from './batched-turn'
-import { COACH_MODEL } from '../domain/spend'
+import { COACH_MODEL, SPEND_CAP } from '../domain/spend'
 import type { CoachPorts, LostSend } from './ports'
 
 const SENT = Date.parse('2026-12-18T12:00:00Z')
@@ -151,7 +151,7 @@ describe('a reply that stopped part-way', () => {
         turns: {
           progress: async () => PROGRESS,
           reply: async () => {},
-          spentSince: async () => 0,
+          spendSince: async () => ({ spentMicros: 0, capMicros: SPEND_CAP }),
           finish: async (_run: unknown, { answer }: { answer: string }) =>
             answers.push(answer),
         },
@@ -269,7 +269,7 @@ describe('a call that gave no reply', () => {
       },
       turns: {
         progress: async () => PROGRESS,
-        spentSince: async () => 0,
+        spendSince: async () => ({ spentMicros: 0, capMicros: SPEND_CAP }),
         hold: async () => {},
       },
       today: async () => '2026-12-18',

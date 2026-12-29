@@ -360,7 +360,7 @@ Some things are never granted to `trainwise_console`, because they are health da
 - **The athlete's own words:** Conversations, and the `name` of an Activity or a Goal Event, which may say what hurts.
 - **Keys:** Export Tokens and a Connection's sealed tokens.
 
-Test: `only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log and the outbox`.
+Test: `only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log, the outbox and the raises of a Spend Cap`.
 
 **Guard this login as if it could read health data**, whatever it is granted.
 

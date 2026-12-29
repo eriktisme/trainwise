@@ -478,12 +478,19 @@ export const storePage = (
     if (page.import !== undefined) writeImportProgress(tx, page.import)
     // After Availability and the Chosen Sports, so setup's guards never see the first Update done without what it brought, and bounce.
     // Updated only once caught up, so a screen never claims to be current halfway through.
-    writeUpdateState(
-      tx,
-      page.hasMore
-        ? { cursor: page.cursor, failure: null }
-        : { cursor: page.cursor, failure: null, updatedAt: now }
-    )
+    writeUpdateState(tx, {
+      cursor: page.cursor,
+      failure: null,
+      ...(page.hasMore ? {} : { updatedAt: now }),
+      ...(page.coachLimitRaisedAt === undefined
+        ? {}
+        : {
+            coachLimitRaisedAt:
+              page.coachLimitRaisedAt === null
+                ? null
+                : new Date(page.coachLimitRaisedAt),
+          }),
+    })
   })
 }
 

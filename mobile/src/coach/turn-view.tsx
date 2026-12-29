@@ -35,7 +35,7 @@ import { changedSince } from './cards/view'
 
 import { PainDrafts } from './pain-draft-card'
 import { TimeOffDrafts } from './time-off-draft-card'
-import { resumesOnOf, stepsOf, toolsInBrief, type TurnRow } from './turn'
+import { pausedUntil, stepsOf, toolsInBrief, type TurnRow } from './turn'
 
 const readUpdatedAt = (db: Database) => readUpdate(db)?.updatedAt ?? null
 
@@ -222,6 +222,44 @@ const UNANSWERED: Partial<
   },
 }
 
+const readLimitRaisedAt = (db: Database) =>
+  readUpdate(db)?.coachLimitRaisedAt ?? null
+
+/** That the month's limit stopped this message: until when, or that it no longer does. */
+function OverCap({ turn }: { readonly turn: TurnRow }) {
+  const until = pausedUntil(
+    turn,
+    dayOf(useToday()),
+    useLiveQuery(readLimitRaisedAt, UPDATE_TABLES)
+  )
+  return (
+    <View
+      testID="coach-over-cap"
+      accessible
+      className="flex-row items-start gap-2.5 rounded-xl bg-surface p-3"
+    >
+      <Icon
+        name="clock"
+        size={20}
+        line={20}
+        colorClassName="accent-foreground"
+      />
+      <View className="flex-1 gap-0.5">
+        <Text className="text-md font-medium">
+          {until === undefined
+            ? 'The Coach had reached its limit for the month'
+            : 'The Coach has reached this month’s limit'}
+        </Text>
+        <Text variant="caption" tone="foreground">
+          {until === undefined
+            ? 'That has passed, so you can ask this again.'
+            : `It answers again on ${formatLongDay(new Date(`${until}T00:00:00`))}. Your plan, changes waiting and Something hurts work as usual.`}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
 function Ending({
   turn,
   onRetry,
@@ -235,29 +273,7 @@ function Ending({
         The Coach could not answer that. Try asking another way.
       </Text>
     )
-  if (turn.outcome === 'over cap')
-    return (
-      <View
-        testID="coach-over-cap"
-        accessible
-        className="flex-row items-start gap-2.5 rounded-xl bg-surface p-3"
-      >
-        <Icon
-          name="clock"
-          size={20}
-          line={20}
-          colorClassName="accent-foreground"
-        />
-        <View className="flex-1 gap-0.5">
-          <Text className="text-md font-medium">
-            The Coach has reached this month’s limit
-          </Text>
-          <Text variant="caption" tone="foreground">
-            {`It answers again on ${formatLongDay(new Date(`${resumesOnOf(turn)}T00:00:00`))}. Your plan, changes waiting and Something hurts work as usual.`}
-          </Text>
-        </View>
-      </View>
-    )
+  if (turn.outcome === 'over cap') return <OverCap turn={turn} />
   // Turning it on happens on the Coach tab, which says what it sends to Anthropic first.
   if (turn.outcome === 'coach off')
     return (

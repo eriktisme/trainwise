@@ -28,6 +28,7 @@ import {
   raceRecapsOf,
   smallerWinsOfWeek,
   workoutReviewsOf,
+  spendCapRaisedAt,
 } from '@/domain/contexts/coaching'
 import {
   askForHevyWorkouts,
@@ -263,6 +264,11 @@ export const gatherUpdatePage = async (
     // A whole list, so only the last page carries it, and only to a phone that keeps the turns it is about.
     conversations:
       last && asked.wantsCoachTurns ? await conversationsOf(scope) : null,
+    // As for Conversations, since a turn says that the limit was reached.
+    coachLimitRaisedAt:
+      last && asked.wantsCoachTurns
+        ? await spendCapRaisedAt(scope, asked.now)
+        : undefined,
     // As for Conversations, since the turns carry the Workout Reviews themselves.
     workoutReviews:
       last && asked.wantsCoachTurns ? await workoutReviewsOf(scope) : null,

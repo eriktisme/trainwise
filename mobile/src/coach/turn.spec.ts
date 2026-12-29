@@ -50,11 +50,24 @@ describe('the Spend Cap on the phone', () => {
   }
 
   it('pauses the Coach until the first of next month, and not after', () => {
-    expect(pausedUntil(overCap, '2026-12-31')).toBe('2027-01-01')
-    expect(pausedUntil(overCap, '2027-01-01')).toBeUndefined()
+    expect(pausedUntil(overCap, '2026-12-31', null)).toBe('2027-01-01')
+    expect(pausedUntil(overCap, '2027-01-01', null)).toBeUndefined()
     expect(
-      pausedUntil({ ...overCap, outcome: 'answered' }, '2026-12-30')
+      pausedUntil({ ...overCap, outcome: 'answered' }, '2026-12-30', null)
     ).toBeUndefined()
+  })
+
+  it('lets the Athlete ask again once it is raised, until a later answer reaches it again', () => {
+    const raisedAt = new Date('2026-12-30T12:00:00Z')
+
+    expect(pausedUntil(overCap, '2026-12-30', raisedAt)).toBeUndefined()
+    expect(
+      pausedUntil(
+        { ...overCap, askedAt: new Date('2026-12-30T15:00:00Z') },
+        '2026-12-30',
+        raisedAt
+      )
+    ).toBe('2027-01-01')
   })
 })
 

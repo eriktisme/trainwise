@@ -51,7 +51,10 @@ const coach = (check: CoachCheck): Said => {
   if (reached)
     return {
       evidence,
-      fix: `Tell them the Coach answers again from ${resets}. Nothing in TrainWise raises the Spend Cap.`,
+      fix:
+        check.capMicros < check.highestCapMicros
+          ? `Tell them the Coach answers again from ${resets}, or raise the Spend Cap below.`
+          : `Tell them the Coach answers again from ${resets}. Their Spend Cap cannot go higher.`,
     }
   return {
     evidence,
