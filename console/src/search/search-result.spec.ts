@@ -1,8 +1,10 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { SearchResult } from './search-result'
+
+vi.mock('../app/athletes/[id]/actions', () => ({}))
 
 const athlete = {
   id: '0198f2c4-7d1e-7a3b-8c5d-1234567890ab',
@@ -13,6 +15,7 @@ const shown = (synthetic: boolean) =>
   renderToStaticMarkup(
     createElement(SearchResult, {
       answer: { outcome: 'found', athlete: { ...athlete, synthetic } },
+      asked: new FormData(),
     })
   )
 

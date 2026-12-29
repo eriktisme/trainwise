@@ -8,13 +8,11 @@ import { useId } from 'react'
 import { REASON_FIELD, TICKET_FIELD } from './why'
 import { REASON_WORDS } from './words'
 
-/** Asks why, inside any form that looks at an Athlete or acts for one; `whyOf` reads the answer. It starts with nothing chosen, so the audit log never holds a reason nobody gave, except beside the ticket being answered. */
+/** Asks why, inside any form that looks at an Athlete or acts for one; `whyOf` reads the answer. It starts with nothing chosen, so the audit log never holds a reason nobody gave. */
 export const ReasonPicker = ({
   ticketRequired = false,
-  answering,
 }: {
   readonly ticketRequired?: boolean
-  readonly answering?: number
 }) => {
   const id = useId()
   return (
@@ -27,7 +25,7 @@ export const ReasonPicker = ({
           id={`${id}-reason`}
           name={REASON_FIELD}
           required
-          defaultValue={answering === undefined ? '' : 'answering_ticket'}
+          defaultValue=""
           className="w-56"
         >
           <NativeSelectOption value="" disabled>
@@ -51,7 +49,6 @@ export const ReasonPicker = ({
           id={`${id}-ticket`}
           name={TICKET_FIELD}
           type="number"
-          defaultValue={answering}
           required={ticketRequired}
           inputMode="numeric"
           min={1}

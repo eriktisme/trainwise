@@ -11,7 +11,9 @@ import { useActionState, useState, useTransition } from 'react'
 
 import { formatTime } from '../../../audit/time'
 import { whyWords } from '../../../audit/words'
-import { Athlete } from '../../athletes/[id]/athlete'
+import { REASON_FIELD, TICKET_FIELD } from '../../../audit/why'
+import { openAthlete } from '../../athletes/[id]/actions'
+import { Opened as OpenedAthlete } from '../../athletes/[id]/athlete'
 import { moveTicket, openTicket, type OpenedTicket } from './actions'
 
 const STATE_WORDS: Readonly<Record<TicketState, string>> = {
@@ -81,12 +83,49 @@ const Opened = ({ ticket }: { readonly ticket: OneTicket }) => (
             The sender&apos;s address is on this Athlete&apos;s account. That
             does not prove they wrote it.
           </p>
-          <Athlete id={ticket.athleteId} answering={ticket.number} />
+          <AthleteBeside id={ticket.athleteId} ticketNumber={ticket.number} />
         </>
       )}
     </aside>
   </div>
 )
+
+/** Its Athlete, opened by one press, for the ticket being answered. */
+const AthleteBeside = ({
+  id,
+  ticketNumber,
+}: {
+  readonly id: string
+  readonly ticketNumber: number
+}) => {
+  const [opened, open, opening] = useActionState(
+    (_before: unknown, form: FormData) =>
+      openAthlete(id, null, form).catch(() => null),
+    undefined
+  )
+  if (opened?.status === 'opened')
+    return <OpenedAthlete page={opened.page} why={opened.why} Heading="h2" />
+  return (
+    <form action={open} className="flex flex-col items-start gap-4">
+      <div>
+        <h2 className="text-xl font-semibold">Athlete</h2>
+        <p className="mt-2 font-mono text-sm text-muted">{id}</p>
+      </div>
+      <input type="hidden" name={REASON_FIELD} value="answering_ticket" />
+      <input type="hidden" name={TICKET_FIELD} value={ticketNumber} />
+      <Button type="submit" disabled={opening}>
+        {opening ? 'Opening the Athlete' : 'Open the Athlete'}
+      </Button>
+      <p role="status" className="text-sm empty:hidden">
+        {opened?.status === 'not found' && 'This Athlete no longer exists.'}
+        {opened === null &&
+          'The Athlete could not be opened. Try again; the fault is in the logs.'}
+      </p>
+    </form>
+  )
+}
+
+const focus = (heading: HTMLElement | null) => heading?.focus()
 
 const Head = ({
   number,
@@ -114,7 +153,14 @@ const Head = ({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-1 text-xl font-semibold">Ticket {number}</h1>
+        {/* What was pressed is gone, so the keyboard and a screen reader go on from here. */}
+        <h1
+          ref={focus}
+          tabIndex={-1}
+          className="mr-1 text-xl font-semibold outline-none"
+        >
+          Ticket {number}
+        </h1>
         <Badge variant="secondary">{STATE_WORDS[state]}</Badge>
         <Button
           variant="outline"

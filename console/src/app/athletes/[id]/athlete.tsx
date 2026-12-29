@@ -10,30 +10,28 @@ import { formatDay } from '../../../audit/time'
 import { whyWords } from '../../../audit/words'
 import { openAthlete } from './actions'
 import { ChecksAndActions } from './do-again/do-again'
+import { useFromSearch } from './opened-athletes'
 import { AthleteTabs } from './tabs/athlete-tabs'
 
-/** One Athlete, shown only once the operator says why. */
-export const Athlete = ({
-  id,
-  answering,
-}: {
-  readonly id: string
-  /** The ticket this Athlete is shown beside, filled in as the reason. */
-  readonly answering?: number
-}) => {
-  const Heading = answering === undefined ? 'h1' : 'h2'
+/** One Athlete, shown only once the operator says why, here or in the search that found them. */
+export const Athlete = ({ id }: { readonly id: string }) => {
+  const fromSearch = useFromSearch().byId[id]
   const [opened, open, opening] = useActionState(
     openAthlete.bind(null, id),
     null
   )
+  if (fromSearch !== undefined)
+    return (
+      <Opened key={fromSearch.at} page={fromSearch.page} why={fromSearch.why} />
+    )
   if (opened?.status === 'opened')
-    return <Opened page={opened.page} why={opened.why} Heading={Heading} />
+    return <Opened page={opened.page} why={opened.why} />
   return (
     <>
-      <Heading className="text-xl font-semibold">Open an Athlete</Heading>
+      <h1 className="text-xl font-semibold">Open an Athlete</h1>
       <p className="mt-2 font-mono text-sm text-muted">{id}</p>
       <form action={open} className="mt-6 flex flex-col items-start gap-6">
-        <ReasonPicker answering={answering} />
+        <ReasonPicker />
         <Button type="submit" disabled={opening}>
           {opening ? 'Opening' : 'Open'}
         </Button>
@@ -46,18 +44,28 @@ export const Athlete = ({
   )
 }
 
-const Opened = ({
+const focus = (heading: HTMLElement | null) => heading?.focus()
+
+/** An Athlete's page, on its own or beside a ticket, where the ticket has the first heading. */
+export const Opened = ({
   page: { athlete, checks },
   why,
-  Heading,
+  Heading = 'h1',
 }: {
   readonly page: AthletePage
   readonly why: AuditWhy
-  readonly Heading: 'h1' | 'h2'
+  readonly Heading?: 'h1' | 'h2'
 }) => (
   <>
     <div className="flex items-center gap-2">
-      <Heading className="mr-1 text-xl font-semibold">Athlete</Heading>
+      {/* What was pressed is gone, so the keyboard and a screen reader go on from here. */}
+      <Heading
+        ref={focus}
+        tabIndex={-1}
+        className="mr-1 text-xl font-semibold outline-none"
+      >
+        Athlete
+      </Heading>
       {athlete.synthetic && <Badge variant="secondary">Synthetic</Badge>}
       {'on' in checks.coach && (
         <Badge variant="secondary">
