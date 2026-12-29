@@ -53,7 +53,7 @@ export const copied = <T extends PgTable>(
     readonly leaveOut?: readonly (keyof InferSelectModel<T> & string)[]
   } = {}
 ): CopiedTable => {
-  const every: Record<string, PgColumn> = getColumns(table as PgTable)
+  const every: Record<string, PgColumn> = getColumns<PgTable>(table)
   const owner = whose ?? every['athleteId']
   if (owner === undefined)
     throw new Error(`${tableName(table)} does not say whose its rows are.`)
@@ -86,7 +86,7 @@ export const copied = <T extends PgTable>(
     page: async ({ tx, athleteId }, after) => {
       const read = await tx
         .select({ row: columns, end })
-        .from(table as PgTable)
+        .from(table)
         .where(
           and(
             eq(owner, athleteId),
