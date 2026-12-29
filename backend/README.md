@@ -256,7 +256,7 @@ Four parts sit outside the contexts: the [Training Engine](domain/engine/README.
 ## Keeping each athlete's data their own
 
 One athlete must never see another's data, even when a query has a bug.
-Three walls stand between them, and each holds on its own.
+Three walls stand between them, each holding on its own.
 
 1. **Sessions.** Everything under `/v1` knows which User is asking.
 2. **Repositories bound to one athlete.** A repository is made for the User or Athlete of the request, and no method takes a user's ID, so code cannot ask for someone else.
@@ -271,13 +271,13 @@ A query that forgets to filter still gets only those rows, and a record another 
   For the season log it takes `trainwise_season_log`, and for a Data Copy's support email `trainwise_copy`, only then.
   Only migrations run as the owner, which bypasses the policies.
 - **One transaction per request.** Its first statement names the signed-in User in a setting that ends with the transaction, so a query outside one sees no User and no rows.
-- **The database works out the Athlete.** A policy asks `athletes.current_athlete_id()`, which derives the Athlete from that User, so it never trusts an Athlete ID the code chose.
+- **The database works out the Athlete.** A policy asks `athletes.current_athlete_id()`, which derives the Athlete from that User, never trusting an Athlete ID the code chose.
   Two tables are matched on the User itself: `athletes.athletes`, which finds the Athlete, and `athletes.erased_users`, which names Users just erased.
 - **Least privilege.** Each table gets only the privileges the code uses, and a policy per command.
   An Athlete is added and read but never changed, so no request can move its Athlete to another User.
 - **No rule or trigger on an app table.** Either runs as the table's owner, past every grant and policy.
 
-Integration specs prove this with queries that deliberately forget to filter.
+Integration specs prove this with queries that forget to filter.
 `domain/db/roles.integration.spec.ts` and `domain/contexts/athletes/row-level-security.integration.spec.ts` also read Postgres's catalogue as the owner, so a table, grant, policy, role, view, rule, trigger or function outside this pattern fails a test even where no test reads it.
 
 ### The pattern a new context copies

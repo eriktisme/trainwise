@@ -1319,7 +1319,7 @@ describe('support email', () => {
   it("is read for an Athlete's Data Copy by a role that reads nothing else, and changes nothing", async () => {
     expect(await reachOf('trainwise_copy')).toEqual([
       'SELECT support.messages: attachments, body, cut, from_address, id, received_at, subject, ticket_number',
-      'SELECT support.replies: answers, body, id, ticket_number, written_at',
+      'SELECT support.replies: every column',
       'SELECT support.sendings: reply_id, state',
       'SELECT support.tickets: athlete_id, closed_at, number, opened_at, state',
     ])
