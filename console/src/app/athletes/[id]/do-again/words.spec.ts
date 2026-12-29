@@ -32,14 +32,10 @@ const ENDED = withAccess({
 
 describe('what doing something again says', () => {
   it('is never that it finished while it may still run', () => {
-    const running = { outcome: 'running', alreadyAsked: false, checks: ENDED }
-
-    expect(outcomeWords({ ...running, outcome: 'running' })).toMatch(
-      /not finished/
-    )
-    expect(
-      outcomeWords({ ...running, outcome: 'running', alreadyAsked: true })
-    ).toMatch(/not finished/)
+    for (const alreadyAsked of [true, false])
+      expect(
+        outcomeWords({ outcome: 'running', alreadyAsked, checks: ENDED })
+      ).toMatch(/not finished/)
   })
 
   it('is what its own check says now against before, with only the evidence that is new', () => {
