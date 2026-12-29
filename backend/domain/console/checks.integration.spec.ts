@@ -248,6 +248,7 @@ describe("the checks on an Athlete's page", () => {
       store: null,
       endsAt: LAUNCH_AT,
       renews: false,
+      renewalDue: false,
     })
     expect(outcomes(checks)).toEqual({
       ...ALL_PASS,
@@ -257,6 +258,21 @@ describe("the checks on an Athlete's page", () => {
     expect(checks.access).toMatchObject({
       store: 'app store',
       endsAt: '2026-12-20T14:02:00.000Z',
+    })
+  })
+
+  it('pass access whose end has just passed, and say its renewal is due', async () => {
+    const athleteId = await healthy('user_renewing')
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, active, ends_at, kind, store, renews, read_at) values ($1, true, now() - interval '10 minutes', 'paid', 'app store', true, now())`,
+      [athleteId]
+    )
+
+    expect((await checksOf(athleteId)).access).toMatchObject({
+      outcome: 'pass',
+      kind: 'paid',
+      renewalDue: true,
     })
   })
 

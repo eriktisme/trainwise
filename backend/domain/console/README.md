@@ -74,8 +74,8 @@ Most of what a check finds is put right by a job TrainWise already has, so an op
 | Fetch the subscription | `read entitlement`    | `access`     |
 
 - **The line and the message share one transaction,** so no job is asked for without its Audit Line, with the reason the page was opened for.
-- **Never "done" before it is.** The console API asks the jobs Worker to relay the message, waits at most ten seconds for the job, `OPERATOR_WAITS_MS`, and answers that it finished, still runs or gave up.
-  It then runs every check again, as another look, so the page shows what changed rather than what was hoped.
+- **Never more than is known.** The console API asks the jobs Worker to relay the message, waits at most ten seconds for the job, `OPERATOR_WAITS_MS`, and answers that it ran, still runs or gave up.
+  A job that ran may have sent nothing, as when a later one takes over, so the page runs every check again, as another look, and leaves it to them to say what changed.
 - **Pressing twice is harmless.** An ask within the same minute for the same Athlete finds the first one's message, whose ID both work out, and says so.
 - **Nothing is asked for a Synthetic Athlete,** who has no account anywhere; an erased one is no longer found.
 

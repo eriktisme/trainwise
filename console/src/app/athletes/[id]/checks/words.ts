@@ -216,6 +216,7 @@ const accessEvidence = ({
   store,
   endsAt,
   renews,
+  renewalDue,
 }: AccessCheck): string => {
   const end = endsAt === null ? null : `${formatTime(endsAt)} UTC`
   if (outcome === 'fail')
@@ -227,6 +228,8 @@ const accessEvidence = ({
   if (kind === 'granted')
     return `Free access from TrainWise${end === null ? ', with no end' : ` until ${end}`}.`
   const from = store === null ? '' : ` in ${STORE_NAMES[store]}`
+  if (renewalDue)
+    return `Their ${kind === 'trial' ? 'free trial' : 'subscription'}${from} was to renew or end ${end}. Access goes on for up to an hour after that, while the store may still renew it.`
   if (kind === 'grace period')
     return `Their last payment${from} failed. ${end === null ? 'Access goes on for now' : `Access goes on until ${end}`}.`
   const what = `${kind === 'trial' ? 'On a free trial' : 'Subscribed'}${from}`

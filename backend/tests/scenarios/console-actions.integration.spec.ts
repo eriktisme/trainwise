@@ -87,8 +87,8 @@ describe('doing something again from the console', () => {
 
     const asked = await asksOf(athleteId, 'catch up activities')
     expect(asked).toHaveLength(sameMinute ? 1 : 2)
-    expect(one).toMatchObject({ outcome: 'done', alreadyAsked: false })
-    expect(two).toMatchObject({ outcome: 'done', alreadyAsked: sameMinute })
+    expect(one).toMatchObject({ outcome: 'ran', alreadyAsked: false })
+    expect(two).toMatchObject({ outcome: 'ran', alreadyAsked: sameMinute })
     const newest = (activities: typeof before) =>
       'newActivityAt' in activities
         ? Date.parse(activities.newActivityAt ?? '')
@@ -120,7 +120,7 @@ describe('doing something again from the console', () => {
     const did = await again('delivery')
 
     expect(before.delivery.outcome).toBe('fail')
-    expect(did.outcome).toBe('done')
+    expect(did.outcome).toBe('ran')
     expect(did.checks.delivery.outcome).toBe('pass')
     expect(await linesOf(athleteId)).toContain('asked_for_delivery')
   })
@@ -133,7 +133,7 @@ describe('doing something again from the console', () => {
     const did = await again('access')
 
     expect(before.access).toMatchObject({ outcome: 'pass', kind: 'paid' })
-    expect(did.outcome).toBe('done')
+    expect(did.outcome).toBe('ran')
     expect(did.checks.access).toMatchObject({
       outcome: 'fail',
       store: 'app store',

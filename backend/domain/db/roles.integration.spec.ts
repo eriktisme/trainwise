@@ -1060,7 +1060,7 @@ describe('the console', () => {
         and not (
           p.polrelid = 'outbox.messages'::regclass
           and p.polcmd = 'a'
-          and pg_get_expr(p.polwithcheck, p.polrelid) = $$(${LOOKED_AT} AND (type = ANY (ARRAY['catch up activities'::text, 'deliver workouts'::text, 'read entitlement'::text])))$$
+          and pg_get_expr(p.polwithcheck, p.polrelid) = $$(${LOOKED_AT} AND (type = ANY (ARRAY['catch up activities'::text, 'deliver workouts'::text, 'read entitlement'::text])) AND (payload = '{}'::jsonb))$$
         )
         and not (
           p.polcmd = 'r'

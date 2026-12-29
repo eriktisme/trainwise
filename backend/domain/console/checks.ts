@@ -147,6 +147,8 @@ const CHECKS: Checks = {
       store,
       endsAt,
       renews,
+      renewalDue:
+        entitlement.active && endsAt !== null && new Date(endsAt) <= now,
     }
   },
 }

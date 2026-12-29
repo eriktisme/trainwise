@@ -36,7 +36,7 @@ export const ACTIONS: readonly {
 export const SYNTHETIC =
   'A Synthetic Athlete has no account at Intervals.icu, Hevy or RevenueCat, so there is nothing to do again.'
 
-/** What became of an ask, never that it is done while it may still run. */
+/** What became of an ask, never more than is known: that the job ran, still may, or was given up. */
 export const outcomeWords = (
   did: Exclude<DidAgain, { readonly outcome: 'synthetic' }>
 ): string => {
@@ -44,9 +44,8 @@ export const outcomeWords = (
     return 'The job failed on its last try, so TrainWise stopped. The fault is in Sentry.'
   if (did.outcome === 'running')
     return 'Asked for, and not finished yet. TrainWise goes on with it by itself, so run the checks again later.'
-  return did.alreadyAsked
-    ? 'Already asked for within the last minute, and that job finished.'
-    : 'The job finished.'
+  // A job that ran may have sent nothing, as when a later one takes over.
+  return `${did.alreadyAsked ? 'Already asked for within the last minute, and that job ran.' : 'The job ran.'} Only the check says whether that changed anything.`
 }
 
 const NOW: Readonly<Record<ShownCheck['outcome'], string>> = {

@@ -11,6 +11,7 @@ const PAID: AccessCheck = {
   store: 'app store',
   endsAt: '2026-12-20T14:02:00.000Z',
   renews: true,
+  renewalDue: false,
 }
 
 const withAccess = (access: AccessCheck): AthleteChecks => ({
@@ -26,6 +27,7 @@ const ENDED = withAccess({
   outcome: 'fail',
   kind: null,
   renews: false,
+  renewalDue: false,
 })
 
 describe('what doing something again says', () => {

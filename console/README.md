@@ -69,7 +69,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   One that fails, or could not be checked, is open with its evidence, and a failing one with one fix that exists today; those that pass fold into one line.
   The header shows no name, since TrainWise stores none, and no app version or open ticket, since nothing stores those yet.
 - **Actions stand below the checks they change.**
-  Each confirms the reason the page was opened for, then says whether [the job](../backend/domain/console/README.md#doing-something-again) finished and what its check says now against before.
+  Each confirms the reason the page was opened for, then says whether [the job](../backend/domain/console/README.md#doing-something-again) ran and what its check says now against before.
 - **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
   None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
 - **The Season Plan tab shows what became of a plan, not what it holds.**

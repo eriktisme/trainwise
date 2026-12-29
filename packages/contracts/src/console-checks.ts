@@ -92,6 +92,8 @@ export interface AccessCheck extends Answered {
   /** When access ends or ended, as an ISO time; null when it has no end or never began. */
   readonly endsAt: string | null
   readonly renews: boolean
+  /** Its end has passed within the hour a store gets to renew it, so it still gives access. */
+  readonly renewalDue: boolean
 }
 
 /** What an Athlete's page checks first, each on its own, so one that fails or stalls leaves the others their answer. */

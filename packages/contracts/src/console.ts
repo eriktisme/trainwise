@@ -71,7 +71,7 @@ export type DidAgain =
   | { readonly outcome: 'synthetic' }
   | {
       /** `running` when it was not over in the time the operator waits; it goes on by itself. `gave up` after its last try. */
-      readonly outcome: 'done' | 'running' | 'gave up'
+      readonly outcome: 'ran' | 'running' | 'gave up'
       /** Whether the same was asked less than a minute before, which this then waited for instead. */
       readonly alreadyAsked: boolean
       readonly checks: AthleteChecks

@@ -154,11 +154,11 @@ const userByEmail = async (env: ConsoleEnv, email: string) => {
 const outcomeOf = async (
   env: ConsoleEnv,
   messageId: string
-): Promise<'done' | 'running' | 'gave up'> => {
+): Promise<'ran' | 'running' | 'gave up'> => {
   try {
     const fate = await env.JOBS.relayAndWait(messageId)
     if (fate === 'waiting') return 'running'
-    return fate === 'handled' ? 'done' : 'gave up'
+    return fate === 'handled' ? 'ran' : 'gave up'
   } catch (error) {
     reportFault('relay', error)
     return 'running'
