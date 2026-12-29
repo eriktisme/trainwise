@@ -5,6 +5,14 @@ import type { DeliveryTab } from './console-delivery'
 import type { HealthData } from './console-health'
 import type { SeasonPlanTab } from './console-plan'
 import type { SubscriptionTab } from './console-subscription'
+import {
+  type Ticket,
+  type TicketFilter,
+  type TicketMove,
+  TicketNumber,
+  type TicketsPage,
+  type TicketState,
+} from './console-tickets'
 import type { TimelineTab } from './console-timeline'
 
 /** An Athlete as the support console shows them, never with anything from their health data. */
@@ -47,6 +55,9 @@ export const AUDIT_ACTIONS = [
   'asked_for_delivery',
   'asked_for_access',
   'ran_checks_again',
+  'opened_ticket',
+  'closed_ticket',
+  'reopened_ticket',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -54,7 +65,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 /** Why, as the operator chose it, which every look at an Athlete carries. */
 export const AuditWhy = z.object({
   reason: z.enum(AUDIT_REASONS),
-  ticketNumber: z.number().int().positive().max(2_147_483_647).optional(),
+  ticketNumber: TicketNumber.optional(),
 })
 
 export type AuditWhy = z.infer<typeof AuditWhy>
@@ -124,6 +135,7 @@ export interface AuditPage extends AuditTab {
 /** What a search answers; `unavailable` means Clerk did not answer, which says nothing about whether the Athlete exists. */
 export type ConsoleSearch =
   | { readonly outcome: 'found'; readonly athlete: ConsoleAthlete }
+  | { readonly outcome: 'ticket'; readonly ticketNumber: number }
   | { readonly outcome: 'not found' }
   | { readonly outcome: 'unavailable' }
   /** A name, half an id or nothing at all, so no one was looked up. */
@@ -203,6 +215,16 @@ export interface ConsoleBackend {
     why: AuditWhy,
     athleteId: string
   ): Promise<AthleteChecks | null>
+  /** One page of the Tickets in one state, the latest email first. It shows nothing anyone wrote, so it writes no line. */
+  tickets(operator: string, filter: TicketFilter): Promise<TicketsPage>
+  /** One Ticket with every email in it; opening it writes a line with its number. Null, and no line, when there is none. */
+  ticket(operator: string, ticketNumber: number): Promise<Ticket | null>
+  /** Closes a Ticket or opens it again, with a line, and answers its state after; pressed twice it changes nothing more. */
+  moveTicket(
+    operator: string,
+    ticketNumber: number,
+    to: TicketMove
+  ): Promise<TicketState | null>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

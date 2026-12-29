@@ -15,6 +15,12 @@ import {
   type HealthWhy,
   type SeasonPlanTab,
   type SubscriptionTab,
+  type Ticket,
+  type TicketFilter,
+  TicketMove,
+  TicketNumber,
+  type TicketsPage,
+  type TicketState,
   type TimelineTab,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
@@ -45,15 +51,17 @@ import {
   connect,
   type ConsoleConnection,
   type HealthConnection,
+  type TicketsConnection,
 } from '@/domain/db/connection'
 import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
 import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
+import { isTicket, listTickets, moveTicket, openTicket } from '@/domain/support'
 
 const SERVICE = 'console'
 
-// Deployed, HYPERDRIVE logs in as trainwise_console and HEALTH_HYPERDRIVE as trainwise_console_health; locally the two URLs are the same logins.
+// Deployed, HYPERDRIVE logs in as trainwise_console, HEALTH_HYPERDRIVE as trainwise_console_health and TICKETS_HYPERDRIVE as trainwise_console_tickets; locally the three URLs are the same logins.
 type ConsoleEnv = Omit<Env, 'JOBS'> & {
   // The jobs Worker's Relay entrypoint, which sends what an operator asked for and waits for it.
   readonly JOBS: {
@@ -61,6 +69,7 @@ type ConsoleEnv = Omit<Env, 'JOBS'> & {
   }
   readonly HYPERDRIVE?: Hyperdrive
   readonly HEALTH_HYPERDRIVE?: Hyperdrive
+  readonly TICKETS_HYPERDRIVE?: Hyperdrive
   // The jobs Worker's RevenueCatLook entrypoint, which holds RevenueCat's key, so this Worker does not.
   readonly REVENUECAT: {
     readonly read: (
@@ -113,6 +122,20 @@ const withHealthConnection = async <T>(
         env.HEALTH_HYPERDRIVE?.connectionString ?? env.HEALTH_DATABASE_URL
       ),
       { login: 'console-health' }
+    ),
+    use
+  )
+
+const withTicketsConnection = async <T>(
+  env: ConsoleEnv,
+  use: (connection: TicketsConnection) => Promise<T>
+): Promise<T> =>
+  closing(
+    await connect(
+      reachable(
+        env.TICKETS_HYPERDRIVE?.connectionString ?? env.TICKETS_DATABASE_URL
+      ),
+      { login: 'console-tickets' }
     ),
     use
   )
@@ -267,7 +290,13 @@ class ConsoleApi
       withConnection(this.env, (connection) =>
         search(
           connection,
-          (email) => userByEmail(this.env, email),
+          {
+            userByEmail: (email) => userByEmail(this.env, email),
+            isTicket: (ticketNumber) =>
+              withTicketsConnection(this.env, (tickets) =>
+                isTicket(tickets, ticketNumber)
+              ),
+          },
           operator,
           why,
           query
@@ -401,6 +430,39 @@ class ConsoleApi
   ): Promise<AthleteChecks | null> {
     return answering('checksOf', () =>
       checksNow(this.env, operator, why, athleteId)
+    )
+  }
+
+  async tickets(_operator: string, filter: TicketFilter): Promise<TicketsPage> {
+    return answering('tickets', () =>
+      withTicketsConnection(this.env, (connection) =>
+        listTickets(connection, filter)
+      )
+    )
+  }
+
+  async ticket(operator: string, ticketNumber: number): Promise<Ticket | null> {
+    return answering('ticket', () =>
+      withTicketsConnection(this.env, (connection) =>
+        openTicket(connection, operator, TicketNumber.parse(ticketNumber))
+      )
+    )
+  }
+
+  async moveTicket(
+    operator: string,
+    ticketNumber: number,
+    to: TicketMove
+  ): Promise<TicketState | null> {
+    return answering('moveTicket', () =>
+      withTicketsConnection(this.env, (connection) =>
+        moveTicket(
+          connection,
+          operator,
+          TicketNumber.parse(ticketNumber),
+          TicketMove.parse(to)
+        )
+      )
     )
   }
 

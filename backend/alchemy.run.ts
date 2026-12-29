@@ -40,6 +40,7 @@ import {
 import wrangler from './workers/api/wrangler.json' with { type: 'json' }
 import consoleWrangler from './workers/console/wrangler.json' with { type: 'json' }
 import isolationWrangler from './workers/isolation/wrangler.json' with { type: 'json' }
+import supportWrangler from './workers/support/wrangler.json' with { type: 'json' }
 import jobsWrangler from './workers/jobs/wrangler.json' with { type: 'json' }
 
 const SITE_HOST = 'trainwise.dev'
@@ -153,6 +154,8 @@ const WORKER_ROLE = 'trainwise_worker'
 const JOBS_ROLE = 'trainwise_jobs_worker'
 const CONSOLE_ROLE = 'trainwise_console'
 const CONSOLE_HEALTH_ROLE = 'trainwise_console_health'
+const CONSOLE_TICKETS_ROLE = 'trainwise_console_tickets'
+const SUPPORT_ROLE = 'trainwise_support'
 
 // By name, never by position: reordering a wrangler.json must not give one queue another's settings.
 const named = <Key extends string, Entry extends Readonly<Record<Key, string>>>(
@@ -693,6 +696,30 @@ export default Alchemy.Stack(
         caching: { disabled: true },
       }
     )
+    // Its own login too: what an Athlete writes to support is read by no other, and only for a ticket an operator opened.
+    const consoleTicketsPassword = yield* SetWorkerPassword(
+      'console-tickets-login-password',
+      {
+        owner: database.origin,
+        role: CONSOLE_TICKETS_ROLE,
+        password: (yield* Alchemy.Random('console-tickets-database-password'))
+          .text,
+      }
+    )
+    const consoleTicketsHyperdrive = yield* Cloudflare.Hyperdrive.Connection(
+      'console-tickets-hyperdrive',
+      {
+        origin: {
+          scheme: 'postgres',
+          host: database.origin.host,
+          port: database.origin.port,
+          database: database.origin.database,
+          user: CONSOLE_TICKETS_ROLE,
+          password: consoleTicketsPassword,
+        },
+        caching: { disabled: true },
+      }
+    )
     const consoleApi = yield* Cloudflare.Worker('console-api', {
       main: `./workers/console/${consoleWrangler.main}`,
       compatibility: {
@@ -705,9 +732,11 @@ export default Alchemy.Stack(
       env: {
         HYPERDRIVE: consoleHyperdrive,
         HEALTH_HYPERDRIVE: consoleHealthHyperdrive,
+        TICKETS_HYPERDRIVE: consoleTicketsHyperdrive,
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
         HEALTH_DATABASE_URL: '',
+        TICKETS_DATABASE_URL: '',
         SENTRY_DSN: sentryDsn,
         // Sends what an operator asked for at once, and says when it is done.
         JOBS: Cloudflare.WorkerEntrypoint(jobs, relayBinding.entrypoint),
@@ -721,6 +750,59 @@ export default Alchemy.Stack(
           jobs,
           named(consoleWrangler.services, 'binding', 'REVENUECAT').entrypoint
         ),
+      },
+    })
+    // Email to support comes in here, through a login that adds tickets and reads nothing anyone wrote.
+    const supportPassword = yield* SetWorkerPassword('support-login-password', {
+      owner: database.origin,
+      role: SUPPORT_ROLE,
+      password: (yield* Alchemy.Random('support-database-password')).text,
+    })
+    const supportHyperdrive = yield* Cloudflare.Hyperdrive.Connection(
+      'support-hyperdrive',
+      {
+        origin: {
+          scheme: 'postgres',
+          host: database.origin.host,
+          port: database.origin.port,
+          database: database.origin.database,
+          user: SUPPORT_ROLE,
+          password: supportPassword,
+        },
+        caching: { disabled: true },
+      }
+    )
+    /*
+     * The owner's Email Routing rule for support@trainwise.dev names this Worker, as first_deploy.md describes.
+     * Until there is one no email reaches it, and the deploy needs nothing from it.
+     */
+    yield* Cloudflare.Worker('support', {
+      main: `./workers/support/${supportWrangler.main}`,
+      compatibility: {
+        date: supportWrangler.compatibility_date,
+        flags: supportWrangler.compatibility_flags,
+      },
+      workersDev: false,
+      crons: supportWrangler.triggers.crons,
+      // Without invocation logs or traces, which would keep who wrote, to whom and about what.
+      observability: {
+        enabled: true,
+        logs: {
+          enabled: true,
+          invocationLogs: false,
+          persist: true,
+          destinations: telemetry.logs,
+        },
+        traces: { enabled: false },
+      },
+      env: {
+        HYPERDRIVE: supportHyperdrive,
+        ENVIRONMENT: 'production',
+        DATABASE_URL: '',
+        SENTRY_DSN: sentryDsn,
+        // To find whose account an email's address is on.
+        CLERK_API_URL: 'https://api.clerk.com',
+        CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
       },
     })
     /*

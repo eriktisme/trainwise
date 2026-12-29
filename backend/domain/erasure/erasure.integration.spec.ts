@@ -7,7 +7,13 @@ import { localJobsUrl } from '@/domain/db/migrate-local'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
-import { ERASERS, eraseRows, forgetAccountHistory, forgetErasedUsers } from '.'
+import {
+  ERASERS,
+  eraseRows,
+  forgetAccountHistory,
+  forgetClosedTickets,
+  forgetErasedUsers,
+} from '.'
 
 let ownerUrl: string
 let jobs: JobsConnection
@@ -41,6 +47,8 @@ const KEPT: Readonly<Record<string, string>> = {
   'drizzle.__drizzle_migrations': 'the record of applied migrations',
   'providers.revocations':
     'an Intervals.icu token to revoke once it answers, sealed under a random ID, kept until then and for 30 days at most',
+  'support.messages':
+    'the emails of a support ticket, which the database deletes with their ticket',
   'season_log.subscribers':
     'a waitlist address that confirmed it wants the season log, tied to no account, which leaves when its owner unsubscribes from any season log email',
 }
@@ -175,6 +183,34 @@ describe("the history of an Athlete's account", () => {
         "select recorded_at > now() - interval '90 days' as recent from athletes.account_history"
       )
     ).toEqual([{ recent: true }])
+  })
+})
+
+describe('a support ticket', () => {
+  it('is deleted with its emails 12 months after it was closed, and never while open', async () => {
+    await asOwner(
+      ownerUrl,
+      `with ticket as (
+         insert into support.tickets (sender, confirmed, automatic, state, opened_at, closed_at)
+         select sender, true, false, state, now() - interval '3 years', closed_at
+         from (values
+           ('old', 'closed', now() - interval '367 days'),
+           ('recent', 'closed', now() - interval '360 days'),
+           ('open', 'open', null)
+         ) as t (sender, state, closed_at)
+         returning number, sender
+       )
+       insert into support.messages (ticket_number, fingerprint, from_name, confirmed, automatic, subject, body, cut, attachments)
+       select number, sender, '', true, false, '', '', false, 0 from ticket`
+    )
+
+    expect(await forgetClosedTickets(jobs)).toBe(1)
+    expect(
+      await asOwner(
+        ownerUrl,
+        `select sender from support.tickets join support.messages on ticket_number = number order by sender`
+      )
+    ).toEqual([{ sender: 'open' }, { sender: 'recent' }])
   })
 })
 

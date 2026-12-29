@@ -32,7 +32,7 @@ export type { CheckFailed } from './checks'
 export { openDeliveryTab } from './delivery'
 export { askAgain } from './do-again'
 export { closeHealthData, openHealthData, readHealthData } from './health'
-export { type AuditEntry, recordAudit } from './look'
+export { type AuditEntry, limitQueries, recordAudit } from './look'
 export { openSeasonPlanTab } from './plan'
 export { type AskRevenueCat, openSubscriptionTab } from './subscription'
 export { openTimelineTab } from './timeline'
@@ -97,7 +97,7 @@ const consoleAthlete = async (scope: ConsoleScope): Promise<ConsoleAthlete> => {
 /** Finds the one Athlete the operator named in full. The line holds the Athlete found, never what was typed. */
 export const search = (
   connection: ConsoleConnection,
-  userByEmail: SearchPorts['userByEmail'],
+  { userByEmail, isTicket }: Pick<SearchPorts, 'userByEmail' | 'isTicket'>,
   operator: string,
   why: AuditWhy,
   typed: string
@@ -106,6 +106,7 @@ export const search = (
   return searchAthlete(
     {
       userByEmail,
+      isTicket,
       look: (who) =>
         connection.lookAt(who, async (scope) => {
           await recordAudit(scope.tx, { ...line, athleteId: scope.athleteId })
