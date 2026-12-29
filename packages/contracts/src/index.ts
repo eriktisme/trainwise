@@ -366,6 +366,15 @@ export type {
   ConsoleWeek,
   SeasonPlanTab,
 } from './console-plan'
+export type {
+  AccessFrom,
+  ConsoleAccess,
+  ConsoleEntitlement,
+  EntitlementDifference,
+  RevenueCatNow,
+  RevenueCatSilence,
+  SubscriptionTab,
+} from './console-subscription'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'

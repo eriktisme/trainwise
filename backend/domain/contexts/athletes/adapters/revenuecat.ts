@@ -1,4 +1,4 @@
-import type { EntitlementBilling } from '@repo/contracts'
+import type { EntitlementBilling, RevenueCatSilence } from '@repo/contracts'
 import { z } from 'zod'
 
 import {
@@ -20,7 +20,11 @@ export type RevenueCatAnswer =
   | { readonly outcome: 'read'; readonly entitlement: EntitlementRead }
   | { readonly outcome: 'customer not found' }
   /** Worth trying again: RevenueCat was unreachable, busy or failing. */
-  | { readonly outcome: 'unavailable'; readonly retryAfterSeconds?: number }
+  | {
+      readonly outcome: 'unavailable'
+      readonly why: RevenueCatSilence
+      readonly retryAfterSeconds?: number
+    }
 
 /** RevenueCat refused TrainWise itself, such as a revoked key; it carries only the status, so a report of it names no one. */
 export class RevenueCatRefused extends Error {
@@ -81,10 +85,21 @@ const waitOf = async (response: Response): Promise<number | undefined> => {
 }
 
 // 423 is RevenueCat changing the customer in another request.
-const isPassing = (status: number): boolean =>
-  status === 423 || status === 429 || status >= 500
+const silenceOf = (status: number): RevenueCatSilence | undefined => {
+  if (status === 423 || status === 429) return 'busy'
+  return status >= 500 ? 'down' : undefined
+}
 
-type Unavailable = Extract<RevenueCatAnswer, { outcome: 'unavailable' }>
+const noAnswer = (error: unknown): NoAnswer => ({
+  outcome: 'unavailable',
+  why:
+    error instanceof Error && error.name === 'TimeoutError' ? 'slow' : 'down',
+})
+
+type NoAnswer = Extract<RevenueCatAnswer, { outcome: 'unavailable' }>
+
+/** For who only tries again, whatever kept RevenueCat from answering. */
+type Unavailable = Omit<NoAnswer, 'why'>
 
 type Got<T> =
   | { readonly outcome: 'got'; readonly body: T }
@@ -96,7 +111,7 @@ const ask = async (
   path: string,
   method: 'GET' | 'POST' = 'GET'
 ): Promise<
-  { readonly outcome: 'answered'; readonly response: Response } | Unavailable
+  { readonly outcome: 'answered'; readonly response: Response } | NoAnswer
 > => {
   if ([settings.apiUrl, settings.projectId, settings.apiKey].includes(''))
     throw new Error('RevenueCat is not configured for this Worker.')
@@ -110,10 +125,15 @@ const ask = async (
       headers: { Authorization: `Bearer ${settings.apiKey}` },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }
-  ).catch(() => undefined)
-  if (response === undefined) return { outcome: 'unavailable' }
-  if (isPassing(response.status))
-    return { outcome: 'unavailable', retryAfterSeconds: await waitOf(response) }
+  ).catch(noAnswer)
+  if (!(response instanceof Response)) return response
+  const why = silenceOf(response.status)
+  if (why !== undefined)
+    return {
+      outcome: 'unavailable',
+      why,
+      retryAfterSeconds: await waitOf(response),
+    }
   return { outcome: 'answered', response }
 }
 
@@ -128,9 +148,13 @@ const get = async <T>(
   const { response } = answer
   if (response.status === 404) return { outcome: 'customer not found' }
   if (!response.ok) throw new RevenueCatRefused(response.status)
-  const sent: unknown = await response.json().catch(() => undefined)
-  // Cut off on the way, unlike a body of another shape, which is a fault to look into.
-  if (sent === undefined) return { outcome: 'unavailable' }
+  let sent: unknown
+  try {
+    sent = await response.json()
+  } catch (error) {
+    // Cut off on the way, unlike a body of another shape, which is a fault to look into.
+    return noAnswer(error)
+  }
   return { outcome: 'got', body: shape.parse(sent) }
 }
 

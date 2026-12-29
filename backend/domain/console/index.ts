@@ -31,6 +31,7 @@ export { openDeliveryTab } from './delivery'
 export { closeHealthData, openHealthData, readHealthData } from './health'
 export { type AuditEntry, recordAudit } from './look'
 export { openSeasonPlanTab } from './plan'
+export { type AskRevenueCat, openSubscriptionTab } from './subscription'
 
 const PAGE = 50
 
