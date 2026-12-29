@@ -7,9 +7,12 @@ import { callApi } from '@/api/client'
 import { useDatabase } from '@/db/context'
 import { updateNow } from '@/update/background'
 
-import { approvalOf, HEVY_RETURN_URL, type NotConnected } from './approval'
+import { approvalOf, HEVY_RETURN_URL } from './approval'
+import { connectionCheck, type Unknown, unknownAfter } from './connection-check'
+import { onForeground } from './foreground'
+import { type NotDone, notFinished, notStarted } from './why-not'
 
-export type HevyState =
+type Answer =
   | { readonly status: 'checking' }
   | { readonly status: 'connected'; readonly connectedAt: string }
   /** Hevy stopped accepting TrainWise's access, such as after the Athlete removed it there. */
@@ -19,54 +22,37 @@ export type HevyState =
       readonly lostAt: string
     }
   | { readonly status: 'not connected' }
-  /** No answer, such as with no signal. */
-  | { readonly status: 'unknown' }
 
-/** Why connecting did not work: the Athlete closed Hevy or said no, or TrainWise or Hevy did not answer. */
-export type HevyNotConnected = NotConnected
+export type HevyState = Answer | Unknown
 
-const CHECKING: HevyState = { status: 'checking' }
-const UNKNOWN: HevyState = { status: 'unknown' }
+const CHECKING: Answer = { status: 'checking' }
 
-// Kept outside React, asked once per session, so the account sheet and the Hevy screen agree.
-let session: string | undefined
-let state: HevyState = CHECKING
-const listeners = new Set<() => void>()
+const connection = connectionCheck<Answer>({
+  checking: CHECKING,
+  ask: async () => {
+    const answer = await callApi('/v1/providers/hevy', HevyConnection)
+    return answer.ok ? answer.data : unknownAfter(answer)
+  },
+})
+onForeground(() => void connection.refresh())
 
-const settle = (sessionId: string, next: HevyState) => {
-  if (sessionId !== session) return
-  state = next
-  for (const listener of listeners) listener()
-}
-
-const check = async (): Promise<HevyState> => {
-  const connection = await callApi('/v1/providers/hevy', HevyConnection)
-  return connection.ok ? connection.data : UNKNOWN
-}
-
-const startChecking = (sessionId: string) => {
-  if (session === sessionId) return
-  session = sessionId
-  state = CHECKING
-  void check().then((next) => settle(sessionId, next))
-}
+/** Asks again what TrainWise could not say before, now that it answers. */
+export const hevyReached = connection.reached
 
 const checkAgain = async (sessionId: string): Promise<undefined> => {
-  settle(sessionId, CHECKING)
-  settle(sessionId, await check())
+  connection.settle(sessionId, CHECKING)
+  await connection.refresh()
   return undefined
 }
 
 // As with Intervals.icu: Hevy's sign-in sheet, then the API exchanges the code, so the client secret never reaches the phone.
-const connect = async (
-  sessionId: string
-): Promise<HevyNotConnected | undefined> => {
+const connect = async (sessionId: string): Promise<NotDone | undefined> => {
   const authorization = await callApi(
     '/v1/providers/hevy/authorize',
     HevyAuthorization,
     { method: 'POST' }
   )
-  if (!authorization.ok) return 'failed'
+  if (!authorization.ok) return notStarted(authorization)
   const approval = approvalOf(
     await WebBrowser.openAuthSessionAsync(
       authorization.data.authorizeUrl,
@@ -78,17 +64,18 @@ const connect = async (
     method: 'PUT',
     body: ConnectHevy.parse({ code: approval.code, state: approval.state }),
   })
-  if (!connected.ok || connected.data.status !== 'connected') return 'failed'
-  settle(sessionId, connected.data)
+  if (!connected.ok) return notFinished(connected)
+  if (connected.data.status !== 'connected') return 'failed'
+  connection.settle(sessionId, connected.data)
   return undefined
 }
 
-const disconnect = async (sessionId: string): Promise<'failed' | undefined> => {
+const disconnect = async (sessionId: string): Promise<NotDone | undefined> => {
   const disconnected = await callApi('/v1/providers/hevy', HevyConnection, {
     method: 'DELETE',
   })
-  if (!disconnected.ok) return 'failed'
-  settle(sessionId, disconnected.data)
+  if (!disconnected.ok) return notFinished(disconnected)
+  connection.settle(sessionId, disconnected.data)
   return undefined
 }
 
@@ -98,16 +85,20 @@ export const useHevy = () => {
   const id = sessionId ?? ''
   const current = useSyncExternalStore(
     (listener) => {
-      listeners.add(listener)
-      startChecking(id)
-      return () => listeners.delete(listener)
+      const unsubscribe = connection.subscribe(listener)
+      connection.start(id)
+      return unsubscribe
     },
-    () => (session === id ? state : CHECKING)
+    () => connection.current(id)
   )
   const db = useDatabase()
   // Updates straight away, so a strength Workout's Hevy line moves on once its routine is sent or gone.
-  const thenUpdate = async <T>(outcome: T): Promise<T> => {
-    if (outcome === undefined) void updateNow(db)
+  const thenUpdate = async (
+    outcome: NotDone | undefined
+  ): Promise<NotDone | undefined> => {
+    if (outcome === 'unsure') connection.doubt()
+    // An unsure one too: the Update is tried until TrainWise answers, which asks for the Connection again.
+    if (outcome === undefined || outcome === 'unsure') void updateNow(db)
     return outcome
   }
   return {

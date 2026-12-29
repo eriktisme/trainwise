@@ -18,3 +18,20 @@ export const connectionsValue = (
   const count = working + (health.status === 'on' ? 1 : 0)
   return count > 0 ? `${count} connected` : undefined
 }
+
+const LABELS: Readonly<Record<string, string>> = {
+  checking: 'Checking',
+  connected: 'Connected',
+  lost: 'Connection lost',
+  'not connected': 'Not connected',
+}
+
+/** What a Provider's row in Connections says; without `why` the answer may still come. */
+export const connectionLabel = (
+  state: Status & { readonly why?: string }
+): string | undefined =>
+  state.status === 'unknown'
+    ? state.why === undefined
+      ? LABELS['checking']
+      : 'Could not check'
+    : LABELS[state.status]

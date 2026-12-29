@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ApiResult } from '@/api/client'
+import type { NoAnswer } from '@/api/status'
 
 import {
   type ErasingPorts,
@@ -11,12 +12,17 @@ import {
 
 const ports = (
   answer: ApiResult<unknown>,
-  { online = true, userGone = false } = {}
+  {
+    notReached,
+    begun = false,
+    userGone = false,
+  }: { notReached?: NoAnswer; begun?: boolean; userGone?: boolean } = {}
 ): ErasingPorts & { readonly sent: string[] } => {
   const sent: string[] = []
   return {
     sent,
-    online: async () => online,
+    whyNotReached: async () => notReached,
+    begun: () => begun,
     begin: () => {
       sent.push('stop syncing')
     },
@@ -56,13 +62,27 @@ describe('deleting the account', () => {
   })
 
   it('sends nothing without a connection, and says it needs one', async () => {
-    const phone = ports(ERASED, { online: false })
+    const phone = ports(ERASED, { notReached: 'offline' })
 
     expect(await nextErasing(phone, 'erase')).toEqual({
       step: 'failed',
       reason: 'offline',
     })
     expect(phone.sent).toEqual([])
+  })
+
+  it('never says nothing was deleted once a try was sent and its answer got lost', async () => {
+    const unsure = { step: 'failed', reason: 'unsure' }
+
+    expect(
+      await nextErasing(ports({ ok: false, reason: 'unreachable' }), 'erase')
+    ).toEqual(unsure)
+    expect(
+      await nextErasing(
+        ports(ERASED, { notReached: 'unreachable', begun: true }),
+        'erase'
+      )
+    ).toEqual(unsure)
   })
 
   it('keeps the account on the phone when TrainWise could not finish, saying when to try again', async () => {

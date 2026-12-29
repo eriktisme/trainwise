@@ -1,3 +1,5 @@
+import { CANNOT_REACH } from '@/api/no-answer'
+import { gotNoAnswer, type NoAnswer } from '@/api/status'
 import type {
   PainArea,
   PainReport,
@@ -61,7 +63,7 @@ export const reportedOf = (draft: PainDraft): PainReported | undefined => {
 /** Where the Proposal easing the coming days stands, for the line under the advice. */
 export type ComingDays =
   | { readonly state: 'waiting' }
-  | { readonly state: 'offline' }
+  | { readonly state: NoAnswer }
   | { readonly state: 'failed' }
   | { readonly state: 'refused' }
   | { readonly state: 'arrived'; readonly proposalId: string }
@@ -134,7 +136,7 @@ export const comingDaysOf = ({
   // Rate limited is a short wait the next Update ends, as Last updated treats it.
   if (failure === null || failure === 'rate limited')
     return { state: 'waiting' }
-  return { state: failure === 'offline' ? 'offline' : 'failed' }
+  return { state: gotNoAnswer(failure) ? failure : 'failed' }
 }
 
 export const COMING_DAYS_WORDS: Readonly<
@@ -143,7 +145,8 @@ export const COMING_DAYS_WORDS: Readonly<
   arrived:
     'A change to your plan is ready. Nothing changes until you accept it.',
   offline:
-    'No signal. Your report is saved on this phone, and TrainWise eases your coming days once you are back online.',
+    'No connection. Your report is saved on this phone, and TrainWise eases your coming days once you are back online.',
+  unreachable: `${CANNOT_REACH} Your report is saved on this phone, and TrainWise eases your coming days once it can.`,
   refused:
     'TrainWise could not take this report. Home says why, under A change was not saved.',
   failed:

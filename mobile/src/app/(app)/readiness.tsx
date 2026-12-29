@@ -20,7 +20,7 @@ import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { EmptyState, LoadingState } from '@/ui/states'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 /** Readiness, part by part, against the Athlete's Usual Range, read from the phone so it opens offline. */
@@ -42,15 +42,10 @@ export default function ReadinessScreen() {
       <Screen title="Readiness" back={back}>
         {state === 'loading' ? (
           <LoadingState label="Bringing in your Readiness" />
-        ) : state === 'offline' ? (
-          <ErrorState
-            title="No signal yet"
-            message="TrainWise needs signal once to bring in your Readiness. After that it opens on this phone with no signal."
-            onRetry={retry}
-          />
         ) : state === 'failed' ? (
           <UpdateFailed
             title="Your Readiness did not come in"
+            what="your Readiness"
             onRetry={retry}
           />
         ) : (

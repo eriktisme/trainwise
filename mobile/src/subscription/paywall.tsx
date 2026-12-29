@@ -154,9 +154,7 @@ export function Paywall({ draftId, back, backTo }: PaywallProps) {
         back={back}
         backTo={backTo}
         footer={
-          slow ||
-          (mayBuy(outcome) &&
-            (offer === 'offline' || offer === 'failed')) ? undefined : (
+          slow || (mayBuy(outcome) && typeof offer === 'string') ? undefined : (
             <PaywallFooter
               plan={plan}
               trial={trial}

@@ -8,6 +8,7 @@ import type {
   WeekTotals,
 } from '@repo/contracts'
 
+import { CANNOT_REACH, NO_ANSWER_TITLES } from '@/api/no-answer'
 import type { ApiResult } from '@/api/client'
 import {
   type Clock,
@@ -625,6 +626,12 @@ export const failureOf = (
           'TrainWise works out a what-if on its server, the way it plans your season. Your plan itself is on this phone as always.',
         retry: true,
       }
+    case 'unreachable':
+      return {
+        title: NO_ANSWER_TITLES.unreachable,
+        message: `${CANNOT_REACH} It works out a what-if on its server; your plan itself is on this phone as always.`,
+        retry: true,
+      }
     case 'rate limited':
       return {
         title: 'Too many what-ifs at once',
@@ -654,7 +661,7 @@ export const failureOf = (
       return {
         title: 'This what-if did not come back',
         message:
-          'TrainWise could not reach its server. Trying again usually works.',
+          'Something went wrong at TrainWise. Trying again usually works.',
         retry: true,
       }
   }

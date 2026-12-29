@@ -105,7 +105,7 @@ describe('a sender', () => {
     add(db)
     let online = false
     const { post, sent } = api((commands) =>
-      online ? accepted(commands) : offline()
+      online ? accepted(commands) : { ok: false, reason: 'unreachable' }
     )
     const sender = createSender({ db, post })
 

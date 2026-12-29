@@ -7,7 +7,6 @@ import {
 } from '@repo/contracts'
 import * as WebBrowser from 'expo-web-browser'
 import { useSyncExternalStore } from 'react'
-import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
 import { useDatabase } from '@/db/context'
@@ -15,11 +14,13 @@ import { tell } from '@/product-events/posthog'
 import { updateNow } from '@/update/background'
 import { type Database, onClose } from '@/db/database'
 
-import { approvalOf, type NotConnected, RETURN_URL } from './approval'
-import { afterRefresh, cameBack } from './refresh'
+import { approvalOf, RETURN_URL } from './approval'
+import { connectionCheck, type Unknown, unknownAfter } from './connection-check'
+import { onForeground } from './foreground'
 import { rememberConnection } from './remembered'
+import { type NotDone, notFinished, notStarted } from './why-not'
 
-export type IntervalsState =
+type Answer =
   | { readonly status: 'checking' }
   | { readonly status: 'connected'; readonly connectedAt: string }
   /** Intervals.icu stopped accepting TrainWise's access; nothing new arrives until they connect again. */
@@ -30,96 +31,42 @@ export type IntervalsState =
     }
   /** `required` is false for a Synthetic Athlete, whose training is made up. */
   | { readonly status: 'not connected'; readonly required: boolean }
-  /** No answer, such as with no signal: nothing is held back for it. */
-  | { readonly status: 'unknown' }
 
-const CHECKING: IntervalsState = { status: 'checking' }
-const UNKNOWN: IntervalsState = { status: 'unknown' }
+/** While it is unknown, nothing is held back for it. */
+export type IntervalsState = Answer | Unknown
+
 // A slow network never keeps the app on a blank screen for longer than this.
-const CHECK_TIMEOUT_MS = 4000
-
-// Kept outside React, asked once per session, so every screen agrees on it.
-let session: string | undefined
-let state: IntervalsState = CHECKING
-const listeners = new Set<() => void>()
-// Moves on with every answer settled, so a refresh can tell an action overtook it.
-let generation = 0
-
-const settle = (sessionId: string, next: IntervalsState) => {
-  if (sessionId !== session) return
-  generation += 1
-  state = next
-  for (const listener of listeners) listener()
-}
+const HOLD_MS = 4000
 
 const check = async (): Promise<IntervalsState> => {
-  const [me, connection] = await Promise.all([
+  const [me, intervals] = await Promise.all([
     callApi('/v1/me', Athlete),
     callApi('/v1/providers/intervals', IntervalsConnection),
   ])
-  if (!me.ok || !connection.ok) return UNKNOWN
-  return connection.data.status === 'not connected'
+  if (!intervals.ok) return unknownAfter(intervals)
+  if (!me.ok) return unknownAfter(me)
+  return intervals.data.status === 'not connected'
     ? { status: 'not connected', required: !me.data.synthetic }
-    : connection.data
+    : intervals.data
 }
 
-const checkInTime = (): Promise<IntervalsState> =>
-  Promise.race([
-    check(),
-    new Promise<IntervalsState>((resolve) =>
-      setTimeout(() => resolve(UNKNOWN), CHECK_TIMEOUT_MS)
-    ),
-  ])
+const connection = connectionCheck<Answer>({
+  checking: { status: 'checking' },
+  ask: check,
+  holdMs: HOLD_MS,
+})
+onForeground(() => void connection.refresh())
 
-// Keeps the last answer meanwhile, so the gate never blanks the screens out.
-const checkAgain = async (sessionId: string): Promise<undefined> => {
-  if (sessionId !== session) return undefined
-  settle(sessionId, await checkInTime())
-  return undefined
-}
+/** Asks again what TrainWise could not say before, now that it answers. */
+export const intervalsReached = connection.reached
 
-// Asks again quietly, so a lost Connection shows without a known one turning into Could not check.
-const refreshQuietly = async (sessionId: string): Promise<void> => {
-  if (sessionId !== session) return
-  const startedAt = generation
-  const next = afterRefresh(
-    state,
-    await checkInTime(),
-    generation !== startedAt
-  )
-  if (next !== undefined) settle(sessionId, next)
-}
-
-// Intervals.icu may have stopped accepting TrainWise while the app was away, and an unanswered check may now get through.
-let watchingForeground = false
-const recheckOnForeground = () => {
-  if (watchingForeground) return
-  watchingForeground = true
-  let previous = AppState.currentState
-  AppState.addEventListener('change', (next) => {
-    if (cameBack(previous, next) && session !== undefined)
-      void refreshQuietly(session)
-    previous = next
-  })
-}
-
-const startChecking = (sessionId: string) => {
-  recheckOnForeground()
-  if (session === sessionId) return
-  session = sessionId
-  state = CHECKING
-  void checkInTime().then((next) => settle(sessionId, next))
-}
-
-const connect = async (
-  sessionId: string
-): Promise<NotConnected | undefined> => {
+const connect = async (sessionId: string): Promise<NotDone | undefined> => {
   const authorization = await callApi(
     '/v1/providers/intervals/authorize',
     IntervalsAuthorization,
     { method: 'POST' }
   )
-  if (!authorization.ok) return 'failed'
+  if (!authorization.ok) return notStarted(authorization)
 
   const approval = approvalOf(
     await WebBrowser.openAuthSessionAsync(
@@ -140,39 +87,42 @@ const connect = async (
       }),
     }
   )
-  if (!connected.ok || connected.data.status !== 'connected') return 'failed'
+  if (!connected.ok) return notFinished(connected)
+  if (connected.data.status !== 'connected') return 'failed'
   tell('connected_intervals')
-  settle(sessionId, {
+  connection.settle(sessionId, {
     status: 'connected',
     connectedAt: connected.data.connectedAt,
   })
   return undefined
 }
 
-const disconnect = async (sessionId: string): Promise<'failed' | undefined> => {
+const disconnect = async (sessionId: string): Promise<NotDone | undefined> => {
   const disconnected = await callApi(
     '/v1/providers/intervals',
     IntervalsConnection,
     { method: 'DELETE' }
   )
-  if (!disconnected.ok) return 'failed'
-  settle(sessionId, await checkInTime())
+  if (!disconnected.ok) return notFinished(disconnected)
+  // Whether they must connect again depends on more than this answer.
+  connection.settle(sessionId, { status: 'unknown' })
+  await connection.refresh()
   return undefined
 }
 
 /** Keeps each answer in the phone's database until it closes, so Home can say the last one with no signal. */
 export const rememberIntervals = (db: Database): void => {
   const remember = () => {
+    const { status } = connection.current(connection.session() ?? '')
     if (
-      state.status === 'connected' ||
-      state.status === 'lost' ||
-      state.status === 'not connected'
+      status === 'connected' ||
+      status === 'lost' ||
+      status === 'not connected'
     )
-      rememberConnection(db, state.status)
+      rememberConnection(db, status)
   }
   remember()
-  listeners.add(remember)
-  onClose(db, () => listeners.delete(remember))
+  onClose(db, connection.subscribe(remember))
 }
 
 /** The Athlete's Connection to Intervals.icu; each action answers why it failed, or nothing. */
@@ -181,24 +131,27 @@ export const useIntervals = () => {
   const id = sessionId ?? ''
   const current = useSyncExternalStore(
     (listener) => {
-      listeners.add(listener)
-      startChecking(id)
-      return () => listeners.delete(listener)
+      const unsubscribe = connection.subscribe(listener)
+      connection.start(id)
+      return unsubscribe
     },
-    () => (session === id ? state : CHECKING)
+    () => connection.current(id)
   )
   const db = useDatabase()
   // Updates straight away, so the Import's progress shows as soon as it starts, and goes once disconnected.
-  const thenUpdate = async <T>(outcome: T): Promise<T> => {
-    if (outcome === undefined) void updateNow(db)
+  const thenUpdate = async (
+    outcome: NotDone | undefined
+  ): Promise<NotDone | undefined> => {
+    if (outcome === 'unsure') connection.doubt()
+    // An unsure one too: the Update is tried until TrainWise answers, which asks for the Connection again.
+    if (outcome === undefined || outcome === 'unsure') void updateNow(db)
     return outcome
   }
   return {
     state: current,
     connect: () => connect(id).then(thenUpdate),
     disconnect: () => disconnect(id).then(thenUpdate),
-    recheck: () => checkAgain(id),
     /** Asks again without losing what is known, as pulling Home down does. */
-    refresh: () => refreshQuietly(id),
+    refresh: connection.refresh,
   }
 }

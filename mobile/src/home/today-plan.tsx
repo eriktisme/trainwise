@@ -47,7 +47,7 @@ import { Button } from '@/ui/button'
 import { Card, InCard } from '@/ui/card'
 import { Icon } from '@/ui/icon'
 import { settleIn, useReduceMotion } from '@/ui/motion'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { EmptyState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
@@ -171,18 +171,11 @@ export function TodayPlan({
     const state = screenState(false, update)
     if (state === 'loading')
       return <LoadingState label="Bringing in your season plan" />
-    if (state === 'offline')
-      return (
-        <ErrorState
-          title="No signal yet"
-          message="TrainWise needs signal once to bring in your season plan. After that it stays on this phone."
-          onRetry={retry}
-        />
-      )
     if (state === 'failed')
       return (
         <UpdateFailed
           title="Your season plan did not come in"
+          what="your season plan"
           onRetry={retry}
         />
       )

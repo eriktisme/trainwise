@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { AccessibilityInfo, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
+import { gotNoAnswer } from '@/api/status'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { formatLongDay } from '@/format/format'
@@ -350,7 +351,7 @@ function ReportedToday({
         {coming.state === 'waiting' || coming.state === 'arrived' ? null : (
           <Line
             icon={
-              coming.state === 'offline'
+              gotNoAnswer(coming.state)
                 ? 'offline'
                 : coming.state === 'failed' || coming.state === 'refused'
                   ? 'caution'

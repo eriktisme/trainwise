@@ -1,5 +1,5 @@
 import { useDatabase } from '@/db/context'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { EmptyState, LoadingState } from '@/ui/states'
 
 import { updateNow } from './background'
 import type { ScreenState } from './screen-state'
@@ -21,15 +21,12 @@ export function NotYet({
   const retry = () => void updateNow(db)
   const shown = {
     loading: <LoadingState label="Bringing in your Activities" />,
-    offline: (
-      <ErrorState
-        title="No signal yet"
-        message="TrainWise needs signal once to bring in your Activities. After that they stay on this phone."
+    failed: (
+      <UpdateFailed
+        title="Your Activities did not come in"
+        what="your Activities"
         onRetry={retry}
       />
-    ),
-    failed: (
-      <UpdateFailed title="Your Activities did not come in" onRetry={retry} />
     ),
     empty: <EmptyState title={empty.title} message={empty.message} />,
   }

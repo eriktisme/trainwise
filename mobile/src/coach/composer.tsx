@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native'
 
+import { CANNOT_REACH } from '@/api/no-answer'
 import { formatLongDay } from '@/format/format'
 import { Icon } from '@/ui/icon'
 import { lineHeight } from '@/ui/layout'
@@ -54,7 +55,9 @@ function Unavailable({
       <View className="flex-1 gap-0.5">
         <Text className="text-md font-medium">
           {offline
-            ? 'The Coach needs a connection to answer.'
+            ? status.why === 'unreachable'
+              ? CANNOT_REACH
+              : 'The Coach needs a connection to answer.'
             : `The Coach answers again on ${resumeDay(status.until)}.`}
         </Text>
         <Text variant="caption">

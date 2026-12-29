@@ -152,17 +152,14 @@ export default function ForecastScreen() {
           ) : state === 'failed' ? (
             <UpdateFailed
               title="Your forecast did not come in"
+              what="your forecast"
               onRetry={retry}
             />
           ) : (
             <View testID="forecast-none">
               <EmptyState
                 title="No forecast yet"
-                message={
-                  state === 'offline'
-                    ? 'TrainWise works out a forecast once it has signal, and it shows here then, with how sure it is.'
-                    : 'TrainWise works out a forecast for a new goal event with a later update. It shows here then, with how sure it is.'
-                }
+                message="TrainWise works out a forecast for a new goal event with a later update. It shows here then, with how sure it is."
               />
             </View>
           )}

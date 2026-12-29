@@ -3,14 +3,16 @@ import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 
 import { type ApiResult, callApi } from '@/api/client'
+import { gotNoAnswer, type NoAnswer } from '@/api/status'
 
 import { exportFileName } from './wording'
 
-/** Why no copy was shared: no signal, or TrainWise did not answer. */
-export type NotShared = 'offline' | 'failed'
+/** Why no copy was shared; `failed` is a fault of TrainWise's own. */
+export type NotShared = NoAnswer | 'failed'
 
-const notSharedOf = (result: Extract<ApiResult<never>, { ok: false }>) =>
-  result.reason === 'offline' ? 'offline' : 'failed'
+const notSharedOf = (
+  result: Extract<ApiResult<never>, { ok: false }>
+): NotShared => (gotNoAnswer(result.reason) ? result.reason : 'failed')
 
 /*
  * Asks TrainWise for the Athlete's whole Export, writes it to a file in the

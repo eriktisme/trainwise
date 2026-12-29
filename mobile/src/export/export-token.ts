@@ -11,7 +11,7 @@ import { callApi } from '@/api/client'
 /*
  * The Athlete's Export Token, asked of TrainWise each time its screen opens:
  * it is not on the phone's database, since only the server holds it, and
- * making, renewing or deleting it needs a signal anyway. Asking each time
+ * making, renewing or deleting it needs TrainWise anyway. Asking each time
  * keeps when a script last used it current, so a token used by someone else
  * shows.
  */
@@ -61,12 +61,19 @@ const checkAgain = async (sessionId: string): Promise<undefined> => {
   return undefined
 }
 
+// After an action without a good answer, since it may have been done all the same.
+const lookAgain = async (sessionId: string): Promise<void> =>
+  settle(sessionId, await check())
+
 /** Makes a new token, replacing any before it; answers it, shown this once, or undefined when TrainWise did not answer. */
 const make = async (sessionId: string): Promise<string | undefined> => {
   const made = await callApi('/v1/export-token', MadeExportToken, {
     method: 'POST',
   })
-  if (!made.ok) return undefined
+  if (!made.ok) {
+    await lookAgain(sessionId)
+    return undefined
+  }
   const { token, ...kept } = made.data
   settle(sessionId, { status: 'held', token: kept })
   return token
@@ -77,6 +84,7 @@ const renew = async (sessionId: string): Promise<boolean> => {
     method: 'POST',
   })
   if (renewed.ok) settle(sessionId, statusOf(renewed.data.token))
+  else await lookAgain(sessionId)
   return renewed.ok
 }
 
@@ -85,6 +93,7 @@ const remove = async (sessionId: string): Promise<boolean> => {
     method: 'DELETE',
   })
   if (removed.ok) settle(sessionId, statusOf(removed.data.token))
+  else await lookAgain(sessionId)
   return removed.ok
 }
 

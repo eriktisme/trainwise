@@ -216,7 +216,7 @@ export function ExerciseSheet({
             colorClassName="accent-muted"
           />
           <Text variant="caption" className="flex-1">
-            No signal. Changes apply now and go to Hevy once you have signal.
+            No connection. Changes apply now and go to Hevy once you have one.
           </Text>
         </View>
       ) : null}

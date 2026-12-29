@@ -1,3 +1,5 @@
+import { NO_ANSWER_TITLES } from '@/api/no-answer'
+import { gotNoAnswer } from '@/api/status'
 import type * as schema from '@/db/schema'
 import { formatDate, formatDay, formatTime } from '@/format/format'
 import type { Stage } from '@/ui/wait-stage'
@@ -37,7 +39,7 @@ export const problemOf = (
   const failure = state?.failure ?? null
   // Slowing down is not a failure to show: the next Update simply comes later.
   if (failure === null || failure === 'rate limited') return undefined
-  return failure === 'offline' ? 'Offline' : 'Could not update'
+  return gotNoAnswer(failure) ? NO_ANSWER_TITLES[failure] : 'Could not update'
 }
 
 /** What the quiet line under the bar says, and whether it is a problem. */
@@ -56,7 +58,7 @@ const NOT_SAVING: Saving = { count: 0, stage: 'hidden' }
 
 /**
  * The line under the bar, only when something is wrong or on its way:
- * offline or an Update that failed, or changes still saving once that wait
+ * no answer from TrainWise or an Update that failed, or changes still saving once that wait
  * shows, so a change sent at once never pushes the screen down and back.
  * When it last updated is said only after a pull to refresh, so the line
  * never shows a time by itself.
@@ -77,8 +79,8 @@ export const statusLineOf = (
 }
 
 /**
- * The line a screen shows about how current its data is, such as "Offline ·
- * updated at 09:30", or "Saving 1 change…" while `saving` changes wait to
+ * The line a screen shows about how current its data is, such as "No connection
+ * · updated at 09:30", or "Saving 1 change…" while `saving` changes wait to
  * send and nothing says they cannot.
  */
 export const describeLastUpdated = (

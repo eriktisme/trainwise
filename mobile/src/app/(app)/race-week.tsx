@@ -51,7 +51,7 @@ import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { EmptyState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import {
   PAIN_REPORT_TABLES,
@@ -92,15 +92,10 @@ export default function RaceWeekScreen() {
       <Screen title="Race week" back="Home">
         {state === 'loading' ? (
           <LoadingState label="Bringing in your race week" />
-        ) : state === 'offline' ? (
-          <ErrorState
-            title="No signal yet"
-            message="TrainWise needs signal once to bring in your race week. After that it stays on this phone."
-            onRetry={retry}
-          />
         ) : state === 'failed' ? (
           <UpdateFailed
             title="Your race week did not come in"
+            what="your race week"
             onRetry={retry}
           />
         ) : (

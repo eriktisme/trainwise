@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
+import { gotNoAnswer } from '@/api/status'
 import { startChange } from '@/subscription/start-change'
 import type { Database } from '@/db/database'
 import { useDatabase } from '@/db/context'
@@ -254,7 +255,7 @@ function Redrafted({ draftId }: { readonly draftId: string }) {
           icon={
             redraft === 'done'
               ? 'check'
-              : redraft === 'offline'
+              : gotNoAnswer(redraft)
                 ? 'offline'
                 : 'caution'
           }

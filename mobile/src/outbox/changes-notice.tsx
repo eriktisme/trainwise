@@ -21,8 +21,8 @@ const readProblem = (db: Database) =>
   problemOf(db.select().from(updateState).get())
 
 /**
- * The Athlete's changes TrainWise has not accepted yet: how many wait for
- * signal, the first one if it is stuck, and each one it refused, with why,
+ * The Athlete's changes TrainWise has not accepted yet: how many wait to be
+ * sent, the first one if it is stuck, and each one it refused, with why,
  * until the Athlete dismisses it.
  */
 export function ChangesNotice() {
@@ -30,7 +30,7 @@ export function ChangesNotice() {
   const { waiting, stuck, refused } = useLiveQuery(readOutbox, OUTBOX_TABLES)
   const problem = useLiveQuery(readProblem, UPDATE_TABLES)
   // While one is stuck, every waiting change is behind it, so its card counts them instead.
-  // With signal the line above says they are saving, so this only speaks once they cannot go.
+  // While TrainWise answers, the line above says they are saving, so this only speaks once they cannot go.
   const waitingLine =
     stuck === null && problem !== undefined
       ? describeWaiting(waiting)

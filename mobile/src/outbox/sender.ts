@@ -1,6 +1,7 @@
 import type { Command, CommandAnswers } from '@repo/contracts'
 
 import type { ApiResult } from '@/api/client'
+import { gotNoAnswer } from '@/api/status'
 import type { PhoneDatabase } from '@/update/update'
 
 import { type SendOutcome, sendWaiting } from './outbox'
@@ -84,7 +85,7 @@ export const createSender = ({
         // Signed out, not configured or rejected waits for the next start instead.
         if (
           !outcome.ok &&
-          (outcome.reason === 'offline' || outcome.reason === 'failed')
+          (gotNoAnswer(outcome.reason) || outcome.reason === 'failed')
         )
           retryLater()
         // With a retry that does more than send, that retry says when it has caught up.

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Alert, View } from 'react-native'
 
+import { gotNoAnswer } from '@/api/status'
 import { answerConsent, readWaiting, useConsents } from '@/consents/consents'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
@@ -14,7 +15,7 @@ import { Text } from '@/ui/text'
 
 // Offline with the answer not yet sent, so it is not in force yet.
 const readAppUseUnsent = (db: Database): boolean =>
-  db.select().from(updateState).get()?.failure === 'offline' &&
+  gotNoAnswer(db.select().from(updateState).get()?.failure) &&
   readWaiting(db, 'app use')
 
 const UNSENT_TABLES = [updateState, outbox]
@@ -105,7 +106,8 @@ export default function PrivacyScreen() {
           />
           {unsent ? (
             <Text testID="app-use-unsent" variant="caption">
-              Saved on this phone. It takes effect once you’re back online.
+              Saved on this phone. It takes effect once TrainWise can be
+              reached.
             </Text>
           ) : null}
         </Section>

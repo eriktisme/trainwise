@@ -16,7 +16,7 @@ import { Button } from '@/ui/button'
 import { Stacking } from '@/ui/stacking'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
-import { EmptyState, ErrorState } from '@/ui/states'
+import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
@@ -59,14 +59,12 @@ export default function ThresholdProposalScreen() {
     const retry = () => void updateNow(db)
     return (
       <Screen title="A new threshold" back={back} backTo={backTo}>
-        {state === 'offline' ? (
-          <ErrorState
-            title="No signal yet"
-            message="TrainWise needs signal once to bring this in. After that it stays on this phone."
+        {state === 'failed' ? (
+          <UpdateFailed
+            title="This did not come in"
+            what="this"
             onRetry={retry}
           />
-        ) : state === 'failed' ? (
-          <UpdateFailed title="This did not come in" onRetry={retry} />
         ) : (
           <Waiting
             waiting={state === 'loading'}

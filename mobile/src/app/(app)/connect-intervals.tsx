@@ -1,9 +1,12 @@
 import { startTransition, useActionState } from 'react'
 import { ScrollView, View } from 'react-native'
 
-import type { NotConnected } from '@/providers/approval'
 import { useIntervals } from '@/providers/intervals'
-import { INTERVALS_ACCESS } from '@/providers/intervals-settings'
+import {
+  INTERVALS_ACCESS,
+  intervalsWhyNot,
+} from '@/providers/intervals-settings'
+import type { NotDone } from '@/providers/why-not'
 import { Button } from '@/ui/button'
 import { SETUP_STEPS } from '@/setup/steps'
 import { NumberedSteps } from '@/ui/numbered-steps'
@@ -11,30 +14,14 @@ import { ErrorState, LoadingState } from '@/ui/states'
 import { StepProgress } from '@/ui/step-progress'
 import { Text } from '@/ui/text'
 
-const WHY_NOT: Record<NotConnected, { title: string; message: string }> = {
-  cancelled: {
-    title: 'You closed Intervals.icu before approving',
-    message: 'Nothing was shared. Try again whenever you are ready.',
-  },
-  declined: {
-    title: 'Access was not approved',
-    message:
-      'Nothing was shared. TrainWise needs your training to coach you, so approve access to carry on.',
-  },
-  failed: {
-    title: 'Intervals.icu did not answer',
-    message:
-      'Nothing was shared. This is usually brief, so try again in a minute.',
-  },
-}
-
 /** The second step of setup, and where it comes back to when connecting did not work. */
 export default function ConnectIntervalsScreen() {
   const { connect } = useIntervals()
   const [notConnected, connectNow, connecting] = useActionState<
-    NotConnected | undefined
+    NotDone | undefined
   >(() => connect(), undefined)
-  const whyNot = notConnected === undefined ? undefined : WHY_NOT[notConnected]
+  const whyNot =
+    notConnected === undefined ? undefined : intervalsWhyNot(notConnected)
 
   return (
     <View

@@ -1396,7 +1396,7 @@ const INSIGHT_SHEETS: readonly {
   },
   {
     title: 'Offline',
-    status: { kind: 'offline' },
+    status: { kind: 'offline', why: 'offline' },
     insight: STANDING_INSIGHTS[0],
   },
   {

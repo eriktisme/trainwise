@@ -17,16 +17,10 @@ describe('screenState', () => {
     expect(screenState(false, { updatedAt, failure: 'offline' })).toBe('empty')
   })
 
-  it('is offline when the first Update found no signal', () => {
-    expect(screenState(false, { updatedAt: null, failure: 'offline' })).toBe(
-      'offline'
-    )
-  })
-
-  it('has failed when the first Update did for another reason', () => {
-    expect(screenState(false, { updatedAt: null, failure: 'failed' })).toBe(
-      'failed'
-    )
+  it('has failed when the first Update did', () => {
+    expect(
+      screenState(false, { updatedAt: null, failure: 'unreachable' })
+    ).toBe('failed')
   })
 
   it('is loading while the first Update runs', () => {

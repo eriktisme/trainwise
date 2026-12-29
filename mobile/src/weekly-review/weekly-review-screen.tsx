@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 
+import { gotNoAnswer } from '@/api/status'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { updateNow } from '@/update/background'
@@ -9,7 +10,7 @@ import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { Screen } from '@/ui/screen'
-import { EmptyState, ErrorState } from '@/ui/states'
+import { EmptyState } from '@/ui/states'
 import { Waiting } from '@/ui/waiting'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
@@ -56,15 +57,10 @@ export function WeeklyReviewScreen() {
     const retry = () => void updateNow(db)
     return (
       <Screen title={TITLE} back={from ?? 'Home'}>
-        {state === 'offline' ? (
-          <ErrorState
-            title="No signal yet"
-            message="TrainWise needs signal once to bring in your Weekly Review. After that it opens on this phone with no signal."
-            onRetry={retry}
-          />
-        ) : state === 'failed' ? (
+        {state === 'failed' ? (
           <UpdateFailed
             title="Your Weekly Review did not come in"
+            what="your Weekly Review"
             onRetry={retry}
           />
         ) : (
@@ -106,7 +102,7 @@ export function WeeklyReviewScreen() {
       <View ref={opened}>
         <WeeklyReviewContent
           shown={shown}
-          offline={update?.failure === 'offline'}
+          noAnswer={gotNoAnswer(update?.failure) ? update?.failure : undefined}
         />
       </View>
     </Screen>

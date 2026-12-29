@@ -16,6 +16,7 @@ import { useToday } from '@/format/today'
 import { describeArrival } from '@/home/arriving'
 import { Arriving, NextDays, WeekLine } from '@/home/sections'
 import { TodayPlan, useHomePlan } from '@/home/today-plan'
+import { CannotReachNotice } from '@/update/last-updated-line'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { dayOf } from '@/plan/days'
 import { HomeRaceRecap } from '@/race-recap/recap-view'
@@ -81,7 +82,7 @@ export default function Home() {
           action={<TabActions from="Home" />}
           below={
             <>
-              <TabStatus />
+              <TabStatus onHome />
               <TellHint />
             </>
           }
@@ -109,6 +110,7 @@ export default function Home() {
                 <AccessEndedLine ended={ended} />
               </View>
             ) : null}
+            <CannotReachNotice />
             <ChangesNotice />
             <LostNotice />
             <ImportNotice />

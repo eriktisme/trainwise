@@ -3,7 +3,11 @@ import { Alert, View } from 'react-native'
 
 import { formatDate } from '@/format/format'
 import { type IntervalsState, useIntervals } from '@/providers/intervals'
-import { INTERVALS_ACCESS } from '@/providers/intervals-settings'
+import {
+  INTERVALS_ACCESS,
+  intervalsWhyNot,
+} from '@/providers/intervals-settings'
+import { type NotDone, whyNotChecked } from '@/providers/why-not'
 import { useProviderBackLink } from '@/providers/back-link'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
@@ -16,22 +20,27 @@ type Action = 'connect' | 'disconnect' | 'recheck'
 /** Whether Intervals.icu is connected, and the way to disconnect it, or connect it again. */
 export default function IntervalsScreen() {
   const backLink = useProviderBackLink()
-  const { state, connect, disconnect, recheck } = useIntervals()
-  const [failed, act, busy] = useActionState(
-    async (_: boolean, action: Action) =>
-      (await { connect, disconnect, recheck }[action]()) !== undefined,
-    false
+  const { state, connect, disconnect, refresh } = useIntervals()
+  const [notDone, act, busy] = useActionState(
+    async (
+      _: NotDone | undefined,
+      action: Action
+    ): Promise<NotDone | undefined> => {
+      if (action !== 'recheck') return { connect, disconnect }[action]()
+      await refresh()
+      return undefined
+    },
+    undefined
   )
 
   return (
     <View testID="intervals" className="flex-1 bg-background">
       <Screen title="Intervals.icu" {...backLink}>
-        {failed ? (
-          <ErrorState
-            title="Intervals.icu did not answer"
-            message="Nothing changed. This is usually brief, so try again in a minute."
-          />
-        ) : null}
+        {notDone === undefined ? null : (
+          <View testID="intervals-not-done">
+            <ErrorState {...intervalsWhyNot(notDone)} />
+          </View>
+        )}
         <Connection
           state={state}
           busy={busy}
@@ -52,15 +61,17 @@ function Connection({
   readonly busy: boolean
   readonly act: (action: Action) => void
 }) {
-  if (state.status === 'checking' || (busy && state.status === 'unknown'))
+  if (
+    state.status === 'checking' ||
+    (state.status === 'unknown' && (busy || state.why === undefined))
+  )
     return <LoadingState label="Checking Intervals.icu" />
   // Without an answer the connection may well be fine, so offering to connect would mislead.
   if (state.status === 'unknown')
     return (
       <View testID="could-not-check">
         <ErrorState
-          title="Could not check"
-          message="TrainWise could not reach its server to see whether Intervals.icu is connected. Nothing has changed."
+          {...whyNotChecked(state.why ?? 'unreachable', 'Intervals.icu is')}
           onRetry={() => act('recheck')}
         />
       </View>

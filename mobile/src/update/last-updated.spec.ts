@@ -42,7 +42,7 @@ describe('describeLastUpdated', () => {
         { updatedAt: new Date(2026, 11, 6, 18, 2), failure: 'offline' },
         now
       )
-    ).toBe('Offline · updated yesterday at 18:02')
+    ).toBe('No connection · updated yesterday at 18:02')
   })
 
   it('says when the phone has never caught up', () => {
@@ -64,7 +64,7 @@ describe('describeLastUpdated while changes wait to send', () => {
   it('says it is offline rather than saving when they cannot go', () => {
     expect(
       describeLastUpdated({ ...caughtUp, failure: 'offline' }, now, 2)
-    ).toBe('Offline · updated at 07:05')
+    ).toBe('No connection · updated at 07:05')
   })
 })
 
@@ -81,7 +81,7 @@ describe('statusLineOf', () => {
 
   it('names a problem without a time', () => {
     expect(statusLineOf({ ...today, failure: 'offline' })).toEqual({
-      line: 'Offline',
+      line: 'No connection',
       problem: true,
     })
     expect(statusLineOf({ ...today, failure: 'failed' })?.line).toBe(
@@ -98,7 +98,7 @@ describe('statusLineOf', () => {
         { ...today, failure: 'offline' },
         { count: 2, stage: 'shown' }
       )?.line
-    ).toBe('Offline')
+    ).toBe('No connection')
   })
 
   it('says nothing of a change that sends before its wait shows, so the screen does not jump', () => {

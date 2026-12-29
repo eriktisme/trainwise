@@ -2,13 +2,10 @@ import { type ReactNode, startTransition, useActionState } from 'react'
 import { Alert, View } from 'react-native'
 
 import { formatDate } from '@/format/format'
-import {
-  type HevyNotConnected,
-  type HevyState,
-  useHevy,
-} from '@/providers/hevy'
+import { type HevyState, useHevy } from '@/providers/hevy'
 import { useProviderBackLink } from '@/providers/back-link'
-import { HEVY_ACCESS, HEVY_WHY_NOT } from '@/providers/hevy-settings'
+import { HEVY_ACCESS, hevyWhyNot } from '@/providers/hevy-settings'
+import { type NotDone, whyNotChecked } from '@/providers/why-not'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
@@ -18,10 +15,7 @@ import { ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
 
-const keep = (
-  _: HevyNotConnected | undefined,
-  next: HevyNotConnected | undefined
-) => next
+const keep = (_: NotDone | undefined, next: NotDone | undefined) => next
 
 /** Whether Hevy is connected, the way to connect it through Hevy's own sign-in, and to disconnect it. */
 export default function HevyScreen() {
@@ -35,10 +29,11 @@ export default function HevyScreen() {
     if (next === undefined) confirm()
   }
   // An action rather than a Button's promise, since the Alert's own button sends it.
-  const [disconnectFailed, leave, leaving] = useActionState(
-    async () => (await disconnect()) !== undefined,
-    false
+  const [notLeft, leave, leaving] = useActionState<NotDone | undefined>(
+    () => disconnect(),
+    undefined
   )
+  const notDone = outcome ?? notLeft
   const confirmDisconnect = () =>
     Alert.alert(
       'Disconnect Hevy?',
@@ -56,11 +51,11 @@ export default function HevyScreen() {
   return (
     <View testID="hevy" className="flex-1 bg-background">
       <Screen title="Hevy" {...backLink}>
-        {outcome !== undefined ? (
-          <ErrorState {...HEVY_WHY_NOT[outcome]} />
-        ) : disconnectFailed ? (
-          <ErrorState {...HEVY_WHY_NOT.failed} />
-        ) : null}
+        {notDone === undefined ? null : (
+          <View testID="hevy-not-done">
+            <ErrorState {...hevyWhyNot(notDone)} />
+          </View>
+        )}
         <Waiting
           waiting={state.status === 'checking'}
           placeholder={
@@ -110,8 +105,7 @@ function Connection({
     return (
       <View testID="could-not-check">
         <ErrorState
-          title="Could not check"
-          message="TrainWise could not reach its server to see whether Hevy is connected. Nothing has changed."
+          {...whyNotChecked(state.why ?? 'unreachable', 'Hevy is')}
           onRetry={() => void recheck()}
         />
       </View>
