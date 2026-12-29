@@ -8,6 +8,7 @@ import type {
 import {
   agreedToCoach,
   entitlementOf,
+  isRenewalDue,
   noAccessBy,
   whyNoAccess,
 } from '@/domain/contexts/athletes'
@@ -147,8 +148,7 @@ const CHECKS: Checks = {
       store,
       endsAt,
       renews,
-      renewalDue:
-        entitlement.active && endsAt !== null && new Date(endsAt) <= now,
+      renewalDue: isRenewalDue(entitlement, now),
     }
   },
 }

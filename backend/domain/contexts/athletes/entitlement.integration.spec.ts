@@ -38,6 +38,7 @@ const reading = (active: boolean, endsAt: Date | null): EntitlementRead => ({
   store: 'app store',
   renews: active,
   onTrial: false,
+  sandbox: false,
 })
 
 const launchOn = (day: number) => ({

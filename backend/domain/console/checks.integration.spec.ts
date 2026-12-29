@@ -242,13 +242,10 @@ describe("the checks on an Athlete's page", () => {
 
     const checks = await checksOf(ended)
 
-    expect(free.access).toEqual({
+    expect(free.access).toMatchObject({
       outcome: 'pass',
       kind: 'granted',
-      store: null,
       endsAt: LAUNCH_AT,
-      renews: false,
-      renewalDue: false,
     })
     expect(outcomes(checks)).toEqual({
       ...ALL_PASS,

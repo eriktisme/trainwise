@@ -278,8 +278,8 @@ export default defineManifest({
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
-        ...launchBindings(settings),
         ...(await clerkBackendBindings(settings, addressOf)),
+        ...launchBindings(settings),
       }),
     },
     // Its own process, as it deploys; it does nothing until its Workflow is started by hand.

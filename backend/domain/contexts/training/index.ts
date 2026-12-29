@@ -110,6 +110,8 @@ export {
   newestActivityStoredOf,
   type RecentActivity,
   recentActivitiesOf,
+  type StoredActivity,
+  storedActivitiesOf,
 } from './queries/support'
 export {
   type ActivityChanges,

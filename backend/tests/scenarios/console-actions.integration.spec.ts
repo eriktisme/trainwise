@@ -1,5 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import type { AuditWhy, DidAgain, DoneAgain } from '@repo/contracts'
+import type { AuditWhy, DoneAgain } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -120,8 +120,10 @@ describe('doing something again from the console', () => {
     const did = await again('delivery')
 
     expect(before.delivery.outcome).toBe('fail')
-    expect(did.outcome).toBe('ran')
-    expect(did.checks.delivery.outcome).toBe('pass')
+    expect(did).toMatchObject({
+      outcome: 'ran',
+      checks: { delivery: { outcome: 'pass' } },
+    })
     expect(await linesOf(athleteId)).toContain('asked_for_delivery')
   })
 
@@ -133,10 +135,9 @@ describe('doing something again from the console', () => {
     const did = await again('access')
 
     expect(before.access).toMatchObject({ outcome: 'pass', kind: 'paid' })
-    expect(did.outcome).toBe('ran')
-    expect(did.checks.access).toMatchObject({
-      outcome: 'fail',
-      store: 'app store',
+    expect(did).toMatchObject({
+      outcome: 'ran',
+      checks: { access: { outcome: 'fail', store: 'app store' } },
     })
     expect(await linesOf(athleteId)).toContain('asked_for_access')
   })
@@ -148,11 +149,11 @@ describe('doing something again from the console', () => {
       `insert into athletes.athletes (id, user_id, synthetic, created_at) values ($1, 'user_made_up', true, now())`,
       [synthetic]
     )
-    const did: (DidAgain | null)[] = []
-    for (const id of [synthetic, uuidv7()])
-      did.push(await binding.backend.doAgain(OPERATOR, WHY, id, 'access'))
+    const ask = (id: string) =>
+      binding.backend.doAgain(OPERATOR, WHY, id, 'access')
 
-    expect(did).toEqual([{ outcome: 'synthetic' }, null])
+    expect(await ask(synthetic)).toEqual({ outcome: 'synthetic' })
+    expect(await ask(uuidv7())).toBeNull()
     expect(await asksOf(synthetic, 'read entitlement')).toEqual([])
   })
 })

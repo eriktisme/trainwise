@@ -203,6 +203,8 @@ export { athletesWithGoalEventsFrom, goalEventsOf } from './queries/goal-events'
 export { type PlanStanding, planStandingOf } from './queries/plan-standing'
 export {
   goalEventDatesFrom,
+  type ProposalAnswered,
+  proposalAnswersOf,
   proposalReasonsOf,
   type ProposalStanding,
   proposalStandingsOf,

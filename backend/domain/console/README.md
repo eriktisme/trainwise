@@ -64,8 +64,8 @@ Most support questions come down to a handful of failures, so opening an Athlete
 
 ## Doing something again
 
-Most of what a check finds is put right by a job TrainWise already has, so an operator can ask for that job at once instead of waiting for the night.
-`askAgain` in `do-again.ts` queues it, and each changes what one check says:
+Most of what a check finds is put right by a job TrainWise already has, so an operator can ask for it at once instead of waiting for the night.
+`askAgain` in `do-again.ts` queues it:
 
 | Action                 | The job               | Its check    |
 | ---------------------- | --------------------- | ------------ |
@@ -73,10 +73,10 @@ Most of what a check finds is put right by a job TrainWise already has, so an op
 | Deliver the Week       | `deliver workouts`    | `delivery`   |
 | Fetch the subscription | `read entitlement`    | `access`     |
 
-- **The line and the message share one transaction,** so no job is asked for without its Audit Line, with the reason the page was opened for.
+- **The line and the message share one transaction,** so no job is asked for without its Audit Line.
 - **Never more than is known.** The console API asks the jobs Worker to relay the message, waits at most ten seconds for the job, `OPERATOR_WAITS_MS`, and answers that it ran, still runs or gave up.
   A job that ran may have sent nothing, as when a later one takes over, so the page runs every check again, as another look, and leaves it to them to say what changed.
-- **Pressing twice is harmless.** An ask within the same minute for the same Athlete finds the first one's message, whose ID both work out, and says so.
+- **Pressing twice is harmless.** An ask within the same minute for the same Athlete finds the first one's message, and says so.
 - **Nothing is asked for a Synthetic Athlete,** who has no account anywhere; an erased one is no longer found.
 
 ## The Activities and Delivery tab
@@ -87,6 +87,32 @@ Most of what a check finds is put right by a job TrainWise already has, so an op
   The tab reads later than the page, so it may be newer.
 - **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
 - **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
+
+## The Subscription tab
+
+`openSubscriptionTab` in `subscription.ts` puts what TrainWise stored of a subscription beside what RevenueCat says at that moment, for an athlete who paid and cannot use the Coach.
+`subscription.integration.spec.ts` and the athletes context's `entitlement.spec.ts` hold these rules:
+
+- **Looking changes nothing.** The jobs Worker, which holds RevenueCat's key, answers through an entrypoint that can only read, so what it says is shown and never stored.
+- **RevenueCat is asked after the look.** The Audit Line is written and the User's lock let go first, so a slow RevenueCat never holds up an erasure.
+- **A warning is a real difference.** It compares only what is stored with what RevenueCat answered: whether each gives access, and the details when both do.
+  A store's hour to renew is no difference, nor is free access before launch, which TrainWise gives and RevenueCat never knew of.
+- **No answer is no difference.** RevenueCat being down, slow, busy or without that customer each says so, with what is stored still shown.
+- **A sandbox purchase says so,** beside RevenueCat's answer, since nobody paid for it; it is not stored and gives access like any other.
+- **The offer is missing,** since neither RevenueCat's API nor TrainWise's database says which one a subscription was bought with.
+
+## The Timeline tab
+
+`openTimelineTab` in `timeline.ts` puts what the contexts already store in one order, so the owner can say what happened on a day.
+`timeline.integration.spec.ts` holds these rules:
+
+- **It records nothing new.** An event is listed only when its time is stored, so sign-ins, a Connection before the present one, and a subscription starting or renewing are missing, and the tab says so.
+  Of a Delivery only the last change is kept, and nothing once its Workout leaves the plan or its day has passed.
+  Answers to Threshold Proposals are stored but not listed.
+- **No gaps.** Each source reads its newest by the time it is listed under, one more than the tab shows, so a cut list never makes older events look complete.
+  Each kind has a list of its own, `MOST_EVENTS` long like the whole.
+- **No health data.** It never says why a Draft or a Proposal was made, or that a Proposal was withdrawn.
+- **Days are the Athlete's,** in the zone their phone last sent, or UTC without one.
 
 ## The health data gate
 
