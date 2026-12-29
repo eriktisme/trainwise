@@ -111,7 +111,7 @@ const Thread = ({ ticket }: { readonly ticket: OneTicket }) => {
       }
       if (now === 'fault') {
         setSaid(
-          'The console got no answer, so the reply may or may not have been sent. Send it again as it stands: one that went out does not go twice. The fault is in the logs.'
+          'The console got no answer, so the reply may or may not have been sent. Send it again as it stands: TrainWise sends no reply twice that it knows went out. The fault is in the logs.'
         )
         return
       }

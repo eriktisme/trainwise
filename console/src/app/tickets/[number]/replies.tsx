@@ -11,7 +11,7 @@ import { formatTime } from '../../../audit/time'
 import { whyWords } from '../../../audit/words'
 
 const OUTCOMES = {
-  sent: { badge: 'Sent', variant: 'secondary' },
+  sent: { badge: 'Sent', variant: 'outline' },
   failed: { badge: 'Not sent', variant: 'destructive' },
   unsure: { badge: 'May not have been sent', variant: 'destructive' },
 } as const

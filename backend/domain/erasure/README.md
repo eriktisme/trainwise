@@ -128,7 +128,7 @@ Tests: `only deletes, and moves audit lines off the Athlete, reading no more tha
   Hevy lists TrainWise among their connected apps until they remove it.
 - **Messages in flight.** One already in Cloudflare's queue still arrives, carrying the Athlete's ID and never their data, finds no Athlete and does nothing.
   The queue forgets it within its 4 days, and its handled record, which holds only a random ID, goes after 14.
-- **A support Ticket no Athlete was found for,** when the User was deleted at Clerk, which then names no address, or when the email came as they were being erased or later.
+- **A support Ticket no Athlete was found for, with its replies,** when the User was deleted at Clerk, which then names no address, or when the email came during the erasure or later.
   It goes after [12 months](../support/README.md#limits).
 - **Workflows.** A History Import's instance is named after the Athlete's ID and when they connected, and keeps them as its parameters, until Cloudflare's retention for Workflow instances removes it.
 

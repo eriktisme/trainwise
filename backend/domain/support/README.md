@@ -3,7 +3,7 @@
 An athlete who needs help writes to `support@trainwise.dev`, and the email becomes a Ticket the owner reads in the [support console](../../../console/README.md), beside what TrainWise knows of that Athlete.
 Without it, support would live in a mailbox that no erasure reaches and no audit log sees.
 
-It is not a bounded context, since it holds no part of an athlete's training; it has a Postgres schema of its own, `support`, with the Tickets and their emails.
+It is not a bounded context, since it holds no part of an athlete's training; it has a Postgres schema of its own, `support`, with the Tickets, their emails and the replies.
 
 ## How an email becomes a Ticket
 
@@ -19,7 +19,21 @@ Cloudflare Email Routing hands each email to the support Worker, `workers/suppor
    An answer joins the Ticket that holds the email it names, only when both come from the same sender.
    It opens a closed Ticket again, unless a machine sent it, such as an out-of-office reply.
 
-Nothing is sent back by itself, so TrainWise never answers another machine.
+No answer is sent by itself, so TrainWise never answers another machine.
+
+## What TrainWise sends
+
+Both emails go from `support@trainwise.dev`, the one address the binding `EMAIL` allows, through Cloudflare's Email Sending, and only once an operator confirms them.
+
+- **A reply** to a Ticket's newest email, written in the console as plain text.
+  `replyToTicket` in `replies.ts` stores it first, sends it, then notes what became of it.
+  It names the emails before it, so it lands in the same thread, and an answer to it joins the Ticket.
+  Once it is sent the Ticket waits on the Athlete, unless they wrote again meanwhile.
+- **Asking to connect again,** for an Athlete who lost a Connection.
+  `askToConnectAgain` in [`connect-again.ts`](../console/connect-again.ts) finds what was lost, and the console API asks Clerk for the account's primary address, if it is confirmed.
+  The email links to `trainwise.dev/connect-again`, whose button opens the app's Connections screen, since many mail apps open no app link.
+
+Until [the owner has set the domain up for sending](../../first_deploy.md#8j-support-email-email-routing-and-email-sending), each send is refused and the console says so.
 
 ## What is guaranteed
 
@@ -30,7 +44,14 @@ Nothing is sent back by itself, so TrainWise never answers another machine.
 - **No email is lost in silence.**
   One that cannot be stored now, or comes when too many did, is refused for the moment, so the sender's mail server tries again; one that never can be, being too large or unreadable, goes back to its sender with the reason.
 - **One delivered twice is kept once.**
-- **A Ticket's words are read only under an [Audit Line](../console/README.md).**
+- **A reply is sent once.**
+  The page makes its ID, so a second press finds the first one's.
+  Only one that surely failed can be sent again at once; one Cloudflare gave no clear answer for can be after a minute, and the console first says it may arrive twice.
+- **A reply's text outlives a failed send,** since it is stored before it is sent.
+- **The email to connect again shows no one's address and carries no token.**
+  Its link is the same for everyone, and the console gets back only what became of it.
+  It goes to no Synthetic or erased Athlete, only where a Connection is lost, and not again within a minute.
+- **A Ticket's words, and its replies, are read only under an [Audit Line](../console/README.md).**
   `trainwise_console_tickets`, a login that reads Tickets and nothing else, gets a Ticket's emails only in the transaction that wrote the line for it.
   The list shows a number, times, a state and whether an Athlete was found, never an address or a subject.
 - **The support Worker cannot read back what it stored.**
@@ -58,6 +79,7 @@ EMAIL
 ```
 
 `pnpm env:info --json` lists its URL as `support`.
+The fake keeps each email it would have sent: `GET /_fake/email/sent` on [the fakes' address](../../README.md#outside-services) lists them, and `POST /_fake/email/fail` with `{"code": "E_SENDER_DOMAIN_NOT_AVAILABLE"}` fails the next as a domain that is not set up.
 To match it to an Athlete, give that Athlete's User the address first, through [the fake Clerk](../../README.md#outside-services).
 
 ## Limits

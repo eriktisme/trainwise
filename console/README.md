@@ -74,8 +74,10 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   Its address loaded any other way reads nothing until Open is pressed.
   The Tickets page lists numbers and times, never who wrote or what.
   The Athlete whose address it came from opens beside it with one press, recorded for that Ticket, under a line saying that an address does not prove who wrote.
+  A reply is written below the emails and [sent once](../backend/domain/support/README.md#what-is-guaranteed) after confirming whom it goes to; one that was not sent stays in the Ticket with the reason and a button to send it again.
 - **Actions stand below the checks they change.**
   Each confirms the reason the page was opened for, then says whether [the job](../backend/domain/console/README.md#doing-something-again) ran and what its check says now against before.
+  When a Connection is lost, one more emails the Athlete where to connect again, and never shows their address.
 - **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
   None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
 - **The Timeline tab lists what happened to them, newest first,** the newest 100 of everything or of one kind, under the days of their own time zone, with UTC beside each to compare with a log.

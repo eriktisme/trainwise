@@ -42,3 +42,12 @@ describe("the page Brevo's confirmation link lands on", () => {
     expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/)
   })
 })
+
+describe('the page the email to connect again links to', () => {
+  it('opens the app at its connections, and stays out of search engines', async () => {
+    const html = await (await fetch(`${siteUrl}/connect-again`)).text()
+
+    expect(html).toContain('href="trainwise://connections"')
+    expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/)
+  })
+})
