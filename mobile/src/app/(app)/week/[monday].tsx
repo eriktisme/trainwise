@@ -28,6 +28,7 @@ export default function WeekScreen() {
           isCurrent={plan === current}
           monday={monday}
           today={today}
+          from="Week"
         />
       )}
     </Screen>

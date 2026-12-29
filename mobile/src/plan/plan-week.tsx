@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 
 import { useAvailability } from '@/availability/availability-form'
@@ -10,6 +11,8 @@ import { readTimeOff, TIME_OFF_TABLES } from '@/time-off/list'
 import { EmptyState } from '@/ui/states'
 import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
 import { ACTIVITY_TABLES } from '@/activities/rows'
+import { readWeeklyReview, WEEKLY_REVIEW_TABLES } from '@/weekly-review/rows'
+import { reviewedDays } from '@/weekly-review/view'
 
 import { MISSED_TABLES, type PlanRow, readMissed } from './rows'
 import { doneSeconds, seasonSpanOf, weekOfToday, weeksOf } from './week'
@@ -43,18 +46,22 @@ export function PlanWeek({
   isCurrent,
   monday: asked,
   today,
+  from,
 }: {
   readonly plan: PlanRow
   /** Whether it is the approved plan, which alone goes to the watch. */
   readonly isCurrent: boolean
   readonly monday: string | null
   readonly today: string
+  /** The title of the screen it is on, for the link back from what it opens. */
+  readonly from: 'Plan' | 'Week'
 }) {
   const events = useLiveQuery(readGoalEvents, GOAL_EVENT_TABLES)
   const timeOff = useLiveQuery(readTimeOff, TIME_OFF_TABLES)
   const trained = useLiveQuery(readActivities, ACTIVITY_TABLES)
   const missed = useLiveQuery(readMissed, MISSED_TABLES)
   const deliveries = useLiveQuery(readDeliveries, DELIVERY_TABLES)
+  const review = useLiveQuery(readWeeklyReview, WEEKLY_REVIEW_TABLES)
   const { state: intervals } = useIntervals()
   const availability = useAvailability()
   // The Monday of the Week shown, or null for the Week today is in.
@@ -104,6 +111,10 @@ export function PlanWeek({
       goalEvents={facts}
       done={doneSeconds(trained, week, season)}
       track={{ done, missed, activities: trained }}
+      review={
+        isCurrent ? reviewedDays(review, week.startsOn, today) : undefined
+      }
+      onOpenReview={() => router.push(`/weekly-review?from=${from}`)}
       watch={
         isCurrent
           ? watchSummary(

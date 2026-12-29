@@ -191,6 +191,7 @@ export default function Plan() {
               isCurrent={shown === current}
               monday={null}
               today={today}
+              from="Plan"
             />
           )}
         </>
