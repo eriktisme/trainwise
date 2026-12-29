@@ -1,6 +1,6 @@
 import type { AthleteChecks, DidAgain, DoneAgain } from '@repo/contracts'
 
-import { type ShownCheck, shownChecks } from '../checks/words'
+import { PROVIDER_NAMES, type ShownCheck, shownChecks } from '../checks/words'
 
 /** Each action, in the order they stand. */
 export const ACTIONS: readonly {
@@ -32,6 +32,20 @@ export const ACTIONS: readonly {
     doing: 'Fetching',
   },
 ]
+
+export const GONE = 'This Athlete no longer exists.'
+
+export const FAULT =
+  'The console got no answer, so this may or may not have been asked for. The Audit tab says which, and the fault is in the logs.'
+
+/** The names of the Connections the checks say are lost, or null when none is. */
+export const lostNames = ({ activities }: AthleteChecks): string | null => {
+  if (!('connections' in activities)) return null
+  const lost = activities.connections.flatMap(({ provider, lostAt }) =>
+    lostAt === null ? [] : [PROVIDER_NAMES[provider]]
+  )
+  return lost.length === 0 ? null : lost.join(' and ')
+}
 
 export const SYNTHETIC =
   'A Synthetic Athlete has no account at Intervals.icu, Hevy or RevenueCat, so there is nothing to do again.'

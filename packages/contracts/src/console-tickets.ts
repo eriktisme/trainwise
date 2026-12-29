@@ -50,12 +50,51 @@ export interface TicketMessage {
   readonly attachments: number
 }
 
+/** Why an email surely did not go out. */
+export const EMAIL_FAILURES = [
+  /** The domain is not set up for sending yet. */
+  'not set up',
+  'address refused',
+  'too many',
+  'refused',
+] as const
+
+export type EmailFailure = (typeof EMAIL_FAILURES)[number]
+
+/** A reply as the page sends it. */
+export const TicketReplyDraft = z.object({
+  /** Made by the page, so the same press sent twice is one reply. */
+  id: z.uuid(),
+  /** The email of the Ticket it answers, whose sender it goes to. */
+  answers: z.uuid(),
+  text: z.string().trim().min(1).max(10_000),
+})
+
+export type TicketReplyDraft = z.infer<typeof TicketReplyDraft>
+
+/** What became of an email: `unsure` when nothing says whether it went out. */
+export interface EmailOutcome {
+  readonly outcome: 'sent' | 'failed' | 'unsure'
+  readonly failure: EmailFailure | null
+}
+
+export interface TicketReply extends EmailOutcome {
+  readonly id: string
+  /** The email it answers. */
+  readonly answers: string
+  readonly writtenAt: string
+  readonly to: string
+  readonly body: string
+}
+
 export interface Ticket extends TicketSummary {
   readonly closedAt: string | null
   /** The Athlete whose account has the address: a hint, never proof of who wrote. */
   readonly athleteId: string | null
   /** Oldest first. */
   readonly messages: readonly TicketMessage[]
+  /** Oldest first. */
+  readonly replies: readonly TicketReply[]
 }
 
 /** Where an operator can move a Ticket by hand. */

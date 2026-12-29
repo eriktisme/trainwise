@@ -11,7 +11,9 @@ import {
   type TicketMove,
   TicketNumber,
   type TicketsPage,
+  type TicketReplyDraft,
   type TicketState,
+  type EmailOutcome,
 } from './console-tickets'
 import type { TimelineTab } from './console-timeline'
 
@@ -58,6 +60,8 @@ export const AUDIT_ACTIONS = [
   'opened_ticket',
   'closed_ticket',
   'reopened_ticket',
+  'replied_to_ticket',
+  'emailed_to_connect_again',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -74,6 +78,20 @@ export type AuditWhy = z.infer<typeof AuditWhy>
 export const HealthWhy = AuditWhy.required({ ticketNumber: true })
 
 export type HealthWhy = z.infer<typeof HealthWhy>
+
+/** What became of asking an Athlete to connect again. */
+export type ConnectAgain =
+  | EmailOutcome
+  | {
+      readonly outcome:
+        | 'synthetic'
+        | 'nothing lost'
+        /** Within the last minute. */
+        | 'already asked'
+        | 'no address'
+        /** Clerk, which has the address, gave no answer. */
+        | 'unavailable'
+    }
 
 /** What an operator may have done again, named by the check it changes. */
 export const DoneAgain = z.enum(['activities', 'delivery', 'access'])
@@ -225,6 +243,18 @@ export interface ConsoleBackend {
     ticketNumber: number,
     to: TicketMove
   ): Promise<TicketState | null>
+  /** Sends a reply under a line, once for each draft's ID, and answers what became of it and the Ticket's state after. Sent again, one that surely failed or gave no answer for a minute is tried again. */
+  replyToTicket(
+    operator: string,
+    ticketNumber: number,
+    draft: TicketReplyDraft
+  ): Promise<(EmailOutcome & { readonly state: TicketState }) | null>
+  /** Emails an Athlete whose Connection is lost where to connect again, under a line. Their address is never in the answer. */
+  emailToConnectAgain(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<ConnectAgain | null>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

@@ -5,11 +5,13 @@ import {
   type AuditPage,
   type AuditTab,
   type AuditWhy,
+  type ConnectAgain,
   type ConsoleBackend,
   type ConsoleSearch,
   type DeliveryTab,
   type DidAgain,
   DoneAgain,
+  type EmailOutcome,
   errorIdentity,
   type HealthData,
   type HealthWhy,
@@ -18,6 +20,7 @@ import {
   type Ticket,
   type TicketFilter,
   TicketMove,
+  type TicketReplyDraft,
   TicketNumber,
   type TicketsPage,
   type TicketState,
@@ -33,8 +36,10 @@ import {
 import {
   type AskRevenueCat,
   askAgain,
+  askToConnectAgain,
   auditLog,
   type CheckFailed,
+  connectAgainEmail,
   openAthlete,
   openAuditTab,
   openDeliveryTab,
@@ -53,16 +58,35 @@ import {
   type HealthConnection,
   type TicketsConnection,
 } from '@/domain/db/connection'
-import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
+import {
+  ClerkRefused,
+  findClerkUserByEmail,
+  primaryAddressOf,
+} from '@/domain/platform/clerk'
+import {
+  type EmailBinding,
+  EmailRefused,
+  type OutgoingEmail,
+  sendEmail,
+  type Sending,
+} from '@/domain/platform/email'
 import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
-import { isTicket, listTickets, moveTicket, openTicket } from '@/domain/support'
+import {
+  isTicket,
+  listTickets,
+  moveTicket,
+  openTicket,
+  replyToTicket,
+} from '@/domain/support'
 
 const SERVICE = 'console'
 
 // Deployed, HYPERDRIVE logs in as trainwise_console, HEALTH_HYPERDRIVE as trainwise_console_health and TICKETS_HYPERDRIVE as trainwise_console_tickets; locally the three URLs are the same logins.
-type ConsoleEnv = Omit<Env, 'JOBS'> & {
+type ConsoleEnv = Omit<Env, 'JOBS' | 'EMAIL'> & {
+  // Cloudflare's Email Sending, from support's address alone; a fake locally.
+  readonly EMAIL: EmailBinding
   // The jobs Worker's Relay entrypoint, which sends what an operator asked for and waits for it.
   readonly JOBS: {
     relayAndWait(messageId: string): Promise<'waiting' | 'handled' | 'dead'>
@@ -236,6 +260,27 @@ const askRevenueCat =
       return { outcome: 'failed' }
     }
   }
+
+// Only what someone can fix is reported: not a domain still to be set up, or an address that takes no email.
+const sendFromSupport = async (
+  env: ConsoleEnv,
+  email: OutgoingEmail
+): Promise<Sending> => {
+  const sending = await sendEmail(env.EMAIL, email)
+  if (sending.outcome === 'sent') return sending
+  if (
+    sending.outcome === 'failed' &&
+    (sending.why === 'not set up' || sending.why === 'address refused')
+  )
+    log({ service: SERVICE, event: 'email not sent', reason: sending.code })
+  else reportFault('sending email', new EmailRefused(sending.code))
+  return sending
+}
+
+const outcomeOfSending = (sending: Sending): EmailOutcome => ({
+  outcome: sending.outcome,
+  failure: sending.outcome === 'failed' ? sending.why : null,
+})
 
 const sentryOptions = (env: ConsoleEnv) => ({
   // Empty locally, so nothing local reaches Sentry unless a test gives it a stand-in.
@@ -464,6 +509,55 @@ class ConsoleApi
         )
       )
     )
+  }
+
+  async replyToTicket(
+    operator: string,
+    ticketNumber: number,
+    draft: TicketReplyDraft
+  ): Promise<(EmailOutcome & { readonly state: TicketState }) | null> {
+    return answering('replyToTicket', () =>
+      withTicketsConnection(this.env, (connection) =>
+        replyToTicket(
+          connection,
+          operator,
+          TicketNumber.parse(ticketNumber),
+          draft,
+          (email) => sendFromSupport(this.env, email)
+        )
+      )
+    )
+  }
+
+  async emailToConnectAgain(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<ConnectAgain | null> {
+    return answering('emailToConnectAgain', async () => {
+      const asked = await withConnection(this.env, (connection) =>
+        askToConnectAgain(connection, operator, why, athleteId)
+      )
+      if (asked === null) return null
+      if (typeof asked === 'string') return { outcome: asked }
+      const found = await primaryAddressOf(
+        {
+          apiUrl: this.env.CLERK_API_URL,
+          secretKey: this.env.CLERK_SECRET_KEY,
+        },
+        asked.userId
+      )
+      if (found.outcome === 'refused')
+        reportFault('finding an address', new ClerkRefused(found.status))
+      if (found.outcome !== 'found') return { outcome: 'unavailable' }
+      if (found.address === null) return { outcome: 'no address' }
+      return outcomeOfSending(
+        await sendFromSupport(
+          this.env,
+          connectAgainEmail(found.address, asked.lost)
+        )
+      )
+    })
   }
 
   async auditLog(_operator: string, filter: AuditFilter): Promise<AuditPage> {

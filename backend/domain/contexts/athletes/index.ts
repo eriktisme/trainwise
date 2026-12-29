@@ -106,7 +106,7 @@ export type {
   StillPossibleSport,
 } from './domain/interruption'
 export { AccountErased }
-export { athleteOfUser, currentAthlete } from './queries/athlete'
+export { athleteOfUser, currentAthlete, userOfAthlete } from './queries/athlete'
 export { isExportToken, userOfExportToken } from './domain/export-token'
 export type { StoredExportToken } from './adapters/export-tokens-postgres'
 export { availabilityOf } from './queries/availability'

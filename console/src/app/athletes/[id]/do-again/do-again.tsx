@@ -1,19 +1,23 @@
 'use client'
 
 import type { AthleteChecks, DidAgain } from '@repo/contracts'
-import { Button } from '@repo/ui/components/button'
-import { useId, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 
 import { formatTime } from '../../../../audit/time'
-import { whyWords } from '../../../../audit/words'
 import { Checks } from '../checks/checks'
 import type { Look } from '../tabs/tab'
 import { doAgain, runChecks } from './actions'
-import { ACTIONS, changeOf, outcomeWords, SYNTHETIC } from './words'
-
-const GONE = 'This Athlete no longer exists.'
-const FAULT =
-  'The console got no answer, so this may or may not have been asked for. The Audit tab says which, and the fault is in the logs.'
+import { ActionItem } from './action-item'
+import { ConnectAgain } from './connect-again'
+import {
+  ACTIONS,
+  changeOf,
+  FAULT,
+  GONE,
+  lostNames,
+  outcomeWords,
+  SYNTHETIC,
+} from './words'
 
 interface Said {
   readonly at: string
@@ -69,12 +73,9 @@ const Action = ({
   readonly checks: AthleteChecks
   readonly onChecks: (checks: AthleteChecks) => void
 }) => {
-  const id = useId()
-  const [asking, setAsking] = useState(false)
   const [said, setSaid] = useState<Said | null>(null)
   const [doing, start] = useTransition()
   const confirm = () => {
-    setAsking(false)
     setSaid(null)
     start(async () => {
       const did = await doAgain(look, action.what).catch(() => 'fault' as const)
@@ -84,43 +85,17 @@ const Action = ({
     })
   }
   return (
-    <li className="p-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h3 className="font-medium">{action.title}</h3>
-          <p className="mt-1 text-pretty text-muted">{action.does}</p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          disabled={doing}
-          aria-expanded={asking}
-          aria-controls={id}
-          onClick={() => setAsking(!asking)}
-        >
-          {doing ? action.doing : action.button}
-        </Button>
-      </div>
-      <div id={id} className="mt-4 empty:hidden">
-        {asking && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="mr-auto">Recorded as: {whyWords(look.why)}</p>
-            <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" onClick={confirm}>
-              {action.button} now
-            </Button>
-          </div>
-        )}
-      </div>
-      <div role="status" className="mt-3 empty:hidden">
-        {said !== null && (
-          <Result said={said} action={action} checks={checks} />
-        )}
-      </div>
-    </li>
+    <ActionItem
+      title={action.title}
+      does={action.does}
+      button={action.button}
+      doing={doing ? action.doing : null}
+      why={look.why}
+      onConfirm={confirm}
+      result={
+        said !== null && <Result said={said} action={action} checks={checks} />
+      }
+    />
   )
 }
 
@@ -135,6 +110,7 @@ export const ChecksAndActions = ({
   readonly synthetic: boolean
 }) => {
   const [checks, setChecks] = useState(opened)
+  const lost = lostNames(checks)
   const [failed, setFailed] = useState<string | null>(null)
   const [running, start] = useTransition()
   const runAgain = () =>
@@ -172,6 +148,7 @@ export const ChecksAndActions = ({
                 onChecks={setChecks}
               />
             ))}
+            {lost !== null && <ConnectAgain look={look} names={lost} />}
           </ul>
         )}
       </section>

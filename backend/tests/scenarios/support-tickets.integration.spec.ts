@@ -1,11 +1,14 @@
 import { startTestEnvironment, type TestEnvironment } from '@evandam93/dev-env'
-import type { Ticket } from '@repo/contracts'
+import { randomUUID } from 'node:crypto'
+
+import type { AuditWhy, Ticket } from '@repo/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { localClerk } from '@/tests/clerk'
 import { type LocalDatabase, migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
 import { asOwner } from '@/tests/jobs'
+import type { OutgoingEmail } from '@/domain/platform/email'
 import { localSentry } from '@/tests/sentry'
 import { serviceBinding } from '@/tests/service-binding'
 
@@ -262,6 +265,170 @@ describe('an email to support', () => {
   })
 })
 
+const fakeEmail = async (path: string, body?: object) => {
+  const response = await fetch(
+    `${environment.services.intervals?.url}/_fake/email/${path}`,
+    body && { method: 'POST', body: JSON.stringify(body) }
+  )
+  return (await response.json()) as {
+    sent: (OutgoingEmail & { messageId: string })[]
+  }
+}
+
+const sentTo = async (to: string) =>
+  (await fakeEmail('sent')).sent.filter((email) => email.to === to)
+
+const actionsOf = async (action: string, athleteId: string) =>
+  (
+    await owner(
+      'select 1 from console.audit_lines where action = $1 and athlete_id = $2',
+      [action, athleteId]
+    )
+  ).length
+
+describe('a reply', () => {
+  const draftFor = (ticket: Ticket, text = 'Your plan is back.') => ({
+    id: randomUUID(),
+    answers: ticket.messages.at(-1)?.id ?? '',
+    text,
+  })
+
+  it('goes out once in the thread it answers, under a line, and an answer to it joins the ticket', async () => {
+    const athleteId = await signUp('asker')
+    await deliver('asker@example.com', { id: 'question@example.com' })
+    const ticket = await only('asker@example.com')
+    const draft = draftFor(ticket)
+    const reply = () =>
+      binding.backend.replyToTicket(OPERATOR, ticket.number, draft)
+
+    const pressed = await Promise.all([reply(), reply()])
+
+    expect(pressed).toContainEqual({
+      outcome: 'sent',
+      failure: null,
+      state: 'waiting',
+    })
+    const emails = await sentTo('asker@example.com')
+    expect(emails).toMatchObject([
+      {
+        from: { email: 'support@trainwise.dev' },
+        subject: 'Re: Help',
+        text: 'Your plan is back.',
+        headers: {
+          'In-Reply-To': '<question@example.com>',
+          References: '<question@example.com>',
+        },
+      },
+    ])
+    expect(await actionsOf('replied_to_ticket', athleteId)).toBe(1)
+
+    await deliver('asker@example.com', {
+      headers: [`In-Reply-To: ${emails[0]?.messageId}`],
+    })
+    const after = await only('asker@example.com')
+    expect(after).toMatchObject({
+      state: 'open',
+      messages: [{}, {}],
+      replies: [{ outcome: 'sent', to: 'asker@example.com' }],
+    })
+    await binding.backend.replyToTicket(OPERATOR, after.number, draftFor(after))
+    expect((await sentTo('asker@example.com'))[1]?.headers?.References).toMatch(
+      /^<question@example.com> <fake-\d+@example.net> <mail-\d+@example.com>$/
+    )
+  })
+
+  it('keeps its text when it is not sent, and goes out when sent again', async () => {
+    await deliver('waiting@example.com')
+    const ticket = await only('waiting@example.com')
+    const draft = draftFor(ticket)
+    const reply = () =>
+      binding.backend.replyToTicket(OPERATOR, ticket.number, draft)
+    await fakeEmail('fail', { code: 'E_SENDER_DOMAIN_NOT_AVAILABLE' })
+
+    expect(await reply()).toEqual({
+      outcome: 'failed',
+      failure: 'not set up',
+      state: 'open',
+    })
+    expect((await only('waiting@example.com')).replies).toMatchObject([
+      { body: draft.text, outcome: 'failed', failure: 'not set up' },
+    ])
+
+    await fakeEmail('fail', { code: 'E_INTERNAL_SERVER_ERROR' })
+    expect(await reply()).toMatchObject({ outcome: 'unsure' })
+    // Within the minute it may still be on its way.
+    expect(await reply()).toMatchObject({ outcome: 'unsure' })
+    expect(await sentTo('waiting@example.com')).toEqual([])
+    await owner(
+      `update support.sendings set tried_at = now() - interval '2 minutes' where reply_id = $1`,
+      [draft.id]
+    )
+    expect(await reply()).toMatchObject({ outcome: 'sent' })
+    expect(await sentTo('waiting@example.com')).toHaveLength(1)
+  })
+})
+
+describe('the email to connect again', () => {
+  const WHY: AuditWhy = { reason: 'checking_fix' }
+  const ask = (athleteId: string) =>
+    binding.backend.emailToConnectAgain(OPERATOR, WHY, athleteId)
+  const loseHevy = (athleteId: string) =>
+    owner(
+      `insert into providers.connections (athlete_id, provider, provider_athlete_id, scope, sealed_access_token, connected_at, lost_at)
+       values ($1, 'hevy', 'h1', '', 'sealed', now(), now())`,
+      [athleteId]
+    )
+
+  it('goes once to the address on the account, under a line, only when a Connection is lost', async () => {
+    const athleteId = await signUp('lost')
+    expect(await ask(athleteId)).toEqual({ outcome: 'nothing lost' })
+    await owner('delete from console.audit_lines where athlete_id = $1', [
+      athleteId,
+    ])
+    await loseHevy(athleteId)
+
+    const pressed = await Promise.all([ask(athleteId), ask(athleteId)])
+
+    expect(pressed).toContainEqual({ outcome: 'sent', failure: null })
+    expect(pressed).toContainEqual({ outcome: 'already asked' })
+    const emails = await sentTo('lost@example.com')
+    expect(emails).toHaveLength(1)
+    expect(emails[0]?.text).toContain('Hevy')
+    // The link is the same for everyone, so it carries nothing of theirs.
+    expect(emails[0]?.text.match(/https?:\S+/g)).toEqual([
+      'https://trainwise.dev/connect-again',
+    ])
+    expect(await actionsOf('emailed_to_connect_again', athleteId)).toBe(2)
+  })
+
+  it('goes to no Synthetic Athlete, no erased one and no address nobody proved theirs', async () => {
+    const synthetic = await signUp('synthetic')
+    await loseHevy(synthetic)
+    await owner('update athletes.athletes set synthetic = true where id = $1', [
+      synthetic,
+    ])
+    const gone = await signUp('gone')
+    await loseHevy(gone)
+    await athletes.as('gone', '/v1/me', { method: 'DELETE' })
+    await fakeClerk('', {
+      id: 'unproved',
+      email: 'unproved@example.com',
+      verified: false,
+    })
+    await athletes.as('unproved', '/v1/me')
+    const [row] = await owner(
+      `select id from athletes.athletes where user_id = 'unproved'`
+    )
+    await loseHevy(String(row?.id))
+
+    expect(await ask(synthetic)).toEqual({ outcome: 'synthetic' })
+    expect(await ask(gone)).toBeNull()
+    expect(await ask(String(row?.id))).toEqual({ outcome: 'no address' })
+    for (const name of ['synthetic', 'gone', 'unproved'])
+      expect(await sentTo(`${name}@example.com`)).toEqual([])
+  })
+})
+
 describe('erasing an Athlete', () => {
   it('takes every ticket of theirs, also one no Athlete was found for, and no one else’s', async () => {
     const athleteId = await signUp('leaver')
@@ -270,7 +437,13 @@ describe('erasing an Athlete', () => {
     await deliver('leaver@example.com', { text: 'Matched' })
     await deliver('stayer@example.com')
     const before = await ticketsOf('leaver@example.com')
-    await binding.backend.ticket(OPERATOR, Number(before[1]?.number))
+    const number = Number(before[1]?.number)
+    const opened = await binding.backend.ticket(OPERATOR, number)
+    await binding.backend.replyToTicket(OPERATOR, number, {
+      id: randomUUID(),
+      answers: opened?.messages[0]?.id ?? '',
+      text: 'An answer',
+    })
 
     const erased = await athletes.as('leaver', '/v1/me', { method: 'DELETE' })
 
@@ -281,6 +454,12 @@ describe('erasing an Athlete', () => {
       await owner('select 1 from support.messages where from_address = $1', [
         'leaver@example.com',
       ])
+    ).toEqual([])
+    expect(
+      await owner(
+        'select 1 from support.replies r full join support.sendings s on s.reply_id = r.id where $1 in (r.ticket_number, s.ticket_number)',
+        [number]
+      )
     ).toEqual([])
     expect(await ticketsOf('stayer@example.com')).toHaveLength(1)
     expect(

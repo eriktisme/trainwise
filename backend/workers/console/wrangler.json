@@ -28,6 +28,11 @@
       "binding": "REVENUECAT",
       "service": "trainwise-jobs",
       "entrypoint": "RevenueCatLook"
+    },
+    {
+      "binding": "EMAIL",
+      "service": "fake-intervals",
+      "entrypoint": "Email"
     }
   ]
 }

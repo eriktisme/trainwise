@@ -1,6 +1,12 @@
 'use server'
 
-import type { Ticket, TicketMove, TicketState } from '@repo/contracts'
+import type {
+  EmailOutcome,
+  Ticket,
+  TicketMove,
+  TicketReplyDraft,
+  TicketState,
+} from '@repo/contracts'
 
 import { backend } from '../../../backend'
 import { operator } from '../../../operator'
@@ -23,3 +29,10 @@ export const moveTicket = async (
   to: TicketMove
 ): Promise<TicketState | null> =>
   backend().moveTicket(await operator(), number, to)
+
+/** Sends a reply once for each draft's ID; null when the Ticket is gone. */
+export const sendReply = async (
+  number: number,
+  draft: TicketReplyDraft
+): Promise<(EmailOutcome & { readonly state: TicketState }) | null> =>
+  backend().replyToTicket(await operator(), number, draft)

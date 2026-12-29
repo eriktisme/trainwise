@@ -29,4 +29,6 @@ export const ACTION_WORDS: Readonly<Record<AuditAction, string>> = {
   opened_ticket: 'Opened the ticket',
   closed_ticket: 'Closed the ticket',
   reopened_ticket: 'Opened the ticket again',
+  replied_to_ticket: 'Replied to the ticket',
+  emailed_to_connect_again: 'Asked by email to connect again',
 }

@@ -3,6 +3,8 @@
 import type {
   Ticket as OneTicket,
   TicketMessage,
+  TicketReply,
+  TicketReplyDraft,
   TicketState,
 } from '@repo/contracts'
 import { Badge } from '@repo/ui/components/badge'
@@ -15,7 +17,8 @@ import { REASON_FIELD, TICKET_FIELD } from '../../../audit/why'
 import { openAthlete } from '../../athletes/[id]/actions'
 import { Opened as OpenedAthlete } from '../../athletes/[id]/athlete'
 import { useOpenedByPress } from '../../opened'
-import { moveTicket, openTicket, type OpenedTicket } from './actions'
+import { moveTicket, openTicket, type OpenedTicket, sendReply } from './actions'
+import { Reply, Writing } from './replies'
 
 const STATE_WORDS: Readonly<Record<TicketState, string>> = {
   open: 'Open',
@@ -59,17 +62,7 @@ export const Ticket = ({ number }: { readonly number: number }) => {
 const Opened = ({ ticket }: { readonly ticket: OneTicket }) => (
   <div className="grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
     <div>
-      <Head number={ticket.number} opened={ticket.state} />
-      <ol className="mt-6 flex flex-col gap-4">
-        {ticket.messages.map((message, index) => (
-          <li key={message.id}>
-            <Message
-              message={message}
-              subjectBefore={ticket.messages[index - 1]?.subject}
-            />
-          </li>
-        ))}
-      </ol>
+      <Thread ticket={ticket} />
     </div>
     <aside aria-label="The Athlete this may be about">
       {ticket.athleteId === null ? (
@@ -94,6 +87,113 @@ const Opened = ({ ticket }: { readonly ticket: OneTicket }) => (
     </aside>
   </div>
 )
+
+const blank = () => ({ id: crypto.randomUUID(), text: '' })
+
+/** What was written on both sides, and the reply being written. */
+const Thread = ({ ticket }: { readonly ticket: OneTicket }) => {
+  const [state, setState] = useState(ticket.state)
+  const [replies, setReplies] = useState(ticket.replies)
+  const [draft, setDraft] = useState(blank)
+  const [said, setSaid] = useState<string | null>(null)
+  const [sending, start] = useTransition()
+  const answered = ticket.messages.findLast(
+    ({ fromAddress }) => fromAddress !== null
+  )
+  const send = (sent: TicketReplyDraft, to: string) =>
+    start(async () => {
+      const now = await sendReply(ticket.number, sent).catch(
+        () => 'fault' as const
+      )
+      if (now === null) {
+        setSaid('This ticket no longer exists, so nothing was sent.')
+        return
+      }
+      if (now === 'fault') {
+        setSaid(
+          'The console got no answer, so the reply may or may not have been sent. Send it again as it stands: one that went out does not go twice. The fault is in the logs.'
+        )
+        return
+      }
+      setSaid(null)
+      setState(now.state)
+      setReplies((before) => {
+        const known = before.find(({ id }) => id === sent.id)
+        const reply: TicketReply = {
+          id: sent.id,
+          answers: sent.answers,
+          to,
+          body: sent.text,
+          writtenAt: known?.writtenAt ?? new Date().toISOString(),
+          outcome: now.outcome,
+          failure: now.failure,
+        }
+        return known === undefined
+          ? [...before, reply]
+          : before.map((one) => (one.id === sent.id ? reply : one))
+      })
+      setDraft((current) => (current.id === sent.id ? blank() : current))
+    })
+  const thread = [
+    ...ticket.messages.map((message, index) => ({
+      at: message.receivedAt,
+      id: message.id,
+      shown: (
+        <Message
+          message={message}
+          subjectBefore={ticket.messages[index - 1]?.subject}
+        />
+      ),
+    })),
+    ...replies.map((reply) => ({
+      at: reply.writtenAt,
+      id: reply.id,
+      shown: (
+        <Reply
+          number={ticket.number}
+          reply={reply}
+          sending={sending}
+          onSend={() =>
+            send(
+              { id: reply.id, answers: reply.answers, text: reply.body },
+              reply.to
+            )
+          }
+        />
+      ),
+    })),
+  ].toSorted((one, other) => one.at.localeCompare(other.at))
+  return (
+    <>
+      <Head number={ticket.number} state={state} onMoved={setState} />
+      <ol className="mt-6 flex flex-col gap-4">
+        {thread.map(({ id, shown }) => (
+          <li key={id}>{shown}</li>
+        ))}
+      </ol>
+      {answered === undefined ? (
+        <p className="mt-8 text-sm text-pretty text-muted">
+          This ticket has no address to reply to.
+        </p>
+      ) : (
+        <Writing
+          number={ticket.number}
+          answered={answered}
+          text={draft.text}
+          sending={sending}
+          // Another text is another reply, so it gets its own ID.
+          onWrite={(text) => setDraft({ ...blank(), text })}
+          onSend={() =>
+            send({ ...draft, answers: answered.id }, answered.fromAddress ?? '')
+          }
+        />
+      )}
+      <p role="status" className="mt-3 text-sm text-pretty empty:hidden">
+        {said}
+      </p>
+    </>
+  )
+}
 
 /** Its Athlete, opened by one press, for the ticket being answered. */
 const AthleteBeside = ({
@@ -134,12 +234,13 @@ const focus = (heading: HTMLElement | null) => heading?.focus()
 
 const Head = ({
   number,
-  opened,
+  state,
+  onMoved,
 }: {
   readonly number: number
-  readonly opened: TicketState
+  readonly state: TicketState
+  readonly onMoved: (state: TicketState) => void
 }) => {
-  const [state, setState] = useState(opened)
   const [said, setSaid] = useState<string | null>(null)
   const [moving, start] = useTransition()
   const to = state === 'closed' ? 'open' : 'closed'
@@ -153,7 +254,7 @@ const Head = ({
             ? `The console got no answer, so the ticket may still be ${to === 'closed' ? 'open' : 'closed'}. Try again; the fault is in the logs.`
             : null
       )
-      if (now !== null && now !== 'failed') setState(now)
+      if (now !== null && now !== 'failed') onMoved(now)
     })
   return (
     <>
