@@ -322,7 +322,7 @@ The console's Worker holds no database login: it checks who the operator is, the
   A query that forgets to filter gets that one Athlete, and one in a transaction that named no one gets nothing.
 - **It trusts the name it is given.** Everywhere else a policy works out the Athlete from the signed-in User; an operator has none, and naming someone else's Athlete is what the console is for.
   So its policies ask a function of their own, `athletes.console_athlete_id()`, which no other role may call: no athlete's request can reach a policy that believes a name.
-- **It writes to two tables:** the [audit log](domain/console/README.md), a line per look, and the outbox, only [three jobs](domain/console/README.md#doing-something-again) for that Athlete.
+- **It adds to three tables:** the [audit log](domain/console/README.md), the outbox ([three jobs](domain/console/README.md#doing-something-again)) and [a Spend Cap's raises](domain/console/README.md#raising-the-spend-cap).
 - **Only what the console shows today,** column by column, as `domain/db/roles.integration.spec.ts` lists; every other table is refused until a page needs it.
 - **Health data has a login of its own,** `trainwise_console_health`, which reads nothing until an operator has opened one Athlete's, and then for 15 minutes or until they close it, as [the health data gate](domain/console/README.md#the-health-data-gate) describes.
 
@@ -360,7 +360,7 @@ Some things are never granted to `trainwise_console`, because they are health da
 - **The athlete's own words:** Conversations, and the `name` of an Activity or a Goal Event, which may say what hurts.
 - **Keys:** Export Tokens and a Connection's sealed tokens.
 
-Test: `only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log, the outbox and the raises of a Spend Cap`.
+Test: `only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log, the outbox and a Spend Cap's raises`.
 
 **Guard this login as if it could read health data**, whatever it is granted.
 

@@ -1031,7 +1031,7 @@ const RAISES_THIS_MONTH = `(${LOOKED_AT} AND (month = (date_trunc('month'::text,
 
 // An operator reads any Athlete's rows, one Athlete at a time, so each column the role can read is written out here.
 describe('the console', () => {
-  it('only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log, the outbox and the raises of a Spend Cap', async () => {
+  it("only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log, the outbox and a Spend Cap's raises", async () => {
     const privileges = await query(
       tablePrivileges('trainwise_console', APP_SCHEMAS)
     )
