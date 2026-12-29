@@ -128,9 +128,9 @@ const DIFFERENCE_WORDS: Readonly<
 
 const LIST = new Intl.ListFormat('en-GB')
 
-/** What the two disagree on, or null when nothing says they do. */
-export const disagreement = (now: RevenueCatNow): string | null => {
-  if (now.outcome !== 'read' || now.differences.length === 0) return null
+const differing = (
+  now: Extract<RevenueCatNow, { readonly outcome: 'read' }>
+): string => {
   if (now.differences.includes('access'))
     return now.entitlement.active
       ? 'RevenueCat says their subscription gives access. What TrainWise stored does not.'
@@ -140,6 +140,12 @@ export const disagreement = (now: RevenueCatNow): string | null => {
   )
   return `Both give access, but they disagree on ${LIST.format(on)}.`
 }
+
+/** What the two disagree on, and what to do about it, or null when nothing says they do. */
+export const disagreement = (now: RevenueCatNow): string | null =>
+  now.outcome === 'read' && now.differences.length > 0
+    ? `${differing(now)} Press Fetch again above to store what RevenueCat says.`
+    : null
 
 const SILENCE_WORDS = {
   down: 'RevenueCat did not answer',

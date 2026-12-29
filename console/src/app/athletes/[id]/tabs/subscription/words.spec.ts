@@ -15,7 +15,7 @@ describe('the warning on the Subscription tab', () => {
     })
 
     expect(disagreement(read([]))).toBeNull()
-    expect(disagreement(read(['end', 'billing', 'renewal']))).toBe(
+    expect(disagreement(read(['end', 'billing', 'renewal']))).toContain(
       'Both give access, but they disagree on when it ends, the plan and whether it renews.'
     )
   })

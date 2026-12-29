@@ -7,11 +7,7 @@ import {
 } from '@repo/contracts'
 import { eq, lte, not, or } from 'drizzle-orm'
 
-import type {
-  AthleteScope,
-  ConsoleScope,
-  Transaction,
-} from '@/domain/db/connection'
+import type { ConsoleScope, Transaction } from '@/domain/db/connection'
 import {
   betaEndsAt,
   hasLaunched,
@@ -36,7 +32,7 @@ const NONE: Entitlement = {
 const SYNTHETIC_ACCESS: Entitlement = { ...NONE, active: true, kind: 'granted' }
 
 // One statement for all of it, since every Update asks this.
-const heldBy = async ({ tx, athleteId }: AthleteScope | ConsoleScope) => {
+const heldBy = async ({ tx, athleteId }: ConsoleScope) => {
   const [found] = await tx
     .select({
       synthetic: athletes.synthetic,
@@ -69,7 +65,7 @@ const asOf = (
 
 /** What RevenueCat last said of the Athlete, as of `now`, without the access TrainWise gives itself; one whose end and its leeway have passed is not active. */
 export const storedEntitlementOf = async (
-  athlete: AthleteScope,
+  athlete: ConsoleScope,
   now = new Date()
 ): Promise<Entitlement> => asOf((await heldBy(athlete))?.stored ?? null, now)
 
@@ -116,7 +112,7 @@ const accessBy = (
  * has free time that ended that day, so TrainWise is read-only for them too.
  */
 export const entitlementOf = async (
-  athlete: AthleteScope,
+  athlete: ConsoleScope,
   launch: LaunchSettings,
   now = new Date()
 ): Promise<Entitlement> => {
@@ -154,7 +150,7 @@ export const entitlementStandingOf = async (
 
 /** Whether the Athlete has access to all of TrainWise at `now`; the one question to ask before doing something only access allows. */
 export const hasAccess = async (
-  athlete: AthleteScope,
+  athlete: ConsoleScope,
   launch: LaunchSettings,
   now = new Date()
 ): Promise<boolean> => (await entitlementOf(athlete, launch, now)).active
@@ -177,7 +173,7 @@ export const noAccessBy = (
 
 /** As `noAccessBy`, for the Athlete: what to ask before calling the model, or working on their training on its own. */
 export const whyNoAccess = async (
-  athlete: AthleteScope,
+  athlete: ConsoleScope,
   launch: LaunchSettings,
   now = new Date()
 ): Promise<NoAccess | undefined> =>

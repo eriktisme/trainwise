@@ -7,9 +7,9 @@ import { useActionState } from 'react'
 
 import { ReasonPicker } from '../../../audit/reason-picker'
 import { formatDay } from '../../../audit/time'
-import { REASON_WORDS } from '../../../audit/words'
+import { whyWords } from '../../../audit/words'
 import { openAthlete } from './actions'
-import { Checks } from './checks/checks'
+import { ChecksAndActions } from './do-again/do-again'
 import { AthleteTabs } from './tabs/athlete-tabs'
 
 /** One Athlete, shown only once the operator says why. */
@@ -61,13 +61,14 @@ const Opened = ({
       <dt className="text-muted">Signed up</dt>
       <dd>{formatDay(athlete.signedUpAt)}</dd>
       <dt className="text-muted">Opened for</dt>
-      <dd>
-        {REASON_WORDS[why.reason]}
-        {why.ticketNumber !== undefined && `, ticket ${why.ticketNumber}`}
-      </dd>
+      <dd>{whyWords(why)}</dd>
     </dl>
     <div className="mt-10">
-      <Checks checks={checks} />
+      <ChecksAndActions
+        look={{ athleteId: athlete.id, why }}
+        opened={checks}
+        synthetic={athlete.synthetic}
+      />
     </div>
     <div className="mt-12">
       <AthleteTabs look={{ athleteId: athlete.id, why }} />

@@ -17,6 +17,7 @@ import {
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
+import { NO_LAUNCH } from '@/tests/launch'
 import { asOwner, waitForRows } from '@/tests/jobs'
 
 const OPERATOR = 'owner@example.com'
@@ -56,7 +57,7 @@ const signUp = async (userId: string): Promise<string> => {
 }
 
 const open = (athleteId: string) =>
-  openAthlete(connection, OPERATOR, WHY, athleteId, () => {})
+  openAthlete(connection, OPERATOR, WHY, athleteId, NO_LAUNCH, () => {})
 
 const erase = async (userId: string) =>
   (await athletes.as(userId, '/v1/me', { method: 'DELETE' })).status
