@@ -16,7 +16,7 @@ export const accessWords = ({
 }: ConsoleAccess): string => {
   if (from === 'synthetic')
     return 'Yes, as every Synthetic Athlete, without a subscription'
-  if (from === 'none') return 'No, they never had a subscription'
+  if (from === 'none') return 'No, nothing TrainWise stored gives them access'
   if (from === 'free before launch' && endsAt !== null)
     return active
       ? `Yes, free from TrainWise until launch day, ${formatDay(endsAt)}`
@@ -171,6 +171,14 @@ export const nothingStored = (now: RevenueCatNow): string => {
     ? 'No subscription is stored, and RevenueCat does not know this Athlete.'
     : 'No subscription is stored.'
 }
+
+/** Why the stored subscription still gives access, though its end has passed. */
+export const leewayWords = ({
+  renews,
+}: Pick<ConsoleEntitlement, 'renews'>): string =>
+  renews
+    ? 'The stored end has passed. Access goes on for an hour after it, while the store may still renew it.'
+    : 'The stored end has passed, and it was not set to renew. Access stops an hour after that end.'
 
 /** When TrainWise last asked RevenueCat and kept the answer. */
 export const readWords = (stored: SubscriptionTab['stored']): string =>

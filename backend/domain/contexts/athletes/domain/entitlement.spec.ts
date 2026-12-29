@@ -16,6 +16,7 @@ const subscription = (
   givesAccess: true,
   status: 'active',
   store: 'app_store',
+  sandbox: false,
   productId: 'prodmonthly',
   billing: 'monthly',
   periodEndsAt: days(20),

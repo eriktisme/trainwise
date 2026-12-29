@@ -20,6 +20,7 @@ import {
   accessWords,
   disagreement,
   hasSubscription,
+  leewayWords,
   notCompared,
   nothingStored,
   orNone,
@@ -52,7 +53,16 @@ const Comparison = ({
             <span className="sr-only">What</span>
           </TableHead>
           <TableHead className="w-3/8">Stored by TrainWise</TableHead>
-          {now !== null && <TableHead>RevenueCat now</TableHead>}
+          {now !== null && (
+            <TableHead>
+              <span className="inline-flex items-center gap-2">
+                RevenueCat now
+                {now.sandbox && (
+                  <Badge variant="outline">Sandbox purchase</Badge>
+                )}
+              </span>
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -106,11 +116,8 @@ const Subscription = ({ tab }: { readonly tab: SubscriptionTab }) => {
           </div>
         )}
         {silence !== null && <p className="max-w-2xl text-pretty">{silence}</p>}
-        {renewalDue && (
-          <p className="max-w-2xl text-pretty">
-            The stored end has passed, and access goes on for an hour while the
-            store may still renew it.
-          </p>
+        {renewalDue && stored !== null && (
+          <p className="max-w-2xl text-pretty">{leewayWords(stored)}</p>
         )}
         {shown ? (
           <>

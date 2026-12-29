@@ -19,6 +19,8 @@ export interface EntitlementRead {
   readonly renews: boolean
   /** A trial is running; RevenueCat does not show one that ended. */
   readonly onTrial: boolean
+  /** Bought in a store's test environment; shown to support, never stored. */
+  readonly sandbox: boolean
 }
 
 /** One of the Athlete's subscriptions that carries the Entitlement, a granted one included. */
@@ -26,6 +28,7 @@ export interface EntitledSubscription {
   readonly givesAccess: boolean
   readonly status: string
   readonly store: string
+  readonly sandbox: boolean
   readonly productId: string | null
   readonly billing: EntitlementBilling | null
   /** The end of the last period paid for, which is the next one's once the store has renewed ahead of time. */
@@ -114,6 +117,7 @@ export const entitlementFrom = (
       store: last === undefined ? null : storeOf(last.store),
       renews: false,
       onTrial,
+      sandbox: last?.sandbox ?? false,
     }
   }
   const kind = kindOf(giving)
@@ -131,6 +135,7 @@ export const entitlementFrom = (
     store: storeOf(giving.store),
     renews: RENEWING.includes(giving.renewal),
     onTrial,
+    sandbox: giving.sandbox,
   }
 }
 

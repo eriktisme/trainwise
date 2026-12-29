@@ -83,7 +83,7 @@ describe('the Subscription tab', () => {
   it('warns when RevenueCat gives access and what is stored does not, and only looks', async () => {
     const athleteId = await signUp('user_paid')
     await store(athleteId, -2)
-    await atRevenueCat(environment, athleteId, 'active')
+    await atRevenueCat(environment, athleteId, 'active', true)
     await asOwner(
       ownerUrl,
       `insert into coaching.turns (id, athlete_id, conversation_id, question, cost_micros, held_micros, asked_at)
@@ -101,6 +101,7 @@ describe('the Subscription tab', () => {
         outcome: 'read',
         entitlement: { active: true, kind: 'paid', renews: true },
         differences: ['access'],
+        sandbox: true,
       },
       spend: { spentMicros: 2_001_000 },
     })

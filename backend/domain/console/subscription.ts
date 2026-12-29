@@ -46,6 +46,7 @@ const answeredAt = (
   return {
     outcome: 'read',
     entitlement: standingAt(entitlement, now),
+    sandbox: answer.entitlement.sandbox,
     differences: differencesBetween(stored, entitlement, now),
   }
 }

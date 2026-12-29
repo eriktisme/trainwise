@@ -59,7 +59,7 @@ Most support questions come down to a handful of failures, so opening an Athlete
   They run one after another, so a stalled one holds the page up by about the second [each query may take](#what-is-guaranteed).
 - **A fault is reported.** One that breaks is logged as `<name> check failed` and sent to Sentry; one that only took too long is not.
 - **No line of their own.** They are part of opening the page, `opened_athlete`; anything read later, such as a tab, is another look.
-- **Two are missing.** Whether the Athlete has access and whether their app is current wait until TrainWise stores a subscription and an app version.
+- **Two are missing.** Whether the Athlete has access is not checked yet, and whether their app is current waits until TrainWise stores an app version.
 
 ## The Activities and Delivery tab
 
@@ -80,6 +80,7 @@ Most support questions come down to a handful of failures, so opening an Athlete
 - **A warning is a real difference.** It compares only what is stored with what RevenueCat answered: whether each gives access, and the details when both do.
   A store's hour to renew is no difference, nor is free access before launch, which TrainWise gives and RevenueCat never knew of.
 - **No answer is no difference.** RevenueCat being down, slow, busy or without that customer each says so, with what is stored still shown.
+- **A sandbox purchase says so,** beside RevenueCat's answer, since nobody paid for it; it is not stored and gives access like any other.
 - **The offer is missing,** since neither RevenueCat's API nor TrainWise's database says which one a subscription was bought with.
 
 ## The health data gate

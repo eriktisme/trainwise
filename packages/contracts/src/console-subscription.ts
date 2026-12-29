@@ -9,7 +9,7 @@ export interface ConsoleEntitlement extends Pick<
   readonly billing: EntitlementBilling | null
 }
 
-/** What decides whether the Athlete has access: their own Entitlement, or what TrainWise gives without RevenueCat; `none` when they never had any. */
+/** What decides whether the Athlete has access: their own stored Entitlement, or what TrainWise gives without RevenueCat; `none` when nothing stored ever gave any, though RevenueCat may know of some. */
 export type AccessFrom = 'own' | 'free before launch' | 'synthetic' | 'none'
 
 /** Whether the Athlete may use all of TrainWise now, and why. */
@@ -34,6 +34,8 @@ export type RevenueCatNow =
   | {
       readonly outcome: 'read'
       readonly entitlement: ConsoleEntitlement
+      /** Bought in a store's test environment, so nobody paid; it gives access like any other. */
+      readonly sandbox: boolean
       readonly differences: readonly EntitlementDifference[]
     }
   | { readonly outcome: 'customer not found' }

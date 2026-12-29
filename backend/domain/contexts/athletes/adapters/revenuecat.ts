@@ -59,6 +59,8 @@ const Subscriptions = z.object({
       auto_renewal_status: z.string(),
       status: z.string(),
       store: z.string(),
+      // Optional, so a read that decides access never fails for want of it.
+      environment: z.string().optional(),
       entitlements: z.object({
         items: z.array(z.object({ id: z.string(), lookup_key: z.string() })),
       }),
@@ -198,6 +200,8 @@ export const readRevenueCat = async (
         givesAccess: item.gives_access,
         status: item.status,
         store: item.store,
+        // Its docs name only `production`, so any other is a test.
+        sandbox: (item.environment ?? 'production') !== 'production',
         productId: item.product_id,
         billing: billingOf(settings, item.product_id),
         periodEndsAt: item.ends_at,

@@ -67,7 +67,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **An Athlete's page puts what is wrong first.**
   Four [checks](../backend/domain/console/README.md#the-checks) stand above the tabs: can the Coach answer, are all their Activities arriving, is Delivery working, and is the plan in order.
   One that fails, or could not be checked, is open with its evidence, and a failing one with one fix that exists today; those that pass fold into one line.
-  The header shows no name, since TrainWise stores none, and no access check, app version or open ticket, since nothing stores those yet.
+  The header shows no name, since TrainWise stores none, and no access check, app version or open ticket yet.
 - **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
   None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
 - **The Season Plan tab shows what became of a plan, not what it holds.**
