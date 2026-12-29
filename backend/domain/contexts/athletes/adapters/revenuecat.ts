@@ -51,6 +51,8 @@ const Subscriptions = z.object({
       id: z.string(),
       product_id: z.string().nullable(),
       ends_at: moment,
+      // Only the history reads it, so an answer without it still gives access.
+      current_period_starts_at: moment.optional(),
       gives_access: z.boolean(),
       auto_renewal_status: z.string(),
       status: z.string(),
@@ -177,6 +179,7 @@ export const readRevenueCat = async (
         productId: item.product_id,
         billing: billingOf(settings, item.product_id),
         periodEndsAt: item.ends_at,
+        periodStartsAt: item.current_period_starts_at ?? null,
         renewal: item.auto_renewal_status,
       })
     }

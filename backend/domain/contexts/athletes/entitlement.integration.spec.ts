@@ -32,6 +32,7 @@ const january = (day: number) => new Date(Date.UTC(2027, 0, day))
 const reading = (active: boolean, endsAt: Date | null): EntitlementRead => ({
   active,
   endsAt,
+  periodStartsAt: null,
   kind: active ? 'paid' : null,
   productId: 'prodmonthly',
   billing: 'monthly',

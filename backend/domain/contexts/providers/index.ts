@@ -7,6 +7,7 @@ import {
   type Thresholds,
   timeZoneOf,
   whyNoAccess,
+  recordHistory,
 } from '@/domain/contexts/athletes'
 import type { LaunchSettings } from '@/domain/platform/launch'
 import {
@@ -87,7 +88,13 @@ import {
   type Steps,
 } from './app/import'
 import type { AthletesConnections } from './app/ports'
-import { type Connection, HEVY, INTERVALS } from './domain/connection'
+import {
+  type Connection,
+  HEVY,
+  INTERVALS,
+  type Provider,
+} from './domain/connection'
+import type { Delivery } from './domain/delivery'
 import {
   httpIntervals,
   httpRevoke,
@@ -366,12 +373,86 @@ const removeOtherAccountsActivities = async (
   await removeWellnessOfOtherAccounts(athlete, sourceOf(connection))
 }
 
+// Each change of a Connection goes into the account's history with it.
+const recordedConnections = (athlete: AthleteScope): AthletesConnections => {
+  const connections = postgresAthletesConnections(athlete)
+  return {
+    ...connections,
+    save: async (connection) => {
+      await connections.save(connection)
+      await recordHistory(athlete, [
+        {
+          kind: 'connection made',
+          provider: connection.provider,
+          happenedAt: connection.connectedAt,
+        },
+      ])
+    },
+    take: async (provider) => {
+      const taken = await connections.take(provider)
+      if (taken !== undefined)
+        await recordHistory(athlete, [{ kind: 'connection removed', provider }])
+      return taken
+    },
+    markLost: async (provider, connectedAt, at) => {
+      if (await connections.markLost(provider, connectedAt, at))
+        await recordHistory(athlete, [
+          { kind: 'connection lost', provider, happenedAt: at },
+        ])
+    },
+  }
+}
+
+/*
+ * The Deliveries one run lists and saves, with each that newly arrived or
+ * failed added to the account's history. Compared with what the run found,
+ * since saving `sending` in between overwrites how the last one ended, so a
+ * failure that every night repeats is recorded once.
+ */
+const recordedDeliveries = (provider: Provider) => {
+  const before = new Map<string, Delivery>()
+  const isNew = ({ key, status, failure, content }: Delivery): boolean => {
+    const known = before.get(key)
+    return (
+      known?.status !== status ||
+      known.failure !== failure ||
+      (status === 'sent' && known.content !== content)
+    )
+  }
+  return {
+    list: async (athlete: AthleteScope): Promise<Delivery[]> => {
+      const found = await postgresAthletesDeliveries(athlete, provider).list()
+      for (const each of found) before.set(each.key, each)
+      return found
+    },
+    save: async (
+      athlete: AthleteScope,
+      saved: readonly Delivery[]
+    ): Promise<void> => {
+      await postgresAthletesDeliveries(athlete, provider).save(saved)
+      const ended = saved.filter(
+        (each) => each.status !== 'sending' && isNew(each)
+      )
+      await recordHistory(
+        athlete,
+        ended.map(({ status, failure, date }) => ({
+          kind: status === 'sent' ? 'delivery sent' : 'delivery failed',
+          provider,
+          failure,
+          deliveryDate: date,
+        }))
+      )
+      for (const each of ended) before.set(each.key, each)
+    },
+  }
+}
+
 /** A message's payload when an Athlete connects Intervals.icu, which starts the Import. */
 export type IntervalsConnected = { readonly connectedAt: string }
 
 // A new Connection starts its Import and asks for its Thresholds in the same transaction, so they commit together or not at all.
 const startingImports = (athlete: AthleteScope): AthletesConnections => {
-  const connections = postgresAthletesConnections(athlete)
+  const connections = recordedConnections(athlete)
   return {
     ...connections,
     save: async (connection) => {
@@ -446,8 +527,7 @@ export const disconnectIntervals = async (
     take: () =>
       asAthlete(async (athlete) => {
         // Waits for a page the Import is fetching, which holds the Connection, so its token is never used after this commits.
-        const connection =
-          await postgresAthletesConnections(athlete).take(INTERVALS)
+        const connection = await recordedConnections(athlete).take(INTERVALS)
         // Kept on its Activities, so connecting another account later removes them.
         if (connection !== undefined)
           await claimActivitiesOfUnknownAccount(athlete, sourceOf(connection))
@@ -512,7 +592,7 @@ export const importIntervalsHistory = async (
                   ? holdConnection(athlete, INTERVALS)
                   : undefined,
               markLost: (connectedAt, at) =>
-                postgresAthletesConnections(athlete).markLost(
+                recordedConnections(athlete).markLost(
                   INTERVALS,
                   connectedAt,
                   at
@@ -596,7 +676,7 @@ const findIfAgreed =
   (provider: Parameters<AthletesConnections['find']>[0]) =>
     asRealAthlete(connection, athleteId, async (athlete) =>
       (await agreedToHealthData(athlete))
-        ? postgresAthletesConnections(athlete).find(provider)
+        ? recordedConnections(athlete).find(provider)
         : undefined
     )
 
@@ -612,7 +692,7 @@ const askingPorts = async (
     find: findIfAgreed(connection, athleteId),
     markLost: async (provider, connectedAt, at) => {
       await asRealAthlete(connection, athleteId, (athlete) =>
-        postgresAthletesConnections(athlete).markLost(provider, connectedAt, at)
+        recordedConnections(athlete).markLost(provider, connectedAt, at)
       )
     },
   },
@@ -941,7 +1021,7 @@ export const revokeIntervalsBeforeErasure = async (
     connections: {
       find: (provider) =>
         asRealAthlete(connection, athleteId, (athlete) =>
-          postgresAthletesConnections(athlete).find(provider)
+          recordedConnections(athlete).find(provider)
         ),
     },
     alone: revokeAlone(connection, athleteId),
@@ -963,7 +1043,7 @@ export const revocationOf = async (
 ): Promise<KeptRevocation | undefined> =>
   sealRevocation({
     athleteId: athlete.athleteId,
-    connections: postgresAthletesConnections(athlete),
+    connections: recordedConnections(athlete),
     deliveries: postgresAthletesDeliveries(athlete, INTERVALS).list,
     secrets: await webCryptoSecrets(settings.tokenKey),
     // Random, unlike a UUIDv7, so it says nothing about when.
@@ -1028,9 +1108,7 @@ export const clearIntervalsCalendar = async (
       (await asAthlete((athlete) => workoutDoneOn(athlete, day))) === true,
     connections: {
       find: (provider) =>
-        asAthlete((athlete) =>
-          postgresAthletesConnections(athlete).find(provider)
-        ),
+        asAthlete((athlete) => recordedConnections(athlete).find(provider)),
     },
     secrets: await webCryptoSecrets(settings.tokenKey),
     calendar: httpIntervalsCalendar(settings.intervalsUrl),
@@ -1050,15 +1128,14 @@ export const deliverIntervalsWorkouts = async (
   const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
     asRealAthlete(connection, athleteId, work)
   const ports = await askingPorts(connection, athleteId, settings, budget)
+  const delivered = recordedDeliveries(INTERVALS)
   return deliverWorkouts({
     ...ports,
     // Sending the plan reads nothing of the Athlete's, so it goes on before they agree.
     connections: {
       ...ports.connections,
       find: (provider) =>
-        asAthlete((athlete) =>
-          postgresAthletesConnections(athlete).find(provider)
-        ),
+        asAthlete((athlete) => recordedConnections(athlete).find(provider)),
     },
     calendar: httpIntervalsCalendar(settings.intervalsUrl),
     newLeaseId: () => uuidv7(),
@@ -1078,10 +1155,7 @@ export const deliverIntervalsWorkouts = async (
                   plan: current.plan,
                   goalEvents: current.input.goalEvents,
                 },
-          deliveries: await postgresAthletesDeliveries(
-            athlete,
-            INTERVALS
-          ).list(),
+          deliveries: await delivered.list(athlete),
           timeZone: await timeZoneOf(athlete),
         }
       })) ?? { approved: null, deliveries: [], timeZone: null },
@@ -1095,7 +1169,7 @@ export const deliverIntervalsWorkouts = async (
           'held'
         )
           return false
-        await postgresAthletesDeliveries(athlete, INTERVALS).save(marked)
+        await delivered.save(athlete, marked)
         return true
       })) === true,
     settle: async (lease, versionId, { sent, forgotten }) =>
@@ -1107,7 +1181,7 @@ export const deliverIntervalsWorkouts = async (
         // A disconnect forgot the Deliveries, and nothing may put them back.
         if (holds === 'gone') return false
         if (holds === 'held') {
-          await deliveries.save(sent)
+          await delivered.save(athlete, sent)
           await deliveries.forget(forgotten)
         } else
           // Another run may have stored these after this one's request landed, so they are sent again.
@@ -1157,7 +1231,7 @@ const saveHevy = async (
   athlete: AthleteScope,
   connection: Parameters<AthletesConnections['save']>[0]
 ) => {
-  const connections = postgresAthletesConnections(athlete)
+  const connections = recordedConnections(athlete)
   const replaced = await connections.find(HEVY)
   await connections.save(connection)
   await removeOtherAccountsActivities(athlete, replaced, connection)
@@ -1195,8 +1269,7 @@ const connectingHevyPorts = async (
   athleteId,
   auth: httpHevyAuth(settings.hevyAuth),
   secrets: await webCryptoSecrets(settings.tokenKey),
-  find: () =>
-    asAthlete((athlete) => postgresAthletesConnections(athlete).find(HEVY)),
+  find: () => asAthlete((athlete) => recordedConnections(athlete).find(HEVY)),
   save: (connection) => asAthlete((athlete) => saveHevy(athlete, connection)),
   now: () => new Date(),
 })
@@ -1271,12 +1344,10 @@ const clearingPorts = async (
   athleteId,
   connections: {
     find: (provider) =>
-      asAthlete((athlete) =>
-        postgresAthletesConnections(athlete).find(provider)
-      ),
+      asAthlete((athlete) => recordedConnections(athlete).find(provider)),
     markLost: async (provider, connectedAt, at) => {
       await asAthlete((athlete) =>
-        postgresAthletesConnections(athlete).markLost(provider, connectedAt, at)
+        recordedConnections(athlete).markLost(provider, connectedAt, at)
       )
     },
   },
@@ -1317,7 +1388,7 @@ export const disconnectHevy = async (
     await clearingPorts(asAthlete, athleteId, settings)
   ).catch((error: unknown) => ({ outcome: 'failed' as const, error }))
   const taken = await asAthlete(async (athlete) => {
-    const connection = await postgresAthletesConnections(athlete).take(HEVY)
+    const connection = await recordedConnections(athlete).take(HEVY)
     // Kept on its Activities, so connecting another account later removes them.
     if (connection !== undefined)
       await claimActivitiesOfUnknownAccount(athlete, sourceOf(connection))
@@ -1381,7 +1452,7 @@ const askingHevyPorts = async (
   connections: {
     find: (provider: Parameters<AthletesConnections['find']>[0]) =>
       asRealAthlete(connection, athleteId, (athlete) =>
-        postgresAthletesConnections(athlete).find(provider)
+        recordedConnections(athlete).find(provider)
       ),
     markLost: async (
       ...[provider, connectedAt, at]: Parameters<
@@ -1389,7 +1460,7 @@ const askingHevyPorts = async (
       >
     ) => {
       await asRealAthlete(connection, athleteId, (athlete) =>
-        postgresAthletesConnections(athlete).markLost(provider, connectedAt, at)
+        recordedConnections(athlete).markLost(provider, connectedAt, at)
       )
     },
   },
@@ -1443,6 +1514,7 @@ export const deliverHevyWorkoutsOf = async (
   const asAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) =>
     asRealAthlete(connection, athleteId, work)
   const lease = (athlete: AthleteScope) => postgresDeliveryLease(athlete, HEVY)
+  const delivered = recordedDeliveries(HEVY)
   return deliverHevyWorkouts({
     ...(await askingHevyPorts(connection, athleteId, settings)),
     newLeaseId: () => uuidv7(),
@@ -1461,7 +1533,7 @@ export const deliverHevyWorkoutsOf = async (
             current === null
               ? null
               : { versionId: current.id, plan: current.plan },
-          deliveries: await postgresAthletesDeliveries(athlete, HEVY).list(),
+          deliveries: await delivered.list(athlete),
           slots: await postgresHevyRoutines(athlete).list(),
           timeZone: await timeZoneOf(athlete),
           lifted: await liftedSince(
@@ -1481,7 +1553,7 @@ export const deliverHevyWorkoutsOf = async (
     mark: async (held, marked) =>
       (await asAthlete(async (athlete) => {
         if ((await lease(athlete).holds(held)) !== 'held') return false
-        await postgresAthletesDeliveries(athlete, HEVY).save(marked)
+        await delivered.save(athlete, marked)
         return true
       })) === true,
     keepSlot: async (held, slot) => {
@@ -1501,7 +1573,7 @@ export const deliverHevyWorkoutsOf = async (
         const holds = await lease(athlete).holds(held)
         if (holds === 'gone') return false
         if (holds === 'held') {
-          await deliveries.save(sent)
+          await delivered.save(athlete, sent)
           await deliveries.forget(forgotten)
         } else
           await deliveries.save(

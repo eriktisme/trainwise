@@ -7,7 +7,7 @@ import { localJobsUrl } from '@/domain/db/migrate-local'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
-import { ERASERS, eraseRows, forgetErasedUsers } from '.'
+import { ERASERS, eraseRows, forgetAccountHistory, forgetErasedUsers } from '.'
 
 let ownerUrl: string
 let jobs: JobsConnection
@@ -150,6 +150,31 @@ describe("deleting an Athlete's rows", () => {
       })
     ).rejects.toThrow('refused')
     expect(await left()).toHaveLength(1)
+  })
+})
+
+describe("the history of an Athlete's account", () => {
+  it('is deleted once it is more than 90 days old', async () => {
+    const athleteId = uuidv7()
+    await asOwner(
+      ownerUrl,
+      "insert into athletes.athletes (id, user_id, created_at) values ($1, 'user_with_history', now())",
+      [athleteId]
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.account_history (athlete_id, kind, happened_at, recorded_at)
+       select $1, 'signed in', at, at from unnest(array[now() - interval '91 days', now() - interval '89 days']) as at`,
+      [athleteId]
+    )
+
+    expect(await forgetAccountHistory(jobs)).toBe(1)
+    expect(
+      await asOwner(
+        ownerUrl,
+        "select recorded_at > now() - interval '90 days' as recent from athletes.account_history"
+      )
+    ).toEqual([{ recent: true }])
   })
 })
 

@@ -150,6 +150,7 @@ describe('row-level security', () => {
         {
           active: true,
           endsAt: null,
+          periodStartsAt: null,
           kind: 'granted',
           productId: null,
           billing: null,

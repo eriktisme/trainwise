@@ -5,6 +5,7 @@ import {
   athletesEraser,
   blockRevenueCatCustomer,
   forgetErased,
+  forgetOldHistory,
   rememberErased,
   type RevenueCatBlock,
   type RevenueCatSettings,
@@ -216,6 +217,15 @@ export const eraseAthlete = (
           blockCustomer: () => blockRevenueCatCustomer(revenueCat, athleteId),
         }
       ),
+  })
+
+/** Deletes from every Athlete's history what is past its time. */
+export const forgetAccountHistory = (
+  connection: JobsConnection
+): Promise<number> =>
+  connection.acrossAthletes(async (tx) => {
+    await tx.execute(sql`set local role trainwise_erasure`)
+    return forgetOldHistory(tx)
   })
 
 /** Forgets the Users erased more than a day ago, whose sessions ran out long before. */

@@ -14,6 +14,7 @@ const subscription = (
   productId: 'prodmonthly',
   billing: 'monthly',
   periodEndsAt: days(20),
+  periodStartsAt: null,
   renewal: 'will_renew',
   ...given,
 })

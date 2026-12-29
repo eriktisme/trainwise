@@ -221,6 +221,11 @@ export type ClerkWebhook =
   /** Signed, but about something TrainWise does not act on. */
   | { readonly outcome: 'ignored' }
   | { readonly outcome: 'user deleted'; readonly userId: string }
+  | {
+      readonly outcome: 'signed in'
+      readonly userId: string
+      readonly at: Date
+    }
 
 /** Carries no part of the secret, so a report of it shows nothing worth keeping. */
 export class ClerkWebhookSecretMalformed extends Error {
@@ -250,6 +255,15 @@ export const clerkWebhookOf = async (
     () => undefined
   )
   if (event === undefined) return { outcome: 'refused' }
+  if (event.type === 'session.created') {
+    // An operator signed in as the User from Clerk's dashboard, not the User themselves.
+    if (event.data.actor != null) return { outcome: 'ignored' }
+    return {
+      outcome: 'signed in',
+      userId: event.data.user_id,
+      at: new Date(event.data.created_at),
+    }
+  }
   if (event.type !== 'user.deleted' || event.data.id === undefined)
     return { outcome: 'ignored' }
   return { outcome: 'user deleted', userId: event.data.id }

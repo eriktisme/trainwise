@@ -6,7 +6,7 @@ import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { LOCAL_WEBHOOK_SECRET } from '@/tests/fake-intervals/local'
 import { importing } from '@/tests/importing'
-import { waitForRows } from '@/tests/jobs'
+import { asOwner, waitForRows } from '@/tests/jobs'
 
 const USER = 'user_losing_intervals'
 
@@ -121,5 +121,26 @@ describe('a Connection Intervals.icu no longer accepts', () => {
     )
 
     expect((await connectionNow()).status).toBe('lost')
+  })
+
+  it("leaves each time it was made, lost and removed in the account's history", async () => {
+    await athletes.as(USER, '/v1/providers/intervals', { method: 'DELETE' })
+
+    const history = await asOwner(
+      ownerUrl,
+      `select kind, provider from athletes.account_history
+       where athlete_id = $1 and kind like 'connection %' order by recorded_at`,
+      [athleteId]
+    )
+    expect(new Set(history.map(({ provider }) => provider))).toEqual(
+      new Set(['intervals.icu'])
+    )
+    expect(history.map(({ kind }) => kind)).toEqual([
+      'connection made',
+      'connection lost',
+      'connection made',
+      'connection lost',
+      'connection removed',
+    ])
   })
 })

@@ -64,6 +64,54 @@ const tokens = async () =>
     revoked: string[]
   }
 
+const signedIn = (userId: string, session: Record<string, unknown> = {}) =>
+  signedClerkWebhook(LOCAL_CLERK_WEBHOOK_SECRET, {
+    type: 'session.created',
+    data: {
+      object: 'session',
+      id: 'sess_1',
+      user_id: userId,
+      actor: null,
+      created_at: Date.UTC(2026, 11, 1, 8),
+      ...session,
+    },
+  })
+
+const signIns = async () =>
+  (
+    await asOwner(
+      ownerUrl,
+      "select happened_at from athletes.account_history where kind = 'signed in'"
+    )
+  ).map(({ happened_at: at }) => at)
+
+describe('a sign-in Clerk tells of', () => {
+  it('is recorded once, at the time it happened, and only for an Athlete signing in themselves', async () => {
+    await athletes.as('user_signs_in', '/v1/me')
+    const signed = await signedIn('user_signs_in')
+
+    const answers = [
+      await deliver({ ...signed, body: signed.body.replace('sess_1', 'x') }),
+      await deliver(signed),
+      await deliver(signed),
+      // An operator, from Clerk's dashboard.
+      await deliver(
+        await signedIn('user_signs_in', {
+          actor: { sub: 'user_operator' },
+          created_at: Date.UTC(2026, 11, 2),
+        })
+      ),
+      await deliver(await signedIn('user_signing_up')),
+    ]
+
+    expect(answers.map(({ status }) => status)).toEqual([
+      401, 200, 200, 200, 200,
+    ])
+    expect(await signIns()).toEqual([new Date(Date.UTC(2026, 11, 1, 8))])
+    expect(await athleteOf('user_signing_up')).toEqual([])
+  })
+})
+
 describe('a User deleted at Clerk', () => {
   it('is erased and remembered, with their PostHog person, is not deleted at Clerk again, and the same delivery again changes nothing', async () => {
     await connected('user_deleted_at_clerk')
@@ -104,6 +152,29 @@ describe('a User deleted at Clerk', () => {
       await asOwner(ownerUrl, 'select id from providers.revocations')
     ).toHaveLength(1)
     expect(await athleteOf('user_deleted_while_down')).toEqual([])
+  })
+
+  it('leaves no history, also when a sign-in arrives after erasing', async () => {
+    const { athleteId } = await connected('user_late_sign_in')
+    await deliver(await signedIn('user_late_sign_in'))
+    const history = () =>
+      asOwner(
+        ownerUrl,
+        'select kind from athletes.account_history where athlete_id = $1',
+        [athleteId]
+      )
+    const before = (await history()).map(({ kind }) => kind)
+    await deliver(await userDeleted('user_late_sign_in'))
+    await erased('user_late_sign_in')
+
+    const late = await deliver(await signedIn('user_late_sign_in'))
+
+    expect(before).toEqual(
+      expect.arrayContaining(['connection made', 'signed in'])
+    )
+    expect(late.status).toBe(200)
+    expect(await history()).toEqual([])
+    expect(await athleteOf('user_late_sign_in')).toEqual([])
   })
 
   it('keeps a Synthetic Athlete, and answers so Svix stops sending', async () => {

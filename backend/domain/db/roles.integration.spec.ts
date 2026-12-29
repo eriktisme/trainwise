@@ -679,7 +679,7 @@ describe('reading across athletes', () => {
 
 const MIRRORED = `
   select oid from pg_class
-  where oid in ('athletes.sport_thresholds'::regclass, 'athletes.athlete_profiles'::regclass, 'athletes.threshold_history'::regclass, 'athletes.entitlements'::regclass)
+  where oid in ('athletes.sport_thresholds'::regclass, 'athletes.athlete_profiles'::regclass, 'athletes.threshold_history'::regclass, 'athletes.entitlements'::regclass, 'athletes.account_history'::regclass)
 `
 
 // Only mirroring Intervals.icu changes a Threshold, and RevenueCat an Entitlement, so no request can, whatever its code does.
@@ -695,10 +695,16 @@ describe('the API and what is mirrored', () => {
           'athletes.sport_thresholds',
           'athletes.athlete_profiles',
           'athletes.threshold_history',
+          'athletes.account_history',
           'athletes.entitlements',
         ].includes(String(row.table))
       )
     ).toEqual([
+      {
+        table: 'athletes.account_history',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
       {
         table: 'athletes.athlete_profiles',
         privilege: 'INSERT',
@@ -741,6 +747,11 @@ describe('the mirror', () => {
     )
 
     expect(privileges).toEqual([
+      {
+        table: 'athletes.account_history',
+        privilege: 'INSERT',
+        columns: 'every column',
+      },
       {
         table: 'athletes.athlete_profiles',
         privilege: 'SELECT',
@@ -1177,6 +1188,16 @@ describe('the erasure', () => {
     )
 
     expect(privileges).toEqual([
+      {
+        table: 'athletes.account_history',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.account_history',
+        privilege: 'SELECT',
+        columns: 'athlete_id, recorded_at',
+      },
       {
         table: 'athletes.athlete_profiles',
         privilege: 'DELETE',
@@ -1713,6 +1734,8 @@ describe('the erasure', () => {
             pg_get_expr(p.polqual, p.polrelid) = '${OWN_ATHLETE}'
             or (p.polrelid = 'athletes.athletes'::regclass
               and pg_get_expr(p.polqual, p.polrelid) = '(id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))')
+            or (p.polrelid = 'athletes.account_history'::regclass
+              and pg_get_expr(p.polqual, p.polrelid) = '(recorded_at < (now() - ''90 days''::interval))')
             or (p.polrelid = 'athletes.erased_users'::regclass
               and pg_get_expr(p.polqual, p.polrelid) = '(erased_at < (now() - ''1 day''::interval))')
             -- Forgetting a send whose answer was lost, which names no Athlete, once it could make no batch.
