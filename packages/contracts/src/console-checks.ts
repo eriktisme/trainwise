@@ -1,3 +1,5 @@
+import type { EntitlementKind, EntitlementStore } from './entitlements'
+
 /** A check with no answer, and why: its source took too long or failed, or what is stored cannot settle it. Never shown as a pass or a fail. */
 export interface Unchecked<Why extends string = never> {
   readonly outcome: 'could not check'
@@ -8,10 +10,12 @@ interface Answered {
   readonly outcome: 'pass' | 'fail'
 }
 
-/** Can the Coach answer? No while the Athlete has it off, or once they reach the Spend Cap. */
+/** Can the Coach answer? No while the Athlete has it off or has no access, or once they reach the Spend Cap. */
 export interface CoachCheck extends Answered {
   /** Whether the Athlete turned the Coach on. */
   readonly on: boolean
+  /** Whether they lack the access to TrainWise it needs. */
+  readonly withoutAccess: boolean
   /** What this month's calls cost, with the most any running one may, in millionths of a dollar. */
   readonly spentMicros: number
   readonly capMicros: number
@@ -32,6 +36,8 @@ export interface ActivitiesCheck extends Answered {
   readonly connections: readonly ConsoleConnection[]
   /** The first full copy of their history from Intervals.icu gave up part way. */
   readonly importFailed: boolean
+  /** When the newest Activity from Intervals.icu was first stored, as an ISO time; null when none is. */
+  readonly newActivityAt: string | null
 }
 
 /** One Workout or Goal Event sent to a Provider. */
@@ -77,6 +83,17 @@ export interface PlanCheck extends Answered {
   readonly draftWaitingSince: string | null
 }
 
+/** Do they have access? No once a subscription or free time ended, or from launch day without either. */
+export interface AccessCheck extends Answered {
+  /** Null without access, and before launch for one who never had any, whom nothing is held back from. */
+  readonly kind: EntitlementKind | null
+  /** Where the current subscription was bought, or the last one; null for free access and with none. */
+  readonly store: EntitlementStore | null
+  /** When access ends or ended, as an ISO time; null when it has no end or never began. */
+  readonly endsAt: string | null
+  readonly renews: boolean
+}
+
 /** What an Athlete's page checks first, each on its own, so one that fails or stalls leaves the others their answer. */
 export interface AthleteChecks {
   readonly coach: CoachCheck | Unchecked
@@ -85,4 +102,5 @@ export interface AthleteChecks {
     | DeliveryCheck
     | Unchecked<'nothing sent' | 'nothing sent to hevy'>
   readonly plan: PlanCheck | Unchecked
+  readonly access: AccessCheck | Unchecked
 }

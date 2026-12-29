@@ -1,4 +1,4 @@
-import type { AuditAction, AuditReason } from '@repo/contracts'
+import type { AuditAction, AuditReason, AuditWhy } from '@repo/contracts'
 
 export const REASON_WORDS: Readonly<Record<AuditReason, string>> = {
   answering_ticket: 'Answering a ticket',
@@ -6,6 +6,10 @@ export const REASON_WORDS: Readonly<Record<AuditReason, string>> = {
   athlete_asked_by_email: 'Athlete asked by email',
   checking_fix: 'Checking a fix',
 }
+
+/** The reason a page was opened for, with its ticket, as its header and its actions both say it. */
+export const whyWords = ({ reason, ticketNumber }: AuditWhy): string =>
+  `${REASON_WORDS[reason]}${ticketNumber === undefined ? '' : `, ticket ${ticketNumber}`}`
 
 export const ACTION_WORDS: Readonly<Record<AuditAction, string>> = {
   searched: 'Searched',
@@ -16,4 +20,8 @@ export const ACTION_WORDS: Readonly<Record<AuditAction, string>> = {
   opened_health_data: 'Opened health data for 15 minutes',
   read_health_data: 'Read health data',
   closed_health_data: 'Closed health data early',
+  asked_for_activities: 'Asked to sync Activities again',
+  asked_for_delivery: 'Asked to deliver the Week again',
+  asked_for_access: 'Asked to fetch the subscription again',
+  ran_checks_again: 'Ran the checks again',
 }

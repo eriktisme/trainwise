@@ -36,6 +36,7 @@ import {
   forgetErasedUsers,
 } from '@/domain/erasure'
 import {
+  fateOf,
   forgetHandled,
   type Handler,
   handleOnce,
@@ -677,10 +678,29 @@ const sentryOptions = (env: JobsEnv) => ({
 
 export default Sentry.withSentry(sentryOptions, handler)
 
-// The API's service binding; a failure is the caller's to report.
+// As long as an operator is left looking at a button; most jobs take a second or two.
+const OPERATOR_WAITS_MS = 10_000
+const FATE_EVERY_MS = 250
+
+// The API's and the console API's service binding; a failure is the caller's to report.
 export class Relay extends WorkerEntrypoint<JobsEnv> {
   async relay(): Promise<number> {
     return relay(this.env, 'on request')
+  }
+
+  /** Relays, then waits a few seconds for one message, which goes on by itself when it takes longer. */
+  async relayAndWait(
+    messageId: string
+  ): Promise<'waiting' | 'handled' | 'dead'> {
+    await relay(this.env, 'on request')
+    const until = Date.now() + OPERATOR_WAITS_MS
+    return withConnection(this.env, async (connection) => {
+      for (;;) {
+        const fate = await fateOf(connection, messageId)
+        if (fate !== 'waiting' || Date.now() >= until) return fate
+        await scheduler.wait(FATE_EVERY_MS)
+      }
+    })
   }
 }
 

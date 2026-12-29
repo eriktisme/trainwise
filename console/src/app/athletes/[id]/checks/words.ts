@@ -1,4 +1,5 @@
 import type {
+  AccessCheck,
   ActivitiesCheck,
   AthleteChecks,
   CoachCheck,
@@ -12,6 +13,7 @@ import { formatDate, formatDay, formatTime } from '../../../../audit/time'
 
 /** A check as the page shows it: a question, its answer, and what the answer rests on. */
 export interface ShownCheck {
+  readonly check: keyof AthleteChecks
   readonly name: string
   readonly question: string
   readonly outcome: AthleteChecks[keyof AthleteChecks]['outcome']
@@ -36,6 +38,10 @@ const coach = (check: CoachCheck): Said => {
   ]
   if (!check.on)
     evidence.push('They have the Coach off, so nothing is sent to Anthropic.')
+  if (check.withoutAccess) {
+    evidence.push('They have no access, so the Coach does not answer.')
+    return { evidence, fix: 'Start with the check on Access.' }
+  }
   if (reached)
     return {
       evidence,
@@ -68,6 +74,12 @@ const activities = (check: ActivitiesCheck): Said => {
       'Intervals.icu: not connected, so no runs or rides come in.'
     )
   if (check.importFailed) evidence.push(IMPORT_FAILED)
+  if (connected)
+    evidence.push(
+      check.newActivityAt === null
+        ? 'No Activity from Intervals.icu is stored.'
+        : `Newest Activity from Intervals.icu stored ${formatTime(check.newActivityAt)} UTC.`
+    )
   if (lost.length > 0)
     return {
       evidence,
@@ -140,11 +152,11 @@ const deliveryFix = (providers: DeliveryCheck['providers']): string | null => {
   if (failed('no calendar access') !== undefined)
     return 'Ask them to disconnect Intervals.icu in the app, connect it again, and allow the calendar.'
   if (failed('routine limit') !== undefined)
-    return 'Ask them to delete a routine of their own in Hevy, whose free account holds 4. TrainWise tries again tonight.'
+    return 'Ask them to delete a routine of their own in Hevy, whose free account holds 4, then press Deliver again below.'
   return providers.some(({ deliveries }) =>
     deliveries.some((each) => each.wrong)
   )
-    ? 'Wait: TrainWise sends them again by itself, tonight at the latest.'
+    ? 'Press Deliver again below. TrainWise also sends them again by itself, tonight at the latest.'
     : null
 }
 
@@ -191,9 +203,50 @@ const plan = ({ acceptedAt, draftWaitingSince }: PlanCheck): Said => {
   }
 }
 
+const STORE_NAMES: Readonly<Record<NonNullable<AccessCheck['store']>, string>> =
+  {
+    'app store': 'the App Store',
+    'play store': 'Google Play',
+    other: 'another store',
+  }
+
+const accessEvidence = ({
+  outcome,
+  kind,
+  store,
+  endsAt,
+  renews,
+}: AccessCheck): string => {
+  const end = endsAt === null ? null : `${formatTime(endsAt)} UTC`
+  if (outcome === 'fail')
+    return end === null
+      ? 'They never subscribed, and TrainWise has launched.'
+      : `Their ${store === null ? 'free time' : 'subscription'} ended ${end}.`
+  if (kind === null)
+    return 'They have no subscription, and need none before launch.'
+  if (kind === 'granted')
+    return `Free access from TrainWise${end === null ? ', with no end' : ` until ${end}`}.`
+  const from = store === null ? '' : ` in ${STORE_NAMES[store]}`
+  if (kind === 'grace period')
+    return `Their last payment${from} failed. ${end === null ? 'Access goes on for now' : `Access goes on until ${end}`}.`
+  const what = `${kind === 'trial' ? 'On a free trial' : 'Subscribed'}${from}`
+  if (end === null) return `${what}, with no end.`
+  return renews
+    ? `${what}, which renews ${end}.`
+    : `${what} until ${end}, and it does not renew.`
+}
+
+const access = (check: AccessCheck): Said => ({
+  evidence: [accessEvidence(check)],
+  fix:
+    check.outcome === 'pass'
+      ? null
+      : 'If they say they paid, press Fetch again below. If this still fails, ask them to tap Restore purchases under Subscription in the app.',
+})
+
 export const UNCHECKED = {
   'timed out':
-    'Reading it took too long, so it was stopped. Open the Athlete again to try once more.',
+    'Reading it took too long, so it was stopped. Run the checks again to try once more.',
   failed: 'Reading it failed. The fault is in the logs.',
   importing:
     'The first Import of their history is still running, so some Activities are yet to come.',
@@ -206,6 +259,7 @@ export const UNCHECKED = {
 } as const
 
 const shown = <Check extends { readonly outcome: 'pass' | 'fail' }>(
+  key: keyof AthleteChecks,
   name: string,
   question: string,
   check:
@@ -216,6 +270,7 @@ const shown = <Check extends { readonly outcome: 'pass' | 'fail' }>(
       },
   say: (check: Check) => Said
 ): ShownCheck => ({
+  check: key,
   name,
   question,
   outcome: check.outcome,
@@ -227,15 +282,23 @@ const shown = <Check extends { readonly outcome: 'pass' | 'fail' }>(
 /** Every check in words, those that need attention first. */
 export const shownChecks = (checks: AthleteChecks): readonly ShownCheck[] => {
   const all = [
-    shown('Coach', 'Can the Coach answer?', checks.coach, coach),
+    shown('coach', 'Coach', 'Can the Coach answer?', checks.coach, coach),
     shown(
+      'activities',
       'Activities',
       'Are all their Activities arriving?',
       checks.activities,
       activities
     ),
-    shown('Delivery', 'Is Delivery working?', checks.delivery, delivery),
-    shown('Season Plan', 'Is the plan in order?', checks.plan, plan),
+    shown(
+      'delivery',
+      'Delivery',
+      'Is Delivery working?',
+      checks.delivery,
+      delivery
+    ),
+    shown('plan', 'Season Plan', 'Is the plan in order?', checks.plan, plan),
+    shown('access', 'Access', 'Do they have access?', checks.access, access),
   ]
   return (['fail', 'could not check', 'pass'] as const).flatMap((outcome) =>
     all.filter((check) => check.outcome === outcome)

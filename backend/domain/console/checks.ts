@@ -5,7 +5,12 @@ import type {
   Unchecked,
 } from '@repo/contracts'
 
-import { agreedToCoach } from '@/domain/contexts/athletes'
+import {
+  agreedToCoach,
+  entitlementOf,
+  noAccessBy,
+  whyNoAccess,
+} from '@/domain/contexts/athletes'
 import { monthSpendOf } from '@/domain/contexts/coaching'
 import { planStandingOf } from '@/domain/contexts/planning'
 import {
@@ -14,7 +19,9 @@ import {
   intervalsImportStatusOf,
   type Provider,
 } from '@/domain/contexts/providers'
+import { newestActivityStoredOf } from '@/domain/contexts/training'
 import type { ConsoleScope } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { isoInstant } from '@/domain/platform/time-zone'
 
 /** Told of a check that broke, for the log and Sentry; one that only took too long is not a fault. */
@@ -50,15 +57,22 @@ export const shownDeliveriesOf = async (
 type Checks = {
   readonly [Check in keyof AthleteChecks]: (
     scope: ConsoleScope,
-    now: Date
+    now: Date,
+    launch: LaunchSettings
   ) => Promise<AthleteChecks[Check]>
 }
 
 const CHECKS: Checks = {
-  coach: async (scope, now) => {
+  coach: async (scope, now, launch) => {
     const on = await agreedToCoach(scope)
+    const withoutAccess = (await whyNoAccess(scope, launch, now)) !== undefined
     const { reached, ...spend } = await monthSpendOf(scope, now)
-    return { outcome: outcomeOf(on && !reached), on, ...spend }
+    return {
+      outcome: outcomeOf(on && !withoutAccess && !reached),
+      on,
+      withoutAccess,
+      ...spend,
+    }
   },
   activities: async (scope) => {
     const connections = await shownConnectionsOf(scope)
@@ -76,6 +90,9 @@ const CHECKS: Checks = {
       outcome: outcomeOf(connected && !lost && imported === 'done'),
       connections,
       importFailed: imported === 'failed',
+      newActivityAt: instantOrNull(
+        (await newestActivityStoredOf(scope)).get('intervals.icu') ?? null
+      ),
     }
   },
   delivery: async (scope, now) => {
@@ -121,6 +138,17 @@ const CHECKS: Checks = {
       draftWaitingSince: instantOrNull(draftWaitingSince),
     }
   },
+  access: async (scope, now, launch) => {
+    const entitlement = await entitlementOf(scope, launch, now)
+    const { kind, store, endsAt, renews } = entitlement
+    return {
+      outcome: outcomeOf(noAccessBy(entitlement, launch, now) === undefined),
+      kind,
+      store,
+      endsAt,
+      renews,
+    }
+  },
 }
 
 // Postgres's query_canceled, which here only the timeout `lookAt` sets causes.
@@ -139,6 +167,7 @@ const timedOut = (error: unknown): boolean =>
 export const checksOf = async (
   scope: ConsoleScope,
   now: Date,
+  launch: LaunchSettings,
   failed: CheckFailed
 ): Promise<AthleteChecks> => {
   const answer = async <Check extends keyof AthleteChecks>(
@@ -146,7 +175,7 @@ export const checksOf = async (
   ): Promise<AthleteChecks[Check] | Unchecked> => {
     try {
       return await scope.tx.transaction((tx) =>
-        CHECKS[check]({ ...scope, tx }, now)
+        CHECKS[check]({ ...scope, tx }, now, launch)
       )
     } catch (error) {
       if (timedOut(error))
@@ -160,5 +189,6 @@ export const checksOf = async (
     activities: await answer('activities'),
     delivery: await answer('delivery'),
     plan: await answer('plan'),
+    access: await answer('access'),
   }
 }

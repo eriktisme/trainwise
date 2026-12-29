@@ -278,6 +278,7 @@ export default defineManifest({
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
+        ...launchBindings(settings),
         ...(await clerkBackendBindings(settings, addressOf)),
       }),
     },

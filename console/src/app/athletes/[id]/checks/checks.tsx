@@ -1,5 +1,6 @@
 import type { AthleteChecks } from '@repo/contracts'
 import { Badge } from '@repo/ui/components/badge'
+import { Button } from '@repo/ui/components/button'
 
 import { type ShownCheck, shownChecks } from './words'
 
@@ -33,15 +34,33 @@ const OpenCheck = ({ check }: { readonly check: ShownCheck }) => (
 )
 
 /** What may be wrong with the Athlete's account: each check that did not pass, open, and those that did in one line. */
-export const Checks = ({ checks }: { readonly checks: AthleteChecks }) => {
+export const Checks = ({
+  checks,
+  runAgain,
+  running,
+}: {
+  readonly checks: AthleteChecks
+  readonly runAgain: () => void
+  readonly running: boolean
+}) => {
   const shown = shownChecks(checks)
   const open = shown.filter(({ outcome }) => outcome !== 'pass')
   const passing = shown.filter(({ outcome }) => outcome === 'pass')
   return (
     <section aria-labelledby="checks" className="max-w-2xl text-sm">
-      <h2 id="checks" className="text-base font-semibold">
-        Checks
-      </h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="checks" className="text-base font-semibold">
+          Checks
+        </h2>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={running}
+          onClick={runAgain}
+        >
+          {running ? 'Running' : 'Run again'}
+        </Button>
+      </div>
       <div className="mt-3 divide-y divide-border rounded-xl border border-border">
         {open.length > 0 && (
           <ul className="divide-y divide-border">

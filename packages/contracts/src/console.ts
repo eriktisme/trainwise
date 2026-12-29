@@ -39,6 +39,10 @@ export const AUDIT_ACTIONS = [
   'opened_health_data',
   'read_health_data',
   'closed_health_data',
+  'asked_for_activities',
+  'asked_for_delivery',
+  'asked_for_access',
+  'ran_checks_again',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -55,6 +59,23 @@ export type AuditWhy = z.infer<typeof AuditWhy>
 export const HealthWhy = AuditWhy.required({ ticketNumber: true })
 
 export type HealthWhy = z.infer<typeof HealthWhy>
+
+/** What an operator may have done again, named by the check it changes. */
+export const DoneAgain = z.enum(['activities', 'delivery', 'access'])
+
+export type DoneAgain = z.infer<typeof DoneAgain>
+
+/** What became of doing something again, with every check as it stands after. */
+export type DidAgain =
+  /** Nothing was asked, since a Synthetic Athlete has no account anywhere. */
+  | { readonly outcome: 'synthetic' }
+  | {
+      /** `running` when it was not over in the time the operator waits; it goes on by itself. `gave up` after its last try. */
+      readonly outcome: 'done' | 'running' | 'gave up'
+      /** Whether the same was asked less than a minute before, which this then waited for instead. */
+      readonly alreadyAsked: boolean
+      readonly checks: AthleteChecks
+    }
 
 /** One line of the audit log. */
 export interface AuditLine {
@@ -150,6 +171,22 @@ export interface ConsoleBackend {
   healthDataOf(operator: string, athleteId: string): Promise<HealthData | null>
   /** Ends every opening of this Athlete's health data by this operator so far, in any tab, with a line of its own, or no line when none is open; true once nothing is. */
   closeHealthData(operator: string, athleteId: string): Promise<true>
+  /**
+   * Queues the job behind one check, waits a few seconds for it, and runs the checks again; null when there is no such Athlete.
+   * The ask writes an audit line, and so does running the checks.
+   */
+  doAgain(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    what: DoneAgain
+  ): Promise<DidAgain | null>
+  /** The checks alone, as they stand now; reading them writes a line. */
+  checksOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<AthleteChecks | null>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

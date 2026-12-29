@@ -335,6 +335,7 @@ export type {
   ConsoleSearch,
 } from './console'
 export type {
+  AccessCheck,
   ActivitiesCheck,
   AthleteChecks,
   CoachCheck,
@@ -384,5 +385,7 @@ export {
   type AuditReason,
   type AuditTab,
   AuditWhy,
+  type DidAgain,
+  DoneAgain,
   HealthWhy,
 } from './console'

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type {
+  AthleteChecks,
   AthletePage,
   AuditFilter,
   AuditLine,
@@ -19,6 +20,7 @@ import type {
   ConsoleScope,
   Transaction,
 } from '@/domain/db/connection'
+import type { LaunchSettings } from '@/domain/platform/launch'
 import { isoInstant } from '@/domain/platform/time-zone'
 
 import { type CheckFailed, checksOf } from './checks'
@@ -28,6 +30,7 @@ import { auditLines } from './tables'
 
 export type { CheckFailed } from './checks'
 export { openDeliveryTab } from './delivery'
+export { askAgain } from './do-again'
 export { closeHealthData, openHealthData, readHealthData } from './health'
 export { type AuditEntry, recordAudit } from './look'
 export { openSeasonPlanTab } from './plan'
@@ -121,6 +124,7 @@ export const openAthlete = (
   operator: string,
   why: AuditWhy,
   athleteId: string,
+  launch: LaunchSettings,
   checkFailed: CheckFailed
 ): Promise<AthletePage | null> =>
   lookAt(
@@ -128,8 +132,23 @@ export const openAthlete = (
     { ...why, operator, action: 'opened_athlete', athleteId },
     async (scope) => ({
       athlete: await consoleAthlete(scope),
-      checks: await checksOf(scope, new Date(), checkFailed),
+      checks: await checksOf(scope, new Date(), launch, checkFailed),
     })
+  )
+
+/** Runs an Athlete's checks again, on a page already open. */
+export const runChecksAgain = (
+  connection: ConsoleConnection,
+  operator: string,
+  why: AuditWhy,
+  athleteId: string,
+  launch: LaunchSettings,
+  checkFailed: CheckFailed
+): Promise<AthleteChecks | null> =>
+  lookAt(
+    connection,
+    { ...why, operator, action: 'ran_checks_again', athleteId },
+    (scope) => checksOf(scope, new Date(), launch, checkFailed)
   )
 
 /** Opens the Audit tab of an Athlete's page: one page of the lines about them, newest first, with this look's own. */
