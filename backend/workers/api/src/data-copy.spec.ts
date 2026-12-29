@@ -34,9 +34,7 @@ describe('sending a Data Copy', () => {
     const waits: Promise<unknown>[] = []
 
     const response = await worker.fetch?.(
-      new Request(`https://api.example.com${DATA_COPY_PATH}`) as Parameters<
-        NonNullable<typeof handler.fetch>
-      >[0],
+      new Request(`https://api.example.com${DATA_COPY_PATH}`),
       { SENTRY_DSN: sentry.dsn, ENVIRONMENT: 'local' } as ApiEnv,
       {
         waitUntil: (promise: Promise<unknown>) => waits.push(promise),

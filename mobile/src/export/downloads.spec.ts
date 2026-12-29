@@ -34,7 +34,7 @@ describe('downloading a file', () => {
     const second = held()
 
     const over = downloads.start('everything', 'user_a', first.run)
-    await downloads.start('weeks', 'user_a', second.run)
+    void downloads.start('weeks', 'user_a', second.run)
 
     expect(second.runs()).toBe(0)
     expect(downloads.latest()).toMatchObject({

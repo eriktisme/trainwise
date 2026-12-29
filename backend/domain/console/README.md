@@ -1,7 +1,7 @@
 # The audit log
 
-Every time someone at TrainWise looks at an athlete's data in the [support console](../../../console/README.md), a line records who looked, when, at whom, what they opened and why, and nobody can change it afterwards.
-The console is only acceptable because it is accountable.
+Each time someone at TrainWise looks at an athlete's data in the [support console](../../../console/README.md), a line records who looked, when, at whom, what they opened and why, and nobody can change it afterwards.
+It makes the console acceptable.
 
 It is not a bounded context, since it holds no part of an athlete's training; it is the record of what operators did, in a Postgres schema of its own, `console`.
 
@@ -17,7 +17,7 @@ It is not a bounded context, since it holds no part of an athlete's training; it
 | `reason`        | Why, from `AUDIT_REASONS`: a ticket, an incident, an email or checking a fix     |
 | `ticket_number` | The ticket it was for, if any                                                    |
 
-There is no free text, ever, since free text gathers personal data: a search records that someone searched, never what they typed.
+There is no free text, ever, which gathers personal data: a search records that someone searched, never what they typed.
 `recordAudit` refuses an entry off those lists, because a line can never be corrected.
 
 ## What is guaranteed

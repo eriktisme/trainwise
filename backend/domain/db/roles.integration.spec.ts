@@ -1379,7 +1379,9 @@ describe('support email', () => {
         'user_mine named@example.com true',
       ])
       expect(
-        (await read('support.replies', 'body', named, asCopy)).toSorted()
+        (await read('support.replies', 'body', named, asCopy)).toSorted(
+          (a, b) => String(a).localeCompare(String(b))
+        )
       ).toEqual([
         'to user_mine named@example.com true sending',
         'to user_mine named@example.com true sent',
