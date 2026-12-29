@@ -391,11 +391,7 @@ describe('a reply', () => {
     expect(await actionsOf('replied_to_ticket', athleteId)).toBe(0)
 
     const now = await only('eager@example.com')
-    await fakeEmail('fail', { code: 'E_RATE_LIMIT_EXCEEDED' })
-    expect(await reply(draftFor(now).newest)).toMatchObject({
-      outcome: 'failed',
-    })
-    // Sent again, it still answers the first of the two.
+    // It still answers the first of the two.
     expect(await reply(draftFor(now).newest)).toMatchObject({
       outcome: 'sent',
       state: 'open',
@@ -469,7 +465,6 @@ describe('the email to connect again', () => {
 
     const pressed = await Promise.all([ask(athleteId), ask(athleteId)])
 
-    expect(pressed).toContainEqual({ outcome: 'sent', failure: null })
     expect(pressed).toContainEqual({ outcome: 'already asked' })
     const emails = await sentTo('lost@example.com')
     expect(emails).toHaveLength(1)

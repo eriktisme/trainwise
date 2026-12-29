@@ -129,7 +129,7 @@ Tests: `only deletes, and moves audit lines off the Athlete, reading no more tha
   The queue forgets it within its 4 days, and its handled record, which holds only a random ID, goes after 14.
 - **A support Ticket no Athlete was found for, with its replies,** when the User was deleted at Clerk, which then names no address, or when the email came during the erasure or later.
   It goes after [12 months](../support/README.md#limits).
-- **At Cloudflare, [support's email](../support/README.md):** its log's addresses and subjects for 31 days, an address that refused one for a week or longer, and sent emails for about seven days while Email preview is on.
+- **At Cloudflare, [support's email](../support/README.md):** its log's addresses and subjects for 31 days, an address that refused one for a week or longer, and sent emails for seven days while Email preview is on.
 - **Workflows.** A History Import's instance is named after the Athlete's ID and when they connected, and keeps them as its parameters, until Cloudflare's retention for Workflow instances removes it.
 
 An erasure logs no ID, and [nothing logged holds a person's data](../../README.md#errors-and-sentry).
