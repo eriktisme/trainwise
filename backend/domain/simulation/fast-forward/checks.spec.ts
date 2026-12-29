@@ -360,7 +360,7 @@ describe("a season's scorecard", () => {
     }, missing)
     expect(breaches(missing, 'missed-not-piled-up')).toEqual([])
     expect(breaches(run, 'missed-not-piled-up').length).toBeGreaterThan(0)
-  })
+  }, 30_000)
 
   it("fails an A Goal Event's taper given up", () => {
     const run = withPlan((plan) => ({

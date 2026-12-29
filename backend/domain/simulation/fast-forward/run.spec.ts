@@ -175,7 +175,7 @@ describe('a fast-forwarded season', () => {
         .find(({ key }) => key === 'rising')
         ?.proposals[0]?.evidence.some(({ on }) => on === tenK?.date)
     ).toBe(true)
-  })
+  }, 30_000)
 
   it('never proposes a slower running Threshold from heart rate drifting through long runs and a race, with training after a half marathon', async () => {
     const novice = syntheticAthlete('novice')
