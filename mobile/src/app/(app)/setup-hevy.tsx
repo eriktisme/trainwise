@@ -16,11 +16,13 @@ import { Text } from '@/ui/text'
  * connected later from Connections in the account menu.
  */
 export default function SetupHevyScreen() {
-  const { state, connect } = useHevy()
-  const [notConnected, connectNow, connecting] = useActionState<
-    NotDone | undefined
-  >(() => connect(), undefined)
+  const { state, standing, connect } = useHevy()
+  const [outcome, connectNow, connecting] = useActionState<NotDone | undefined>(
+    () => connect(),
+    undefined
+  )
   if (state.status === 'connected') return <Redirect href="/setup-exercises" />
+  const notConnected = standing(outcome)
   const whyNot =
     notConnected === undefined ? undefined : hevyWhyNot(notConnected)
 

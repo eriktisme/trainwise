@@ -16,10 +16,12 @@ import { Text } from '@/ui/text'
 
 /** The second step of setup, and where it comes back to when connecting did not work. */
 export default function ConnectIntervalsScreen() {
-  const { connect } = useIntervals()
-  const [notConnected, connectNow, connecting] = useActionState<
-    NotDone | undefined
-  >(() => connect(), undefined)
+  const { standing, connect } = useIntervals()
+  const [outcome, connectNow, connecting] = useActionState<NotDone | undefined>(
+    () => connect(),
+    undefined
+  )
+  const notConnected = standing(outcome)
   const whyNot =
     notConnected === undefined ? undefined : intervalsWhyNot(notConnected)
 

@@ -110,7 +110,7 @@ export default function Home() {
                 <AccessEndedLine ended={ended} />
               </View>
             ) : null}
-            <CannotReachNotice />
+            <CannotReachNotice className="pt-2" />
             <ChangesNotice />
             <LostNotice />
             <ImportNotice />

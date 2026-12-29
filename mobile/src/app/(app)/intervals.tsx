@@ -12,6 +12,7 @@ import { useProviderBackLink } from '@/providers/back-link'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
+import { CannotReachNotice } from '@/update/last-updated-line'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
@@ -20,8 +21,8 @@ type Action = 'connect' | 'disconnect' | 'recheck'
 /** Whether Intervals.icu is connected, and the way to disconnect it, or connect it again. */
 export default function IntervalsScreen() {
   const backLink = useProviderBackLink()
-  const { state, connect, disconnect, refresh } = useIntervals()
-  const [notDone, act, busy] = useActionState(
+  const { state, standing, connect, disconnect, refresh } = useIntervals()
+  const [outcome, act, busy] = useActionState(
     async (
       _: NotDone | undefined,
       action: Action
@@ -33,9 +34,11 @@ export default function IntervalsScreen() {
     undefined
   )
 
+  const notDone = standing(outcome)
   return (
     <View testID="intervals" className="flex-1 bg-background">
       <Screen title="Intervals.icu" {...backLink}>
+        {state.status === 'unknown' ? null : <CannotReachNotice />}
         {notDone === undefined ? null : (
           <View testID="intervals-not-done">
             <ErrorState {...intervalsWhyNot(notDone)} />

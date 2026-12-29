@@ -65,18 +65,23 @@ export function ProblemLine({
 }
 
 /**
- * On Home, that TrainWise cannot be reached, in whole: it scrolls with the
- * content, as three lines pinned under the bar would cover it at the largest
- * text sizes. Before the first Update, today's plan says it instead.
+ * That TrainWise cannot be reached, in whole, on Home and the Connections'
+ * screens: it scrolls with the content, as three lines pinned under the bar
+ * would cover it at the largest text sizes. Before the first Update, today's
+ * plan says it on Home instead.
  */
-export function CannotReachNotice() {
+export function CannotReachNotice({
+  className,
+}: {
+  readonly className?: string
+}) {
   const { state } = useLiveQuery(readLine, TABLES)
   const still = useReduceMotion()
   if (state?.failure !== 'unreachable' || state.updatedAt === null) return null
   return (
     <Animated.View
       style={fadeIn(still)}
-      className="flex-row items-start gap-1.5 pt-2"
+      className={`flex-row items-start gap-1.5 ${className ?? ''}`}
     >
       <Icon
         name="offline"

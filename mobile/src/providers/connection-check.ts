@@ -102,7 +102,10 @@ export const connectionCheck = <T extends { readonly status: string }>({
     /** After an action TrainWise did not answer: it may have been done. */
     doubt: (): void => {
       doubted = true
+      for (const listener of listeners) listener()
     },
+    /** Whether such an action still stands without an answer. */
+    inDoubt: (): boolean => doubted,
     /** TrainWise has just answered something else, so what it could not say before is asked again. */
     reached: (): void => {
       if (session === undefined || asking) return

@@ -91,6 +91,7 @@ export const useHevy = () => {
     },
     () => connection.current(id)
   )
+  const inDoubt = useSyncExternalStore(connection.subscribe, connection.inDoubt)
   const db = useDatabase()
   // Updates straight away, so a strength Workout's Hevy line moves on once its routine is sent or gone.
   const thenUpdate = async (
@@ -103,6 +104,9 @@ export const useHevy = () => {
   }
   return {
     state: current,
+    /** What still stands of why an action did not work: once TrainWise has said how the Connection is, nothing is unsure. */
+    standing: (outcome: NotDone | undefined): NotDone | undefined =>
+      outcome === 'unsure' && !inDoubt ? undefined : outcome,
     connect: () => connect(id).then(thenUpdate),
     disconnect: () => disconnect(id).then(thenUpdate),
     recheck: () => checkAgain(id),

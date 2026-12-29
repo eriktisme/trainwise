@@ -11,6 +11,7 @@ import { Card } from '@/ui/card'
 import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
 import { useSavedConfirmation } from '@/ui/saved'
 import { Screen } from '@/ui/screen'
+import { CannotReachNotice } from '@/update/last-updated-line'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
@@ -20,7 +21,7 @@ const keep = (_: NotDone | undefined, next: NotDone | undefined) => next
 /** Whether Hevy is connected, the way to connect it through Hevy's own sign-in, and to disconnect it. */
 export default function HevyScreen() {
   const backLink = useProviderBackLink()
-  const { state, connect, disconnect, recheck } = useHevy()
+  const { state, standing, connect, disconnect, recheck } = useHevy()
   const [outcome, show] = useActionState(keep, undefined)
   const { confirm, mark } = useSavedConfirmation()
   const send = async () => {
@@ -33,7 +34,7 @@ export default function HevyScreen() {
     () => disconnect(),
     undefined
   )
-  const notDone = outcome ?? notLeft
+  const notDone = standing(outcome ?? notLeft)
   const confirmDisconnect = () =>
     Alert.alert(
       'Disconnect Hevy?',
@@ -51,6 +52,7 @@ export default function HevyScreen() {
   return (
     <View testID="hevy" className="flex-1 bg-background">
       <Screen title="Hevy" {...backLink}>
+        {state.status === 'unknown' ? null : <CannotReachNotice />}
         {notDone === undefined ? null : (
           <View testID="hevy-not-done">
             <ErrorState {...hevyWhyNot(notDone)} />

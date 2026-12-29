@@ -1,0 +1,105 @@
+# While nothing answers for TrainWise and the phone has a connection, Connections, Hevy, Intervals.icu and Home say that TrainWise can't be reached and that changes are kept, within seconds; once it answers again, all of it fills in and the change is sent.
+# Acts through the development build's Try a change screen; the host that never answers is one scripts/e2e.mjs starts.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow: subflows/home-updated.yaml
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://changes?silent=${SILENT_URL}
+- extendedWaitUntil:
+    visible: Try a change
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: act-unreachable
+    timeout: 90000
+- tapOn:
+    id: act-unreachable
+- scrollUntilVisible:
+    element: Save a change
+    direction: UP
+    timeout: 90000
+- tapOn: Save a change
+- tapOn: Back to Home
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+# About 7 seconds, and never again as long for the Update once the change got no answer.
+- extendedWaitUntil:
+    visible:
+      id: cannot-reach
+      text: TrainWise can't be reached from this network right now\. Your changes are kept on this phone and send once it can\.
+    timeout: 12000
+- assertVisible:
+    id: changes-waiting
+- takeScreenshot: cannot-reach-home-${THEME || 'default'}
+- tapOn:
+    id: tab-plan
+- extendedWaitUntil:
+    visible:
+      id: last-updated
+      text: TrainWise can't be reached
+    timeout: 5000
+- takeScreenshot: cannot-reach-plan-${THEME || 'default'}
+- tapOn:
+    id: tab-coach
+- extendedWaitUntil:
+    visible:
+      id: coach-composer|coach-offline|consent-coach|coach-off
+    timeout: 5000
+- takeScreenshot: cannot-reach-coach-${THEME || 'default'}
+- tapOn:
+    id: tab-home
+- tapOn:
+    id: account
+- tapOn:
+    id: open-connections
+- extendedWaitUntil:
+    visible: .*Your changes are kept on this phone and send once it can\.
+    timeout: 12000
+# Hevy was never asked before, so its row has no answer to show.
+- extendedWaitUntil:
+    visible: .*Could not check.*
+    timeout: 12000
+- takeScreenshot: cannot-reach-connections-${THEME || 'default'}
+- tapOn:
+    id: open-hevy
+- extendedWaitUntil:
+    visible: .*Your changes are kept on this phone and send once it can\.
+    timeout: 12000
+- takeScreenshot: cannot-reach-hevy-${THEME || 'default'}
+- tapOn: Back to Connections
+- tapOn:
+    id: open-intervals
+- extendedWaitUntil:
+    visible: .*Your changes are kept on this phone and send once it can\.
+    timeout: 12000
+- takeScreenshot: cannot-reach-intervals-${THEME || 'default'}
+# TrainWise answers again: the change goes, and Hevy fills in by itself.
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: act-online
+    timeout: 90000
+- tapOn:
+    id: act-online
+- tapOn: Back to Home
+- extendedWaitUntil:
+    notVisible:
+      id: cannot-reach
+    timeout: 30000
+- assertNotVisible:
+    id: changes-waiting
+- tapOn:
+    id: account
+- tapOn:
+    id: open-connections
+- extendedWaitUntil:
+    visible:
+      id: open-hevy
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: .*Could not check.*
+    timeout: 15000

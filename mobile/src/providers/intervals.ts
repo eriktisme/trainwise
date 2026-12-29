@@ -137,6 +137,7 @@ export const useIntervals = () => {
     },
     () => connection.current(id)
   )
+  const inDoubt = useSyncExternalStore(connection.subscribe, connection.inDoubt)
   const db = useDatabase()
   // Updates straight away, so the Import's progress shows as soon as it starts, and goes once disconnected.
   const thenUpdate = async (
@@ -149,6 +150,9 @@ export const useIntervals = () => {
   }
   return {
     state: current,
+    /** What still stands of why an action did not work: once TrainWise has said how the Connection is, nothing is unsure. */
+    standing: (outcome: NotDone | undefined): NotDone | undefined =>
+      outcome === 'unsure' && !inDoubt ? undefined : outcome,
     connect: () => connect(id).then(thenUpdate),
     disconnect: () => disconnect(id).then(thenUpdate),
     /** Asks again without losing what is known, as pulling Home down does. */

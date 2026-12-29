@@ -8,6 +8,7 @@ import { connectionLabel } from '@/providers/connections'
 import { whyNotChecked } from '@/providers/why-not'
 import { ListRow } from '@/ui/list-row'
 import { Screen } from '@/ui/screen'
+import { CannotReachNotice } from '@/update/last-updated-line'
 import { ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
@@ -27,7 +28,9 @@ export default function ConnectionsScreen() {
           Where TrainWise reads your training from, and where it sends your
           workouts.
         </Text>
-        {why === undefined ? null : (
+        {why === undefined ? (
+          <CannotReachNotice />
+        ) : (
           <View testID="connections-not-checked">
             <ErrorState {...whyNotChecked(why, 'your apps are')} />
           </View>
