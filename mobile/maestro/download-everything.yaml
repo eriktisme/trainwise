@@ -16,6 +16,7 @@ appId: dev.trainwise.app
     visible:
       id: account-menu
     timeout: 15000
+- waitForAnimationToEnd
 - tapOn:
     id: open-download-everything
 - extendedWaitUntil:
@@ -62,3 +63,14 @@ appId: dev.trainwise.app
     visible: Save to Files
     timeout: 30000
 - takeScreenshot: download-everything-share-${THEME || 'default'}
+# Closing the sheet ends the wait, once the phone's file is gone.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 98%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: start-download
+    timeout: 15000
+- assertNotVisible:
+    id: download-failed
