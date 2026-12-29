@@ -18,7 +18,10 @@ export interface CoachCheck extends Answered {
   readonly withoutAccess: boolean
   /** What this month's calls cost, with the most any running one may, in millionths of a dollar. */
   readonly spentMicros: number
+  /** Their own Spend Cap this month. */
   readonly capMicros: number
+  /** The most it can be raised to for a month. */
+  readonly highestCapMicros: number
   /** The first day of the next month, in UTC as the Spend Cap counts it, as YYYY-MM-DD. */
   readonly resetsOn: string
 }

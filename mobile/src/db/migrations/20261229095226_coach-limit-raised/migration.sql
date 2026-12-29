@@ -1,0 +1,1 @@
+ALTER TABLE `update_state` ADD `coach_limit_raised_at` integer;

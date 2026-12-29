@@ -72,6 +72,30 @@ describe('the limit on one run', () => {
     expect(firstBack({ ...ill, recentRuns: runsOf(100) })).toBe(firstBack(ill))
   })
 
+  it('brings the long run back within 10% of the longest of the 30 days before it after three weeks of illness', () => {
+    const made = runner({
+      goalEvents: [goalEvent({ distanceMeters: 42_195 })],
+      recentRuns: runsOf(80),
+      interruptions: [
+        interruption({
+          type: 'illness',
+          startsOn: '2027-02-01',
+          endsOn: '2027-02-21',
+        }),
+      ],
+    })
+    const plan = planSeason(made)
+    const back = longs(plan).find(({ date }) => date > '2027-02-21')
+    if (back === undefined) throw new Error('No long run after the illness.')
+    const before = runs(plan).filter(({ date }) => {
+      const days = dayNumber(back.date) - dayNumber(date)
+      return days >= 1 && days <= 30
+    })
+    expect(back.minutes).toBeLessThanOrEqual(
+      1.1 * Math.max(...minutesOf(before))
+    )
+  })
+
   it('plans an input stored before runs were known as it did then', () => {
     const [first] = longs(planSeason(runner()))
     expect(first?.minutes).toBeGreaterThan(1.1 * 58)
@@ -89,6 +113,18 @@ describe('the limit on one run', () => {
     expect(shorter.flatMap(({ violations }) => violations)).toEqual([])
     const later = shorter.flatMap(({ buildsBack }) => buildsBack)
     expect(later.filter(({ to }) => cappedOf(to))).not.toEqual([])
+  })
+
+  it('refuses a swap that brings a long run before the runs it grows from', () => {
+    const made = runner({ recentRuns: runsOf(40) })
+    const plan = planSeason(made)
+    const refused = longs(plan).flatMap((long) =>
+      optionsFor(made, plan, long, dayOf(dayNumber(long.date) - 7)).filter(
+        ({ kind, violations }) =>
+          kind === 'swap' && codesOf(violations).join() === 'run-length'
+      )
+    )
+    expect(refused).not.toEqual([])
   })
 
   it('refuses a run made longer than the limit, and lets a plan already past it change', () => {

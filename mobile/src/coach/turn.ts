@@ -176,15 +176,18 @@ export const resumesOnOf = (
 /**
  * The day the Coach answers again, YYYY-MM-DD, while the Athlete's newest
  * answer said this month's limit was reached, or undefined when it may answer
- * on `today`, YYYY-MM-DD. TrainWise resets the limit at midnight in UTC, so
+ * on `today`, YYYY-MM-DD, or once the limit was raised after that answer,
+ * at `raisedAt`. TrainWise resets the limit at midnight in UTC, so
  * near midnight the phone may be an hour early or late; asking then is only
  * told the day again.
  */
 export const pausedUntil = (
   newest: Pick<TurnRow, 'outcome' | 'askedAt' | 'resumesOn'> | undefined,
-  today: string
+  today: string,
+  raisedAt: Date | null
 ): string | undefined => {
   if (newest?.outcome !== 'over cap') return undefined
+  if (raisedAt !== null && newest.askedAt < raisedAt) return undefined
   const resumes = resumesOnOf(newest)
   return today < resumes ? resumes : undefined
 }

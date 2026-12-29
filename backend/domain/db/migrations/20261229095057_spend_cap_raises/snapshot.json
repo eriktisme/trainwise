@@ -1,0 +1,130 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "828ae875-da63-4dc3-a243-801bb33e2cad",
+  "prevIds": [
+    "607874a5-b2b4-49d7-a11a-854ad0fb3254"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "coaching",
+        "spend_cap_raises"
+      ],
+      "writes": [
+        "s|tbl|coaching.spend_cap_raises",
+        "n|tbl|coaching.spend_cap_raises",
+        "e|tbl|coaching.spend_cap_raises",
+        "n|rel|coaching.spend_cap_raises",
+        "n|type|coaching.spend_cap_raises",
+        "n|rel|coaching.spend_cap_raises_pkey"
+      ],
+      "reads": [
+        "n|sch|coaching"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "name": "spend_cap_raises",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "spend_cap_raises",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "spend_cap_raises",
+        "name": "month",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "spend_cap_raises",
+        "name": "cap_micros",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "spend_cap_raises",
+        "name": "raised_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "spend_cap_raises",
+        "name": "spend_cap_raises_pkey",
+        "columns": [
+          "athlete_id",
+          "month",
+          "cap_micros"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "coaching",
+        "table": "spend_cap_raises",
+        "name": "spend_cap_raises_cap",
+        "value": "\"cap_micros\" > 10000000 and \"cap_micros\" <= 15000000",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

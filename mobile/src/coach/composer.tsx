@@ -9,13 +9,12 @@ import {
 } from 'react-native'
 
 import { CANNOT_REACH } from '@/api/no-answer'
-import { formatLongDay } from '@/format/format'
 import { Icon } from '@/ui/icon'
 import { lineHeight } from '@/ui/layout'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
-import type { CoachStatus } from './status'
+import { type CoachStatus, resumeDay } from './limit'
 
 /** What the empty field says while nothing can be asked, and in one word or two at the accessibility text sizes. */
 const HELD: Partial<
@@ -26,10 +25,6 @@ const HELD: Partial<
 }
 
 const keep = (_: string, text: string) => text
-
-/** The day the Coach answers again, such as "Friday 1 January". */
-const resumeDay = (until: string) =>
-  formatLongDay(new Date(`${until}T00:00:00`))
 
 /** What takes the composer's place when the Coach cannot answer, so nothing is ever kept as if sent. */
 function Unavailable({
@@ -62,7 +57,9 @@ function Unavailable({
         </Text>
         <Text variant="caption">
           {offline
-            ? 'Nothing is sent until then. Your conversations and changes waiting still open.'
+            ? status.why === 'unreachable'
+              ? 'Ask once it can. Your conversations and changes waiting still open.'
+              : 'Nothing is sent until then. Your conversations and changes waiting still open.'
             : 'It has reached this month’s limit. Your plan, changes waiting and Something hurts work as usual.'}
         </Text>
       </View>
