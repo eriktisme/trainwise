@@ -52,7 +52,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **Owner only, with no roles.**
   The console is built for one operator; a second person, and a Support role, is a decision still to make.
 - **One search, on every page.**
-  The top bar's field takes an exact email, an Athlete id or a ticket number, with the reason for looking, and shows the one Athlete it finds or that there is none; [the backend's README](../backend/README.md#finding-an-athlete) has the rules.
+  The top bar's field takes an exact email, an Athlete id or a ticket number, with the reason for looking, and shows the one Athlete or Ticket it finds or that there is none; [the backend's README](../backend/README.md#finding-an-athlete) has the rules.
   It submits as a POST, so an email never reaches a URL, a log or the browser's history.
   Opening the Athlete it found is a second look, which asks for its own reason and writes its own line.
 - **The operator is not a Clerk user,** so the person reading athletes' accounts never sits among them.
@@ -67,7 +67,10 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **An Athlete's page puts what is wrong first.**
   Five [checks](../backend/domain/console/README.md#the-checks) stand above the tabs: can the Coach answer, are all their Activities arriving, is Delivery working, is the plan in order, and do they have access.
   One that fails, or could not be checked, is open with its evidence, and a failing one with one fix that exists today; those that pass fold into one line.
-  The header shows no name, since TrainWise stores none, and no app version or open ticket yet.
+  The header shows no name, since TrainWise stores none, and no app version yet.
+- **A [Ticket](../backend/domain/support/README.md) opens like an Athlete,** with one press that writes an Audit Line, but its reason is itself.
+  The Tickets page lists numbers and times, never who wrote or what.
+  The Athlete whose address it came from opens beside it, with the Ticket already filled in as the reason, under a line saying that an address does not prove who wrote.
 - **Actions stand below the checks they change.**
   Each confirms the reason the page was opened for, then says whether [the job](../backend/domain/console/README.md#doing-something-again) ran and what its check says now against before.
 - **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
