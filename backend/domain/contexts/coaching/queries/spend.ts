@@ -1,4 +1,4 @@
-import { and, eq, gte, sql, sum } from 'drizzle-orm'
+import { and, desc, eq, gte, sql, sum } from 'drizzle-orm'
 
 import type { AthleteScope, ConsoleScope } from '@/domain/db/connection'
 
@@ -38,3 +38,27 @@ export const monthSpendOf = async (
     resetsOn: resumesOn(now),
   }
 }
+
+/** What one turn cost, and never a word of it. */
+export interface TurnCost {
+  readonly askedAt: Date
+  readonly costMicros: number
+  /** The most its running call may still add. */
+  readonly heldMicros: number
+}
+
+/** The newest turns with the Coach, at most `limit`, newest first; one whose Conversation was deleted still has its cost. */
+export const turnCostsOf = (
+  { tx, athleteId }: ConsoleScope,
+  limit: number
+): Promise<TurnCost[]> =>
+  tx
+    .select({
+      askedAt: turns.askedAt,
+      costMicros: turns.costMicros,
+      heldMicros: turns.heldMicros,
+    })
+    .from(turns)
+    .where(eq(turns.athleteId, athleteId))
+    .orderBy(desc(turns.askedAt))
+    .limit(limit)
