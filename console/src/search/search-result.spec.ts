@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { SearchResult } from './search-result'
 
 vi.mock('../app/athletes/[id]/actions', () => ({}))
+vi.mock('../app/tickets/[number]/actions', () => ({}))
 
 const athlete = {
   id: '0198f2c4-7d1e-7a3b-8c5d-1234567890ab',

@@ -2,10 +2,10 @@
 
 import type { ConsoleAthlete } from '@repo/contracts'
 import { Badge } from '@repo/ui/components/badge'
-import { useRef, useState, useTransition } from 'react'
 
 import { openAthlete } from '../app/athletes/[id]/actions'
-import { useFromSearch } from '../app/athletes/[id]/opened-athletes'
+import { useOpenedByPress } from '../app/opened'
+import { usePress } from '../app/press'
 import { formatDay } from '../audit/time'
 
 /** The Athlete a search found. Pressing it opens them for the reason in `asked`, the form that search sent. */
@@ -16,46 +16,22 @@ export const FoundAthlete = ({
   readonly athlete: ConsoleAthlete
   readonly asked: FormData
 }) => {
-  const { show } = useFromSearch()
-  const link = useRef<HTMLAnchorElement>(null)
-  // A ref, since a second press can come before React renders the first.
-  const pressed = useRef(false)
-  const [failed, setFailed] = useState<string | null>(null)
-  const [opening, start] = useTransition()
-  const open = () => {
-    if (pressed.current) return
-    pressed.current = true
-    setFailed(null)
-    start(async () => {
-      const opened = await openAthlete(athlete.id, null, asked).catch(
-        () => null
-      )
-      pressed.current = false
-      // The operator has moved on to another search or page.
-      if (link.current === null) return
-      if (opened?.status === 'opened')
-        show({ ...opened, at: performance.now() })
-      else
-        setFailed(
-          opened?.status === 'not found'
-            ? 'This Athlete no longer exists.'
-            : 'The Athlete could not be opened. Try again; the fault is in the logs.'
-        )
-    })
-  }
+  const { show } = useOpenedByPress()
+  const { opening, failed, link } = usePress(async (stillHere) => {
+    const opened = await openAthlete(athlete.id, null, asked).catch(() => null)
+    if (opened?.status === 'opened') {
+      if (stillHere()) show({ ...opened, at: performance.now() })
+      return null
+    }
+    return opened?.status === 'not found'
+      ? 'This Athlete no longer exists.'
+      : 'The Athlete could not be opened. Try again; the fault is in the logs.'
+  })
   return (
     <>
       <a
-        ref={link}
+        {...link}
         href={`/athletes/${athlete.id}`}
-        aria-disabled={opening}
-        onClick={(event) => {
-          // A new tab or window loads the page, which asks why.
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-            return
-          event.preventDefault()
-          open()
-        }}
         className="-m-2 block rounded-lg p-2 outline-none hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <span className="flex items-center gap-2">

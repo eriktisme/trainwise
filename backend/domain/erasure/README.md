@@ -33,7 +33,8 @@ Each step done twice changes nothing, so the same request, sent again, finishes 
    One still running is cancelled first, and deleted by the retry.
    A send with no batch recorded yet is kept as a lost send, which names no one, and the hourly sweep deletes any batch it made, once that batch ended.
    Test: `waits on no send still on its way, and the hourly sweep deletes the batch it made`.
-5. **The rows.** One transaction, acting for the Athlete and only if they are still the User's the API named, moves [the audit log](#the-audit-log)'s lines off them, keeps a token still to revoke, runs every context's eraser and remembers the erased User.
+5. **The rows.** One transaction, acting for the Athlete and only if they are still the User's the API named, keeps a token still to revoke, runs every context's eraser and remembers the erased User.
+   It also deletes unmatched [support Tickets](../support/README.md) from the User's confirmed addresses, asked of Clerk first.
    A batch recorded since step 4 makes it delete nothing, so the retry deletes that batch first.
 6. **The RevenueCat customer.** The same transaction ends by blocking the Athlete's ID at RevenueCat, which deletes the customer for good, and rolls back when that fails, so an Athlete who keeps their account keeps their subscription.
    Test: `keeps every row while RevenueCat is unavailable or refuses, so the Athlete can keep their account`.
@@ -46,7 +47,7 @@ Test: `reports a Clerk refusal, which no retry fixes, naming no one, and still a
 
 ## A User deleted at Clerk
 
-A User can also be deleted outside the app, in Clerk's dashboard or through its Backend API.
+A User can also be deleted at Clerk itself.
 Clerk then sends a `user.deleted` webhook, through Svix, to `POST /webhooks/clerk`, which `workers/api/src/edge.ts` serves without a session.
 
 1. **The signature.** `clerkWebhookOf` checks the webhook's Svix signature with `CLERK_WEBHOOK_SIGNING_SECRET`, and refuses with 401 one that does not match, has none, or was signed more than five minutes from now, so a captured webhook cannot be sent again later.
@@ -80,7 +81,6 @@ It holds no training, no email and no Clerk ID, and all of it is sealed with `PR
   So erasing waits for each one already running, and each one after sees the rows gone.
   Test: `waits for the page being fetched, and leaves none of its Activities behind`.
 - **No request makes the User a new Athlete.** signIn refuses a User in `athletes.erased_users` with 401, which the app treats as signed out.
-  The row holds the User's Clerk ID and when they were erased, nothing else, and the nightly run forgets it once it is a day old.
   Tests: `finishes at Clerk on a retry once the rows are already gone, and no request meanwhile makes the Athlete again` and `is forgotten a day after erasing, and remembered until then`.
 
 ## Each context's eraser
@@ -89,33 +89,32 @@ An eraser names every table a context keeps an Athlete's rows in, and deletes th
 
 - **A new table joins its context's eraser in the same change**, usually by `eraserOf`, or `KEPT` in `erasure.integration.spec.ts` with the reason it holds nothing about a person.
   Tests: `names every table in the app schemas in an eraser, or keeps it for a reason` and `may delete from every table an eraser names, through a policy of its own`.
-- **A new context adds its eraser to `ERASERS`**, after `providersEraser` and before `athletesEraser`.
-  The first makes erasing wait for an Import's page before its Activities are deleted, even without the lock, and the last deletes the row every policy finds the Athlete through.
+- **A new context adds its eraser to `ERASERS`**, after `providersEraser` and before the last two.
+  The first makes erasing wait for an Import's page before its Activities are deleted, even without the lock, and the last two move the audit log and delete the row every policy finds the Athlete through.
 
 ## The audit log
 
-What an operator did in the [support console](../../../console/README.md) stays on record after the Athlete is gone, as the [audit log](../console/README.md) promises, but no longer names them.
-The erasing transaction gives all their lines one new random ID, kept nowhere else, and marks them `erased`, so the console shows "Erased Athlete 4f2c" and nobody can work back to who that was.
+What an operator did stays on record after the Athlete is gone, as the [audit log](../console/README.md) promises, but no longer names them.
+The erasing transaction gives all their lines one new random ID and marks them `erased`.
 
-- **A failed erasure changes nothing.** The lines move back with everything else in the transaction, and the retry moves them to another random ID.
+- **A failed erasure changes nothing.** The lines move back with everything else in the transaction, and the retry moves them to another.
 - **No line written meanwhile keeps the real ID.** An operator's look shares the User's lock, as every transaction for them does.
   Test: `waits for a look already open, so its line cannot keep the real ID, and lets none start after`.
 
 ## The role
 
-Everything is deleted as `trainwise_erasure`, so an eraser with a wrong filter still reaches only the Athlete being erased.
+Everything is deleted as `trainwise_erasure`, so a wrong filter still reaches only the Athlete being erased.
 
 - **It deletes, and reads no more than the column each delete is filtered by**, on every table an eraser names, through policies that hold it to the Athlete whose User the transaction names.
 - **It changes only the audit log**, moving that Athlete's own lines to an ID that is not theirs, marked erased.
 - **It adds only two things**: a token to revoke later, which it cannot read back, and the transaction's own User to `athletes.erased_users`.
-- **Two runs take it too**, across Athletes: the nightly one to forget an erased User after a day and account history after 90, the hourly one to forget a lost send.
+- **Two runs take it too**, across Athletes: the nightly one to forget an erased User after a day, account history after 90 and [an old Ticket](../support/README.md#limits) after 12 months, the hourly one to forget a lost send.
 - **Only the jobs Worker's login may take it**, and does not inherit it, so a transaction holds it only by asking.
 
 Tests: `only deletes, and moves audit lines off the Athlete, reading no more than the column each delete is filtered by`, and the one after it for its policies.
 
 ## What is kept
 
-These stay for a while, or are not TrainWise's to delete.
 `KEPT` in `erasure.integration.spec.ts` gives every table that may keep a row, and why.
 
 - **Their Clerk ID**, in `athletes.erased_users`, until the first nightly run more than a day later.
@@ -125,17 +124,20 @@ These stay for a while, or are not TrainWise's to delete.
 - **Their Intervals.icu calendar.** Planned Workouts and races of days that may already be past stay, as the Athlete's own record.
 - **At RevenueCat, their Athlete's ID**, on its block list; the customer goes a little later, since RevenueCat queues deletions.
 - **Their Hevy account.** The two routines stay, renamed `TrainWise: disconnected` and emptied when Hevy answers, with the workouts the Athlete logged, which were always theirs.
-  Hevy lists TrainWise among their connected apps until they remove it, though TrainWise holds no token any more.
+  Hevy lists TrainWise among their connected apps until they remove it.
 - **Messages in flight.** One already in Cloudflare's queue still arrives, carrying the Athlete's ID and never their data, finds no Athlete and does nothing.
-  The queue forgets it within its 4 days, and its handled record, which holds only the message's own random ID, goes after 14.
+  The queue forgets it within its 4 days, and its handled record, which holds only a random ID, goes after 14.
+- **A support Ticket no Athlete was found for, with its replies,** when the User was deleted at Clerk, which then names no address, or when the email came during the erasure or later.
+  It goes after [12 months](../support/README.md#limits).
+- **At Cloudflare, [support's email](../support/README.md):** its log's addresses and subjects for 31 days, an address that refused one for a week or longer, and sent emails for seven days while Email preview is on.
 - **Workflows.** A History Import's instance is named after the Athlete's ID and when they connected, and keeps them as its parameters, until Cloudflare's retention for Workflow instances removes it.
 
-Logs and Sentry never carry a person's data, as [Errors and Sentry](../../README.md#errors-and-sentry) explains, and an erasure logs no ID.
+An erasure logs no ID, and [nothing logged holds a person's data](../../README.md#errors-and-sentry).
 
 ## Limits
 
 The numbers an athlete notices, each changed only together with its constant.
-The 30 days are as long as the GDPR gives to act on a request to erase; the minute is a default.
+The 30 days are as long as the GDPR gives to erase; the minute is a default.
 
 | What                                                       | Limit    | Held by                                               |
 | ---------------------------------------------------------- | -------- | ----------------------------------------------------- |

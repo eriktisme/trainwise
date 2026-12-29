@@ -34,6 +34,7 @@ import {
   ClaudeRefused,
   type Erasure as ErasureOutcome,
   forgetAccountHistory,
+  forgetClosedTickets,
   forgetErasedUsers,
 } from '@/domain/erasure'
 import {
@@ -363,7 +364,9 @@ const deliveriesOf = (
       intervalsBudget(env),
       posthogSettings(env),
       claudeSettings(env),
-      revenueCatSettings(env)
+      revenueCatSettings(env),
+      // Clerk has deleted the User by now, and their addresses with them.
+      []
     )
     if (erasure.outcome === 'unavailable' && erasure.refused !== undefined)
       Sentry.captureException(new ClaudeRefused(erasure.refused), {
@@ -774,7 +777,11 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
 
 // The API's service binding for erasing an account; the API has checked the session and that the Athlete is real.
 export class Erasure extends WorkerEntrypoint<JobsEnv> {
-  async erase(athleteId: string, userId: string): Promise<ErasureOutcome> {
+  async erase(
+    athleteId: string,
+    userId: string,
+    addresses: readonly string[] = []
+  ): Promise<ErasureOutcome> {
     const erasure = await withConnection(this.env, (connection) =>
       eraseAthlete(
         connection,
@@ -783,7 +790,8 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
         intervalsBudget(this.env),
         posthogSettings(this.env),
         claudeSettings(this.env),
-        revenueCatSettings(this.env)
+        revenueCatSettings(this.env),
+        addresses
       )
     )
     log({ service: SERVICE, event: `erasure ${erasure.outcome}` })
@@ -868,6 +876,10 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       event: 'account history forgotten',
       count: history,
     })
+    const tickets = await step.do('forget closed tickets', () =>
+      withConnection(this.env, forgetClosedTickets)
+    )
+    log({ service: SERVICE, event: 'closed tickets forgotten', count: tickets })
     const lost = await step.do('send lost messages again', async () => {
       const types = await withConnection(this.env, (connection) =>
         resendLost(connection, new Date(now - LOST_AFTER_DAYS * DAY_MS))

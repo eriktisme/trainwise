@@ -18,6 +18,10 @@ flowchart LR
   console[support console] -->|service binding| consoleapi[console API Worker]
   consoleapi -->|Hyperdrive, one Athlete at a time| neon
   consoleapi -->|asks for a job| jobs
+  mail[support email] --> support[support Worker]
+  support -->|Tickets| neon
+  support -->|finds a User by email| clerk
+  consoleapi -->|replies| email[Email Sending]
   cron([Cron Triggers]) --> jobs
   jobs -->|relays the outbox| queues[[queues]]
   queues -->|each message once| jobs
@@ -54,12 +58,14 @@ flowchart LR
 | `workers/api`       | The API Worker: routes, sessions, budgets                               |
 | `workers/jobs`      | The jobs Worker: relay, handlers, Workflows, Cron Triggers              |
 | `workers/console`   | The console API, which the [support console](../console/README.md) asks |
+| `workers/support`   | The support Worker, which takes in support email                        |
 | `workers/isolation` | The isolation check, started by hand                                    |
 | `domain/contexts`   | The bounded contexts, each with a README                                |
 | `domain/engine`     | The Training Engine                                                     |
 | `domain/outbox`     | The outbox, its relay and handling once                                 |
 | `domain/erasure`    | Erasing an account                                                      |
 | `domain/console`    | The audit log and what the console reads                                |
+| `domain/support`    | Support email as Tickets                                                |
 | `domain/db`         | The connection, the migrations and the roles                            |
 | `domain/simulation` | The Synthetic Athletes and their seasons                                |
 | `domain/platform`   | Logging, error naming and what else every context shares                |
@@ -90,20 +96,21 @@ Each Worker's `wrangler.json` says `production`, and only the local environment 
 
 ## Outside services
 
-Every service in the first table is faked in tests and locally, by an extra Worker, except PostHog, which gets nothing locally.
+Every service in the first table is faked in tests and locally, by an extra Worker, except PostHog, which gets nothing.
 So a `backend/.env` that holds a deploy's keys never sends local work to a real service, deletes a real Clerk User or spends on the model.
-To reach a real one locally, add its switch and its values to `backend/.env`, which git ignores, and restart the backend.
-A test environment always uses the fakes.
+To reach a real one, add its switch and values to `backend/.env` and restart the backend.
+Tests always use the fakes.
 
 | Service       | What it is for                                   | Switch           | Values it then needs                                                    |
 | ------------- | ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------- |
-| Clerk         | Erased Users, waitlist, console search           | `CLERK=real`     | `CLERK_SECRET_KEY`                                                      |
+| Clerk         | Erased Users, waitlist, whose an email is        | `CLERK=real`     | `CLERK_SECRET_KEY`                                                      |
 | Intervals.icu | Activities, Wellness, Thresholds, the watch      | `INTERVALS=real` | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`                        |
 | Hevy          | Strength sessions                                | `HEVY=real`      | `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`                                  |
 | PostHog       | One product event, and deleting an erased person | `POSTHOG=real`   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY` |
 | Claude        | The Coach                                        | `CLAUDE=real`    | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                        |
 | Brevo         | The season log's list, for the waitlist          | none             | none, as it is always fake                                              |
 | RevenueCat    | Access, erased customers                         | none             | as Brevo                                                                |
+| Email Sending | [Support's emails](domain/support/README.md)     | none             | as Brevo                                                                |
 
 Signing in needs `CLERK_ISSUER` and `CLERK_JWT_KEY` in `backend/.env` whatever the switches say, from a Clerk development instance.
 
@@ -316,17 +323,18 @@ Where a job needs only to find who to act for, the role is granted single column
 ### The console, one Athlete at a time
 
 The support console must not become the one place that walks around these walls, so it reads through them too, under a login of its own, `trainwise_console`.
-The console's Worker holds no database login: it checks who the operator is, then asks the console API, `workers/console`, which has no address and answers only over a service binding.
+The console's Worker holds no database login: it checks who the operator is, then asks the console API, which has no address, over a service binding.
 
 - **One Athlete per transaction.** `lookAt` names the Athlete being looked at in a setting that ends with the transaction, and every policy for `trainwise_console` on an Athlete's data keeps only that Athlete's rows.
   A query that forgets to filter gets that one Athlete, and one in a transaction that named no one gets nothing.
 - **It trusts the name it is given.** Everywhere else a policy works out the Athlete from the signed-in User; an operator has none, and naming someone else's Athlete is what the console is for.
   So its policies ask a function of their own, `athletes.console_athlete_id()`, which no other role may call: no athlete's request can reach a policy that believes a name.
-- **It writes to two tables:** the [audit log](domain/console/README.md), a line per look, and the outbox, only [three jobs](domain/console/README.md#doing-something-again) for that Athlete.
-- **Only what the console shows today,** column by column, as `domain/db/roles.integration.spec.ts` lists; every other table is refused until a page needs it.
+- **It adds to three tables:** the [audit log](domain/console/README.md), the outbox ([three jobs](domain/console/README.md#doing-something-again)) and [a Spend Cap's raises](domain/console/README.md#raising-the-spend-cap).
+- **Only what the console shows,** column by column, as `domain/db/roles.integration.spec.ts` lists.
 - **Health data has a login of its own,** `trainwise_console_health`, which reads nothing until an operator has opened one Athlete's, and then for 15 minutes or until they close it, as [the health data gate](domain/console/README.md#the-health-data-gate) describes.
+- **So have [Tickets](domain/support/README.md),** `trainwise_console_tickets`, which reads nothing else.
 
-Synthetic Athletes are found too, since the owner looks at them one at a time and nothing is counted.
+Synthetic Athletes are found too, since nothing is counted.
 
 A page that needs another table adds its grant and policy with the query that reads it, and its line under "the console" in `domain/db/roles.integration.spec.ts`.
 It grants single columns, never the whole table:
@@ -339,8 +347,8 @@ CREATE POLICY imports_console ON providers.imports FOR SELECT TO trainwise_conso
 
 #### Finding an Athlete
 
-The owner searches with what an athlete's message gives: the email they wrote from, an Athlete id from a log, or a ticket number, which finds no one until tickets exist.
-Each must be whole: there is no search by name or by part of an email, so the console never browses athletes.
+The owner searches with what an athlete's message gives: the email they wrote from, an Athlete id from a log, or a Ticket's number, which finds the Ticket.
+Each must be whole, never part of a name or email, so nobody browses athletes.
 Test: `looks no one up, so writes no line, for a name or part of an id`.
 
 - **An email is asked of Clerk,** since TrainWise's database holds none, and only an address its owner has confirmed counts.
@@ -357,10 +365,10 @@ Some things are never granted to `trainwise_console`, because they are health da
 - **Health data itself:** Readiness and the rest of `wellness`, Check-ins, Interruptions with their Restrictions, and Pain Reports.
 - **What is worked out from it:** a Season Plan Version's `plan`, any `engine_input`, and a Proposal's `changes` and `reasons`, since a Workout may be eased because of an illness or a Pain Report.
 - **What the body did:** heart rates and weight.
-- **The athlete's own words:** Conversations, and the `name` of an Activity or a Goal Event, which may say what hurts.
+- **The athlete's own words:** support email, Conversations, and the `name` of an Activity or a Goal Event, which may say what hurts.
 - **Keys:** Export Tokens and a Connection's sealed tokens.
 
-Test: `only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log and the outbox`.
+Test: `only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log, the outbox and a Spend Cap's raises`.
 
 **Guard this login as if it could read health data**, whatever it is granted.
 
@@ -400,6 +408,7 @@ Cloudflare sends what it records as it is, and removes nothing first but each UR
   The first span of an API trace holds the phone's user agent and the city, timezone and country Cloudflare places the request in, which [the privacy page](../docs/getting-started/privacy.mdx) tells athletes.
 - **From the jobs Worker and the console API**, their invocation logs too, since no person calls either.
   The jobs Worker's hold the Athlete's Intervals.icu ID and Hevy routine IDs, in the paths of its calls.
+- **From the support Worker**, only its log lines, which name no one.
 - **From the console's own Worker**, nothing: its URLs would name the Athlete an operator opened.
 
 [`deploy/grafana.ts`](deploy/grafana.ts) has the settings.
@@ -504,7 +513,7 @@ A message relayed more than two days ago and neither handled nor dead was lost: 
 
 ### The nightly run
 
-At 03:30 UTC a Cron Trigger starts one Workflow, which forgets old messages, account history and erased Users, then records a message per real Athlete for each thing kept current, such as their Thresholds, their Workouts on the watch and their Forecasts.
+At 03:30 UTC a Cron Trigger starts one Workflow, which deletes what was kept long enough, then records a message per real Athlete for each thing kept current, such as their Thresholds, their Workouts on the watch and their Forecasts.
 One each means a failure for one Athlete is retried on its own.
 The work for a Provider leaves out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection); [matching](domain/contexts/training/README.md#matching-activities-to-workouts) does not, since a Workout can be missed without a Connection.
 
@@ -516,17 +525,17 @@ The jobs Worker has a login and a Hyperdrive of its own, so it never shares a po
 The login is granted each role without inheriting it, and each transaction takes the one role it needs.
 So a job that forgets a filter cannot mix one Athlete's rows with everyone's.
 
-| Role                | What it may do                                                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------------- |
-| `trainwise_relay`   | Move messages in the outbox, which holds IDs and not training; it reads no other schema            |
-| `trainwise_jobs`    | Read across real Athletes                                                                          |
-| `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                     |
-| `trainwise_mirror`  | Write an Athlete's Thresholds, Zones and Entitlement, which no other role may                      |
-| `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day |
-| `trainwise_revoker` | Read and delete erased Athletes' tokens still to revoke                                            |
+| Role                | What it may do                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `trainwise_relay`   | Move messages in the outbox, which holds IDs and not training; it reads no other schema |
+| `trainwise_jobs`    | Read across real Athletes                                                               |
+| `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to          |
+| `trainwise_mirror`  | Write an Athlete's Thresholds, Zones and Entitlement, which no other role may           |
+| `trainwise_erasure` | Delete every row of one Athlete, and what was kept long enough                          |
+| `trainwise_revoker` | Read and delete erased Athletes' tokens still to revoke                                 |
 
 A job first finds the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens that Athlete's transaction, so a job cannot act for a Synthetic Athlete at all.
-A new role, grant or membership needs its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.
+A new role, grant or membership needs its guard in `domain/db/roles.integration.spec.ts`.
 
 ## Changing the database
 
@@ -664,7 +673,7 @@ The budgets are in `workers/api/wrangler.json`, and the reasons for them beside 
 | Paywall openings                                   | 10       | `OFFERING_LIMIT`       |
 | Purchase checks                                    | 5        | `ENTITLEMENT_LIMIT`    |
 
-Without a session, one address gets 10 requests in 10 seconds, then nothing for 10 seconds, in `alchemy.run.ts`.
+Without a session, one address gets 10 requests in 10 seconds, in `alchemy.run.ts`.
 
 ## Testing
 

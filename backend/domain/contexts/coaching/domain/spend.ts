@@ -2,14 +2,29 @@ import { utcDayOf } from '@/domain/platform/time-zone'
 /** The model the Coach runs on, and the only one: never another Opus. */
 export const COACH_MODEL = 'claude-opus-5-5'
 
-/** What one Athlete's Conversations may spend on the model in a calendar month, in millionths of a dollar: $10. */
+/** What one Athlete's Conversations may spend on the model in a calendar month, in millionths of a dollar: $10, unless the owner raised it for that month. */
 export const SPEND_CAP = 10_000_000
+
+/** The most the owner may raise one Athlete's Spend Cap to for one month: $15. */
+export const HIGHEST_SPEND_CAP = 15_000_000
+
+/** Where an Athlete stands in one month, read together, so a cap raised while a turn runs counts from its next call. */
+export interface Spend {
+  /** What their calls cost, with the most any running one may. */
+  readonly spentMicros: number
+  /** Their own Spend Cap of that month. */
+  readonly capMicros: number
+}
 
 /** The share of the Spend Cap at which TrainWise is told, before the Athlete reaches it. */
 const ALERT_SHARE = 0.8
 
-/** Where the Coach stops working on its own, so what is left of the Spend Cap stays for the Athlete's own questions. */
-export const NEAR_CAP = SPEND_CAP * ALERT_SHARE
+/** Where the Coach stops working on its own, so what is left of the Athlete's Spend Cap stays for their own questions. */
+export const nearCapOf = (capMicros: number): number =>
+  Math.round(capMicros * ALERT_SHARE)
+
+export const isNearCap = ({ spentMicros, capMicros }: Spend): boolean =>
+  spentMicros >= nearCapOf(capMicros)
 
 // Millionths of a dollar per token, from Anthropic's price list; a cache write lasts 5 minutes, or an hour at twice the input price.
 const PRICE = {
@@ -111,9 +126,9 @@ export const monthStartOf = (now: Date): Date =>
 export const resumesOn = (now: Date): string =>
   utcDayOf(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
 
-/** Whether spending moved from below the alert share of the Spend Cap to at or past it. */
-export const crossesAlert = (before: number, after: number): boolean =>
-  before < NEAR_CAP && after >= NEAR_CAP
+/** Whether spending moved from below the alert share of the Spend Cap, as it is now, to at or past it. */
+export const crossesAlert = (beforeMicros: number, now: Spend): boolean =>
+  beforeMicros < nearCapOf(now.capMicros) && isNearCap(now)
 
 /** Raised to Sentry when an Athlete has spent 80% of their Spend Cap; it names no one. */
 export class SpendNearCap extends Error {

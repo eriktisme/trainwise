@@ -25,6 +25,12 @@ export const localConsoleUrl = (address: string): string =>
 export const localConsoleHealthUrl = (address: string): string =>
   `postgres://trainwise_console_health:${LOCAL_PASSWORD}@${address}/postgres`
 
+export const localSupportUrl = (address: string): string =>
+  `postgres://trainwise_support:${LOCAL_PASSWORD}@${address}/postgres`
+
+export const localConsoleTicketsUrl = (address: string): string =>
+  `postgres://trainwise_console_tickets:${LOCAL_PASSWORD}@${address}/postgres`
+
 const withClient = async (
   url: string,
   use: (client: Client) => Promise<unknown>
@@ -51,6 +57,8 @@ export const setLocalWorkerPassword = (ownerUrl: string): Promise<void> =>
       'trainwise_jobs_worker',
       'trainwise_console',
       'trainwise_console_health',
+      'trainwise_support',
+      'trainwise_console_tickets',
     ])
       await client.query(
         `ALTER ROLE ${login} PASSWORD ${client.escapeLiteral(LOCAL_PASSWORD)}`

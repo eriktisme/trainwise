@@ -5,9 +5,11 @@ import { defineManifest } from '@evandam93/dev-env'
 import { connect } from './domain/db/connection'
 import {
   localConsoleHealthUrl,
+  localConsoleTicketsUrl,
   localConsoleUrl,
   localJobsUrl,
   localOwnerUrl,
+  localSupportUrl,
   localWorkerUrl,
   migrateLocal,
   setLocalWorkerPassword,
@@ -275,11 +277,29 @@ export default defineManifest({
         HEALTH_DATABASE_URL: localConsoleHealthUrl(
           await addressOf('backend', 'postgres')
         ),
+        TICKETS_DATABASE_URL: localConsoleTicketsUrl(
+          await addressOf('backend', 'postgres')
+        ),
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...launchBindings(settings),
+      }),
+    },
+    // Its own process, so an email is posted to it on its own port, as support/README.md shows.
+    support: {
+      kind: 'worker',
+      configs: ['workers/support/wrangler.json'],
+      sources: ['workers/support'],
+      readinessPath: '/health',
+      bindings: async ({ addressOf, settings }) => ({
+        ENVIRONMENT: 'local',
+        DATABASE_URL: localSupportUrl(await addressOf('backend', 'postgres')),
+        ...(settings.sentryDsn === undefined
+          ? {}
+          : { SENTRY_DSN: settings.sentryDsn }),
+        ...(await clerkBackendBindings(settings, addressOf)),
       }),
     },
     // Its own process, as it deploys; it does nothing until its Workflow is started by hand.

@@ -8,22 +8,20 @@ import { useActionState } from 'react'
 import { ReasonPicker } from '../../../audit/reason-picker'
 import { formatDay } from '../../../audit/time'
 import { whyWords } from '../../../audit/words'
+import { useOpenedByPress } from '../../opened'
 import { openAthlete } from './actions'
 import { ChecksAndActions } from './do-again/do-again'
-import { useFromSearch } from './opened-athletes'
 import { AthleteTabs } from './tabs/athlete-tabs'
 
 /** One Athlete, shown only once the operator says why, here or in the search that found them. */
 export const Athlete = ({ id }: { readonly id: string }) => {
-  const fromSearch = useFromSearch().byId[id]
+  const pressed = useOpenedByPress().byPath[`/athletes/${id}`]
   const [opened, open, opening] = useActionState(
     openAthlete.bind(null, id),
     null
   )
-  if (fromSearch !== undefined)
-    return (
-      <Opened key={fromSearch.at} page={fromSearch.page} why={fromSearch.why} />
-    )
+  if (pressed !== undefined && 'page' in pressed)
+    return <Opened key={pressed.at} page={pressed.page} why={pressed.why} />
   if (opened?.status === 'opened')
     return <Opened page={opened.page} why={opened.why} />
   return (
@@ -46,23 +44,26 @@ export const Athlete = ({ id }: { readonly id: string }) => {
 
 const focus = (heading: HTMLElement | null) => heading?.focus()
 
-const Opened = ({
+/** An Athlete's page, on its own or beside a ticket, where the ticket has the first heading. */
+export const Opened = ({
   page: { athlete, checks },
   why,
+  Heading = 'h1',
 }: {
   readonly page: AthletePage
   readonly why: AuditWhy
+  readonly Heading?: 'h1' | 'h2'
 }) => (
   <>
     <div className="flex items-center gap-2">
       {/* What was pressed is gone, so the keyboard and a screen reader go on from here. */}
-      <h1
+      <Heading
         ref={focus}
         tabIndex={-1}
         className="mr-1 text-xl font-semibold outline-none"
       >
         Athlete
-      </h1>
+      </Heading>
       {athlete.synthetic && <Badge variant="secondary">Synthetic</Badge>}
       {'on' in checks.coach && (
         <Badge variant="secondary">

@@ -1,0 +1,943 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8394000e-9136-44e6-8d85-66693ed6b8db",
+  "prevIds": [
+    "843e2f9f-a93e-452c-912d-c8cf64de9130"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "support"
+      ],
+      "writes": [
+        "s|sch|support",
+        "n|sch|support",
+        "e|sch|support"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "support",
+        "full_hours"
+      ],
+      "writes": [
+        "s|tbl|support.full_hours",
+        "n|tbl|support.full_hours",
+        "e|tbl|support.full_hours",
+        "n|rel|support.full_hours",
+        "n|type|support.full_hours",
+        "n|rel|support.full_hours_pkey"
+      ],
+      "reads": [
+        "n|sch|support"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "support",
+        "messages"
+      ],
+      "writes": [
+        "s|tbl|support.messages",
+        "n|tbl|support.messages",
+        "e|tbl|support.messages",
+        "n|rel|support.messages",
+        "n|type|support.messages",
+        "n|rel|support.messages_pkey",
+        "n|rel|support.messages_fingerprint_key"
+      ],
+      "reads": [
+        "n|sch|support"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "support",
+        "tickets"
+      ],
+      "writes": [
+        "s|tbl|support.tickets",
+        "n|tbl|support.tickets",
+        "e|tbl|support.tickets",
+        "n|rel|support.tickets",
+        "n|type|support.tickets",
+        "n|rel|support.tickets_pkey"
+      ],
+      "reads": [
+        "n|sch|support"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "messages",
+        "messages_ticket"
+      ],
+      "writes": [
+        "s|idx|support.messages_ticket",
+        "n|idx|support.messages_ticket",
+        "e|idx|support.messages_ticket",
+        "n|rel|support.messages_ticket"
+      ],
+      "reads": [
+        "n|tbl|support.messages",
+        "n|sch|support",
+        "n|col|support.messages.ticket_number",
+        "n|col|support.messages.received_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "messages",
+        "messages_message_id"
+      ],
+      "writes": [
+        "s|idx|support.messages_message_id",
+        "n|idx|support.messages_message_id",
+        "e|idx|support.messages_message_id",
+        "n|rel|support.messages_message_id"
+      ],
+      "reads": [
+        "n|tbl|support.messages",
+        "n|sch|support",
+        "n|col|support.messages.message_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "messages",
+        "messages_received"
+      ],
+      "writes": [
+        "s|idx|support.messages_received",
+        "n|idx|support.messages_received",
+        "e|idx|support.messages_received",
+        "n|rel|support.messages_received"
+      ],
+      "reads": [
+        "n|tbl|support.messages",
+        "n|sch|support",
+        "n|col|support.messages.received_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "tickets",
+        "tickets_state"
+      ],
+      "writes": [
+        "s|idx|support.tickets_state",
+        "n|idx|support.tickets_state",
+        "e|idx|support.tickets_state",
+        "n|rel|support.tickets_state"
+      ],
+      "reads": [
+        "n|tbl|support.tickets",
+        "n|sch|support",
+        "n|col|support.tickets.state",
+        "n|col|support.tickets.last_mail_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "tickets",
+        "tickets_athlete"
+      ],
+      "writes": [
+        "s|idx|support.tickets_athlete",
+        "n|idx|support.tickets_athlete",
+        "e|idx|support.tickets_athlete",
+        "n|rel|support.tickets_athlete"
+      ],
+      "reads": [
+        "n|tbl|support.tickets",
+        "n|sch|support",
+        "n|col|support.tickets.athlete_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "tickets",
+        "tickets_sender"
+      ],
+      "writes": [
+        "s|idx|support.tickets_sender",
+        "n|idx|support.tickets_sender",
+        "e|idx|support.tickets_sender",
+        "n|rel|support.tickets_sender"
+      ],
+      "reads": [
+        "n|tbl|support.tickets",
+        "n|sch|support",
+        "n|col|support.tickets.sender"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "support",
+        "messages"
+      ],
+      "writes": [
+        "s|fk|support.messages.messages_ticket_number_tickets_number_fkey",
+        "n|fk|support.messages.messages_ticket_number_tickets_number_fkey",
+        "e|fk|support.messages.messages_ticket_number_tickets_number_fkey",
+        "n|con|support.messages.messages_ticket_number_tickets_number_fkey"
+      ],
+      "reads": [
+        "n|tbl|support.messages",
+        "n|sch|support",
+        "n|tbl|support.tickets",
+        "n|sch|support",
+        "n|col|support.messages.ticket_number",
+        "n|col|support.tickets.number",
+        "e|uniqueness|support.tickets.number"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "support",
+        "tickets"
+      ],
+      "writes": [
+        "s|fk|support.tickets.tickets_athlete_id_athletes_id_fkey",
+        "n|fk|support.tickets.tickets_athlete_id_athletes_id_fkey",
+        "e|fk|support.tickets.tickets_athlete_id_athletes_id_fkey",
+        "n|con|support.tickets.tickets_athlete_id_athletes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|support.tickets",
+        "n|sch|support",
+        "n|tbl|athletes.athletes",
+        "n|sch|athletes",
+        "n|col|support.tickets.athlete_id",
+        "n|col|athletes.athletes.id",
+        "e|uniqueness|athletes.athletes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "name": "support",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "name": "full_hours",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "name": "messages",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "name": "tickets",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "full_hours",
+        "name": "hour",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "date_trunc('hour', now())",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "ticket_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "message_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "received_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "from_address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "from_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "confirmed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "automatic",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "subject",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "cut",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "attachments",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "tickets_number_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "athlete_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "sender",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "confirmed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "automatic",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'open'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "opened_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "last_mail_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "match_tried_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "messages_ticket",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "received_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "messages_message_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "messages_received",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "received_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "tickets_state",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "state",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "last_mail_at",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "tickets_athlete",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "athlete_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "tickets_sender",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sender",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "messages_ticket_number_tickets_number_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_number"
+        ],
+        "schemaTo": "support",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "number"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "tickets_athlete_id_athletes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "athlete_id"
+        ],
+        "schemaTo": "athletes",
+        "tableTo": "athletes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "full_hours",
+        "name": "full_hours_pkey",
+        "columns": [
+          "hour"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "messages_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "tickets_pkey",
+        "columns": [
+          "number"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "messages",
+        "name": "messages_fingerprint_key",
+        "nameExplicit": false,
+        "columns": [
+          "fingerprint"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "tickets_state",
+        "value": "\"state\" in ('open', 'waiting', 'closed')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "tickets",
+        "name": "tickets_closed",
+        "value": "(\"state\" = 'closed') = (\"closed_at\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

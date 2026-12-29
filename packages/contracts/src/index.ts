@@ -383,6 +383,24 @@ export {
   type TimelineTab,
   type TimelineWhat,
 } from './console-timeline'
+export {
+  EMAIL_FAILURES,
+  type EmailFailure,
+  type EmailOutcome,
+  MOST_REPLY_TEXT,
+  type Ticket,
+  TICKET_STATES,
+  TicketFilter,
+  type TicketMessage,
+  TicketMove,
+  TicketNumber,
+  type TicketReplied,
+  type TicketReply,
+  TicketReplyDraft,
+  type TicketsPage,
+  type TicketState,
+  type TicketSummary,
+} from './console-tickets'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'
@@ -401,7 +419,11 @@ export {
   type AuditReason,
   type AuditTab,
   AuditWhy,
+  type ConnectAgain,
   type DidAgain,
   DoneAgain,
   HealthWhy,
+  type RaisedSpendCap,
+  SpendCapRaise,
+  type SpendCapRefusal,
 } from './console'

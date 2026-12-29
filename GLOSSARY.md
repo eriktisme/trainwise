@@ -357,6 +357,7 @@ _Avoid_: preferences, autonomy, permissions
 
 **Spend Cap**:
 The most TrainWise spends on the **Coach**'s calls to the model for one **Athlete** in a calendar month; past it, the **Coach** says so instead of answering, until the next month.
+The owner may raise it for one **Athlete** for the current month.
 _Avoid_: quota, budget, credits
 
 **Insight**:
@@ -446,6 +447,12 @@ _Avoid_: admin, agent, support user
 One entry in the audit log: which **Operator** looked at an **Athlete** or acted for them, when, what they did, why, from a closed list, and for which ticket.
 It is never changed or deleted; erasing the **Athlete** moves it to a random ID that points to no one.
 _Avoid_: log entry, event, trace
+
+**Ticket**:
+One question sent to support by email, with every email that belongs to it and every reply: open, waiting on the **Athlete**, or closed.
+Its number is what an **Audit Line** gives as the reason.
+It names the **Athlete** whose address it came from, if any, which does not prove who wrote it.
+_Avoid_: case, conversation, request, issue
 
 **Synthetic Athlete**:
 A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.

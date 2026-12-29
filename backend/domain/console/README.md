@@ -1,7 +1,7 @@
 # The audit log
 
 Every time someone at TrainWise looks at an athlete's data in the [support console](../../../console/README.md), a line records who looked, when, at whom, what they opened and why, and nobody can change it afterwards.
-The console is only acceptable because it is accountable: before it, support meant the owner's database account, which sees everything and records nothing.
+The console is only acceptable because it is accountable.
 
 It is not a bounded context, since it holds no part of an athlete's training; it is the record of what operators did, in a Postgres schema of its own, `console`.
 
@@ -11,7 +11,7 @@ It is not a bounded context, since it holds no part of an athlete's training; it
 | --------------- | -------------------------------------------------------------------------------- |
 | `id`, `at`      | Its number and its time, both given by the database, so no line can be backdated |
 | `operator`      | The email Access verified                                                        |
-| `athlete_id`    | Who it is about, or null for a search that found no one                          |
+| `athlete_id`    | Who it is about, or null for a search or a Ticket that found no one              |
 | `erased`        | Whether that ID is now a random one, because the Athlete was erased              |
 | `action`        | What was done, from `AUDIT_ACTIONS` in `@repo/contracts`                         |
 | `reason`        | Why, from `AUDIT_REASONS`: a ticket, an incident, an email or checking a fix     |
@@ -31,7 +31,7 @@ There is no free text, ever, since free text gathers personal data: a search rec
   A search has no such limit, since after its line it only reads again the one row it found.
   A tab whose query is stopped shows nothing and leaves no line, as when its read fails.
 - **No line is changed.**
-  `trainwise_console` may add a line and read them all, `trainwise_console_health` may add only that it read or closed what is open, and neither holds `UPDATE`, `DELETE` or `TRUNCATE`.
+  `trainwise_console` may add a line and read them all, `trainwise_console_health` may add only that it read or closed what is open, `trainwise_console_tickets` only what was done to a [Ticket](../support/README.md), and none holds `UPDATE`, `DELETE` or `TRUNCATE`.
   A line names the Athlete the same transaction looks at, or no one, so it cannot be about somebody else.
   The database's owner can still change anything, as with every table.
 - **No reason nobody gave.**
@@ -39,7 +39,7 @@ There is no free text, ever, since free text gathers personal data: a search rec
 - **An erased Athlete's lines stay and point to no one.**
   The erasing transaction moves all their lines to one random ID, so the log can still say that the same person was looked at twice, as [erasing an account](../erasure/README.md#the-audit-log) describes.
 
-Reading the audit log itself writes no line, since it shows what operators did rather than an athlete's data.
+Reading the audit log itself writes no line, since it shows no athlete's data.
 Opening the Audit tab of one Athlete does, and each older page read there is another look, so another line.
 
 ## The checks
@@ -64,7 +64,7 @@ Most support questions come down to a handful of failures, so opening an Athlete
 
 ## Doing something again
 
-Most of what a check finds is put right by a job TrainWise already has, so an operator can ask for it at once instead of waiting for the night.
+Most of what a check finds is put right by a job TrainWise already has, so an operator can ask for it at once.
 `askAgain` in `do-again.ts` queues it:
 
 | Action                 | The job               | Its check    |
@@ -79,12 +79,19 @@ Most of what a check finds is put right by a job TrainWise already has, so an op
 - **Pressing twice is harmless.** An ask within the same minute for the same Athlete finds the first one's message, and says so.
 - **Nothing is asked for a Synthetic Athlete,** who has no account anywhere; an erased one is no longer found.
 
+What only the Athlete can put right, a lost Connection, they are [emailed about](../support/README.md#what-trainwise-sends).
+
+## Raising the Spend Cap
+
+`raiseSpendCap` raises one Athlete's [Spend Cap](../contexts/coaching/README.md#the-spend-cap) for the current month.
+A raise is added, never changed, and the month's highest counts.
+Its `raised_at` is its Audit Line's time, which finds the amount.
+
 ## The Activities and Delivery tab
 
 `openDeliveryTab` in `delivery.ts` answers where a missing run or a Workout that never reached the watch stopped.
 
 - **It never disagrees with the checks.** Both list Connections and Deliveries through `shownConnectionsOf` and `shownDeliveriesOf` in `checks.ts`, and the second alone decides which Delivery is `wrong`.
-  The tab reads later than the page, so it may be newer.
 - **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
 - **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
 
@@ -109,9 +116,7 @@ Most of what a check finds is put right by a job TrainWise already has, so an op
 - **It invents no time.** Sign-ins, and each change of a Connection, a subscription or a Delivery, come from [the account's history](../contexts/athletes/README.md#account-history).
   One RevenueCat gives no time for is listed when TrainWise learned of it, and says so.
 - **Nothing is listed twice.** What stands today is added only where the history lacks it: from before it began, or a Delivery still being sent.
-- **Answers to Threshold Proposals are not listed.**
 - **No gaps.** Each source reads its newest by the time it is listed under, one more than the tab shows, so a cut list never makes older events look complete.
-  Each kind has a list of its own, `MOST_EVENTS` long like the whole.
 - **No health data.** It never says why a Draft or a Proposal was made, or that a Proposal was withdrawn.
 - **Days are the Athlete's,** in the zone their phone last sent, or UTC without one.
 

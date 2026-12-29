@@ -1,6 +1,6 @@
 import type { AthleteChecks, DidAgain, DoneAgain } from '@repo/contracts'
 
-import { type ShownCheck, shownChecks } from '../checks/words'
+import { PROVIDER_NAMES, type ShownCheck, shownChecks } from '../checks/words'
 
 /** Each action, in the order they stand. */
 export const ACTIONS: readonly {
@@ -33,6 +33,15 @@ export const ACTIONS: readonly {
   },
 ]
 
+/** The names of the Connections the checks say are lost, or null when none is. */
+export const lostNames = ({ activities }: AthleteChecks): string | null => {
+  if (!('connections' in activities)) return null
+  const lost = activities.connections.flatMap(({ provider, lostAt }) =>
+    lostAt === null ? [] : [PROVIDER_NAMES[provider]]
+  )
+  return lost.length === 0 ? null : lost.join(' and ')
+}
+
 export const SYNTHETIC =
   'A Synthetic Athlete has no account at Intervals.icu, Hevy or RevenueCat, so there is nothing to do again.'
 
@@ -60,12 +69,12 @@ const BEFORE: Readonly<Record<ShownCheck['outcome'], string>> = {
   'could not check': 'had no answer',
 }
 
-const checkOf = (checks: AthleteChecks, what: DoneAgain) =>
+const checkOf = (checks: AthleteChecks, what: keyof AthleteChecks) =>
   shownChecks(checks).find(({ check }) => check === what)
 
 /** What the check behind an action says now against before it, with each line of evidence that is new. */
 export const changeOf = (
-  what: DoneAgain,
+  what: keyof AthleteChecks,
   before: AthleteChecks,
   now: AthleteChecks
 ): { readonly check: string; readonly fresh: readonly string[] } | null => {

@@ -5,6 +5,17 @@ import type { DeliveryTab } from './console-delivery'
 import type { HealthData } from './console-health'
 import type { SeasonPlanTab } from './console-plan'
 import type { SubscriptionTab } from './console-subscription'
+import {
+  type Ticket,
+  type TicketFilter,
+  type TicketMove,
+  TicketNumber,
+  type TicketsPage,
+  type TicketReplied,
+  type TicketReplyDraft,
+  type TicketState,
+  type EmailOutcome,
+} from './console-tickets'
 import type { TimelineTab } from './console-timeline'
 
 /** An Athlete as the support console shows them, never with anything from their health data. */
@@ -47,6 +58,12 @@ export const AUDIT_ACTIONS = [
   'asked_for_delivery',
   'asked_for_access',
   'ran_checks_again',
+  'opened_ticket',
+  'closed_ticket',
+  'reopened_ticket',
+  'replied_to_ticket',
+  'emailed_to_connect_again',
+  'asked_to_raise_spend_cap',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -54,7 +71,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 /** Why, as the operator chose it, which every look at an Athlete carries. */
 export const AuditWhy = z.object({
   reason: z.enum(AUDIT_REASONS),
-  ticketNumber: z.number().int().positive().max(2_147_483_647).optional(),
+  ticketNumber: TicketNumber.optional(),
 })
 
 export type AuditWhy = z.infer<typeof AuditWhy>
@@ -63,6 +80,20 @@ export type AuditWhy = z.infer<typeof AuditWhy>
 export const HealthWhy = AuditWhy.required({ ticketNumber: true })
 
 export type HealthWhy = z.infer<typeof HealthWhy>
+
+/** What became of asking an Athlete to connect again. */
+export type ConnectAgain =
+  | EmailOutcome
+  | {
+      readonly outcome:
+        | 'synthetic'
+        | 'nothing lost'
+        /** Within the last minute. */
+        | 'already asked'
+        | 'no address'
+        /** Clerk, which has the address, gave no answer. */
+        | 'unavailable'
+    }
 
 /** What an operator may have done again, named by the check it changes. */
 export const DoneAgain = z.enum(['activities', 'delivery', 'access'])
@@ -78,6 +109,27 @@ export type DidAgain =
       readonly outcome: 'ran' | 'running' | 'gave up'
       /** Whether the same was asked less than a minute before, which this then waited for instead. */
       readonly alreadyAsked: boolean
+      readonly checks: AthleteChecks
+    }
+
+/** Raising one Athlete's Spend Cap for the month the operator sees. */
+export const SpendCapRaise = z.object({
+  /** The cap it becomes, in millionths of a dollar. */
+  capMicros: z.number().int().positive(),
+  /** The day the month shown starts over, as YYYY-MM-DD, so a raise never lands on the next one. */
+  resetsOn: z.iso.date(),
+})
+
+export type SpendCapRaise = z.infer<typeof SpendCapRaise>
+
+/** Why a raise was refused: a cap no Athlete may have, one below what theirs is now, or a month that is over. */
+export type SpendCapRefusal = 'out of range' | 'below their cap' | 'month over'
+
+/** What became of raising a Spend Cap, with every check as it stands after; `raised already` when it was this high, as after a second press. */
+export type RaisedSpendCap =
+  | { readonly outcome: 'synthetic' }
+  | {
+      readonly outcome: 'raised' | 'raised already' | SpendCapRefusal
       readonly checks: AthleteChecks
     }
 
@@ -124,6 +176,7 @@ export interface AuditPage extends AuditTab {
 /** What a search answers; `unavailable` means Clerk did not answer, which says nothing about whether the Athlete exists. */
 export type ConsoleSearch =
   | { readonly outcome: 'found'; readonly athlete: ConsoleAthlete }
+  | { readonly outcome: 'ticket'; readonly ticketNumber: number }
   | { readonly outcome: 'not found' }
   | { readonly outcome: 'unavailable' }
   /** A name, half an id or nothing at all, so no one was looked up. */
@@ -197,12 +250,44 @@ export interface ConsoleBackend {
     athleteId: string,
     what: DoneAgain
   ): Promise<DidAgain | null>
+  /**
+   * Raises one Athlete's Spend Cap for the current month and runs the checks again; null when there is no such Athlete.
+   * The ask writes an audit line, also when it is refused, and so does running the checks.
+   */
+  raiseSpendCap(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    raise: SpendCapRaise
+  ): Promise<RaisedSpendCap | null>
   /** The checks alone, as they stand now; reading them writes a line. */
   checksOf(
     operator: string,
     why: AuditWhy,
     athleteId: string
   ): Promise<AthleteChecks | null>
+  /** One page of the Tickets in one state, the latest email first. It shows nothing anyone wrote, so it writes no line. */
+  tickets(operator: string, filter: TicketFilter): Promise<TicketsPage>
+  /** One Ticket with every email in it; opening it writes a line with its number. Null, and no line, when there is none. */
+  ticket(operator: string, ticketNumber: number): Promise<Ticket | null>
+  /** Closes a Ticket or opens it again, with a line, and answers its state after; pressed twice it changes nothing more. */
+  moveTicket(
+    operator: string,
+    ticketNumber: number,
+    to: TicketMove
+  ): Promise<TicketState | null>
+  /** Sends a reply under a line, once for each draft's ID, and answers what became of it; null when there is no such Ticket. Sent again, one that surely failed or gave no answer for a minute is tried again. */
+  replyToTicket(
+    operator: string,
+    ticketNumber: number,
+    draft: TicketReplyDraft
+  ): Promise<TicketReplied | null>
+  /** Emails an Athlete whose Connection is lost where to connect again, under a line. Their address is never in the answer. */
+  emailToConnectAgain(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<ConnectAgain | null>
   /** Everyone's lines, which are what operators did, so reading them writes none. */
   auditLog(operator: string, filter: AuditFilter): Promise<AuditPage>
 }

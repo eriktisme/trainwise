@@ -499,7 +499,7 @@ The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it
 
 The support console at `console.trainwise.dev` opens only for you, on a Mac enrolled in the account's Zero Trust team, as [console/README.md](../console/README.md) explains.
 The deploy makes the team's login, the device check, the Access applications and the Gateway rule; it needs only the one email they let in.
-It also makes the console's two database logins, one of them only for health data, and a Hyperdrive for each, with passwords it generates, so there is nothing to set for those.
+It also makes the console's three database logins, one of them only for health data and one only for support email, and a Hyperdrive for each, with passwords it generates, so there is nothing to set for those.
 
 1. Keep the email you sign in to the console with:
 
@@ -712,6 +712,43 @@ eas env:create --environment production --name EXPO_PUBLIC_APP_STORE_ID --visibi
    Once step 10 has deployed the API, set it to Active and send a test event, which must be answered with a 200.
 
 Step 9 hands all five to the deploy.
+
+## 8j. Support email: Email Routing and Email Sending
+
+An email to `support@trainwise.dev` becomes a ticket in the console once Cloudflare hands it to the `support` Worker, as [the support README](domain/support/README.md) explains.
+The deploy makes the Worker, its database login and its Hyperdrive; only you can turn on the domain's email.
+A deploy works without these steps; until they are done no email arrives, and the console says that sending is not set up.
+Do them after the first deploy, since the rule needs the Worker to exist.
+
+1. In the Cloudflare dashboard, open **Compute**, **Email Service**, **Email Routing**, choose **Onboard Domain** and pick `trainwise.dev`.
+   Let it add the records it lists: the domain's MX records, an SPF record and a DKIM record.
+   If it says another mail service's MX records are there, stop: adding these would take that service's email over.
+2. Under the domain's **Routing rules**, create a custom address `support`, choose **Send to a Worker**, and pick the deploy's `support` Worker.
+   Leave the catch-all rule off, so only this address is taken in.
+3. Wait for the records, usually 5 to 15 minutes and at most a day, then send an email from an address of your own to `support@trainwise.dev`.
+   It then shows under **Tickets** in the console.
+
+Then let the console send, which Cloudflare allows to any address only on the Workers Paid plan:
+
+1. In **Compute**, **Email Service**, **Email Sending**, choose **Onboard Domain** and pick `trainwise.dev`.
+   Do this after a deploy, which makes the domain's `_dmarc` record; Cloudflare keeps one that exists, and would otherwise add a stricter one.
+2. Check the records it lists before you accept them.
+   They are all new names, so no record of Clerk, Brevo or the site changes:
+
+   | Type | Name                     | What it is for                                     |
+   | ---- | ------------------------ | -------------------------------------------------- |
+   | MX   | `cf-bounce`, three times | Where an email that could not be delivered returns |
+   | TXT  | `cf-bounce`              | SPF: Cloudflare may send for it                    |
+   | TXT  | `cf-bounce._domainkey`   | DKIM: the key each email is signed with            |
+
+   Clerk sends sign-in codes through `clkmail`, `clk._domainkey` and `clk2._domainkey`, and Brevo keeps its own records under `marketing`.
+   If the list would change any of those, or `_dmarc`, stop.
+
+3. Before the first reply, select the domain there, open **Settings** and turn off **Enable email preview**.
+   Cloudflare turns it on for a new domain and then keeps every email sent for about seven days, also after its Athlete is erased, and [the privacy page](../docs/getting-started/privacy.mdx) says TrainWise turns it off.
+4. Wait until the domain shows as ready, usually 5 to 15 minutes and at most a day.
+5. In the console, open the ticket your own email made in the steps above and reply to it.
+   It says **Sent**, and the reply arrives in the same thread; answer it, and your answer joins the ticket.
 
 ## 9. GitHub: fill in the production Environment
 
