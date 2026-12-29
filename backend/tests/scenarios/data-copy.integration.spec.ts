@@ -102,6 +102,15 @@ const ROWS = [
       `support.messages (ticket_number, fingerprint, from_address, from_name, confirmed, automatic, subject, body, cut, attachments)
        select (select number from support.tickets where athlete_id = id), gen_random_uuid(), '${from}', '', ${confirmed}, false, 'Help', ${body}, false, 0`
   ),
+  // Two replies to that first email, of which only one was sent.
+  ...["'Reply ' || id", `'${SECRET}'`].map(
+    (body) => `support.replies (id, ticket_number, answers, body)
+       select gen_random_uuid(), (select number from support.tickets where athlete_id = id),
+         (select messages.id from support.messages where body = 'Help ' || id.id), ${body}`
+  ),
+  `support.sendings (reply_id, ticket_number, state, sent_at)
+   select (select replies.id from support.replies where body = 'Reply ' || id.id),
+     (select number from support.tickets where athlete_id = id), 'sent', now()`,
   // A Ticket with no email of theirs to show, so not in the copy.
   `support.tickets (athlete_id, sender, confirmed, automatic) select id, 'no-longer-mine@example.com', true, false`,
 ]
@@ -111,6 +120,7 @@ const THEIRS: Readonly<Record<string, (athleteId: string) => string>> = {
   'athletes.athletes': (id) => `id = '${id}'`,
   'support.tickets': (id) =>
     `athlete_id = '${id}' and sender = 'copied@example.com'`,
+  'support.replies': (id) => `body = 'Reply ${id}'`,
   'support.messages': (id) => `body = 'Help ${id}'`,
 }
 
@@ -179,7 +189,12 @@ describe('the Data Copy', () => {
        where contype = 'f' and confdeltype = 'c' and confrelid::regclass::text in (${tables.map(({ name }) => `'${name}'`).join(', ')})`
     )
     expect(tables.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(cascading.map(({ name }) => name))
+      expect.arrayContaining(
+        // Left out for the reason in data-copy.spec.ts.
+        cascading
+          .map(({ name }) => name)
+          .filter((name) => name !== 'support.sendings')
+      )
     )
     expect(text).toContain(`Race of ${mine}`)
     expect(text).not.toContain(theirs)

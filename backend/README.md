@@ -21,6 +21,7 @@ flowchart LR
   mail[support email] --> support[support Worker]
   support -->|Tickets| neon
   support -->|finds a User by email| clerk
+  consoleapi -->|replies| email[Email Sending]
   cron([Cron Triggers]) --> jobs
   jobs -->|relays the outbox| queues[[queues]]
   queues -->|each message once| jobs
@@ -96,10 +97,10 @@ Each Worker's `wrangler.json` says `production`, and only the local environment 
 
 ## Outside services
 
-Every service in the first table is faked in tests and locally, by an extra Worker, except PostHog, which gets nothing locally.
+Every service in the first table is faked in tests and locally, by an extra Worker, except PostHog, which gets nothing.
 So a `backend/.env` that holds a deploy's keys never sends local work to a real service, deletes a real Clerk User or spends on the model.
-To reach a real one locally, add its switch and its values to `backend/.env`, which git ignores, and restart the backend.
-A test environment always uses the fakes.
+To reach a real one, add its switch and values to `backend/.env` and restart the backend.
+Tests always use the fakes.
 
 | Service       | What it is for                                   | Switch           | Values it then needs                                                    |
 | ------------- | ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------- |
@@ -110,6 +111,7 @@ A test environment always uses the fakes.
 | Claude        | The Coach                                        | `CLAUDE=real`    | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                        |
 | Brevo         | The season log's list, for the waitlist          | none             | none, as it is always fake                                              |
 | RevenueCat    | Access, erased customers                         | none             | as Brevo                                                                |
+| Email Sending | [Support's emails](domain/support/README.md)     | none             | as Brevo                                                                |
 
 Signing in needs `CLERK_ISSUER` and `CLERK_JWT_KEY` in `backend/.env` whatever the switches say, from a Clerk development instance.
 
@@ -347,7 +349,7 @@ CREATE POLICY imports_console ON providers.imports FOR SELECT TO trainwise_conso
 #### Finding an Athlete
 
 The owner searches with what an athlete's message gives: the email they wrote from, an Athlete id from a log, or a Ticket's number, which finds the Ticket.
-Each must be whole, never a name or part of an email, so the console never browses athletes.
+Each must be whole, never part of a name or email, so nobody browses athletes.
 Test: `looks no one up, so writes no line, for a name or part of an id`.
 
 - **An email is asked of Clerk,** since TrainWise's database holds none, and only an address its owner has confirmed counts.

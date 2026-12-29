@@ -18,6 +18,8 @@ const TABLES_LEFT_OUT: Readonly<Record<string, string>> = {
   'outbox.messages':
     'background work to do, as IDs of rows the Data Copy holds itself',
   'providers.delivery_leases': LOCKS,
+  'support.sendings':
+    'how the sending of a reply went; a reply is in the copy only once sent',
   'training.update_counters': 'a counter for the order of Updates',
 }
 

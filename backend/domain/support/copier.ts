@@ -3,11 +3,11 @@ import { QueryBuilder } from 'drizzle-orm/pg-core'
 
 import { type CopiedTable, copied, type Copier } from '@/domain/db/copier'
 
-import { ticketMessages, tickets } from './tables'
+import { ticketMessages, ticketReplies, tickets } from './tables'
 
 /** What the Data Copy says beside the Tickets. */
 export const SUPPORT_NOTE =
-  'The emails you sent to support. Emails from an address that was not confirmed, or that is not on your account now, are left out, because TrainWise cannot tell whose they are. You can ask for them at support@trainwise.dev.'
+  'The emails you sent to support, and the replies to them. Emails from an address that was not confirmed, or that is not on your account now, are left out with their replies, because TrainWise cannot tell whose they are. You can ask for them at support@trainwise.dev.'
 
 /*
  * Only trainwise_copy may read support email for the Athlete, so it is taken
@@ -28,7 +28,7 @@ const asCopy = (table: CopiedTable): CopiedTable => ({
 
 const query = new QueryBuilder()
 
-/** The Athlete's Tickets with an email of theirs to show, and those emails. */
+/** The Athlete's Tickets with an email of theirs to show, those emails, and the replies sent to them. */
 export const supportCopier: Copier = [
   copied(tickets, {
     whose: (athleteId) =>
@@ -65,6 +65,15 @@ export const supportCopier: Copier = [
       'confirmed',
       'automatic',
     ],
+    atOnce: 25,
+  }),
+  // Its policy shows only a reply that was sent.
+  copied(ticketReplies, {
+    whose: () =>
+      inArray(
+        ticketReplies.answers,
+        query.select({ id: ticketMessages.id }).from(ticketMessages)
+      ),
     atOnce: 25,
   }),
 ].map(asCopy)

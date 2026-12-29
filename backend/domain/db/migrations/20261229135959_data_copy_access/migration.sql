@@ -34,3 +34,17 @@ CREATE POLICY messages_copy ON support.messages FOR SELECT TO trainwise_copy
     AND from_address = ANY (string_to_array(current_setting('app.copying_addresses', true), E'\n'))
     AND ticket_number IN (SELECT number FROM support.tickets)
   );
+--> statement-breakpoint
+GRANT SELECT (id, ticket_number, answers, written_at, body) ON support.replies TO trainwise_copy;
+--> statement-breakpoint
+-- Only one that was sent, to an email the policy above shows.
+CREATE POLICY replies_copy ON support.replies FOR SELECT TO trainwise_copy
+  USING (
+    answers IN (SELECT id FROM support.messages)
+    AND id IN (SELECT reply_id FROM support.sendings WHERE state = 'sent')
+  );
+--> statement-breakpoint
+GRANT SELECT (reply_id, state) ON support.sendings TO trainwise_copy;
+--> statement-breakpoint
+CREATE POLICY sendings_copy ON support.sendings FOR SELECT TO trainwise_copy
+  USING (ticket_number IN (SELECT number FROM support.tickets));

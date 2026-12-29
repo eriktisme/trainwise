@@ -1,8 +1,11 @@
 'use client'
 
 import type {
+  EmailOutcome,
   Ticket as OneTicket,
   TicketMessage,
+  TicketReply,
+  TicketReplyDraft,
   TicketState,
 } from '@repo/contracts'
 import { Badge } from '@repo/ui/components/badge'
@@ -15,7 +18,9 @@ import { REASON_FIELD, TICKET_FIELD } from '../../../audit/why'
 import { openAthlete } from '../../athletes/[id]/actions'
 import { Opened as OpenedAthlete } from '../../athletes/[id]/athlete'
 import { useOpenedByPress } from '../../opened'
-import { moveTicket, openTicket, type OpenedTicket } from './actions'
+import { useUnsaved } from '../../unsaved'
+import { moveTicket, openTicket, type OpenedTicket, sendReply } from './actions'
+import { Reply, Writing } from './replies'
 
 const STATE_WORDS: Readonly<Record<TicketState, string>> = {
   open: 'Open',
@@ -59,17 +64,7 @@ export const Ticket = ({ number }: { readonly number: number }) => {
 const Opened = ({ ticket }: { readonly ticket: OneTicket }) => (
   <div className="grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
     <div>
-      <Head number={ticket.number} opened={ticket.state} />
-      <ol className="mt-6 flex flex-col gap-4">
-        {ticket.messages.map((message, index) => (
-          <li key={message.id}>
-            <Message
-              message={message}
-              subjectBefore={ticket.messages[index - 1]?.subject}
-            />
-          </li>
-        ))}
-      </ol>
+      <Thread ticket={ticket} />
     </div>
     <aside aria-label="The Athlete this may be about">
       {ticket.athleteId === null ? (
@@ -94,6 +89,177 @@ const Opened = ({ ticket }: { readonly ticket: OneTicket }) => (
     </aside>
   </div>
 )
+
+const blank = () => ({ id: crypto.randomUUID(), text: '' })
+
+const SENT_WORDS: Readonly<Record<EmailOutcome['outcome'], string>> = {
+  sent: 'The reply was sent.',
+  failed: 'The reply was not sent. It stands above, with the reason.',
+  unsure: 'The reply may not have been sent. It stands above.',
+}
+
+const DELETED_WORDS: Readonly<Record<EmailOutcome['outcome'], string>> = {
+  sent: 'The reply was sent, and this ticket has been deleted since.',
+  failed: 'This ticket has been deleted, and the reply was not sent.',
+  unsure:
+    'This ticket has been deleted. The reply may have been sent before that.',
+}
+
+/** What was written on both sides, and the reply being written. */
+const Thread = ({ ticket }: { readonly ticket: OneTicket }) => {
+  const [state, setState] = useState(ticket.state)
+  const [messages, setMessages] = useState(ticket.messages)
+  const [replies, setReplies] = useState(ticket.replies)
+  const [draft, setDraft] = useState(blank)
+  const [said, setSaid] = useState('')
+  const [newerEmail, setNewerEmail] = useState(false)
+  const [sending, start] = useTransition()
+  useUnsaved(draft.text.trim() !== '')
+  const answered = messages.findLast(({ fromAddress }) => fromAddress !== null)
+  const newest = messages.at(-1)
+  const wroteAgain = (reply: TicketReply) =>
+    messages
+      .slice(messages.findIndex(({ id }) => id === reply.answers) + 1)
+      .some(({ automatic }) => !automatic)
+  const send = (sent: Omit<TicketReplyDraft, 'newest'>, to: string) => {
+    if (newest === undefined) return
+    setSaid('')
+    start(async () => {
+      const now = await sendReply(ticket.number, {
+        ...sent,
+        newest: newest.id,
+      }).catch(() => 'fault' as const)
+      if (now === null) {
+        setSaid('This ticket no longer exists, so nothing was sent now.')
+        return
+      }
+      if (now === 'fault') {
+        setSaid(
+          'The console got no answer, so the reply may or may not have been sent. Send it again as it stands: TrainWise sends no reply twice that it knows went out. The fault is in the logs.'
+        )
+        return
+      }
+      if (now.outcome === 'newer email') {
+        setSaid('A newer email has come in, so nothing was sent now.')
+        setNewerEmail(true)
+        return
+      }
+      if (now.outcome === 'deleted') {
+        setSaid(DELETED_WORDS[now.email])
+        return
+      }
+      setSaid(
+        `${SENT_WORDS[now.outcome]}${now.newerEmail ? ' A newer email has come in.' : ''}`
+      )
+      setNewerEmail(now.newerEmail)
+      setState(now.state)
+      setReplies((before) => {
+        const known = before.find(({ id }) => id === sent.id)
+        const reply: TicketReply = {
+          id: sent.id,
+          answers: sent.answers,
+          to,
+          body: sent.text,
+          writtenAt: known?.writtenAt ?? new Date().toISOString(),
+          outcome: now.outcome,
+          failure: now.failure,
+        }
+        return known === undefined
+          ? [...before, reply]
+          : before.map((one) => (one.id === sent.id ? reply : one))
+      })
+      setDraft((current) => (current.id === sent.id ? blank() : current))
+    })
+  }
+  // Opens the Ticket again under a line of its own, and keeps what is being written.
+  const showNewer = () =>
+    start(async () => {
+      const again = await openTicket(ticket.number).catch(() => null)
+      if (again?.status !== 'opened') {
+        setSaid(
+          'The newer email could not be shown. Try again; the fault is in the logs.'
+        )
+        return
+      }
+      setMessages(again.ticket.messages)
+      setReplies(again.ticket.replies)
+      setState(again.ticket.state)
+      setNewerEmail(false)
+      setSaid('The newer email is shown above.')
+    })
+  const thread = [
+    ...messages.map((message, index) => ({
+      at: message.receivedAt,
+      id: message.id,
+      shown: (
+        <Message
+          message={message}
+          subjectBefore={messages[index - 1]?.subject}
+        />
+      ),
+    })),
+    ...replies.map((reply) => ({
+      at: reply.writtenAt,
+      id: reply.id,
+      shown: (
+        <Reply
+          number={ticket.number}
+          reply={reply}
+          wroteAgain={wroteAgain(reply)}
+          sending={sending}
+          onSend={() =>
+            send(
+              { id: reply.id, answers: reply.answers, text: reply.body },
+              reply.to
+            )
+          }
+        />
+      ),
+    })),
+  ].toSorted((one, other) => one.at.localeCompare(other.at))
+  return (
+    <>
+      <Head number={ticket.number} state={state} onMoved={setState} />
+      <ol className="mt-6 flex flex-col gap-4">
+        {thread.map(({ id, shown }) => (
+          <li key={id}>{shown}</li>
+        ))}
+      </ol>
+      {answered === undefined ? (
+        <p className="mt-8 text-sm text-pretty text-muted">
+          This ticket has no address to reply to.
+        </p>
+      ) : (
+        <Writing
+          number={ticket.number}
+          answered={answered}
+          text={draft.text}
+          sending={sending}
+          // Another text is another reply, so it gets its own ID.
+          onWrite={(text) => setDraft({ ...blank(), text })}
+          onSend={() =>
+            send({ ...draft, answers: answered.id }, answered.fromAddress ?? '')
+          }
+        />
+      )}
+      {/* Always there, so a screen reader hears what is put in it. */}
+      <p role="status" className="text-sm text-pretty not-empty:mt-3">
+        {said}
+      </p>
+      {newerEmail && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-2"
+          disabled={sending}
+          onClick={showNewer}
+        >
+          Show it
+        </Button>
+      )}
+    </>
+  )
+}
 
 /** Its Athlete, opened by one press, for the ticket being answered. */
 const AthleteBeside = ({
@@ -134,12 +300,13 @@ const focus = (heading: HTMLElement | null) => heading?.focus()
 
 const Head = ({
   number,
-  opened,
+  state,
+  onMoved,
 }: {
   readonly number: number
-  readonly opened: TicketState
+  readonly state: TicketState
+  readonly onMoved: (state: TicketState) => void
 }) => {
-  const [state, setState] = useState(opened)
   const [said, setSaid] = useState<string | null>(null)
   const [moving, start] = useTransition()
   const to = state === 'closed' ? 'open' : 'closed'
@@ -153,7 +320,7 @@ const Head = ({
             ? `The console got no answer, so the ticket may still be ${to === 'closed' ? 'open' : 'closed'}. Try again; the fault is in the logs.`
             : null
       )
-      if (now !== null && now !== 'failed') setState(now)
+      if (now !== null && now !== 'failed') onMoved(now)
     })
   return (
     <>

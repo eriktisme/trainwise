@@ -30,6 +30,7 @@ import { auditLines } from './tables'
 
 export type { CheckFailed } from './checks'
 export { openDeliveryTab } from './delivery'
+export { askToConnectAgain, connectAgainEmail } from './connect-again'
 export { askAgain } from './do-again'
 export { closeHealthData, openHealthData, readHealthData } from './health'
 export { type AuditEntry, limitQueries, recordAudit } from './look'

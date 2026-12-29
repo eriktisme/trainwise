@@ -1,0 +1,608 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df60c969-dc1a-4444-83b7-aa6607d04610",
+  "prevIds": [
+    "c889757e-948e-473b-83dd-ac9991b41362"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "support",
+        "sendings"
+      ],
+      "writes": [
+        "s|tbl|support.sendings",
+        "n|tbl|support.sendings",
+        "e|tbl|support.sendings",
+        "n|rel|support.sendings",
+        "n|type|support.sendings",
+        "n|rel|support.sendings_pkey"
+      ],
+      "reads": [
+        "n|sch|support"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "support",
+        "replies"
+      ],
+      "writes": [
+        "s|tbl|support.replies",
+        "n|tbl|support.replies",
+        "e|tbl|support.replies",
+        "n|rel|support.replies",
+        "n|type|support.replies",
+        "n|rel|support.replies_pkey"
+      ],
+      "reads": [
+        "n|sch|support"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "sendings",
+        "sendings_ticket"
+      ],
+      "writes": [
+        "s|idx|support.sendings_ticket",
+        "n|idx|support.sendings_ticket",
+        "e|idx|support.sendings_ticket",
+        "n|rel|support.sendings_ticket"
+      ],
+      "reads": [
+        "n|tbl|support.sendings",
+        "n|sch|support",
+        "n|col|support.sendings.ticket_number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "replies",
+        "replies_ticket"
+      ],
+      "writes": [
+        "s|idx|support.replies_ticket",
+        "n|idx|support.replies_ticket",
+        "e|idx|support.replies_ticket",
+        "n|rel|support.replies_ticket"
+      ],
+      "reads": [
+        "n|tbl|support.replies",
+        "n|sch|support",
+        "n|col|support.replies.ticket_number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "support",
+        "replies",
+        "replies_answers"
+      ],
+      "writes": [
+        "s|idx|support.replies_answers",
+        "n|idx|support.replies_answers",
+        "e|idx|support.replies_answers",
+        "n|rel|support.replies_answers"
+      ],
+      "reads": [
+        "n|tbl|support.replies",
+        "n|sch|support",
+        "n|col|support.replies.answers"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "support",
+        "sendings"
+      ],
+      "writes": [
+        "s|fk|support.sendings.sendings_reply_id_replies_id_fkey",
+        "n|fk|support.sendings.sendings_reply_id_replies_id_fkey",
+        "e|fk|support.sendings.sendings_reply_id_replies_id_fkey",
+        "n|con|support.sendings.sendings_reply_id_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|support.sendings",
+        "n|sch|support",
+        "n|tbl|support.replies",
+        "n|sch|support",
+        "n|col|support.sendings.reply_id",
+        "n|col|support.replies.id",
+        "e|uniqueness|support.replies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "support",
+        "sendings"
+      ],
+      "writes": [
+        "s|fk|support.sendings.sendings_ticket_number_tickets_number_fkey",
+        "n|fk|support.sendings.sendings_ticket_number_tickets_number_fkey",
+        "e|fk|support.sendings.sendings_ticket_number_tickets_number_fkey",
+        "n|con|support.sendings.sendings_ticket_number_tickets_number_fkey"
+      ],
+      "reads": [
+        "n|tbl|support.sendings",
+        "n|sch|support",
+        "n|tbl|support.tickets",
+        "n|sch|support",
+        "n|col|support.sendings.ticket_number",
+        "n|col|support.tickets.number",
+        "e|uniqueness|support.tickets.number"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "support",
+        "replies"
+      ],
+      "writes": [
+        "s|fk|support.replies.replies_ticket_number_tickets_number_fkey",
+        "n|fk|support.replies.replies_ticket_number_tickets_number_fkey",
+        "e|fk|support.replies.replies_ticket_number_tickets_number_fkey",
+        "n|con|support.replies.replies_ticket_number_tickets_number_fkey"
+      ],
+      "reads": [
+        "n|tbl|support.replies",
+        "n|sch|support",
+        "n|tbl|support.tickets",
+        "n|sch|support",
+        "n|col|support.replies.ticket_number",
+        "n|col|support.tickets.number",
+        "e|uniqueness|support.tickets.number"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "support",
+        "replies"
+      ],
+      "writes": [
+        "s|fk|support.replies.replies_answers_messages_id_fkey",
+        "n|fk|support.replies.replies_answers_messages_id_fkey",
+        "e|fk|support.replies.replies_answers_messages_id_fkey",
+        "n|con|support.replies.replies_answers_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|support.replies",
+        "n|sch|support",
+        "n|tbl|support.messages",
+        "n|sch|support",
+        "n|col|support.replies.answers",
+        "n|col|support.messages.id",
+        "e|uniqueness|support.messages.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "name": "sendings",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "name": "replies",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "reply_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "ticket_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'sending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "tried_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "failure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "message_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "sent_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "ticket_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "answers",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "written_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "sendings_ticket",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "replies_ticket",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "replies_answers",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "answers",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "sendings_reply_id_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reply_id"
+        ],
+        "schemaTo": "support",
+        "tableTo": "replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "sendings_ticket_number_tickets_number_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_number"
+        ],
+        "schemaTo": "support",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "number"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "replies_ticket_number_tickets_number_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_number"
+        ],
+        "schemaTo": "support",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "number"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "replies_answers_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "answers"
+        ],
+        "schemaTo": "support",
+        "tableTo": "messages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "sendings_pkey",
+        "columns": [
+          "reply_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "replies",
+        "name": "replies_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "sendings_state",
+        "value": "\"state\" in ('sending', 'sent', 'failed') and (\"state\" = 'failed') = (\"failure\" is not null) and (\"state\" = 'sent') = (\"sent_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "sendings",
+        "name": "sendings_failure",
+        "value": "\"failure\" in ('not set up', 'address refused', 'too many', 'refused')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

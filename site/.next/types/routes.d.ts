@@ -29,6 +29,7 @@ declare namespace VinextRouteTypes {
     | '/'
     | '/articles'
     | '/articles/[slug]'
+    | '/connect-again'
     | '/season-log'
     | '/season-log/[slug]'
     | '/season-log/confirmed'
@@ -43,6 +44,7 @@ declare namespace VinextRouteTypes {
     | '/articles'
     | '/articles/[slug]'
     | '/articles/rss.xml'
+    | '/connect-again'
     | '/season-log'
     | '/season-log/[slug]'
     | '/season-log/confirmed'
@@ -55,6 +57,7 @@ declare namespace VinextRouteTypes {
     '/articles': {}
     '/articles/[slug]': { slug: string }
     '/articles/rss.xml': {}
+    '/connect-again': {}
     '/season-log': {}
     '/season-log/[slug]': { slug: string }
     '/season-log/confirmed': {}

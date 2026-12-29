@@ -18,6 +18,7 @@ import {
   requireBetterStackToken,
   StatusPage,
 } from './deploy/better-stack'
+import { SUPPORT_ADDRESS } from './domain/platform/email'
 import {
   apiObservability,
   grafanaDestinations,
@@ -753,6 +754,10 @@ export default Alchemy.Stack(
           jobs,
           named(consoleWrangler.services, 'binding', 'REVENUECAT').entrypoint
         ),
+        // Until the owner has set the domain up for sending, as first_deploy.md describes, each send is refused and the console says so.
+        EMAIL: Cloudflare.Email.SendEmail('EMAIL', {
+          allowedSenderAddresses: [SUPPORT_ADDRESS],
+        }),
       },
     })
     // Email to support comes in here, through a login that adds tickets and reads nothing anyone wrote.

@@ -81,7 +81,6 @@ It holds no training, no email and no Clerk ID, and all of it is sealed with `PR
   So erasing waits for each one already running, and each one after sees the rows gone.
   Test: `waits for the page being fetched, and leaves none of its Activities behind`.
 - **No request makes the User a new Athlete.** signIn refuses a User in `athletes.erased_users` with 401, which the app treats as signed out.
-  The row holds the User's Clerk ID and when they were erased, nothing else, and the nightly run forgets it once it is a day old.
   Tests: `finishes at Clerk on a retry once the rows are already gone, and no request meanwhile makes the Athlete again` and `is forgotten a day after erasing, and remembered until then`.
 
 ## Each context's eraser
@@ -96,15 +95,15 @@ An eraser names every table a context keeps an Athlete's rows in, and deletes th
 ## The audit log
 
 What an operator did stays on record after the Athlete is gone, as the [audit log](../console/README.md) promises, but no longer names them.
-The erasing transaction gives all their lines one new random ID, kept nowhere else, and marks them `erased`.
+The erasing transaction gives all their lines one new random ID and marks them `erased`.
 
-- **A failed erasure changes nothing.** The lines move back with everything else in the transaction, and the retry moves them to another random ID.
+- **A failed erasure changes nothing.** The lines move back with everything else in the transaction, and the retry moves them to another.
 - **No line written meanwhile keeps the real ID.** An operator's look shares the User's lock, as every transaction for them does.
   Test: `waits for a look already open, so its line cannot keep the real ID, and lets none start after`.
 
 ## The role
 
-Everything is deleted as `trainwise_erasure`, so an eraser with a wrong filter still reaches only the Athlete being erased.
+Everything is deleted as `trainwise_erasure`, so a wrong filter still reaches only the Athlete being erased.
 
 - **It deletes, and reads no more than the column each delete is filtered by**, on every table an eraser names, through policies that hold it to the Athlete whose User the transaction names.
 - **It changes only the audit log**, moving that Athlete's own lines to an ID that is not theirs, marked erased.
@@ -128,8 +127,9 @@ Tests: `only deletes, and moves audit lines off the Athlete, reading no more tha
   Hevy lists TrainWise among their connected apps until they remove it.
 - **Messages in flight.** One already in Cloudflare's queue still arrives, carrying the Athlete's ID and never their data, finds no Athlete and does nothing.
   The queue forgets it within its 4 days, and its handled record, which holds only a random ID, goes after 14.
-- **A support Ticket no Athlete was found for,** when the User was deleted at Clerk, which then names no address, or when the email came as they were being erased or later.
+- **A support Ticket no Athlete was found for, with its replies,** when the User was deleted at Clerk, which then names no address, or when the email came during the erasure or later.
   It goes after [12 months](../support/README.md#limits).
+- **At Cloudflare, [support's email](../support/README.md):** its log's addresses and subjects for 31 days, an address that refused one for a week or longer, and sent emails for seven days while Email preview is on.
 - **Workflows.** A History Import's instance is named after the Athlete's ID and when they connected, and keeps them as its parameters, until Cloudflare's retention for Workflow instances removes it.
 
 An erasure logs no ID, and [nothing logged holds a person's data](../../README.md#errors-and-sentry).

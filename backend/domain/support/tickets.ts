@@ -11,6 +11,7 @@ import { asc, desc, eq, sql } from 'drizzle-orm'
 import { limitQueries, recordAudit } from '@/domain/console'
 import type { TicketsConnection, Transaction } from '@/domain/db/connection'
 
+import { repliesOf } from './replies'
 import { ticketMessages, tickets } from './tables'
 
 const PAGE = 50
@@ -157,6 +158,7 @@ export const openTicket = (
           ...row,
           receivedAt: row.receivedAt.toISOString(),
         })),
+        replies: await repliesOf(tx, number),
       }
     }
   )
