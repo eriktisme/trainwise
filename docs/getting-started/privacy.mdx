@@ -1,12 +1,14 @@
 ---
 title: 'Your data and privacy'
-description: 'What TrainWise uses, what it sends and where, how to change your answers, and how to delete your account.'
+description: 'What TrainWise uses, what it sends and where, how to change your answers, and how to download everything or delete your account.'
 keywords:
   [
     'privacy',
     'health data',
     'consent',
     'delete account',
+    'download data',
+    'GDPR',
     'Anthropic',
     'analytics',
     'error reports',
@@ -171,6 +173,34 @@ You can also make a token there, so a script of your own can fetch the same copy
 - TrainWise notes when it last fetched your copy and shows it to you, so you can tell if someone else is using it.
 - TrainWise keeps only a fingerprint of it, which cannot be turned back into the token, so it is shown once, and a copy of TrainWise's database would not open your data.
 - Deleting your account deletes it too.
+
+## Download everything
+
+**Download everything** in the account menu gives you everything TrainWise keeps about you, as one JSON file:
+
+- your email, your profile, thresholds and zones, and your answers about privacy
+- your goal events, availability and time off
+- every version of your plan, every change TrainWise proposed and your answer, and your forecasts
+- your activities, and how hard you said each one felt
+- your sleep, heart rate, HRV and other health values, your check-ins and the pain you reported
+- what you asked the Coach, and what it answered
+- your connections, what TrainWise sent to them, your subscription and the history of your account
+
+Left out:
+
+- the keys to your Intervals.icu and Hevy accounts, and your token for scripts
+- the notes the Coach works from, and what its answers cost TrainWise
+- TrainWise's own records of background work, and of when someone at TrainWise opened your account to help you
+
+What PostHog, Sentry, Grafana Cloud, RevenueCat and Brevo keep is not in the file either.
+
+1. Open the account menu and tap **Download everything**.
+2. Tap **Download**.
+3. Choose where it goes, such as **Save to Files**.
+
+The file is made on TrainWise's server, so it needs a signal, and years of training can take a minute.
+It holds your health data, so save it somewhere only you can open.
+TrainWise removes its own copy from your phone once you close the share sheet.
 
 ## Delete your account
 
