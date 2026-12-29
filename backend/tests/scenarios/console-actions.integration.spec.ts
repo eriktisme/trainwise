@@ -80,13 +80,15 @@ describe('doing something again from the console', () => {
     const { activities: before } = await checksOf()
     await athletes.fake('/_fake/activities/upload', { id: 'i901' })
 
+    const minute = () => Math.floor(Date.now() / 60_000)
+    const pressedIn = minute()
     const [one, two] = [await again('activities'), await again('activities')]
+    const sameMinute = minute() === pressedIn
 
-    // The second may fall in the next minute, and then asks for itself.
     const asked = await asksOf(athleteId, 'catch up activities')
-    expect(asked).toHaveLength(two.alreadyAsked ? 1 : 2)
+    expect(asked).toHaveLength(sameMinute ? 1 : 2)
     expect(one).toMatchObject({ outcome: 'done', alreadyAsked: false })
-    expect(two.outcome).toBe('done')
+    expect(two).toMatchObject({ outcome: 'done', alreadyAsked: sameMinute })
     const newest = (activities: typeof before) =>
       'newActivityAt' in activities
         ? Date.parse(activities.newActivityAt ?? '')
