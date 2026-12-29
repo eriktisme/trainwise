@@ -1,6 +1,6 @@
 import type { TimelineEvent, TimelineKind, TimelineWhat } from '@repo/contracts'
 
-import { formatDate } from '../../../../../audit/time'
+import { formatDate, formatDay } from '../../../../../audit/time'
 import { ACTION_WORDS, REASON_WORDS } from '../../../../../audit/words'
 import { dollars, failureWords, PROVIDER_NAMES } from '../../checks/words'
 
@@ -24,8 +24,8 @@ export const NONE_WORDS: Readonly<Record<TimelineFilter, string>> = {
   coach: 'They have no turn with the Coach.',
   activity: 'No Activity is stored for them.',
   delivery: 'No Delivery is on record.',
-  connection: 'They have no Connection now. One they removed leaves no trace.',
-  subscription: 'No subscription of theirs is on record as ended.',
+  connection: 'They have no Connection now. An earlier one leaves no trace.',
+  subscription: 'No access through RevenueCat is on record as ended.',
   support: 'Nobody has looked at them.',
 }
 
@@ -89,7 +89,8 @@ export const said = (event: TimelineWhat | TimelineEvent): Said => {
     case 'activity':
       return {
         ...plain,
-        what: `${SPORT_WORDS[event.sport]} of ${formatDate(event.date)} arrived`,
+        // With its year, since an Import brings in Activities from long before.
+        what: `${SPORT_WORDS[event.sport]} of ${formatDay(event.date)} arrived`,
         detail: event.unmatched ? 'Unmatched Activity' : null,
         flag: event.unmatched ? 'waits' : null,
       }
@@ -118,7 +119,7 @@ export const said = (event: TimelineWhat | TimelineEvent): Said => {
         flag: event.became === 'lost' ? 'wrong' : null,
       }
     case 'subscription':
-      return { ...plain, what: 'Subscription ended' }
+      return { ...plain, what: 'Access through RevenueCat ended' }
   }
   const { action, operator, reason, ticketNumber } = event
   const ticket = ticketNumber === null ? '' : `, ticket ${ticketNumber}`

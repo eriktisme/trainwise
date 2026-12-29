@@ -141,10 +141,10 @@ const TimelinePanel = ({
       )}
       <More list={list} />
       <p className="max-w-2xl text-pretty text-muted">
-        TrainWise does not record sign-ins, a removed Connection, or when a
-        subscription started or renewed. It keeps only the last time each
-        Provider was connected and lost, and the last change of each Delivery
-        until its day has passed.
+        TrainWise keeps no time for sign-ins, an earlier Connection, or a
+        subscription starting or renewing. A Delivery shows only its last
+        change, and nothing once its Workout leaves the plan or its day has
+        passed. Answers to Threshold Proposals are not listed.
       </p>
     </div>
   )

@@ -1,4 +1,5 @@
 import {
+  ACCESS_LEEWAY_MS,
   type AccessEnded,
   accessEnded,
   type Entitlement,
@@ -152,14 +153,27 @@ export const athletesWithoutAccess = async (
   return rows.map(({ athleteId }) => athleteId)
 }
 
-/** For the support console: when RevenueCat's last answer says their access through a subscription ended; null while it gives access or never did. */
-export const subscriptionEndedAtOf = async ({
-  tx,
-  athleteId,
-}: ConsoleScope): Promise<Date | null> => {
+/**
+ * For the support console: when the access RevenueCat gave, bought or
+ * granted, ended; null while it goes on or never began. An end not read again
+ * since counts too, after the leeway a renewal has, which a granted one is
+ * given as well, since the console may not read which it was.
+ */
+export const revenueCatAccessEndedAtOf = async (
+  { tx, athleteId }: ConsoleScope,
+  now: Date
+): Promise<Date | null> => {
   const [ended] = await tx
     .select({ at: entitlements.endsAt })
     .from(entitlements)
-    .where(and(eq(entitlements.athleteId, athleteId), not(entitlements.active)))
+    .where(
+      and(
+        eq(entitlements.athleteId, athleteId),
+        or(
+          not(entitlements.active),
+          lte(entitlements.endsAt, new Date(now.getTime() - ACCESS_LEEWAY_MS))
+        )
+      )
+    )
   return ended?.at ?? null
 }

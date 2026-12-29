@@ -250,7 +250,20 @@ describe('the Timeline tab', () => {
       ownerUrl,
       `insert into coaching.turns (id, athlete_id, conversation_id, question, asked_at)
        select gen_random_uuid(), $1, gen_random_uuid(), '', timestamptz '2026-12-01T08:00:00Z' + n * interval '1 minute' from generate_series(0, $2::int) as n`,
-      [athleteId, MOST_EVENTS]
+      [athleteId, MOST_EVENTS + 1]
+    )
+    // Stored in the opposite order to the days they were done, as an Import does.
+    await asOwner(
+      ownerUrl,
+      `insert into training.activities (id, athlete_id, sport, name, duration_seconds, training_load, started_at, created_at)
+       select gen_random_uuid(), $1, 'running', '', 3600, 50, timestamptz '2026-05-31T08:00:00Z' - n * interval '1 day', timestamptz '2026-06-01T08:00:00Z' + n * interval '1 minute' from generate_series(0, $2::int) as n`,
+      [athleteId, MOST_EVENTS + 1]
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into console.audit_lines (athlete_id, operator, action, reason, at)
+       select $1, $2, 'opened_athlete', 'incident', timestamptz '2026-07-01T08:00:00Z' + n * interval '1 minute' from generate_series(0, $3::int) as n`,
+      [athleteId, OPERATOR, MOST_EVENTS]
     )
 
     const { events } = await timelineOf(athleteId)
@@ -261,13 +274,33 @@ describe('the Timeline tab', () => {
       'plan',
       ...Array.from({ length: MOST_EVENTS - 2 }, () => 'coach'),
     ])
-    expect(events.coach.more).toBe(true)
-    expect(events.plan.more).toBe(true)
-    expect(events.plan.rows).toHaveLength(MOST_EVENTS)
-    expect(events.plan.rows[0]).toMatchObject({
-      became: 'declined',
-      at: '2026-12-20T08:00:00.000Z',
-    })
-    expect(events.support).toMatchObject({ more: false })
+    const { plan, coach, activity, support } = events
+    expect([plan, coach, activity, support]).toMatchObject(
+      Array.from({ length: 4 }, () => ({ more: true }))
+    )
+    expect(plan.rows.slice(0, 3).map(line)).toEqual([
+      '2026-12-20 plan proposal declined',
+      '2026-05-12 plan proposal declined',
+      '2026-05-12 plan proposal drafted',
+    ])
+    expect(coach.rows[0]?.at).toBe('2026-12-01T09:41:00.000Z')
+    expect(activity.rows[0]?.at).toBe('2026-06-01T09:41:00.000Z')
+    expect(support.rows[1]?.at).toBe('2026-07-01T09:40:00.000Z')
+  })
+
+  it('counts access that ran out and was not read again since, once a renewal had its hour', async () => {
+    const athleteId = await signUp('user_ran_out')
+    const endedAgo = async (ago: string) => {
+      await asOwner(
+        ownerUrl,
+        `insert into athletes.entitlements (athlete_id, active, ends_at) values ($1, true, now() - $2::interval)
+         on conflict (athlete_id) do update set ends_at = excluded.ends_at`,
+        [athleteId, ago]
+      )
+      return (await timelineOf(athleteId)).events.subscription.rows.length
+    }
+
+    expect(await endedAgo('59 minutes')).toBe(0)
+    expect(await endedAgo('61 minutes')).toBe(1)
   })
 })

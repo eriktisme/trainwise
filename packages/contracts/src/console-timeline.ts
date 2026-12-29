@@ -44,7 +44,7 @@ export type TimelineWhat =
       readonly provider: ConsoleConnection['provider']
       readonly became: 'made' | 'lost'
     }
-  /** The end of their access through a subscription, the only change of one whose time is stored. */
+  /** The end of access RevenueCat gave, bought or granted, the only change of it whose time is stored. */
   | { readonly kind: 'subscription'; readonly became: 'ended' }
   | ({ readonly kind: 'support' } & Pick<
       AuditLine,

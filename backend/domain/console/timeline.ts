@@ -8,7 +8,10 @@ import {
 } from '@repo/contracts'
 import { desc, eq } from 'drizzle-orm'
 
-import { subscriptionEndedAtOf, timeZoneOf } from '@/domain/contexts/athletes'
+import {
+  revenueCatAccessEndedAtOf,
+  timeZoneOf,
+} from '@/domain/contexts/athletes'
 import { turnCostsOf } from '@/domain/contexts/coaching'
 import {
   proposalAnswersOf,
@@ -126,8 +129,8 @@ const SOURCES: {
         ]
       }
     ),
-  subscription: async (scope) => {
-    const at = await subscriptionEndedAtOf(scope)
+  subscription: async (scope, now) => {
+    const at = await revenueCatAccessEndedAtOf(scope, now)
     return at === null ? [] : [{ kind: 'subscription', became: 'ended', at }]
   },
   support: async ({ tx, athleteId }) =>

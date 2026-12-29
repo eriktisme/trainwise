@@ -33,6 +33,17 @@ describe('an event on the Timeline', () => {
     ).toMatchObject({ detail: 'Never finished', flag: 'wrong' })
   })
 
+  it('gives the year of an Activity, which an Import may bring in long after', () => {
+    expect(
+      said({
+        kind: 'activity',
+        date: '2017-12-20',
+        sport: 'running',
+        unmatched: false,
+      }).what
+    ).toBe('Run of 20 December 2017 arrived')
+  })
+
   it('never shows a Coach turn that cost something as free, nor a running one as settled', () => {
     const cost = (costMicros: number, heldMicros = 0) =>
       said({ kind: 'coach', costMicros, heldMicros }).detail
