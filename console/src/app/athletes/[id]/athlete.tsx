@@ -10,14 +10,20 @@ import { formatDay } from '../../../audit/time'
 import { whyWords } from '../../../audit/words'
 import { openAthlete } from './actions'
 import { ChecksAndActions } from './do-again/do-again'
+import { useFromSearch } from './opened-athletes'
 import { AthleteTabs } from './tabs/athlete-tabs'
 
-/** One Athlete, shown only once the operator says why. */
+/** One Athlete, shown only once the operator says why, here or in the search that found them. */
 export const Athlete = ({ id }: { readonly id: string }) => {
+  const fromSearch = useFromSearch().byId[id]
   const [opened, open, opening] = useActionState(
     openAthlete.bind(null, id),
     null
   )
+  if (fromSearch !== undefined)
+    return (
+      <Opened key={fromSearch.at} page={fromSearch.page} why={fromSearch.why} />
+    )
   if (opened?.status === 'opened')
     return <Opened page={opened.page} why={opened.why} />
   return (
@@ -38,6 +44,8 @@ export const Athlete = ({ id }: { readonly id: string }) => {
   )
 }
 
+const focus = (heading: HTMLElement | null) => heading?.focus()
+
 const Opened = ({
   page: { athlete, checks },
   why,
@@ -47,7 +55,14 @@ const Opened = ({
 }) => (
   <>
     <div className="flex items-center gap-2">
-      <h1 className="mr-1 text-xl font-semibold">Athlete</h1>
+      {/* What was pressed is gone, so the keyboard and a screen reader go on from here. */}
+      <h1
+        ref={focus}
+        tabIndex={-1}
+        className="mr-1 text-xl font-semibold outline-none"
+      >
+        Athlete
+      </h1>
       {athlete.synthetic && <Badge variant="secondary">Synthetic</Badge>}
       {'on' in checks.coach && (
         <Badge variant="secondary">

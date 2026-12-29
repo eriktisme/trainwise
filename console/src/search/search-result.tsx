@@ -1,8 +1,7 @@
-import { Badge } from '@repo/ui/components/badge'
 import type { ReactNode } from 'react'
 
-import { formatDay } from '../audit/time'
 import type { SearchAnswer } from './actions'
+import { FoundAthlete } from './found-athlete'
 
 const Nothing = ({
   title,
@@ -20,30 +19,14 @@ const Nothing = ({
 /** What a search answered; `failed` is a fault, which like an unreachable Clerk never reads as there being no Athlete. */
 export const SearchResult = ({
   answer,
+  asked,
 }: {
   readonly answer: SearchAnswer | { readonly outcome: 'failed' }
+  readonly asked: FormData
 }) => {
   switch (answer.outcome) {
     case 'found':
-      return (
-        <a
-          href={`/athletes/${answer.athlete.id}`}
-          className="-m-2 block rounded-lg p-2 outline-none hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <span className="flex items-center gap-2">
-            <span className="font-medium text-primary">Open the Athlete</span>
-            {answer.athlete.synthetic && (
-              <Badge variant="secondary">Synthetic</Badge>
-            )}
-          </span>
-          <span className="mt-1 block text-muted">
-            Signed up {formatDay(answer.athlete.signedUpAt)}
-          </span>
-          <span className="mt-1 block font-mono text-xs text-muted">
-            {answer.athlete.id}
-          </span>
-        </a>
-      )
+      return <FoundAthlete athlete={answer.athlete} asked={asked} />
     case 'not found':
       return (
         <Nothing title="No Athlete with that email, id or ticket">

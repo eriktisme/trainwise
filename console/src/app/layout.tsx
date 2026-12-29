@@ -3,6 +3,7 @@ import favicon from '@repo/brand/logo/favicon.svg?url'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
 
+import { OpenedAthletes } from './athletes/[id]/opened-athletes'
 import './globals.css'
 
 export const metadata = {
@@ -18,7 +19,7 @@ const RootLayout = ({ children }: { readonly children: ReactNode }) => {
   return (
     <html lang="en">
       <body className="m-0 min-h-screen bg-background font-sans text-foreground antialiased">
-        {children}
+        <OpenedAthletes>{children}</OpenedAthletes>
       </body>
     </html>
   )
