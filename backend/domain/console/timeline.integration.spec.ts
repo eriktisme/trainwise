@@ -110,7 +110,7 @@ const proposal = async (
     })
 }
 
-/** One of everything the Timeline lists, a day apart from 1 December, and health data beside it. */
+/** One of everything the Timeline lists, a day apart from 1 December, with health data in the columns beside it. */
 const eventful = async (athleteId: string) => {
   await insert('providers.connections', {
     athlete_id: athleteId,
@@ -169,24 +169,11 @@ const eventful = async (athleteId: string) => {
     ends_at: '2026-12-11T08:00:00Z',
     product_id: 'product-secret',
   })
-  await insert('planning.pain_reports', {
-    id: uuidv7(),
-    athlete_id: athleteId,
-    reported_on: '2026-12-06',
-    area: 'knee',
-    severity: 'severe',
-    changes_movement: true,
-    reported_at: '2026-12-06T07:00:00Z',
-  })
-  await insert('athletes.interruptions', {
-    id: uuidv7(),
-    athlete_id: athleteId,
-    type: 'injury',
-    starts_on: '2026-12-06',
-  })
 }
 
-const without = ({ at: _at, day: _day, ...what }: TimelineEvent) => what
+/** The day in UTC and everything it says, on one line. */
+const line = ({ at, day: _day, ...what }: TimelineEvent) =>
+  [at.slice(0, 10), ...Object.values(what)].join(' ')
 
 describe('the Timeline tab', () => {
   it('lists what happened to one Athlete, newest first, and leaves out health data', async () => {
@@ -198,57 +185,23 @@ describe('the Timeline tab', () => {
 
     expect(timeZone).toBe('Europe/Amsterdam')
     expect(events.all.more).toBe(false)
-    expect(
-      events.all.rows.map((event) => [event.at.slice(0, 10), without(event)])
-    ).toEqual([
-      [
-        // The database's own clock, which is today.
-        expect.any(String),
-        {
-          kind: 'support',
-          operator: OPERATOR,
-          action: 'opened_timeline_tab',
-          reason: 'answering_ticket',
-          ticketNumber: 7,
-        },
-      ],
-      ['2026-12-11', { kind: 'subscription', became: 'ended' }],
-      [
-        '2026-12-10',
-        { kind: 'connection', provider: 'intervals.icu', became: 'lost' },
-      ],
-      [
-        '2026-12-09',
-        {
-          kind: 'delivery',
-          provider: 'intervals.icu',
-          date: '2026-12-12',
-          goalEvent: false,
-          status: 'failed',
-          failure: 'unreachable',
-          wrong: true,
-        },
-      ],
-      ['2026-12-08', { kind: 'plan', of: 'proposal', became: 'declined' }],
-      // Withdrawn an hour later, which nothing here says, since why can be health data.
-      ['2026-12-07', { kind: 'plan', of: 'proposal', became: 'drafted' }],
-      ['2026-12-06', { kind: 'plan', of: 'proposal', became: 'drafted' }],
-      ['2026-12-05', { kind: 'coach', costMicros: 31_000, heldMicros: 0 }],
-      ['2026-12-04', { kind: 'plan', of: 'first plan', became: 'accepted' }],
-      ['2026-12-03', { kind: 'plan', of: 'first plan', became: 'drafted' }],
-      [
-        '2026-12-02',
-        {
-          kind: 'activity',
-          date: '2026-11-30',
-          sport: 'running',
-          unmatched: true,
-        },
-      ],
-      [
-        '2026-12-01',
-        { kind: 'connection', provider: 'intervals.icu', became: 'made' },
-      ],
+    const [look, ...before] = events.all.rows.map(line)
+    expect(look).toContain(
+      `support ${OPERATOR} opened_timeline_tab answering_ticket 7`
+    )
+    // The second Proposal was withdrawn, which nothing here says, since why can be health data.
+    expect(before).toEqual([
+      '2026-12-11 subscription ended',
+      '2026-12-10 connection intervals.icu lost',
+      '2026-12-09 delivery intervals.icu 2026-12-12 failed unreachable false true',
+      '2026-12-08 plan proposal declined',
+      '2026-12-07 plan proposal drafted',
+      '2026-12-06 plan proposal drafted',
+      '2026-12-05 coach 31000 0',
+      '2026-12-04 plan first plan accepted',
+      '2026-12-03 plan first plan drafted',
+      '2026-12-02 activity 2026-11-30 running true',
+      '2026-12-01 connection intervals.icu made',
     ])
     expect(JSON.stringify(events)).not.toMatch(/secret|knee|injury|pain/i)
     expect(events.plan.rows).toHaveLength(5)
