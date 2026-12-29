@@ -44,9 +44,18 @@ export const SearchResult = ({
           </span>
         </a>
       )
+    case 'ticket':
+      return (
+        <a
+          href={`/tickets/${answer.ticketNumber}`}
+          className="-m-2 block rounded-lg p-2 font-medium text-primary outline-none hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Open ticket {answer.ticketNumber}
+        </a>
+      )
     case 'not found':
       return (
-        <Nothing title="No Athlete with that email, id or ticket">
+        <Nothing title="No Athlete or ticket found">
           They may have signed up with a second email, or never confirmed this
           one. Ask which email they sign in with.
         </Nothing>

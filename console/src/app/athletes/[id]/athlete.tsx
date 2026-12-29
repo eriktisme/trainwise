@@ -13,19 +13,27 @@ import { ChecksAndActions } from './do-again/do-again'
 import { AthleteTabs } from './tabs/athlete-tabs'
 
 /** One Athlete, shown only once the operator says why. */
-export const Athlete = ({ id }: { readonly id: string }) => {
+export const Athlete = ({
+  id,
+  answering,
+}: {
+  readonly id: string
+  /** The ticket this Athlete is shown beside, filled in as the reason. */
+  readonly answering?: number
+}) => {
+  const Heading = answering === undefined ? 'h1' : 'h2'
   const [opened, open, opening] = useActionState(
     openAthlete.bind(null, id),
     null
   )
   if (opened?.status === 'opened')
-    return <Opened page={opened.page} why={opened.why} />
+    return <Opened page={opened.page} why={opened.why} Heading={Heading} />
   return (
     <>
-      <h1 className="text-xl font-semibold">Open an Athlete</h1>
+      <Heading className="text-xl font-semibold">Open an Athlete</Heading>
       <p className="mt-2 font-mono text-sm text-muted">{id}</p>
       <form action={open} className="mt-6 flex flex-col items-start gap-6">
-        <ReasonPicker />
+        <ReasonPicker answering={answering} />
         <Button type="submit" disabled={opening}>
           {opening ? 'Opening' : 'Open'}
         </Button>
@@ -41,13 +49,15 @@ export const Athlete = ({ id }: { readonly id: string }) => {
 const Opened = ({
   page: { athlete, checks },
   why,
+  Heading,
 }: {
   readonly page: AthletePage
   readonly why: AuditWhy
+  readonly Heading: 'h1' | 'h2'
 }) => (
   <>
     <div className="flex items-center gap-2">
-      <h1 className="mr-1 text-xl font-semibold">Athlete</h1>
+      <Heading className="mr-1 text-xl font-semibold">Athlete</Heading>
       {athlete.synthetic && <Badge variant="secondary">Synthetic</Badge>}
       {'on' in checks.coach && (
         <Badge variant="secondary">
