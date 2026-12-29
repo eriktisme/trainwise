@@ -428,6 +428,12 @@ A copy of the **Athlete**'s own training story for a range of **Weeks**, as one 
 Making one changes nothing.
 _Avoid_: download, backup, dump, report
 
+**Data Copy**:
+Everything TrainWise keeps about the **Athlete**, as one file they download from the account menu: every record as it is kept, without the keys to their other accounts.
+Where an **Export** tells the training story of a range of **Weeks**, a **Data Copy** leaves nothing out to read more easily.
+On screen it is called Download everything, which says what the person gets.
+_Avoid_: export, backup, dump, archive
+
 **Export Token**:
 A personal key the **Athlete** makes on the phone so a script of their own can fetch their **Export** without signing in.
 It can read the **Export** and nothing else, lasts 90 days unless renewed, and is deleted at any time; TrainWise keeps only a fingerprint of it, so it is shown once, and when it last fetched the **Export**, so a use the **Athlete** does not recognise shows.

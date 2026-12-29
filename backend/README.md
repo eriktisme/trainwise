@@ -4,10 +4,10 @@ The API the TrainWise app talks to, the database behind it, and the work that ha
 
 It keeps each athlete's training, builds their Season Plan, brings in what they did from Intervals.icu and Hevy, and answers as the Coach.
 What TrainWise does for the athlete is in the [docs for athletes](../docs/README.md), and what each word means in [`GLOSSARY.md`](../GLOSSARY.md).
-This README covers how to run, test and deploy the backend, and the rules no single file says.
+This README covers running, testing and deploying the backend, and the rules no single file says.
 
 It is a Hono app on Cloudflare Workers with Postgres on Neon.
-Alchemy deploys all of it, from TypeScript that is type-checked with the code it deploys.
+Alchemy deploys it, from TypeScript type-checked with the code.
 
 ```mermaid
 flowchart LR
@@ -59,6 +59,7 @@ flowchart LR
 | `domain/engine`     | The Training Engine                                                     |
 | `domain/outbox`     | The outbox, its relay and handling once                                 |
 | `domain/erasure`    | Erasing an account                                                      |
+| `domain/data-copy`  | The Data Copy                                                           |
 | `domain/console`    | The audit log and what the console reads                                |
 | `domain/db`         | The connection, the migrations and the roles                            |
 | `domain/simulation` | The Synthetic Athletes and their seasons                                |
@@ -139,9 +140,9 @@ Step 8e of [`first_deploy.md`](first_deploy.md#8e-grafana-cloud-the-service-leve
 
 The app signs people in with Clerk and sends each request its Clerk session token, which the API checks against Clerk's public key, so no request waits on a call to Clerk.
 
-The API calls Clerk only to delete the User of an Athlete who [erases their account](domain/erasure/README.md), add an address to the waitlist and pick offerings.
+The API calls Clerk only to delete the User of an Athlete who [erases their account](domain/erasure/README.md), read the email of one who [downloads everything](domain/data-copy/README.md), add an address to the waitlist and pick offerings.
 The trainwise.dev site, in [`site/`](../site/README.md), hands that address to the API's `Waitlist` entrypoint over a service binding, so the site's Worker holds no secret and `api.trainwise.dev` gains no public route.
-The API asks Cloudflare Turnstile whether a person sent the form before it calls Clerk.
+The API first asks Cloudflare Turnstile whether a person sent the form.
 
 ### Export Tokens
 
@@ -228,7 +229,7 @@ To rehearse a change to the Coach for free, run `pnpm --filter backend coach:eva
 ## Contexts
 
 The backend is split into bounded contexts: areas that each own a part of TrainWise, its rules and its tables.
-There are seven, each with a README of its own: [`athletes`](domain/contexts/athletes/README.md), [`coaching`](domain/contexts/coaching/README.md), [`planning`](domain/contexts/planning/README.md), [`training`](domain/contexts/training/README.md), [`wellness`](domain/contexts/wellness/README.md), [`providers`](domain/contexts/providers/README.md) and [`sync`](domain/contexts/sync/README.md).
+Each of the seven has a README: [`athletes`](domain/contexts/athletes/README.md), [`coaching`](domain/contexts/coaching/README.md), [`planning`](domain/contexts/planning/README.md), [`training`](domain/contexts/training/README.md), [`wellness`](domain/contexts/wellness/README.md), [`providers`](domain/contexts/providers/README.md) and [`sync`](domain/contexts/sync/README.md).
 
 A context has up to four layers:
 
@@ -243,7 +244,7 @@ A change the Athlete makes in the app arrives as a Command, which `sync` hands t
 Each context keeps its tables in its own Postgres schema, named after it, and only its adapters touch it.
 A row that refers to another context's record keeps its ID, without a foreign key, so each context's tables can change without migrating another's.
 
-Three parts sit outside the contexts: the [Training Engine](domain/engine/README.md), a pure library that builds a Season Plan the same way from the same inputs, [erasing an account](domain/erasure/README.md), which reaches into every context, and [the audit log](domain/console/README.md), the record of what operators did in the support console.
+Four parts sit outside the contexts: the [Training Engine](domain/engine/README.md), a pure library that builds a Season Plan the same way from the same inputs, [erasing an account](domain/erasure/README.md) and [the Data Copy](domain/data-copy/README.md), which reach into every context, and [the audit log](domain/console/README.md) of what operators did.
 
 ## Keeping each athlete's data their own
 
@@ -661,6 +662,7 @@ The budgets are in `workers/api/wrangler.json`, and the reasons for them beside 
 | Drafts of a Season Plan                            | 3        | `DRAFTS_LIMIT`         |
 | What-ifs                                           | 20       | `SCENARIOS_LIMIT`      |
 | Exports and Export Token changes                   | 10       | `EXPORTS_LIMIT`        |
+| Data Copies                                        | 3        | `DATA_COPY_LIMIT`      |
 | Paywall openings                                   | 10       | `OFFERING_LIMIT`       |
 | Purchase checks                                    | 5        | `ENTITLEMENT_LIMIT`    |
 

@@ -214,6 +214,33 @@ export const isOnWaitlist = async (
   return { outcome: 'not on waitlist' }
 }
 
+export type ClerkEmails =
+  | { readonly outcome: 'found'; readonly emails: readonly string[] }
+  | Extract<WaitlistLookup, { outcome: 'unavailable' | 'refused' }>
+
+/** Every address the User has at Clerk, which alone keeps them; none for a User Clerk does not have. */
+export const emailsOf = async (
+  settings: ClerkSettings,
+  userId: string,
+  fetcher: typeof fetch = fetch
+): Promise<ClerkEmails> => {
+  if (settings.apiUrl === '' || settings.secretKey === '')
+    throw new Error('Clerk is not configured for this Worker.')
+  const user = await getFromClerk(
+    settings,
+    `/v1/users/${encodeURIComponent(userId)}`,
+    ClerkUser,
+    fetcher
+  )
+  if (user.outcome === 'refused' && user.status === 404)
+    return { outcome: 'found', emails: [] }
+  if (user.outcome !== 'got') return user
+  return {
+    outcome: 'found',
+    emails: user.body.email_addresses.map(({ email_address }) => email_address),
+  }
+}
+
 export type ClerkWebhook =
   | { readonly outcome: 'refused' }
   /** No signing secret, or one not shaped as Clerk's, so no webhook can be checked until someone fixes it. */

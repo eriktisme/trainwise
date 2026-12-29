@@ -1,4 +1,5 @@
 import type { Command, CommandAnswer } from '@repo/contracts'
+import { type Copier, copied } from '@/domain/db/copier'
 import { eraserOf } from '@/domain/db/eraser'
 import { handledCommands, latestChanges } from './adapters/tables'
 
@@ -54,3 +55,8 @@ export const handleCommands = ({
 
 /** Forgets every Command an Athlete whose account is erased sent, and when they last changed what. */
 export const syncEraser = eraserOf(handledCommands, latestChanges)
+
+export const syncCopier: Copier = [
+  copied(handledCommands),
+  copied(latestChanges),
+]

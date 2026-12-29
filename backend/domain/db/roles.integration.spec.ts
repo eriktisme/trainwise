@@ -706,6 +706,11 @@ describe('the API and what is mirrored', () => {
         columns: 'every column',
       },
       {
+        table: 'athletes.account_history',
+        privilege: 'SELECT',
+        columns: 'every column',
+      },
+      {
         table: 'athletes.athlete_profiles',
         privilege: 'INSERT',
         columns: 'athlete_id',

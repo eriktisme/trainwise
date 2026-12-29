@@ -7,6 +7,7 @@ import type {
   Transaction,
   UserScope,
 } from '@/domain/db/connection'
+import { type Copier, copied } from '@/domain/db/copier'
 import { type Eraser, eraserOf, tableName } from '@/domain/db/eraser'
 
 import { addSynthetic, type AddedSynthetic } from './app/add-synthetic'
@@ -372,6 +373,20 @@ export const athletesEraser: Eraser = {
     await athlete.tx.delete(athletes).where(eq(athletes.id, athlete.athleteId))
   },
 }
+
+export const athletesCopier: Copier = [
+  copied(athletes, { whose: athletes.id }),
+  copied(athleteProfiles),
+  copied(accountHistory),
+  copied(entitlements),
+  copied(exportTokens, { leaveOut: ['tokenHash'] }),
+  copied(availabilities),
+  copied(chosenSports),
+  copied(coachSettings),
+  copied(interruptions),
+  copied(sportThresholds),
+  copied(thresholdHistory),
+]
 
 /** Remembers, in the erasing transaction, that its User was erased, so signIn refuses their session. */
 export const rememberErased = async ({ tx }: AthleteScope): Promise<void> => {

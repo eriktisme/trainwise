@@ -3,6 +3,7 @@ import { checkInDayOf } from '@/domain/contexts/planning'
 import { type CommandHandlers, refusedForNow } from '@/domain/contexts/sync'
 import { trainingLoadsBetween } from '@/domain/contexts/training'
 import type { AthleteScope } from '@/domain/db/connection'
+import { type Copier, copied } from '@/domain/db/copier'
 import { eraserOf } from '@/domain/db/eraser'
 
 import { postgresCheckIns } from './adapters/check-ins-postgres'
@@ -133,3 +134,10 @@ export const wellnessCommands = {
 
 /** Deletes every day of Wellness, Readiness and Check-ins of an Athlete whose account is erased. */
 export const wellnessEraser = eraserOf(measures, fetches, readiness, checkIns)
+
+export const wellnessCopier: Copier = [
+  copied(measures),
+  copied(fetches),
+  copied(readiness, { leaveOut: ['engineInputHash'] }),
+  copied(checkIns),
+]

@@ -93,6 +93,7 @@ export {
   PhaseForecast,
   ResultRange,
 } from './forecasts'
+export { DATA_COPY_END, DATA_COPY_VERSION } from './data-copy'
 export {
   AthleteExport,
   EXPORT_TOKEN_DAYS,
