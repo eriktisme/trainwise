@@ -250,8 +250,8 @@ The API only accepts sign-ins signed by the production Clerk instance, so it nee
    ```
 
 7. Open Webhooks, and choose Add Endpoint, as [Clerk's guide to syncing with webhooks](https://clerk.com/docs/guides/development/webhooks/syncing) describes.
-   Set the Endpoint URL to `https://api.trainwise.dev/webhooks/clerk`, subscribe to `user.deleted` alone, and create it.
-   A User deleted in the dashboard, or anywhere else outside the app, is then erased in TrainWise too, as [erasing an account](domain/erasure/README.md#a-user-deleted-at-clerk) describes.
+   Set the Endpoint URL to `https://api.trainwise.dev/webhooks/clerk`, subscribe to `user.deleted` and `session.created`, and create it.
+   A User deleted in the dashboard, or anywhere else outside the app, is then erased in TrainWise too, as [erasing an account](domain/erasure/README.md#a-user-deleted-at-clerk) describes, and each sign-in goes into [the account's history](domain/contexts/athletes/README.md#account-history).
 8. On the endpoint's page, copy the Signing Secret, which begins `whsec_`, and keep it.
    The API refuses any webhook it did not sign.
 

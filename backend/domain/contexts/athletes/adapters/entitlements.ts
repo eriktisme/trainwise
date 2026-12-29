@@ -2,7 +2,9 @@ import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
 
 import type { AthleteScope } from '@/domain/db/connection'
 
+import { subscriptionChanges } from '../domain/account-history'
 import type { EntitlementRead } from '../domain/entitlement'
+import { recordHistory } from './account-history'
 import { entitlements } from './tables'
 
 /*
@@ -45,14 +47,27 @@ const endedAt = (periodEndedAt: Date | null, readAt: Date) => {
   end`
 }
 
-/** Replaces the Entitlement with what RevenueCat said when asked at `readAt`, unless a later answer is stored already. */
+/** Replaces the Entitlement with what RevenueCat said when asked at `readAt`, unless a later answer is stored already, and records what changed in the subscription. */
 export const storeEntitlement = async (
   athlete: AthleteScope,
-  { onTrial, sandbox: _notStored, ...read }: EntitlementRead,
+  { onTrial, periodStartsAt, sandbox: _notStored, ...read }: EntitlementRead,
   readAt: Date
 ): Promise<void> => {
+  // Holds the row until this commits, so two reads at once cannot both find the same change.
   await noteRevenueCatCustomer(athlete, onTrial)
-  await athlete.tx
+  const ofAthlete = eq(entitlements.athleteId, athlete.athleteId)
+  const [before] = await athlete.tx
+    .select({
+      active: entitlements.active,
+      storePeriodEndsAt: entitlements.storePeriodEndsAt,
+      kind: entitlements.kind,
+      store: entitlements.store,
+      billing: entitlements.billing,
+      renews: entitlements.renews,
+    })
+    .from(entitlements)
+    .where(ofAthlete)
+  const [stored] = await athlete.tx
     .update(entitlements)
     .set({
       ...read,
@@ -61,8 +76,19 @@ export const storeEntitlement = async (
     })
     .where(
       and(
-        eq(entitlements.athleteId, athlete.athleteId),
+        ofAthlete,
         or(isNull(entitlements.readAt), lte(entitlements.readAt, readAt))
       )
     )
+    .returning({ endsAt: entitlements.endsAt })
+  if (before === undefined || stored === undefined) return
+  await recordHistory(
+    athlete,
+    subscriptionChanges(
+      before,
+      { ...read, periodStartsAt },
+      stored.endsAt,
+      readAt
+    )
+  )
 }

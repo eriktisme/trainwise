@@ -3,11 +3,18 @@ import type { TimelineEvent } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { keepTimeZone, signIn } from '@/domain/contexts/athletes'
 import {
+  type EntitlementRead,
+  keepTimeZone,
+  signIn,
+  storeEntitlement,
+} from '@/domain/contexts/athletes'
+import {
+  actForUser,
   connect,
   type Connection,
   type ConsoleConnection,
+  type JobsConnection,
 } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
@@ -19,6 +26,7 @@ const OPERATOR = 'owner@example.com'
 let ownerUrl: string
 let api: Connection
 let operators: ConsoleConnection
+let jobs: JobsConnection
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', { with: [] })
@@ -26,9 +34,11 @@ beforeAll(async () => {
   ownerUrl = database.ownerUrl
   api = await connect(database.workerUrl)
   operators = await connect(database.consoleUrl, { login: 'console' })
+  jobs = await connect(database.jobsUrl, { login: 'jobs' })
 })
 
 afterAll(async () => {
+  await jobs.close()
   await operators.close()
   await api.close()
 })
@@ -191,7 +201,7 @@ describe('the Timeline tab', () => {
     )
     // The second Proposal was withdrawn, which nothing here says, since why can be health data.
     expect(before).toEqual([
-      '2026-12-11 subscription ended',
+      '2026-12-11 subscription access ended false',
       '2026-12-10 connection intervals.icu lost',
       '2026-12-09 delivery intervals.icu 2026-12-12 failed unreachable false true',
       '2026-12-08 plan proposal declined',
@@ -288,6 +298,66 @@ describe('the Timeline tab', () => {
     expect(support.rows[1]?.at).toBe('2026-07-01T09:40:00.000Z')
   })
 
+  it('lists the history of the account at the time of each event, and nothing twice that also stands today', async () => {
+    const athleteId = await signUp('user_with_history')
+    const hevy = { athlete_id: athleteId, provider: 'hevy' }
+    // The sign-in and the end were told of late, and the renewal's own time never.
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.account_history (athlete_id, kind, happened_at, recorded_at, provider, failure, delivery_date)
+       select $1, kind, happened + interval '8 hours', recorded + interval '8 hours', provider, failure, day from (values
+         ('signed in', timestamptz '2026-12-01Z', timestamptz '2026-12-08Z', null, null, null::date),
+         ('connection made', '2026-12-02Z', '2026-12-02Z', 'hevy', null, null),
+         ('connection removed', '2026-12-03Z', '2026-12-03Z', 'hevy', null, null),
+         ('connection made', '2026-12-04Z', '2026-12-04Z', 'hevy', null, null),
+         ('subscription renewal off', null, '2026-12-05Z', null, null, null),
+         ('delivery failed', '2026-12-06Z', '2026-12-06Z', 'hevy', 'unreachable', '2026-12-09'),
+         ('delivery sent', '2026-12-07Z', '2026-12-07Z', 'hevy', null, '2026-12-09'),
+         ('subscription ended', '2026-12-08Z', '2026-12-09Z', null, null, null)
+       ) as h (kind, happened, recorded, provider, failure, day)`,
+      [athleteId]
+    )
+    // What stands today: all of it in the history, but for that day's other Workout, sent before it began.
+    await insert('providers.connections', {
+      ...hevy,
+      provider_athlete_id: 'h-secret',
+      scope: '',
+      sealed_access_token: 'sealed-secret',
+      connected_at: '2026-12-04T08:00:00Z',
+    })
+    for (const [key, date, updated_at] of [
+      ['known', '2026-12-09', '2026-12-07T08:00:00Z'],
+      ['before', '2026-12-09', '2026-11-30T08:00:00Z'],
+    ])
+      await insert('providers.deliveries', {
+        ...hevy,
+        key,
+        date,
+        status: 'sent',
+        updated_at,
+      })
+    await insert('athletes.entitlements', {
+      athlete_id: athleteId,
+      active: false,
+      ends_at: '2026-12-08T08:00:00Z',
+    })
+
+    const { rows } = (await timelineOf(athleteId)).events.all
+
+    expect(rows.slice(1).map(line)).toEqual([
+      '2026-12-08 subscription ended false',
+      '2026-12-07 delivery hevy 2026-12-09  sent  false',
+      '2026-12-06 delivery hevy 2026-12-09  failed unreachable true',
+      // Listed when TrainWise learned of it, and saying so.
+      '2026-12-05 subscription renewal off true',
+      '2026-12-04 connection hevy made',
+      '2026-12-03 connection hevy removed',
+      '2026-12-02 connection hevy made',
+      '2026-12-01 sign-in',
+      '2026-11-30 delivery hevy 2026-12-09 sent  false false',
+    ])
+  })
+
   it('counts access that ran out and was not read again since, once a renewal had its hour', async () => {
     const athleteId = await signUp('user_ran_out')
     const endedAgo = async (ago: string, store: string | null) => {
@@ -304,5 +374,40 @@ describe('the Timeline tab', () => {
     expect(await endedAgo('61 minutes', 'app store')).toBe(1)
     // Granted, so no store has a renewal on its way.
     expect(await endedAgo('1 minute', null)).toBe(1)
+  })
+
+  it('lists a refund once, when TrainWise learned of it', async () => {
+    const athleteId = await signUp('user_refunded')
+    const boughtAt = new Date('2026-12-01T08:00:00Z')
+    const learnedAt = new Date('2026-12-08T08:00:00Z')
+    const paid: EntitlementRead = {
+      active: true,
+      endsAt: new Date('2027-01-01T08:00:00Z'),
+      periodStartsAt: boughtAt,
+      storePeriodEndsAt: new Date('2027-01-01T08:00:00Z'),
+      kind: 'paid',
+      productId: 'prodmonthly',
+      billing: 'monthly',
+      store: 'app store',
+      renews: true,
+      onTrial: false,
+      sandbox: false,
+    }
+    const store = (read: EntitlementRead, readAt: Date) =>
+      jobs[actForUser]('user_refunded', async (user) =>
+        storeEntitlement(await signIn(user), read, readAt)
+      )
+    await store(paid, boughtAt)
+    await store(
+      { ...paid, active: false, endsAt: learnedAt, kind: null, renews: false },
+      learnedAt
+    )
+
+    const { subscription } = (await timelineOf(athleteId)).events
+
+    expect(subscription.rows.map(line)).toEqual([
+      '2026-12-08 subscription ended true',
+      '2026-12-01 subscription started false',
+    ])
   })
 })

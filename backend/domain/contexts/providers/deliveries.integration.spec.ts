@@ -18,6 +18,7 @@ import {
 } from '@/domain/db/connection'
 import { localJobsUrl } from '@/domain/db/migrate-local'
 import { migratedDatabase } from '@/tests/database'
+import { asOwner } from '@/tests/jobs'
 import { onFixedWeekday } from '@/tests/weekdays'
 
 import {
@@ -42,6 +43,7 @@ const EVERY_DAY = [
   'sunday',
 ] as const
 
+let ownerUrl: string
 let api: Connection
 let jobs: JobsConnection
 let server: Server
@@ -130,6 +132,7 @@ beforeAll(async () => {
     with: [],
   })
   const database = await migratedDatabase(environment)
+  ownerUrl = database.ownerUrl
   api = await connect(database.workerUrl)
   jobs = await connect(
     localJobsUrl(environment.services.postgres?.address ?? ''),
@@ -185,6 +188,32 @@ describe("sending an Athlete's Workouts, run against run", () => {
     expect(await second).toEqual({ outcome: 'busy' })
     expect(third.outcome).toBe('in step')
     expect(upserts).toBe(1)
+  })
+
+  it("puts one failure, however often it repeats, and what then arrived in the account's history", async () => {
+    const userId = 'user_failing_then_sent'
+    const athleteId = await connectedAthlete(userId)
+    onUpsert = async () => 503
+    await deliver(athleteId)
+    await deliver(athleteId)
+    onUpsert = async () => 200
+    await deliver(athleteId)
+    await deliver(athleteId)
+
+    const history = await asOwner(
+      ownerUrl,
+      `select kind, failure, array_agg(delivery_date::text order by delivery_date) as dates
+       from athletes.account_history where athlete_id = $1 and kind like 'delivery %'
+       group by recorded_at, kind, failure order by recorded_at`,
+      [athleteId]
+    )
+    const dates = (await deliveriesOf(userId)).map(({ date }) => date)
+
+    expect(dates).not.toEqual([])
+    expect(history).toEqual([
+      { kind: 'delivery failed', failure: 'unreachable', dates },
+      { kind: 'delivery sent', failure: null, dates },
+    ])
   })
 
   it('puts back nothing a disconnect forgot while a run was sending', async () => {

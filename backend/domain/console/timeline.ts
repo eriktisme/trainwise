@@ -9,6 +9,7 @@ import {
 import { desc, eq } from 'drizzle-orm'
 
 import {
+  accountHistoryOf,
   revenueCatAccessEndedAtOf,
   timeZoneOf,
 } from '@/domain/contexts/athletes'
@@ -38,6 +39,21 @@ type Happened<Kind extends TimelineKind = TimelineKind> = Extract<
   TimelineWhat,
   { readonly kind: Kind }
 > & { readonly at: Date }
+
+const CONNECTION_BECAME = {
+  'connection made': 'made',
+  'connection lost': 'lost',
+  'connection removed': 'removed',
+} as const
+
+const SUBSCRIPTION_BECAME = {
+  'subscription started': 'started',
+  'subscription renewed': 'renewed',
+  'subscription plan changed': 'plan changed',
+  'subscription renewal off': 'renewal off',
+  'subscription renewal on': 'renewal on',
+  'subscription ended': 'ended',
+} as const
 
 /*
  * Each reads its newest by the very time its events are listed under, at
@@ -106,19 +122,89 @@ const SOURCES: {
         at: storedAt,
       })
     ),
+  // The state read today is listed only where the history does not have it: from before it began, or still being sent.
   delivery: async (scope, now) => {
-    const sent: Happened<'delivery'>[] = []
+    const history = await accountHistoryOf(
+      scope,
+      ['delivery sent', 'delivery failed'],
+      READ
+    )
+    const sent = history.flatMap(
+      ({
+        kind,
+        provider,
+        failure,
+        deliveryDate: date,
+        recordedAt,
+      }): Happened<'delivery'>[] =>
+        provider === null || date === null
+          ? []
+          : [
+              {
+                kind: 'delivery',
+                provider,
+                date,
+                goalEvent: null,
+                status: kind === 'delivery sent' ? 'sent' : 'failed',
+                failure,
+                wrong: kind === 'delivery failed',
+                at: recordedAt,
+              },
+            ]
+    )
+    // A day may have two Workouts, so one that stands since before the other was recorded is not the same.
+    const isRecorded = (stands: Happened<'delivery'>) =>
+      history.some(
+        ({ kind, provider, deliveryDate, recordedAt }) =>
+          kind === `delivery ${stands.status}` &&
+          provider === stands.provider &&
+          deliveryDate === stands.date &&
+          recordedAt <= stands.at
+      )
     for (const provider of PROVIDERS)
       for (const { at, ...delivery } of await shownDeliveriesOf(
         scope,
         provider,
         now
-      ))
-        sent.push({ kind: 'delivery', provider, ...delivery, at: new Date(at) })
+      )) {
+        const stands = {
+          kind: 'delivery' as const,
+          provider,
+          ...delivery,
+          at: new Date(at),
+        }
+        if (!isRecorded(stands)) sent.push(stands)
+      }
     return sent
   },
-  connection: async (scope) =>
-    (await shownConnectionsOf(scope)).flatMap(
+  'sign-in': async (scope) =>
+    (await accountHistoryOf(scope, ['signed in'], READ)).map(
+      ({ happenedAt, recordedAt }) => ({
+        kind: 'sign-in',
+        at: happenedAt ?? recordedAt,
+      })
+    ),
+  connection: async (scope) => {
+    const history = (
+      await accountHistoryOf(
+        scope,
+        ['connection made', 'connection lost', 'connection removed'],
+        READ
+      )
+    ).flatMap(
+      ({ kind, provider, happenedAt, recordedAt }): Happened<'connection'>[] =>
+        provider === null
+          ? []
+          : [
+              {
+                kind: 'connection',
+                provider,
+                became: CONNECTION_BECAME[kind],
+                at: happenedAt ?? recordedAt,
+              },
+            ]
+    )
+    const today = (await shownConnectionsOf(scope)).flatMap(
       ({ provider, connectedAt, lostAt }) => {
         const event = { kind: 'connection' as const, provider }
         return [
@@ -128,10 +214,51 @@ const SOURCES: {
           { ...event, became: 'made' as const, at: new Date(connectedAt) },
         ]
       }
-    ),
+    )
+    return [
+      ...history,
+      ...today.filter(
+        (event) =>
+          !history.some(
+            ({ provider, became, at }) =>
+              provider === event.provider &&
+              became === event.became &&
+              at.getTime() === event.at.getTime()
+          )
+      ),
+    ]
+  },
   subscription: async (scope, now) => {
+    const history = (
+      await accountHistoryOf(
+        scope,
+        [
+          'subscription started',
+          'subscription renewed',
+          'subscription plan changed',
+          'subscription renewal off',
+          'subscription renewal on',
+          'subscription ended',
+        ],
+        READ
+      )
+    ).map(({ kind, happenedAt, recordedAt }): Happened<'subscription'> => ({
+      kind: 'subscription',
+      became: SUBSCRIPTION_BECAME[kind],
+      learned: happenedAt === null,
+      at: happenedAt ?? recordedAt,
+    }))
     const at = await revenueCatAccessEndedAtOf(scope, now)
-    return at === null ? [] : [{ kind: 'subscription', became: 'ended', at }]
+    return at === null ||
+      history.some(
+        (event) =>
+          event.became === 'ended' && event.at.getTime() === at.getTime()
+      )
+      ? history
+      : [
+          ...history,
+          { kind: 'subscription', became: 'access ended', learned: false, at },
+        ]
   },
   support: async ({ tx, athleteId }) =>
     (
@@ -186,6 +313,7 @@ export const openTimelineTab = (
           coach: of('coach'),
           activity: of('activity'),
           delivery: of('delivery'),
+          'sign-in': of('sign-in'),
           connection: of('connection'),
           subscription: of('subscription'),
           support: of('support'),

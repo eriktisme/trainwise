@@ -41,6 +41,7 @@ import {
   postgresUsersAthlete,
 } from './adapters/postgres'
 import {
+  accountHistory,
   athleteProfiles,
   athletes,
   availabilities,
@@ -157,6 +158,9 @@ export {
   noteRevenueCatCustomer,
   storeEntitlement,
 } from './adapters/entitlements'
+export { forgetOldHistory, recordHistory } from './adapters/account-history'
+export type { HistoryEntry } from './domain/account-history'
+export { accountHistoryOf } from './queries/account-history'
 export {
   interruptionsOf,
   medicalInterruptionsOf,
@@ -344,6 +348,7 @@ export const athleteOfExportToken = async (
 }
 
 const profileRows = eraserOf(
+  accountHistory,
   entitlements,
   exportTokens,
   interruptions,

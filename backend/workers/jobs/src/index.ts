@@ -33,6 +33,7 @@ import {
   eraseAthlete,
   ClaudeRefused,
   type Erasure as ErasureOutcome,
+  forgetAccountHistory,
   forgetErasedUsers,
 } from '@/domain/erasure'
 import {
@@ -859,6 +860,14 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, forgetErasedUsers)
     )
     log({ service: SERVICE, event: 'erased users forgotten', count: erased })
+    const history = await step.do('forget old account history', () =>
+      withConnection(this.env, forgetAccountHistory)
+    )
+    log({
+      service: SERVICE,
+      event: 'account history forgotten',
+      count: history,
+    })
     const lost = await step.do('send lost messages again', async () => {
       const types = await withConnection(this.env, (connection) =>
         resendLost(connection, new Date(now - LOST_AFTER_DAYS * DAY_MS))

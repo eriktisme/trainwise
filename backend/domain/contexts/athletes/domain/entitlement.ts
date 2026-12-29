@@ -12,6 +12,10 @@ import {
 export interface EntitlementRead {
   readonly active: boolean
   readonly endsAt: Date | null
+  /** When the period being paid for began, a trial's included; null when RevenueCat does not say, as of one the store renewed ahead of time. */
+  readonly periodStartsAt: Date | null
+  /** The end of the last period the store was paid for, which granted days beside it do not move; null for a granted one, and with none. */
+  readonly storePeriodEndsAt: Date | null
   readonly kind: EntitlementKind | null
   readonly productId: string | null
   readonly billing: EntitlementBilling | null
@@ -33,6 +37,8 @@ export interface EntitledSubscription {
   readonly billing: EntitlementBilling | null
   /** The end of the last period paid for, which is the next one's once the store has renewed ahead of time. */
   readonly periodEndsAt: Date | null
+  /** The start of the current period, even once the store has renewed ahead of time. */
+  readonly periodStartsAt: Date | null
   readonly renewal: string
 }
 
@@ -75,6 +81,12 @@ const accessEndOf = (
     : accessEndsAt
 }
 
+const storePeriodEndOf = ({
+  store,
+  periodEndsAt,
+}: EntitledSubscription): Date | null =>
+  store === 'promotional' ? null : periodEndsAt
+
 const endOf = ({ periodEndsAt }: EntitledSubscription): number =>
   periodEndsAt?.getTime() ?? 0
 
@@ -111,6 +123,8 @@ export const entitlementFrom = (
         last?.periodEndsAt == null
           ? null
           : new Date(Math.min(endOf(last), readAt.getTime())),
+      periodStartsAt: null,
+      storePeriodEndsAt: last === undefined ? null : storePeriodEndOf(last),
       kind: null,
       productId: last?.productId ?? null,
       billing: last?.billing ?? null,
@@ -129,6 +143,9 @@ export const entitlementFrom = (
       kind === 'grace period' && endsAt !== null && endsAt <= readAt
         ? new Date(endOf(giving) + GRACE_PERIOD_DAYS * DAY_MS)
         : endsAt,
+    periodStartsAt:
+      giving.renewal === RENEWED_EARLY ? null : giving.periodStartsAt,
+    storePeriodEndsAt: storePeriodEndOf(giving),
     kind,
     productId: giving.productId,
     billing: giving.billing,

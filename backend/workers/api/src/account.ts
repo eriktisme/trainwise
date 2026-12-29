@@ -7,6 +7,7 @@ import {
   athleteOfUser,
   currentAthlete,
   entitlementOf,
+  recordHistory,
 } from '@/domain/contexts/athletes'
 import { connect } from '@/domain/db/connection'
 import { ClaudeRefused } from '@/domain/erasure'
@@ -160,7 +161,32 @@ const askToErase = async (
 }
 
 /*
- * Clerk's webhooks, through Svix: a User deleted outside the app, such as in
+ * Adds a sign-in to the Athlete's history. A User may have no
+ * Athlete yet at sign-up, whose own time is when the Athlete was made, and
+ * has none once erased: neither is recorded, nor gets an Athlete here.
+ */
+const recordSignIn = async (
+  c: Context<{ Bindings: ApiEnv }>,
+  userId: string,
+  at: Date
+): Promise<'sign-in recorded' | 'sign-in skipped'> => {
+  const connection = await connect(databaseUrlOf(c.env))
+  try {
+    return await connection.asUser(userId, async (user) => {
+      const athlete = await athleteOfUser(user)
+      if (athlete === undefined) return 'sign-in skipped'
+      await recordHistory(user.forAthlete(athlete.id), [
+        { kind: 'signed in', happenedAt: at },
+      ])
+      return 'sign-in recorded'
+    })
+  } finally {
+    await connection.close()
+  }
+}
+
+/*
+ * Clerk's webhooks, through Svix: a sign-in is added to the history, and a User deleted outside the app, such as in
  * Clerk's dashboard, is erased as Delete my account erases one, without
  * deleting them at Clerk, which already has. The jobs Worker erases them from
  * the outbox, retrying while a service it deletes from is unavailable, so the webhook
@@ -189,6 +215,13 @@ export const clerkWebhook = async (c: Context<{ Bindings: ApiEnv }>) => {
     return c.json({ error: 'unauthorized' }, 401)
   }
   if (webhook.outcome === 'ignored') return c.json({ received: true })
+  if (webhook.outcome === 'signed in') {
+    log({
+      service: SERVICE,
+      event: await recordSignIn(c, webhook.userId, webhook.at),
+    })
+    return c.json({ received: true })
+  }
   const asked = await askToErase(c, webhook.userId)
   // A Synthetic Athlete is seeded for demos, so it is kept, as Delete my account keeps it.
   log({

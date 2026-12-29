@@ -18,11 +18,17 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
 import type { PreferredDay, Weekday } from '../domain/availability'
 import type { ChosenSport, StrengthFocus } from '../domain/chosen-sports'
+import type {
+  HistoryFailure,
+  HistoryKind,
+  HistoryProvider,
+} from '../domain/account-history'
 import {
   INTERRUPTION_TYPES,
   RESTRICTIONS,
@@ -310,6 +316,56 @@ export const thresholdHistory = athletesSchema
   )
   .enableRLS()
 
+// What happened to the Athlete's account, only ever added to, and deleted after HISTORY_DAYS.
+export const accountHistory = athletesSchema
+  .table(
+    'account_history',
+    {
+      id: uuid('id').primaryKey().defaultRandom(),
+      athleteId: uuid('athlete_id')
+        .notNull()
+        .references(() => athletes.id),
+      kind: text('kind').$type<HistoryKind>().notNull(),
+      // Null when only the time TrainWise learned it is known.
+      happenedAt: timestamp('happened_at', { withTimezone: true }),
+      recordedAt: timestamp('recorded_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+      provider: text('provider').$type<HistoryProvider>(),
+      failure: text('failure').$type<HistoryFailure>(),
+      deliveryDate: date('delivery_date', { mode: 'string' }),
+    },
+    (table) => [
+      index('account_history_of_athlete').on(table.athleteId, table.recordedAt),
+      index('account_history_recorded').on(table.recordedAt),
+      uniqueIndex('account_history_sign_in')
+        .on(table.athleteId, table.happenedAt)
+        .where(sql`${table.kind} = 'signed in'`),
+      // These lists mirror those in domain/account-history.ts; change both together.
+      check(
+        'account_history_kind',
+        sql`${table.kind} in ('signed in', 'connection made', 'connection lost', 'connection removed', 'subscription started', 'subscription renewed', 'subscription plan changed', 'subscription renewal off', 'subscription renewal on', 'subscription ended', 'delivery sent', 'delivery failed')`
+      ),
+      check(
+        'account_history_provider',
+        sql`case when ${table.kind} like 'connection %' or ${table.kind} like 'delivery %' then ${table.provider} is not null and ${table.provider} in ('intervals.icu', 'hevy') else ${table.provider} is null end`
+      ),
+      check(
+        'account_history_failure',
+        sql`case when ${table.kind} = 'delivery failed' then ${table.failure} is not null and ${table.failure} in ('unreachable', 'no calendar access', 'not connected', 'routine limit') else ${table.failure} is null end`
+      ),
+      check(
+        'account_history_delivery_date',
+        sql`(${table.kind} like 'delivery %') = (${table.deliveryDate} is not null)`
+      ),
+      check(
+        'account_history_happened',
+        sql`${table.happenedAt} is not null or ${table.kind} like 'subscription %'`
+      ),
+    ]
+  )
+  .enableRLS()
+
 /*
  * The Athlete's Export Token, at most one: only its SHA-256 fingerprint is
  * kept, so a copy of this table opens nothing, and the token is shown once.
@@ -345,6 +401,10 @@ export const entitlements = athletesSchema
       active: boolean('active').notNull().default(false),
       // Null while active only for one with no end.
       endsAt: timestamp('ends_at', { withTimezone: true }),
+      // The end of the last period the store was paid for, a grace period or granted days left out; null when nothing was bought.
+      storePeriodEndsAt: timestamp('store_period_ends_at', {
+        withTimezone: true,
+      }),
       kind: text('kind').$type<EntitlementKind>(),
       // RevenueCat's own ID of the product, not the store's; null for a granted one.
       productId: text('product_id'),

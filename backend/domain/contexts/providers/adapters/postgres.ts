@@ -10,7 +10,12 @@ import { connections } from './tables'
 export const postgresAthletesConnections = ({
   tx,
   athleteId,
-}: AthleteScope): AthletesConnections => {
+}: AthleteScope): Omit<AthletesConnections, 'markLost'> & {
+  /** Answers whether this marked it, and not an earlier call. */
+  readonly markLost: (
+    ...args: Parameters<AthletesConnections['markLost']>
+  ) => Promise<boolean>
+} => {
   const ofAthlete = (provider: Provider) =>
     and(
       eq(connections.athleteId, athleteId),
@@ -73,7 +78,7 @@ export const postgresAthletesConnections = ({
       return taken
     },
     markLost: async (provider, connectedAt, at) => {
-      await tx
+      const marked = await tx
         .update(connections)
         .set({ lostAt: at })
         .where(
@@ -83,6 +88,8 @@ export const postgresAthletesConnections = ({
             isNull(connections.lostAt)
           )
         )
+        .returning({ provider: connections.provider })
+      return marked.length > 0
     },
   }
 }
