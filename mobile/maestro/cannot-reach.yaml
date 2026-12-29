@@ -37,9 +37,15 @@ appId: dev.trainwise.app
       id: cannot-reach
       text: TrainWise can't be reached from this network right now\. Your changes are kept on this phone and send once it can\.
     timeout: 12000
-- assertVisible:
-    id: changes-waiting
 - takeScreenshot: cannot-reach-home-${THEME || 'default'}
+# At the largest text sizes the notice alone fills the screen.
+- scrollUntilVisible:
+    element:
+      id: changes-waiting
+- scrollUntilVisible:
+    element:
+      id: account
+    direction: UP
 - tapOn:
     id: tab-plan
 - extendedWaitUntil:
@@ -60,6 +66,9 @@ appId: dev.trainwise.app
     id: tab-home
 - tapOn:
     id: account
+- scrollUntilVisible:
+    element:
+      id: open-connections
 - tapOn:
     id: open-connections
 - extendedWaitUntil:
@@ -70,6 +79,9 @@ appId: dev.trainwise.app
     visible: .*Could not check.*
     timeout: 12000
 - takeScreenshot: cannot-reach-connections-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: open-hevy
 - tapOn:
     id: open-hevy
 - extendedWaitUntil:
@@ -77,6 +89,9 @@ appId: dev.trainwise.app
     timeout: 12000
 - takeScreenshot: cannot-reach-hevy-${THEME || 'default'}
 - tapOn: Back to Connections
+- scrollUntilVisible:
+    element:
+      id: open-intervals
 - tapOn:
     id: open-intervals
 - extendedWaitUntil:
@@ -100,12 +115,14 @@ appId: dev.trainwise.app
     id: changes-waiting
 - tapOn:
     id: account
+- scrollUntilVisible:
+    element:
+      id: open-connections
 - tapOn:
     id: open-connections
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: open-hevy
-    timeout: 15000
 - extendedWaitUntil:
     notVisible: .*Could not check.*
     timeout: 15000
