@@ -41,12 +41,12 @@ export const outcomeWords = (
   did: Exclude<DidAgain, { readonly outcome: 'synthetic' }>
 ): string => {
   if (did.outcome === 'gave up')
-    return 'It failed on its last try, so TrainWise stopped. The fault is in Sentry.'
+    return 'The job failed on its last try, so TrainWise stopped. The fault is in Sentry.'
   if (did.outcome === 'running')
     return 'Asked for, and not finished yet. TrainWise goes on with it by itself, so run the checks again later.'
   return did.alreadyAsked
-    ? 'Already asked for within the last minute, and finished.'
-    : 'Finished.'
+    ? 'Already asked for within the last minute, and that job finished.'
+    : 'The job finished.'
 }
 
 const NOW: Readonly<Record<ShownCheck['outcome'], string>> = {

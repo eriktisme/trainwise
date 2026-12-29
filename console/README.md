@@ -3,7 +3,7 @@
 The support console at `console.trainwise.dev`, where the owner answers an athlete's support question from one page instead of the production database.
 
 It exists because support used to mean the owner's Neon account, which sees everything and logs nothing.
-Today it finds an Athlete by email or ID, opens them for a reason the operator chooses, shows first what may be wrong with their account, and lists every look in the audit log; the other pages say they are not built yet.
+Today it finds an Athlete by email or ID, opens them for a reason the operator chooses, shows first what may be wrong with their account, has the usual repairs done again, and lists every look in the audit log; the other pages say they are not built yet.
 
 ## Running it
 
@@ -65,9 +65,11 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   So a page loaded, reloaded or fetched ahead by the browser reads nothing and writes no line, and no reason stays in an address to be used again by accident.
   Loading the page again asks again.
 - **An Athlete's page puts what is wrong first.**
-  Four [checks](../backend/domain/console/README.md#the-checks) stand above the tabs: can the Coach answer, are all their Activities arriving, is Delivery working, and is the plan in order.
+  Five [checks](../backend/domain/console/README.md#the-checks) stand above the tabs: can the Coach answer, are all their Activities arriving, is Delivery working, is the plan in order, and do they have access.
   One that fails, or could not be checked, is open with its evidence, and a failing one with one fix that exists today; those that pass fold into one line.
-  The header shows no name, since TrainWise stores none, and no access check, app version, subscription or open ticket, since nothing stores those yet.
+  The header shows no name, since TrainWise stores none, and no app version or open ticket, since nothing stores those yet.
+- **Actions stand below the checks they change.**
+  Each confirms the reason the page was opened for, then says whether [the job](../backend/domain/console/README.md#doing-something-again) finished and what its check says now against before.
 - **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
   None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
 - **The Season Plan tab shows what became of a plan, not what it holds.**

@@ -44,22 +44,40 @@ Opening the Audit tab of one Athlete does, and each older page read there is ano
 
 ## The checks
 
-Most support questions come down to a handful of failures, so opening an Athlete answers four questions first, `checksOf` in `checks.ts`, each from what the context that owns it exports.
+Most support questions come down to a handful of failures, so opening an Athlete answers five questions first, `checksOf` in `checks.ts`, each from what the context that owns it exports.
 
 | Check                                | Passes when                                                                                                                    | Could not check when, beside a fault or a timeout                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `coach`: can the Coach answer?       | The Athlete has it on, and this month's spend is below the Spend Cap, counted as the Coach counts it                           | -                                                                                                |
+| `coach`: can the Coach answer?       | The Athlete has access and has it on, and this month's spend is below the Spend Cap, counted as the Coach counts it            | -                                                                                                |
 | `activities`: are they all arriving? | Intervals.icu is connected, no Connection is lost and the Import finished                                                      | The Import is still running, or none ever ran, as for a Synthetic Athlete                        |
 | `delivery`: is Delivery working?     | Intervals.icu is connected and works, so does Hevy if they connected it, and nothing sent to either failed or stopped half way | Nothing is on record as sent to one they connected, which may be right, as in a week of strength |
 | `plan`: is the plan in order?        | A Season Plan is accepted and no Draft waits                                                                                   | -                                                                                                |
+| `access`: do they have access?       | `whyNoAccess` gives no reason against it, so a subscription, free time or no launch day yet                                    | -                                                                                                |
 
 - **Never a guess.** A check that cannot be answered says "Could not check" and why, never pass or fail.
 - **One cannot spoil another.** All run in the look's own transaction, so no read comes without its Audit Line, and Postgres refuses everything after a failed query.
   So each check has a savepoint, rolled back when it fails.
   They run one after another, so a stalled one holds the page up by about the second [each query may take](#what-is-guaranteed).
 - **A fault is reported.** One that breaks is logged as `<name> check failed` and sent to Sentry; one that only took too long is not.
-- **No line of their own.** They are part of opening the page, `opened_athlete`; anything read later, such as a tab, is another look.
-- **Two are missing.** Whether the Athlete has access and whether their app is current wait until TrainWise stores a subscription and an app version.
+- **No line of their own at first.** They are part of opening the page, `opened_athlete`; running them again, or reading a tab, is another look.
+- **One is missing.** Whether their app is current waits until TrainWise stores an app version.
+
+## Doing something again
+
+Most of what a check finds is put right by a job TrainWise already has, so an operator can ask for that job at once instead of waiting for the night.
+`askAgain` in `do-again.ts` queues it, and each changes what one check says:
+
+| Action                 | The job               | Its check    |
+| ---------------------- | --------------------- | ------------ |
+| Sync Activities        | `catch up activities` | `activities` |
+| Deliver the Week       | `deliver workouts`    | `delivery`   |
+| Fetch the subscription | `read entitlement`    | `access`     |
+
+- **The line and the message share one transaction,** so no job is asked for without its Audit Line, with the reason the page was opened for.
+- **Never "done" before it is.** The console API asks the jobs Worker to relay the message, waits at most ten seconds for the job, `OPERATOR_WAITS_MS`, and answers that it finished, still runs or gave up.
+  It then runs every check again, as another look, so the page shows what changed rather than what was hoped.
+- **Pressing twice is harmless.** An ask within the same minute for the same Athlete finds the first one's message, whose ID both work out, and says so.
+- **Nothing is asked for a Synthetic Athlete,** who has no account anywhere; an erased one is no longer found.
 
 ## The Activities and Delivery tab
 
