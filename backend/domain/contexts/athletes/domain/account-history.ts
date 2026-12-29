@@ -8,6 +8,7 @@ export const HISTORY_KINDS = [
   'connection removed',
   'subscription started',
   'subscription renewed',
+  'subscription plan changed',
   'subscription renewal off',
   'subscription renewal on',
   'subscription ended',
@@ -44,6 +45,8 @@ export type HistoryEntry =
       readonly kind: SubscriptionKind
       /** Null when RevenueCat does not say, so the time TrainWise learned it is never taken for it. */
       readonly happenedAt: Date | null
+      /** When RevenueCat was asked. */
+      readonly recordedAt: Date
     }
   | {
       readonly kind: 'delivery sent' | 'delivery failed'
@@ -55,54 +58,85 @@ export type HistoryEntry =
 
 type Held = Pick<
   EntitlementRead,
-  'active' | 'endsAt' | 'kind' | 'store' | 'renews'
+  'active' | 'storePeriodEndsAt' | 'kind' | 'store' | 'billing' | 'renews'
 >
 
 // Days TrainWise granted have no store, and are no subscription.
 const isSubscribed = ({ active, store }: Held) => active && store !== null
 
+/*
+ * When a subscription ended. Access through granted days may have outlasted
+ * it, so its own period's end counts when that came first. An end at the read
+ * itself is one that came early, such as a refund's, whose own time
+ * RevenueCat does not give.
+ */
+const endedBefore = (
+  readAt: Date,
+  before: Held,
+  now: Held,
+  accessEndedAt: Date | null
+): Date | null => {
+  if (now.active || accessEndedAt === null) return null
+  const periodEndsAt =
+    before.kind === 'grace period' ? null : now.storePeriodEndsAt
+  const endedAt =
+    periodEndsAt !== null && periodEndsAt < accessEndedAt
+      ? periodEndsAt
+      : accessEndedAt
+  return endedAt < readAt ? endedAt : null
+}
+
 /**
  * What changed in the Athlete's subscription between the stored Entitlement
- * and the one replacing it, so the same answer read twice changes nothing.
+ * and the one RevenueCat gave at `readAt`, so the same answer read twice
+ * changes nothing. `accessEndedAt` is when the stored access ended, once it has.
  */
 export const subscriptionChanges = (
   before: Held,
   now: Held & Pick<EntitlementRead, 'periodStartsAt'>,
-  /** When the stored access ended, once it has. */
-  endedAt: Date | null
+  accessEndedAt: Date | null,
+  readAt: Date
 ): Extract<HistoryEntry, { readonly kind: SubscriptionKind }>[] => {
+  const change = (kind: SubscriptionKind, happenedAt: Date | null) => ({
+    kind,
+    happenedAt,
+    recordedAt: readAt,
+  })
   if (!isSubscribed(before))
     return isSubscribed(now)
-      ? [{ kind: 'subscription started', happenedAt: now.periodStartsAt }]
+      ? [change('subscription started', now.periodStartsAt)]
       : []
   if (!isSubscribed(now))
     return [
-      { kind: 'subscription ended', happenedAt: now.active ? null : endedAt },
+      change(
+        'subscription ended',
+        endedBefore(readAt, before, now, accessEndedAt)
+      ),
     ]
-  // A grace period moves the end too, with nothing paid.
-  const isRenewed =
+  // Never in a grace period, with nothing paid, nor for a row stored before its period's end was.
+  const isNewPeriod =
     now.kind !== 'grace period' &&
-    before.endsAt !== null &&
-    now.endsAt !== null &&
-    now.endsAt > before.endsAt
+    before.storePeriodEndsAt !== null &&
+    now.storePeriodEndsAt !== null &&
+    now.storePeriodEndsAt > before.storePeriodEndsAt
+  const startedAt = isNewPeriod ? now.periodStartsAt : null
+  // Null for a product TrainWise does not know, which says nothing of a change.
+  const isOtherPlan =
+    before.billing !== null &&
+    now.billing !== null &&
+    before.billing !== now.billing
   return [
-    ...(isRenewed
-      ? [
-          {
-            kind: 'subscription renewed' as const,
-            happenedAt: now.periodStartsAt,
-          },
-        ]
+    ...(isOtherPlan ? [change('subscription plan changed', startedAt)] : []),
+    ...(isNewPeriod && !isOtherPlan
+      ? [change('subscription renewed', startedAt)]
       : []),
     ...(before.renews === now.renews
       ? []
       : [
-          {
-            kind: now.renews
-              ? ('subscription renewal on' as const)
-              : ('subscription renewal off' as const),
-            happenedAt: null,
-          },
+          change(
+            now.renews ? 'subscription renewal on' : 'subscription renewal off',
+            null
+          ),
         ]),
   ]
 }

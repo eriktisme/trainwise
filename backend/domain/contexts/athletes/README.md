@@ -157,8 +157,8 @@ It lives here because other contexts may call this one, which calls none of thei
 
 - **A row is only ever added**, through `recordHistory`, in the transaction of the change itself.
 - **Only closed lists**: no free text, no other service's ID, and no place or device.
-- **RevenueCat does not say when an Athlete cancelled**, so `happened_at` is then null, never when TrainWise learned it.
-- **The sign-in at sign-up is missing**, since the User has no Athlete yet.
+- **RevenueCat does not say when an Athlete cancelled or got a refund**, so `happened_at` is then null.
+- **The sign-in at sign-up may be missing**, since the User may have no Athlete yet.
 
 ## Export Tokens
 

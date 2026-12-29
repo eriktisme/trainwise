@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "f268139f-b884-4525-9f3e-5002218efae7",
+  "id": "35041fec-a328-43c3-9b4f-9edfa73cc7e7",
   "prevIds": [
     "29d49fd9-a03c-4175-8770-9c0ac56a47fb"
   ],
@@ -23,6 +23,24 @@
         "n|rel|athletes.account_history_pkey"
       ],
       "reads": [
+        "n|sch|athletes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "athletes",
+        "entitlements",
+        "store_period_ends_at"
+      ],
+      "writes": [
+        "s|col|athletes.entitlements.store_period_ends_at",
+        "n|col|athletes.entitlements.store_period_ends_at",
+        "e|col|athletes.entitlements.store_period_ends_at"
+      ],
+      "reads": [
+        "n|tbl|athletes.entitlements",
         "n|sch|athletes"
       ]
     },
@@ -254,6 +272,22 @@
       "op": "create",
       "row": {
         "schema": "athletes",
+        "table": "entitlements",
+        "name": "store_period_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "athletes",
         "table": "account_history",
         "name": "account_history_of_athlete",
         "nameExplicit": true,
@@ -372,7 +406,7 @@
         "schema": "athletes",
         "table": "account_history",
         "name": "account_history_kind",
-        "value": "\"kind\" in ('signed in', 'connection made', 'connection lost', 'connection removed', 'subscription started', 'subscription renewed', 'subscription renewal off', 'subscription renewal on', 'subscription ended', 'delivery sent', 'delivery failed')",
+        "value": "\"kind\" in ('signed in', 'connection made', 'connection lost', 'connection removed', 'subscription started', 'subscription renewed', 'subscription plan changed', 'subscription renewal off', 'subscription renewal on', 'subscription ended', 'delivery sent', 'delivery failed')",
         "entityType": "checks"
       }
     },

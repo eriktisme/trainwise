@@ -26,7 +26,7 @@ export const NONE_WORDS: Readonly<Record<TimelineFilter, string>> = {
   activity: 'No Activity is stored for them.',
   delivery: 'No Delivery of the last 90 days is on record.',
   'sign-in':
-    'No sign-in of the last 90 days is on record. The one at sign-up is never kept.',
+    'No sign-in of the last 90 days is on record. The one at sign-up may be missing.',
   connection:
     'They have no Connection now, and none of the last 90 days is on record.',
   subscription: 'No change to a subscription in the last 90 days is on record.',
@@ -66,6 +66,7 @@ const DELIVERY_WORDS = {
 const SUBSCRIPTION_WORDS = {
   started: 'Subscription started',
   renewed: 'Subscription renewed',
+  'plan changed': 'Subscription changed between monthly and yearly',
   'renewal off': 'Subscription set not to renew',
   'renewal on': 'Subscription set to renew again',
   ended: 'Subscription ended',

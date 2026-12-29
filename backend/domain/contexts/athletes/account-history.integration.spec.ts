@@ -30,6 +30,7 @@ const PAID: EntitlementRead = {
   active: true,
   endsAt: january(8),
   periodStartsAt: january(1),
+  storePeriodEndsAt: january(8),
   kind: 'paid',
   productId: 'prodmonthly',
   billing: 'monthly',
@@ -43,6 +44,7 @@ const GRANTED: EntitlementRead = {
   ...PAID,
   kind: 'granted',
   store: null,
+  storePeriodEndsAt: null,
   renews: false,
 }
 
@@ -73,21 +75,22 @@ const historyAfter = async (
   return rows.map(({ kind, happened_at: at }) => [kind, at])
 }
 
+const RENEWED = {
+  ...PAID,
+  endsAt: january(15),
+  periodStartsAt: january(8),
+  storePeriodEndsAt: january(15),
+}
+
 describe('the history of a subscription', () => {
   it('has each change once, and a time only where RevenueCat gives it', async () => {
-    const renewed = {
-      ...PAID,
-      endsAt: january(15),
-      periodStartsAt: january(8),
-    }
-
     expect(
       await historyAfter(
         'user_subscribes',
         [2, { ...PAID, kind: 'trial', onTrial: true }],
-        [9, renewed],
-        [10, { ...renewed, renews: false }],
-        [16, { ...OVER, endsAt: january(15) }]
+        [9, RENEWED],
+        [10, { ...RENEWED, renews: false }],
+        [16, { ...OVER, endsAt: january(15), storePeriodEndsAt: january(15) }]
       )
     ).toEqual([
       ['subscription started', january(1)],
@@ -102,11 +105,81 @@ describe('the history of a subscription', () => {
       await historyAfter(
         'user_cannot_pay',
         [2, PAID],
-        [9, { ...PAID, kind: 'grace period', endsAt: january(24) }]
+        [
+          9,
+          {
+            ...PAID,
+            kind: 'grace period',
+            endsAt: january(24),
+            storePeriodEndsAt: january(24),
+          },
+        ]
       )
     ).toEqual([['subscription started', january(1)]])
     expect(await historyAfter('user_granted', [2, GRANTED], [9, OVER])).toEqual(
       []
     )
+  })
+
+  it("follows the store's own period while granted days run beside it", async () => {
+    const endsAt = january(90)
+
+    expect(
+      await historyAfter(
+        'user_granted_beside',
+        [2, PAID],
+        [5, { ...PAID, endsAt }],
+        [9, { ...RENEWED, endsAt }],
+        [91, { ...OVER, endsAt, storePeriodEndsAt: january(15) }]
+      )
+    ).toEqual([
+      ['subscription started', january(1)],
+      ['subscription renewed', january(8)],
+      ['subscription ended', january(15)],
+    ])
+    expect(
+      await historyAfter(
+        'user_buys_early',
+        [2, { ...GRANTED, endsAt }],
+        [5, { ...PAID, endsAt, periodStartsAt: january(4) }]
+      )
+    ).toEqual([['subscription started', january(4)]])
+  })
+
+  it('says a refund was learned of, at the end the Entitlement gives', async () => {
+    expect(
+      await historyAfter(
+        'user_refunded',
+        [2, PAID],
+        [5, { ...OVER, endsAt: january(5) }]
+      )
+    ).toEqual([
+      ['subscription started', january(1)],
+      ['subscription ended', null],
+    ])
+    expect(
+      await asOwner(
+        ownerUrl,
+        `select h.recorded_at = e.ends_at as same from athletes.account_history h
+         join athletes.entitlements e using (athlete_id)
+         join athletes.athletes a on a.id = h.athlete_id
+         where a.user_id = 'user_refunded' and h.kind = 'subscription ended'`
+      )
+    ).toEqual([{ same: true }])
+  })
+
+  it("tells a change of plan from a renewal, and neither from a row without the period's end", async () => {
+    expect(
+      await historyAfter(
+        'user_changes_plan',
+        // Stored before the period's end was.
+        [2, { ...PAID, storePeriodEndsAt: null }],
+        [3, PAID],
+        [9, { ...RENEWED, billing: 'yearly' }]
+      )
+    ).toEqual([
+      ['subscription started', january(1)],
+      ['subscription plan changed', january(8)],
+    ])
   })
 })

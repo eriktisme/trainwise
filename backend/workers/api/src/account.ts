@@ -161,9 +161,9 @@ const askToErase = async (
 }
 
 /*
- * Adds a sign-in to the Athlete's history. A User has no Athlete at sign-up,
- * whose own time is when the Athlete was made, nor once erased: neither is
- * recorded, and neither gets an Athlete here.
+ * Adds a sign-in to the Athlete's history. A User may have no
+ * Athlete yet at sign-up, whose own time is when the Athlete was made, and
+ * has none once erased: neither is recorded, nor gets an Athlete here.
  */
 const recordSignIn = async (
   c: Context<{ Bindings: ApiEnv }>,

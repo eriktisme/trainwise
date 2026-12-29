@@ -49,6 +49,7 @@ const CONNECTION_BECAME = {
 const SUBSCRIPTION_BECAME = {
   'subscription started': 'started',
   'subscription renewed': 'renewed',
+  'subscription plan changed': 'plan changed',
   'subscription renewal off': 'renewal off',
   'subscription renewal on': 'renewal on',
   'subscription ended': 'ended',
@@ -151,22 +152,29 @@ const SOURCES: {
               },
             ]
     )
-    const recorded = new Set(
-      sent.map(({ provider, date, status }) => `${provider} ${date} ${status}`)
-    )
+    // A day may have two Workouts, so one that stands since before the other was recorded is not the same.
+    const isRecorded = (stands: Happened<'delivery'>) =>
+      history.some(
+        ({ kind, provider, deliveryDate, recordedAt }) =>
+          kind === `delivery ${stands.status}` &&
+          provider === stands.provider &&
+          deliveryDate === stands.date &&
+          recordedAt <= stands.at
+      )
     for (const provider of PROVIDERS)
       for (const { at, ...delivery } of await shownDeliveriesOf(
         scope,
         provider,
         now
-      ))
-        if (!recorded.has(`${provider} ${delivery.date} ${delivery.status}`))
-          sent.push({
-            kind: 'delivery',
-            provider,
-            ...delivery,
-            at: new Date(at),
-          })
+      )) {
+        const stands = {
+          kind: 'delivery' as const,
+          provider,
+          ...delivery,
+          at: new Date(at),
+        }
+        if (!isRecorded(stands)) sent.push(stands)
+      }
     return sent
   },
   'sign-in': async (scope) =>
@@ -227,6 +235,7 @@ const SOURCES: {
         [
           'subscription started',
           'subscription renewed',
+          'subscription plan changed',
           'subscription renewal off',
           'subscription renewal on',
           'subscription ended',

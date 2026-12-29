@@ -57,7 +57,12 @@ describe('an Entitlement read from RevenueCat', () => {
 
     expect(
       entitlementFrom([granted, subscription()], days(90), NOW)
-    ).toMatchObject({ kind: 'paid', store: 'app store', endsAt: days(90) })
+    ).toMatchObject({
+      kind: 'paid',
+      store: 'app store',
+      endsAt: days(90),
+      storePeriodEndsAt: days(20),
+    })
     expect(entitlementFrom([granted], days(90), NOW)).toMatchObject({
       kind: 'granted',
       store: null,

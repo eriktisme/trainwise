@@ -46,6 +46,7 @@ export const mirrorThresholdsIn = async (
       thresholdHistory.measure,
       desc(thresholdHistory.setAt)
     )
+  // Never from an Activity's own Threshold, which reaches further back but may not be the one in force then.
   const changes = thresholdChangesOf(latest, thresholds, at)
   if (changes.length > 0)
     await tx

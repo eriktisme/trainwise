@@ -54,6 +54,7 @@ export type TimelineWhat =
       readonly became:
         | 'started'
         | 'renewed'
+        | 'plan changed'
         | 'renewal off'
         | 'renewal on'
         | 'ended'

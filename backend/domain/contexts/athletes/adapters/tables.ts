@@ -344,7 +344,7 @@ export const accountHistory = athletesSchema
       // These lists mirror those in domain/account-history.ts; change both together.
       check(
         'account_history_kind',
-        sql`${table.kind} in ('signed in', 'connection made', 'connection lost', 'connection removed', 'subscription started', 'subscription renewed', 'subscription renewal off', 'subscription renewal on', 'subscription ended', 'delivery sent', 'delivery failed')`
+        sql`${table.kind} in ('signed in', 'connection made', 'connection lost', 'connection removed', 'subscription started', 'subscription renewed', 'subscription plan changed', 'subscription renewal off', 'subscription renewal on', 'subscription ended', 'delivery sent', 'delivery failed')`
       ),
       check(
         'account_history_provider',
@@ -401,6 +401,10 @@ export const entitlements = athletesSchema
       active: boolean('active').notNull().default(false),
       // Null while active only for one with no end.
       endsAt: timestamp('ends_at', { withTimezone: true }),
+      // The end of the last period the store was paid for, a grace period or granted days left out; null when nothing was bought.
+      storePeriodEndsAt: timestamp('store_period_ends_at', {
+        withTimezone: true,
+      }),
       kind: text('kind').$type<EntitlementKind>(),
       // RevenueCat's own ID of the product, not the store's; null for a granted one.
       productId: text('product_id'),

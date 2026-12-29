@@ -59,9 +59,10 @@ export const storeEntitlement = async (
   const [before] = await athlete.tx
     .select({
       active: entitlements.active,
-      endsAt: entitlements.endsAt,
+      storePeriodEndsAt: entitlements.storePeriodEndsAt,
       kind: entitlements.kind,
       store: entitlements.store,
+      billing: entitlements.billing,
       renews: entitlements.renews,
     })
     .from(entitlements)
@@ -83,6 +84,11 @@ export const storeEntitlement = async (
   if (before === undefined || stored === undefined) return
   await recordHistory(
     athlete,
-    subscriptionChanges(before, { ...read, periodStartsAt }, stored.endsAt)
+    subscriptionChanges(
+      before,
+      { ...read, periodStartsAt },
+      stored.endsAt,
+      readAt
+    )
   )
 }

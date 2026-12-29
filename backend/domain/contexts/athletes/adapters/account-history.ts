@@ -24,6 +24,7 @@ export const recordHistory = async (
           'happenedAt' in entry && entry.happenedAt !== undefined
             ? entry.happenedAt
             : sql`now()`,
+        recordedAt: 'recordedAt' in entry ? entry.recordedAt : sql`now()`,
         provider: 'provider' in entry ? entry.provider : null,
         failure: 'failure' in entry ? entry.failure : null,
         deliveryDate: 'deliveryDate' in entry ? entry.deliveryDate : null,

@@ -19,13 +19,13 @@ The app's side is in [`mobile/README.md`](../../../mobile/README.md#deleting-an-
 ## How it works
 
 `DELETE /v1/me` answers once nothing is left.
-Each step done twice changes nothing, so the same request, sent again, finishes the erasure.
+Each step done twice changes nothing, so the same request, sent again, finishes it.
 
 1. **The Athlete.** The API looks up the signed-in User's Athlete, and never makes one, so a retry after the rows are gone goes straight to Clerk.
    A Synthetic Athlete is refused: its training is made up and seeded for demos, and erasing one would only make the seed make it again.
 2. **The token.** The jobs Worker deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, then revokes their token there, through the same request budget every Import and Sync asks, as [`providers`](../contexts/providers/README.md#erasing-an-account) describes.
    When it cannot do both at once, erasing goes on and [the connection there is ended later](#a-token-revoked-later), so an outage never holds back a deletion.
-   A token refused or that does not open stops nothing.
+   A token that is refused or does not open can be used by nobody, so it stops nothing.
    Hevy's API cannot revoke a token, so the routines TrainWise made there are renamed and emptied, best effort, and the Athlete removes TrainWise in Hevy.
 3. **The product events.** The jobs Worker deletes the PostHog person named by the User's Clerk ID, with every event the app sent.
    Test: `deletes no row while PostHog cannot delete the person, so a retry still knows whose events to delete`.
@@ -51,7 +51,7 @@ Clerk then sends a `user.deleted` webhook, through Svix, to `POST /webhooks/cler
 
 1. **The signature.** `clerkWebhookOf` checks the webhook's Svix signature with `CLERK_WEBHOOK_SIGNING_SECRET`, and refuses with 401 one that does not match, has none, or was signed more than five minutes from now, so a captured webhook cannot be sent again later.
    A missing secret, or one not shaped as Clerk's `whsec_` secrets are, answers 500, logs `webhook failed` and reports `ClerkWebhookSecretMalformed` to Sentry, so it is not mistaken for a bad signature; Svix keeps trying until it is fixed.
-   A `session.created` event adds a sign-in to [the account's history](../contexts/athletes/README.md#account-history), and any other answers 200 and does nothing.
+   `session.created` adds a sign-in to [the account's history](../contexts/athletes/README.md#account-history), and any other does nothing.
 2. **The ask.** In one transaction, the API finds the User's Athlete, without making one, and records an `erase account` message for it, named after the Athlete, so a second delivery records nothing new, and answers 200.
    A User with no Athlete, such as one already erased through Delete my account, answers 200 and logs `erasure skipped`.
    A Synthetic Athlete's User answers 200 and records nothing, as `DELETE /v1/me` refuses to erase one.

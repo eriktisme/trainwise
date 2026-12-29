@@ -307,7 +307,7 @@ describe('the Timeline tab', () => {
        ) as h (kind, happened, recorded, provider, failure, day)`,
       [athleteId]
     )
-    // What stands today: all of it in the history, but for one Delivery from before it began.
+    // What stands today: all of it in the history, but for that day's other Workout, sent before it began.
     await insert('providers.connections', {
       ...hevy,
       provider_athlete_id: 'h-secret',
@@ -317,7 +317,7 @@ describe('the Timeline tab', () => {
     })
     for (const [key, date, updated_at] of [
       ['known', '2026-12-09', '2026-12-07T08:00:00Z'],
-      ['before', '2026-12-10', '2026-11-30T08:00:00Z'],
+      ['before', '2026-12-09', '2026-11-30T08:00:00Z'],
     ])
       await insert('providers.deliveries', {
         ...hevy,
@@ -344,7 +344,7 @@ describe('the Timeline tab', () => {
       '2026-12-03 connection hevy removed',
       '2026-12-02 connection hevy made',
       '2026-12-01 sign-in',
-      '2026-11-30 delivery hevy 2026-12-10 sent  false false',
+      '2026-11-30 delivery hevy 2026-12-09 sent  false false',
     ])
   })
 
