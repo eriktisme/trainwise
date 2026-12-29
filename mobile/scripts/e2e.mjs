@@ -91,7 +91,11 @@ const theme =
     : []
 
 // Takes connections and never answers, like a network that blocks TrainWise: the system accepts them while this script waits for Maestro.
-const silent = createServer().listen(0, '127.0.0.1')
+// The app hanging up is no error here.
+const silent = createServer((socket) => socket.on('error', () => {})).listen(
+  0,
+  '127.0.0.1'
+)
 await once(silent, 'listening')
 const silentUrl = `http://127.0.0.1:${silent.address().port}`
 

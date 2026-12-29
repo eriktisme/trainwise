@@ -3,6 +3,11 @@
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
+- tapOn:
+    id: tab-coach
+- runFlow: subflows/coach-on.yaml
+- tapOn:
+    id: tab-home
 - runFlow: subflows/home-updated.yaml
 - runFlow:
     file: subflows/open-link.yaml
@@ -47,7 +52,8 @@ appId: dev.trainwise.app
     id: tab-coach
 - extendedWaitUntil:
     visible:
-      id: coach-composer|coach-offline|consent-coach|coach-off
+      id: coach-offline
+      text: TrainWise can't be reached from this network right now\..*
     timeout: 5000
 - takeScreenshot: cannot-reach-coach-${THEME || 'default'}
 - tapOn:

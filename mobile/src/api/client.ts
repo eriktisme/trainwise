@@ -45,8 +45,8 @@ export type Change = {
 }
 
 // Answers without a session, so it says only whether TrainWise can be reached; a refusal is an answer too.
-const checkHealth = (signal: AbortSignal) =>
-  streamingFetch(`${String(apiUrl())}/health`, { signal })
+const checkHealth = (url: string) => (signal: AbortSignal) =>
+  streamingFetch(`${url}/health`, { signal })
 
 /** Whether the phone has a connection; when it cannot say, one that is there is assumed. */
 export const hasConnection = async (): Promise<boolean> => {
@@ -69,7 +69,7 @@ const noAnswer = async (): Promise<{
 
 /** Why TrainWise cannot be reached now, or undefined when it can, for what must not be sent into the dark, such as deleting the account. */
 export const whyNotReached = async (): Promise<NoAnswer | undefined> =>
-  !testOffline() && (await answersInTime(checkHealth))
+  !testOffline() && (await answersInTime(checkHealth(String(apiUrl()))))
     ? undefined
     : (await noAnswer()).reason
 
@@ -149,7 +149,7 @@ export const callApi = async <T>(
       return parsed.success
         ? { ok: true, data: parsed.data }
         : { ok: false, reason: 'failed' }
-    }, checkHealth)
+    }, checkHealth(url))
   } catch {
     return noAnswer()
   }
@@ -198,7 +198,7 @@ export const streamApi = async (
         onText(text)
       })
       return { ok: true }
-    }, checkHealth)
+    }, checkHealth(url))
   } catch {
     return noAnswer()
   }
