@@ -1,6 +1,7 @@
 import type { Interruption } from '@repo/contracts'
 
-import { newId, saveChange } from '@/outbox/send'
+import type { Write } from '@/subscription/start-change'
+import { newId } from '@/outbox/send'
 import { dayOf } from '@/time-off/rules'
 import { updateNow } from '@/update/background'
 import type { Database } from '@/db/database'
@@ -15,12 +16,13 @@ import { answerTimeOffDraft } from './rows'
  */
 export const addDraftedTimeOff = (
   db: Database,
+  write: Write,
   turnId: string,
   timeOff: Interruption
 ): Promise<unknown> => {
-  saveChange(db, { name: 'addInterruption', payload: timeOff })
+  write({ name: 'addInterruption', payload: timeOff })
   const draftId = newId()
-  saveChange(db, {
+  write({
     name: 'draftSeasonPlan',
     payload: { id: draftId, startsOn: dayOf(new Date()) },
   })

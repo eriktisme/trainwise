@@ -10,6 +10,6 @@
   },
   "devDependencies": {
     "@evandam93/dev-env": "catalog:",
-    "mint": "4.3.191"
+    "mint": "4.3.205"
   }
 }

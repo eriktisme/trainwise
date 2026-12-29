@@ -61,5 +61,14 @@ export BREVO_LIST_ID="$(op read 'op://TrainWise/Brevo/list id')"
 export BREVO_DOI_TEMPLATE_ID="$(op read 'op://TrainWise/Brevo/doi template id')"
 export BREVO_WEBHOOK_SECRET="$(op read 'op://TrainWise/Brevo/webhook secret')"
 
+# RevenueCat (step 8i): the project, the API key that reads who has paid and deletes customers, both products, and the secret its webhooks are signed with; required to deploy.
+export REVENUECAT_PROJECT_ID="$(op read 'op://TrainWise/RevenueCat/project id')"
+export REVENUECAT_API_KEY="$(op read 'op://TrainWise/RevenueCat/secret api key')"
+export REVENUECAT_MONTHLY_PRODUCT_ID="$(op read 'op://TrainWise/RevenueCat/monthly product id')"
+export REVENUECAT_YEARLY_PRODUCT_ID="$(op read 'op://TrainWise/RevenueCat/yearly product id')"
+export REVENUECAT_WEBHOOK_SECRET="$(op read 'op://TrainWise/RevenueCat/webhook signing secret')"
+# The App Store code for the waitlist's first year, once the app is on the App Store; without it, everyone sees the normal prices.
+# export WAITLIST_OFFER_CODE="$(op read 'op://TrainWise/RevenueCat/waitlist offer code')"
+
 # The support console (step 8h): the one email Access lets in, and the Gateway rule resolves the console for.
 export CONSOLE_OWNER_EMAIL="$(op read 'op://TrainWise/Console/owner email')"

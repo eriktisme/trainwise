@@ -18,6 +18,7 @@
     "HEVY_AUTH_URL": "",
     "HEVY_CLIENT_ID": "",
     "HEVY_CLIENT_SECRET": "",
+    "REVENUECAT_WEBHOOK_SECRET": "",
     "INTERVALS_CLIENT_ID": "",
     "INTERVALS_CLIENT_SECRET": "",
     "PROVIDER_TOKEN_KEY": "",
@@ -34,7 +35,10 @@
     "BREVO_LIST_ID": "",
     "BREVO_WEBHOOK_SECRET": "",
     "BREVO_DOI_TEMPLATE_ID": "",
-    "SEASON_LOG_CONFIRMED_URL": ""
+    "SEASON_LOG_CONFIRMED_URL": "",
+    "LAUNCH_AT": "",
+    "WAITLIST_OFFER_CODE": "",
+    "BETA_TESTERS": "nobody"
   },
   "services": [
     {
@@ -56,6 +60,11 @@
       "binding": "CALENDAR",
       "service": "trainwise-jobs",
       "entrypoint": "IntervalsCalendar"
+    },
+    {
+      "binding": "ENTITLEMENTS",
+      "service": "trainwise-jobs",
+      "entrypoint": "Entitlements"
     }
   ],
   "ratelimits": [
@@ -120,6 +129,22 @@
       "namespace_id": "1008",
       "simple": {
         "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "OFFERING_LIMIT",
+      "namespace_id": "1009",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "ENTITLEMENT_LIMIT",
+      "namespace_id": "1010",
+      "simple": {
+        "limit": 5,
         "period": 60
       }
     }

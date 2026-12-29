@@ -12,6 +12,10 @@
       "type": "http",
       "url": "https://mcp.sentry.dev/mcp"
     },
+    "revenuecat": {
+      "type": "http",
+      "url": "https://mcp.revenuecat.ai/mcp"
+    },
     "grafana": {
       "type": "stdio",
       "command": "op",

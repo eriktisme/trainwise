@@ -20,6 +20,8 @@ import { TopBar, useTitleBottom } from './top-bar'
 
 interface ScreenProps {
   readonly title: string
+  /** A shorter title for the bar once this one scrolls under it, when it does not fit there. */
+  readonly barTitle?: string
   /** A line above the title, such as the date. */
   readonly eyebrow?: string
   /** The name of the screen this one returns to, shown as a link back to it. */
@@ -49,6 +51,7 @@ interface ScreenProps {
  */
 export function Screen({
   title,
+  barTitle = title,
   eyebrow,
   back,
   backTo,
@@ -77,7 +80,7 @@ export function Screen({
       {/* Below the status bar, so a bar lying over the content starts there. */}
       <View className="flex-1">
         <TopBar
-          title={title}
+          title={barTitle}
           offset={offset}
           titleBottom={bar.titleBottom}
           below={below}

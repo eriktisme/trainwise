@@ -14,6 +14,7 @@ import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import { AVAILABILITY, seasonPlanVersionsOf, today } from '@/tests/season-plans'
 import { onFixedWeekday } from '@/tests/weekdays'
+import { NO_LAUNCH } from '@/tests/launch'
 
 import { deliverSeasonPlanInputsChanged } from '../../workers/jobs/src/season-plans'
 
@@ -73,8 +74,12 @@ describe('delivering a season plan inputs changed message', () => {
     await withApprovedPlan('user_delivered_twice')
     const message = await change('user_delivered_twice', 8)
 
-    const first = await deliverSeasonPlanInputsChanged(jobs, message)
-    const second = await deliverSeasonPlanInputsChanged(jobs, message)
+    const first = await deliverSeasonPlanInputsChanged(jobs, message, NO_LAUNCH)
+    const second = await deliverSeasonPlanInputsChanged(
+      jobs,
+      message,
+      NO_LAUNCH
+    )
 
     expect(first).toEqual({ delivered: 'handled', outcome: 'drafted' })
     expect(second.delivered).toBe('duplicate')
@@ -90,7 +95,11 @@ describe('delivering a season plan inputs changed message', () => {
       [message.id]
     )
 
-    const delivered = await deliverSeasonPlanInputsChanged(jobs, message)
+    const delivered = await deliverSeasonPlanInputsChanged(
+      jobs,
+      message,
+      NO_LAUNCH
+    )
 
     expect(delivered.delivered).toBe('duplicate')
     expect(await versionCount('user_handled_before')).toBe(1)
@@ -106,7 +115,11 @@ describe('delivering a season plan inputs changed message', () => {
       [later.id]
     )
 
-    const delivered = await deliverSeasonPlanInputsChanged(jobs, message)
+    const delivered = await deliverSeasonPlanInputsChanged(
+      jobs,
+      message,
+      NO_LAUNCH
+    )
 
     expect(delivered.outcome).toBe('drafted')
     expect(await versionCount('user_later_died')).toBe(2)

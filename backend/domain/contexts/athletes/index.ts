@@ -46,6 +46,7 @@ import {
   availabilities,
   chosenSports,
   coachSettings,
+  entitlements,
   erasedUsers,
   exportTokens,
   interruptions,
@@ -120,6 +121,32 @@ export {
   agreedToHealthData,
   consentsOf,
 } from './queries/consents'
+export {
+  athletesWithoutAccess,
+  entitlementOf,
+  hasAccess,
+  noAccessBy,
+  storedEntitlementOf,
+  type NoAccess,
+  whyNoAccess,
+} from './queries/entitlement'
+export {
+  isFromRevenueCat,
+  type RevenueCatEvent,
+  revenueCatEventOf,
+} from './domain/revenuecat-webhook'
+export {
+  blockRevenueCatCustomer,
+  type EntitlementRefresh,
+  readRevenueCat,
+  type RevenueCatBlock,
+  type RevenueCatSettings,
+} from './adapters/revenuecat'
+/** The only ways an Entitlement changes: from RevenueCat, as trainwise_mirror. */
+export {
+  noteRevenueCatCustomer,
+  storeEntitlement,
+} from './adapters/entitlements'
 export {
   interruptionsOf,
   medicalInterruptionsOf,
@@ -307,6 +334,7 @@ export const athleteOfExportToken = async (
 }
 
 const profileRows = eraserOf(
+  entitlements,
   exportTokens,
   interruptions,
   availabilities,

@@ -14,6 +14,7 @@ import { answerMe, clerkWebhook, eraseAccount } from './account'
 import { answerCoachMessage } from './coach'
 import { answerCommands } from './commands'
 import { appVersionOf } from './app-version'
+import { refreshMyEntitlement } from './entitlement'
 import {
   answerExport,
   answerExportToken,
@@ -22,6 +23,7 @@ import {
   makeToken,
   renewToken,
 } from './export'
+import { answerOffering } from './offering'
 import { providerCallbacks, providers } from './providers'
 import {
   type ApiEnv,
@@ -30,13 +32,16 @@ import {
   coachRequestsBudget,
   commandsBudget,
   databaseUrlOf,
+  entitlementBudget,
   exportsBudget,
   intervalsBudget,
+  offeringBudget,
   scenariosBudget,
   SERVICE,
   updatesBudget,
   type V1,
 } from './requests'
+import { revenueCatWebhook } from './revenuecat'
 import { answerScenario } from './scenarios'
 import { brevoWebhook } from './season-log'
 import { answerUpdate } from './updates'
@@ -101,6 +106,10 @@ v1.get('/me', answerMe)
 
 v1.delete('/me', intervalsBudget, eraseAccount)
 
+v1.get('/offering', offeringBudget, answerOffering)
+
+v1.post('/entitlement/refresh', entitlementBudget, refreshMyEntitlement)
+
 v1.get('/updates', updatesBudget, answerUpdate)
 
 v1.post('/commands', commandsBudget, answerCommands)
@@ -135,6 +144,8 @@ app.route('/', providerCallbacks)
 app.post('/webhooks/clerk', clerkWebhook)
 
 app.post('/webhooks/brevo', brevoWebhook)
+
+app.post('/webhooks/revenuecat', revenueCatWebhook)
 
 /*
  * Ready means the database answers, so a deploy or a local start that cannot

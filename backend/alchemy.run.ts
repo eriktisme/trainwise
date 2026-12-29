@@ -29,6 +29,7 @@ import {
 } from './deploy/grafana-objectives'
 import { grafanaObjectives } from './deploy/objectives'
 import { FeatureFlag, FeatureFlagProvider } from './deploy/posthog-feature-flag'
+import { LAUNCH_SETTINGS } from './domain/platform/launch'
 import {
   API_HOST,
   EMPTY_USER_AGENT,
@@ -308,6 +309,11 @@ export default Alchemy.Stack(
     const webhooksBinding = named(wrangler.services, 'binding', 'WEBHOOKS')
     const erasureBinding = named(wrangler.services, 'binding', 'ERASURE')
     const calendarBinding = named(wrangler.services, 'binding', 'CALENDAR')
+    const entitlementsBinding = named(
+      wrangler.services,
+      'binding',
+      'ENTITLEMENTS'
+    )
 
     /*
      * A thin pass-through to Claude for the Coach, with Bring Your Own Key:
@@ -398,6 +404,16 @@ export default Alchemy.Stack(
         HEVY_AUTH_URL: 'https://hevy.com',
         HEVY_CLIENT_ID: Config.String('HEVY_CLIENT_ID'),
         HEVY_CLIENT_SECRET: Config.Redacted('HEVY_CLIENT_SECRET'),
+        REVENUECAT_URL: 'https://api.revenuecat.com',
+        REVENUECAT_PROJECT_ID: Config.String('REVENUECAT_PROJECT_ID'),
+        REVENUECAT_API_KEY: Config.Redacted('REVENUECAT_API_KEY'),
+        REVENUECAT_MONTHLY_PRODUCT_ID: Config.String(
+          'REVENUECAT_MONTHLY_PRODUCT_ID'
+        ),
+        REVENUECAT_YEARLY_PRODUCT_ID: Config.String(
+          'REVENUECAT_YEARLY_PRODUCT_ID'
+        ),
+        ...LAUNCH_SETTINGS,
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The Coach prepares Proposals here on its own, through the same gateway and token as the API's.
         CLAUDE_URL: claudeUrl,
@@ -507,7 +523,12 @@ export default Alchemy.Stack(
         ERASURE: Cloudflare.WorkerEntrypoint(jobs, erasureBinding.entrypoint),
         // Before a disconnect, deletes TrainWise's events still to come from the Athlete's Intervals.icu calendar, through the budget.
         CALENDAR: Cloudflare.WorkerEntrypoint(jobs, calendarBinding.entrypoint),
-        // Deletes the erased Athlete's User at Clerk, and adds an address to its waitlist.
+        // Reads an Athlete's Entitlement at RevenueCat at once, after a purchase.
+        ENTITLEMENTS: Cloudflare.WorkerEntrypoint(
+          jobs,
+          entitlementsBinding.entrypoint
+        ),
+        // Deletes the erased Athlete's User at Clerk, adds an address to its waitlist, and looks there for the Athlete who opens the paywall.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
         // The Signing Secret of the endpoint registered under Webhooks in Clerk's dashboard, which checks a User deleted there.
@@ -522,6 +543,7 @@ export default Alchemy.Stack(
         HEVY_AUTH_URL: 'https://hevy.com',
         HEVY_CLIENT_ID: Config.String('HEVY_CLIENT_ID'),
         HEVY_CLIENT_SECRET: Config.Redacted('HEVY_CLIENT_SECRET'),
+        REVENUECAT_WEBHOOK_SECRET: Config.Redacted('REVENUECAT_WEBHOOK_SECRET'),
         // Replacing it means every Athlete connects again.
         PROVIDER_TOKEN_KEY: providerTokenKey,
         // The webhook secret set on the Intervals.icu app's management page; empty refuses every webhook.
@@ -540,6 +562,11 @@ export default Alchemy.Stack(
         SEASON_LOG_CONFIRMED_URL: `https://${SITE_HOST}/season-log/confirmed`,
         // The bearer token set on Brevo's webhook, which keeps a confirmed address and removes one that unsubscribed; empty refuses every call.
         BREVO_WEBHOOK_SECRET: Config.Redacted('BREVO_WEBHOOK_SECRET'),
+        ...LAUNCH_SETTINGS,
+        // Empty until the app is on sale and first_deploy.md's step 8i makes the code.
+        WAITLIST_OFFER_CODE: Config.Redacted('WAITLIST_OFFER_CODE').pipe(
+          Config.withDefault(Redacted.make(''))
+        ),
         ...rateLimits,
       },
       domain: API_HOST,

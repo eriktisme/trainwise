@@ -29,11 +29,17 @@ const missingOf = (
   sent: Awaited<ReturnType<Stream>>
 ): Extract<
   TurnRow['outcome'],
-  'dropped' | 'rate limited' | 'signed out' | 'coach off' | 'failed'
+  | 'dropped'
+  | 'rate limited'
+  | 'signed out'
+  | 'coach off'
+  | 'subscription ended'
+  | 'failed'
 > => {
   if (sent.ok || sent.reason === 'offline') return 'dropped'
   if (sent.reason === 'rate limited' || sent.reason === 'signed out')
     return sent.reason
+  if (sent.status === 402) return 'subscription ended'
   // The one 403 the Coach answers: TrainWise holds no agreement to it, such as from a build that never asked.
   return sent.status === 403 ? 'coach off' : 'failed'
 }

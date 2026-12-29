@@ -16,5 +16,11 @@ export EXPO_PUBLIC_SENTRY_DSN="$(op read 'op://TrainWise/Sentry/app dsn')"
 # PostHog: the EU project's key, for product events and feature flags.
 export EXPO_PUBLIC_POSTHOG_KEY="$(op read 'op://TrainWise/PostHog/project key')"
 
+# RevenueCat: the App Store app's public SDK key, which only a Release build uses; a development build buys from the fake.
+export EXPO_PUBLIC_REVENUECAT_IOS_KEY="$(op read 'op://TrainWise/RevenueCat/ios public sdk key')"
+
+# The App Store: the app's own number there, which only a Release build uses, to open the page for the waitlist's code.
+export EXPO_PUBLIC_APP_STORE_ID="$(op read 'op://TrainWise/RevenueCat/app store id')"
+
 # Apple Health: 1 lets iOS wake the app for new data, only with a paid Apple team.
 # export EXPO_PUBLIC_HEALTH_BACKGROUND_DELIVERY=1

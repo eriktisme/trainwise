@@ -1,4 +1,5 @@
 import type {
+  Entitlement,
   ExerciseEdit,
   ExerciseMarkKind,
   ListedExercise,
@@ -96,6 +97,8 @@ export type CoachTurnOutcome =
   | 'signed out'
   /** TrainWise holds no agreement to the Coach, so nothing went to Anthropic. */
   | 'coach off'
+  /** The Athlete has no access, mostly since their subscription ended, so nothing went to Anthropic. */
+  | 'subscription ended'
 
 const activityColumns = () => ({
   id: text('id').primaryKey(),
@@ -1102,3 +1105,45 @@ export const appleHealthSent = sqliteTable(
 export const seenHints = sqliteTable('seen_hints', {
   hint: text('hint').primaryKey(),
 })
+
+/**
+ * The Athlete's Entitlement as TrainWise last sent it, one row; none until an
+ * Update brings one. Read only, so it has no confirmed copy.
+ */
+export const entitlement = sqliteTable(
+  'entitlement',
+  {
+    id: integer('id').primaryKey(),
+    active: integer('active', { mode: 'boolean' }).notNull(),
+    endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
+    kind: text('kind').$type<Entitlement['kind']>(),
+    store: text('store').$type<Entitlement['store']>(),
+    billing: text('billing').$type<NonNullable<Entitlement['billing']>>(),
+    renews: integer('renews', { mode: 'boolean' }).notNull(),
+    hadTrial: integer('had_trial', { mode: 'boolean' }).notNull(),
+  },
+  (table) => [check('entitlement_one_row', sql`${table.id} = 1`)]
+)
+
+/** The purchase that waits for access, and the Draft to accept once it arrives, if it was made for one. */
+export const draftToAccept = sqliteTable(
+  'draft_to_accept',
+  {
+    id: integer('id').primaryKey(),
+    draftId: text('draft_id'),
+    boughtAt: integer('bought_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(new Date(0)),
+  },
+  (table) => [check('draft_to_accept_one_row', sql`${table.id} = 1`)]
+)
+
+/** The purchase that ended without a clear answer, with the Draft it was for, if any, until a check or access settles it. */
+export const unclearPurchase = sqliteTable(
+  'unclear_purchase',
+  {
+    id: integer('id').primaryKey(),
+    draftId: text('draft_id'),
+  },
+  (table) => [check('unclear_purchase_one_row', sql`${table.id} = 1`)]
+)

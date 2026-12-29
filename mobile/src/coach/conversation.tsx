@@ -61,7 +61,10 @@ export function Conversation({
   const superseded = supersededDrafts(turns)
   const advised = adviceAfter(turns)
   const last = turns.at(-1)
-  const cannotAsk = status.kind === 'offline' || status.kind === 'paused'
+  const cannotAsk =
+    status.kind === 'ended' ||
+    status.kind === 'offline' ||
+    status.kind === 'paused'
   const busy = turns.some(({ outcome }) => outcome === null)
   const send = (question: string) => askAnew(db, conversationId, question)
 

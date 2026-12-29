@@ -1,0 +1,1 @@
+ALTER TABLE `entitlement` ADD `billing` text;

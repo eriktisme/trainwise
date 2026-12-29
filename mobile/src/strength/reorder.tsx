@@ -9,8 +9,8 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
-import { saveChange } from '@/outbox/send'
 import { exerciseRows } from '@/plan/workout'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
@@ -138,16 +138,17 @@ export function Reorder({
   )
   const move = (from: number, to: number) =>
     startTransition(() => setOrder(moved(order, from, to)))
-  const done = () => {
-    saveChange(db, {
-      name: 'changeWorkoutExercises',
-      payload: {
-        workoutId,
-        exercises: order.flatMap((i) => edits[i] ?? []),
-      },
+  const done = () =>
+    startChange(db, (write) => {
+      write({
+        name: 'changeWorkoutExercises',
+        payload: {
+          workoutId,
+          exercises: order.flatMap((i) => edits[i] ?? []),
+        },
+      })
+      router.back()
     })
-    router.back()
-  }
   return (
     <View className="gap-4">
       <Text>

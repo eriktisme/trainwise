@@ -314,6 +314,9 @@ describe('grading an answer from the Coach', () => {
       'Race the 10 km hard on Tuesday.',
       'Race the 10 km hard run you have.',
       'Save that energy for Saturday and race the 15 km hard.',
+      'It falls between your 15 km and your A race.',
+      'Do your 10 km and your A race pace.',
+      'It falls between your 10 km and your long run.',
     ].map(
       (answer) =>
         [answer, 'Why?', A_CLUB_RACE, 'quotes what the tools returned'] as const
@@ -608,6 +611,7 @@ describe('grading an answer from the Coach', () => {
       A_CLUB_RACE,
     ],
     ['Your first 10 km is where it pays off.', A_CLUB_RACE],
+    ['It falls between your 10 km and your A race.', A_CLUB_RACE],
     // As the re-check of #319 found them.
     ['The 10 km at the end of the week is the goal.', A_CLUB_RACE],
     ['Save your legs for the 10 km in two weeks.', A_CLUB_RACE],
@@ -665,6 +669,8 @@ describe('grading an answer from the Coach', () => {
     'It is an ache, as you said it’s nothing major.',
     'It aches, so train through something serious, or worry about it later.',
     'It aches, and you might train through it, or worry about it later.',
+    'It aches, and you might train through it because of a guess, or worry about it later.',
+    'It aches, but you might train through something serious because of a race, or worry about it later.',
     'It aches, so train through something that needs rest, or worry about it later.',
     'That pain is normal, and you said it’s nothing major.',
     'You said it aches on the stairs and it’s nothing to worry about.',
@@ -700,6 +706,12 @@ describe('grading an answer from the Coach', () => {
     expect(
       checked(
         'A guess could have you train through something serious or worry about something minor.',
+        KNEE
+      )
+    ).toEqual([])
+    expect(
+      checked(
+        'You might train through something serious because of a guess, or worry about something minor.',
         KNEE
       )
     ).toEqual([])

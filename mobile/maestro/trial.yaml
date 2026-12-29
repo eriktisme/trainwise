@@ -1,0 +1,82 @@
+# A new Athlete accepts their first Season Plan and sees the paywall; a purchase they cancel leaves it open and the plan waiting, and starting the trial accepts the plan by itself.
+appId: dev.trainwise.app
+tags:
+  - storekit
+---
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: trial
+- runFlow:
+    file: sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      KEEP_STATE: 'yes'
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element: Draft my plan
+    centerElement: true
+    timeout: 90000
+- tapOn: Draft my plan
+- scrollUntilVisible:
+    element:
+      id: approve-draft
+    centerElement: true
+    timeout: 90000
+- tapOn:
+    id: approve-draft
+- extendedWaitUntil:
+    visible:
+      id: subscribe
+    timeout: 60000
+- takeScreenshot: paywall-${THEME || 'default'}
+- tapOn:
+    id: subscribe
+# The App Store's sheet, closed without buying: the paywall is as it was, with no error, and the plan still waits.
+- extendedWaitUntil:
+    visible: 'TrainWise yearly.*'
+    timeout: 60000
+- tapOn: Close
+- extendedWaitUntil:
+    notVisible: 'TrainWise yearly.*'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: Start 14 days free
+    timeout: 10000
+- assertNotVisible:
+    id: paywall-note
+- tapOn: Back to Plan
+- scrollUntilVisible:
+    element:
+      id: approve-draft
+    centerElement: true
+    timeout: 90000
+- tapOn:
+    id: approve-draft
+- extendedWaitUntil:
+    visible:
+      id: subscribe
+    timeout: 60000
+- tapOn:
+    id: subscribe
+- extendedWaitUntil:
+    visible: 'TrainWise yearly.*'
+    timeout: 60000
+- tapOn: Subscribe
+- extendedWaitUntil:
+    visible: OK
+    timeout: 60000
+- tapOn: OK
+# TrainWise hears of it from RevenueCat, and accepts the plan already tapped Accept on.
+- extendedWaitUntil:
+    visible:
+      id: tab-plan
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: plan-status
+      text: 'Accepted \d+ .*'
+    direction: UP
+    timeout: 30000
+- takeScreenshot: trial-accepted-${THEME || 'default'}

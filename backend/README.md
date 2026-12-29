@@ -27,6 +27,8 @@ flowchart LR
   api -->|the Coach| gateway[AI Gateway] --> claude[Claude]
   jobs -->|the Coach, unasked| gateway
   ci[CI's Coach eval] -->|its own key| claude
+  revenuecat[RevenueCat] -.->|webhooks| api
+  jobs -->|who has access| revenuecat
   api -.->|errors| sentry[Sentry]
   jobs -.->|errors, dead letters| sentry
   consoleapi -.->|errors| sentry
@@ -34,7 +36,7 @@ flowchart LR
   jobs -.->|logs and traces| grafana
   consoleapi -.->|logs and traces| grafana
   jobs -->|week_closed, deleting a person| posthog[PostHog]
-  api -->|deletes an erased User, joins the waitlist| clerk[Clerk]
+  api -->|erased Users, the waitlist| clerk[Clerk]
   consoleapi -->|finds a User by email| clerk
   api -->|asks for the season log's confirmation| brevo[Brevo]
   brevo -.->|confirms, unsubscribes| api
@@ -74,7 +76,7 @@ pnpm env:stop
 pnpm env:reset backend   # wipe the local data
 ```
 
-The first start gives the database the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment), made-up athletes with a season of training each.
+The first start adds the [Synthetic Athletes](domain/simulation/README.md#in-the-local-environment).
 
 Nothing fires a Cron Trigger on its own locally, so ask for one by its expression on the jobs Worker's address:
 
@@ -82,11 +84,11 @@ Nothing fires a Cron Trigger on its own locally, so ask for one by its expressio
 curl "http://127.0.0.1:<port>/cdn-cgi/local/scheduled?cron=0+*+*+*+*"   # relay the outbox now
 ```
 
-Each Worker's `wrangler.json` says `production`, and only the local environment overrides it, so the routes and Commands made for tests are never on in a deployed Worker.
+Each Worker's `wrangler.json` says `production`, and only the local environment overrides it, so the routes and Commands made for tests are never on when deployed.
 
 ## Outside services
 
-Every service in the first table is faked in tests and locally, by one extra Worker, except PostHog, which gets nothing locally.
+Every service in the first table is faked in tests and locally, by an extra Worker, except PostHog, which gets nothing locally.
 So a `backend/.env` that holds a deploy's keys never sends local work to a real service, deletes a real Clerk User or spends on the model.
 To reach a real one locally, add its switch and its values to `backend/.env`, which git ignores, and restart the backend.
 A test environment always uses the fakes.
@@ -99,32 +101,35 @@ A test environment always uses the fakes.
 | PostHog       | One product event, and deleting an erased person | `POSTHOG=real`   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_KEY` |
 | Claude        | The Coach                                        | `CLAUDE=real`    | `CLAUDE_URL`, `AI_GATEWAY_TOKEN`                                        |
 | Brevo         | The season log's list, for the waitlist          | none             | none, as it is always fake                                              |
+| RevenueCat    | Access, erased customers                         | none             | as Brevo                                                                |
 
 Signing in needs `CLERK_ISSUER` and `CLERK_JWT_KEY` in `backend/.env` whatever the switches say, from a Clerk development instance.
 
-A fake can be told what to do on its own address, which `pnpm env:info --json` lists as `intervals`:
+A fake can be told what to do on its own address, which `pnpm env:info --json` lists as `intervals` or `revenuecat`:
 
-| Request                                                                                                           | What it does                                                         |
-| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `GET /_fake/brevo/confirmations`                                                                                  | Shows the confirmation emails it would have sent                     |
-| `POST /_fake/brevo/fail` with `{"status": 503, "times": 1}`                                                       | Fails the next ask for a confirmation                                |
-| `POST /_fake/turnstile/fail` with `{"times": 1}`                                                                  | Fails the next check that a person sent the waitlist form            |
-| `POST /_fake/clerk/waitlist/fail` with `{"status": 503, "times": 1}`                                              | Fails the next join of the waitlist                                  |
-| `POST /_fake/clerk/users` with `{"id": "user_synthetic_novice", "email": "novice@example.com", "verified": true}` | Gives a User an email; until then the console's search knows of none |
-| `POST /_fake/clerk/users/fail` with `{"status": 503}`                                                             | Fails the console's next search by email                             |
+| Request                                                                                                           | What it does                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /_fake/brevo/confirmations`                                                                                  | Shows the confirmation emails it would have sent                                                      |
+| `POST /_fake/turnstile/fail` with `{"times": 1}`                                                                  | Fails the next check that a person sent the waitlist form                                             |
+| `POST /_fake/clerk/waitlist/fail` or `/_fake/brevo/fail` with `{"status": 503, "times": 1}`                       | Fails the next join of the waitlist, or ask for a confirmation                                        |
+| `POST /_fake/clerk/users` with `{"id": "user_synthetic_novice", "email": "novice@example.com", "verified": true}` | Gives a User an email; until then the console's search knows of none                                  |
+| `POST /_fake/clerk/users/fail` with `{"status": 503}`                                                             | Fails the console's next search by email                                                              |
+| `POST /_fake/revenuecat/subscribers/<id>` with `{"state": "expired"}`                                             | Sets a subscription to `trial`, `active`, `renewed early`, `in grace period`, `expired` or `refunded` |
+| `POST /_fake/revenuecat/webhooks/send` with `{"id": "<id>", "to": "<url>"}`                                       | Sends that state's webhooks, signed                                                                   |
 
 ### Connections for Claude Code
 
-The repository's `.mcp.json` lets Claude Code read these services.
-The first time, run `/mcp`, choose the connection, choose Authenticate, and allow only what this table says.
-`clerk` and `sentry` act as the person who signed in.
+`.mcp.json` lets Claude Code read these services.
+The first time, run `/mcp`, choose the connection and Authenticate, and allow only what this table says.
+`clerk`, `sentry` and `revenuecat` act as the person who signed in, so they can also change and delete things: ask first.
 
-| Connection   | What it shows                                  | What to allow                                                                                               |
-| ------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `clerk`      | TrainWise's Clerk instance, its Users and logs | Only TrainWise's workspace; it can change and delete Users, so ask before it changes anything in production |
-| `sentry`     | TrainWise's Sentry issues                      | Only TrainWise's organization; it can resolve and assign issues, so ask before it changes one               |
-| `cloudflare` | Production's logs                              | Only the account TrainWise deploys to, with read access only                                                |
-| `grafana`    | The logs, traces and alerts in Grafana         | Nothing to sign in to: it only reads, with a token it takes from 1Password at each start                    |
+| Connection   | What it shows                                     | What to allow                                                                            |
+| ------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `clerk`      | TrainWise's Clerk instance, its Users and logs    | Only TrainWise's workspace                                                               |
+| `sentry`     | TrainWise's Sentry issues                         | Only TrainWise's organization                                                            |
+| `revenuecat` | TrainWise's subscriptions, products and offerings | Only TrainWise's project                                                                 |
+| `cloudflare` | Production's logs                                 | Only the account TrainWise deploys to, with read access only                             |
+| `grafana`    | The logs, traces and alerts in Grafana            | Nothing to sign in to: it only reads, with a token it takes from 1Password at each start |
 
 Step 8e of [`first_deploy.md`](first_deploy.md#8e-grafana-cloud-the-service-level-objectives-and-their-alerts) sets up the `grafana` one.
 
@@ -132,7 +137,7 @@ Step 8e of [`first_deploy.md`](first_deploy.md#8e-grafana-cloud-the-service-leve
 
 The app signs people in with Clerk and sends each request its Clerk session token, which the API checks against Clerk's public key, so no request waits on a call to Clerk.
 
-The API calls Clerk only to delete the User of an Athlete who erases their account, as [erasing an account](domain/erasure/README.md) describes, and to add an address to the waitlist.
+The API calls Clerk only to delete the User of an Athlete who [erases their account](domain/erasure/README.md), add an address to the waitlist and pick offerings.
 The trainwise.dev site, in [`site/`](../site/README.md), hands that address to the API's `Waitlist` entrypoint over a service binding, so the site's Worker holds no secret and `api.trainwise.dev` gains no public route.
 The API asks Cloudflare Turnstile whether a person sent the form before it calls Clerk.
 
@@ -155,8 +160,8 @@ It asks `https://api.trainwise.dev`, or `TRAINWISE_API_URL`, and refuses a path 
 ### Brevo
 
 Someone joining the waitlist can also tick "Send me the season log", a separate choice, since consent to email must be its own under the GDPR.
-Brevo, a newsletter service in the EU, sends the season log, which the owner writes there, and keeps the list it sends to, with a one-click unsubscribe in every email.
-Cloudflare's Email Service, which the rest of TrainWise would have suggested, is for transactional email only: its FAQ answers "Can I use Email Service for marketing emails?" with no.
+Brevo, a newsletter service in the EU, sends the season log, which the owner writes there, and keeps its list, with a one-click unsubscribe in every email.
+Cloudflare's Email Service is for transactional email only.
 
 - **TrainWise keeps only confirmed consent.** Brevo emails a confirmation link, and an address reaches `season_log.subscribers` only once its owner follows it.
   Writing on the ask instead would keep addresses nobody confirmed, possibly typed in by someone else.
@@ -509,14 +514,14 @@ The jobs Worker has a login and a Hyperdrive of its own, so it never shares a po
 The login is granted each role without inheriting it, and each transaction takes the one role it needs.
 So a job that forgets a filter cannot mix one Athlete's rows with everyone's.
 
-| Role                | What it may do                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| `trainwise_relay`   | Move messages in the outbox, which holds IDs and not training; it reads no other schema             |
-| `trainwise_jobs`    | Read across real Athletes                                                                           |
-| `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                      |
-| `trainwise_mirror`  | Write an Athlete's Thresholds and Zones, which no other role may, since TrainWise only mirrors them |
-| `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day  |
-| `trainwise_revoker` | Read and delete erased Athletes' tokens still to revoke                                             |
+| Role                | What it may do                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `trainwise_relay`   | Move messages in the outbox, which holds IDs and not training; it reads no other schema            |
+| `trainwise_jobs`    | Read across real Athletes                                                                          |
+| `trainwise_api`     | Act for one Athlete, under exactly the policies a request from them is held to                     |
+| `trainwise_mirror`  | Write an Athlete's Thresholds, Zones and Entitlement, which no other role may                      |
+| `trainwise_erasure` | Delete every row of one Athlete, take them out of the audit log, and remember their User for a day |
+| `trainwise_revoker` | Read and delete erased Athletes' tokens still to revoke                                            |
 
 A job first finds the Athlete's User as `trainwise_jobs`, which never sees a Synthetic Athlete, then opens that Athlete's transaction, so a job cannot act for a Synthetic Athlete at all.
 A new role, grant or membership needs its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.
@@ -558,7 +563,6 @@ The workflow migrates the database, updates the Workers, the trainwise.dev [home
 - **Going back** means reverting on `master` and deploying again.
   A revert keeps any migration that has already run, which is safe because the database only changes in ways the live code survives.
   For data a deploy has damaged, [restoring the database](#restoring-the-database) is the last resort.
-- **At launch**, switch the production Clerk instance to waitlist mode by hand, in Clerk's dashboard, so the app accepts only invited people.
 
 `pnpm cloud:plan`, from `backend/`, shows what a deploy would change, and changes nothing.
 It needs every value the Deploy step of `.github/workflows/deploy.yml` names:
@@ -655,6 +659,8 @@ The budgets are in `workers/api/wrangler.json`, and the reasons for them beside 
 | Drafts of a Season Plan                            | 3        | `DRAFTS_LIMIT`         |
 | What-ifs                                           | 20       | `SCENARIOS_LIMIT`      |
 | Exports and Export Token changes                   | 10       | `EXPORTS_LIMIT`        |
+| Paywall openings                                   | 10       | `OFFERING_LIMIT`       |
+| Purchase checks                                    | 5        | `ENTITLEMENT_LIMIT`    |
 
 Without a session, one address gets 10 requests in 10 seconds, then nothing for 10 seconds, in `alchemy.run.ts`.
 

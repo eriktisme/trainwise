@@ -134,9 +134,11 @@ const storeWellness = async (
 }
 
 /*
- * The mornings after the last one stored, up to `endsOn`, simulated again
- * from the stored season, which gives the same days it already holds and so
- * only adds new ones. One seeded before Wellness existed gets none.
+ * The mornings after the last one stored, up to `endsOn`, simulated from the
+ * stored Activities. Only new days are kept: a fresh season's mornings follow
+ * the roster's pattern to its end, while its last Weeks of Activities follow
+ * the first plan, so the days already stored could come out differently. One
+ * seeded before Wellness existed gets none.
  */
 const extendWellness = async (
   athlete: AthleteScope,
@@ -420,6 +422,7 @@ export const seedSyntheticAthletes = async (
         )
         const { wellness } = season
         const recorded = await recordActivities(added.bound, activities)
+        // Rather than leave a part season.
         if (recorded !== activities.length)
           throw new Error(
             `Only ${recorded} of the ${athlete.key} season's ${activities.length} Activities were new; their IDs are already taken.`

@@ -209,7 +209,7 @@ TrainWise puts them on the Intervals.icu calendar, and Intervals.icu passes them
 - **A Draft is never sent**, since the plan changes only when the Athlete approves.
 - **A day already past for the Athlete is never changed**, as Intervals.icu may have paired it with what they did.
   Today can change until its Workout is done.
-  Until their phone has sent a [time zone](../athletes/README.md#time-zone), today counts as past, so a change to today's Workout reaches the app but not the watch.
+  Until their phone has sent a [time zone](../athletes/README.md#time-zone), for part of the day a change to today's Workout reaches the app but not the watch.
   Test: `leaves today's event as it is once its Workout is done`.
 - **A Workout is its day and its place that day**, the [key](../planning/README.md) planning gives it, so sending again updates the same event, and a move to another day is a deletion and a new event.
   Test: `reaches the calendar exactly once, even when the answer is lost and it is sent again, and its status says so`.

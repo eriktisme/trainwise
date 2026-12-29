@@ -1,10 +1,11 @@
-// Runs Maestro with this checkout's local API, fake Intervals.icu and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync.
+// Runs Maestro with this checkout's local API, fake Intervals.icu, fake RevenueCat and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync or a subscription end.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { deleteUser, developmentKey, testUsers } from './clerk-test-users.mjs'
+import { giveStoreKit, reinstall } from './storekit.mjs'
 
 const mobile = join(import.meta.dirname, '..')
 const root = join(mobile, '..')
@@ -17,7 +18,11 @@ const info = JSON.parse(
 const services = info.environments.find(
   ({ target, mode }) => target === 'backend' && mode === 'dev'
 )?.services
-if (services?.api?.url === undefined || services.intervals?.url === undefined) {
+if (
+  services?.api?.url === undefined ||
+  services.intervals?.url === undefined ||
+  services.revenuecat?.url === undefined
+) {
   process.stderr.write('Start the backend first: pnpm env:start backend\n')
   process.exit(1)
 }
@@ -88,7 +93,7 @@ const runTag = `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`
 // Stopping the run stops Maestro, but this script carries on, to delete the run's test Users below.
 process.on('SIGINT', () => {})
 process.on('SIGTERM', () => {})
-const maestro = (...tags) =>
+const maestro = (tags, flows = args.length === 0 ? ['maestro'] : args) =>
   spawnSync(
     'maestro',
     [
@@ -99,10 +104,12 @@ const maestro = (...tags) =>
       '-e',
       `INTERVALS_URL=${services.intervals.url}`,
       '-e',
+      `REVENUECAT_URL=${services.revenuecat.url}`,
+      '-e',
       `RUN_TAG=${runTag}`,
       ...bundler,
       ...theme,
-      ...(args.length === 0 ? ['maestro'] : args),
+      ...flows,
     ],
     { cwd: mobile, stdio: 'inherit' }
   ).status
@@ -110,8 +117,23 @@ const maestro = (...tags) =>
 // A flow cannot set the text size it needs, so those tagged `largest-text` run after the rest, with the simulator at its largest text size and then back.
 const LARGEST = 'largest-text'
 const files = args.filter((arg) => arg.endsWith('.yaml'))
-const largest = files.filter((file) =>
-  readFileSync(resolve(mobile, file), 'utf8').includes(`- ${LARGEST}`)
+// A flow that opens the App Store's sheet needs the StoreKit file, which goes with the app's state, so each tagged `storekit` runs on its own too, on the app installed afresh, without what the one before bought or typed.
+const STOREKIT = 'storekit'
+const tagged = (tag, among = files) =>
+  among.filter((file) =>
+    readFileSync(resolve(mobile, file), 'utf8').includes(`- ${tag}`)
+  )
+const largest = tagged(LARGEST)
+const storeKit = tagged(
+  STOREKIT,
+  files.length > 0
+    ? files
+    : readdirSync(join(mobile, 'maestro'))
+        .filter((name) => name.endsWith('.yaml'))
+        .map((name) => `maestro/${name}`)
+)
+const withoutFlows = args.filter(
+  (arg) => arg !== 'maestro' && !files.includes(arg)
 )
 const contentSize = (...size) =>
   spawnSync(
@@ -119,18 +141,34 @@ const contentSize = (...size) =>
     ['simctl', 'ui', device ?? 'booted', 'content_size', ...size],
     { encoding: 'utf8' }
   ).stdout?.trim()
+const bootedDevice = () =>
+  Object.values(
+    JSON.parse(
+      execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted', '-j'], {
+        encoding: 'utf8',
+      })
+    ).devices
+  ).flat()[0].udid
 const statuses = []
-if (files.length === 0 || largest.length < files.length)
-  statuses.push(maestro(`--exclude-tags=${LARGEST}`))
+if (files.length === 0 || largest.length + storeKit.length < files.length)
+  statuses.push(maestro([`--exclude-tags=${LARGEST},${STOREKIT}`]))
+for (const flow of storeKit) {
+  if (statuses.includes(null)) break
+  const simulator = device ?? bootedDevice()
+  reinstall(simulator)
+  giveStoreKit(simulator)
+  statuses.push(maestro([], [...withoutFlows, flow]))
+}
 // Null when the run was stopped.
-if (statuses[0] !== null && (files.length === 0 || largest.length > 0)) {
+if (!statuses.includes(null) && (files.length === 0 || largest.length > 0)) {
   const before = contentSize()
   contentSize('accessibility-extra-extra-extra-large')
-  statuses.push(maestro(`--include-tags=${LARGEST}`))
+  statuses.push(maestro([`--include-tags=${LARGEST}`]))
   contentSize(before || 'large')
 }
 
 // Clerk's development instance holds at most 100 Users, so the test Users this run signed up go once it is over, pass or fail.
+// The local API cannot delete them, even in a flow that deletes its account, since it talks to a fake Clerk.
 const { key, refused } = developmentKey()
 if (key === undefined) {
   process.stderr.write(

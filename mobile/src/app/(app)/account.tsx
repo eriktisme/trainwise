@@ -4,9 +4,13 @@ import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAppleHealth } from '@/apple-health/apple-health'
+import { useLiveQuery } from '@/db/live-query'
 import { useHevy } from '@/providers/hevy'
 import { useIntervals } from '@/providers/intervals'
 import { connectionsValue } from '@/providers/connections'
+import { ENTITLEMENT_TABLES, readEntitlement } from '@/subscription/entitlement'
+import { summaryOf } from '@/subscription/summary'
+import { useNow } from '@/subscription/use-now'
 import { Stacking } from '@/ui/stacking'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -16,7 +20,7 @@ import { AccountAvatar, useAccountName } from '@/account/account-avatar'
 /**
  * The account menu, a sheet over a tab that the avatar opens: under You,
  * the Athlete's profile, what and when they train and their time off; under
- * TrainWise, the Coach, their Connections and Privacy; then signing out, and
+ * TrainWise, their subscription, the Coach, their Connections and Privacy; then signing out, and
  * deleting the account.
  */
 export default function AccountSheet() {
@@ -25,6 +29,8 @@ export default function AccountSheet() {
   const hevy = useHevy().state
   const health = useAppleHealth().state
   const name = useAccountName()
+  const held = useLiveQuery(readEntitlement, ENTITLEMENT_TABLES)
+  const now = useNow()
   const { height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
 
@@ -80,6 +86,12 @@ export default function AccountSheet() {
         <Text variant="label" tone="muted" accessibilityRole="header">
           TrainWise
         </Text>
+        <ListRow
+          testID="open-subscription"
+          title="Subscription"
+          detail={summaryOf(held, now)?.row}
+          onPress={() => router.replace('/subscription')}
+        />
         <ListRow
           testID="open-coach-settings"
           title="Coach"

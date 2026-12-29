@@ -28,6 +28,7 @@ import {
 import { asOwner } from '@/tests/jobs'
 import { command, inDays, sendCommands } from '@/tests/season-plans'
 import { onFixedWeekday } from '@/tests/weekdays'
+import { NO_LAUNCH } from '@/tests/launch'
 
 const clerk = await localClerk()
 const fakeClaude = new Hono()
@@ -109,7 +110,7 @@ describe('the Coach', () => {
     const off = await ask(userId, 'Hello', { coachOff: true })
     const review = await writeWorkoutReview(
       (work) => worker.asUser(userId, async (user) => work(await signIn(user))),
-      services,
+      { ...services, launch: NO_LAUNCH },
       { activityId: uuidv7(), again: false }
     )
 

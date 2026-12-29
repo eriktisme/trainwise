@@ -17,6 +17,7 @@ import { dayOf } from '@/plan/days'
 import { PROPOSAL_TABLES, readProposals } from '@/plan/proposals'
 import { readSeasonPlans, SEASON_PLAN_TABLES } from '@/plan/rows'
 import { retellCheckIn, updateNow } from '@/update/background'
+import { useAccessEnded } from '@/subscription/ended'
 import { Button } from '@/ui/button'
 import { Choice, ChoiceGrid } from '@/ui/choice'
 import { ChoiceList } from '@/ui/choice-list'
@@ -234,12 +235,14 @@ export const useComingDays = (painId: string): ComingDays => {
   const sending = useLiveQuery(readCommands, OUTBOX_TABLES)
   const update = useLiveQuery(readUpdate, UPDATE_TABLES)
   const { current } = useLiveQuery(readSeasonPlans, SEASON_PLAN_TABLES)
+  const ended = useAccessEnded()
   return comingDaysOf({
     painId,
     proposals,
     outbox: sending,
     failure: update?.failure ?? null,
     hasPlan: current !== undefined,
+    planStays: ended !== undefined && current !== undefined,
   })
 }
 

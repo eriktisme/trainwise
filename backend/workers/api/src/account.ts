@@ -3,7 +3,11 @@ import { Athlete, ErasedAccount, ErasureRefusal } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import type { Context } from 'hono'
 
-import { athleteOfUser, currentAthlete } from '@/domain/contexts/athletes'
+import {
+  athleteOfUser,
+  currentAthlete,
+  entitlementOf,
+} from '@/domain/contexts/athletes'
 import { connect } from '@/domain/db/connection'
 import { ClaudeRefused } from '@/domain/erasure'
 import { messageIdFor, recordMessage } from '@/domain/outbox'
@@ -13,6 +17,7 @@ import {
   clerkWebhookOf,
   deleteClerkUser,
 } from '@/domain/platform/clerk'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
@@ -28,23 +33,33 @@ import {
 import { isoInstant } from '@/domain/platform/time-zone'
 
 export const answerMe = async (c: Context<V1>) => {
-  const athlete = await asSignedInAthlete(c, currentAthlete)
+  const { athlete, entitlement } = await asSignedInAthlete(
+    c,
+    async (scope) => ({
+      athlete: await currentAthlete(scope),
+      entitlement: await entitlementOf(scope, launchSettingsOf(c.env)),
+    })
+  )
   return c.json(
     Athlete.parse({
       id: athlete.id,
       synthetic: athlete.synthetic,
       createdAt: isoInstant(athlete.createdAt),
+      entitlement,
     })
   )
 }
 
-const unavailable = (c: Context<V1>, retryAfterSeconds: number) =>
+// The service named no wait, so the Athlete is asked to try again after a minute; a batch being cancelled has ended by then.
+const RETRY_AFTER_SECONDS = 60
+
+const unavailable = (
+  c: Context<V1>,
+  retryAfterSeconds: number = RETRY_AFTER_SECONDS
+) =>
   c.json(ErasureRefusal.parse({ error: 'unavailable' }), 503, {
     'Retry-After': String(retryAfterSeconds),
   })
-
-// Clerk gave no Retry-After, so the Athlete is asked to try again after a minute.
-const CLERK_RETRY_AFTER_SECONDS = 60
 
 /*
  * Erases the signed-in person's account, as domain/erasure/README.md
@@ -85,7 +100,7 @@ export const eraseAccount = async (c: Context<V1>) => {
     // Deleting the User at Clerk cannot be undone, so it waits until nothing of theirs is left here.
     if ((await athleteNow()) !== undefined) {
       log({ service: SERVICE, event: 'erasure delayed', reason: 'rows left' })
-      return unavailable(c, CLERK_RETRY_AFTER_SECONDS)
+      return unavailable(c)
     }
   }
   const clerk = await deleteClerkUser(
@@ -98,7 +113,7 @@ export const eraseAccount = async (c: Context<V1>) => {
       event: 'erasure delayed',
       reason: 'clerk unavailable',
     })
-    return unavailable(c, clerk.retryAfterSeconds ?? CLERK_RETRY_AFTER_SECONDS)
+    return unavailable(c, clerk.retryAfterSeconds)
   }
   if (clerk.outcome === 'refused') {
     // A refusal is TrainWise's fault, such as a revoked key, so it is reported; the status names no one.
@@ -110,7 +125,7 @@ export const eraseAccount = async (c: Context<V1>) => {
     Sentry.captureException(new ClerkRefused(clerk.status), {
       contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
     })
-    return unavailable(c, CLERK_RETRY_AFTER_SECONDS)
+    return unavailable(c)
   }
   log({ service: SERVICE, event: 'account erased' })
   return c.json(ErasedAccount.parse({ status: 'erased' }))
@@ -148,8 +163,9 @@ const askToErase = async (
  * Clerk's webhooks, through Svix: a User deleted outside the app, such as in
  * Clerk's dashboard, is erased as Delete my account erases one, without
  * deleting them at Clerk, which already has. The jobs Worker erases them from
- * the outbox, retrying while PostHog or Anthropic is unavailable, so the webhook
- * answers once that is asked for, and a second delivery changes nothing.
+ * the outbox, retrying while a service it deletes from is unavailable, so the webhook
+ * answers once that is asked for, since Svix gives up on an endpoint that
+ * keeps failing, and a second delivery changes nothing.
  */
 export const clerkWebhook = async (c: Context<{ Bindings: ApiEnv }>) => {
   const webhook = await clerkWebhookOf(

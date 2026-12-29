@@ -21,6 +21,16 @@ The identity a person signs in with, and nothing more.
 Each **User** has exactly one **Athlete**.
 _Avoid_: account, athlete
 
+**Entitlement**:
+The **Athlete**'s right to use all of TrainWise, and until when: from the free trial, a paid subscription, the grace period after a renewal could not be paid, or days TrainWise granted them.
+An **Athlete** has access while their **Entitlement** is active, and an **Athlete** who never had one has none.
+On screen it is called your subscription, the word the App Store uses.
+_Avoid_: membership, licence, plan, since the plan is the **Season Plan**
+
+**Offering**:
+What the paywall sells an **Athlete**: the default one, or the first year offer for an **Athlete** who joined the waitlist before launch.
+_Avoid_: offer, which is a store's discount, package, promotion
+
 ## Goals
 
 **Goal Event**:

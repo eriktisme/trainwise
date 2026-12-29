@@ -46,6 +46,20 @@ export const Insight = z.object({
 
 export type Insight = z.infer<typeof Insight>
 
+/** How long a Win holds, in days; a copy of the Training Engine's, which its spec compares. */
+export const WIN_DAYS = 7
+
+/**
+ * Whether an Insight still shows on `today` to an Athlete without access,
+ * for whom nothing works out any more whether it holds: as long as a Win
+ * does, from the day it was raised. Both days are YYYY-MM-DD.
+ */
+export const showsWithoutAccess = (
+  { raisedOn }: Pick<Insight, 'raisedOn'>,
+  today: string
+): boolean =>
+  Date.parse(today) - Date.parse(raisedOn) < WIN_DAYS * 24 * 60 * 60 * 1000
+
 /**
  * The payload of the Command that dismisses an Insight on every phone of the
  * Athlete's: it stops arriving, also when it reopens under the same ID.

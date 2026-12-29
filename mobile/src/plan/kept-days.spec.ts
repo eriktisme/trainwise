@@ -33,7 +33,7 @@ const rowOf = (plan: ExamplePlan, id: string): PlanRow => {
       reasons: week.reasons.map((code) => add(reasons, { code, params: {} })),
       workouts: week.workouts.map((workout) => {
         const { key, kind, sport, minutes, trainingLoad } = workout
-        const { pace, exercise, aim, byLoad } = workout
+        const { pace, exercise, aim, byLoad, limit } = workout
         return {
           id: key,
           date: dateOfExample(workout),
@@ -70,6 +70,7 @@ const rowOf = (plan: ExamplePlan, id: string): PlanRow => {
                   ...(byLoad === undefined
                     ? []
                     : [add(reasons, { code: 'week-load', params: {} })]),
+                  ...(limit === undefined ? [] : [add(reasons, limit)]),
                 ],
               }),
         }

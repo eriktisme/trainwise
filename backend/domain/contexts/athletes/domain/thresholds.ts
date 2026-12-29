@@ -120,7 +120,8 @@ const valueOf = (
  * each Sport and measure is in `latest`: every value that differs, a value
  * the Provider no longer holds left out. Each is dated when the Provider
  * says the Sport last changed, or `at`, the mirroring, when it says nothing
- * or names a time no later than the change it follows.
+ * or names a time no later than the change it follows, since that time moves
+ * for a change to any of the Sport's settings.
  */
 export const thresholdChangesOf = (
   latest: readonly ThresholdChange[],

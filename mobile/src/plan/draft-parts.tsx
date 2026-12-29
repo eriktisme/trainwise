@@ -8,6 +8,8 @@ import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { keepTogether } from '@/format/format'
 
+import { startChange } from '@/subscription/start-change'
+
 import { approveDraft, declineDraft } from './approve'
 import type { ExerciseChangeRow } from './compare-exercises'
 import {
@@ -34,7 +36,7 @@ export function ApproveFooter() {
         <Button
           testID="approve-draft-review"
           label="Accept the draft"
-          onPress={() => answer(approveDraft)}
+          onPress={() => startChange(db, () => answer(approveDraft))}
         />
       ) : (
         <Text testID="draft-cannot-accept" variant="caption" tone="foreground">

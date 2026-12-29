@@ -25,21 +25,21 @@ catalog:
   '@alchemy.run/cloudflare': 2.0.0-beta.88
   '@alchemy.run/frontend-frameworks': 2.0.0-beta.88
   '@alchemy.run/neon': 2.0.0-beta.88
-  '@clerk/backend': 3.40.0
+  '@clerk/backend': 3.41.0
   '@cloudflare/workers-types': 5.20261217.1
-  '@effect/platform-node': 4.2.1
+  '@effect/platform-node': 4.2.2
   '@evandam93/dev-env': 0.8.0
-  '@sentry/cloudflare': 11.28.0
+  '@sentry/cloudflare': 11.29.0
   '@types/node': ^26.6.12
   '@types/pg': 8.23.1
   alchemy: 2.0.0-beta.88
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
-  effect: 4.2.1
-  hono: 5.0.3
+  effect: 4.2.2
+  hono: 5.0.5
   jose: 6.3.1
-  oxfmt: 0.83.0
-  oxlint: 1.98.0
+  oxfmt: 0.84.0
+  oxlint: 1.99.0
   oxlint-tsgolint: 7.1.2000
   pg: 8.23.1
   tsx: 4.23.16
@@ -47,7 +47,7 @@ catalog:
   typescript: 7.1.2
   uuid: 14.0.3
   vitest: 5.1.2
-  wrangler: 4.176.0
+  wrangler: 4.177.0
   zod: 4.6.7
 
 minimumReleaseAgeExclude:

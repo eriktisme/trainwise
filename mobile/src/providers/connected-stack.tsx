@@ -100,6 +100,7 @@ export function ConnectedStack() {
                           contentStyle: { backgroundColor: String(sheet) },
                         }}
                       />
+                      <Stack.Screen name="subscribe" />
                       <Stack.Screen name="proposal/[id]" />
                       <Stack.Screen name="race/[id]" />
                       <Stack.Screen name="phase/[index]" />

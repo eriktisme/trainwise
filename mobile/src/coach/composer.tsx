@@ -16,6 +16,14 @@ import { Text } from '@/ui/text'
 
 import type { CoachStatus } from './status'
 
+/** What the empty field says while nothing can be asked, and in one word or two at the accessibility text sizes. */
+const HELD: Partial<
+  Record<CoachStatus['kind'], { readonly long: string; readonly short: string }>
+> = {
+  off: { long: 'Turn the Coach on to ask', short: 'Coach off' },
+  ended: { long: 'Subscribe to ask', short: 'Ended' },
+}
+
 const keep = (_: string, text: string) => text
 
 /** The day the Coach answers again, such as "Friday 1 January". */
@@ -26,7 +34,7 @@ const resumeDay = (until: string) =>
 function Unavailable({
   status,
 }: {
-  readonly status: Exclude<CoachStatus, { kind: 'ready' | 'off' }>
+  readonly status: Exclude<CoachStatus, { kind: 'ready' | 'off' | 'ended' }>
 }) {
   const offline = status.kind === 'offline'
   const { height } = useWindowDimensions()
@@ -95,9 +103,9 @@ export function Composer({
   const [text, setText] = useActionState(keep, '')
   if (status.kind === 'offline' || status.kind === 'paused')
     return <Unavailable status={status} />
-  const off = status.kind === 'off'
+  const held = HELD[status.kind]
   const empty = text === ''
-  const ready = !off && text.trim() !== '' && !busy
+  const ready = held === undefined && text.trim() !== '' && !busy
   const send = () => {
     if (!ready) return
     setText('')
@@ -114,15 +122,11 @@ export function Composer({
               accessibilityLabel="Ask the Coach"
               // A placeholder keeps to one line, so at the accessibility text sizes it is the one word that fits.
               placeholder={
-                off
-                  ? stacked
-                    ? 'Coach off'
-                    : 'Turn the Coach on to ask'
-                  : stacked
-                    ? 'Ask'
-                    : 'Ask the Coach'
+                stacked
+                  ? (held?.short ?? 'Ask')
+                  : (held?.long ?? 'Ask the Coach')
               }
-              editable={!off}
+              editable={held === undefined}
               multiline
               maxLength={COACH_MESSAGE_LIMIT}
               // Set at once, not in a transition: iOS grows the box only from its value, and a value that lags the keyboard drops letters.

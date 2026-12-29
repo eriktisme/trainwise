@@ -5,8 +5,10 @@ import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
+  hasAccess,
   mirrorThresholds,
   signIn,
+  storeEntitlement,
   thresholdsOf,
 } from '@/domain/contexts/athletes'
 import {
@@ -138,6 +140,45 @@ describe('row-level security', () => {
     expect(seen.unfiltered.rows).toEqual([])
     expect(seen.theirs).toBeUndefined()
     expect(written.rows).toEqual([])
+  })
+
+  it("never shows one athlete another's Entitlement, nor gives them their access", async () => {
+    const readAt = new Date()
+    await jobs[actForUser]('user_first', (user) =>
+      storeEntitlement(
+        user.forAthlete(first),
+        {
+          active: true,
+          endsAt: null,
+          kind: 'granted',
+          productId: null,
+          billing: null,
+          store: null,
+          renews: false,
+          onTrial: false,
+        },
+        readAt
+      )
+    )
+
+    const accessOf = (user: string) =>
+      connection.asUser(user, async (signedIn) => {
+        const scope = await signIn(signedIn)
+        return {
+          theirs: await hasAccess(
+            { ...scope, athleteId: first },
+            { launchAt: null, betaTesters: 'nobody' }
+          ),
+          rows: (
+            await scope.tx.execute<{ id: string }>(
+              sql`select athlete_id as id from athletes.entitlements`
+            )
+          ).rows.length,
+        }
+      })
+
+    expect(await accessOf('user_first')).toEqual({ theirs: true, rows: 1 })
+    expect(await accessOf('user_second')).toEqual({ theirs: false, rows: 0 })
   })
 
   it('refuses a second athlete adding an Athlete for another User', async () => {

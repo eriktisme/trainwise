@@ -30,12 +30,24 @@ export {
   Consents,
 } from './consents'
 export {
+  Entitlement,
+  EntitlementBilling,
+  EntitlementKind,
+  EntitlementStore,
+  type AccessEnded,
+  accessEnded,
+  endHasPassed,
+} from './entitlements'
+export { Offering, OfferingAnswer } from './offerings'
+export {
   DismissInsight,
   Insight,
   InsightSuggestion,
   MOST_INSIGHTS,
   MOST_RACE_RESULTS,
   RaceResult,
+  showsWithoutAccess,
+  WIN_DAYS,
 } from './insights'
 export {
   CheckIn,
@@ -100,6 +112,7 @@ export {
   Command,
   COMMAND_BATCH_LIMIT,
   COMMAND_PAYLOADS,
+  COMMAND_ACCESS,
   COMMAND_REFUSALS,
   CommandAnswer,
   CommandAnswers,

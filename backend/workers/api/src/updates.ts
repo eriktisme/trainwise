@@ -4,6 +4,7 @@ import {
   FOREGROUND_PARAMETER,
   TEST_DAYS_AHEAD_HEADER,
   TIME_ZONE_HEADER,
+  showsWithoutAccess,
 } from '@repo/contracts'
 import type { Context } from 'hono'
 
@@ -11,6 +12,8 @@ import {
   availabilityOf,
   chosenSportsOf,
   consentsOf,
+  entitlementOf,
+  noAccessBy,
   interruptionsOf,
   keepTimeZone,
   storedCoachSettingsOf,
@@ -47,6 +50,7 @@ import {
   recentPainReportsOf,
   seasonPlansOf,
   thresholdProposalsOf,
+  todayOf,
   weeklyReviewOf,
 } from '@/domain/contexts/planning'
 import {
@@ -55,6 +59,7 @@ import {
 } from '@/domain/contexts/training'
 import { readinessToday } from '@/domain/contexts/wellness'
 import type { AthleteScope } from '@/domain/db/connection'
+import { type LaunchSettings, launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { knownTimeZone } from '@/domain/platform/time-zone'
 
@@ -101,6 +106,19 @@ export interface UpdateAsked {
   // Read once for the whole page, so every part of it answers the same moment.
   readonly now: Date
   readonly noticeAt: Date | undefined
+  readonly launch: LaunchSettings
+}
+
+// Without access nothing passes an Insight any more, so each goes a week after it was raised.
+const insightsShownTo = async (
+  scope: AthleteScope,
+  asked: UpdateAsked,
+  heldBack: boolean
+) => {
+  const open = await insightsOf(scope)
+  if (!heldBack) return open
+  const today = await todayOf(scope, asked.noticeAt ?? asked.now)
+  return open.filter((insight) => showsWithoutAccess(insight, today))
 }
 
 /** Everything one page of an Update holds for the Athlete, read and worked out in their transaction. */
@@ -108,6 +126,10 @@ export const gatherUpdatePage = async (
   scope: AthleteScope,
   asked: UpdateAsked
 ) => {
+  const entitlement = await entitlementOf(scope, asked.launch, asked.now)
+  // Without access, the page brings what TrainWise holds, and offers no change.
+  const heldBack =
+    noAccessBy(entitlement, asked.launch, asked.now) !== undefined
   const plans = await seasonPlansOf(scope)
   // Hevy's webhook says only when a workout is saved, so the phone asking is when a changed or deleted one is looked for.
   await askForHevyWorkouts(scope, asked.now)
@@ -156,21 +178,25 @@ export const gatherUpdatePage = async (
       })
     : null
   // Before the Proposals are read, so an easier day or a Threshold Test offered or withdrawn now goes in this Update.
-  if (ready !== null) await offerEasierDay(scope, ready.stored.readiness)
-  if (last)
+  if (ready !== null && !heldBack)
+    await offerEasierDay(scope, ready.stored.readiness)
+  if (last && !heldBack)
     await offerThresholdTests(scope, ready?.stored.readiness.judgement ?? null)
-  const waiting = await proposalsOf(scope)
+  const waiting = heldBack ? [] : await proposalsOf(scope)
   // Only the last page, as for Race Weeks, so an Update of many pages reads them once.
   const forecastsNow = last ? await forecastsOf(scope) : null
   // Evidence still arrives while an Import runs, so only a page after which no more Activities wait carries them.
   const likelyThresholds = page.hasMore
     ? null
-    : await thresholdProposalsOf(scope, {
-        thresholds: held,
-        currentPlan: plans.current?.plan ?? null,
-      })
+    : // Setting up a first plan needs no access, and its zones come from these.
+      heldBack && plans.current !== null
+      ? []
+      : await thresholdProposalsOf(scope, {
+          thresholds: held,
+          currentPlan: plans.current?.plan ?? null,
+        })
   // After the easier day, so an Insight can point at it, and from what this Update read.
-  if (last)
+  if (last && !heldBack)
     await noticeInsights(
       scope,
       {
@@ -181,13 +207,14 @@ export const gatherUpdatePage = async (
       },
       asked.noticeAt
     )
-  const review = last
-    ? await weeklyReviewOf(scope, {
-        forecasts: forecastsNow ?? [],
-        waiting,
-        plan: plans.current?.plan ?? null,
-      })
-    : null
+  const review =
+    last && !heldBack
+      ? await weeklyReviewOf(scope, {
+          forecasts: forecastsNow ?? [],
+          waiting,
+          plan: plans.current?.plan ?? null,
+        })
+      : null
   return {
     readiness: ready,
     timeZone: keptZone,
@@ -201,6 +228,7 @@ export const gatherUpdatePage = async (
     chosenSports: await chosenSportsOf(scope),
     coachSettings: await storedCoachSettingsOf(scope),
     consents: await consentsOf(scope),
+    entitlement,
     interruptions: await interruptionsOf(scope),
     seasonPlans: plans,
     notPlanned: await notPlannedOf(scope),
@@ -212,24 +240,26 @@ export const gatherUpdatePage = async (
         : await missedWorkoutsOf(scope, plans.current.plan.startsOn),
     proposals: waiting,
     painReports: await recentPainReportsOf(scope),
-    workoutOptions: worked?.workoutOptions ?? null,
+    workoutOptions:
+      worked === null ? null : heldBack ? [] : worked.workoutOptions,
     raceWeeks: worked?.raceWeeks ?? null,
     forecasts: forecastsNow,
     // Only the last page, as for Forecasts, so an Update of many pages reads it once.
     thresholdHistory: last ? await thresholdHistoryOf(scope) : null,
     thresholdProposals: likelyThresholds,
-    insights: last ? await insightsOf(scope) : null,
+    insights: last ? await insightsShownTo(scope, asked, heldBack) : null,
     // Only the last page, as for Insights, from the race recaps of the last six weeks, passed ones too.
     races: last ? await raceRecapsOf(scope) : null,
-    // Only the last page, as for Insights, with the smaller Wins of the Week it looks back on.
-    weeklyReview: last
-      ? weeklyReviewForPhone(
-          review,
-          review === null
-            ? []
-            : await smallerWinsOfWeek(scope, review.week.weekOf)
-        )
-      : undefined,
+    // Only the last page, as for Insights, with the smaller Wins of the Week it looks back on; without access the phone keeps the last one it got.
+    weeklyReview:
+      last && !heldBack
+        ? weeklyReviewForPhone(
+            review,
+            review === null
+              ? []
+              : await smallerWinsOfWeek(scope, review.week.weekOf)
+          )
+        : undefined,
     // A whole list, so only the last page carries it, and only to a phone that keeps the turns it is about.
     conversations:
       last && asked.wantsCoachTurns ? await conversationsOf(scope) : null,
@@ -262,6 +292,7 @@ export const answerUpdate = async (c: Context<V1>) => {
         c.env.ENVIRONMENT,
         c.req.header(TEST_DAYS_AHEAD_HEADER)
       ),
+      launch: launchSettingsOf(c.env),
     })
   )
   // Never the zone itself, which says roughly where the Athlete is.

@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router'
 
+import { startChange } from '@/subscription/start-change'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
-import { saveChange } from '@/outbox/send'
 import { editsOf } from '@/strength/changes'
 import { ExerciseSearch, whyNotFor } from '@/strength/exercise-search'
 import {
@@ -62,16 +62,18 @@ export default function ExerciseSearchScreen() {
               ({ exercise }) => exercise.exercise
             ),
           })}
-          onChoose={(exercise) => {
-            saveChange(db, {
-              name: 'changeWorkoutExercises',
-              payload: {
-                workoutId,
-                exercises: swapped(edits, Number(at), exercise.id),
-              },
+          onChoose={(exercise) =>
+            startChange(db, (write) => {
+              write({
+                name: 'changeWorkoutExercises',
+                payload: {
+                  workoutId,
+                  exercises: swapped(edits, Number(at), exercise.id),
+                },
+              })
+              router.back()
             })
-            router.back()
-          }}
+          }
         />
       )}
     </Screen>

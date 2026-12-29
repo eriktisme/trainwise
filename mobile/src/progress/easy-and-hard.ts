@@ -199,6 +199,8 @@ export const cardShare = (weeks: readonly EasyWeek[]): EasyShare | undefined =>
 /**
  * Whether a week's easy share is well under its plan's, which earns it a
  * gentle note; never for a week without a plan, or with under two hours in zones.
+ * Only the easy share is compared: a sweet-spot ride counts hard on the watch
+ * but steady in the plan, which never moves the easy share.
  */
 export const easyTooHard = (week: EasyWeek): boolean => {
   const share = easyShareOf([week])

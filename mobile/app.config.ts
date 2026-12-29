@@ -1,12 +1,20 @@
 import { execFileSync } from 'node:child_process'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type { ExpoConfig } from 'expo/config'
-import { withDangerousMod, type ConfigPlugin } from 'expo/config-plugins'
+import {
+  IOSConfig,
+  withDangerousMod,
+  type ConfigPlugin,
+} from 'expo/config-plugins'
 
 // With its extension: Expo loads this file through Node, which resolves no other way.
-import { localApiUrl, type DevEnvInfo } from './src/api/local-url.ts'
+import {
+  type DevEnvInfo,
+  localApiUrl,
+  localRevenueCatUrl,
+} from './src/api/local-url.ts'
 
 const BUNDLE_ID = 'dev.trainwise.app'
 
@@ -27,33 +35,75 @@ const withNodeFromPath: ConfigPlugin = (config) =>
     },
   ])
 
+// Lets a run from Xcode buy TrainWise.storekit's subscriptions on the simulator; only the scheme names the file, so no build ships it.
+const withStoreKitConfiguration: ConfigPlugin = (config) =>
+  withDangerousMod(config, [
+    'ios',
+    async (modConfig) => {
+      const [path] = IOSConfig.Paths.findSchemePaths(
+        modConfig.modRequest.projectRoot
+      )
+      if (path === undefined) throw new Error('The iOS project has no scheme.')
+      const scheme = await readFile(path, 'utf8')
+      if (!scheme.includes('StoreKitConfigurationFileReference'))
+        await writeFile(
+          path,
+          scheme.replace(
+            '</LaunchAction>',
+            '<StoreKitConfigurationFileReference identifier = "../../TrainWise.storekit"></StoreKitConfigurationFileReference></LaunchAction>'
+          )
+        )
+      return modConfig
+    },
+  ])
+
+// Without the first nobody could subscribe, and without the second nobody from the waitlist, which only a person trying to would notice.
+const missing = [
+  'EXPO_PUBLIC_REVENUECAT_IOS_KEY',
+  'EXPO_PUBLIC_APP_STORE_ID',
+].filter((name) => !process.env[name])
+if (
+  process.env.EAS_BUILD_PROFILE === 'production' &&
+  process.env.EAS_BUILD_PLATFORM === 'ios' &&
+  missing.length > 0
+)
+  throw new Error(
+    `Set ${missing.join(' and ')} on EAS first, as step 8i of backend/first_deploy.md says.`
+  )
+
 const PRODUCTION_API_URL = 'https://api.trainwise.dev'
+
+const localServices = (): DevEnvInfo | undefined => {
+  try {
+    const root = join(__dirname, '..')
+    return JSON.parse(
+      execFileSync(
+        join(root, 'node_modules/.bin/dev-env'),
+        ['info', '--json'],
+        { cwd: root, encoding: 'utf8' }
+      )
+    ) as DevEnvInfo
+  } catch {
+    return undefined
+  }
+}
 
 /*
  * Where the app finds the API. EXPO_PUBLIC_API_URL wins; a build on EAS, which
  * sets EAS_BUILD, talks to the production API; in development it is this
  * checkout's local API, which dev-env keeps on the same port across restarts,
- * so nothing is copied by hand. It is read once, when the bundler starts.
+ * so nothing is copied by hand. It is read once, when the bundler starts, as
+ * is the fake RevenueCat a development build buys from.
  */
-const apiUrl = (): string | undefined => {
-  if (process.env.EXPO_PUBLIC_API_URL !== undefined)
-    return process.env.EXPO_PUBLIC_API_URL
-  if (process.env.EAS_BUILD === 'true') return PRODUCTION_API_URL
-  try {
-    const root = join(__dirname, '..')
-    const info = JSON.parse(
-      execFileSync(
-        join(root, 'node_modules/.bin/dev-env'),
-        ['info', '--json'],
-        {
-          cwd: root,
-          encoding: 'utf8',
-        }
-      )
-    ) as DevEnvInfo
-    return localApiUrl(info)
-  } catch {
-    return undefined
+const addresses = (): Record<string, string | undefined> => {
+  const local = process.env.EAS_BUILD === 'true' ? undefined : localServices()
+  return {
+    apiUrl:
+      process.env.EXPO_PUBLIC_API_URL ??
+      (process.env.EAS_BUILD === 'true'
+        ? PRODUCTION_API_URL
+        : local && localApiUrl(local)),
+    revenueCatUrl: local && localRevenueCatUrl(local),
   }
 }
 
@@ -181,8 +231,9 @@ const config = (): ExpoConfig => ({
       },
     ],
   ],
-  extra: { apiUrl: apiUrl() },
+  extra: addresses(),
   experiments: { reactCompiler: true, typedRoutes: true },
 })
 
-export default (): ExpoConfig => withNodeFromPath(config())
+export default (): ExpoConfig =>
+  withStoreKitConfiguration(withNodeFromPath(config()))

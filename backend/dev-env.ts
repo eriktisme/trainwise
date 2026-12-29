@@ -24,6 +24,8 @@ import {
   localPostHogBindings,
   localTurnstileBindings,
 } from './tests/fake-intervals/local'
+import { FAKE_REVENUECAT_WEBHOOK_SECRET } from './tests/fake-revenuecat/app'
+import { localRevenueCatBindings } from './tests/fake-revenuecat/local'
 import {
   LOCAL_SEED,
   seedSyntheticAthletes,
@@ -69,6 +71,12 @@ const intervalsBindings = async (
         () => ''
       )
   )
+
+// Only a spec that names a launch has beta testers here.
+const launchBindings = (settings: Readonly<Record<string, string>>) => ({
+  LAUNCH_AT: settings.launchAt ?? '',
+  BETA_TESTERS: settings.betaTesters ?? 'nobody',
+})
 
 // Deleting a User on erasure and finding one for the console reach the fake Clerk, which the fake Intervals.icu's Worker serves, unless the developer opts in.
 const clerkBackendBindings = async (
@@ -174,6 +182,18 @@ export default defineManifest({
     await setLocalWorkerPassword(ownerUrl)
     await seedLocal(address)
   },
+  // Tells the fake RevenueCat, which starts before the API, where to announce a purchase made in the app.
+  afterStart: async ({ ports }) => {
+    await fetch(
+      `http://127.0.0.1:${ports.revenuecat}/_fake/revenuecat/webhooks/to`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          to: `http://127.0.0.1:${ports.api}/webhooks/revenuecat`,
+        }),
+      }
+    )
+  },
   // Marks every test environment, so none ever reaches the real Intervals.icu.
   testSettings: { intervals: 'fake' },
   services: {
@@ -185,6 +205,13 @@ export default defineManifest({
       kind: 'worker',
       configs: ['tests/fake-intervals/wrangler.json'],
       sources: ['tests/fake-intervals'],
+      readinessPath: '/health',
+    },
+    // Its own Worker, so a test that is not about a subscription never starts it.
+    revenuecat: {
+      kind: 'worker',
+      configs: ['tests/fake-revenuecat/wrangler.json'],
+      sources: ['tests/fake-revenuecat'],
       readinessPath: '/health',
     },
     // Its own process, so its Cron Triggers answer on its own port; started before the API, for the API's binding to it.
@@ -219,6 +246,14 @@ export default defineManifest({
         // The Coach prepares Proposals here on its own, reaching the same Claude as the API.
         ...(await claudeBindings(settings, addressOf)),
         ...(await posthogBindings(settings, addressOf)),
+        ...(await localRevenueCatBindings(() =>
+          addressOf('backend', 'revenuecat').then(
+            (address) => `http://${address}`,
+            // A spec that is not about a subscription starts no fake.
+            () => ''
+          )
+        )),
+        ...launchBindings(settings),
         ...(await localHeartbeatBindings(settings, () =>
           addressOf('backend', 'intervals').then(
             (address) => `http://${address}`,
@@ -277,6 +312,9 @@ export default defineManifest({
         PROVIDER_TOKEN_KEY: LOCAL_PROVIDER_TOKEN_KEY,
         INTERVALS_WEBHOOK_SECRET: LOCAL_WEBHOOK_SECRET,
         CLERK_WEBHOOK_SIGNING_SECRET: LOCAL_CLERK_WEBHOOK_SECRET,
+        REVENUECAT_WEBHOOK_SECRET: FAKE_REVENUECAT_WEBHOOK_SECRET,
+        ...launchBindings(settings),
+        WAITLIST_OFFER_CODE: settings.waitlistOfferCode ?? 'FIRSTYEAR',
         ...(await intervalsBindings(settings, addressOf)),
         ...(await clerkBackendBindings(settings, addressOf)),
         ...(await localTurnstileBindings(() =>

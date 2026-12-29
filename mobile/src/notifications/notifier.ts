@@ -18,27 +18,28 @@ const ready = async (): Promise<void> => {
     importance: Notifications.AndroidImportance.DEFAULT,
   })
   await Notifications.setNotificationChannelAsync(REMINDERS, {
-    name: 'Daily reminder',
+    name: 'Reminders',
     importance: Notifications.AndroidImportance.DEFAULT,
   })
 }
 
-// Marks a scheduled daily reminder, so replacing them leaves every other Notification alone.
-const REMINDER = 'reminder'
+// Marks a scheduled reminder, so replacing one kind leaves every other Notification alone.
+type ReminderKind = 'reminder' | 'trial'
 
 const replaceReminders = async (
+  kind: ReminderKind,
   reminders: readonly Reminder[]
 ): Promise<void> => {
   await ready()
   for (const scheduled of await Notifications.getAllScheduledNotificationsAsync())
-    if (scheduled.content.data?.kind === REMINDER)
+    if (scheduled.content.data?.kind === kind)
       await Notifications.cancelScheduledNotificationAsync(scheduled.identifier)
   for (const { at, title, body } of reminders)
     await Notifications.scheduleNotificationAsync({
       content: {
         title,
         body,
-        data: { url: '/', kind: REMINDER },
+        data: { url: '/', kind },
         sound: false,
       },
       trigger: {
@@ -51,6 +52,16 @@ const replaceReminders = async (
 
 // One replacement at a time, so two Updates close together never schedule a reminder twice.
 let replacing: Promise<void> = Promise.resolve()
+
+const replace = (
+  kind: ReminderKind,
+  reminders: readonly Reminder[]
+): Promise<void> => {
+  replacing = replacing
+    .catch(() => {})
+    .then(() => replaceReminders(kind, reminders))
+  return replacing
+}
 
 const placeOf = (state: string | null | undefined): AppPlace =>
   state === 'active'
@@ -112,12 +123,9 @@ export const NOTIFIER: Notifier = {
     await Notifications.cancelScheduledNotificationAsync(notificationId)
     await Notifications.dismissNotificationAsync(notificationId)
   },
-  remind: (reminders) => {
-    replacing = replacing
-      .catch(() => {})
-      .then(() => replaceReminders(reminders))
-    return replacing
-  },
+  remind: (reminders) => replace('reminder', reminders),
+  remindOfTrial: (reminder) =>
+    replace('trial', reminder === undefined ? [] : [reminder]),
   silence: () => {
     replacing = replacing
       .catch(() => {})
@@ -136,7 +144,7 @@ Notifications.setNotificationHandler({
   }),
 })
 
-// Only `tell` and the daily reminder post here, always with one of the app's own routes, such as `/proposal/<id>`.
+// Only `tell` and the reminders post here, always with one of the app's own routes, such as `/proposal/<id>`.
 const isRoute = (url: unknown): url is Href =>
   typeof url === 'string' && url.startsWith('/')
 

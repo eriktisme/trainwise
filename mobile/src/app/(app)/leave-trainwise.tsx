@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { StillBilledNote } from '@/subscription/still-billed'
 import { Button } from '@/ui/button'
 import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
@@ -27,6 +28,7 @@ export default function LeaveTrainWiseSheet() {
       <Text variant="heading" accessibilityRole="header">
         Leave TrainWise
       </Text>
+      <StillBilledNote />
       <View>
         <ListRow
           testID="leave-sign-out"
@@ -47,7 +49,7 @@ export default function LeaveTrainWiseSheet() {
       <Button
         testID="leave-cancel"
         variant="outline"
-        label="Cancel"
+        label="Not now"
         onPress={() => router.back()}
       />
     </ScrollView>

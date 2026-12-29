@@ -7,6 +7,10 @@ import {
   type WorkflowStep,
 } from 'cloudflare:workers'
 
+import type {
+  EntitlementRefresh,
+  RevenueCatEvent,
+} from '@/domain/contexts/athletes'
 import { sweepLostBatches } from '@/domain/contexts/coaching'
 import {
   type Clearing,
@@ -41,6 +45,7 @@ import {
   relayWaiting,
   resendLost,
 } from '@/domain/outbox'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import {
@@ -63,6 +68,12 @@ import {
   askForForecasts,
   deliverUpdateForecasts,
 } from './forecasts'
+import {
+  askForEntitlements,
+  deliverReadEntitlement,
+  receiveRevenueCatWebhook,
+  refreshEntitlement,
+} from './entitlements'
 import { deliverMissedWorkout } from './missed-workouts'
 import {
   ATHLETE_GONE,
@@ -224,6 +235,23 @@ const posthogSettings = (env: JobsEnv) => ({
   projectKey: env.POSTHOG_PROJECT_KEY,
 })
 
+const revenueCatSettings = (env: JobsEnv) => ({
+  apiUrl: env.REVENUECAT_URL,
+  projectId: env.REVENUECAT_PROJECT_ID,
+  apiKey: env.REVENUECAT_API_KEY,
+  productIds: {
+    monthly: env.REVENUECAT_MONTHLY_PRODUCT_ID,
+    yearly: env.REVENUECAT_YEARLY_PRODUCT_ID,
+  },
+})
+
+/** What a retried erasure is reported as, by the service it waits on. */
+const WAITING_ON = {
+  PostHog: 'PostHogUnavailable',
+  Anthropic: 'ClaudeBatchesRunning',
+  RevenueCat: 'RevenueCatUnavailable',
+} as const
+
 // One per message type.
 const deliveriesOf = (
   env: JobsEnv
@@ -244,7 +272,7 @@ const deliveriesOf = (
       message
     ),
   'season plan inputs changed': (connection, message) =>
-    deliverSeasonPlanInputsChanged(connection, message),
+    deliverSeasonPlanInputsChanged(connection, message, launchSettingsOf(env)),
   'sync activity': (connection, message) =>
     deliverSyncActivity(
       connection,
@@ -274,7 +302,7 @@ const deliveriesOf = (
       message
     ),
   'match activities': (connection, message) =>
-    deliverMatchActivities(connection, message),
+    deliverMatchActivities(connection, message, launchSettingsOf(env)),
   'sync hevy workouts': (connection, message) =>
     deliverHevyRead(connection, importSettings(env), message),
   'sync hevy exercises': (connection, message) =>
@@ -291,22 +319,35 @@ const deliveriesOf = (
       connection,
       importSettings(env),
       { waitedOn: intervalsBudget(env), background: backgroundBudget(env) },
-      message
+      message,
+      launchSettingsOf(env)
     ),
   'workout missed': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'workout no longer missed': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'answer missed workouts': (connection, message) =>
-    deliverMissedWorkout(connection, message),
+    deliverMissedWorkout(connection, message, launchSettingsOf(env)),
   'update forecasts': (connection, message) =>
-    deliverUpdateForecasts(connection, message),
+    deliverUpdateForecasts(connection, message, launchSettingsOf(env)),
   'prepare proposal': (connection, message) =>
     deliverPrepareProposal(connection, env.PREPARE_PROPOSAL, message),
   'write workout review': (connection, message) =>
-    deliverWriteWorkoutReview(connection, claudeSettings(env), message),
+    deliverWriteWorkoutReview(
+      connection,
+      claudeSettings(env),
+      launchSettingsOf(env),
+      message
+    ),
   'week closed': (connection, message) =>
     deliverWeekClosed(connection, posthogSettings(env), message),
+  'read entitlement': (connection, message) =>
+    deliverReadEntitlement(
+      connection,
+      revenueCatSettings(env),
+      message,
+      launchSettingsOf(env)
+    ),
   // Erasing deletes this message with the Athlete's other rows, and done twice changes nothing, so it needs no handled record.
   'erase account': async (connection, message) => {
     const { userId } = message.payload
@@ -318,7 +359,8 @@ const deliveriesOf = (
       importSettings(env),
       intervalsBudget(env),
       posthogSettings(env),
-      claudeSettings(env)
+      claudeSettings(env),
+      revenueCatSettings(env)
     )
     if (erasure.outcome === 'unavailable' && erasure.refused !== undefined)
       Sentry.captureException(new ClaudeRefused(erasure.refused), {
@@ -326,9 +368,7 @@ const deliveriesOf = (
       })
     if (erasure.outcome === 'unavailable')
       throw new RetryLater(
-        erasure.waitingOn === 'PostHog'
-          ? 'PostHogUnavailable'
-          : 'ClaudeBatchesRunning',
+        WAITING_ON[erasure.waitingOn],
         erasure.retryAfterSeconds
       )
     return { delivered: 'handled', outcome: erasure.outcome }
@@ -644,11 +684,24 @@ export class Relay extends WorkerEntrypoint<JobsEnv> {
   }
 }
 
+/** Relays what was just recorded at once, without the caller waiting for it; the hourly relay makes up for one that fails. */
+const nudgeRelay = (env: JobsEnv, ctx: ExecutionContext, by: string) =>
+  ctx.waitUntil(
+    relay(env, by).catch((error: unknown) => {
+      log({
+        service: SERVICE,
+        event: 'relay nudge failed',
+        reason: errorIdentity(error),
+      })
+    })
+  )
+
 /*
- * The API's service binding for Intervals.icu's webhooks, which the API has
- * already checked came from Intervals.icu. Only this Worker's login can find
- * every Athlete holding an account, so the API hands the events on, and
- * answers Intervals.icu once they are recorded; the fetching waits in the queue.
+ * The API's service binding for Intervals.icu's webhooks, and for Hevy's and
+ * RevenueCat's, each of which the API has already checked came from them.
+ * Only this Worker's login can find every Athlete a webhook is about, so the
+ * API hands the events on, and answers once they are recorded; the fetching
+ * waits in the queue.
  */
 export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
   async receive(events: readonly WebhookEvent[]): Promise<number> {
@@ -678,16 +731,22 @@ export class IntervalsWebhooks extends WorkerEntrypoint<JobsEnv> {
     return recorded
   }
 
-  private nudge() {
-    this.ctx.waitUntil(
-      relay(this.env, 'on webhook').catch((error: unknown) => {
-        log({
-          service: SERVICE,
-          event: 'relay nudge failed',
-          reason: errorIdentity(error),
-        })
-      })
+  /** RevenueCat's webhook, which the API has already checked RevenueCat signed. */
+  async receiveRevenueCat(event: RevenueCatEvent): Promise<number> {
+    const recorded = await withConnection(this.env, (connection) =>
+      receiveRevenueCatWebhook(connection, event)
     )
+    log({
+      service: SERVICE,
+      event: 'revenuecat webhook received',
+      count: recorded,
+    })
+    if (recorded > 0) this.nudge()
+    return recorded
+  }
+
+  private nudge() {
+    nudgeRelay(this.env, this.ctx, 'on webhook')
   }
 }
 
@@ -701,7 +760,8 @@ export class Erasure extends WorkerEntrypoint<JobsEnv> {
         importSettings(this.env),
         intervalsBudget(this.env),
         posthogSettings(this.env),
-        claudeSettings(this.env)
+        claudeSettings(this.env),
+        revenueCatSettings(this.env)
       )
     )
     log({ service: SERVICE, event: `erasure ${erasure.outcome}` })
@@ -722,6 +782,24 @@ export class IntervalsCalendar extends WorkerEntrypoint<JobsEnv> {
     )
     log({ service: SERVICE, event: `calendar ${clearing.outcome}` })
     return clearing
+  }
+}
+
+// The API's service binding for a purchase just made, since only this Worker's login may store an Entitlement.
+export class Entitlements extends WorkerEntrypoint<JobsEnv> {
+  async refresh(athleteId: string): Promise<EntitlementRefresh> {
+    const refresh = await withConnection(this.env, (connection) =>
+      refreshEntitlement(
+        connection,
+        revenueCatSettings(this.env),
+        athleteId,
+        launchSettingsOf(this.env)
+      )
+    )
+    log({ service: SERVICE, event: `entitlement ${refresh.outcome}` })
+    // Access may have started, which has the Season Plan drafted again.
+    if (refresh.outcome === 'read') nudgeRelay(this.env, this.ctx, 'on refresh')
+    return refresh
   }
 }
 
@@ -794,6 +872,16 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
       withConnection(this.env, (connection) => askForForecasts(connection, day))
     )
     log({ service: SERVICE, event: 'forecasts asked for', count: forecasts })
+    const entitlements = await step.do('ask for every read of access', () =>
+      withConnection(this.env, (connection) =>
+        askForEntitlements(connection, event.timestamp, day)
+      )
+    )
+    log({
+      service: SERVICE,
+      event: 'entitlements asked for',
+      count: entitlements,
+    })
     // Without it they would wait for the hourly relay.
     if (
       asked +
@@ -802,7 +890,8 @@ class NightlyRunSteps extends WorkflowEntrypoint<JobsEnv> {
         deliveries +
         hevyReads +
         matching +
-        forecasts >
+        forecasts +
+        entitlements >
       0
     )
       await step.do('relay the Syncs asked for', () =>
@@ -883,6 +972,7 @@ class PrepareProposalSteps extends WorkflowEntrypoint<JobsEnv, PrepareParams> {
     const steps = preparingSteps(
       (use) => withConnection(this.env, use),
       claudeSettings(this.env),
+      launchSettingsOf(this.env),
       event.payload
     )
     const firstMs = Number(this.env.BATCH_POLL_MS)

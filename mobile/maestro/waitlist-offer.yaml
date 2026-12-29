@@ -1,0 +1,83 @@
+# An Athlete from the waitlist sees their first year's offer alone, comes back from the App Store without a subscription, and has their plan accepted by itself once one is found.
+appId: dev.trainwise.app
+tags:
+  - storekit
+---
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: waitlist
+- runFlow:
+    file: sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      KEEP_STATE: 'yes'
+- tapOn:
+    id: tab-plan
+- scrollUntilVisible:
+    element: Draft my plan
+    centerElement: true
+    timeout: 90000
+- tapOn: Draft my plan
+- scrollUntilVisible:
+    element:
+      id: approve-draft
+    centerElement: true
+    timeout: 90000
+- tapOn:
+    id: approve-draft
+- extendedWaitUntil:
+    visible:
+      id: subscribe
+    timeout: 60000
+# Not on the waitlist yet, so the normal prices.
+- assertNotVisible:
+    id: waitlist-offer
+- runScript: scripts/join-waitlist.js
+- tapOn: Back to Plan
+- scrollUntilVisible:
+    element:
+      id: approve-draft
+    centerElement: true
+    timeout: 90000
+- tapOn:
+    id: approve-draft
+- extendedWaitUntil:
+    visible:
+      id: waitlist-offer
+    timeout: 60000
+- assertVisible: .*99[.,]99 for your first year
+- assertVisible: Continue in the App Store
+- assertNotVisible: Monthly.*
+- takeScreenshot: paywall-waitlist-${THEME || 'default'}
+- tapOn:
+    id: subscribe
+# The simulator has no App Store, so the page opens in Safari; coming back without a subscription never says nothing was paid.
+- extendedWaitUntil:
+    notVisible:
+      id: paywall
+    timeout: 60000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: check-again
+    timeout: 60000
+- assertVisible: TrainWise has not seen a subscription yet
+- assertVisible:
+    id: open-app-store
+- takeScreenshot: paywall-waitlist-returned-${THEME || 'default'}
+# As if the code had been redeemed after all.
+- runScript: scripts/start-trial.js
+- tapOn:
+    id: check-again
+- extendedWaitUntil:
+    visible:
+      id: tab-plan
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: plan-status
+      text: 'Accepted \d+ .*'
+    direction: UP
+    timeout: 30000
