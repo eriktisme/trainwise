@@ -1,11 +1,10 @@
 import {
-  ACCESS_LEEWAY_MS,
   type AccessEnded,
   accessEnded,
   type Entitlement,
   endHasPassed,
 } from '@repo/contracts'
-import { and, eq, lte, not, or } from 'drizzle-orm'
+import { eq, lte, not, or } from 'drizzle-orm'
 
 import type {
   AthleteScope,
@@ -163,17 +162,13 @@ export const revenueCatAccessEndedAtOf = async (
   { tx, athleteId }: ConsoleScope,
   now: Date
 ): Promise<Date | null> => {
-  const [ended] = await tx
-    .select({ at: entitlements.endsAt })
+  const [stored] = await tx
+    .select({ active: entitlements.active, endsAt: entitlements.endsAt })
     .from(entitlements)
-    .where(
-      and(
-        eq(entitlements.athleteId, athleteId),
-        or(
-          not(entitlements.active),
-          lte(entitlements.endsAt, new Date(now.getTime() - ACCESS_LEEWAY_MS))
-        )
-      )
-    )
-  return ended?.at ?? null
+    .where(eq(entitlements.athleteId, athleteId))
+  if (stored === undefined || stored.endsAt === null) return null
+  const endsAt = isoInstant(stored.endsAt)
+  return stored.active && !endHasPassed({ endsAt, store: 'other' }, now)
+    ? null
+    : stored.endsAt
 }
