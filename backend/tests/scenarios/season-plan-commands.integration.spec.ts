@@ -122,15 +122,22 @@ describe('Season Plan Commands', () => {
     expect(await currentOf('user_approves')).toBe(newer)
   })
 
-  it('refuse a Draft made yesterday that no longer fits, keeping the one made today in its place', async () => {
+  it('refuse a Draft made days ago that no longer fits, keeping the one made today in its place', async () => {
     const waited = uuidv7()
     const approving = approve(waited)
     await send('user_waits', [
       ...settingUp(),
-      command('draftSeasonPlan', { id: waited, startsOn: inDays(-1) }),
+      draft(waited),
       // Too little for the Draft, and no jobs Worker runs here to draft again for it.
       command('setAvailability', { ...AVAILABILITY, hoursPerWeek: 1 }),
     ])
+    // Aged by hand, since a Draft always starts on a day that is still today somewhere.
+    await asOwner(
+      ownerUrl,
+      `update planning.season_plan_versions
+       set engine_input = jsonb_set(engine_input, '{startsOn}', to_jsonb($2::text)) where id = $1`,
+      [waited, inDays(-3)]
+    )
 
     const [first] = await send('user_waits', [approving])
     const [again] = await send('user_waits', [approving])

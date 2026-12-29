@@ -411,17 +411,15 @@ describe('approving a Season Plan', () => {
 
   // A Season Plan of six hours approved, then a Draft of one, which plans nothing on Tuesday the 5th, today.
   const approveLighter = async (
-    meanwhile: (memory: ReturnType<typeof inMemory>) => void,
-    secondOn = '2027-01-04'
+    meanwhile: (memory: ReturnType<typeof inMemory>) => void
   ) => {
     const memory = inMemory()
-    const [first, second] = [draft(), draft(secondOn)]
+    const [first, second] = [draft(), draft()]
     await draftSeasonPlan(memory.ports, first)
     await approveSeasonPlan(memory.ports, first.id)
     // Today begun, so approving keeps it, whatever the Draft makes of it.
     memory.trainToday()
     memory.setHours(1)
-    memory.advanceDays(secondOn === first.startsOn ? 0 : 1)
     await draftSeasonPlan(memory.ports, second)
     meanwhile(memory)
     await approveSeasonPlan(memory.ports, second.id)
@@ -431,8 +429,7 @@ describe('approving a Season Plan', () => {
 
   it('drafts again on top of the Version keeping today when the inputs moved on since the Draft, as pain reported meanwhile does', async () => {
     const { approved, first, second, again, newest } = await approveLighter(
-      ({ setHours }) => setHours(2),
-      '2027-01-05'
+      ({ setHours }) => setHours(2)
     )
 
     expect(again).toEqual(ACCEPTED)

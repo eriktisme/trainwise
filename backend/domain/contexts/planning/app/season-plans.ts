@@ -262,9 +262,9 @@ export const approveSeasonPlan = async (
           plan,
           keptUntil: until,
         }
-  // One made today holds what the Athlete trained; one that waited planned days they lived otherwise.
-  const from =
-    draft.input.startsOn < until ? await inputAt(ports, until, approving) : null
+  // Waited only once its first day is over everywhere, since `until` is the furthest east's while their time zone is not known.
+  const waited = redraftFirstDay(draft, now(), until) !== draft.input.startsOn
+  const from = waited ? await inputAt(ports, until, approving) : null
   if (from !== null) {
     const fresh = await keeping(planSeason(from))
     if (brokenByWaiting(from, draft.plan, plan, fresh).length > 0) {
