@@ -109,7 +109,7 @@ const Action = ({
             <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
               Cancel
             </Button>
-            <Button size="sm" autoFocus onClick={confirm}>
+            <Button size="sm" onClick={confirm}>
               {action.button} now
             </Button>
           </div>
