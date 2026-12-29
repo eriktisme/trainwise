@@ -105,7 +105,7 @@ describe('whether the domain of the address confirmed the email', () => {
     [
       'said in a comment',
       [
-        'Authentication-Results: mx.cloudflare.net; dmarc=fail (dmarc=pass)',
+        'Authentication-Results: mx.cloudflare.net; spf=pass (a; dmarc=pass)',
         FROM,
       ],
       false,

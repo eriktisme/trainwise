@@ -143,8 +143,9 @@ describe('an email to support', () => {
   })
 
   it('is kept once however often it is delivered, from a stranger too, whose ticket finds its Athlete once they sign up', async () => {
-    await deliver('later@example.com', { id: 'twice@example.com' })
-    await deliver('later@example.com', { id: 'twice@example.com' })
+    const twice = { id: 'twice@example.com' }
+    expect(await deliver('later@example.com', twice)).toBe(true)
+    expect(await deliver('later@example.com', twice)).toBe(true)
     expect(await only('later@example.com')).toMatchObject({
       athleteId: null,
       messages: [{}],
