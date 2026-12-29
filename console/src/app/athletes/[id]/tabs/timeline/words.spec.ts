@@ -15,6 +15,24 @@ describe('an event on the Timeline', () => {
     expect(gated('proposal', 'accepted')).toBe(false)
   })
 
+  it('marks what went wrong: a lost Connection, and a Delivery that never finished', () => {
+    const provider = 'hevy'
+    expect(
+      said({ kind: 'connection', provider, became: 'lost' })
+    ).toMatchObject({ detail: 'Lost', flag: 'wrong' })
+    expect(
+      said({
+        kind: 'delivery',
+        provider,
+        date: '2026-12-29',
+        goalEvent: false,
+        status: 'stopped',
+        failure: null,
+        wrong: true,
+      })
+    ).toMatchObject({ detail: 'Never finished', flag: 'wrong' })
+  })
+
   it('never shows a Coach turn that cost something as free, nor a running one as settled', () => {
     const cost = (costMicros: number, heldMicros = 0) =>
       said({ kind: 'coach', costMicros, heldMicros }).detail

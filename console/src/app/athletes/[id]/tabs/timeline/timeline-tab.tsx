@@ -49,7 +49,11 @@ const What = ({ event }: { readonly event: TimelineEvent }) => {
             <span className="first-letter:uppercase">{detail}</span>
           </Badge>
         ))}
-      {gated && <Gated />}
+      {gated && (
+        <span className="text-muted">
+          Reason: <Gated />
+        </span>
+      )}
     </div>
   )
 }
@@ -67,7 +71,7 @@ const Events = ({
         <TableHead className="w-24">
           {timeZone === null ? 'Time' : 'Their time'}
         </TableHead>
-        <TableHead className="w-52">UTC</TableHead>
+        <TableHead className="w-52 max-sm:hidden">UTC</TableHead>
         <TableHead>What happened</TableHead>
       </TableRow>
     </TableHeader>
@@ -87,7 +91,7 @@ const Events = ({
             <TableCell className="tabular-nums">
               {formatClock(event.at, timeZone ?? 'UTC')}
             </TableCell>
-            <TableCell className="text-muted tabular-nums">
+            <TableCell className="text-muted tabular-nums max-sm:hidden">
               <time dateTime={event.at}>{formatTime(event.at)}</time>
             </TableCell>
             <TableCell className="whitespace-normal">

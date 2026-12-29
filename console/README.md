@@ -70,6 +70,8 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   The header shows no name, since TrainWise stores none, and no access check, app version, subscription or open ticket, since nothing stores those yet.
 - **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
   None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
+- **The Timeline tab lists what happened to them, newest first,** the newest 100 of everything or of one kind, under the days of their own time zone, with UTC beside each to compare with a log.
+  Why a Draft or a Proposal was made says "Behind the health data gate", a Coach turn shows only its cost, and it says what TrainWise keeps no record of; [the backend's README](../backend/domain/console/README.md#the-timeline-tab) has the rules.
 - **The Season Plan tab shows what became of a plan, not what it holds.**
   It has the Week's Training Load done, the Goal Events ahead without their names, and the newest 30 Versions and Proposals with what made each and how it was answered.
   What was planned, and why anything changed, can come from an illness or a Pain Report, so each says "Behind the health data gate", which the Health data tab opens.
@@ -81,4 +83,4 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **`ReasonPicker` asks and `whyOf` reads the answer,** in `src/audit/`, for every form that looks at an Athlete or acts for one.
   Each other tab uses the reason its page was opened for, and reads only when it is pressed, not when the arrow keys pass it.
 - **Times are in UTC,** like the logs in Grafana, and so are the days the Audit log page filters by and the day the Spend Cap starts over.
-  Only a Workout's, an Activity's and a Goal Event's day are the Athlete's own.
+  Only a Workout's, an Activity's and a Goal Event's day, and the days of the Timeline, are the Athlete's own.

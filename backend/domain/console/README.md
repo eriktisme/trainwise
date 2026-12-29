@@ -70,6 +70,18 @@ Most support questions come down to a handful of failures, so opening an Athlete
 - **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
 - **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
 
+## The Timeline tab
+
+`openTimelineTab` in `timeline.ts` puts what the contexts already store in one order, so the owner can say what happened on a day.
+`timeline.integration.spec.ts` holds these rules:
+
+- **It records nothing new.** An event is listed only when its time is stored, so sign-ins, a removed Connection, and a subscription starting or renewing are missing, and the tab says so.
+  Of a Connection and a Delivery only the last change is kept.
+- **No gaps.** Each source reads its newest by the time it is listed under, one more than the tab shows, so a cut list never makes older events look complete.
+  Each kind has a list of its own, `MOST_EVENTS` long like the whole.
+- **No health data.** It never says why a Draft or a Proposal was made, or that a Proposal was withdrawn.
+- **Days are the Athlete's,** in the zone their phone last sent, or UTC without one.
+
 ## The health data gate
 
 An athlete's health data is closed to every other page.

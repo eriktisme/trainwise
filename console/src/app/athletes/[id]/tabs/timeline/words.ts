@@ -56,7 +56,7 @@ const DELIVERY_WORDS = {
   sending: 'being sent',
   sent: 'sent',
   failed: 'not sent',
-  stopped: 'never finished sending',
+  stopped: 'being sent',
 }
 
 const turnCost = (micros: number): string => {
@@ -98,7 +98,12 @@ export const said = (event: TimelineWhat | TimelineEvent): Said => {
       return {
         ...plain,
         what: `${goalEvent ? 'Goal Event' : 'Workout'} of ${formatDate(date)} ${DELIVERY_WORDS[status]} to ${PROVIDER_NAMES[provider]}`,
-        detail: failure === null ? null : failureWords(provider, failure),
+        detail:
+          failure !== null
+            ? failureWords(provider, failure)
+            : status === 'stopped'
+              ? 'Never finished'
+              : null,
         flag: wrong ? 'wrong' : null,
       }
     }
@@ -108,20 +113,19 @@ export const said = (event: TimelineWhat | TimelineEvent): Said => {
         what:
           event.became === 'made'
             ? `${PROVIDER_NAMES[event.provider]} connected`
-            : `Connection to ${PROVIDER_NAMES[event.provider]} lost`,
+            : `Connection to ${PROVIDER_NAMES[event.provider]}`,
+        detail: event.became === 'lost' ? 'Lost' : null,
         flag: event.became === 'lost' ? 'wrong' : null,
       }
     case 'subscription':
       return { ...plain, what: 'Subscription ended' }
-    case 'support': {
-      const { action, operator, reason, ticketNumber } = event
-      const ticket = ticketNumber === null ? '' : `, ticket ${ticketNumber}`
-      return {
-        ...plain,
-        what: ACTION_WORDS[action],
-        detail: `${operator}, ${REASON_WORDS[reason]}${ticket}`,
-      }
-    }
+  }
+  const { action, operator, reason, ticketNumber } = event
+  const ticket = ticketNumber === null ? '' : `, ticket ${ticketNumber}`
+  return {
+    ...plain,
+    what: ACTION_WORDS[action],
+    detail: `${operator}, ${REASON_WORDS[reason]}${ticket}`,
   }
 }
 
