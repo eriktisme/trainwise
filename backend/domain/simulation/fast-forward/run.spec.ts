@@ -272,6 +272,28 @@ describe('a fast-forwarded season', () => {
     expect(changed(declining)).toBe(0)
   }, 30_000)
 
+  it('keeps every rule when a Draft waits four weeks, refused for one made that day where it no longer fits', async () => {
+    // A season where the rhythm of the Weeks lived, not planned, decides whether it fits.
+    const late = await fastForward(syntheticAthlete('two-event'), {
+      seed: '2',
+      weeks: WEEKS,
+      policy: POLICIES['approve-late'],
+    })
+    const answers = late.observations.flatMap((o) =>
+      o.kind === 'season plan'
+        ? [{ day: o.day, answer: o.answer, from: o.version.plan.startsOn }]
+        : []
+    )
+
+    expect(answers.slice(-2)).toEqual([
+      { day: '2027-04-11', answer: 'refused', from: '2027-03-14' },
+      { day: '2027-04-11', answer: 'approved', from: '2027-04-11' },
+    ])
+    expect(checkSeason(late).rules.flatMap(({ breaches }) => breaches)).toEqual(
+      []
+    )
+  }, 30_000)
+
   it('raises each kind of Insight in the seasons that show it, and nowhere else', async () => {
     const kinds = (run: Simulation) => [
       ...new Set(
