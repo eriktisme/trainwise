@@ -288,6 +288,7 @@ export const coachingCopier: Copier = [
   copied(conversations),
   copied(insights),
   copied(workoutReviews),
+  copied(spendCapRaises),
 ]
 
 const DAY_MS = 86_400_000

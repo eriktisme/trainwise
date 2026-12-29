@@ -79,6 +79,7 @@ const ROWS = [
   `coaching.conversations (id, athlete_id, pinned_at) select id, id, now()`,
   `coaching.insights (id, athlete_id, kind, subject, reason, raised_on) select id, id, 'low-readiness-mornings', 'readiness', '{}', current_date`,
   `coaching.workout_reviews (activity_id, athlete_id, read_at) select id, id, now()`,
+  `coaching.spend_cap_raises (athlete_id, month, cap_micros) select id, date_trunc('month', now())::date, 15000000`,
   `providers.connections (athlete_id, provider, provider_athlete_id, scope, sealed_access_token, sealed_refresh_token, connected_at) select id, 'intervals.icu', id, 'ACTIVITY:READ', '${SECRET}', '${SECRET}', now()`,
   `providers.imports (athlete_id, provider, connected_at, status) select id, 'intervals.icu', now(), (enum_range(null::providers.import_status))[1]`,
   `providers.deliveries (athlete_id, provider, key, date, status) select id, 'intervals.icu', id, current_date, (enum_range(null::providers.delivery_status))[1]`,
