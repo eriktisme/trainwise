@@ -172,7 +172,14 @@ describe('raising a Spend Cap', () => {
   it('leaves the higher of two raised at once', async () => {
     const athleteId = await newAthlete('user_raised_twice')
 
-    await Promise.all([raise(athleteId, 14), raise(athleteId, 12)])
+    await raise(athleteId, 14)
+    // The lower one's transaction read the cap before the higher one was there, so nothing refused it.
+    await support.lookAt({ athleteId }, ({ tx }) =>
+      tx.execute(
+        sql`insert into coaching.spend_cap_raises (athlete_id, month, cap_micros)
+            values (${athleteId}, ${dayOf(monthAhead(0))}, ${12 * DOLLAR})`
+      )
+    )
 
     expect(await capOf('user_raised_twice', monthAhead(0))).toBe(14 * DOLLAR)
   })
