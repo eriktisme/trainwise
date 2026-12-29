@@ -8,8 +8,11 @@ import { localClerk } from '@/tests/clerk'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 import {
+  AVAILABILITY,
   command,
   currentVersionOf,
+  inDays,
+  seasonPlanVersionsOf,
   sendCommands,
   today,
 } from '@/tests/season-plans'
@@ -117,6 +120,33 @@ describe('Season Plan Commands', () => {
       message: expect.any(String),
     })
     expect(await currentOf('user_approves')).toBe(newer)
+  })
+
+  it('refuse a Draft made yesterday that no longer fits, keeping the one made today in its place', async () => {
+    const waited = uuidv7()
+    const approving = approve(waited)
+    await send('user_waits', [
+      ...settingUp(),
+      command('draftSeasonPlan', { id: waited, startsOn: inDays(-1) }),
+      // Too little for the Draft, and no jobs Worker runs here to draft again for it.
+      command('setAvailability', { ...AVAILABILITY, hoursPerWeek: 1 }),
+    ])
+
+    const [first] = await send('user_waits', [approving])
+    const [again] = await send('user_waits', [approving])
+    const fresh = (await seasonPlanVersionsOf(ownerUrl, 'user_waits')).at(-1)
+
+    expect(first).toMatchObject({
+      status: 'refused',
+      reason: 'draft waited too long',
+    })
+    expect(again).toEqual(first)
+    expect(fresh?.id).not.toBe(waited)
+    expect(fresh?.engine_input).toMatchObject({
+      availability: { hoursPerWeek: 1 },
+    })
+    const [answer] = await send('user_waits', [approve(fresh?.id as string)])
+    expect(answer).toMatchObject({ status: 'accepted' })
   })
 
   it('decline a Draft, which no Update offers again, naming what the plan leaves out, and refuse approving it', async () => {

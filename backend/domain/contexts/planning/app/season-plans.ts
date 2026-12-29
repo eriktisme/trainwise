@@ -1,4 +1,10 @@
-import { loadingWeeksUpTo, type PlanInput, planSeason } from '@/domain/engine'
+import {
+  brokenByWaiting,
+  loadingWeeksUpTo,
+  type PlanInput,
+  planSeason,
+  type SeasonPlan,
+} from '@/domain/engine'
 
 import { weekOf } from '../domain/forecast'
 import {
@@ -43,7 +49,7 @@ const store = async (
  */
 const loadingWeeksLived = async (
   seasonPlans: SeasonPlanPorts['seasonPlans'],
-  version: SeasonPlanVersion,
+  version: Omit<SeasonPlanVersion, 'draftedAt'>,
   day: string
 ): Promise<number> => {
   const { input, plan, keptUntil, basedOnId } = version
@@ -72,14 +78,15 @@ const loadingWeeksLived = async (
   return loadingWeeksUpTo({ ...input, loadingWeeksBefore: lived }, from, day)
 }
 
-/** What the engine plans from now, starting on a day, carrying on the recovery Week rhythm the Athlete trained. */
+/** What the engine plans from now, starting on a day, carrying on the recovery Week rhythm the Athlete trained, by the current Version or the one about to be. */
 export const inputAt = async (
   { inputFor, now, seasonPlans }: SeasonPlanPorts,
-  startsOn: string
+  startsOn: string,
+  approving?: Omit<SeasonPlanVersion, 'draftedAt'>
 ): Promise<PlanInput | null> => {
   const input = await inputFor(startsOn)
   if (input === null) return null
-  const current = await seasonPlans.current()
+  const current = approving ?? (await seasonPlans.current())
   const loadingWeeksBefore =
     current === null
       ? 0
@@ -200,27 +207,6 @@ export const historyMayHaveMoved = async (
 }
 
 /**
- * Whether the Version approved, after its Draft's first Week, plans other
- * Week kinds from a day than the loading Weeks the Athlete trained before it
- * would, as only Base and Build carry the rhythm on.
- */
-const rhythmMoved = async (
-  seasonPlans: SeasonPlanPorts['seasonPlans'],
-  fresh: PlanInput,
-  firstDay: string
-): Promise<boolean> => {
-  const approved = await seasonPlans.current()
-  if (approved === null) return false
-  const planned = loadingWeeksUpTo(approved.input, approved.plan, firstDay)
-  if (planned === (fresh.loadingWeeksBefore ?? 0)) return false
-  const kinds = (input: PlanInput) =>
-    planSeason(input)
-      .phases.flatMap(({ weeks }) => weeks.map(({ kind }) => kind))
-      .join()
-  return kinds(fresh) !== kinds({ ...fresh, loadingWeeksBefore: planned })
-}
-
-/**
  * Makes a Draft the current Season Plan; the Version it replaces stays as it
  * was. A day already planned, up to the Athlete's today, keeps its Workouts,
  * since one may be done or matched, except that today, while nothing on it
@@ -232,9 +218,11 @@ const rhythmMoved = async (
  * Draft it drafts on top of it. For a change such as pain reported meanwhile
  * that only spares the Athlete the delay of the change's own redraft; for an
  * Activity synced while the Draft waited it is the only redraft, since
- * none was announced then, so the Draft was not pushed aside. It drafts on
- * top too when the Draft, approved after its first Week, planned other
- * loading Weeks there than the Athlete trained, so the rhythm carries on.
+ * none was announced then, so the Draft was not pushed aside.
+ *
+ * A Draft that waited, and would break a rule from today that one made today
+ * keeps, is refused, and that one is offered instead, since the Athlete
+ * approves only what they saw.
  */
 export const approveSeasonPlan = async (
   ports: ApprovalPorts,
@@ -255,35 +243,42 @@ export const approveSeasonPlan = async (
   if (refusal !== null) return refused(refusal)
   const until = await today()
   const begun = await todayDone()
-  const plan = keepingDaysPlanned(draft.plan, [
-    ...(await daysPlanned(draft.plan.startsOn, until)).map((day) =>
-      day.date === until && !begun ? todayAsDrafted(day, draft.plan) : day
-    ),
-    ...(await daysDoneAfter(until)),
-  ])
-  if (plan === draft.plan) await seasonPlans.approve(id)
-  else {
-    const kept = {
-      id: keptIdOf(id),
-      basedOnId: draft.basedOnId,
-      engineVersion: draft.engineVersion,
-      input: draft.input,
-      plan,
-      keptUntil: until,
+  const keeping = async (drafted: SeasonPlan) =>
+    keepingDaysPlanned(drafted, [
+      ...(await daysPlanned(drafted.startsOn, until)).map((day) =>
+        day.date === until && !begun ? todayAsDrafted(day, drafted) : day
+      ),
+      ...(await daysDoneAfter(until)),
+    ])
+  const plan = await keeping(draft.plan)
+  const approving =
+    plan === draft.plan
+      ? draft
+      : {
+          id: keptIdOf(id),
+          basedOnId: draft.basedOnId,
+          engineVersion: draft.engineVersion,
+          input: draft.input,
+          plan,
+          keptUntil: until,
+        }
+  // One made today holds what the Athlete trained; one that waited planned days they lived otherwise.
+  const from =
+    draft.input.startsOn < until ? await inputAt(ports, until, approving) : null
+  if (from !== null) {
+    const fresh = await keeping(planSeason(from))
+    if (brokenByWaiting(from, draft.plan, plan, fresh).length > 0) {
+      await store(ports, draftAfterApprovalIdOf(id), from)
+      return { ...refused('draft waited too long'), keepsWrites: true }
     }
-    await seasonPlans.add(kept)
-    await seasonPlans.approve(kept.id)
   }
+  if (approving !== draft) await seasonPlans.add(approving)
+  await seasonPlans.approve(approving.id)
   // Read on the Draft's own first day, so only a change to the inputs counts, never the days passing.
   const again = await inputAt(ports, draft.input.startsOn)
-  if (again === null) return ACCEPTED
-  const firstDay = redraftFirstDay(draft, now(), await ports.today())
-  const fresh = await inputAt(ports, firstDay)
-  if (fresh === null) return ACCEPTED
-  if (
-    inputsMoved(draft, again, { history: true }) ||
-    (await rhythmMoved(seasonPlans, fresh, firstDay))
-  )
-    await store(ports, draftAfterApprovalIdOf(id), fresh)
+  if (again === null || !inputsMoved(draft, again, { history: true }))
+    return ACCEPTED
+  const fresh = await inputAt(ports, redraftFirstDay(draft, now(), until))
+  if (fresh !== null) await store(ports, draftAfterApprovalIdOf(id), fresh)
   return ACCEPTED
 }

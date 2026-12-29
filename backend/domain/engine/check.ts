@@ -1,14 +1,30 @@
-import { type Day, dayNumber, dayOf, WEEKDAYS, weekdayIndex } from './days'
+import {
+  type Day,
+  dayNumber,
+  dayOf,
+  mondayOf,
+  WEEKDAYS,
+  weekdayIndex,
+} from './days'
 import type { Interruption, PlanInput } from './inputs'
 import { exercisesOf } from './exercises'
-import type { SeasonPlan, StrengthWorkout, Week, Workout } from './plan'
+import {
+  reason,
+  type SeasonPlan,
+  type StrengthWorkout,
+  type Week,
+  type Workout,
+} from './plan'
 import { racesThrough, withPain } from './pain'
 import { longestRunBefore, mostRunMinutes, type RunOn } from './run-length'
 import { atShortest } from './shortest'
-import { ceilingAfter, historyLoads } from './plan-season'
+import { ceilingAfter, historyLoads, isLoading } from './plan-season'
 import {
   EASY_MOST_MINUTES,
+  FLOOR_LOAD,
   isMedical,
+  RAMP_WINDOW_WEEKS,
+  RECOVERY_WEEK_EVERY,
   RESTRICTED_MOST_MINUTES,
   restartDays,
   stillTrains,
@@ -312,4 +328,115 @@ export const changeChecker = (input: PlanInput, before: SeasonPlan) => {
     }
     return [...flagged.values()]
   }
+}
+
+/** A rule a plan drafted on an earlier day may break once it is approved. */
+export type WaitedRule = ViolationCode | 'recovery-week' | 'taper'
+
+// The plan from the input's first day on, with what was done earlier in that day's Week, as a plan drafted that day holds it.
+const goingOn = (input: PlanInput, plan: SeasonPlan): SeasonPlan => {
+  const monday = dayOf(mondayOf(dayNumber(input.startsOn)))
+  const done = Math.round(
+    input.recentActivities
+      .filter(({ on }) => monday <= on && on < input.startsOn)
+      .reduce((sum, { trainingLoad }) => sum + trainingLoad, 0)
+  )
+  const left = (week: Week): Week => {
+    const workouts = week.workouts.filter(({ date }) => date >= input.startsOn)
+    return {
+      ...week,
+      workouts,
+      minutes: workouts.reduce(
+        (sum, w) => sum + (w.kind === 'goal-event' ? 0 : w.minutes),
+        0
+      ),
+      reasons: [
+        ...week.reasons.filter(({ code }) => code !== 'already-done'),
+        reason('already-done', { trainingLoad: done }),
+      ],
+    }
+  }
+  return {
+    ...plan,
+    startsOn: input.startsOn,
+    phases: plan.phases.map((phase) => ({
+      ...phase,
+      weeks: phase.weeks
+        .filter((week) => week.startsOn >= monday)
+        .map((week) => (week.startsOn === monday ? left(week) : week)),
+    })),
+  }
+}
+
+// Whether the loading Weeks lived and those next run on past the Week that should be lighter.
+const skipsRecovery = (input: PlanInput, plan: SeasonPlan): boolean => {
+  const next = weeksOf(plan).findIndex((week) => !isLoading(week))
+  return (
+    next > 0 &&
+    Math.min(input.loadingWeeksBefore ?? 0, RECOVERY_WEEK_EVERY - 1) + next >=
+      RECOVERY_WEEK_EVERY
+  )
+}
+
+// The taper Weeks from a day on that aim over their share of the loading Weeks the plan holds before them.
+const heavyTapers = (plan: SeasonPlan, from: Day): Day[] =>
+  plan.phases.flatMap(({ kind, weeks }, index) => {
+    const loads = plan.phases
+      .slice(0, index)
+      .flatMap((phase) => phase.weeks)
+      // One the plan starts in the middle of holds only what was left of it.
+      .filter(
+        (week) => week.kind === 'loading' && week.startsOn >= plan.startsOn
+      )
+      .slice(-RAMP_WINDOW_WEEKS)
+      .map((week) => week.trainingLoad)
+    if (kind !== 'taper' || loads.length === 0) return []
+    const level = Math.max(...loads, FLOOR_LOAD)
+    return weeks.flatMap((week) => {
+      const share = week.reasons.find(({ code }) => code === 'taper')?.params
+        .share
+      return dayNumber(week.startsOn) + 6 >= dayNumber(from) &&
+        typeof share === 'number' &&
+        week.target > Math.floor(level * share) + 1
+        ? [week.startsOn]
+        : []
+    })
+  })
+
+/**
+ * The rules a Draft breaks from the input's first day on because it waited:
+ * it was sized for the training it planned meanwhile, not the training the
+ * Athlete did. `kept` is the Draft with the days they lived put back, and
+ * `fresh` a plan drafted now; a rule that one breaks too is no reason to
+ * prefer it.
+ */
+export const brokenByWaiting = (
+  input: PlanInput,
+  drafted: SeasonPlan,
+  kept: SeasonPlan,
+  fresh: SeasonPlan
+): WaitedRule[] => {
+  const now = goingOn(input, kept)
+  const again = goingOn(input, fresh)
+  // Day by day, unlike a change to a plan, since a run too long today never excuses one later.
+  const known = new Set(
+    checkPlan(input, again).map(({ code, date }) => `${code}/${date}`)
+  )
+  const before = new Set(heavyTapers(drafted, input.startsOn))
+  return [
+    ...checkPlan(input, now)
+      .filter(
+        (each) =>
+          !known.has(`${each.code}/${each.date}`) ||
+          ((each.code === 'load-limit' || each.code === 'hours') &&
+            measured(now, each) > measured(again, each))
+      )
+      .map(({ code }) => code),
+    ...(skipsRecovery(input, now) && !skipsRecovery(input, again)
+      ? (['recovery-week'] as const)
+      : []),
+    ...(heavyTapers(kept, input.startsOn).some((week) => !before.has(week))
+      ? (['taper'] as const)
+      : []),
+  ]
 }

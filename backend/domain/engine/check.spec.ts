@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkChange } from './check'
-import { input, interruption, weeksOf } from './examples'
+import { brokenByWaiting, checkChange } from './check'
+import { goalEvent, input, interruption, weeksOf, workoutsOf } from './examples'
+import type { PlanInput } from './inputs'
 import type { SeasonPlan, Week, Workout } from './plan'
 import { planSeason } from './plan-season'
 
@@ -183,5 +184,109 @@ describe('checking a change to a Season Plan', () => {
     expect(checkChange(input(), plan, loaded(1))).toContainEqual(overLimit)
     expect(checkChange(input(), loaded(1), loaded(2))).toContainEqual(overLimit)
     expect(checkChange(input(), loaded(2), loaded(1))).toEqual([])
+  })
+})
+
+describe('a Draft approved after it waited', () => {
+  const RACE = goalEvent({ date: '2027-03-14' })
+  const drafted = planSeason(input({ goalEvents: [RACE] }))
+  const taper =
+    drafted.phases.find(({ kind }) => kind === 'taper')?.weeks[0]?.startsOn ??
+    ''
+
+  // The Draft approved on a day, by an Athlete whose earlier Weeks held this share of what it planned there.
+  const waited = (
+    startsOn: string,
+    share: number,
+    overrides: Partial<PlanInput> = {}
+  ) => {
+    const lived = <W extends Workout>(w: W): W =>
+      w.kind === 'goal-event' || w.date >= startsOn
+        ? w
+        : {
+            ...w,
+            minutes: Math.round(w.minutes * share),
+            trainingLoad: Math.round(w.trainingLoad * share),
+          }
+    const kept: SeasonPlan = {
+      ...drafted,
+      phases: drafted.phases.map((phase) => ({
+        ...phase,
+        weeks: phase.weeks.map((week) => {
+          const workouts = week.workouts.map(lived)
+          return {
+            ...week,
+            workouts,
+            trainingLoad: workouts.reduce(
+              (sum, w) => sum + (w.kind === 'goal-event' ? 0 : w.trainingLoad),
+              0
+            ),
+          }
+        }),
+      })),
+    }
+    const done = workoutsOf(kept).flatMap((w) =>
+      w.kind !== 'goal-event' && w.date < startsOn ? [w] : []
+    )
+    const now = input({
+      startsOn,
+      goalEvents: [RACE],
+      recentActivities: done.map((w) => ({
+        on: w.date,
+        sport: w.sport,
+        trainingLoad: w.trainingLoad,
+      })),
+      recentRuns: done
+        .filter(({ sport }) => sport === 'running')
+        .map((w) => ({ on: w.date, minutes: w.minutes })),
+      ...overrides,
+    })
+    return brokenByWaiting(now, drafted, kept, planSeason(now))
+  }
+
+  it('breaks nothing when the Athlete trained what it planned meanwhile', () => {
+    expect(waited(taper, 1)).toEqual([])
+  })
+
+  it('tapers from the training done, not the training it planned', () => {
+    expect(waited(taper, 0.7)).toContain('taper')
+  })
+
+  it('plans no run or Week too long for the training done', () => {
+    const found = waited('2027-02-08', 0.6)
+
+    expect(found).toContain('run-length')
+    expect(found).toContain('load-limit')
+  })
+
+  it('keeps a lighter Week after three loading Weeks lived', () => {
+    const monday = weeksOf(drafted).find(
+      ({ kind, startsOn }) => kind === 'loading' && startsOn > '2027-01-10'
+    )?.startsOn as string
+
+    expect(waited(monday, 1, { loadingWeeksBefore: 3 })).toContain(
+      'recovery-week'
+    )
+    expect(waited(monday, 1, { loadingWeeksBefore: 1 })).not.toContain(
+      'recovery-week'
+    )
+  })
+
+  it('holds no Workout in time off entered since, nor a run in an injury', () => {
+    const startsOn = '2027-02-08'
+    const off = (type: 'holiday' | 'injury') =>
+      waited(startsOn, 1, {
+        interruptions: [
+          interruption({
+            type,
+            startsOn,
+            endsOn: dayAfter(dayAfter(dayAfter(startsOn))),
+            restriction: type === 'holiday' ? null : 'no-running',
+          }),
+        ],
+      })
+
+    expect(off('holiday')).toContain('interruption')
+    expect(off('injury')).toContain('restriction')
   })
 })

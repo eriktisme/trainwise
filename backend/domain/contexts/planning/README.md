@@ -66,9 +66,10 @@ So it is kept as Versions, and the current Season Plan is the Version approved l
   `DRAFT_APPROVAL_EXAMPLES` holds both to one rule.
 - **The plan keeps its past.** A Draft starts on today, so what shows the Athlete their plan reads `seasonPlanWithPastOf` or `seasonPlansOf`, which put the earlier days back.
   A change to the plan is still made to the Version itself.
-- **Accepting catches up.** When the inputs moved on while the Draft waited, or the Athlete's recovery Week rhythm did, accepting drafts again on top at once.
-  Test: `keeps the recovery Week rhythm of the Weeks trained when a Draft bringing a race earlier is approved weeks late`.
+- **Accepting catches up.** When the inputs moved on while the Draft waited, accepting drafts again on top at once.
 - **A stale Draft is refused**, never applied: one drafted before another Version was approved, or before a newer Draft.
+  So is one from an earlier day breaking a rule that today's keeps, which is offered instead.
+  Test: `refuses a Draft that waited, and offers one made today`.
 - **Declining keeps the plan and what was entered.** A Goal Event the Athlete added stays saved, and "Not in your plan" lists it, so nothing is left out without them seeing it.
 - **A decline stands until a change of the Athlete's own.** Neither a synced Activity nor an accepted Proposal offers the declined change again; their next change does, with the declined one in it.
   Test: `offers nothing again for a synced Activity or an undone change, and drafts it with the next change`.
