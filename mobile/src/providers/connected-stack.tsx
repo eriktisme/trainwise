@@ -256,7 +256,8 @@ export function ConnectedStack() {
             options={{ gestureEnabled: false }}
           />
         </Stack.Protected>
-        {/* Open whether or not Intervals.icu is connected, since anyone may erase their account. */}
+        {/* Open whether or not Intervals.icu is connected, since anyone may take or erase what TrainWise keeps about them. */}
+        <Stack.Screen name="download-everything" />
         <Stack.Screen
           name="delete-account"
           options={{ gestureEnabled: false }}

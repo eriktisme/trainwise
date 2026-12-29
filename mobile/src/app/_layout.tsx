@@ -15,6 +15,7 @@ import { settleErasure } from '@/account/erasure'
 import { erasureMarker } from '@/account/erasure-marker'
 import { reportErrorsTo } from '@/crash-reports/report'
 import { scrubBreadcrumb, scrubEvent } from '@/crash-reports/scrub'
+import { removeSharedFiles } from '@/export/share-file'
 import { noteSignedIn } from '@/product-events/posthog'
 import { useScreenViews } from '@/product-events/use-screen-views'
 
@@ -42,6 +43,9 @@ const publishableKey: string = (() => {
 
 // Who was signed in when Clerk last said, or undefined before it has.
 let signedIn: string | null | undefined
+
+// What a share left when the app was closed under it.
+removeSharedFiles()
 
 // The same options ClerkProvider passes, so this is its one instance; who is signed in settles an unfinished erasure, out of render.
 getClerkInstance({ publishableKey, tokenCache }).addListener(({ user }) => {
