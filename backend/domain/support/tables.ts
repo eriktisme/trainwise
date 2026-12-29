@@ -10,11 +10,16 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import { TICKET_STATES, type TicketState } from '@repo/contracts'
+import {
+  EMAIL_FAILURES,
+  type EmailFailure,
+  TICKET_STATES,
+  type TicketState,
+} from '@repo/contracts'
 
 import { athletes } from '@/domain/contexts/athletes/adapters/tables'
 
-// Roles, grants, policies and FORCE are in the support_access migration, which drizzle-kit cannot write.
+// Roles, grants, policies and FORCE are in the support_access and support_replies_access migrations, which drizzle-kit cannot write.
 export const supportSchema = pgSchema('support')
 
 export const tickets = supportSchema
@@ -92,6 +97,70 @@ export const ticketMessages = supportSchema
       index('messages_ticket').on(table.ticketNumber, table.receivedAt),
       index('messages_message_id').on(table.messageId),
       index('messages_received').on(table.receivedAt),
+    ]
+  )
+  .enableRLS()
+
+/** What an operator answered, kept as written. */
+export const ticketReplies = supportSchema
+  .table(
+    'replies',
+    {
+      // Made by the page, so the same press sent twice is one reply.
+      id: uuid('id').primaryKey(),
+      ticketNumber: integer('ticket_number')
+        .notNull()
+        .references(() => tickets.number, { onDelete: 'cascade' }),
+      // The email it answers, whose sender it goes to.
+      answers: uuid('answers')
+        .notNull()
+        .references(() => ticketMessages.id, { onDelete: 'cascade' }),
+      writtenAt: timestamp('written_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+      body: text('body').notNull(),
+    },
+    (table) => [
+      index('replies_ticket').on(table.ticketNumber),
+      index('replies_answers').on(table.answers),
+    ]
+  )
+  .enableRLS()
+
+/** What became of each reply, apart from its text, so noting that reads none. */
+export const sendings = supportSchema
+  .table(
+    'sendings',
+    {
+      replyId: uuid('reply_id')
+        .primaryKey()
+        .references(() => ticketReplies.id, { onDelete: 'cascade' }),
+      ticketNumber: integer('ticket_number')
+        .notNull()
+        .references(() => tickets.number, { onDelete: 'cascade' }),
+      // Left at sending when nothing said whether it went out.
+      state: text('state')
+        .$type<'sending' | 'sent' | 'failed'>()
+        .notNull()
+        .default('sending'),
+      triedAt: timestamp('tried_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+      failure: text('failure').$type<EmailFailure>(),
+      // The Message-ID Cloudflare gave it, which the Athlete's answer names.
+      messageId: text('message_id'),
+      sentAt: timestamp('sent_at', { withTimezone: true }),
+    },
+    (table) => [
+      index('sendings_ticket').on(table.ticketNumber),
+      check(
+        'sendings_state',
+        sql`${table.state} in ('sending', 'sent', 'failed') and (${table.state} = 'failed') = (${table.failure} is not null) and (${table.state} = 'sent') = (${table.sentAt} is not null)`
+      ),
+      check(
+        'sendings_failure',
+        sql`${table.failure} in (${sql.raw(EMAIL_FAILURES.map((failure) => `'${failure}'`).join(', '))})`
+      ),
     ]
   )
   .enableRLS()

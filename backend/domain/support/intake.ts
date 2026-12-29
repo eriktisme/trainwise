@@ -5,7 +5,7 @@ import type { SupportConnection, Transaction } from '@/domain/db/connection'
 import type { ClerkLookup } from '@/domain/platform/clerk'
 
 import type { Mail } from './mail'
-import { fullHours, ticketMessages, tickets } from './tables'
+import { fullHours, sendings, ticketMessages, tickets } from './tables'
 
 /** The most emails taken in an hour, confirmed and unconfirmed ones each on their own; one more is put off, and its sender's mail server tries again. */
 export const MOST_AN_HOUR = { fromOne: 20, fromEveryone: 300 } as const
@@ -63,7 +63,7 @@ export const roomFor = (
   })
 
 /*
- * The Ticket an email answers: one that holds an email it names, from the same
+ * The Ticket an email answers: one that holds an email or a reply it names, from the same
  * address or the same Athlete, and no less confirmed than the first in it.
  */
 const ticketAnswered = async (
@@ -75,9 +75,15 @@ const ticketAnswered = async (
     select t.number from ${tickets} t
     where (t.sender = ${sender} or t.athlete_id = (select support.athlete_id()))
       and (${confirmed} or not t.confirmed)
-      and exists (
-        select from ${ticketMessages} m
-        where m.ticket_number = t.number and m.message_id in ${references}
+      and (
+        exists (
+          select from ${ticketMessages} m
+          where m.ticket_number = t.number and m.message_id in ${references}
+        )
+        or exists (
+          select from ${sendings} s
+          where s.ticket_number = t.number and s.message_id in ${references}
+        )
       )
       and (
         select count(*) from ${ticketMessages} m where m.ticket_number = t.number

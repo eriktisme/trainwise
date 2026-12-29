@@ -50,12 +50,68 @@ export interface TicketMessage {
   readonly attachments: number
 }
 
+/** Why an email surely did not go out. */
+export const EMAIL_FAILURES = [
+  /** The domain is not set up for sending yet. */
+  'not set up',
+  'address refused',
+  'too many',
+  'refused',
+] as const
+
+export type EmailFailure = (typeof EMAIL_FAILURES)[number]
+
+/** The most characters one reply may have. */
+export const MOST_REPLY_TEXT = 10_000
+
+/** A reply as the page sends it. */
+export const TicketReplyDraft = z.object({
+  /** Made by the page, so the same press sent twice is one reply. */
+  id: z.uuid(),
+  /** The email of the Ticket it answers, whose sender it goes to. */
+  answers: z.uuid(),
+  /** The newest email the page shows; nothing is sent when a newer one came in. */
+  newest: z.uuid(),
+  text: z.string().trim().min(1).max(MOST_REPLY_TEXT),
+})
+
+export type TicketReplyDraft = z.infer<typeof TicketReplyDraft>
+
+/** What became of an email: `unsure` when nothing says whether it went out. */
+export interface EmailOutcome {
+  readonly outcome: 'sent' | 'failed' | 'unsure'
+  readonly failure: EmailFailure | null
+}
+
+/** What became of asking for a reply to be sent. */
+export type TicketReplied =
+  | (EmailOutcome & {
+      readonly state: TicketState
+      /** Whether an email came in while it was being sent. */
+      readonly newerEmail: boolean
+    })
+  /** One came in that the page does not show, so nothing was sent now. */
+  | { readonly outcome: 'newer email' }
+  /** The Ticket was deleted while the reply was being sent. */
+  | { readonly outcome: 'deleted'; readonly email: EmailOutcome['outcome'] }
+
+export interface TicketReply extends EmailOutcome {
+  readonly id: string
+  /** The email it answers. */
+  readonly answers: string
+  readonly writtenAt: string
+  readonly to: string
+  readonly body: string
+}
+
 export interface Ticket extends TicketSummary {
   readonly closedAt: string | null
   /** The Athlete whose account has the address: a hint, never proof of who wrote. */
   readonly athleteId: string | null
   /** Oldest first. */
   readonly messages: readonly TicketMessage[]
+  /** Oldest first. */
+  readonly replies: readonly TicketReply[]
 }
 
 /** Where an operator can move a Ticket by hand. */

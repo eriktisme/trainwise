@@ -21,8 +21,10 @@ export const addFakeClerk = (app: Hono): void => {
   const userBody = ({ id, email, verified }: (typeof users)[number]) => ({
     id,
     object: 'user',
+    primary_email_address_id: `idn_${id}`,
     email_addresses: [
       {
+        id: `idn_${id}`,
         email_address: email,
         verification: { status: verified ? 'verified' : 'unverified' },
       },

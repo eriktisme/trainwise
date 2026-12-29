@@ -21,7 +21,14 @@ const RACE_WEEK = {
 
 const LINK = 'flex min-h-11 items-center no-underline hover:text-accent'
 
-export const SiteHeader = ({ current }: { readonly current?: Section }) => {
+export const SiteHeader = ({
+  current,
+  invites = true,
+}: {
+  readonly current?: Section
+  /** False on a page for someone who already has the app. */
+  readonly invites?: boolean
+}) => {
   const links = SECTIONS.map((section) => ({
     name: section.name,
     href: section.path,
@@ -66,7 +73,9 @@ export const SiteHeader = ({ current }: { readonly current?: Section }) => {
             ) : null}
             {pages}
           </nav>
-          <JoinLink place={current === undefined ? 'hero' : 'foot'} />
+          {invites ? (
+            <JoinLink place={current === undefined ? 'hero' : 'foot'} />
+          ) : null}
           {links.length === 0 ? null : (
             <PhoneMenu links={[...links, RACE_WEEK]} />
           )}

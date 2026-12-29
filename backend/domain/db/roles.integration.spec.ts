@@ -1092,7 +1092,7 @@ describe('the console', () => {
           p.polrelid = 'console.audit_lines'::regclass
           and (p.polcmd = 'r'
             or p.polcmd = 'a'
-            and pg_get_expr(p.polwithcheck, p.polrelid) = $$(((athlete_id IS NULL) OR ${LOOKED_AT}) AND (action <> ALL (ARRAY['read_health_data'::text, 'closed_health_data'::text, 'opened_ticket'::text, 'closed_ticket'::text, 'reopened_ticket'::text])))$$)
+            and pg_get_expr(p.polwithcheck, p.polrelid) = $$(((athlete_id IS NULL) OR ${LOOKED_AT}) AND (action <> ALL (ARRAY['read_health_data'::text, 'closed_health_data'::text, 'opened_ticket'::text, 'closed_ticket'::text, 'reopened_ticket'::text, 'replied_to_ticket'::text])))$$)
         )
         and not (
           p.polrelid = 'outbox.messages'::regclass
@@ -1229,6 +1229,7 @@ describe('support email', () => {
       'INSERT support.full_hours: every column',
       'INSERT support.messages: attachments, automatic, body, confirmed, cut, fingerprint, from_address, from_name, message_id, subject, ticket_number',
       'SELECT support.messages: confirmed, message_id, received_at, ticket_number',
+      'SELECT support.sendings: message_id, ticket_number',
       'INSERT support.tickets: athlete_id, automatic, confirmed, sender',
       'SELECT support.tickets: athlete_id, closed_at, confirmed, match_tried_at, number, sender, state',
       'UPDATE support.tickets: athlete_id, closed_at, last_mail_at, match_tried_at, state',
@@ -1239,7 +1240,12 @@ describe('support email', () => {
     expect(await reachOf('trainwise_console_tickets')).toEqual([
       'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
       'SELECT console.audit_lines: action, at, ticket_number',
-      'SELECT support.messages: attachments, automatic, body, confirmed, cut, from_address, from_name, id, received_at, subject, ticket_number',
+      'SELECT support.messages: attachments, automatic, body, confirmed, cut, from_address, from_name, id, message_id, received_at, subject, ticket_number',
+      'INSERT support.replies: answers, body, id, ticket_number',
+      'SELECT support.replies: every column',
+      'INSERT support.sendings: reply_id, ticket_number',
+      'SELECT support.sendings: every column',
+      'UPDATE support.sendings: failure, message_id, sent_at, state, tried_at',
       'SELECT support.tickets: athlete_id, automatic, closed_at, last_mail_at, number, opened_at, state',
       'UPDATE support.tickets: closed_at, state',
     ])
@@ -1250,19 +1256,23 @@ describe('support email', () => {
       with ticket as (
         insert into support.tickets (sender, confirmed, automatic)
         select 'a@example.com', true, false from generate_series(1, 2) returning number
+      ), message as (
+        insert into support.messages (ticket_number, fingerprint, from_name, confirmed, automatic, subject, body, cut, attachments)
+        select number, number::text, '', true, false, '', 'Private words', false, 0 from ticket
+        returning id, ticket_number
       )
-      insert into support.messages (ticket_number, fingerprint, from_name, confirmed, automatic, subject, body, cut, attachments)
-      select number, number::text, '', true, false, '', 'Private words', false, 0 from ticket
+      insert into support.replies (id, ticket_number, answers, body)
+      select id, ticket_number, id, 'An answer' from message
     `)
     const connection = await connect(consoleTicketsUrl, {
       login: 'console-tickets',
     })
-    // The emails read and the tickets moved by a transaction that asks for all of them.
+    // The emails and replies read, and the tickets moved, by a transaction that asks for all of them.
     const reached = (auditLine?: string) =>
       connection.transaction(async (tx) => {
         if (auditLine !== undefined) await tx.execute(sql.raw(auditLine))
         const { rows: read } = await tx.execute<{ ticket_number: number }>(
-          sql`select ticket_number from support.messages`
+          sql`select ticket_number from support.messages union all select ticket_number from support.replies`
         )
         const { rows: moved } = await tx.execute<{ number: number }>(
           sql`update support.tickets set state = 'waiting' returning number`
@@ -1277,7 +1287,7 @@ describe('support email', () => {
           `insert into console.audit_lines (operator, action, reason, ticket_number)
            select 'owner@example.com', 'opened_ticket', 'answering_ticket', min(number) from support.tickets`
         )
-      ).toEqual([1, 1])
+      ).toEqual([2, 1])
       expect(await reached()).toEqual([0, 0])
     } finally {
       await connection.close()

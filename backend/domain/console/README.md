@@ -79,6 +79,8 @@ Most of what a check finds is put right by a job TrainWise already has, so an op
 - **Pressing twice is harmless.** An ask within the same minute for the same Athlete finds the first one's message, and says so.
 - **Nothing is asked for a Synthetic Athlete,** who has no account anywhere; an erased one is no longer found.
 
+What only the Athlete can put right, a lost Connection, they are [emailed about](../support/README.md#what-trainwise-sends).
+
 ## Raising the Spend Cap
 
 `raiseSpendCap` raises one Athlete's [Spend Cap](../contexts/coaching/README.md#the-spend-cap) for the current month.

@@ -76,8 +76,10 @@ export type ClerkLookup =
 
 const ClerkUser = z.object({
   id: z.string(),
+  primary_email_address_id: z.string().nullish(),
   email_addresses: z.array(
     z.object({
+      id: z.string().nullish(),
       email_address: z.string(),
       verification: z.object({ status: z.string() }).nullish(),
     })
@@ -154,6 +156,32 @@ export const verifiedAddressesOf = async (
       .filter(({ verification }) => verification?.status === 'verified')
       .map((address) => address.email_address.toLowerCase()),
   }
+}
+
+/** The User's primary address, if they have proved it theirs: where Clerk itself writes to them. */
+export const primaryAddressOf = async (
+  settings: ClerkSettings,
+  userId: string,
+  fetcher: typeof fetch = fetch
+): Promise<
+  | { readonly outcome: 'found'; readonly address: string | null }
+  | Extract<ClerkAddresses, { outcome: 'unavailable' | 'refused' }>
+> => {
+  const user = await getFromClerk(
+    settings,
+    `/v1/users/${encodeURIComponent(userId)}`,
+    ClerkUser,
+    fetcher
+  )
+  if (user.outcome === 'refused' && user.status === 404)
+    return { outcome: 'found', address: null }
+  if (user.outcome !== 'got') return user
+  const { primary_email_address_id: primary, email_addresses } = user.body
+  const address = email_addresses.find(
+    ({ id, verification }) =>
+      id != null && id === primary && verification?.status === 'verified'
+  )
+  return { outcome: 'found', address: address?.email_address ?? null }
 }
 
 export type WaitlistLookup =

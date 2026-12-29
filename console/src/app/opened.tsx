@@ -13,6 +13,7 @@ import { useRouter } from 'vinext/shims/navigation'
 
 import type { Opened } from './athletes/[id]/actions'
 import type { OpenedTicket as TicketAnswer } from './tickets/[number]/actions'
+import { mayLeave } from './unsaved'
 
 export type OpenedAthlete = Extract<Opened, { status: 'opened' }> & {
   /** Tells one opening from the next, so opening the same Athlete again starts their page over. */
@@ -45,6 +46,7 @@ export const OpenedPages = ({ children }: { readonly children: ReactNode }) => {
   }, [])
   const show = useCallback(
     (opened: OpenedAthlete | OpenedTicket) => {
+      if (!mayLeave()) return
       const path =
         'ticket' in opened
           ? `/tickets/${opened.ticket.number}`

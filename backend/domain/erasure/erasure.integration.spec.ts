@@ -51,6 +51,10 @@ const KEPT: Readonly<Record<string, string>> = {
     'an hour in which more support email came than is taken, with nothing about anyone',
   'support.messages':
     'the emails of a support ticket, which the database deletes with their ticket',
+  'support.replies':
+    'what an operator answered on a support ticket, which the database deletes with its ticket',
+  'support.sendings':
+    'what became of each of those replies, which the database deletes with its ticket',
   'season_log.subscribers':
     'a waitlist address that confirmed it wants the season log, tied to no account, which leaves when its owner unsubscribes from any season log email',
 }
