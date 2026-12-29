@@ -264,6 +264,22 @@ export const markDead = (
       .where(eq(messages.id, id))
   })
 
+/** Whether a message was handled, is dead after its last try, or still waits or runs. */
+export const fateOf = (
+  connection: AnyConnection,
+  id: string
+): Promise<'waiting' | 'handled' | 'dead'> =>
+  connection.asRelay(async (tx) => {
+    const [message] = await tx
+      .select({ deadAt: messages.deadAt, handledAt: handledMessages.handledAt })
+      .from(messages)
+      .leftJoin(handledMessages, eq(handledMessages.messageId, messages.id))
+      .where(eq(messages.id, id))
+    if (message === undefined) return 'waiting'
+    if (message.handledAt !== null) return 'handled'
+    return message.deadAt === null ? 'waiting' : 'dead'
+  })
+
 const isHandled = (tx: Transaction) =>
   tx
     .select({ id: handledMessages.messageId })

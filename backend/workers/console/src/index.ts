@@ -1,4 +1,5 @@
 import {
+  type AthleteChecks,
   type AthletePage,
   AuditFilter,
   type AuditPage,
@@ -7,6 +8,8 @@ import {
   type ConsoleBackend,
   type ConsoleSearch,
   type DeliveryTab,
+  type DidAgain,
+  DoneAgain,
   errorIdentity,
   type HealthData,
   type HealthWhy,
@@ -23,6 +26,7 @@ import {
 } from '@/domain/contexts/athletes'
 import {
   type AskRevenueCat,
+  askAgain,
   auditLog,
   type CheckFailed,
   openAthlete,
@@ -34,6 +38,7 @@ import {
   openSubscriptionTab,
   openTimelineTab,
   readHealthData,
+  runChecksAgain,
   search,
 } from '@/domain/console'
 import {
@@ -49,7 +54,11 @@ import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 const SERVICE = 'console'
 
 // Deployed, HYPERDRIVE logs in as trainwise_console and HEALTH_HYPERDRIVE as trainwise_console_health; locally the two URLs are the same logins.
-type ConsoleEnv = Env & {
+type ConsoleEnv = Omit<Env, 'JOBS'> & {
+  // The jobs Worker's Relay entrypoint, which sends what an operator asked for and waits for it.
+  readonly JOBS: {
+    relayAndWait(messageId: string): Promise<'waiting' | 'handled' | 'dead'>
+  }
   readonly HYPERDRIVE?: Hyperdrive
   readonly HEALTH_HYPERDRIVE?: Hyperdrive
   // The jobs Worker's RevenueCatLook entrypoint, which holds RevenueCat's key, so this Worker does not.
@@ -159,6 +168,38 @@ const userByEmail = async (env: ConsoleEnv, email: string) => {
   return { outcome: 'unavailable' } as const
 }
 
+// The message is recorded by now, so with the jobs Worker out of reach it only waits for the hourly relay.
+const outcomeOf = async (
+  env: ConsoleEnv,
+  messageId: string
+): Promise<'ran' | 'running' | 'gave up'> => {
+  try {
+    const fate = await env.JOBS.relayAndWait(messageId)
+    if (fate === 'waiting') return 'running'
+    return fate === 'handled' ? 'ran' : 'gave up'
+  } catch (error) {
+    reportFault('relay', error)
+    return 'running'
+  }
+}
+
+const checksNow = (
+  env: ConsoleEnv,
+  operator: string,
+  why: AuditWhy,
+  athleteId: string
+): Promise<AthleteChecks | null> =>
+  withConnection(env, (connection) =>
+    runChecksAgain(
+      connection,
+      operator,
+      why,
+      athleteId,
+      launchSettingsOf(env),
+      checkFailed
+    )
+  )
+
 // Reported here, since what is stored still shows, beside that RevenueCat could not be read.
 const askRevenueCat =
   (env: ConsoleEnv): AskRevenueCat =>
@@ -205,7 +246,14 @@ class ConsoleApi
   ): Promise<AthletePage | null> {
     return answering('athlete', () =>
       withConnection(this.env, (connection) =>
-        openAthlete(connection, operator, why, athleteId, checkFailed)
+        openAthlete(
+          connection,
+          operator,
+          why,
+          athleteId,
+          launchSettingsOf(this.env),
+          checkFailed
+        )
       )
     )
   }
@@ -325,6 +373,34 @@ class ConsoleApi
         await closeHealthData(connection, operator, athleteId)
         return true as const
       })
+    )
+  }
+
+  async doAgain(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    what: DoneAgain
+  ): Promise<DidAgain | null> {
+    return answering('doAgain', async () => {
+      const asked = await withConnection(this.env, (connection) =>
+        askAgain(connection, operator, why, athleteId, DoneAgain.parse(what))
+      )
+      if (asked === null) return null
+      if (asked === 'synthetic') return { outcome: 'synthetic' }
+      const outcome = await outcomeOf(this.env, asked.messageId)
+      const checks = await checksNow(this.env, operator, why, athleteId)
+      return checks && { outcome, alreadyAsked: asked.alreadyAsked, checks }
+    })
+  }
+
+  async checksOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<AthleteChecks | null> {
+    return answering('checksOf', () =>
+      checksNow(this.env, operator, why, athleteId)
     )
   }
 

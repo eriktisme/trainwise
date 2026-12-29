@@ -13,6 +13,7 @@ import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
 const WHY: AuditWhy = { reason: 'incident' }
+const LAUNCH_AT = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
 
 let ownerUrl: string
 let api: Connection
@@ -21,6 +22,7 @@ let binding: Awaited<ReturnType<typeof serviceBinding<'Console'>>>
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     with: ['console'],
+    settings: { launchAt: LAUNCH_AT, betaTesters: 'everyone before launch' },
   })
   const database = await migratedDatabase(environment)
   ownerUrl = database.ownerUrl
@@ -106,6 +108,7 @@ const ALL_PASS = {
   activities: 'pass',
   delivery: 'pass',
   plan: 'pass',
+  access: 'pass',
 }
 
 describe("the checks on an Athlete's page", () => {
@@ -127,6 +130,7 @@ describe("the checks on an Athlete's page", () => {
     expect(checks.coach).toEqual({
       outcome: 'fail',
       on: true,
+      withoutAccess: false,
       spentMicros: SPEND_CAP,
       capMicros: SPEND_CAP,
       resetsOn: new Date(
@@ -184,7 +188,7 @@ describe("the checks on an Athlete's page", () => {
     const checks = await checksOf(athleteId)
 
     expect(outcomes(checks)).toEqual({
-      coach: 'pass',
+      ...ALL_PASS,
       activities: 'could not check',
       delivery: 'fail',
       plan: 'fail',
@@ -219,6 +223,53 @@ describe("the checks on an Athlete's page", () => {
           deliveries: [{ wrong: true, failure: 'routine limit' }],
         },
       ],
+    })
+  })
+
+  it('pass access free until launch, and fail it with the Coach for who joined later and whose subscription ended', async () => {
+    const free = await checksOf(await healthy('user_free'))
+    const ended = await healthy('user_ended')
+    await asOwner(
+      ownerUrl,
+      `update athletes.athletes set created_at = $2::timestamptz + interval '1 day' where id = $1`,
+      [ended, LAUNCH_AT]
+    )
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, active, ends_at, store, read_at) values ($1, false, '2026-12-20T14:02:00Z', 'app store', now())`,
+      [ended]
+    )
+
+    const checks = await checksOf(ended)
+
+    expect(free.access).toMatchObject({
+      outcome: 'pass',
+      kind: 'granted',
+      endsAt: LAUNCH_AT,
+    })
+    expect(outcomes(checks)).toEqual({
+      ...ALL_PASS,
+      coach: 'fail',
+      access: 'fail',
+    })
+    expect(checks.access).toMatchObject({
+      store: 'app store',
+      endsAt: '2026-12-20T14:02:00.000Z',
+    })
+  })
+
+  it('pass access whose end has just passed, and say its renewal is due', async () => {
+    const athleteId = await healthy('user_renewing')
+    await asOwner(
+      ownerUrl,
+      `insert into athletes.entitlements (athlete_id, active, ends_at, kind, store, renews, read_at) values ($1, true, now() - interval '10 minutes', 'paid', 'app store', true, now())`,
+      [athleteId]
+    )
+
+    expect((await checksOf(athleteId)).access).toMatchObject({
+      outcome: 'pass',
+      kind: 'paid',
+      renewalDue: true,
     })
   })
 

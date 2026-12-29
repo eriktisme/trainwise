@@ -19,6 +19,11 @@
   },
   "services": [
     {
+      "binding": "JOBS",
+      "service": "trainwise-jobs",
+      "entrypoint": "Relay"
+    },
+    {
       "binding": "REVENUECAT",
       "service": "trainwise-jobs",
       "entrypoint": "RevenueCatLook"

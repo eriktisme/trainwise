@@ -26,7 +26,7 @@ export const refusedWithoutAccess = <H extends CommandHandlers<AthleteScope>>(
   const checked =
     (
       handle: CommandHandler<CommandName, AthleteScope>,
-      why: typeof whyNoAccess
+      why: typeof whyPlanStays
     ): CommandHandler<CommandName, AthleteScope> =>
     async (athlete, payload, command) => {
       const noAccess = await why(athlete, launch)

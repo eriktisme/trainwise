@@ -1026,7 +1026,7 @@ const LOOKED_AT_ITSELF =
 
 // An operator reads any Athlete's rows, one Athlete at a time, so each column the role can read is written out here.
 describe('the console', () => {
-  it('only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log', async () => {
+  it('only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log and the outbox', async () => {
     const privileges = await query(
       tablePrivileges('trainwise_console', APP_SCHEMAS)
     )
@@ -1042,6 +1042,8 @@ describe('the console', () => {
       // No UPDATE or DELETE, and neither the time nor the number of a line is the console's to give.
       'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
       'SELECT console.audit_lines: every column',
+      // Asks for a job, and never reads what waits.
+      'INSERT outbox.messages: athlete_id, id, payload, type',
       'SELECT planning.goal_events: athlete_id, date, distance_meters, id, priority, removed_at, sport',
       'SELECT planning.proposal_answers: every column',
       'SELECT planning.proposals: athlete_id, drafted_against_id, drafted_at, id',
@@ -1066,6 +1068,11 @@ describe('the console', () => {
           and (p.polcmd = 'r'
             or p.polcmd = 'a'
             and pg_get_expr(p.polwithcheck, p.polrelid) = $$(((athlete_id IS NULL) OR ${LOOKED_AT}) AND (action <> ALL (ARRAY['read_health_data'::text, 'closed_health_data'::text])))$$)
+        )
+        and not (
+          p.polrelid = 'outbox.messages'::regclass
+          and p.polcmd = 'a'
+          and pg_get_expr(p.polwithcheck, p.polrelid) = $$(${LOOKED_AT} AND (type = ANY (ARRAY['catch up activities'::text, 'deliver workouts'::text, 'read entitlement'::text])) AND (payload = '{}'::jsonb))$$
         )
         and not (
           p.polcmd = 'r'
@@ -1106,6 +1113,7 @@ describe('the console', () => {
       { reach: 'athletes.console_athlete_id()', privilege: 'EXECUTE' },
       { reach: 'coaching', privilege: 'USAGE' },
       { reach: 'console', privilege: 'USAGE' },
+      { reach: 'outbox', privilege: 'USAGE' },
       { reach: 'planning', privilege: 'USAGE' },
       { reach: 'providers', privilege: 'USAGE' },
       { reach: 'training', privilege: 'USAGE' },
