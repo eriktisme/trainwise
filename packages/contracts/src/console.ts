@@ -58,6 +58,7 @@ export const AUDIT_ACTIONS = [
   'opened_ticket',
   'closed_ticket',
   'reopened_ticket',
+  'asked_to_raise_spend_cap',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -89,6 +90,27 @@ export type DidAgain =
       readonly outcome: 'ran' | 'running' | 'gave up'
       /** Whether the same was asked less than a minute before, which this then waited for instead. */
       readonly alreadyAsked: boolean
+      readonly checks: AthleteChecks
+    }
+
+/** Raising one Athlete's Spend Cap for the month the operator sees. */
+export const SpendCapRaise = z.object({
+  /** The cap it becomes, in millionths of a dollar. */
+  capMicros: z.number().int().positive(),
+  /** The day the month shown starts over, as YYYY-MM-DD, so a raise never lands on the next one. */
+  resetsOn: z.iso.date(),
+})
+
+export type SpendCapRaise = z.infer<typeof SpendCapRaise>
+
+/** Why a raise was refused: a cap no Athlete may have, one below what theirs is now, or a month that is over. */
+export type SpendCapRefusal = 'out of range' | 'below their cap' | 'month over'
+
+/** What became of raising a Spend Cap, with every check as it stands after; `raised already` when it was this high, as after a second press. */
+export type RaisedSpendCap =
+  | { readonly outcome: 'synthetic' }
+  | {
+      readonly outcome: 'raised' | 'raised already' | SpendCapRefusal
       readonly checks: AthleteChecks
     }
 
@@ -209,6 +231,16 @@ export interface ConsoleBackend {
     athleteId: string,
     what: DoneAgain
   ): Promise<DidAgain | null>
+  /**
+   * Raises one Athlete's Spend Cap for the current month and runs the checks again; null when there is no such Athlete.
+   * The ask writes an audit line, also when it is refused, and so does running the checks.
+   */
+  raiseSpendCap(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    raise: SpendCapRaise
+  ): Promise<RaisedSpendCap | null>
   /** The checks alone, as they stand now; reading them writes a line. */
   checksOf(
     operator: string,

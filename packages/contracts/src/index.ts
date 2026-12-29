@@ -415,4 +415,7 @@ export {
   type DidAgain,
   DoneAgain,
   HealthWhy,
+  type RaisedSpendCap,
+  SpendCapRaise,
+  type SpendCapRefusal,
 } from './console'

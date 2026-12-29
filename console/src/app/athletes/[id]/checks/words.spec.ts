@@ -10,6 +10,7 @@ const CHECKS: AthleteChecks = {
     withoutAccess: false,
     spentMicros: 9_999_999,
     capMicros: 10_000_000,
+    highestCapMicros: 15_000_000,
     resetsOn: '2027-01-01',
   },
   activities: { outcome: 'could not check', why: 'timed out' },

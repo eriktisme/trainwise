@@ -4,16 +4,13 @@ import type { AthleteChecks, DidAgain } from '@repo/contracts'
 import { Button } from '@repo/ui/components/button'
 import { useId, useState, useTransition } from 'react'
 
-import { formatTime } from '../../../../audit/time'
 import { whyWords } from '../../../../audit/words'
 import { Checks } from '../checks/checks'
+import { RaiseSpendCap } from '../spend-cap/raise-spend-cap'
 import type { Look } from '../tabs/tab'
 import { doAgain, runChecks } from './actions'
-import { ACTIONS, changeOf, outcomeWords, SYNTHETIC } from './words'
-
-const GONE = 'This Athlete no longer exists.'
-const FAULT =
-  'The console got no answer, so this may or may not have been asked for. The Audit tab says which, and the fault is in the logs.'
+import { FAULT, GONE, Result } from './result'
+import { ACTIONS, outcomeWords, SYNTHETIC } from './words'
 
 interface Said {
   readonly at: string
@@ -22,7 +19,7 @@ interface Said {
   readonly before: AthleteChecks
 }
 
-const Result = ({
+const Outcome = ({
   said: { at, did, before },
   action,
   checks,
@@ -34,27 +31,14 @@ const Result = ({
   if (did === null) return GONE
   if (did === 'fault') return FAULT
   if (did.outcome === 'synthetic') return SYNTHETIC
-  const change = changeOf(action.what, before, checks)
   return (
-    <>
-      <p className="text-pretty">
-        <time dateTime={at}>{formatTime(at)} UTC</time>: {outcomeWords(did)}
-      </p>
-      {change !== null && (
-        <>
-          <p className="mt-1 font-medium">{change.check}</p>
-          {change.fresh.length > 0 && (
-            <ul className="mt-1 flex flex-col gap-1 text-muted">
-              {change.fresh.map((line) => (
-                <li key={line} className="text-pretty">
-                  {line}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </>
+    <Result
+      at={at}
+      words={outcomeWords(did)}
+      check={action.what}
+      before={before}
+      checks={checks}
+    />
   )
 }
 
@@ -117,7 +101,7 @@ const Action = ({
       </div>
       <div role="status" className="mt-3 empty:hidden">
         {said !== null && (
-          <Result said={said} action={action} checks={checks} />
+          <Outcome said={said} action={action} checks={checks} />
         )}
       </div>
     </li>
@@ -172,6 +156,7 @@ export const ChecksAndActions = ({
                 onChecks={setChecks}
               />
             ))}
+            <RaiseSpendCap look={look} checks={checks} onChecks={setChecks} />
           </ul>
         )}
       </section>

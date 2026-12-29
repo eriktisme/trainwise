@@ -35,6 +35,11 @@ const turnsOn = (connection: Connection, userId: string) =>
     connection.asUser(userId, async (user) => work(await signIn(user)))
   )
 
+const spentOn = async (
+  turns: ReturnType<typeof turnsOn>,
+  since: Date
+): Promise<number> => (await turns.spendSince(since)).spentMicros
+
 it('numbers turns that settle at the same time one after another, so an Update never skips one', async () => {
   const userId = 'user_coach_settles_together'
   const conversationId = uuidv7()
@@ -185,14 +190,14 @@ it('counts what a call holds until its cost replaces it, and keeps what a reques
     since
   )
   await turns.hold(turn.id, 300)
-  const held = await turns.spentSince(since)
+  const held = await spentOn(turns, since)
 
   await turns.start({ ...turn, startedAt: new Date() }, new Date())
-  const takenOver = await turns.spentSince(since)
+  const takenOver = await spentOn(turns, since)
   await turns.hold(turn.id, 500)
   await turns.spend(turn.id, 40)
 
-  expect([held, takenOver, await turns.spentSince(since)]).toEqual([
+  expect([held, takenOver, await spentOn(turns, since)]).toEqual([
     300, 300, 340,
   ])
 })
@@ -219,6 +224,6 @@ it('still counts what a deleted Conversation cost against the Spend Cap, and fin
     { answer: 'Steady.', outcome: 'answered', messages: [], toolCalls: [] }
   )
 
-  expect(await turns.spentSince(new Date(0))).toBe(250_000)
+  expect(await spentOn(turns, new Date(0))).toBe(250_000)
   expect(await turns.find(id)).toMatchObject({ question: '', answer: '' })
 })

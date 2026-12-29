@@ -13,7 +13,9 @@ import {
   errorIdentity,
   type HealthData,
   type HealthWhy,
+  type RaisedSpendCap,
   type SeasonPlanTab,
+  SpendCapRaise,
   type SubscriptionTab,
   type Ticket,
   type TicketFilter,
@@ -43,6 +45,7 @@ import {
   openSeasonPlanTab,
   openSubscriptionTab,
   openTimelineTab,
+  raiseSpendCap,
   readHealthData,
   runChecksAgain,
   search,
@@ -420,6 +423,29 @@ class ConsoleApi
       const outcome = await outcomeOf(this.env, asked.messageId)
       const checks = await checksNow(this.env, operator, why, athleteId)
       return checks && { outcome, alreadyAsked: asked.alreadyAsked, checks }
+    })
+  }
+
+  async raiseSpendCap(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string,
+    raise: SpendCapRaise
+  ): Promise<RaisedSpendCap | null> {
+    return answering('raiseSpendCap', async () => {
+      const outcome = await withConnection(this.env, (connection) =>
+        raiseSpendCap(
+          connection,
+          operator,
+          why,
+          athleteId,
+          SpendCapRaise.parse(raise)
+        )
+      )
+      if (outcome === null) return null
+      if (outcome === 'synthetic') return { outcome }
+      const checks = await checksNow(this.env, operator, why, athleteId)
+      return checks && { outcome, checks }
     })
   }
 

@@ -234,6 +234,10 @@ export const updateState = sqliteTable(
         'not stored',
       ],
     }),
+    /** When this month's limit on the Coach was last raised for the Athlete, or null when it was not. */
+    coachLimitRaisedAt: integer('coach_limit_raised_at', {
+      mode: 'timestamp_ms',
+    }),
   },
   (table) => [check('update_state_one_row', sql`${table.id} = 1`)]
 )
