@@ -50,7 +50,7 @@ const endedAt = (periodEndedAt: Date | null, readAt: Date) => {
 /** Replaces the Entitlement with what RevenueCat said when asked at `readAt`, unless a later answer is stored already, and records what changed in the subscription. */
 export const storeEntitlement = async (
   athlete: AthleteScope,
-  { onTrial, periodStartsAt, ...read }: EntitlementRead,
+  { onTrial, periodStartsAt, sandbox: _notStored, ...read }: EntitlementRead,
   readAt: Date
 ): Promise<void> => {
   // Holds the row until this commits, so two reads at once cannot both find the same change.

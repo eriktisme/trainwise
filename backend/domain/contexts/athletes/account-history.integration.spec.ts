@@ -36,6 +36,7 @@ const PAID: EntitlementRead = {
   store: 'app store',
   renews: true,
   onTrial: false,
+  sandbox: false,
 }
 
 const GRANTED: EntitlementRead = {

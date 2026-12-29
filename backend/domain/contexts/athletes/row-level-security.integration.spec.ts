@@ -157,6 +157,7 @@ describe('row-level security', () => {
           store: null,
           renews: false,
           onTrial: false,
+          sandbox: false,
         },
         readAt
       )

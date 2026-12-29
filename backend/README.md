@@ -38,6 +38,7 @@ flowchart LR
   jobs -->|week_closed, deleting a person| posthog[PostHog]
   api -->|erased Users, the waitlist| clerk[Clerk]
   consoleapi -->|finds a User by email| clerk
+  consoleapi -->|RevenueCat's answer| jobs
   api -->|asks for the season log's confirmation| brevo[Brevo]
   brevo -.->|confirms, unsubscribes| api
   betterstack[Better Stack] -.->|checks every 10 minutes| api
@@ -324,7 +325,7 @@ The console's Worker holds no database login: it checks who the operator is, the
 - **Only what the console shows today,** column by column, as `domain/db/roles.integration.spec.ts` lists; every other table is refused until a page needs it.
 - **Health data has a login of its own,** `trainwise_console_health`, which reads nothing until an operator has opened one Athlete's, and then for 15 minutes or until they close it, as [the health data gate](domain/console/README.md#the-health-data-gate) describes.
 
-Synthetic Athletes are found too, and marked as such, since the owner looks at them one at a time and nothing is counted.
+Synthetic Athletes are found too, since the owner looks at them one at a time and nothing is counted.
 
 A page that needs another table adds its grant and policy with the query that reads it, and its line under "the console" in `domain/db/roles.integration.spec.ts`.
 It grants single columns, never the whole table:

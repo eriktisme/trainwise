@@ -1037,7 +1037,7 @@ describe('the console', () => {
       'SELECT athletes.account_history: athlete_id, delivery_date, failure, happened_at, kind, provider, recorded_at',
       'SELECT athletes.athlete_profiles: athlete_id, coach_agreed, coach_wording, time_zone',
       'SELECT athletes.athletes: every column',
-      'SELECT athletes.entitlements: active, athlete_id, ends_at',
+      'SELECT athletes.entitlements: active, athlete_id, billing, ends_at, had_trial, kind, read_at, renews, store',
       'SELECT coaching.turns: asked_at, athlete_id, cost_micros, held_micros',
       // No UPDATE or DELETE, and neither the time nor the number of a line is the console's to give.
       'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',

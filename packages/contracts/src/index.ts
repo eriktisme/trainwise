@@ -366,6 +366,15 @@ export type {
   ConsoleWeek,
   SeasonPlanTab,
 } from './console-plan'
+export type {
+  AccessFrom,
+  ConsoleAccess,
+  ConsoleEntitlement,
+  EntitlementDifference,
+  RevenueCatNow,
+  RevenueCatSilence,
+  SubscriptionTab,
+} from './console-subscription'
 export {
   TIMELINE_KINDS,
   type TimelineEvent,

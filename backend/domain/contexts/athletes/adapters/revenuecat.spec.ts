@@ -26,8 +26,33 @@ it('waits as long as RevenueCat asks while the customer is locked, rather than g
   )
   expect(await readRevenueCat(SETTINGS, 'athlete', new Date())).toEqual({
     outcome: 'unavailable',
+    why: 'busy',
     retryAfterSeconds: 46,
   })
+})
+
+it('tells RevenueCat being slow from being out of reach, also when its answer stops half way', async () => {
+  const slow = new DOMException('Too late.', 'TimeoutError')
+  const cutOff = (error: unknown) =>
+    new Response(new ReadableStream({ pull: (stream) => stream.error(error) }))
+  const answers = [
+    async () => Promise.reject(slow),
+    async () => cutOff(slow),
+    async () => Promise.reject(new TypeError('Failed.')),
+    async () => cutOff(new TypeError('Failed.')),
+  ]
+  const told = []
+  for (const answer of answers) {
+    vi.stubGlobal('fetch', answer)
+    told.push(await readRevenueCat(SETTINGS, 'athlete', new Date()))
+  }
+
+  expect(told).toEqual(
+    ['slow', 'slow', 'down', 'down'].map((why) => ({
+      outcome: 'unavailable',
+      why,
+    }))
+  )
 })
 
 it('finishes blocking an ID for an Athlete RevenueCat never knew, and when it is done twice', async () => {

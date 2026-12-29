@@ -13,8 +13,9 @@ const post = (environment: TestEnvironment, path: string, body: unknown) =>
 export const atRevenueCat = (
   environment: TestEnvironment,
   athleteId: string,
-  state: SubscriberState
-) => post(environment, `/subscribers/${athleteId}`, { state })
+  state: SubscriberState,
+  sandbox = false
+) => post(environment, `/subscribers/${athleteId}`, { state, sandbox })
 
 /** Puts the Athlete's subscription in a state at the fake RevenueCat, announces it by webhook, and waits until TrainWise read it. */
 export const subscribed = async (

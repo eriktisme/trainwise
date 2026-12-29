@@ -72,6 +72,7 @@ import {
 import {
   askForEntitlements,
   deliverReadEntitlement,
+  lookAtRevenueCat,
   receiveRevenueCatWebhook,
   refreshEntitlement,
 } from './entitlements'
@@ -801,6 +802,18 @@ export class Entitlements extends WorkerEntrypoint<JobsEnv> {
     // Access may have started, which has the Season Plan drafted again.
     if (refresh.outcome === 'read') nudgeRelay(this.env, this.ctx, 'on refresh')
     return refresh
+  }
+}
+
+// The console API's service binding. It has no other method, so the console cannot store what it sees.
+export class RevenueCatLook extends WorkerEntrypoint<JobsEnv> {
+  async read(athleteId: string): ReturnType<typeof lookAtRevenueCat> {
+    const answer = await lookAtRevenueCat(
+      revenueCatSettings(this.env),
+      athleteId
+    )
+    log({ service: SERVICE, event: `revenuecat look ${answer.outcome}` })
+    return answer
   }
 }
 

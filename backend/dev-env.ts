@@ -279,6 +279,7 @@ export default defineManifest({
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
         ...(await clerkBackendBindings(settings, addressOf)),
+        ...launchBindings(settings),
       }),
     },
     // Its own process, as it deploys; it does nothing until its Workflow is started by hand.

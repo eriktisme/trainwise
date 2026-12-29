@@ -70,6 +70,19 @@ Most support questions come down to a handful of failures, so opening an Athlete
 - **Nothing records when a Provider was last heard from.** A quiet night leaves no trace, so the tab says so, and shows when the newest Activity from each was first stored instead, under that name.
 - **Each list holds at most 30 rows** and says when more exist; Deliveries that went wrong come first, so none is cut off.
 
+## The Subscription tab
+
+`openSubscriptionTab` in `subscription.ts` puts what TrainWise stored of a subscription beside what RevenueCat says at that moment, for an athlete who paid and cannot use the Coach.
+`subscription.integration.spec.ts` and the athletes context's `entitlement.spec.ts` hold these rules:
+
+- **Looking changes nothing.** The jobs Worker, which holds RevenueCat's key, answers through an entrypoint that can only read, so what it says is shown and never stored.
+- **RevenueCat is asked after the look.** The Audit Line is written and the User's lock let go first, so a slow RevenueCat never holds up an erasure.
+- **A warning is a real difference.** It compares only what is stored with what RevenueCat answered: whether each gives access, and the details when both do.
+  A store's hour to renew is no difference, nor is free access before launch, which TrainWise gives and RevenueCat never knew of.
+- **No answer is no difference.** RevenueCat being down, slow, busy or without that customer each says so, with what is stored still shown.
+- **A sandbox purchase says so,** beside RevenueCat's answer, since nobody paid for it; it is not stored and gives access like any other.
+- **The offer is missing,** since neither RevenueCat's API nor TrainWise's database says which one a subscription was bought with.
+
 ## The Timeline tab
 
 `openTimelineTab` in `timeline.ts` puts what the contexts store in one order, so the owner can say what happened on a day.

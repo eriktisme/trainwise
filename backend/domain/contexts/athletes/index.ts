@@ -125,6 +125,7 @@ export {
 export {
   athletesWithoutAccess,
   entitlementOf,
+  entitlementStandingOf,
   hasAccess,
   noAccessBy,
   revenueCatAccessEndedAtOf,
@@ -132,6 +133,12 @@ export {
   type NoAccess,
   whyNoAccess,
 } from './queries/entitlement'
+export {
+  differencesBetween,
+  type EntitlementRead,
+  isRenewalDue,
+  standingAt,
+} from './domain/entitlement'
 export {
   isFromRevenueCat,
   type RevenueCatEvent,
@@ -141,7 +148,9 @@ export {
   blockRevenueCatCustomer,
   type EntitlementRefresh,
   readRevenueCat,
+  type RevenueCatAnswer,
   type RevenueCatBlock,
+  RevenueCatRefused,
   type RevenueCatSettings,
 } from './adapters/revenuecat'
 /** The only ways an Entitlement changes: from RevenueCat, as trainwise_mirror. */

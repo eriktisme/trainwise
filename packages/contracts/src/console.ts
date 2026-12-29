@@ -4,6 +4,7 @@ import type { AthleteChecks } from './console-checks'
 import type { DeliveryTab } from './console-delivery'
 import type { HealthData } from './console-health'
 import type { SeasonPlanTab } from './console-plan'
+import type { SubscriptionTab } from './console-subscription'
 import type { TimelineTab } from './console-timeline'
 
 /** An Athlete as the support console shows them, never with anything from their health data. */
@@ -37,6 +38,7 @@ export const AUDIT_ACTIONS = [
   'opened_audit_tab',
   'opened_delivery_tab',
   'opened_plan_tab',
+  'opened_subscription_tab',
   'opened_timeline_tab',
   'opened_health_data',
   'read_health_data',
@@ -139,6 +141,12 @@ export interface ConsoleBackend {
     why: AuditWhy,
     athleteId: string
   ): Promise<SeasonPlanTab | null>
+  /** One Athlete's stored Entitlement beside what RevenueCat says now, and their spend on the model; it stores nothing of the answer. Reading it writes a line. */
+  subscriptionOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<SubscriptionTab | null>
   /** What happened to one Athlete, newest first, with nothing that can hold health data; reading it writes a line. */
   timelineOf(
     operator: string,
