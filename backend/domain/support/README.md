@@ -30,9 +30,10 @@ Nothing is sent back by itself, so TrainWise never answers another machine.
 - **No email is lost in silence.**
   One that cannot be stored now, or comes when too many did, is refused for the moment, so the sender's mail server tries again; one that never can be, being too large or unreadable, goes back to its sender with the reason.
 - **One delivered twice is kept once.**
-- **A Ticket's words are read only under an [Audit Line](../console/README.md).**
+- **An operator reads a Ticket's words only under an [Audit Line](../console/README.md).**
   `trainwise_console_tickets`, a login that reads Tickets and nothing else, gets a Ticket's emails only in the transaction that wrote the line for it.
   The list shows a number, times, a state and whether an Athlete was found, never an address or a subject.
+- **An Athlete's [Data Copy](../data-copy/README.md) holds only confirmed email from their own addresses,** and the Tickets those belong to.
 - **The support Worker cannot read back what it stored.**
   Its login, `trainwise_support`, adds emails and finds the Ticket one answers, but reads no subject and no text.
   `domain/db/roles.integration.spec.ts` lists the columns of both logins.

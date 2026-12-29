@@ -88,7 +88,31 @@ const ROWS = [
    select id, 'D04AC939', 'Squat', 'weight_reps', 'quadriceps', '{}', 'barbell', false, now()`,
   `sync.handled_commands (athlete_id, command_id, name, outcome) select id, id, 'reportPain', 'accepted'`,
   `sync.latest_changes (athlete_id, part, made_at, phone) select id, 'availability', now(), id`,
+  `support.tickets (athlete_id, sender, confirmed, automatic) select id, 'copied@example.com', true, false`,
+  ...[
+    { from: 'copied@example.com', confirmed: true, body: "'Help ' || id" },
+    { from: 'copied@example.com', confirmed: false, body: `'${SECRET}'` },
+    {
+      from: 'no-longer-mine@example.com',
+      confirmed: true,
+      body: `'${SECRET}'`,
+    },
+  ].map(
+    ({ from, confirmed, body }) =>
+      `support.messages (ticket_number, fingerprint, from_address, from_name, confirmed, automatic, subject, body, cut, attachments)
+       select (select number from support.tickets where athlete_id = id), gen_random_uuid(), '${from}', '', ${confirmed}, false, 'Help', ${body}, false, 0`
+  ),
+  // A Ticket with no email of theirs to show, so not in the copy.
+  `support.tickets (athlete_id, sender, confirmed, automatic) select id, 'no-longer-mine@example.com', true, false`,
 ]
+
+// The rows of a table a copy should hold; the rest name their Athlete.
+const THEIRS: Readonly<Record<string, (athleteId: string) => string>> = {
+  'athletes.athletes': (id) => `id = '${id}'`,
+  'support.tickets': (id) =>
+    `athlete_id = '${id}' and sender = 'copied@example.com'`,
+  'support.messages': (id) => `body = 'Help ${id}'`,
+}
 
 // One round trip for all of them, since a connection a table would take most of this file's budget.
 const seed = (athleteIds: readonly string[]) => {
@@ -112,7 +136,7 @@ describe('the Data Copy', () => {
     await seed([mine, theirs])
     await fake('users', {
       id: 'user_copied',
-      email: 'copied@example.com',
+      email: 'Copied@Example.com',
       verified: true,
     })
 
@@ -123,7 +147,8 @@ describe('the Data Copy', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(copy).toMatchObject({
-      emails: ['copied@example.com'],
+      emails: ['Copied@Example.com'],
+      support: { note: expect.stringContaining('support@trainwise.dev') },
       athletes: { athletes: [{ id: mine, userId: 'user_copied' }] },
     })
     const tables = Object.entries(COPIERS).flatMap(([context, copier]) =>
@@ -135,7 +160,7 @@ describe('the Data Copy', () => {
         .map(
           ({ name }, at) =>
             `select ${at} as at, '${name}' as name, count(*)::int as count from ${name}
-             where ${name === 'athletes.athletes' ? 'id' : 'athlete_id'} = '${mine}'`
+             where ${THEIRS[name]?.(mine) ?? `athlete_id = '${mine}'`}`
         )
         .join(' union all ') + ' order by at'
     )
@@ -147,6 +172,15 @@ describe('the Data Copy', () => {
       }))
     ).toEqual(kept)
     expect(kept.filter(({ count }) => count === 0)).toEqual([])
+    // Rows the database deletes with an eraser's own, so no eraser names their table.
+    const cascading = await asOwner(
+      ownerUrl,
+      `select conrelid::regclass::text as name from pg_constraint
+       where contype = 'f' and confdeltype = 'c' and confrelid::regclass::text in (${tables.map(({ name }) => `'${name}'`).join(', ')})`
+    )
+    expect(tables.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(cascading.map(({ name }) => name))
+    )
     expect(text).toContain(`Race of ${mine}`)
     expect(text).not.toContain(theirs)
     expect(text).not.toContain(SECRET)

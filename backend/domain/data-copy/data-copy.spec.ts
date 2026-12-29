@@ -6,6 +6,8 @@ import { COPIERS } from '.'
 
 const LOCKS = 'which job is at work, and nothing about the Athlete'
 
+const NOT_WRITTEN = 'how the mail servers told emails apart, which nobody wrote'
+
 /** Every table that may hold an Athlete's rows and is not in their Data Copy, with why. */
 const TABLES_LEFT_OUT: Readonly<Record<string, string>> = {
   'coaching.batches':
@@ -28,6 +30,18 @@ const COLUMNS_LEFT_OUT: Readonly<Record<string, string>> = {
     "the turn in the model's own format, with words that were never shown as an answer; the question, the answer and each tool call are copied",
   'providers.connections.sealedAccessToken': "a key to the Athlete's account",
   'providers.connections.sealedRefreshToken': "a key to the Athlete's account",
+  'support.messages.automatic': NOT_WRITTEN,
+  'support.messages.confirmed':
+    'always true, since an email not confirmed is left out',
+  'support.messages.fingerprint': NOT_WRITTEN,
+  'support.messages.fromName':
+    'what the sender called themselves, which is not checked',
+  'support.messages.messageId': NOT_WRITTEN,
+  'support.tickets.automatic': NOT_WRITTEN,
+  'support.tickets.confirmed': 'about the first email, which may be left out',
+  'support.tickets.lastMailAt': 'about the last email, which may be left out',
+  'support.tickets.matchTriedAt': 'when TrainWise last looked whose it is',
+  'support.tickets.sender': 'about the first email, which may be left out',
   'wellness.readiness.engineInputHash': 'a fingerprint of the input beside it',
 }
 

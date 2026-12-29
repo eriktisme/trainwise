@@ -14,6 +14,9 @@ The app's side is in [`mobile/src/data-copy`](../../../mobile/src/data-copy/READ
 
 - **It reads as the Athlete**, under the row-level security of any request, so it can hold nobody else's rows.
   Test: `holds every row of the Athlete from every context, their email, no key, and nothing of another Athlete`.
+- **Of support email it holds only what is surely theirs**: confirmed email from an address that Clerk says is theirs at that moment, never one the phone names.
+  It is read as `trainwise_copy`, a role taken for that read alone, and the file says beside the Tickets what is left out.
+  Test: `shows an Athlete only confirmed email from an address named, and an everyday request none`, in `domain/db/roles.integration.spec.ts`.
 - **It is sent as it is read.** A history of years is too much for a Worker's memory, so it goes in parts, each read once the phone took the one before, in a transaction of its own.
   So a slow phone holds no transaction open and keeps no erasure waiting, and a change made meanwhile may be in one table and not yet in another.
 - **A whole one ends with `DATA_COPY_END`.** A fault after the first part can only break the answer off, so the app shares only a file with that ending.

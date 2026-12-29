@@ -4,6 +4,7 @@ import {
   eq,
   getColumns,
   type InferSelectModel,
+  type SQL,
   sql,
 } from 'drizzle-orm'
 import {
@@ -28,7 +29,9 @@ export interface CopiedTable {
   /** The rows after a page's end, and where this page ends; no end once there are no more. */
   readonly page: (
     athlete: AthleteScope,
-    after?: PageEnd
+    after: PageEnd | undefined,
+    /** The addresses the User has proved theirs, in lower case. */
+    verified: readonly string[]
   ) => Promise<{ readonly rows: readonly unknown[]; readonly end?: PageEnd }>
 }
 
@@ -42,20 +45,25 @@ const ROWS_WITH_JSON = 25
 const camelCase = (name: string): string =>
   name.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase())
 
-/** Copies the rows whose `whose`, their `athlete_id` unless named, is the Athlete, without the columns in `leaveOut`. */
+/** Copies the rows whose `athlete_id` is the Athlete, or those `whose` finds, without the columns in `leaveOut`. */
 export const copied = <T extends PgTable>(
   table: T,
   {
     whose,
     leaveOut = [],
+    atOnce,
   }: {
-    readonly whose?: PgColumn
+    readonly whose?: (athleteId: string) => SQL | undefined
     readonly leaveOut?: readonly (keyof InferSelectModel<T> & string)[]
+    /** How many rows a page holds, for a table whose rows are long. */
+    readonly atOnce?: number
   } = {}
 ): CopiedTable => {
   const every: Record<string, PgColumn> = getColumns<PgTable>(table)
-  const owner = whose ?? every['athleteId']
-  if (owner === undefined)
+  const owner = every['athleteId']
+  const theirs =
+    whose ?? (owner && ((athleteId: string) => eq(owner, athleteId)))
+  if (theirs === undefined)
     throw new Error(`${tableName(table)} does not say whose its rows are.`)
   const { name, primaryKeys } = getTableConfig(table)
   const key =
@@ -67,11 +75,13 @@ export const copied = <T extends PgTable>(
         field !== 'athleteId' && !leaveOut.some((left) => left === field)
     )
   )
-  const limit = Object.values(columns).some((column) =>
-    column.getSQLType().startsWith('json')
-  )
-    ? ROWS_WITH_JSON
-    : ROWS
+  const limit =
+    atOnce ??
+    (Object.values(columns).some((column) =>
+      column.getSQLType().startsWith('json')
+    )
+      ? ROWS_WITH_JSON
+      : ROWS)
   // As text, since a JavaScript Date would cut a time's microseconds and read the same rows again.
   const end = sql<string[]>`json_build_array(${sql.join(
     key.map((column) => sql`${column}::text`),
@@ -89,7 +99,7 @@ export const copied = <T extends PgTable>(
         .from(table)
         .where(
           and(
-            eq(owner, athleteId),
+            theirs(athleteId),
             after === undefined
               ? undefined
               : sql`(${sql.join(key, sql`, `)}) > (${sql.join(

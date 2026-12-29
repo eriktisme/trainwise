@@ -375,7 +375,7 @@ export const athletesEraser: Eraser = {
 }
 
 export const athletesCopier: Copier = [
-  copied(athletes, { whose: athletes.id }),
+  copied(athletes, { whose: (athleteId) => eq(athletes.id, athleteId) }),
   copied(athleteProfiles),
   copied(accountHistory),
   copied(entitlements),

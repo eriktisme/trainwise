@@ -73,6 +73,7 @@ export const answerDataCopy = async (c: Context<V1>) => {
   }
   const parts = dataCopy((work) => asSignedInAthlete(c, work), {
     emails: found.emails,
+    verified: found.verified,
     now: new Date(),
   })
   // Read before answering, so a session no longer good or a database out of reach still gets its status.

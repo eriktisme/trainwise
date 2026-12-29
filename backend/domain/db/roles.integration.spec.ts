@@ -13,12 +13,14 @@ import { asOwner } from '@/tests/jobs'
  */
 let ownerUrl: string
 let consoleTicketsUrl: string
+let workerUrl: string
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     with: [],
   })
-  ;({ ownerUrl, consoleTicketsUrl } = await migratedDatabase(environment))
+  ;({ ownerUrl, consoleTicketsUrl, workerUrl } =
+    await migratedDatabase(environment))
 })
 
 const APP_SCHEMAS = `
@@ -66,6 +68,13 @@ describe('the roles', () => {
         login: true,
         bypass: false,
         inherit: false,
+        unconfigured: true,
+      },
+      {
+        role: 'trainwise_copy',
+        login: false,
+        bypass: false,
+        inherit: true,
         unconfigured: true,
       },
       {
@@ -195,6 +204,14 @@ describe('the roles', () => {
         set: true,
         admin: false,
       },
+      // Taken only while a Data Copy reads support email.
+      {
+        member: 'trainwise_worker',
+        role: 'trainwise_copy',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
       // Taken only for a transaction about the season log, so a request for an Athlete never holds it.
       {
         member: 'trainwise_worker',
@@ -232,7 +249,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_console_tickets', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_revoker', 'trainwise_season_log', 'trainwise_support')
+          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_console_tickets', 'trainwise_copy', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_revoker', 'trainwise_season_log', 'trainwise_support')
     `)
 
     expect(offenders).toEqual([])
@@ -1284,6 +1301,67 @@ describe('support email', () => {
         )
       ).toEqual([1, 1])
       expect(await reached()).toEqual([0, 0])
+    } finally {
+      await connection.close()
+    }
+  })
+
+  it("is read for an Athlete's Data Copy by a role that reads nothing else, and changes nothing", async () => {
+    expect(await reachOf('trainwise_copy')).toEqual([
+      'SELECT support.messages: attachments, body, cut, from_address, id, received_at, subject, ticket_number',
+      'SELECT support.tickets: athlete_id, closed_at, number, opened_at, state',
+    ])
+    expect(
+      await query(`
+        select p.oid::regprocedure::text as function from pg_proc p
+        where p.pronamespace in (${APP_SCHEMAS})
+          and has_function_privilege('trainwise_copy', p.oid, 'EXECUTE')
+        union all
+        select roleid::regrole::text from pg_auth_members
+        where member = 'trainwise_copy'::regrole
+      `)
+    ).toEqual([{ function: 'athletes.current_athlete_id()' }])
+  })
+
+  it('shows an Athlete only confirmed email from an address named, and an everyday request none', async () => {
+    await query(`
+      with athlete as (
+        insert into athletes.athletes (id, user_id, created_at)
+        values (gen_random_uuid(), 'user_mine', now()), (gen_random_uuid(), 'user_theirs', now()) returning id, user_id
+      ), ticket as (
+        insert into support.tickets (athlete_id, sender, confirmed, automatic)
+        select id, user_id, true, false from athlete returning number, sender
+      )
+      insert into support.messages (ticket_number, fingerprint, from_address, from_name, confirmed, automatic, subject, body, cut, attachments)
+      select number, gen_random_uuid(), address, '', confirmed, false, '', sender || ' ' || address || ' ' || confirmed, false, 0
+      from ticket, unnest('{named@example.com,other@example.com}'::text[]) address, unnest('{true,false}'::boolean[]) confirmed
+    `)
+    const connection = await connect(workerUrl)
+    const read = (table: string, column: string, ...first: string[]) =>
+      connection.asUser('user_mine', async ({ tx }) => {
+        for (const statement of first) await tx.execute(sql.raw(statement))
+        const { rows } = await tx.execute<{ read: unknown }>(
+          sql.raw(`select ${column} as read from support.${table}`)
+        )
+        return rows.map((row) => row.read)
+      })
+    const asCopy = 'set local role trainwise_copy'
+
+    try {
+      expect(
+        await read(
+          'messages',
+          'body',
+          `select set_config('app.copying_addresses', 'named@example.com', true)`,
+          asCopy
+        )
+      ).toEqual(['user_mine named@example.com true'])
+      expect(await read('messages', 'body', asCopy)).toEqual([])
+      expect(await read('tickets', 'number', asCopy)).toHaveLength(1)
+      for (const table of ['messages', 'tickets'])
+        await expect(read(table, '1')).rejects.toMatchObject({
+          cause: { code: '42501' },
+        })
     } finally {
       await connection.close()
     }
