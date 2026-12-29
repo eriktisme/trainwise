@@ -136,18 +136,20 @@ export const RaiseSpendCap = ({
             )}
             <div className="flex flex-wrap items-center gap-2">
               <p className="mr-auto">Recorded as: {whyWords(look.why)}</p>
-              <Button variant="ghost" size="sm" onClick={close}>
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                disabled={toMicros === undefined}
-                onClick={confirm}
-              >
-                {toMicros === undefined
-                  ? 'Raise now'
-                  : `Raise to ${dollars(toMicros)}`}
-              </Button>
+              <div className="ml-auto flex gap-2">
+                <Button variant="ghost" size="sm" onClick={close}>
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={toMicros === undefined}
+                  onClick={confirm}
+                >
+                  {toMicros === undefined
+                    ? 'Raise now'
+                    : `Raise to ${dollars(toMicros)}`}
+                </Button>
+              </div>
             </div>
           </div>
         )}
