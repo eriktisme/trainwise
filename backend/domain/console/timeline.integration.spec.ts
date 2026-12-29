@@ -288,6 +288,13 @@ describe('the Timeline tab', () => {
     )
     await asOwner(
       ownerUrl,
+      `insert into planning.proposal_answers (proposal_id, athlete_id, answer, answered_at)
+       select id, athlete_id, 'declined', drafted_at + interval '1 hour' from planning.proposals
+       where athlete_id = $1 and drafted_at > '2026-01-31'`,
+      [athleteId]
+    )
+    await asOwner(
+      ownerUrl,
       `insert into coaching.turns (id, athlete_id, conversation_id, question, asked_at)
        select gen_random_uuid(), $1, gen_random_uuid(), '', timestamptz '2026-12-01T08:00:00Z' + n * interval '1 minute' from generate_series(0, $2::int) as n`,
       [athleteId, MOST_EVENTS]
