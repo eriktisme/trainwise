@@ -21,6 +21,7 @@ import {
   disagreement,
   hasSubscription,
   notCompared,
+  nothingStored,
   orNone,
   readWords,
   ROWS,
@@ -50,7 +51,7 @@ const Comparison = ({
           <TableHead className="w-1/4">
             <span className="sr-only">What</span>
           </TableHead>
-          <TableHead>Stored by TrainWise</TableHead>
+          <TableHead className="w-3/8">Stored by TrainWise</TableHead>
           {now !== null && <TableHead>RevenueCat now</TableHead>}
         </TableRow>
       </TableHeader>
@@ -61,12 +62,12 @@ const Comparison = ({
             <TableCell>{say(orNone(stored))}</TableCell>
             {now !== null && (
               <TableCell>
-                {say(now.entitlement)}
-                {shows.some((each) => now.differences.includes(each)) && (
-                  <Badge variant="destructive" className="ml-2">
-                    Differs
-                  </Badge>
-                )}
+                <span className="inline-flex items-center gap-2">
+                  {say(now.entitlement)}
+                  {shows.some((each) => now.differences.includes(each)) && (
+                    <Badge variant="destructive">Differs</Badge>
+                  )}
+                </span>
               </TableCell>
             )}
           </TableRow>
@@ -84,10 +85,11 @@ const Comparison = ({
 const Subscription = ({ tab }: { readonly tab: SubscriptionTab }) => {
   const { stored, revenueCat, renewalDue } = tab
   const warning = disagreement(revenueCat)
-  const silence = notCompared(revenueCat)
   const shown =
     hasSubscription(stored) ||
     (revenueCat.outcome === 'read' && hasSubscription(revenueCat.entitlement))
+  const isUnknown = !shown && revenueCat.outcome === 'customer not found'
+  const silence = isUnknown ? null : notCompared(revenueCat)
   return (
     <Section id="subscription-compared" title="Subscription">
       <div className="flex flex-col gap-4">
@@ -98,8 +100,8 @@ const Subscription = ({ tab }: { readonly tab: SubscriptionTab }) => {
           >
             <p className="font-medium text-pretty">{warning}</p>
             <p className="mt-1 text-pretty text-muted">
-              A change made just now may still be on its way. Open the Athlete
-              again in a few minutes to see whether it arrived.
+              A change made just now may still be on its way, so open the
+              Athlete again in a few minutes.
             </p>
           </div>
         )}
@@ -119,11 +121,7 @@ const Subscription = ({ tab }: { readonly tab: SubscriptionTab }) => {
             </p>
           </>
         ) : (
-          <p className="text-muted">
-            {revenueCat.outcome === 'read'
-              ? 'No subscription is stored, and RevenueCat lists none.'
-              : 'No subscription is stored.'}
-          </p>
+          <p className="text-muted">{nothingStored(revenueCat)}</p>
         )}
       </div>
     </Section>

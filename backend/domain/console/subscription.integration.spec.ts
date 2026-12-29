@@ -155,7 +155,7 @@ describe('the Subscription tab', () => {
         athleteId,
         NO_LAUNCH,
         async () => {
-          linesWhenAsked = await linesOf(athleteId)
+          linesWhenAsked ??= await linesOf(athleteId)
           return { outcome: 'failed' }
         }
       )

@@ -163,6 +163,15 @@ export const notCompared = (now: RevenueCatNow): string | null => {
   return `${SILENCE_WORDS[now.why]}, so nothing was compared. Open the Athlete again${wait} to try once more.`
 }
 
+/** That neither side shows a subscription, now or before. */
+export const nothingStored = (now: RevenueCatNow): string => {
+  if (now.outcome === 'read')
+    return 'No subscription is stored, and RevenueCat lists none.'
+  return now.outcome === 'customer not found'
+    ? 'No subscription is stored, and RevenueCat does not know this Athlete.'
+    : 'No subscription is stored.'
+}
+
 /** When TrainWise last asked RevenueCat and kept the answer. */
 export const readWords = (stored: SubscriptionTab['stored']): string =>
   stored === null || stored.readAt === null
