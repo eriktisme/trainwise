@@ -20,6 +20,7 @@ import {
   type Ticket,
   type TicketFilter,
   TicketMove,
+  type TicketReplied,
   type TicketReplyDraft,
   TicketNumber,
   type TicketsPage,
@@ -515,7 +516,7 @@ class ConsoleApi
     operator: string,
     ticketNumber: number,
     draft: TicketReplyDraft
-  ): Promise<(EmailOutcome & { readonly state: TicketState }) | null> {
+  ): Promise<TicketReplied | null> {
     return answering('replyToTicket', () =>
       withTicketsConnection(this.env, (connection) =>
         replyToTicket(

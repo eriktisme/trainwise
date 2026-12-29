@@ -8,7 +8,9 @@ import { localClerk } from '@/tests/clerk'
 import { type LocalDatabase, migratedDatabase } from '@/tests/database'
 import { importing } from '@/tests/importing'
 import { asOwner } from '@/tests/jobs'
+import { connect } from '@/domain/db/connection'
 import type { OutgoingEmail } from '@/domain/platform/email'
+import { replyToTicket } from '@/domain/support'
 import { localSentry } from '@/tests/sentry'
 import { serviceBinding } from '@/tests/service-binding'
 
@@ -290,6 +292,7 @@ describe('a reply', () => {
   const draftFor = (ticket: Ticket, text = 'Your plan is back.') => ({
     id: randomUUID(),
     answers: ticket.messages.at(-1)?.id ?? '',
+    newest: ticket.messages.at(-1)?.id ?? '',
     text,
   })
 
@@ -307,6 +310,7 @@ describe('a reply', () => {
       outcome: 'sent',
       failure: null,
       state: 'waiting',
+      newerEmail: false,
     })
     const emails = await sentTo('asker@example.com')
     expect(emails).toMatchObject([
@@ -349,6 +353,7 @@ describe('a reply', () => {
       outcome: 'failed',
       failure: 'not set up',
       state: 'open',
+      newerEmail: false,
     })
     expect((await only('waiting@example.com')).replies).toMatchObject([
       { body: draft.text, outcome: 'failed', failure: 'not set up' },
@@ -365,6 +370,81 @@ describe('a reply', () => {
     )
     expect(await reply()).toMatchObject({ outcome: 'sent' })
     expect(await sentTo('waiting@example.com')).toHaveLength(1)
+  })
+
+  it('is not sent past an email the page does not show, and leaves a ticket open when they wrote again, or closed', async () => {
+    const athleteId = await signUp('eager')
+    await deliver('eager@example.com', { id: 'one@example.com' })
+    const before = await only('eager@example.com')
+    const draft = draftFor(before)
+    const reply = (newest: string) =>
+      binding.backend.replyToTicket(OPERATOR, before.number, {
+        ...draft,
+        newest,
+      })
+    await deliver('eager@example.com', {
+      headers: answering('one@example.com'),
+    })
+
+    expect(await reply(draft.newest)).toEqual({ outcome: 'newer email' })
+    expect(await sentTo('eager@example.com')).toEqual([])
+    expect(await actionsOf('replied_to_ticket', athleteId)).toBe(0)
+
+    const now = await only('eager@example.com')
+    await fakeEmail('fail', { code: 'E_RATE_LIMIT_EXCEEDED' })
+    expect(await reply(draftFor(now).newest)).toMatchObject({
+      outcome: 'failed',
+    })
+    // Sent again, it still answers the first of the two.
+    expect(await reply(draftFor(now).newest)).toMatchObject({
+      outcome: 'sent',
+      state: 'open',
+    })
+
+    await binding.backend.moveTicket(OPERATOR, now.number, 'closed')
+    expect(
+      await binding.backend.replyToTicket(OPERATOR, now.number, draftFor(now))
+    ).toMatchObject({ outcome: 'sent', state: 'closed' })
+  })
+
+  it('says what came of it when an email comes in, or the ticket is deleted, while it is sent', async () => {
+    await deliver('during@example.com', { id: 'during@example.com' })
+    const ticket = await only('during@example.com')
+    const connection = await connect(database.consoleTicketsUrl, {
+      login: 'console-tickets',
+    })
+    const replyWhile = (happens: () => Promise<unknown>, of: Ticket) =>
+      replyToTicket(connection, OPERATOR, of.number, draftFor(of), async () => {
+        await happens()
+        return { outcome: 'sent', messageId: '<sent@example.net>' }
+      })
+    try {
+      expect(
+        await replyWhile(
+          () =>
+            deliver('during@example.com', {
+              headers: answering('during@example.com'),
+            }),
+          ticket
+        )
+      ).toEqual({
+        outcome: 'sent',
+        failure: null,
+        state: 'open',
+        newerEmail: true,
+      })
+      expect(
+        await replyWhile(
+          () =>
+            owner('delete from support.tickets where number = $1', [
+              ticket.number,
+            ]),
+          await only('during@example.com')
+        )
+      ).toEqual({ outcome: 'deleted', email: 'sent' })
+    } finally {
+      await connection.close()
+    }
   })
 })
 
@@ -442,6 +522,7 @@ describe('erasing an Athlete', () => {
     await binding.backend.replyToTicket(OPERATOR, number, {
       id: randomUUID(),
       answers: opened?.messages[0]?.id ?? '',
+      newest: opened?.messages[0]?.id ?? '',
       text: 'An answer',
     })
 

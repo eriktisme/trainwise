@@ -744,8 +744,10 @@ Then let the console send, which Cloudflare allows to any address only on the Wo
    Clerk sends sign-in codes through `clkmail`, `clk._domainkey` and `clk2._domainkey`, and Brevo keeps its own records under `marketing`.
    If the list would change any of those, or `_dmarc`, stop.
 
-3. Wait until the domain shows as ready, usually 5 to 15 minutes and at most a day.
-4. In the console, open the ticket your own email made in the steps above and reply to it.
+3. Before the first reply, select the domain there, open **Settings** and turn off **Enable email preview**.
+   Cloudflare turns it on for a new domain and then keeps every email sent for about seven days, also after its Athlete is erased, and [the privacy page](../docs/getting-started/privacy.mdx) says TrainWise turns it off.
+4. Wait until the domain shows as ready, usually 5 to 15 minutes and at most a day.
+5. In the console, open the ticket your own email made in the steps above and reply to it.
    It says **Sent**, and the reply arrives in the same thread; answer it, and your answer joins the ticket.
 
 ## 9. GitHub: fill in the production Environment

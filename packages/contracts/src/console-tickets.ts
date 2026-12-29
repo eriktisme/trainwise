@@ -61,13 +61,18 @@ export const EMAIL_FAILURES = [
 
 export type EmailFailure = (typeof EMAIL_FAILURES)[number]
 
+/** The most characters one reply may have. */
+export const MOST_REPLY_TEXT = 10_000
+
 /** A reply as the page sends it. */
 export const TicketReplyDraft = z.object({
   /** Made by the page, so the same press sent twice is one reply. */
   id: z.uuid(),
   /** The email of the Ticket it answers, whose sender it goes to. */
   answers: z.uuid(),
-  text: z.string().trim().min(1).max(10_000),
+  /** The newest email the page shows; nothing is sent when a newer one came in. */
+  newest: z.uuid(),
+  text: z.string().trim().min(1).max(MOST_REPLY_TEXT),
 })
 
 export type TicketReplyDraft = z.infer<typeof TicketReplyDraft>
@@ -77,6 +82,18 @@ export interface EmailOutcome {
   readonly outcome: 'sent' | 'failed' | 'unsure'
   readonly failure: EmailFailure | null
 }
+
+/** What became of asking for a reply to be sent. */
+export type TicketReplied =
+  | (EmailOutcome & {
+      readonly state: TicketState
+      /** Whether an email came in while it was being sent. */
+      readonly newerEmail: boolean
+    })
+  /** One came in that the page does not show, so nothing was sent now. */
+  | { readonly outcome: 'newer email' }
+  /** The Ticket was deleted while the reply was being sent. */
+  | { readonly outcome: 'deleted'; readonly email: EmailOutcome['outcome'] }
 
 export interface TicketReply extends EmailOutcome {
   readonly id: string

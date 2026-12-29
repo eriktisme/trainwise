@@ -28,7 +28,8 @@ Both emails go from `support@trainwise.dev`, the one address the binding `EMAIL`
 - **A reply** to a Ticket's newest email, written in the console as plain text.
   `replyToTicket` in `replies.ts` stores it first, sends it, then notes what became of it.
   It names the emails before it, so it lands in the same thread, and an answer to it joins the Ticket.
-  Once it is sent the Ticket waits on the Athlete, unless they wrote again meanwhile.
+  Once it is sent the Ticket waits on the Athlete, unless they wrote again since the email it answers, or the operator closed it.
+  Nothing is sent while an email has come in that the page does not show; the page says so, and keeps the text.
 - **Asking to connect again,** for an Athlete who lost a Connection.
   `askToConnectAgain` in [`connect-again.ts`](../console/connect-again.ts) finds what was lost, and the console API asks Clerk for the account's primary address, if it is confirmed.
   The email links to `trainwise.dev/connect-again`, whose button opens the app's Connections screen, since many mail apps open no app link.
@@ -59,7 +60,7 @@ Until [the owner has set the domain up for sending](../../first_deploy.md#8j-sup
   `domain/db/roles.integration.spec.ts` lists the columns of both logins.
 - **What someone wrote is never logged,** nor their address.
   The Worker sends Grafana its own log lines only, without invocation logs or traces.
-- **Mail from an Athlete, or from someone who has a Ticket, comes in however much others send,** up to a limit of its own for each address.
+- **Confirmed mail from an address that already has a Ticket comes in however much others send,** up to a limit of its own for each address.
 - **Deleting an account in the app takes its Tickets,** also those from its confirmed addresses that were never matched.
   [What is kept](../erasure/README.md#what-is-kept) lists the Tickets that stay, and until when.
 

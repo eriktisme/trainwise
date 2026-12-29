@@ -1,9 +1,9 @@
 'use server'
 
 import type {
-  EmailOutcome,
   Ticket,
   TicketMove,
+  TicketReplied,
   TicketReplyDraft,
   TicketState,
 } from '@repo/contracts'
@@ -34,5 +34,5 @@ export const moveTicket = async (
 export const sendReply = async (
   number: number,
   draft: TicketReplyDraft
-): Promise<(EmailOutcome & { readonly state: TicketState }) | null> =>
+): Promise<TicketReplied | null> =>
   backend().replyToTicket(await operator(), number, draft)

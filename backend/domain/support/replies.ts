@@ -1,10 +1,9 @@
 import {
-  type EmailFailure,
+  type TicketReplied,
   type TicketReply,
   TicketReplyDraft,
-  type TicketState,
 } from '@repo/contracts'
-import { and, asc, eq, lt, lte, or, sql } from 'drizzle-orm'
+import { and, asc, eq, lt, ne, or, sql } from 'drizzle-orm'
 
 import { limitQueries, recordAudit } from '@/domain/console'
 import type { TicketsConnection, Transaction } from '@/domain/db/connection'
@@ -55,6 +54,34 @@ class NothingToSend extends Error {
   override readonly name = 'NothingToSend'
 }
 
+/** Thrown to take the line and the reply back, when an email came in the operator has not seen. */
+class NewerEmail extends Error {
+  override readonly name = 'NewerEmail'
+}
+
+interface Claimed {
+  readonly email: OutgoingEmail
+  /** Whether the reply answers the Athlete's last word. */
+  readonly answersNewest: boolean
+  /** When the Ticket's newest email came in, as Postgres writes it, since a Date would round it. */
+  readonly lastMailAt: string
+}
+
+// An out-of-office reply is no new word from the Athlete.
+const hasNewerThan = async (
+  tx: Transaction,
+  number: number,
+  message: string
+): Promise<boolean> => {
+  const { rows } = await tx.execute<{ id: string }>(sql`
+    select id from ${ticketMessages}
+    where ticket_number = ${number} and not automatic and received_at > (
+      select received_at from ${ticketMessages} where id = ${message}
+    ) limit 1
+  `)
+  return rows.length > 0
+}
+
 const subjectOf = (subject: string): string =>
   subject === ''
     ? 'Your question to TrainWise'
@@ -84,18 +111,21 @@ const threadOf = async (
   return { 'In-Reply-To': answers, References: references }
 }
 
-/** Writes the line and the reply, and answers the email to send; null when this press has nothing to send. */
+/** Writes the line and the reply, and answers the email to send, or why this press sends nothing. */
 const claim = async (
   connection: TicketsConnection,
   operator: string,
   number: number,
   draft: TicketReplyDraft
-): Promise<OutgoingEmail | 'no ticket' | null> => {
+): Promise<Claimed | 'no ticket' | 'newer email' | 'nothing to send'> => {
   try {
     return await connection.transaction(async (tx) => {
       await limitQueries(tx)
       const [ticket] = await tx
-        .select({ athleteId: tickets.athleteId })
+        .select({
+          athleteId: tickets.athleteId,
+          lastMailAt: sql<string>`${tickets.lastMailAt}::text`,
+        })
         .from(tickets)
         .where(eq(tickets.number, number))
       if (ticket === undefined) return 'no ticket'
@@ -150,59 +180,75 @@ const claim = async (
           )
         if (rowCount !== 1) throw new NothingToSend()
       }
+      if (await hasNewerThan(tx, number, draft.newest)) throw new NewerEmail()
       const [reply] = await tx
         .select({ body: ticketReplies.body })
         .from(ticketReplies)
         .where(eq(ticketReplies.id, draft.id))
       return {
-        to: answered.to,
-        subject: subjectOf(answered.subject),
-        text: reply?.body ?? draft.text,
-        headers: await threadOf(tx, number, answered.messageId),
+        email: {
+          to: answered.to,
+          subject: subjectOf(answered.subject),
+          text: reply?.body ?? draft.text,
+          headers: await threadOf(tx, number, answered.messageId),
+        },
+        answersNewest: !(await hasNewerThan(tx, number, draft.answers)),
+        lastMailAt: ticket.lastMailAt,
       }
     })
   } catch (error) {
-    if (error instanceof NothingToSend) return null
+    if (error instanceof NothingToSend) return 'nothing to send'
+    if (error instanceof NewerEmail) return 'newer email'
     throw error
   }
 }
 
-// A sent reply leaves the Ticket waiting on the Athlete, unless they wrote again meanwhile.
+/**
+ * Notes what became of a reply, and answers whether an email came in meanwhile.
+ * A sent one leaves the Ticket waiting on the Athlete, unless they wrote again
+ * or the operator closed it.
+ */
 const settle = (
   connection: TicketsConnection,
   number: number,
   replyId: string,
-  sending: Sending
-): Promise<void> =>
+  sending: Sending,
+  { answersNewest, lastMailAt }: Claimed
+): Promise<boolean> =>
   connection.transaction(async (tx) => {
-    if (sending.outcome === 'unsure') return
-    if (sending.outcome === 'failed') {
+    if (sending.outcome === 'failed')
       await tx
         .update(sendings)
         .set({ state: 'failed', failure: sending.why })
         .where(eq(sendings.replyId, replyId))
-      return
-    }
-    const id = sending.messageId.replace(/^<?(.*?)>?$/, '<$1>')
-    const [sent] = await tx
-      .update(sendings)
-      .set({ state: 'sent', failure: null, messageId: id, sentAt: sql`now()` })
-      .where(eq(sendings.replyId, replyId))
-      .returning({ triedAt: sendings.triedAt })
-    if (sent === undefined) return
-    await tx
-      .update(tickets)
-      .set({ state: 'waiting', closedAt: null })
-      .where(
-        and(eq(tickets.number, number), lte(tickets.lastMailAt, sent.triedAt))
-      )
+    if (sending.outcome === 'sent')
+      await tx
+        .update(sendings)
+        .set({
+          state: 'sent',
+          failure: null,
+          messageId: sending.messageId.replace(/^<?(.*?)>?$/, '<$1>'),
+          sentAt: sql`now()`,
+        })
+        .where(eq(sendings.replyId, replyId))
+    const unchanged = sql`${tickets.lastMailAt} = ${lastMailAt}::timestamptz`
+    if (sending.outcome === 'sent' && answersNewest)
+      await tx
+        .update(tickets)
+        .set({ state: 'waiting' })
+        .where(
+          and(
+            eq(tickets.number, number),
+            ne(tickets.state, 'closed'),
+            unchanged
+          )
+        )
+    const newer = await tx
+      .select({ number: tickets.number })
+      .from(tickets)
+      .where(and(eq(tickets.number, number), sql`not ${unchanged}`))
+    return newer.length > 0
   })
-
-export type Replied = {
-  readonly outcome: 'sent' | 'failed' | 'unsure'
-  readonly failure: EmailFailure | null
-  readonly state: TicketState
-}
 
 /**
  * Sends one reply, whose ID the page made, so pressed twice it goes out once.
@@ -215,12 +261,17 @@ export const replyToTicket = async (
   number: number,
   unchecked: TicketReplyDraft,
   send: (email: OutgoingEmail) => Promise<Sending>
-): Promise<Replied | null> => {
+): Promise<TicketReplied | null> => {
   const draft = TicketReplyDraft.parse(unchecked)
-  const email = await claim(connection, operator, number, draft)
-  if (email === 'no ticket') return null
-  if (email !== null)
-    await settle(connection, number, draft.id, await send(email))
+  const claimed = await claim(connection, operator, number, draft)
+  if (claimed === 'no ticket') return null
+  if (claimed === 'newer email') return { outcome: claimed }
+  const sending =
+    claimed === 'nothing to send' ? null : await send(claimed.email)
+  const newerEmail =
+    claimed !== 'nothing to send' &&
+    sending !== null &&
+    (await settle(connection, number, draft.id, sending, claimed))
   return connection.transaction(async (tx) => {
     const [now] = await tx
       .select({
@@ -232,11 +283,12 @@ export const replyToTicket = async (
       .innerJoin(sendings, eq(sendings.ticketNumber, tickets.number))
       .where(and(eq(tickets.number, number), eq(sendings.replyId, draft.id)))
     return now === undefined
-      ? null
+      ? { outcome: 'deleted', email: sending?.outcome ?? 'unsure' }
       : {
           outcome: now.sending === 'sending' ? 'unsure' : now.sending,
           failure: now.failure,
           state: now.state,
+          newerEmail,
         }
   })
 }

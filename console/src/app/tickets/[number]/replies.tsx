@@ -1,10 +1,10 @@
 'use client'
 
-import type { Ticket, TicketReply } from '@repo/contracts'
+import { MOST_REPLY_TEXT, type Ticket, type TicketReply } from '@repo/contracts'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { Textarea } from '@repo/ui/components/textarea'
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useId, useRef, useState } from 'react'
 
 import { FAILURE_WORDS } from '../../../audit/email-words'
 import { formatTime } from '../../../audit/time'
@@ -19,7 +19,9 @@ const OUTCOMES = {
 const recordedAs = (number: number) =>
   whyWords({ reason: 'answering_ticket', ticketNumber: number })
 
-/** Asks before an email goes out. */
+const focus = (element: HTMLElement | null) => element?.focus()
+
+/** Asks before an email goes out. The button pressed is gone, so the keyboard and a screen reader go on from here. */
 const Confirm = ({
   children,
   button,
@@ -32,7 +34,11 @@ const Confirm = ({
   readonly onConfirm: () => void
 }) => (
   <div className="flex flex-col gap-3">
-    <div className="flex flex-col gap-1 text-pretty wrap-anywhere">
+    <div
+      ref={focus}
+      tabIndex={-1}
+      className="flex flex-col gap-1 text-pretty wrap-anywhere outline-none"
+    >
       {children}
     </div>
     <div className="flex justify-end gap-2">
@@ -50,18 +56,30 @@ const Confirm = ({
 export const Reply = ({
   number,
   reply,
+  wroteAgain,
   sending,
   onSend,
 }: {
   readonly number: number
   readonly reply: TicketReply
+  /** Whether the Athlete wrote after the email it answers. */
+  readonly wroteAgain: boolean
   readonly sending: boolean
   readonly onSend: () => void
 }) => {
   const [asking, setAsking] = useState(false)
+  const article = useRef<HTMLElement>(null)
+  const answer = () => {
+    setAsking(false)
+    article.current?.focus()
+  }
   const { badge, variant } = OUTCOMES[reply.outcome]
   return (
-    <article className="rounded-xl border border-border bg-surface text-sm">
+    <article
+      ref={article}
+      tabIndex={-1}
+      className="rounded-xl border border-border bg-surface text-sm outline-none"
+    >
       <header className="border-b border-border p-4">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <p className="min-w-0 wrap-anywhere">
@@ -89,12 +107,15 @@ export const Reply = ({
           {asking ? (
             <Confirm
               button="Send again now"
-              onCancel={() => setAsking(false)}
+              onCancel={answer}
               onConfirm={() => {
-                setAsking(false)
+                answer()
                 onSend()
               }}
             >
+              {wroteAgain && (
+                <p>They wrote again since, and this does not answer that.</p>
+              )}
               {reply.outcome === 'unsure' && (
                 <p>If the first one did go out, they get it twice.</p>
               )}
@@ -142,6 +163,12 @@ export const Writing = ({
 }) => {
   const id = useId()
   const [asking, setAsking] = useState(false)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const answer = () => {
+    setAsking(false)
+    field.current?.focus()
+  }
+  const over = text.trim().length - MOST_REPLY_TEXT
   return (
     <form
       className="mt-8 flex flex-col gap-3 text-sm"
@@ -156,19 +183,26 @@ export const Writing = ({
       <Textarea
         id={id}
         dir="auto"
-        className="min-h-40 leading-relaxed"
+        className="max-h-[60vh] min-h-40 leading-relaxed"
+        ref={field}
         required
-        maxLength={10_000}
+        aria-invalid={over > 0}
+        aria-describedby={over > 0 ? `${id}-over` : undefined}
         readOnly={asking || sending}
         value={text}
         onChange={(event) => onWrite(event.target.value)}
       />
+      {over > 0 && (
+        <p id={`${id}-over`} className="text-pretty text-destructive">
+          {`This is ${over.toLocaleString('en')} character${over === 1 ? '' : 's'} over the ${MOST_REPLY_TEXT.toLocaleString('en')} a reply may have.`}
+        </p>
+      )}
       {asking ? (
         <Confirm
           button="Send now"
-          onCancel={() => setAsking(false)}
+          onCancel={answer}
           onConfirm={() => {
-            setAsking(false)
+            answer()
             onSend()
           }}
         >
@@ -188,7 +222,7 @@ export const Writing = ({
           <Button
             type="submit"
             className="shrink-0"
-            disabled={sending || text.trim() === ''}
+            disabled={sending || text.trim() === '' || over > 0}
           >
             {sending ? 'Sending' : 'Send reply'}
           </Button>

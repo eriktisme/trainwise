@@ -11,6 +11,7 @@ import {
   type TicketMove,
   TicketNumber,
   type TicketsPage,
+  type TicketReplied,
   type TicketReplyDraft,
   type TicketState,
   type EmailOutcome,
@@ -243,12 +244,12 @@ export interface ConsoleBackend {
     ticketNumber: number,
     to: TicketMove
   ): Promise<TicketState | null>
-  /** Sends a reply under a line, once for each draft's ID, and answers what became of it and the Ticket's state after. Sent again, one that surely failed or gave no answer for a minute is tried again. */
+  /** Sends a reply under a line, once for each draft's ID, and answers what became of it; null when there is no such Ticket. Sent again, one that surely failed or gave no answer for a minute is tried again. */
   replyToTicket(
     operator: string,
     ticketNumber: number,
     draft: TicketReplyDraft
-  ): Promise<(EmailOutcome & { readonly state: TicketState }) | null>
+  ): Promise<TicketReplied | null>
   /** Emails an Athlete whose Connection is lost where to connect again, under a line. Their address is never in the answer. */
   emailToConnectAgain(
     operator: string,

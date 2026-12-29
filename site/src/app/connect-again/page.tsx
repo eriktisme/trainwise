@@ -11,7 +11,7 @@ export const metadata = {
 
 const ConnectAgain = () => (
   <>
-    <SiteHeader />
+    <SiteHeader invites={false} />
     <main className="border-t border-border">
       <div className={`${SECTION} flex flex-col items-start gap-3`}>
         <h1 className={HEADING}>Connect again in the app</h1>

@@ -1,6 +1,7 @@
 'use client'
 
 import type {
+  EmailOutcome,
   Ticket as OneTicket,
   TicketMessage,
   TicketReply,
@@ -17,6 +18,7 @@ import { REASON_FIELD, TICKET_FIELD } from '../../../audit/why'
 import { openAthlete } from '../../athletes/[id]/actions'
 import { Opened as OpenedAthlete } from '../../athletes/[id]/athlete'
 import { useOpenedByPress } from '../../opened'
+import { useUnsaved } from '../../unsaved'
 import { moveTicket, openTicket, type OpenedTicket, sendReply } from './actions'
 import { Reply, Writing } from './replies'
 
@@ -90,23 +92,45 @@ const Opened = ({ ticket }: { readonly ticket: OneTicket }) => (
 
 const blank = () => ({ id: crypto.randomUUID(), text: '' })
 
+const SENT_WORDS: Readonly<Record<EmailOutcome['outcome'], string>> = {
+  sent: 'The reply was sent.',
+  failed: 'The reply was not sent. It stands above, with the reason.',
+  unsure: 'The reply may not have been sent. It stands above.',
+}
+
+const DELETED_WORDS: Readonly<Record<EmailOutcome['outcome'], string>> = {
+  sent: 'The reply was sent, and this ticket has been deleted since.',
+  failed: 'This ticket has been deleted, and the reply was not sent.',
+  unsure:
+    'This ticket has been deleted. The reply may have been sent before that.',
+}
+
 /** What was written on both sides, and the reply being written. */
 const Thread = ({ ticket }: { readonly ticket: OneTicket }) => {
   const [state, setState] = useState(ticket.state)
+  const [messages, setMessages] = useState(ticket.messages)
   const [replies, setReplies] = useState(ticket.replies)
   const [draft, setDraft] = useState(blank)
-  const [said, setSaid] = useState<string | null>(null)
+  const [said, setSaid] = useState('')
+  const [newerEmail, setNewerEmail] = useState(false)
   const [sending, start] = useTransition()
-  const answered = ticket.messages.findLast(
-    ({ fromAddress }) => fromAddress !== null
-  )
-  const send = (sent: TicketReplyDraft, to: string) =>
+  useUnsaved(draft.text.trim() !== '')
+  const answered = messages.findLast(({ fromAddress }) => fromAddress !== null)
+  const newest = messages.at(-1)
+  const wroteAgain = (reply: TicketReply) =>
+    messages
+      .slice(messages.findIndex(({ id }) => id === reply.answers) + 1)
+      .some(({ automatic }) => !automatic)
+  const send = (sent: Omit<TicketReplyDraft, 'newest'>, to: string) => {
+    if (newest === undefined) return
+    setSaid('')
     start(async () => {
-      const now = await sendReply(ticket.number, sent).catch(
-        () => 'fault' as const
-      )
+      const now = await sendReply(ticket.number, {
+        ...sent,
+        newest: newest.id,
+      }).catch(() => 'fault' as const)
       if (now === null) {
-        setSaid('This ticket no longer exists, so nothing was sent.')
+        setSaid('This ticket no longer exists, so nothing was sent now.')
         return
       }
       if (now === 'fault') {
@@ -115,7 +139,19 @@ const Thread = ({ ticket }: { readonly ticket: OneTicket }) => {
         )
         return
       }
-      setSaid(null)
+      if (now.outcome === 'newer email') {
+        setSaid('A newer email has come in, so nothing was sent now.')
+        setNewerEmail(true)
+        return
+      }
+      if (now.outcome === 'deleted') {
+        setSaid(DELETED_WORDS[now.email])
+        return
+      }
+      setSaid(
+        `${SENT_WORDS[now.outcome]}${now.newerEmail ? ' A newer email has come in.' : ''}`
+      )
+      setNewerEmail(now.newerEmail)
       setState(now.state)
       setReplies((before) => {
         const known = before.find(({ id }) => id === sent.id)
@@ -134,14 +170,31 @@ const Thread = ({ ticket }: { readonly ticket: OneTicket }) => {
       })
       setDraft((current) => (current.id === sent.id ? blank() : current))
     })
+  }
+  // Opens the Ticket again under a line of its own, and keeps what is being written.
+  const showNewer = () =>
+    start(async () => {
+      const again = await openTicket(ticket.number).catch(() => null)
+      if (again?.status !== 'opened') {
+        setSaid(
+          'The newer email could not be shown. Try again; the fault is in the logs.'
+        )
+        return
+      }
+      setMessages(again.ticket.messages)
+      setReplies(again.ticket.replies)
+      setState(again.ticket.state)
+      setNewerEmail(false)
+      setSaid('The newer email is shown above.')
+    })
   const thread = [
-    ...ticket.messages.map((message, index) => ({
+    ...messages.map((message, index) => ({
       at: message.receivedAt,
       id: message.id,
       shown: (
         <Message
           message={message}
-          subjectBefore={ticket.messages[index - 1]?.subject}
+          subjectBefore={messages[index - 1]?.subject}
         />
       ),
     })),
@@ -152,6 +205,7 @@ const Thread = ({ ticket }: { readonly ticket: OneTicket }) => {
         <Reply
           number={ticket.number}
           reply={reply}
+          wroteAgain={wroteAgain(reply)}
           sending={sending}
           onSend={() =>
             send(
@@ -188,9 +242,21 @@ const Thread = ({ ticket }: { readonly ticket: OneTicket }) => {
           }
         />
       )}
-      <p role="status" className="mt-3 text-sm text-pretty empty:hidden">
+      {/* Always there, so a screen reader hears what is put in it. */}
+      <p role="status" className="text-sm text-pretty not-empty:mt-3">
         {said}
       </p>
+      {newerEmail && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-2"
+          disabled={sending}
+          onClick={showNewer}
+        >
+          Show it
+        </Button>
+      )}
     </>
   )
 }
