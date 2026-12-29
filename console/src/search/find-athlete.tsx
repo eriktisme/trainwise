@@ -9,23 +9,25 @@ import { search, type SearchAnswer } from './actions'
 import { SearchResult } from './search-result'
 
 interface Searched {
-  readonly query: FormDataEntryValue | null
+  readonly asked: FormData
   readonly answer: SearchAnswer | { readonly outcome: 'failed' }
 }
 
+/** Everything the form asks, to tell whether an answer is still to what stands in it. */
+const questionOf = (form: FormData) => JSON.stringify([...form])
+
 /** The top bar's search. Focus in the field opens the panel that asks why and shows the answer; leaving it or Escape closes it. */
 export const FindAthlete = () => {
-  const [query, setQuery] = useState('')
+  const [question, setQuestion] = useState('')
   // A ref, since a second submit can come before React renders the first.
   const asking = useRef<string>(undefined)
   const [searched, find, finding] = useActionState(
     async (_before: Searched | null, form: FormData): Promise<Searched> => {
-      const asked = form.get('query')
       const answer = await search(form).catch(() => ({
         outcome: 'failed' as const,
       }))
-      if (asking.current === asked) asking.current = undefined
-      return { query: asked, answer }
+      if (asking.current === questionOf(form)) asking.current = undefined
+      return { asked: form, answer }
     },
     null
   )
@@ -41,11 +43,16 @@ export const FindAthlete = () => {
       className="group relative ml-auto outline-none max-[56rem]:order-last max-[56rem]:w-full"
       onSubmit={(event) => {
         event.preventDefault()
-        if (asking.current === query) return
-        asking.current = query
         const form = new FormData(event.currentTarget)
+        const asks = questionOf(form)
+        if (asking.current === asks) return
+        asking.current = asks
+        setQuestion(asks)
         startTransition(() => find(form))
       }}
+      onChange={(event) =>
+        setQuestion(questionOf(new FormData(event.currentTarget)))
+      }
       onKeyDown={(event) => {
         if (
           event.key === 'Escape' &&
@@ -57,8 +64,6 @@ export const FindAthlete = () => {
       <Input
         type="search"
         name="query"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
         required
         maxLength={320}
         autoComplete="off"
@@ -76,10 +81,12 @@ export const FindAthlete = () => {
           role="status"
           className="mt-4 border-t border-border pt-4 empty:hidden"
         >
-          {/* Only beside the query it answers, so nobody opens the person searched for before. */}
-          {searched?.query === query && !finding && (
-            <SearchResult answer={searched.answer} />
-          )}
+          {/* Only beside the query and reason it answers, so nobody opens the person searched for before, or for a reason no longer shown. */}
+          {searched !== null &&
+            !finding &&
+            questionOf(searched.asked) === question && (
+              <SearchResult answer={searched.answer} asked={searched.asked} />
+            )}
         </div>
       </div>
     </form>
