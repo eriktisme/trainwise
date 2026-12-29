@@ -1029,9 +1029,14 @@ const LOOKED_AT =
 const LOOKED_AT_ITSELF =
   "((id = ( SELECT athletes.console_athlete_id() AS console_athlete_id)) OR ((( SELECT athletes.console_athlete_id() AS console_athlete_id) IS NULL) AND (user_id = NULLIF(current_setting('app.console_user_id'::text, true), ''::text))))"
 
+// Only for the Athlete looked at, never a Synthetic one, and only the month it is now.
+const RAISES_THIS_MONTH = `(${LOOKED_AT} AND (month = (date_trunc('month'::text, (now() AT TIME ZONE 'UTC'::text)))::date) AND (NOT ( SELECT athletes.synthetic
+   FROM athletes.athletes
+  WHERE (athletes.id = spend_cap_raises.athlete_id))))`
+
 // An operator reads any Athlete's rows, one Athlete at a time, so each column the role can read is written out here.
 describe('the console', () => {
-  it('only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log and the outbox', async () => {
+  it("only reads, and only columns that hold no health data, no token and no words of the Athlete, and adds to the audit log, the outbox and a Spend Cap's raises", async () => {
     const privileges = await query(
       tablePrivileges('trainwise_console', APP_SCHEMAS)
     )
@@ -1043,6 +1048,9 @@ describe('the console', () => {
       'SELECT athletes.athlete_profiles: athlete_id, coach_agreed, coach_wording, time_zone',
       'SELECT athletes.athletes: every column',
       'SELECT athletes.entitlements: active, athlete_id, billing, ends_at, had_trial, kind, read_at, renews, store',
+      // Adds a raise, and neither its time nor a change to one is the console's to give.
+      'INSERT coaching.spend_cap_raises: athlete_id, cap_micros, month',
+      'SELECT coaching.spend_cap_raises: every column',
       'SELECT coaching.turns: asked_at, athlete_id, cost_micros, held_micros',
       // No UPDATE or DELETE, and neither the time nor the number of a line is the console's to give.
       'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
@@ -1078,6 +1086,11 @@ describe('the console', () => {
           p.polrelid = 'outbox.messages'::regclass
           and p.polcmd = 'a'
           and pg_get_expr(p.polwithcheck, p.polrelid) = $$(${LOOKED_AT} AND (type = ANY (ARRAY['catch up activities'::text, 'deliver workouts'::text, 'read entitlement'::text])) AND (payload = '{}'::jsonb))$$
+        )
+        and not (
+          p.polrelid = 'coaching.spend_cap_raises'::regclass
+          and p.polcmd = 'a'
+          and pg_get_expr(p.polwithcheck, p.polrelid) = $$${RAISES_THIS_MONTH}$$
         )
         and not (
           p.polcmd = 'r'
@@ -1363,6 +1376,16 @@ describe('the erasure', () => {
         table: 'coaching.lost_sends',
         privilege: 'SELECT',
         columns: 'custom_id, sent_at',
+      },
+      {
+        table: 'coaching.spend_cap_raises',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'coaching.spend_cap_raises',
+        privilege: 'SELECT',
+        columns: 'athlete_id',
       },
       {
         table: 'coaching.turns',

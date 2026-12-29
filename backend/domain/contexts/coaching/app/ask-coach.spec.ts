@@ -8,11 +8,12 @@ import {
   addFakeClaude,
   FAKE_GATEWAY_TOKEN,
 } from '@/tests/fake-intervals/claude'
+import { utcDayOf } from '@/domain/platform/time-zone'
 
 import { claudeClient } from '../index'
 import { KEPT_TOOL_CHARS } from '../domain/history'
 import { MAX_CALLS } from '../domain/instructions'
-import { SPEND_CAP, UnpricedModel } from '../domain/spend'
+import { HIGHEST_SPEND_CAP, SPEND_CAP, UnpricedModel } from '../domain/spend'
 import {
   askCoach,
   CALL_TIMEOUT_MS,
@@ -57,6 +58,8 @@ const coach = ({
   const drafted = new Promise<void>((resolve) => (draft = resolve))
   // What messages answered alongside this one spend meanwhile.
   let elsewhere = 0
+  // The raised Spend Cap of each month that has one, by its first day.
+  const caps = new Map<string, number>()
   let now = NOW
   const kept = new Map<
     string,
@@ -89,10 +92,16 @@ const coach = ({
               startedAt: turn.startedAt,
               messages: turn.messages ?? [],
             })),
-    spentSince: async () =>
-      spent +
-      elsewhere +
-      [...kept.values()].reduce((sum, turn) => sum + turn.cost + turn.held, 0),
+    spendSince: async (monthStart) => ({
+      spentMicros:
+        spent +
+        elsewhere +
+        [...kept.values()].reduce(
+          (sum, turn) => sum + turn.cost + turn.held,
+          0
+        ),
+      capMicros: caps.get(utcDayOf(monthStart)) ?? SPEND_CAP,
+    }),
     start: async (turn, staleBefore) => {
       const held = kept.get(turn.id)
       if (
@@ -205,6 +214,15 @@ const coach = ({
           return '{}'
         },
       }),
+      betaZodTool({
+        name: 'raise_cap',
+        description: 'The owner raises the Spend Cap meanwhile.',
+        inputSchema: z.object({}),
+        run: async () => {
+          caps.set('2026-12-01', HIGHEST_SPEND_CAP)
+          return '{}'
+        },
+      }),
     ],
     today: async () => '2026-12-09',
     now: () => now,
@@ -213,11 +231,15 @@ const coach = ({
     used,
     failed,
   }
-  const ask = async (text: string, id: string = crypto.randomUUID()) => {
+  const ask = async (
+    text: string,
+    id: string = crypto.randomUUID(),
+    unasked: { readonly activityId?: string } = {}
+  ) => {
     const events: CoachEvent[] = []
     const outcome = await askCoach(
       ports,
-      { id, conversationId: 'conversation', text },
+      { id, conversationId: 'conversation', text, ...unasked },
       (event) => events.push(event)
     )
     return { outcome, events, turn: kept.get(id) }
@@ -239,7 +261,8 @@ const coach = ({
     ask,
     requests,
     heldTimes,
-    spentSince: () => turns.spentSince(NOW),
+    spentSince: async () => (await turns.spendSince(NOW)).spentMicros,
+    raiseTo: (capMicros: number) => caps.set('2026-12-01', capMicros),
     clearingRefused,
     nearCap,
     rejected,
@@ -364,6 +387,55 @@ describe('asking the Coach', () => {
         outcome: 'over cap',
         resumesOn: '2027-01-01',
       })
+  })
+
+  it('answers at $12 once raised to $15, stops at $15, and is back at $10 the next month', async () => {
+    const at = (dollars: number) => {
+      const one = coach({ spent: dollars * 1_000_000 })
+      one.raiseTo(HIGHEST_SPEND_CAP)
+      return one
+    }
+    const raised = at(12)
+
+    const { turn, outcome } = await raised.ask('Why is Tuesday easy?')
+    const stopped = await at(15).ask('Why is Tuesday easy?')
+    // The month after, with as much spent in it.
+    raised.later(31 * 24 * 60)
+    const nextMonth = await raised.ask('Why is Tuesday easy?')
+
+    expect(outcome).toBe('answered')
+    expect(JSON.stringify(turn?.messages)).toContain(
+      'spend left this month: 20%'
+    )
+    expect(stopped.outcome).toBe('over cap')
+    expect(nextMonth.outcome).toBe('over cap')
+  })
+
+  it('goes on past $10 in a turn during which the owner raised the Spend Cap', async () => {
+    const { ask } = coach()
+
+    const { outcome } = await ask(call('raise_cap', 'spend_elsewhere', 'week'))
+
+    expect(outcome).toBe('answered')
+  })
+
+  it('stops a turn nobody asked for, and tells TrainWise, at 80% of a raised Spend Cap', async () => {
+    const at = async (micros: number) => {
+      const one = coach({ spent: micros })
+      one.raiseTo(HIGHEST_SPEND_CAP)
+      const { outcome } = await one.ask('Review it.', undefined, {
+        activityId: 'run',
+      })
+      return { outcome, alerts: one.nearCap.mock.calls.length }
+    }
+    const near = HIGHEST_SPEND_CAP * 0.8
+
+    expect(await at(SPEND_CAP * 0.8 - 1)).toEqual({
+      outcome: 'answered',
+      alerts: 0,
+    })
+    expect(await at(near - 1)).toEqual({ outcome: 'answered', alerts: 1 })
+    expect(await at(near)).toEqual({ outcome: 'over cap', alerts: 0 })
   })
 
   it('stops before the next call once messages answered alongside used up the Spend Cap', async () => {

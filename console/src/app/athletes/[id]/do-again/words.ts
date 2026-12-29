@@ -60,12 +60,12 @@ const BEFORE: Readonly<Record<ShownCheck['outcome'], string>> = {
   'could not check': 'had no answer',
 }
 
-const checkOf = (checks: AthleteChecks, what: DoneAgain) =>
+const checkOf = (checks: AthleteChecks, what: keyof AthleteChecks) =>
   shownChecks(checks).find(({ check }) => check === what)
 
 /** What the check behind an action says now against before it, with each line of evidence that is new. */
 export const changeOf = (
-  what: DoneAgain,
+  what: keyof AthleteChecks,
   before: AthleteChecks,
   now: AthleteChecks
 ): { readonly check: string; readonly fresh: readonly string[] } | null => {
