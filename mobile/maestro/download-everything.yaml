@@ -1,0 +1,64 @@
+# Download everything opens from the account menu, says so without a signal and when TrainWise cannot make the file, and hands a whole one to iOS's share sheet, which offers Save to Files.
+# backend/tests/scenarios/data-copy.integration.spec.ts checks what is in the file.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: act-offline
+- tapOn:
+    id: act-offline
+- tapOn: Back to Home
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: account-menu
+    timeout: 15000
+- tapOn:
+    id: open-download-everything
+- extendedWaitUntil:
+    visible:
+      id: start-download
+    timeout: 15000
+- takeScreenshot: download-everything-${THEME || 'default'}
+- tapOn:
+    id: start-download
+- extendedWaitUntil:
+    visible:
+      id: download-offline
+    timeout: 15000
+- takeScreenshot: download-everything-offline-${THEME || 'default'}
+- tapOn: Back to Home
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: act-online
+- tapOn:
+    id: act-online
+- tapOn: Back to Home
+- tapOn:
+    id: account
+- tapOn:
+    id: open-download-everything
+- extendedWaitUntil:
+    visible:
+      id: start-download
+    timeout: 15000
+- runScript:
+    file: scripts/fail-clerk-lookup.js
+- tapOn:
+    id: start-download
+- extendedWaitUntil:
+    visible:
+      id: download-failed
+    timeout: 15000
+- takeScreenshot: download-everything-failed-${THEME || 'default'}
+# Try again finishes it.
+- tapOn:
+    id: start-download
+- extendedWaitUntil:
+    visible: Save to Files
+    timeout: 30000
+- takeScreenshot: download-everything-share-${THEME || 'default'}
