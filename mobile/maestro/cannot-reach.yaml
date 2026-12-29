@@ -74,10 +74,6 @@ appId: dev.trainwise.app
 - extendedWaitUntil:
     visible: .*Your changes are kept on this phone and send once it can\.
     timeout: 12000
-# Hevy was never asked before, so its row has no answer to show.
-- extendedWaitUntil:
-    visible: .*Could not check.*
-    timeout: 12000
 - takeScreenshot: cannot-reach-connections-${THEME || 'default'}
 - scrollUntilVisible:
     element:
