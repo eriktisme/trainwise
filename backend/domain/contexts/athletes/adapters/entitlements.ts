@@ -48,7 +48,7 @@ const endedAt = (periodEndedAt: Date | null, readAt: Date) => {
 /** Replaces the Entitlement with what RevenueCat said when asked at `readAt`, unless a later answer is stored already. */
 export const storeEntitlement = async (
   athlete: AthleteScope,
-  { onTrial, ...read }: EntitlementRead,
+  { onTrial, sandbox: _notStored, ...read }: EntitlementRead,
   readAt: Date
 ): Promise<void> => {
   await noteRevenueCatCustomer(athlete, onTrial)

@@ -67,7 +67,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **An Athlete's page puts what is wrong first.**
   Four [checks](../backend/domain/console/README.md#the-checks) stand above the tabs: can the Coach answer, are all their Activities arriving, is Delivery working, and is the plan in order.
   One that fails, or could not be checked, is open with its evidence, and a failing one with one fix that exists today; those that pass fold into one line.
-  The header shows no name, since TrainWise stores none, and no access check, app version, subscription or open ticket yet.
+  The header shows no name, since TrainWise stores none, and no access check, app version or open ticket yet.
 - **A tab is a folder of its own,** in `src/app/athletes/[id]/tabs/`, with its own server action, and `tabs/index.ts` lists those that are built.
   None is open at first: pressing one starts its read, which writes its own Audit Line, and coming back to it reads nothing again.
 - **The Timeline tab lists what happened to them, newest first,** the newest 100 of everything or of one kind, under the days of their own time zone, with UTC beside each to compare with a log.
@@ -77,6 +77,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   What was planned, and why anything changed, can come from an illness or a Pain Report, so each says "Behind the health data gate", which the Health data tab opens.
 - **The Activities and Delivery tab shows where something stopped:** Connections, recent Activities with what each matched, and what was sent to Intervals.icu and Hevy.
   It shows no Activity's name, since the athlete may have typed it, and says that Delivery ends at Intervals.icu; [the backend's README](../backend/domain/console/README.md#the-activities-and-delivery-tab) has the rules.
+- **The Subscription tab shows whether an athlete who paid has access:** what TrainWise stored beside what RevenueCat says now, with a warning when they disagree, and this month's spend on the model; [the backend's README](../backend/domain/console/README.md#the-subscription-tab) has the rules.
 - **The Health data tab is [the health data gate](../backend/domain/console/README.md#the-health-data-gate).**
   Pressing it reads nothing: it says what will be shown and asks for a reason and a ticket number, and only its button opens the data, for 15 minutes.
   The page holds what it read in memory alone, counts down, and drops it at the end, also while another tab is showing, or at once when the operator presses Close now, in any tab of the browser; loading the page again asks again.

@@ -1,7 +1,11 @@
-import type {
-  EntitlementBilling,
-  EntitlementKind,
-  EntitlementStore,
+import {
+  type ConsoleEntitlement,
+  type Entitlement,
+  type EntitlementBilling,
+  type EntitlementDifference,
+  endHasPassed,
+  type EntitlementKind,
+  type EntitlementStore,
 } from '@repo/contracts'
 
 /** What RevenueCat says of an Athlete's Entitlement at one moment. */
@@ -15,6 +19,8 @@ export interface EntitlementRead {
   readonly renews: boolean
   /** A trial is running; RevenueCat does not show one that ended. */
   readonly onTrial: boolean
+  /** Bought in a store's test environment; shown to support, never stored. */
+  readonly sandbox: boolean
 }
 
 /** One of the Athlete's subscriptions that carries the Entitlement, a granted one included. */
@@ -22,6 +28,7 @@ export interface EntitledSubscription {
   readonly givesAccess: boolean
   readonly status: string
   readonly store: string
+  readonly sandbox: boolean
   readonly productId: string | null
   readonly billing: EntitlementBilling | null
   /** The end of the last period paid for, which is the next one's once the store has renewed ahead of time. */
@@ -110,6 +117,7 @@ export const entitlementFrom = (
       store: last === undefined ? null : storeOf(last.store),
       renews: false,
       onTrial,
+      sandbox: last?.sandbox ?? false,
     }
   }
   const kind = kindOf(giving)
@@ -127,5 +135,60 @@ export const entitlementFrom = (
     store: storeOf(giving.store),
     renews: RENEWING.includes(giving.renewal),
     onTrial,
+    sandbox: giving.sandbox,
   }
+}
+
+type Lasting = Pick<
+  Entitlement,
+  'active' | 'endsAt' | 'kind' | 'store' | 'renews'
+>
+
+/** An Entitlement as it stands at `now`: one whose end and its leeway have passed is not active, whatever it said when it was read. */
+export const standingAt = <Held extends Lasting>(
+  held: Held,
+  now: Date
+): Held => {
+  const active = held.active && !endHasPassed(held, now)
+  return {
+    ...held,
+    active,
+    kind: active ? held.kind : null,
+    renews: active && held.renews,
+  }
+}
+
+/** Whether what is stored has reached its end and gives access only for the leeway a store gets to renew it. */
+export const isRenewalDue = (stored: Lasting, now: Date): boolean =>
+  stored.endsAt !== null &&
+  Date.parse(stored.endsAt) <= now.getTime() &&
+  standingAt(stored, now).active
+
+/**
+ * What RevenueCat's answer, had at `now`, tells differently from what is
+ * stored. Nothing differs in a store's leeway, when the renewal may be on
+ * its way, nor in the details of two that both give no access. Compare what
+ * is stored, never the access TrainWise gives itself, which RevenueCat does
+ * not know of.
+ */
+export const differencesBetween = (
+  stored: ConsoleEntitlement | null,
+  read: ConsoleEntitlement,
+  now: Date
+): readonly EntitlementDifference[] => {
+  if (stored !== null && isRenewalDue(stored, now)) return []
+  const ours = stored === null ? null : standingAt(stored, now)
+  const theirs = standingAt(read, now)
+  if (ours === null || !ours.active) return theirs.active ? ['access'] : []
+  if (!theirs.active) return ['access']
+  const fields = {
+    end: 'endsAt',
+    kind: 'kind',
+    store: 'store',
+    billing: 'billing',
+    renewal: 'renews',
+  } as const
+  return (['end', 'kind', 'store', 'billing', 'renewal'] as const).filter(
+    (each) => ours[fields[each]] !== theirs[fields[each]]
+  )
 }

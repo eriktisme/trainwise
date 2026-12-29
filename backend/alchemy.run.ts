@@ -712,6 +712,13 @@ export default Alchemy.Stack(
         // Emails live at Clerk, so the console's search asks it for the User behind one.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),
+        // Before launch day an Athlete's access may be TrainWise's own to give.
+        ...LAUNCH_SETTINGS,
+        // Asks RevenueCat about one Athlete, through the Worker that holds its key.
+        REVENUECAT: Cloudflare.WorkerEntrypoint(
+          jobs,
+          named(consoleWrangler.services, 'binding', 'REVENUECAT').entrypoint
+        ),
       },
     })
     /*

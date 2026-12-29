@@ -45,6 +45,8 @@ interface Subscription {
   /** Null for a granted entitlement, which RevenueCat also lists as a subscription. */
   readonly product: Product | null
   readonly store: SubscriberStore
+  /** Bought in the store's test environment. */
+  readonly isSandbox: boolean
   /** Whether its next renewal is turned off, though access goes on. */
   readonly isCancelled: boolean
   readonly isTrial: boolean
@@ -78,6 +80,7 @@ const subscriptionIn = (
   state: SubscriberState,
   product: Product,
   store: SubscriberStore,
+  isSandbox: boolean,
   before: Subscription | undefined,
   now: number
 ): Subscription => {
@@ -103,6 +106,7 @@ const subscriptionIn = (
     id: isSame ? before.id : newId('sub'),
     product,
     store,
+    isSandbox,
     isCancelled: state === 'cancelled',
     isTrial,
     startsAt: hadTrial ? periodStartsAt - TRIAL_DAYS * DAY_MS : periodStartsAt,
@@ -145,7 +149,7 @@ const eventsFor = (
     period_type: subscription.isTrial ? 'TRIAL' : 'NORMAL',
     purchased_at_ms: subscription.periodStartsAt,
     expiration_at_ms: subscription.periodEndsAt,
-    environment: 'PRODUCTION',
+    environment: subscription.isSandbox ? 'SANDBOX' : 'PRODUCTION',
     entitlement_id: null,
     entitlement_ids: [ENTITLEMENT],
     presented_offering_id: 'default',
@@ -299,7 +303,7 @@ const subscriptionBody = (customerId: string, subscription: Subscription) => {
         },
       ]
     ),
-    environment: 'production',
+    environment: subscription.isSandbox ? 'sandbox' : 'production',
     store: isGranted ? 'promotional' : subscription.store,
     store_subscription_identifier: subscription.transactionId,
     ownership: 'purchased',
@@ -468,6 +472,7 @@ export const fakeRevenueCat = () => {
             id: newId('sub'),
             product: null,
             store: 'app_store',
+            isSandbox: false,
             isCancelled: false,
             isTrial: false,
             startsAt: now,
@@ -486,14 +491,22 @@ export const fakeRevenueCat = () => {
     id: string,
     state: SubscriberState,
     product: Product,
-    store: SubscriberStore = 'app_store'
+    store: SubscriberStore = 'app_store',
+    isSandbox = false
   ): Customer => {
     const customer = customerOf(id)
     const now = Date.now()
     const before = customer.subscriptions.findLast(
       (subscription) => subscription.product !== null
     )
-    const subscription = subscriptionIn(state, product, store, before, now)
+    const subscription = subscriptionIn(
+      state,
+      product,
+      store,
+      isSandbox,
+      before,
+      now
+    )
     customer.subscriptions = [
       ...customer.subscriptions
         .filter(({ id: subscriptionId }) => subscriptionId !== subscription.id)
@@ -523,12 +536,19 @@ export const fakeRevenueCat = () => {
   app.post('/_fake/revenuecat/subscribers/:id', async (c) => {
     if (blocked.has(c.req.param('id')))
       return c.json({ message: 'This customer is blocked.' }, 409)
-    const { state, product = 'trainwise.monthly' } = await c.req.json<{
+    const {
+      state,
+      product = 'trainwise.monthly',
+      sandbox,
+    } = await c.req.json<{
       state: SubscriberState
       product?: Product
+      sandbox?: boolean
     }>()
     const id = c.req.param('id')
-    return c.json(customerBody(id, setState(id, state, product)))
+    return c.json(
+      customerBody(id, setState(id, state, product, undefined, sandbox))
+    )
   })
 
   const announce = async (
@@ -579,7 +599,8 @@ export const fakeRevenueCat = () => {
     id: string,
     { state, product, store }: SubscriptionChange
   ) => {
-    const { events } = setState(id, state, product, store)
+    // As the SDK says of every purchase here.
+    const { events } = setState(id, state, product, store, true)
     if (webhooksTo !== undefined)
       // RevenueCat takes a purchase whether or not its webhook arrives.
       await announce(webhooksTo, events, FAKE_REVENUECAT_WEBHOOK_SECRET).catch(

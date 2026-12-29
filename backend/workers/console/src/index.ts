@@ -11,12 +11,18 @@ import {
   type HealthData,
   type HealthWhy,
   type SeasonPlanTab,
+  type SubscriptionTab,
   type TimelineTab,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { WorkerEntrypoint } from 'cloudflare:workers'
 
 import {
+  type RevenueCatAnswer,
+  RevenueCatRefused,
+} from '@/domain/contexts/athletes'
+import {
+  type AskRevenueCat,
   auditLog,
   type CheckFailed,
   openAthlete,
@@ -25,6 +31,7 @@ import {
   closeHealthData,
   openHealthData,
   openSeasonPlanTab,
+  openSubscriptionTab,
   openTimelineTab,
   readHealthData,
   search,
@@ -35,6 +42,7 @@ import {
   type HealthConnection,
 } from '@/domain/db/connection'
 import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
+import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 
@@ -44,6 +52,15 @@ const SERVICE = 'console'
 type ConsoleEnv = Env & {
   readonly HYPERDRIVE?: Hyperdrive
   readonly HEALTH_HYPERDRIVE?: Hyperdrive
+  // The jobs Worker's RevenueCatLook entrypoint, which holds RevenueCat's key, so this Worker does not.
+  readonly REVENUECAT: {
+    readonly read: (
+      athleteId: string
+    ) => Promise<
+      | RevenueCatAnswer
+      | { readonly outcome: 'refused'; readonly status: number }
+    >
+  }
 }
 
 const closing = async <
@@ -142,6 +159,20 @@ const userByEmail = async (env: ConsoleEnv, email: string) => {
   return { outcome: 'unavailable' } as const
 }
 
+// Reported here, since what is stored still shows, beside that RevenueCat could not be read.
+const askRevenueCat =
+  (env: ConsoleEnv): AskRevenueCat =>
+  async (athleteId) => {
+    try {
+      const answer = await env.REVENUECAT.read(athleteId)
+      if (answer.outcome !== 'refused') return answer
+      throw new RevenueCatRefused(answer.status)
+    } catch (error) {
+      reportFault('reading RevenueCat', error)
+      return { outcome: 'failed' }
+    }
+  }
+
 const sentryOptions = (env: ConsoleEnv) => ({
   // Empty locally, so nothing local reaches Sentry unless a test gives it a stand-in.
   dsn: env.SENTRY_DSN,
@@ -230,6 +261,25 @@ class ConsoleApi
     return answering('seasonPlanOf', () =>
       withConnection(this.env, (connection) =>
         openSeasonPlanTab(connection, operator, why, athleteId)
+      )
+    )
+  }
+
+  async subscriptionOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<SubscriptionTab | null> {
+    return answering('subscriptionOf', () =>
+      withConnection(this.env, (connection) =>
+        openSubscriptionTab(
+          connection,
+          operator,
+          why,
+          athleteId,
+          launchSettingsOf(this.env),
+          askRevenueCat(this.env)
+        )
       )
     )
   }

@@ -5,7 +5,9 @@ import {
   hasAccess,
   noteRevenueCatCustomer,
   readRevenueCat,
+  type RevenueCatAnswer,
   type RevenueCatEvent,
+  RevenueCatRefused,
   type RevenueCatSettings,
   storeEntitlement,
 } from '@/domain/contexts/athletes'
@@ -115,6 +117,21 @@ export const refreshEntitlement = async (
   return noted === true
     ? readEntitlement(connection, settings, athleteId, launch)
     : { outcome: 'not a real athlete' }
+}
+
+/** RevenueCat's answer for the console, which stores nothing; a refusal keeps its status, since an error loses it on its way to another Worker. */
+export const lookAtRevenueCat = async (
+  settings: RevenueCatSettings,
+  athleteId: string
+): Promise<
+  RevenueCatAnswer | { readonly outcome: 'refused'; readonly status: number }
+> => {
+  try {
+    return await readRevenueCat(settings, athleteId, new Date())
+  } catch (error) {
+    if (!(error instanceof RevenueCatRefused)) throw error
+    return { outcome: 'refused', status: error.status }
+  }
 }
 
 /** Has every Entitlement that gives no access read again, so a webhook that never came, such as a renewal's, is made up for within a day. */

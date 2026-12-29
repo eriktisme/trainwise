@@ -290,17 +290,19 @@ describe('the Timeline tab', () => {
 
   it('counts access that ran out and was not read again since, once a renewal had its hour', async () => {
     const athleteId = await signUp('user_ran_out')
-    const endedAgo = async (ago: string) => {
+    const endedAgo = async (ago: string, store: string | null) => {
       await asOwner(
         ownerUrl,
-        `insert into athletes.entitlements (athlete_id, active, ends_at) values ($1, true, now() - $2::interval)
-         on conflict (athlete_id) do update set ends_at = excluded.ends_at`,
-        [athleteId, ago]
+        `insert into athletes.entitlements (athlete_id, active, ends_at, store) values ($1, true, now() - $2::interval, $3)
+         on conflict (athlete_id) do update set ends_at = excluded.ends_at, store = excluded.store`,
+        [athleteId, ago, store]
       )
       return (await timelineOf(athleteId)).events.subscription.rows.length
     }
 
-    expect(await endedAgo('59 minutes')).toBe(0)
-    expect(await endedAgo('61 minutes')).toBe(1)
+    expect(await endedAgo('59 minutes', 'app store')).toBe(0)
+    expect(await endedAgo('61 minutes', 'app store')).toBe(1)
+    // Granted, so no store has a renewal on its way.
+    expect(await endedAgo('1 minute', null)).toBe(1)
   })
 })
