@@ -5,9 +5,9 @@ import type { SupportConnection, Transaction } from '@/domain/db/connection'
 import type { ClerkLookup } from '@/domain/platform/clerk'
 
 import type { Mail } from './mail'
-import { ticketMessages, tickets } from './tables'
+import { fullHours, ticketMessages, tickets } from './tables'
 
-/** The most emails taken in an hour, from one address and from everyone; one more is put off, and its sender's mail server tries again. */
+/** The most emails taken in an hour, confirmed and unconfirmed ones each on their own; one more is put off, and its sender's mail server tries again. */
 export const MOST_AN_HOUR = { fromOne: 20, fromEveryone: 300 } as const
 
 /** The most emails one Ticket holds; the next opens a new one. */
@@ -24,22 +24,42 @@ export type Taken =
   /** Delivered before, so nothing was stored. */
   | { readonly outcome: 'duplicate' }
 
-/** Whose email it would be too many of, or null. */
-export const floodOf = (
+/** Whether there is room for an email: for this one, only if its address is on an account, or not now. */
+export type Room = {
+  readonly room: 'yes' | 'on an account' | 'no'
+  /** This is the first email of an hour to find it full. */
+  readonly firstOver: boolean
+}
+
+export const roomFor = (
   connection: SupportConnection,
-  sender: string | null
-): Promise<'one address' | 'everyone' | null> =>
+  { sender, confirmed }: Mail
+): Promise<Room> =>
   connection.forSender({ address: sender, userId: null }, async (tx) => {
-    const { rows } = await tx.execute<{ everyone: number; one: number }>(sql`
+    const { rows } = await tx.execute<{
+      everyone: number
+      one: number
+      known: boolean
+    }>(sql`
       select count(*)::int as everyone,
         count(*) filter (where ticket_number in (
           select number from ${tickets} where sender = ${sender}
-        ))::int as one
-      from ${ticketMessages} where received_at > now() - interval '1 hour'
+        ))::int as one,
+        exists (select from ${tickets} where sender = ${sender}) as known
+      from ${ticketMessages}
+      where received_at > now() - interval '1 hour' and confirmed = ${confirmed}
     `)
-    const { everyone = 0, one = 0 } = rows[0] ?? {}
-    if (everyone >= MOST_AN_HOUR.fromEveryone) return 'everyone'
-    return one >= MOST_AN_HOUR.fromOne ? 'one address' : null
+    const { everyone = 0, one = 0, known = false } = rows[0] ?? {}
+    if (one >= MOST_AN_HOUR.fromOne) return { room: 'no', firstOver: false }
+    if (everyone < MOST_AN_HOUR.fromEveryone)
+      return { room: 'yes', firstOver: false }
+    const { rowCount } = await tx
+      .insert(fullHours)
+      .values({})
+      .onConflictDoNothing()
+    const firstOver = rowCount === 1
+    if (!confirmed) return { room: 'no', firstOver }
+    return { room: known ? 'yes' : 'on an account', firstOver }
   })
 
 /*

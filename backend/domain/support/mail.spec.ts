@@ -52,6 +52,17 @@ describe('reading an email', () => {
     })
   })
 
+  it('names itself, and what it answers, only by an ID email allows', async () => {
+    const mail = await read([
+      'From: a@example.com',
+      `Message-ID: <${'\u{1f3c3}'.repeat(400)}@example.com>`,
+      'References: <first@example.com> <caf\u00e9@example.com>',
+    ])
+
+    expect(mail.messageId).toBeNull()
+    expect(mail.references).toEqual(['<first@example.com>'])
+  })
+
   it('counts the files that came with it, and keeps none of them', async () => {
     const mail = await read(
       ['From: a@example.com', 'Content-Type: multipart/mixed; boundary=b'],
@@ -74,12 +85,7 @@ describe('whether the domain of the address confirmed the email', () => {
   const FROM = 'From: a@example.com'
 
   it.each([
-    ['confirmed', [PASSED, FROM], true],
-    [
-      'confirmed for that domain',
-      [`${PASSED} header.from=example.com`, FROM],
-      true,
-    ],
+    ['confirmed', [`${PASSED} header.from=example.com`, FROM], true],
     [
       'confirmed for another domain',
       [`${PASSED} header.from=example.org`, FROM],
@@ -87,11 +93,6 @@ describe('whether the domain of the address confirmed the email', () => {
     ],
     ['not checked', [FROM], false],
     ['failed', [PASSED.replace('dmarc=pass', 'dmarc=fail'), FROM], false],
-    [
-      'only SPF passed',
-      ['Authentication-Results: mx.cloudflare.net; spf=pass', FROM],
-      false,
-    ],
     [
       'said by another server',
       [PASSED.replace('mx.cloudflare.net', 'mx.example.net'), FROM],

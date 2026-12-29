@@ -1,5 +1,10 @@
 CREATE SCHEMA "support";
 --> statement-breakpoint
+CREATE TABLE "support"."full_hours" (
+	"hour" timestamp with time zone PRIMARY KEY DEFAULT date_trunc('hour', now())
+);
+--> statement-breakpoint
+ALTER TABLE "support"."full_hours" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "support"."messages" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	"ticket_number" integer NOT NULL,

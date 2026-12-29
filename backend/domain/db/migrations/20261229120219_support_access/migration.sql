@@ -64,7 +64,7 @@ CREATE POLICY tickets_support_update ON support.tickets FOR UPDATE TO trainwise_
   WITH CHECK (athlete_id IS NULL OR athlete_id = (SELECT support.athlete_id()));
 --> statement-breakpoint
 -- Never the subject or the text, which this login only ever adds.
-GRANT SELECT (ticket_number, message_id, received_at) ON support.messages TO trainwise_support;
+GRANT SELECT (ticket_number, message_id, received_at, confirmed) ON support.messages TO trainwise_support;
 --> statement-breakpoint
 -- The last hour's from everyone too, which is what a flood is counted by.
 CREATE POLICY messages_support_select ON support.messages FOR SELECT TO trainwise_support
@@ -72,6 +72,11 @@ CREATE POLICY messages_support_select ON support.messages FOR SELECT TO trainwis
     received_at > now() - interval '1 hour'
     OR ticket_number IN (SELECT number FROM support.tickets)
   );
+--> statement-breakpoint
+GRANT INSERT ON support.full_hours TO trainwise_support;
+--> statement-breakpoint
+CREATE POLICY full_hours_support_insert ON support.full_hours FOR INSERT TO trainwise_support
+  WITH CHECK (hour = date_trunc('hour', now()));
 --> statement-breakpoint
 GRANT INSERT (ticket_number, fingerprint, message_id, from_address, from_name, confirmed, automatic, subject, body, cut, attachments) ON support.messages TO trainwise_support;
 --> statement-breakpoint
@@ -142,7 +147,7 @@ CREATE POLICY messages_console_select ON support.messages FOR SELECT TO trainwis
 -- A ticket's messages go with it, through their foreign key.
 GRANT USAGE ON SCHEMA support TO trainwise_erasure;
 --> statement-breakpoint
-GRANT SELECT (athlete_id, sender, closed_at), DELETE ON support.tickets TO trainwise_erasure;
+GRANT SELECT (athlete_id, sender, closed_at, last_mail_at), DELETE ON support.tickets TO trainwise_erasure;
 --> statement-breakpoint
 CREATE POLICY tickets_erase_select ON support.tickets FOR SELECT TO trainwise_erasure
   USING (athlete_id = (SELECT athletes.current_athlete_id()));
@@ -157,13 +162,21 @@ CREATE POLICY tickets_erase_address_select ON support.tickets FOR SELECT TO trai
 CREATE POLICY tickets_erase_address ON support.tickets FOR DELETE TO trainwise_erasure
   USING (athlete_id IS NULL AND sender = ANY (string_to_array(current_setting('app.erasing_addresses', true), E'\n')));
 --> statement-breakpoint
--- The nightly run deletes across Athletes, and only what was closed longer ago than KEEP_CLOSED_MONTHS; change both together.
+-- The nightly run deletes across Athletes, and only what was closed longer ago than KEEP_CLOSED_MONTHS, or left open with no Athlete since; change both together.
 CREATE POLICY tickets_forget_select ON support.tickets FOR SELECT TO trainwise_erasure
-  USING (closed_at < now() - interval '12 months');
+  USING (
+    closed_at < now() - interval '12 months'
+    OR (athlete_id IS NULL AND closed_at IS NULL AND last_mail_at < now() - interval '12 months')
+  );
 --> statement-breakpoint
 CREATE POLICY tickets_forget ON support.tickets FOR DELETE TO trainwise_erasure
-  USING (closed_at < now() - interval '12 months');
+  USING (
+    closed_at < now() - interval '12 months'
+    OR (athlete_id IS NULL AND closed_at IS NULL AND last_mail_at < now() - interval '12 months')
+  );
 --> statement-breakpoint
 ALTER TABLE support.tickets FORCE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE support.messages FORCE ROW LEVEL SECURITY;
+--> statement-breakpoint
+ALTER TABLE support.full_hours FORCE ROW LEVEL SECURITY;

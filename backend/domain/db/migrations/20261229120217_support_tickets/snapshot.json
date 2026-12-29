@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "e3ee8a46-82ed-4c96-9eda-a9b4924eeefb",
+  "id": "1c076bea-7249-4a29-a695-ec8cc7eae48b",
   "prevIds": [
     "607874a5-b2b4-49d7-a11a-854ad0fb3254"
   ],
@@ -17,6 +17,25 @@
         "s|sch|support",
         "n|sch|support",
         "e|sch|support"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "support",
+        "full_hours"
+      ],
+      "writes": [
+        "s|tbl|support.full_hours",
+        "n|tbl|support.full_hours",
+        "e|tbl|support.full_hours",
+        "n|rel|support.full_hours",
+        "n|type|support.full_hours",
+        "n|rel|support.full_hours_pkey"
+      ],
+      "reads": [
+        "n|sch|support"
       ]
     },
     {
@@ -239,6 +258,15 @@
       "op": "create",
       "row": {
         "schema": "support",
+        "name": "full_hours",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
         "name": "messages",
         "isRlsEnabled": true,
         "entityType": "tables"
@@ -251,6 +279,22 @@
         "name": "tickets",
         "isRlsEnabled": true,
         "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "full_hours",
+        "name": "hour",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "date_trunc('hour', now())",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
       }
     },
     {
@@ -820,6 +864,19 @@
         "onUpdate": "NO ACTION",
         "onDelete": "NO ACTION",
         "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "support",
+        "table": "full_hours",
+        "name": "full_hours_pkey",
+        "columns": [
+          "hour"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
       }
     },
     {

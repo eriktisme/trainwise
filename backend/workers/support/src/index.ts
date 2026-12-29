@@ -10,11 +10,11 @@ import {
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
 import {
-  floodOf,
   type Mail,
   matchAgain,
   MOST_BYTES,
   readMail,
+  roomFor,
   takeIn,
 } from '@/domain/support'
 
@@ -22,6 +22,11 @@ const SERVICE = 'support'
 
 // Deployed, it logs in as trainwise_support through its own Hyperdrive; locally DATABASE_URL is the same login.
 type SupportEnv = Env & { readonly HYPERDRIVE?: Hyperdrive }
+
+/** More email came in an hour than is taken from everyone; Sentry hears of it once an hour. */
+class SupportMailFull extends Error {
+  override readonly name = 'SupportMailFull'
+}
 
 /**
  * Thrown so that Cloudflare answers with a temporary failure and the sender's
@@ -78,19 +83,21 @@ const userByEmail = async (
 }
 
 const store = async (env: SupportEnv, mail: Mail): Promise<void> => {
-  const flood = await withConnection(env, (connection) =>
-    floodOf(connection, mail.sender)
+  const { room, firstOver } = await withConnection(env, (connection) =>
+    roomFor(connection, mail)
   )
-  if (flood !== null) {
-    log({
-      service: SERVICE,
-      event: 'mail put off',
-      reason: `too much from ${flood}`,
-    })
+  if (firstOver) reportFault('taking mail', new SupportMailFull())
+  // Clerk is asked no more often than its limit, however much comes in.
+  if (
+    room === 'no' ||
+    (room === 'on an account' &&
+      !(await env.CLERK_LIMIT.limit({ key: 'everyone' })).success)
+  )
     throw new MailPutOff()
-  }
   const user =
     mail.sender === null ? undefined : await userByEmail(env, mail.sender)
+  if (room === 'on an account' && user?.outcome !== 'found')
+    throw new MailPutOff()
   const taken = await withConnection(env, (connection) =>
     takeIn(connection, mail, user?.outcome === 'found' ? user.userId : null)
   )
@@ -124,7 +131,10 @@ const receive = async (
   try {
     await store(env, mail)
   } catch (error) {
-    if (error instanceof MailPutOff) throw error
+    if (error instanceof MailPutOff) {
+      log({ service: SERVICE, event: 'mail put off', reason: 'too much mail' })
+      throw error
+    }
     reportFault('storing mail', error)
     throw new MailPutOff('The email could not be stored now.')
   }

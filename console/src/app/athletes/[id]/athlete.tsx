@@ -8,22 +8,20 @@ import { useActionState } from 'react'
 import { ReasonPicker } from '../../../audit/reason-picker'
 import { formatDay } from '../../../audit/time'
 import { whyWords } from '../../../audit/words'
+import { useOpenedByPress } from '../../opened'
 import { openAthlete } from './actions'
 import { ChecksAndActions } from './do-again/do-again'
-import { useFromSearch } from './opened-athletes'
 import { AthleteTabs } from './tabs/athlete-tabs'
 
 /** One Athlete, shown only once the operator says why, here or in the search that found them. */
 export const Athlete = ({ id }: { readonly id: string }) => {
-  const fromSearch = useFromSearch().byId[id]
+  const pressed = useOpenedByPress().byPath[`/athletes/${id}`]
   const [opened, open, opening] = useActionState(
     openAthlete.bind(null, id),
     null
   )
-  if (fromSearch !== undefined)
-    return (
-      <Opened key={fromSearch.at} page={fromSearch.page} why={fromSearch.why} />
-    )
+  if (pressed !== undefined && 'page' in pressed)
+    return <Opened key={pressed.at} page={pressed.page} why={pressed.why} />
   if (opened?.status === 'opened')
     return <Opened page={opened.page} why={opened.why} />
   return (

@@ -28,7 +28,7 @@ Nothing is sent back by itself, so TrainWise never answers another machine.
 - **An email never changes or reveals an account.**
   A Ticket's Athlete says whose address was on it, never who wrote it, and the console says so where it shows the Athlete.
 - **No email is lost in silence.**
-  One that cannot be stored now is refused for the moment, so the sender's mail server tries again; one that never can be, being too large or unreadable, goes back to its sender with the reason.
+  One that cannot be stored now, or comes when too many did, is refused for the moment, so the sender's mail server tries again; one that never can be, being too large or unreadable, goes back to its sender with the reason.
 - **One delivered twice is kept once.**
 - **A Ticket's words are read only under an [Audit Line](../console/README.md).**
   `trainwise_console_tickets`, a login that reads Tickets and nothing else, gets a Ticket's emails only in the transaction that wrote the line for it.
@@ -38,7 +38,9 @@ Nothing is sent back by itself, so TrainWise never answers another machine.
   `domain/db/roles.integration.spec.ts` lists the columns of both logins.
 - **What someone wrote is never logged,** nor their address.
   The Worker sends Grafana its own log lines only, without invocation logs or traces.
-- **Erasing an account takes its Tickets,** also those from its addresses that were never matched, as [erasing an account](../erasure/README.md) describes.
+- **Mail from an Athlete, or from someone who has a Ticket, comes in however much others send,** up to a limit of its own for each address.
+- **Deleting an account in the app takes its Tickets,** also those from its confirmed addresses that were never matched.
+  [What is kept](../erasure/README.md#what-is-kept) lists the Tickets that stay, and until when.
 
 ## Trying it locally
 
@@ -60,14 +62,16 @@ To match it to an Athlete, give that Athlete's User the address first, through [
 
 ## Limits
 
-| What                                                              | Limit             | Held by              |
-| ----------------------------------------------------------------- | ----------------- | -------------------- |
-| How long a closed Ticket is kept                                  | 12 months         | `KEEP_CLOSED_MONTHS` |
-| The largest email taken, with its attachments                     | 10 MiB            | `MOST_BYTES`         |
-| How much of an email's text is kept                               | 20,000 characters | `MOST_TEXT`          |
-| Emails taken in an hour, from one address and from everyone       | 20 and 300        | `MOST_AN_HOUR`       |
-| Emails in one Ticket, after which the next answer opens a new one | 100               | `MOST_MESSAGES`      |
+| What                                                                 | Limit             | Held by              |
+| -------------------------------------------------------------------- | ----------------- | -------------------- |
+| How long a closed Ticket is kept                                     | 12 months         | `KEEP_CLOSED_MONTHS` |
+| How long an open Ticket with no Athlete is kept after its last email | 12 months         | `KEEP_CLOSED_MONTHS` |
+| The largest email taken, with its attachments                        | 10 MiB            | `MOST_BYTES`         |
+| How much of an email's text is kept                                  | 20,000 characters | `MOST_TEXT`          |
+| Emails taken in an hour from one address                             | 20                | `MOST_AN_HOUR`       |
+| Emails in one Ticket, after which the next answer opens a new one    | 100               | `MOST_MESSAGES`      |
 
 ## Owner choices
 
 - A closed Ticket is deleted 12 months after it was closed, since it holds the athlete's address and their own words (`KEEP_CLOSED_MONTHS`).
+  One that is still open and has no Athlete is deleted 12 months after its last email.

@@ -124,7 +124,8 @@ const isAutomatic = (email: Email, envelopeFrom: string): boolean => {
 }
 
 const messageIds = (text: string | undefined): string[] =>
-  (text?.match(/<[^<>\s]+>/g) ?? []).filter(
+  // Email allows only these characters in one; an ID with any other names nothing here.
+  (text?.match(/<[!-;=?-~]+>/g) ?? []).filter(
     (id) => id.length <= MOST_MESSAGE_ID
   )
 

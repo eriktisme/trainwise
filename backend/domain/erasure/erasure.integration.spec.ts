@@ -47,6 +47,8 @@ const KEPT: Readonly<Record<string, string>> = {
   'drizzle.__drizzle_migrations': 'the record of applied migrations',
   'providers.revocations':
     'an Intervals.icu token to revoke once it answers, sealed under a random ID, kept until then and for 30 days at most',
+  'support.full_hours':
+    'an hour in which more support email came than is taken, with nothing about anyone',
   'support.messages':
     'the emails of a support ticket, which the database deletes with their ticket',
   'season_log.subscribers':
@@ -187,30 +189,34 @@ describe("the history of an Athlete's account", () => {
 })
 
 describe('a support ticket', () => {
-  it('is deleted with its emails 12 months after it was closed, and never while open', async () => {
+  it('is deleted with its emails 12 months after it was closed, or after its last one when it stayed open with no Athlete', async () => {
     await asOwner(
       ownerUrl,
-      `with ticket as (
-         insert into support.tickets (sender, confirmed, automatic, state, opened_at, closed_at)
-         select sender, true, false, state, now() - interval '3 years', closed_at
+      `with athlete as (
+         insert into athletes.athletes (id, user_id, created_at) values (gen_random_uuid(), 'user_waiting', now()) returning id
+       ), ticket as (
+         insert into support.tickets (athlete_id, sender, confirmed, automatic, state, last_mail_at, closed_at)
+         select case when sender = 'matched' then (select id from athlete) end, sender, true, false, state, last_mail_at, closed_at
          from (values
-           ('old', 'closed', now() - interval '367 days'),
-           ('recent', 'closed', now() - interval '360 days'),
-           ('open', 'open', null)
-         ) as t (sender, state, closed_at)
+           ('closed long ago', 'closed', now() - interval '3 years', now() - interval '367 days'),
+           ('closed', 'closed', now() - interval '3 years', now() - interval '360 days'),
+           ('matched', 'open', now() - interval '3 years', null),
+           ('unmatched long ago', 'open', now() - interval '367 days', null),
+           ('unmatched', 'open', now() - interval '360 days', null)
+         ) as t (sender, state, last_mail_at, closed_at)
          returning number, sender
        )
        insert into support.messages (ticket_number, fingerprint, from_name, confirmed, automatic, subject, body, cut, attachments)
        select number, sender, '', true, false, '', '', false, 0 from ticket`
     )
 
-    expect(await forgetClosedTickets(jobs)).toBe(1)
+    expect(await forgetClosedTickets(jobs)).toBe(2)
     expect(
       await asOwner(
         ownerUrl,
         `select sender from support.tickets join support.messages on ticket_number = number order by sender`
       )
-    ).toEqual([{ sender: 'open' }, { sender: 'recent' }])
+    ).toEqual(['closed', 'matched', 'unmatched'].map((sender) => ({ sender })))
   })
 })
 

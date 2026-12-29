@@ -206,7 +206,7 @@ describe('an email to support', () => {
     expect(await only('unlucky@example.com')).toMatchObject({ athleteId: null })
   })
 
-  it('is put off, never dropped, when it cannot be stored or one address sends too many', async () => {
+  it('is put off, never dropped, when it cannot be stored', async () => {
     await owner(
       'revoke insert (body) on support.messages from trainwise_support'
     )
@@ -219,15 +219,46 @@ describe('an email to support', () => {
     expect(event.transaction).toBe('support storing mail')
     expect(raw).not.toMatch(/Private words|storm@/)
     expect(await ticketsOf('storm@example.com')).toEqual([])
+  })
 
-    await deliver('storm@example.com')
-    await owner(
+  /** Fills the last hour with emails in one sender's ticket. */
+  const fill = (sender: string, count: number, confirmed: boolean) =>
+    owner(
       `insert into support.messages (ticket_number, fingerprint, from_name, confirmed, automatic, subject, body, cut, attachments)
-       select number, 'storm-' || n, '', false, false, '', '', false, 0
-       from support.tickets, generate_series(1, 19) n where sender = 'storm@example.com'`
+       select number, sender || $3::boolean || n, '', $3::boolean, false, '', '', false, 0
+       from support.tickets, generate_series(1, $2) n where sender = $1 and confirmed = $3`,
+      [sender, count, confirmed]
     )
-    expect(await deliver('storm@example.com')).toBe(false)
-    expect(await deliver('calm@example.com')).toBe(true)
+
+  it('is put off past 20 an hour from one address, counting confirmed and unconfirmed ones apart', async () => {
+    await deliver('often@example.com', { confirmed: false })
+    await fill('often@example.com', 19, false)
+    const unconfirmed = () => deliver('often@example.com', { confirmed: false })
+
+    expect(await unconfirmed()).toBe(false)
+    expect(await deliver('often@example.com')).toBe(true)
+    await fill('often@example.com', 19, true)
+    expect(await deliver('often@example.com')).toBe(false)
+  })
+
+  it('comes in from an Athlete or a known sender however much others send, which is reported once', async () => {
+    await signUp('runner')
+    await deliver('known@example.com')
+    await deliver('flood@example.com')
+    await fill('flood@example.com', 300, true)
+
+    expect(await deliver('stranger1@example.com')).toBe(false)
+    expect(await deliver('stranger2@example.com')).toBe(false)
+    expect(await deliver('runner@example.com')).toBe(true)
+    expect(await deliver('known@example.com')).toBe(true)
+
+    const { event, raw } = await sentry.nextEvent()
+    expect(event.exception?.values?.[0]?.type).toBe('SupportMailFull')
+    expect(raw).not.toContain('@example.com')
+    await expect(sentry.nextEvent(300)).rejects.toThrow('no event')
+    await owner('delete from support.tickets where sender = $1', [
+      'flood@example.com',
+    ])
   })
 })
 

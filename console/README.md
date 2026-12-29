@@ -70,7 +70,8 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
   Five [checks](../backend/domain/console/README.md#the-checks) stand above the tabs: can the Coach answer, are all their Activities arriving, is Delivery working, is the plan in order, and do they have access.
   One that fails, or could not be checked, is open with its evidence, and a failing one with one fix that exists today; those that pass fold into one line.
   The header shows no name, since TrainWise stores none, and no app version yet.
-- **A [Ticket](../backend/domain/support/README.md) opens like an Athlete,** with one press that writes an Audit Line, but its reason is itself.
+- **A [Ticket](../backend/domain/support/README.md) opens with one press,** in the list or the search, which writes an Audit Line whose reason is the Ticket itself.
+  Its address loaded any other way reads nothing until Open is pressed.
   The Tickets page lists numbers and times, never who wrote or what.
   The Athlete whose address it came from opens beside it with one press, recorded for that Ticket, under a line saying that an address does not prove who wrote.
 - **Actions stand below the checks they change.**

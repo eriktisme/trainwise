@@ -55,6 +55,15 @@ export const tickets = supportSchema
   )
   .enableRLS()
 
+/** A row per hour in which more email came than is taken, so that hour is reported once. */
+export const fullHours = supportSchema
+  .table('full_hours', {
+    hour: timestamp('hour', { withTimezone: true })
+      .primaryKey()
+      .default(sql`date_trunc('hour', now())`),
+  })
+  .enableRLS()
+
 export const ticketMessages = supportSchema
   .table(
     'messages',

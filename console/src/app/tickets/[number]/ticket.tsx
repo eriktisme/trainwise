@@ -14,6 +14,7 @@ import { whyWords } from '../../../audit/words'
 import { REASON_FIELD, TICKET_FIELD } from '../../../audit/why'
 import { openAthlete } from '../../athletes/[id]/actions'
 import { Opened as OpenedAthlete } from '../../athletes/[id]/athlete'
+import { useOpenedByPress } from '../../opened'
 import { moveTicket, openTicket, type OpenedTicket } from './actions'
 
 const STATE_WORDS: Readonly<Record<TicketState, string>> = {
@@ -22,13 +23,16 @@ const STATE_WORDS: Readonly<Record<TicketState, string>> = {
   closed: 'Closed',
 }
 
-/** One Ticket, read only once the operator presses Open, since that writes an audit line. */
+/** One Ticket, read only once the operator presses it, in the list, in the search or here, since that writes an audit line. */
 export const Ticket = ({ number }: { readonly number: number }) => {
+  const pressed = useOpenedByPress().byPath[`/tickets/${number}`]
   const [opened, open, opening] = useActionState(
     (): Promise<OpenedTicket> =>
       openTicket(number).catch(() => ({ status: 'failed' as const })),
     null
   )
+  if (pressed !== undefined && 'ticket' in pressed)
+    return <Opened key={pressed.at} ticket={pressed.ticket} />
   if (opened?.status === 'opened') return <Opened ticket={opened.ticket} />
   return (
     <>
@@ -72,7 +76,7 @@ const Opened = ({ ticket }: { readonly ticket: OneTicket }) => (
         <>
           <h2 className="text-xl font-semibold">No Athlete found</h2>
           <p className="mt-2 max-w-prose text-sm text-pretty text-muted">
-            This address is on no Athlete&apos;s account. Ask which email they
+            This address was on no Athlete&apos;s account. Ask which email they
             sign in with, and search for that one above. TrainWise looks again
             every night.
           </p>
@@ -80,8 +84,9 @@ const Opened = ({ ticket }: { readonly ticket: OneTicket }) => (
       ) : (
         <>
           <p className="mb-6 max-w-2xl rounded-xl bg-caution-soft p-4 text-sm text-pretty">
-            The sender&apos;s address is on this Athlete&apos;s account. That
-            does not prove they wrote it.
+            The sender&apos;s address was on this Athlete&apos;s account when
+            TrainWise looked it up, and may not be now. That does not prove they
+            wrote it.
           </p>
           <AthleteBeside id={ticket.athleteId} ticketNumber={ticket.number} />
         </>

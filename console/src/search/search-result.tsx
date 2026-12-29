@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { TicketLink } from '../app/tickets/ticket-link'
 import type { SearchAnswer } from './actions'
 import { FoundAthlete } from './found-athlete'
 
@@ -29,12 +30,12 @@ export const SearchResult = ({
       return <FoundAthlete athlete={answer.athlete} asked={asked} />
     case 'ticket':
       return (
-        <a
-          href={`/tickets/${answer.ticketNumber}`}
+        <TicketLink
+          number={answer.ticketNumber}
           className="-m-2 block rounded-lg p-2 font-medium text-primary outline-none hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           Open ticket {answer.ticketNumber}
-        </a>
+        </TicketLink>
       )
     case 'not found':
       return (

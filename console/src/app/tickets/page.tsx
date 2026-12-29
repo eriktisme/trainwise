@@ -14,6 +14,7 @@ import { formatTime } from '../../audit/time'
 import { backend } from '../../backend'
 import { operator } from '../../operator'
 import { TopBar } from '../top-bar'
+import { TicketLink } from './ticket-link'
 
 const STATES: Readonly<
   Record<TicketState, { readonly label: string; readonly none: string }>
@@ -83,19 +84,19 @@ const Page = async ({
                   <TableHead>Ticket</TableHead>
                   <TableHead>Last email (UTC)</TableHead>
                   <TableHead>Opened (UTC)</TableHead>
-                  <TableHead>Sender&apos;s address</TableHead>
+                  <TableHead>Athlete</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {tickets.map((ticket) => (
                   <TableRow key={ticket.number}>
                     <TableCell>
-                      <a
-                        href={`/tickets/${ticket.number}`}
+                      <TicketLink
+                        number={ticket.number}
                         className="font-medium text-primary underline-offset-4 hover:underline"
                       >
                         Ticket {ticket.number}
-                      </a>
+                      </TicketLink>
                       {ticket.automatic && (
                         <Badge variant="secondary" className="ml-2">
                           Automatic
@@ -114,9 +115,9 @@ const Page = async ({
                     </TableCell>
                     <TableCell>
                       {ticket.matched ? (
-                        "On an Athlete's account"
+                        'Found by the address'
                       ) : (
-                        <span className="text-muted">On no account</span>
+                        <span className="text-muted">None found</span>
                       )}
                     </TableCell>
                   </TableRow>

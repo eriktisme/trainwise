@@ -483,19 +483,22 @@ export default Alchemy.Stack(
       settings: settingsOf(deadLettering),
     })
 
-    const rateLimits = Object.fromEntries(
-      wrangler.ratelimits.map(({ name, namespace_id, simple }) => {
-        if (simple.period !== 10 && simple.period !== 60)
-          throw new Error(`Rate limit ${name} needs a period of 10 or 60.`)
-        return [
-          name,
-          Cloudflare.RateLimit(name, {
-            namespaceId: namespace_id,
-            simple: { limit: simple.limit, period: simple.period },
-          }),
-        ]
-      })
-    )
+    const rateLimitsOf = ({
+      ratelimits,
+    }: Pick<typeof wrangler, 'ratelimits'>) =>
+      Object.fromEntries(
+        ratelimits.map(({ name, namespace_id, simple }) => {
+          if (simple.period !== 10 && simple.period !== 60)
+            throw new Error(`Rate limit ${name} needs a period of 10 or 60.`)
+          return [
+            name,
+            Cloudflare.RateLimit(name, {
+              namespaceId: namespace_id,
+              simple: { limit: simple.limit, period: simple.period },
+            }),
+          ]
+        })
+      )
 
     const turnstile = yield* Cloudflare.Turnstile.Widget('waitlist-turnstile', {
       domains: [SITE_HOST],
@@ -570,7 +573,7 @@ export default Alchemy.Stack(
         WAITLIST_OFFER_CODE: Config.Redacted('WAITLIST_OFFER_CODE').pipe(
           Config.withDefault(Redacted.make(''))
         ),
-        ...rateLimits,
+        ...rateLimitsOf(wrangler),
       },
       domain: API_HOST,
       // One public address, so the zone's security rules see every request.
@@ -800,6 +803,7 @@ export default Alchemy.Stack(
         ENVIRONMENT: 'production',
         DATABASE_URL: '',
         SENTRY_DSN: sentryDsn,
+        ...rateLimitsOf(supportWrangler),
         // To find whose account an email's address is on.
         CLERK_API_URL: 'https://api.clerk.com',
         CLERK_SECRET_KEY: Config.Redacted('CLERK_SECRET_KEY'),

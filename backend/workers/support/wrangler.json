@@ -10,6 +10,16 @@
   "triggers": {
     "crons": ["0 3 * * *"]
   },
+  "ratelimits": [
+    {
+      "name": "CLERK_LIMIT",
+      "namespace_id": "1011",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ],
   "vars": {
     "ENVIRONMENT": "production",
     "DATABASE_URL": "",
