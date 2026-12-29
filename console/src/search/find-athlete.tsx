@@ -37,7 +37,8 @@ export const FindAthlete = () => {
       method="post"
       // Focusable, so a click between the fields keeps the panel open.
       tabIndex={-1}
-      className="group relative ml-auto outline-none"
+      // Below this width the bar has no room for it, so it takes a row of its own.
+      className="group relative ml-auto outline-none max-[56rem]:order-last max-[56rem]:w-full"
       onSubmit={(event) => {
         event.preventDefault()
         if (asking.current === query) return
@@ -64,9 +65,9 @@ export const FindAthlete = () => {
         spellCheck={false}
         placeholder="Email, Athlete id or ticket"
         aria-label="Find an Athlete by email, Athlete id or ticket"
-        className="w-72"
+        className="w-72 max-[56rem]:w-full"
       />
-      <div className="absolute top-full right-0 z-10 mt-2 hidden w-112 rounded-xl border border-border bg-background p-4 text-sm shadow-lg group-focus-within:block">
+      <div className="absolute top-full right-0 z-10 mt-2 hidden w-112 max-w-[calc(100vw-3rem)] rounded-xl border border-border bg-background p-4 text-sm shadow-lg group-focus-within:block">
         <ReasonPicker />
         <Button type="submit" aria-disabled={finding} className="mt-4">
           {finding ? 'Searching' : 'Search'}

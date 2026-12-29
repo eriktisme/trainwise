@@ -8,7 +8,7 @@ import { PAGES } from './pages'
 export const TopBar = ({ current }: { readonly current?: string }) => {
   return (
     <header className="border-b border-border bg-background">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
+      <div className="mx-auto flex min-h-14 max-w-6xl items-center gap-x-6 px-6 max-[56rem]:flex-wrap max-[56rem]:gap-y-2 max-[56rem]:py-3">
         <span className="text-sm font-semibold">TrainWise console</span>
         <nav className="flex gap-1" aria-label="Pages">
           {PAGES.map(({ path, label }) => {
@@ -29,7 +29,7 @@ export const TopBar = ({ current }: { readonly current?: string }) => {
           })}
         </nav>
         <FindAthlete />
-        <Badge variant="outline" className="text-muted">
+        <Badge variant="outline" className="text-muted max-[56rem]:ml-auto">
           Owner
         </Badge>
       </div>

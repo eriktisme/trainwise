@@ -107,9 +107,9 @@ Most of what a check finds is put right by a job TrainWise already has, so an op
 `timeline.integration.spec.ts` holds these rules:
 
 - **It invents no time.** Sign-ins, and each change of a Connection, a subscription or a Delivery, come from [the account's history](../contexts/athletes/README.md#account-history).
-  One whose own time RevenueCat does not give is listed when TrainWise learned of it, and says so.
-- **Nothing is listed twice.** What stands today, such as a Connection, is listed beside the history only where the history lacks it: from before it began, or a Delivery still being sent.
-- **Answers to Threshold Proposals are not listed,** though they are stored.
+  One RevenueCat gives no time for is listed when TrainWise learned of it, and says so.
+- **Nothing is listed twice.** What stands today is added only where the history lacks it: from before it began, or a Delivery still being sent.
+- **Answers to Threshold Proposals are not listed.**
 - **No gaps.** Each source reads its newest by the time it is listed under, one more than the tab shows, so a cut list never makes older events look complete.
   Each kind has a list of its own, `MOST_EVENTS` long like the whole.
 - **No health data.** It never says why a Draft or a Proposal was made, or that a Proposal was withdrawn.

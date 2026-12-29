@@ -3,11 +3,18 @@ import type { TimelineEvent } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { keepTimeZone, signIn } from '@/domain/contexts/athletes'
 import {
+  type EntitlementRead,
+  keepTimeZone,
+  signIn,
+  storeEntitlement,
+} from '@/domain/contexts/athletes'
+import {
+  actForUser,
   connect,
   type Connection,
   type ConsoleConnection,
+  type JobsConnection,
 } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
@@ -19,6 +26,7 @@ const OPERATOR = 'owner@example.com'
 let ownerUrl: string
 let api: Connection
 let operators: ConsoleConnection
+let jobs: JobsConnection
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', { with: [] })
@@ -26,9 +34,11 @@ beforeAll(async () => {
   ownerUrl = database.ownerUrl
   api = await connect(database.workerUrl)
   operators = await connect(database.consoleUrl, { login: 'console' })
+  jobs = await connect(database.jobsUrl, { login: 'jobs' })
 })
 
 afterAll(async () => {
+  await jobs.close()
   await operators.close()
   await api.close()
 })
@@ -364,5 +374,40 @@ describe('the Timeline tab', () => {
     expect(await endedAgo('61 minutes', 'app store')).toBe(1)
     // Granted, so no store has a renewal on its way.
     expect(await endedAgo('1 minute', null)).toBe(1)
+  })
+
+  it('lists a refund once, when TrainWise learned of it', async () => {
+    const athleteId = await signUp('user_refunded')
+    const boughtAt = new Date('2026-12-01T08:00:00Z')
+    const learnedAt = new Date('2026-12-08T08:00:00Z')
+    const paid: EntitlementRead = {
+      active: true,
+      endsAt: new Date('2027-01-01T08:00:00Z'),
+      periodStartsAt: boughtAt,
+      storePeriodEndsAt: new Date('2027-01-01T08:00:00Z'),
+      kind: 'paid',
+      productId: 'prodmonthly',
+      billing: 'monthly',
+      store: 'app store',
+      renews: true,
+      onTrial: false,
+      sandbox: false,
+    }
+    const store = (read: EntitlementRead, readAt: Date) =>
+      jobs[actForUser]('user_refunded', async (user) =>
+        storeEntitlement(await signIn(user), read, readAt)
+      )
+    await store(paid, boughtAt)
+    await store(
+      { ...paid, active: false, endsAt: learnedAt, kind: null, renews: false },
+      learnedAt
+    )
+
+    const { subscription } = (await timelineOf(athleteId)).events
+
+    expect(subscription.rows.map(line)).toEqual([
+      '2026-12-08 subscription ended true',
+      '2026-12-01 subscription started false',
+    ])
   })
 })
