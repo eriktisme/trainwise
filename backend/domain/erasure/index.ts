@@ -36,6 +36,11 @@ import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import type { Eraser } from '@/domain/db/eraser'
 import { outboxEraser } from '@/domain/outbox'
 import {
+  eraseTicketsFrom,
+  forgetOldTickets,
+  supportEraser,
+} from '@/domain/support'
+import {
   deletePostHogPerson,
   type PostHogSettings,
 } from '@/domain/platform/posthog'
@@ -57,7 +62,8 @@ class NoAthlete extends Error {
  * schemas is neither named here nor kept for a reason. providers goes first,
  * so a History Import page holding the Connection finishes before the
  * Activities it stores are deleted, and athletes last, since every other
- * policy finds the Athlete through its row.
+ * policy finds the Athlete through its row. The audit log's lines move after
+ * the Tickets go, since an operator reading one holds it until its line is written.
  */
 export const ERASERS: readonly Eraser[] = [
   providersEraser,
@@ -67,6 +73,8 @@ export const ERASERS: readonly Eraser[] = [
   wellnessEraser,
   syncEraser,
   outboxEraser,
+  supportEraser,
+  { tables: [], erase: eraseFromAudit },
   athletesEraser,
 ]
 
@@ -96,12 +104,15 @@ export const eraseRows = async (
   {
     revocation: revocationFor,
     blockCustomer,
+    addresses = [],
   }: {
     /** What revoking the token later needs, when it could not be revoked now. */
     readonly revocation?: (
       athlete: AthleteScope
     ) => ReturnType<typeof revocationOf>
     readonly blockCustomer: () => Promise<RevenueCatBlock>
+    /** The User's own email addresses, whose Tickets go too, also those no Athlete was found for. */
+    readonly addresses?: readonly string[]
   }
 ): Promise<RowsErased> => {
   try {
@@ -115,7 +126,7 @@ export const eraseRows = async (
         if (await sendsBatches(athlete)) return 'batches left' as const
         if (revocation !== undefined)
           await keepRevocation(athlete.tx, revocation)
-        await eraseFromAudit(athlete)
+        await eraseTicketsFrom(athlete, addresses)
         for (const eraser of ERASERS) await eraser.erase(athlete)
         await rememberErased(athlete)
         const block = await blockCustomer()
@@ -166,7 +177,8 @@ export const eraseAthlete = (
   budget: RequestBudget,
   posthog: PostHogSettings,
   claude: ClaudeSettings,
-  revenueCat: RevenueCatSettings
+  revenueCat: RevenueCatSettings,
+  addresses: readonly string[]
 ) =>
   erase({
     revoke: async () => {
@@ -215,6 +227,7 @@ export const eraseAthlete = (
             ? (athlete) => revocationOf(athlete, settings)
             : undefined,
           blockCustomer: () => blockRevenueCatCustomer(revenueCat, athleteId),
+          addresses,
         }
       ),
   })
@@ -226,6 +239,15 @@ export const forgetAccountHistory = (
   connection.acrossAthletes(async (tx) => {
     await tx.execute(sql`set local role trainwise_erasure`)
     return forgetOldHistory(tx)
+  })
+
+/** Deletes the support Tickets, anyone's, that were closed long enough ago. */
+export const forgetClosedTickets = (
+  connection: JobsConnection
+): Promise<number> =>
+  connection.acrossAthletes(async (tx) => {
+    await tx.execute(sql`set local role trainwise_erasure`)
+    return forgetOldTickets(tx)
   })
 
 /** Forgets the Users erased more than a day ago, whose sessions ran out long before. */

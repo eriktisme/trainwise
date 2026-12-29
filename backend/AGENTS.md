@@ -29,9 +29,10 @@ These are the rules that cost the most when missed.
 - `trainwise_console` never reads health data: grant it single columns, only those the console shows, and never a reason, an input or a text that could hold some.
   `domain/db/roles.integration.spec.ts` lists every column it has.
 - Only `trainwise_console_health` reads health data for an operator, and each of its policies asks `console.open_health_athlete_id()`, never a name the code sets, so the database refuses a read once it is closed or the 15 minutes are over.
+- What an athlete wrote to support is read only by `trainwise_console_tickets`, one ticket at a time, in the transaction that wrote its Audit Line; never grant it another table, or another login those words.
 - Every method of the console API that reads or changes an Athlete calls `recordAudit` first, in the same transaction, with the reason the operator chose, never a default.
   `domain/console/README.md` says how to add one.
-- A Worker connects as its own login, `trainwise_worker`, `trainwise_jobs_worker`, `trainwise_console` or `trainwise_console_health`, never as the owner.
+- A Worker connects as its own login, `trainwise_worker`, `trainwise_jobs_worker`, `trainwise_console`, `trainwise_console_health`, `trainwise_console_tickets` or `trainwise_support`, never as the owner.
   The owner bypasses row-level security; only migrations use it.
 - The jobs Worker's login inherits nothing, and each transaction takes one role with `SET LOCAL ROLE`.
   A new role, grant or membership gets its guard in `domain/db/roles.integration.spec.ts`, which fails until it has one.

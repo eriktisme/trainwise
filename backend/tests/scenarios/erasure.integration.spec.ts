@@ -334,6 +334,12 @@ describe('erasing an account', () => {
          values (gen_random_uuid(), $1, now())`,
         [athleteId]
       )
+    // A support ticket; support-tickets.integration.spec.ts takes in an email for real.
+    await asOwner(
+      ownerUrl,
+      'insert into support.tickets (athlete_id, confirmed, automatic) values ($1, true, false), ($2, true, false)',
+      [erased, kept]
+    )
     // A raised Spend Cap; spend-cap.integration.spec.ts raises one for real.
     for (const athleteId of [erased, kept])
       await asOwner(

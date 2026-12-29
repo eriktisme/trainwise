@@ -13,6 +13,7 @@ import api from '../workers/api/wrangler.json' with { type: 'json' }
 import consoleApi from '../workers/console/wrangler.json' with { type: 'json' }
 import isolation from '../workers/isolation/wrangler.json' with { type: 'json' }
 import jobs from '../workers/jobs/wrangler.json' with { type: 'json' }
+import support from '../workers/support/wrangler.json' with { type: 'json' }
 
 // The stack's program alone: its providers and its state store reach the network.
 vi.mock('alchemy', async (original) => ({
@@ -32,7 +33,7 @@ interface WranglerConfig {
 }
 
 const WORKERS: readonly {
-  worker: 'api' | 'jobs' | 'console' | 'isolation'
+  worker: 'api' | 'jobs' | 'console' | 'isolation' | 'support'
   deployed: string
   config: WranglerConfig
 }[] = [
@@ -40,6 +41,7 @@ const WORKERS: readonly {
   { worker: 'jobs', deployed: 'jobs', config: jobs },
   { worker: 'console', deployed: 'console-api', config: consoleApi },
   { worker: 'isolation', deployed: 'isolation', config: isolation },
+  { worker: 'support', deployed: 'support', config: support },
 ]
 
 /** What a deploy to prod would ask for, and every setting it reads on the way; nothing leaves the machine. */

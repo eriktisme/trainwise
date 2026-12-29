@@ -1,6 +1,8 @@
 import { startTestEnvironment } from '@evandam93/dev-env'
+import { sql } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { connect } from '@/domain/db/connection'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
@@ -10,12 +12,13 @@ import { asOwner } from '@/tests/jobs'
  * that no guard has been written for.
  */
 let ownerUrl: string
+let consoleTicketsUrl: string
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     with: [],
   })
-  ownerUrl = (await migratedDatabase(environment)).ownerUrl
+  ;({ ownerUrl, consoleTicketsUrl } = await migratedDatabase(environment))
 })
 
 const APP_SCHEMAS = `
@@ -24,7 +27,7 @@ const APP_SCHEMAS = `
     and nspname not like 'pg\\_%'
 `
 
-const query = (sql: string) => asOwner(ownerUrl, sql)
+const query = (text: string) => asOwner(ownerUrl, text)
 
 describe('the roles', () => {
   it('are the ones a guard covers, each login unable to bypass row-level security', async () => {
@@ -53,6 +56,13 @@ describe('the roles', () => {
       },
       {
         role: 'trainwise_console_health',
+        login: true,
+        bypass: false,
+        inherit: false,
+        unconfigured: true,
+      },
+      {
+        role: 'trainwise_console_tickets',
         login: true,
         bypass: false,
         inherit: false,
@@ -105,6 +115,13 @@ describe('the roles', () => {
         login: false,
         bypass: false,
         inherit: true,
+        unconfigured: true,
+      },
+      {
+        role: 'trainwise_support',
+        login: true,
+        bypass: false,
+        inherit: false,
         unconfigured: true,
       },
       {
@@ -215,7 +232,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_revoker', 'trainwise_season_log')
+          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_console_tickets', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_revoker', 'trainwise_season_log', 'trainwise_support')
     `)
 
     expect(offenders).toEqual([])
@@ -1075,7 +1092,7 @@ describe('the console', () => {
           p.polrelid = 'console.audit_lines'::regclass
           and (p.polcmd = 'r'
             or p.polcmd = 'a'
-            and pg_get_expr(p.polwithcheck, p.polrelid) = $$(((athlete_id IS NULL) OR ${LOOKED_AT}) AND (action <> ALL (ARRAY['read_health_data'::text, 'closed_health_data'::text])))$$)
+            and pg_get_expr(p.polwithcheck, p.polrelid) = $$(((athlete_id IS NULL) OR ${LOOKED_AT}) AND (action <> ALL (ARRAY['read_health_data'::text, 'closed_health_data'::text, 'opened_ticket'::text, 'closed_ticket'::text, 'reopened_ticket'::text])))$$)
         )
         and not (
           p.polrelid = 'outbox.messages'::regclass
@@ -1193,6 +1210,96 @@ describe("the console's health data gate", () => {
       where p.pronamespace in (${APP_SCHEMAS})
         and has_function_privilege('trainwise_console_health', p.oid, 'EXECUTE')
         and p.oid not in ('console.open_health_athlete_id()'::regprocedure, 'console.open_health_line_id()'::regprocedure, 'console.health_closes_at(timestamptz)'::regprocedure)
+    `)
+
+    expect(offenders).toEqual([])
+  })
+})
+
+// The two logins that reach what someone wrote to support: one only adds it, and one only reads it, under an audit line.
+describe('support email', () => {
+  const reachOf = async (role: string) =>
+    (await query(tablePrivileges(role, APP_SCHEMAS))).map(
+      (row) => `${row.privilege} ${row.table}: ${row.columns}`
+    )
+
+  it('is stored by a login that never reads the subject or the text', async () => {
+    expect(await reachOf('trainwise_support')).toEqual([
+      'SELECT athletes.athletes: id, user_id',
+      'INSERT support.full_hours: every column',
+      'INSERT support.messages: attachments, automatic, body, confirmed, cut, fingerprint, from_address, from_name, message_id, subject, ticket_number',
+      'SELECT support.messages: confirmed, message_id, received_at, ticket_number',
+      'INSERT support.tickets: athlete_id, automatic, confirmed, sender',
+      'SELECT support.tickets: athlete_id, closed_at, confirmed, match_tried_at, number, sender, state',
+      'UPDATE support.tickets: athlete_id, closed_at, last_mail_at, match_tried_at, state',
+    ])
+  })
+
+  it('is read by a login that reads nothing else of an Athlete', async () => {
+    expect(await reachOf('trainwise_console_tickets')).toEqual([
+      'INSERT console.audit_lines: action, athlete_id, operator, reason, ticket_number',
+      'SELECT console.audit_lines: action, at, ticket_number',
+      'SELECT support.messages: attachments, automatic, body, confirmed, cut, from_address, from_name, id, received_at, subject, ticket_number',
+      'SELECT support.tickets: athlete_id, automatic, closed_at, last_mail_at, number, opened_at, state',
+      'UPDATE support.tickets: closed_at, state',
+    ])
+  })
+
+  it('is read, and its ticket moved, only in a transaction that wrote an audit line for that ticket', async () => {
+    await query(`
+      with ticket as (
+        insert into support.tickets (sender, confirmed, automatic)
+        select 'a@example.com', true, false from generate_series(1, 2) returning number
+      )
+      insert into support.messages (ticket_number, fingerprint, from_name, confirmed, automatic, subject, body, cut, attachments)
+      select number, number::text, '', true, false, '', 'Private words', false, 0 from ticket
+    `)
+    const connection = await connect(consoleTicketsUrl, {
+      login: 'console-tickets',
+    })
+    // The emails read and the tickets moved by a transaction that asks for all of them.
+    const reached = (auditLine?: string) =>
+      connection.transaction(async (tx) => {
+        if (auditLine !== undefined) await tx.execute(sql.raw(auditLine))
+        const { rows: read } = await tx.execute<{ ticket_number: number }>(
+          sql`select ticket_number from support.messages`
+        )
+        const { rows: moved } = await tx.execute<{ number: number }>(
+          sql`update support.tickets set state = 'waiting' returning number`
+        )
+        return [read.length, moved.length]
+      })
+
+    try {
+      expect(await reached()).toEqual([0, 0])
+      expect(
+        await reached(
+          `insert into console.audit_lines (operator, action, reason, ticket_number)
+           select 'owner@example.com', 'opened_ticket', 'answering_ticket', min(number) from support.tickets`
+        )
+      ).toEqual([1, 1])
+      expect(await reached()).toEqual([0, 0])
+    } finally {
+      await connection.close()
+    }
+  })
+
+  it('gives neither login a role, nor anyone else their functions', async () => {
+    const offenders = await query(`
+      select roleid::regrole::text || ' ' || member::regrole::text as offender from pg_auth_members
+      where roleid in ('trainwise_support'::regrole, 'trainwise_console_tickets'::regrole)
+          and not (select rolsuper from pg_roles where oid = member)
+        or member in ('trainwise_support'::regrole, 'trainwise_console_tickets'::regrole)
+      union all
+      select r.rolname || ' ' || p.oid::regprocedure::text from pg_proc p, pg_roles r
+      where p.pronamespace in (${APP_SCHEMAS})
+        and not r.rolsuper and r.rolname not like 'pg\\_%'
+        and has_function_privilege(r.oid, p.oid, 'EXECUTE')
+        and (p.pronamespace = 'support'::regnamespace or r.rolname in ('trainwise_support', 'trainwise_console_tickets'))
+        and (r.rolname, p.proname) not in (
+          ('trainwise_support', 'sender'), ('trainwise_support', 'athlete_id'),
+          ('trainwise_console_tickets', 'audited_ticket')
+        )
     `)
 
     expect(offenders).toEqual([])
@@ -1614,6 +1721,16 @@ describe('the erasure', () => {
         columns: 'id, sealed',
       },
       {
+        table: 'support.tickets',
+        privilege: 'DELETE',
+        columns: 'every column',
+      },
+      {
+        table: 'support.tickets',
+        privilege: 'SELECT',
+        columns: 'athlete_id, closed_at, last_mail_at, sender',
+      },
+      {
         table: 'sync.handled_commands',
         privilege: 'DELETE',
         columns: 'every column',
@@ -1769,6 +1886,12 @@ describe('the erasure', () => {
               and pg_get_expr(p.polqual, p.polrelid) = '(id = ( SELECT athletes.current_athlete_id() AS current_athlete_id))')
             or (p.polrelid = 'athletes.account_history'::regclass
               and pg_get_expr(p.polqual, p.polrelid) = '(recorded_at < (now() - ''90 days''::interval))')
+            -- Tickets no Athlete was found for, from the erased User's addresses, and any closed, or left with no Athlete, a year ago.
+            or (p.polrelid = 'support.tickets'::regclass
+              and pg_get_expr(p.polqual, p.polrelid) in (
+                '((closed_at < (now() - ''1 year''::interval)) OR ((athlete_id IS NULL) AND (closed_at IS NULL) AND (last_mail_at < (now() - ''1 year''::interval))))',
+                '((athlete_id IS NULL) AND (sender = ANY (string_to_array(current_setting(''app.erasing_addresses''::text, true), ''\n''::text))))'
+              ))
             or (p.polrelid = 'athletes.erased_users'::regclass
               and pg_get_expr(p.polqual, p.polrelid) = '(erased_at < (now() - ''1 day''::interval))')
             -- Forgetting a send whose answer was lost, which names no Athlete, once it could make no batch.
