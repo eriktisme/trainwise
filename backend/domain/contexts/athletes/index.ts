@@ -126,6 +126,7 @@ export {
   entitlementOf,
   hasAccess,
   noAccessBy,
+  subscriptionEndedAtOf,
   storedEntitlementOf,
   type NoAccess,
   whyNoAccess,

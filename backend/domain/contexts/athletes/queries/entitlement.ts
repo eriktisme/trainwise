@@ -4,9 +4,13 @@ import {
   type Entitlement,
   endHasPassed,
 } from '@repo/contracts'
-import { eq, lte, not, or } from 'drizzle-orm'
+import { and, eq, lte, not, or } from 'drizzle-orm'
 
-import type { AthleteScope, Transaction } from '@/domain/db/connection'
+import type {
+  AthleteScope,
+  ConsoleScope,
+  Transaction,
+} from '@/domain/db/connection'
 import {
   betaEndsAt,
   hasLaunched,
@@ -146,4 +150,16 @@ export const athletesWithoutAccess = async (
     .from(entitlements)
     .where(or(not(entitlements.active), lte(entitlements.endsAt, now)))
   return rows.map(({ athleteId }) => athleteId)
+}
+
+/** For the support console: when RevenueCat's last answer says their access through a subscription ended; null while it gives access or never did. */
+export const subscriptionEndedAtOf = async ({
+  tx,
+  athleteId,
+}: ConsoleScope): Promise<Date | null> => {
+  const [ended] = await tx
+    .select({ at: entitlements.endsAt })
+    .from(entitlements)
+    .where(and(eq(entitlements.athleteId, athleteId), not(entitlements.active)))
+  return ended?.at ?? null
 }

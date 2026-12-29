@@ -14,6 +14,25 @@ export const formatTime = (at: string): string => TIME.format(new Date(at))
 
 export const formatDay = (at: string): string => DAY.format(new Date(at))
 
+const WEEKDAY = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** A calendar day, given as YYYY-MM-DD, with its weekday, such as Tuesday 29 December 2026. */
+export const formatWeekday = (day: string): string =>
+  WEEKDAY.format(new Date(day))
+
+/** The time on the 24-hour clock where the Athlete is, such as 07:05. */
+export const formatClock = (at: string, timeZone: string): string =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(at))
+
 const DATE = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'long',
