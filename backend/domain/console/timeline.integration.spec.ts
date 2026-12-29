@@ -191,7 +191,7 @@ describe('the Timeline tab', () => {
     )
     // The second Proposal was withdrawn, which nothing here says, since why can be health data.
     expect(before).toEqual([
-      '2026-12-11 subscription ended',
+      '2026-12-11 subscription access ended',
       '2026-12-10 connection intervals.icu lost',
       '2026-12-09 delivery intervals.icu 2026-12-12 failed unreachable false true',
       '2026-12-08 plan proposal declined',
@@ -286,6 +286,102 @@ describe('the Timeline tab', () => {
     expect(coach.rows[0]?.at).toBe('2026-12-01T09:41:00.000Z')
     expect(activity.rows[0]?.at).toBe('2026-06-01T09:41:00.000Z')
     expect(support.rows[1]?.at).toBe('2026-07-01T09:40:00.000Z')
+  })
+
+  it('lists the history of the account at the time of each event, and nothing twice that also stands today', async () => {
+    const athleteId = await signUp('user_with_history')
+    const hevy = { athlete_id: athleteId, provider: 'hevy' }
+    const happened = (
+      kind: string,
+      at: string | null,
+      recorded_at: string,
+      detail: Readonly<Record<string, unknown>> = {}
+    ) =>
+      insert('athletes.account_history', {
+        athlete_id: athleteId,
+        kind,
+        happened_at: at,
+        recorded_at,
+        ...detail,
+      })
+    const sent = { provider: 'hevy', delivery_date: '2026-12-09' }
+    // Told of late, and listed when it happened.
+    await happened('signed in', '2026-12-01T08:00:00Z', '2026-12-08T08:00:00Z')
+    for (const [kind, at] of [
+      ['connection made', '2026-12-02T08:00:00Z'],
+      ['connection removed', '2026-12-03T08:00:00Z'],
+      ['connection made', '2026-12-04T08:00:00Z'],
+    ] as const)
+      await happened(kind, at, at, { provider: 'hevy' })
+    await happened('subscription renewal off', null, '2026-12-05T08:00:00Z')
+    await happened(
+      'delivery failed',
+      '2026-12-06T08:00:00Z',
+      '2026-12-06T08:00:00Z',
+      { ...sent, failure: 'unreachable' }
+    )
+    await happened(
+      'delivery sent',
+      '2026-12-07T08:00:00Z',
+      '2026-12-07T08:00:00Z',
+      sent
+    )
+    await happened(
+      'subscription ended',
+      '2026-12-08T08:00:00Z',
+      '2026-12-09T08:00:00Z'
+    )
+    // What stands today: all of it in the history, but for one Delivery from before it began.
+    await insert('providers.connections', {
+      ...hevy,
+      provider_athlete_id: 'h-secret',
+      scope: '',
+      sealed_access_token: 'sealed-secret',
+      connected_at: '2026-12-04T08:00:00Z',
+    })
+    for (const [key, date, updated_at] of [
+      ['known', '2026-12-09', '2026-12-07T08:00:00Z'],
+      ['before', '2026-12-10', '2026-11-30T08:00:00Z'],
+    ])
+      await insert('providers.deliveries', {
+        ...hevy,
+        key,
+        date,
+        status: 'sent',
+        updated_at,
+      })
+    await insert('athletes.entitlements', {
+      athlete_id: athleteId,
+      active: false,
+      ends_at: '2026-12-08T08:00:00Z',
+    })
+
+    const { rows } = (await timelineOf(athleteId)).events.all
+
+    expect(
+      rows
+        .slice(1)
+        .map((event) =>
+          [
+            event.day,
+            event.kind,
+            'became' in event ? event.became : null,
+            'status' in event ? event.status : null,
+          ]
+            .filter((word) => word !== null)
+            .join(' ')
+        )
+    ).toEqual([
+      '2026-12-08 subscription ended',
+      '2026-12-07 delivery sent',
+      '2026-12-06 delivery failed',
+      '2026-12-05 subscription renewal off',
+      '2026-12-04 connection made',
+      '2026-12-03 connection removed',
+      '2026-12-02 connection made',
+      '2026-12-01 sign-in',
+      '2026-11-30 delivery sent',
+    ])
   })
 
   it('counts access that ran out and was not read again since, once a renewal had its hour', async () => {

@@ -1034,6 +1034,7 @@ describe('the console', () => {
     expect(
       privileges.map((row) => `${row.privilege} ${row.table}: ${row.columns}`)
     ).toEqual([
+      'SELECT athletes.account_history: athlete_id, delivery_date, failure, happened_at, kind, provider, recorded_at',
       'SELECT athletes.athlete_profiles: athlete_id, coach_agreed, coach_wording, time_zone',
       'SELECT athletes.athletes: every column',
       'SELECT athletes.entitlements: active, athlete_id, ends_at',

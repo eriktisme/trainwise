@@ -151,6 +151,7 @@ export {
 } from './adapters/entitlements'
 export { forgetOldHistory, recordHistory } from './adapters/account-history'
 export type { HistoryEntry } from './domain/account-history'
+export { accountHistoryOf } from './queries/account-history'
 export {
   interruptionsOf,
   medicalInterruptionsOf,

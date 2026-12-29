@@ -8,6 +8,7 @@ export const TIMELINE_KINDS = [
   'coach',
   'activity',
   'delivery',
+  'sign-in',
   'connection',
   'subscription',
   'support',
@@ -34,18 +35,32 @@ export type TimelineWhat =
       ConsoleActivity,
       'date' | 'sport'
     >)
-  /** The last change of a Delivery; what it was before is not kept. */
+  /** A Delivery that arrived or failed, or one still being sent. */
   | ({
       readonly kind: 'delivery'
       readonly provider: ConsoleConnection['provider']
-    } & Omit<ConsoleDelivery, 'at'>)
+      /** Null when not kept, so it may be a Workout or a race. */
+      readonly goalEvent: boolean | null
+    } & Omit<ConsoleDelivery, 'at' | 'goalEvent'>)
+  | { readonly kind: 'sign-in' }
   | {
       readonly kind: 'connection'
       readonly provider: ConsoleConnection['provider']
-      readonly became: 'made' | 'lost'
+      readonly became: 'made' | 'lost' | 'removed'
     }
-  /** The end of access RevenueCat gave, bought or granted, the only change of it whose time is stored. */
-  | { readonly kind: 'subscription'; readonly became: 'ended' }
+  | {
+      readonly kind: 'subscription'
+      /** `access ended` is of what RevenueCat gave, bought or granted, when it is not in the history as a subscription. */
+      readonly became:
+        | 'started'
+        | 'renewed'
+        | 'renewal off'
+        | 'renewal on'
+        | 'ended'
+        | 'access ended'
+      /** Its time is when TrainWise learned of it, since RevenueCat gave none. */
+      readonly learned: boolean
+    }
   | ({ readonly kind: 'support' } & Pick<
       AuditLine,
       'operator' | 'action' | 'reason' | 'ticketNumber'

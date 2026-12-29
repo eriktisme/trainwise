@@ -33,6 +33,14 @@ describe('an event on the Timeline', () => {
     ).toMatchObject({ detail: 'Never finished', flag: 'wrong' })
   })
 
+  it('never passes off when TrainWise learned of a change as when it happened', () => {
+    const detail = (learned: boolean) =>
+      said({ kind: 'subscription', became: 'renewal off', learned }).detail
+
+    expect(detail(true)).toBe('When TrainWise learned of it')
+    expect(detail(false)).toBeNull()
+  })
+
   it('gives the year of an Activity, which an Import may bring in long after', () => {
     expect(
       said({

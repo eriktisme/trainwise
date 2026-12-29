@@ -12,20 +12,24 @@ export const FILTER_WORDS: Readonly<Record<TimelineFilter, string>> = {
   coach: 'Coach',
   activity: 'Activities',
   delivery: 'Delivery',
+  'sign-in': 'Sign-ins',
   connection: 'Connections',
   subscription: 'Subscription',
   support: 'Support',
 }
 
-/** What an empty list says, since TrainWise keeps no history of some kinds and nothing listed must not read as nothing happened. */
+/** What an empty list says, since TrainWise keeps some kinds for 90 days only and nothing listed must not read as nothing happened. */
 export const NONE_WORDS: Readonly<Record<TimelineFilter, string>> = {
   all: 'Nothing is on record for them.',
   plan: 'No Season Plan was ever drafted.',
   coach: 'They have no turn with the Coach.',
   activity: 'No Activity is stored for them.',
-  delivery: 'No Delivery is on record.',
-  connection: 'They have no Connection now. An earlier one leaves no trace.',
-  subscription: 'No access through RevenueCat is on record as ended.',
+  delivery: 'No Delivery of the last 90 days is on record.',
+  'sign-in':
+    'No sign-in of the last 90 days is on record. The one at sign-up is never kept.',
+  connection:
+    'They have no Connection now, and none of the last 90 days is on record.',
+  subscription: 'No change to a subscription in the last 90 days is on record.',
   support: 'Nobody has looked at them.',
 }
 
@@ -57,6 +61,20 @@ const DELIVERY_WORDS = {
   sent: 'sent',
   failed: 'not sent',
   stopped: 'being sent',
+}
+
+const SUBSCRIPTION_WORDS = {
+  started: 'Subscription started',
+  renewed: 'Subscription renewed',
+  'renewal off': 'Subscription set not to renew',
+  'renewal on': 'Subscription set to renew again',
+  ended: 'Subscription ended',
+  'access ended': 'Access through RevenueCat ended',
+}
+
+const deliveryName = (goalEvent: boolean | null, date: string): string => {
+  if (goalEvent === null) return `Delivery for ${formatDate(date)}`
+  return `${goalEvent ? 'Goal Event' : 'Workout'} of ${formatDate(date)}`
 }
 
 const turnCost = (micros: number): string => {
@@ -98,7 +116,7 @@ export const said = (event: TimelineWhat | TimelineEvent): Said => {
       const { provider, date, goalEvent, status, failure, wrong } = event
       return {
         ...plain,
-        what: `${goalEvent ? 'Goal Event' : 'Workout'} of ${formatDate(date)} ${DELIVERY_WORDS[status]} to ${PROVIDER_NAMES[provider]}`,
+        what: `${deliveryName(goalEvent, date)} ${DELIVERY_WORDS[status]} to ${PROVIDER_NAMES[provider]}`,
         detail:
           failure !== null
             ? failureWords(provider, failure)
@@ -108,18 +126,24 @@ export const said = (event: TimelineWhat | TimelineEvent): Said => {
         flag: wrong ? 'wrong' : null,
       }
     }
+    case 'sign-in':
+      return { ...plain, what: 'Signed in' }
     case 'connection':
       return {
         ...plain,
         what:
-          event.became === 'made'
-            ? `${PROVIDER_NAMES[event.provider]} connected`
+          event.became !== 'lost'
+            ? `${PROVIDER_NAMES[event.provider]} ${event.became === 'made' ? 'connected' : 'disconnected by them'}`
             : `Connection to ${PROVIDER_NAMES[event.provider]}`,
         detail: event.became === 'lost' ? 'Lost' : null,
         flag: event.became === 'lost' ? 'wrong' : null,
       }
     case 'subscription':
-      return { ...plain, what: 'Access through RevenueCat ended' }
+      return {
+        ...plain,
+        what: SUBSCRIPTION_WORDS[event.became],
+        detail: event.learned ? 'When TrainWise learned of it' : null,
+      }
   }
   const { action, operator, reason, ticketNumber } = event
   const ticket = ticketNumber === null ? '' : `, ticket ${ticketNumber}`

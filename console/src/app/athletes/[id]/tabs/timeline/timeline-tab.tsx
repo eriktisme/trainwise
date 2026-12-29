@@ -141,10 +141,10 @@ const TimelinePanel = ({
       )}
       <More list={list} />
       <p className="max-w-2xl text-pretty text-muted">
-        TrainWise keeps no time for sign-ins, an earlier Connection, or a
-        subscription starting or renewing. A Delivery shows only its last
-        change, and nothing once its Workout leaves the plan or its day has
-        passed. Answers to Threshold Proposals are not listed.
+        Sign-ins, and each change of a Connection, a subscription or a Delivery,
+        are kept for 90 days, from when TrainWise began recording them. Of
+        anything before that, only what still stands is listed. Answers to
+        Threshold Proposals are not listed.
       </p>
     </div>
   )

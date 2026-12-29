@@ -502,7 +502,7 @@ A message relayed more than two days ago and neither handled nor dead was lost: 
 
 ### The nightly run
 
-At 03:30 UTC a Cron Trigger starts one Workflow for the night, which forgets old messages and erased Users, then records one message per real Athlete for each thing kept current, such as their Thresholds, their Workouts on the watch and their Forecasts.
+At 03:30 UTC a Cron Trigger starts one Workflow, which forgets old messages, account history and erased Users, then records a message per real Athlete for each thing kept current, such as their Thresholds, their Workouts on the watch and their Forecasts.
 One each means a failure for one Athlete is retried on its own.
 The work for a Provider leaves out an Athlete whose Connection is [lost](domain/contexts/providers/README.md#a-lost-connection); [matching](domain/contexts/training/README.md#matching-activities-to-workouts) does not, since a Workout can be missed without a Connection.
 

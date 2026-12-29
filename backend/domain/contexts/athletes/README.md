@@ -25,9 +25,8 @@ A User whose Athlete is real is refused one, so a person's own training is never
 ## Availability and Interruptions
 
 A plan has to fit the Athlete's life, so the Training Engine needs to know when they can usually train and when they cannot.
-Availability says how much and when they can usually train.
 An Interruption is a dated period that limits training below that, such as a holiday, a busy week at work or an injury.
-The app calls it time off; the code says Interruption, as [`GLOSSARY.md`](../../../../GLOSSARY.md) does.
+The app calls it time off.
 
 Nothing here rebuilds a plan: the Training Engine reads these when it plans, and its [README](../../engine/README.md#interruptions-and-restrictions) says what each does to a plan.
 
@@ -39,7 +38,7 @@ Nothing here rebuilds a plan: the Training Engine reads these when it plans, and
 - **Removing is for a mistake**, and deletes the row, health data included, so it leaves no trace.
 - **Dates are calendar days where the Athlete is, and are never compared with today on the server**, which may not know their [time zone](#time-zone) and never knows how long a Command waited on an offline phone.
 - **A change that leaves out a field an older app does not know keeps the stored one**, so an older phone never resets the choice to ease back in or the Sports Still Possible.
-  Tests: `keeps the stored choice when a change leaves it out` and `keeps the stored Sports when a change leaves them out`.
+  Test: `keeps the stored choice when a change leaves it out`.
 - **Two phones** follow the rules in [`sync`](../sync/README.md#two-phones): time off is never lost to a race between them, and a late limit that asks for more rest stays beside the newer one.
 
 ### Health data
@@ -49,16 +48,14 @@ An illness, injury or surgery is health data.
 - **An Interruption holds no notes**, never the Athlete's own words, only what it is and when, and what it still allows.
 - **No query across athletes reads it**, or Availability.
   Test: `cannot read Availability or Interruptions`.
-- **An operator may read one Athlete's only through [the health data gate](../../console/README.md#the-health-data-gate)**, which says who may, and for how long.
+- **An operator may read one Athlete's only through [the health data gate](../../console/README.md#the-health-data-gate)**.
 - **Nothing of it reaches a refusal, a log line or Sentry.** A refusal names the broken rule, a failed Command is reported by its name, and the `sync` ledger keeps each Command's answer, never its payload.
-  An error is reported as [Errors and Sentry](../../../README.md#errors-and-sentry) describes.
 
 ## Chosen Sports
 
 A plan should train what the Athlete wants to train, not only what they trained before, so they choose their Sports: running, cycling, strength and mobility.
 
 - **At least one of running and cycling**, since strength and mobility are planned around the runs and rides.
-  The phone holds the same rule, so a refused choice never shows.
 - **Strength and the gym are two things.** Choosing strength says the Athlete wants it; the gym in their Availability says what equipment they have.
 - **An app too old to know the Strength Focus never resets it.**
   Test: `keeps the Strength Focus when an older app sends none, and changes it when one arrives`.
@@ -76,7 +73,6 @@ The Athlete decides how the Coach reaches them and what it does unasked, as sect
 - **Matching and measuring always run**, since the plan and the app's Progress tab read them.
 - **Whatever the Athlete asks for always works**, such as reporting pain or changing a Workout.
 - **Two phones that changed different settings both keep theirs.**
-  Test: `both keep the Coach Settings they changed, the newer change of one winning`.
 
 ## Time zone
 
@@ -105,11 +101,9 @@ The app asks, as [`mobile/README.md`](../../../../mobile/README.md#consents) des
 - **When and to which words.** Each answer is kept with when the Athlete gave it and the version of the words they saw, `CONSENT_WORDING`, so a later change of words can ask again.
   Test: `keeps when an answer was first given, when the same one arrives again`.
 - **Health data is withdrawn only by deleting the account**, which erases what it allowed.
-  Test: `refuses withdrawing the health data agreement, which only deleting the account does`.
 - **Without the health data consent, none of their training or wellness is read.**
   Connecting Intervals.icu starts no Import, one already running stops at its next page, and every job that would read training or wellness from Intervals.icu or Hevy finds no Connection.
   Apple Health's summaries are refused for now, so the same ones are taken once the Athlete agrees.
-  Test: `keeps no Apple Health summary until the Athlete agrees to the use of their health data, then takes the same one`.
 - **Sending Workouts to the watch and to Hevy goes on without it**, since that reads nothing about them.
 - **An Athlete who connected before agreeing** gets the Activities they did lately from the [nightly catch-up](../providers/README.md#the-nightly-catch-up) once they agree, not a whole Import.
 
@@ -119,7 +113,6 @@ An Athlete who did not allow TrainWise to learn how they use the app expects not
 
 - **`trackedUserOf` is the one check before the server sends PostHog anything about an Athlete.** Every event takes its user ID from it, so an event cannot be sent without asking.
 - **Only the Athlete's own Allow allows it**, and a Synthetic Athlete never does.
-  Test: `never lets the server send about a Synthetic Athlete, whatever they answered`.
 - **The iPhone's tracking setting is not consent.** Older builds sent it as `setTrackingChoice`, which the API still accepts, for their outboxes, and keeps nothing from.
   Test: `lets the server send about an Athlete only once they allowed it, never on the iPhone’s setting`.
 
@@ -145,7 +138,6 @@ An Athlete wants to see months of work paying off, so TrainWise keeps how each T
 - **A value Intervals.icu no longer holds adds nothing**, so the history keeps the last one it had.
   Test: `keeps nothing when no value moved, and nothing for a value the Provider dropped`.
 - **For anyone who connects now, it starts at the first copy from Intervals.icu**, with each Threshold held then, dated when Intervals.icu says that Sport's settings last changed, or at the copy when it does not say.
-  An Activity's own Threshold would reach further back, but may not be the one in force then.
 
 ## Entitlements
 
@@ -157,6 +149,16 @@ RevenueCat knows who has paid, and TrainWise keeps what it says of each Athlete.
   Tests: `stores what RevenueCat's API says, not what the webhook says` and `still counts a trial that ended, also one only the webhook told of`.
 - **The app can ask at once**, and the nightly run asks for everyone without access.
 - **A customer RevenueCat does not have changes nothing**.
+
+## Account history
+
+`account_history` keeps each sign-in, Connection made, lost or removed, change of a subscription, and Delivery that arrived or failed, for when an Athlete asks for help.
+It lives here because other contexts may call this one, which calls none of theirs.
+
+- **A row is only ever added**, through `recordHistory`, in the transaction of the change itself.
+- **Only closed lists**: no free text, no other service's ID, and no place or device.
+- **RevenueCat does not say when an Athlete cancelled**, so `happened_at` is then null, never when TrainWise learned it.
+- **The sign-in at sign-up is missing**, since the User has no Athlete yet.
 
 ## Export Tokens
 
@@ -185,9 +187,11 @@ None is recorded as the owner's choice, so each is a default.
 | Every other Coach Setting                 | On, until they turn it off             | `DEFAULT_COACH_SETTINGS`                          |
 | How long access outlasts a failed renewal | 16 days                                | `GRACE_PERIOD_DAYS`, and App Store Connect        |
 | How long an Export Token lasts            | 90 days from making or renewing it     | `EXPORT_TOKEN_DAYS`                               |
+| How long the account's history is kept    | 90 days                                | `HISTORY_DAYS`, and the policy that deletes       |
 
 ## Owner choices
 
+- The account's history is kept for 90 days (`HISTORY_DAYS`).
 - A busy period, for work, family and the rest of life, is a type of time off of its own, at the owner's request (`INTERRUPTION_TYPES`).
 - Check-ins have a Notification switch of their own, and with it off a Check-in still waits on Home (`notifyCheckIns`).
 - The Coach is asked about separately from health data, so an Athlete can use TrainWise without the Coach (`agreedToCoach`).
