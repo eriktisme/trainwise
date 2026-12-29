@@ -499,7 +499,7 @@ The API asks Brevo to send its double opt-in email, and Brevo's webhook tells it
 
 The support console at `console.trainwise.dev` opens only for you, on a Mac enrolled in the account's Zero Trust team, as [console/README.md](../console/README.md) explains.
 The deploy makes the team's login, the device check, the Access applications and the Gateway rule; it needs only the one email they let in.
-It also makes the console's two database logins, one of them only for health data, and a Hyperdrive for each, with passwords it generates, so there is nothing to set for those.
+It also makes the console's three database logins, one of them only for health data and one only for support email, and a Hyperdrive for each, with passwords it generates, so there is nothing to set for those.
 
 1. Keep the email you sign in to the console with:
 
@@ -712,6 +712,21 @@ eas env:create --environment production --name EXPO_PUBLIC_APP_STORE_ID --visibi
    Once step 10 has deployed the API, set it to Active and send a test event, which must be answered with a 200.
 
 Step 9 hands all five to the deploy.
+
+## 8j. Support email: Email Routing
+
+An email to `support@trainwise.dev` becomes a ticket in the console once Cloudflare hands it to the `support` Worker, as [the support README](domain/support/README.md) explains.
+The deploy makes the Worker, its database login and its Hyperdrive; only you can turn on the domain's email.
+A deploy works without these steps, and until they are done no email arrives.
+Do them after the first deploy, since the rule needs the Worker to exist.
+
+1. In the Cloudflare dashboard, open **Compute**, **Email Service**, **Email Routing**, choose **Onboard Domain** and pick `trainwise.dev`.
+   Let it add the records it lists: the domain's MX records, an SPF record and a DKIM record.
+   If it says another mail service's MX records are there, stop: adding these would take that service's email over.
+2. Under the domain's **Routing rules**, create a custom address `support`, choose **Send to a Worker**, and pick the deploy's `support` Worker.
+   Leave the catch-all rule off, so only this address is taken in.
+3. Wait for the records, usually 5 to 15 minutes and at most a day, then send an email from an address of your own to `support@trainwise.dev`.
+   It then shows under **Tickets** in the console.
 
 ## 9. GitHub: fill in the production Environment
 

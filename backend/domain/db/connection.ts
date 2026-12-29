@@ -26,9 +26,17 @@ export interface ConnectOptions {
    * `jobs` for the jobs Worker's login, which inherits nothing, so acting for
    * a User takes the API's role for its one transaction; `console` for the
    * support console's, which reads one Athlete at a time and holds no role;
-   * `console-health` for its health data gate's, which reads only what is open.
+   * `console-health` for its health data gate's, which reads only what is open;
+   * `support` for the support Worker's, which stores email for one sender at a
+   * time; `console-tickets` for the console's, which reads tickets alone.
    */
-  readonly login?: 'api' | 'jobs' | 'console' | 'console-health'
+  readonly login?:
+    | 'api'
+    | 'jobs'
+    | 'console'
+    | 'console-health'
+    | 'support'
+    | 'console-tickets'
   /** Called for every statement sent to Postgres, so a request can say how many round trips it took. */
   readonly onStatement?: () => void
 }
@@ -143,6 +151,29 @@ export interface HealthConnection {
   ) => Promise<T | undefined>
 }
 
+/** Who sent an email: the address it names, and the User Clerk has for it, which may be neither theirs nor there. */
+export interface Sender {
+  readonly address: string | null
+  readonly userId: string | null
+}
+
+/** The support Worker's login, trainwise_support. */
+export interface SupportConnection {
+  readonly ping: () => Promise<void>
+  readonly close: () => Promise<void>
+  readonly forSender: <T>(
+    sender: Sender,
+    work: (tx: Transaction) => Promise<T>
+  ) => Promise<T>
+}
+
+/** The login the console reads tickets with, trainwise_console_tickets. */
+export interface TicketsConnection {
+  readonly ping: () => Promise<void>
+  readonly close: () => Promise<void>
+  readonly transaction: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>
+}
+
 // One statement, so one round trip; set_config is transaction-local, so it never reaches the next transaction on a pooled connection.
 const nameForUser = (userId: string, lock: UserLock): SQL =>
   lock === 'exclusive'
@@ -156,6 +187,10 @@ const nameForConsole = (
   operator = ''
 ): SQL =>
   sql`select set_config('app.console_athlete_id', ${athleteId}, true), set_config('app.console_user_id', ${userId}, true), set_config('app.console_operator', ${operator}, true)`
+
+// Shares the User's lock, as every transaction for them does, so no ticket is matched to an Athlete being erased.
+const nameForSupport = ({ address, userId }: Sender): SQL =>
+  sql`select pg_advisory_xact_lock_shared(hashtextextended(${userId ?? ''}, 0)), set_config('app.support_sender', ${address ?? ''}, true), set_config('app.support_user_id', ${userId ?? ''}, true)`
 
 const isThere = async (tx: Transaction): Promise<boolean> => {
   const { rows } = await tx.execute<{ id: string }>(
@@ -204,12 +239,27 @@ export function connect(
 ): Promise<HealthConnection>
 export function connect(
   url: string,
+  options: ConnectOptions & { readonly login: 'support' }
+): Promise<SupportConnection>
+export function connect(
+  url: string,
+  options: ConnectOptions & { readonly login: 'console-tickets' }
+): Promise<TicketsConnection>
+export function connect(
+  url: string,
   options?: ConnectOptions & { readonly login?: 'api' }
 ): Promise<Connection>
 export async function connect(
   url: string,
   options: ConnectOptions = {}
-): Promise<Connection | JobsConnection | ConsoleConnection | HealthConnection> {
+): Promise<
+  | Connection
+  | JobsConnection
+  | ConsoleConnection
+  | HealthConnection
+  | SupportConnection
+  | TicketsConnection
+> {
   const client = new Client({ connectionString: url })
   await client.connect()
   // Every statement, Drizzle's and the transaction's own begin and commit, goes through the client's query.
@@ -324,6 +374,15 @@ export async function connect(
           operator
         ),
     }
+  if (options.login === 'support')
+    return {
+      ping,
+      close,
+      forSender: (sender, work) =>
+        inTransaction([nameForSupport(sender)], work),
+    }
+  if (options.login === 'console-tickets')
+    return { ping, close, transaction: (work) => inTransaction([], work) }
   const shared: AnyConnection = {
     ping,
     asRelay: (work) =>

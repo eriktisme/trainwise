@@ -384,6 +384,17 @@ export {
   type TimelineTab,
   type TimelineWhat,
 } from './console-timeline'
+export {
+  type Ticket,
+  TICKET_STATES,
+  TicketFilter,
+  type TicketMessage,
+  TicketMove,
+  TicketNumber,
+  type TicketsPage,
+  type TicketState,
+  type TicketSummary,
+} from './console-tickets'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'

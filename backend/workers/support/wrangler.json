@@ -1,0 +1,30 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "trainwise-support",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "triggers": {
+    "crons": ["0 3 * * *"]
+  },
+  "ratelimits": [
+    {
+      "name": "CLERK_LIMIT",
+      "namespace_id": "1011",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "DATABASE_URL": "",
+    "SENTRY_DSN": "",
+    "CLERK_API_URL": "",
+    "CLERK_SECRET_KEY": ""
+  }
+}

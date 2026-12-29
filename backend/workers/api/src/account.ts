@@ -17,6 +17,7 @@ import {
   ClerkWebhookSecretMalformed,
   clerkWebhookOf,
   deleteClerkUser,
+  verifiedAddressesOf,
 } from '@/domain/platform/clerk'
 import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
@@ -62,6 +63,32 @@ const unavailable = (
     'Retry-After': String(retryAfterSeconds),
   })
 
+const clerkFailed = (
+  c: Context<V1>,
+  failure:
+    | { readonly outcome: 'unavailable'; readonly retryAfterSeconds?: number }
+    | { readonly outcome: 'refused'; readonly status: number }
+) => {
+  if (failure.outcome === 'unavailable') {
+    log({
+      service: SERVICE,
+      event: 'erasure delayed',
+      reason: 'clerk unavailable',
+    })
+    return unavailable(c, failure.retryAfterSeconds)
+  }
+  // A refusal is TrainWise's fault, such as a revoked key, so it is reported; the status names no one.
+  log({
+    service: SERVICE,
+    event: 'erasure failed',
+    reason: `clerk refused ${failure.status}`,
+  })
+  Sentry.captureException(new ClerkRefused(failure.status), {
+    contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
+  })
+  return unavailable(c)
+}
+
 /*
  * Erases the signed-in person's account, as domain/erasure/README.md
  * describes: the token is revoked, or kept to revoke later, and every row deleted in the jobs Worker,
@@ -76,8 +103,19 @@ export const eraseAccount = async (c: Context<V1>) => {
   const athlete = await athleteNow()
   if (athlete?.synthetic === true)
     return c.json(ErasureRefusal.parse({ error: 'synthetic athlete' }), 403)
+  const clerkSettings = {
+    apiUrl: c.env.CLERK_API_URL,
+    secretKey: c.env.CLERK_SECRET_KEY,
+  }
   if (athlete !== undefined) {
-    const erasure = await c.env.ERASURE.erase(athlete.id, userId)
+    // Read while Clerk still has them, since support email is found by the address it came from.
+    const known = await verifiedAddressesOf(clerkSettings, userId)
+    if (known.outcome !== 'found') return clerkFailed(c, known)
+    const erasure = await c.env.ERASURE.erase(
+      athlete.id,
+      userId,
+      known.addresses
+    )
     if (erasure.outcome === 'unavailable') {
       if (erasure.refused === undefined)
         log({
@@ -104,30 +142,8 @@ export const eraseAccount = async (c: Context<V1>) => {
       return unavailable(c)
     }
   }
-  const clerk = await deleteClerkUser(
-    { apiUrl: c.env.CLERK_API_URL, secretKey: c.env.CLERK_SECRET_KEY },
-    userId
-  )
-  if (clerk.outcome === 'unavailable') {
-    log({
-      service: SERVICE,
-      event: 'erasure delayed',
-      reason: 'clerk unavailable',
-    })
-    return unavailable(c, clerk.retryAfterSeconds)
-  }
-  if (clerk.outcome === 'refused') {
-    // A refusal is TrainWise's fault, such as a revoked key, so it is reported; the status names no one.
-    log({
-      service: SERVICE,
-      event: 'erasure failed',
-      reason: `clerk refused ${clerk.status}`,
-    })
-    Sentry.captureException(new ClerkRefused(clerk.status), {
-      contexts: { [ROUTE_CONTEXT]: { pattern: routePath(c) } },
-    })
-    return unavailable(c)
-  }
+  const clerk = await deleteClerkUser(clerkSettings, userId)
+  if (clerk.outcome !== 'deleted') return clerkFailed(c, clerk)
   log({ service: SERVICE, event: 'account erased' })
   return c.json(ErasedAccount.parse({ status: 'erased' }))
 }

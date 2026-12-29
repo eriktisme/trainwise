@@ -11,7 +11,8 @@ export interface SearchPorts {
   ) => Promise<Exclude<ClerkLookup, { readonly outcome: 'refused' }>>
   /** Reads the Athlete and writes the search's audit line in one transaction; undefined, and no line, when there is none. */
   readonly look: (who: Looked) => Promise<ConsoleAthlete | undefined>
-  /** Writes the audit line of a search that found no one, or that Clerk could not settle. */
+  readonly isTicket: (ticketNumber: number) => Promise<boolean>
+  /** Writes the audit line of a search that found no one, but perhaps a Ticket, or that Clerk could not settle. */
   readonly foundNoOne: () => Promise<void>
 }
 
@@ -28,6 +29,11 @@ export const searchAthlete = async (
   }
   const query = readSearchQuery(typed)
   if (query.kind === 'other') return { outcome: 'not a query' }
+  if (query.kind === 'ticket') {
+    if (!(await ports.isTicket(query.ticketNumber))) return none('not found')
+    await ports.foundNoOne()
+    return { outcome: 'ticket', ticketNumber: query.ticketNumber }
+  }
   let who: Looked | undefined
   if (query.kind === 'athlete') who = { athleteId: query.athleteId }
   if (query.kind === 'email') {
@@ -40,7 +46,6 @@ export const searchAthlete = async (
     if (user.outcome === 'unavailable') return none('unavailable')
     if (user.outcome === 'found') who = { userId: user.userId }
   }
-  // A ticket number finds no one until tickets exist.
   const athlete = who && (await ports.look(who))
   return athlete === undefined
     ? none('not found')

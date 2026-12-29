@@ -45,7 +45,11 @@ export type ApiEnv = Env & {
   }
   // The jobs Worker's Erasure entrypoint, which revokes through the Intervals.icu budget and deletes as trainwise_erasure.
   readonly ERASURE: {
-    readonly erase: (athleteId: string, userId: string) => Promise<Erasure>
+    readonly erase: (
+      athleteId: string,
+      userId: string,
+      addresses: readonly string[]
+    ) => Promise<Erasure>
   }
   // The jobs Worker's IntervalsCalendar entrypoint, which deletes TrainWise's events still to come through the Intervals.icu budget.
   readonly CALENDAR: {

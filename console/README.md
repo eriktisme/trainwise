@@ -52,7 +52,7 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **Owner only, with no roles.**
   The console is built for one operator; a second person, and a Support role, is a decision still to make.
 - **One search, on every page.**
-  The top bar's field takes an exact email, an Athlete id or a ticket number, with the reason for looking, and shows the one Athlete it finds or that there is none; [the backend's README](../backend/README.md#finding-an-athlete) has the rules.
+  The top bar's field takes an exact email, an Athlete id or a ticket number, with the reason for looking, and shows the one Athlete or Ticket it finds or that there is none; [the backend's README](../backend/README.md#finding-an-athlete) has the rules.
   It submits as a POST, so an email never reaches a URL, a log or the browser's history.
   Pressing the Athlete it found opens them at once for the reason and ticket number of that search, as a second look with its own line.
   An answer shows only beside the query and reason it was asked with, so changing either takes it away.
@@ -69,7 +69,11 @@ It was Casefile's until 22 December 2026, when Casefile left the account.
 - **An Athlete's page puts what is wrong first.**
   Five [checks](../backend/domain/console/README.md#the-checks) stand above the tabs: can the Coach answer, are all their Activities arriving, is Delivery working, is the plan in order, and do they have access.
   One that fails, or could not be checked, is open with its evidence, and a failing one with one fix that exists today; those that pass fold into one line.
-  The header shows no name, since TrainWise stores none, and no app version or open ticket yet.
+  The header shows no name, since TrainWise stores none, and no app version yet.
+- **A [Ticket](../backend/domain/support/README.md) opens with one press,** in the list or the search, which writes an Audit Line whose reason is the Ticket itself.
+  Its address loaded any other way reads nothing until Open is pressed.
+  The Tickets page lists numbers and times, never who wrote or what.
+  The Athlete whose address it came from opens beside it with one press, recorded for that Ticket, under a line saying that an address does not prove who wrote.
 - **Actions stand below the checks they change.**
   Each confirms the reason the page was opened for, then says whether [the job](../backend/domain/console/README.md#doing-something-again) ran and what its check says now against before.
   Raising the Spend Cap also asks for the new cap, with none chosen, and says what the Athlete has cost so far and that it is a loss on them.

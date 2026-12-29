@@ -26,5 +26,8 @@ export const ACTION_WORDS: Readonly<Record<AuditAction, string>> = {
   asked_for_delivery: 'Asked to deliver the Week again',
   asked_for_access: 'Asked to fetch the subscription again',
   ran_checks_again: 'Ran the checks again',
+  opened_ticket: 'Opened the ticket',
+  closed_ticket: 'Closed the ticket',
+  reopened_ticket: 'Opened the ticket again',
   asked_to_raise_spend_cap: 'Asked to raise the Spend Cap',
 }

@@ -2,8 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
+import { OpenedByPress } from '../../opened'
 import { Athlete } from './athlete'
-import { FromSearch } from './opened-athletes'
 
 vi.mock('cloudflare:workers', () => ({ env: {} }))
 
@@ -13,11 +13,11 @@ const unchecked = { outcome: 'could not check', why: 'timed out' } as const
 const shown = (id: string) =>
   renderToStaticMarkup(
     createElement(
-      FromSearch,
+      OpenedByPress,
       {
         value: {
-          byId: {
-            [found]: {
+          byPath: {
+            [`/athletes/${found}`]: {
               status: 'opened',
               at: 1,
               why: { reason: 'incident', ticketNumber: 12 },

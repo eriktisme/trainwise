@@ -128,6 +128,34 @@ export const findClerkUserByEmail = async (
     : { outcome: 'found', userId: owner.id }
 }
 
+export type ClerkAddresses =
+  | { readonly outcome: 'found'; readonly addresses: readonly string[] }
+  | { readonly outcome: 'unavailable'; readonly retryAfterSeconds?: number }
+  | { readonly outcome: 'refused'; readonly status: number }
+
+/** Every address the User has proved theirs, in lower case; none for a User Clerk does not have. */
+export const verifiedAddressesOf = async (
+  settings: ClerkSettings,
+  userId: string,
+  fetcher: typeof fetch = fetch
+): Promise<ClerkAddresses> => {
+  const user = await getFromClerk(
+    settings,
+    `/v1/users/${encodeURIComponent(userId)}`,
+    ClerkUser,
+    fetcher
+  )
+  if (user.outcome === 'refused' && user.status === 404)
+    return { outcome: 'found', addresses: [] }
+  if (user.outcome !== 'got') return user
+  return {
+    outcome: 'found',
+    addresses: user.body.email_addresses
+      .filter(({ verification }) => verification?.status === 'verified')
+      .map((address) => address.email_address.toLowerCase()),
+  }
+}
+
 export type WaitlistLookup =
   | { readonly outcome: 'on waitlist' }
   | { readonly outcome: 'not on waitlist' }

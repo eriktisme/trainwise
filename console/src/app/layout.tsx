@@ -3,8 +3,8 @@ import favicon from '@repo/brand/logo/favicon.svg?url'
 import type { ReactNode } from 'react'
 import { preload } from 'react-dom'
 
-import { OpenedAthletes } from './athletes/[id]/opened-athletes'
 import './globals.css'
+import { OpenedPages } from './opened'
 
 export const metadata = {
   title: 'TrainWise console',
@@ -19,7 +19,7 @@ const RootLayout = ({ children }: { readonly children: ReactNode }) => {
   return (
     <html lang="en">
       <body className="m-0 min-h-screen bg-background font-sans text-foreground antialiased">
-        <OpenedAthletes>{children}</OpenedAthletes>
+        <OpenedPages>{children}</OpenedPages>
       </body>
     </html>
   )
