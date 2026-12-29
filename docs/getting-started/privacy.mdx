@@ -203,7 +203,7 @@ You can also make a token there, so a script of your own can fetch the same copy
 
 ## Download everything
 
-**Download everything** in the account menu gives you everything TrainWise keeps about you, as one JSON file:
+**Export your data** in the account menu has **Download everything**, which gives you what TrainWise keeps about you as one JSON file:
 
 - your email, your profile, thresholds and zones, and your answers about privacy
 - your goal events, availability and time off
@@ -212,24 +212,37 @@ You can also make a token there, so a script of your own can fetch the same copy
 - your sleep, heart rate, HRV and other health values, your check-ins and the pain you reported
 - what you asked the Coach, what it answered, and any month TrainWise raised your limit for it
 - your connections, what TrainWise sent to them, your subscription and the history of your account
-- the emails you sent to support, and the replies to them
+- the emails you sent to support, and the replies to them, with a note at a reply that may not have arrived
+- each time someone at TrainWise opened your account or did something for you: when, what and why, without who it was
 
 Left out:
 
-- support emails from an address that was not confirmed, or that is not on your account now, and the replies to those, because TrainWise cannot tell whose they are; ask for them at support@trainwise.dev
+- support emails from an address that was not confirmed, or that is not on your account now, and the replies to those, because TrainWise cannot tell whose they are
+- support emails TrainWise has not linked to your account yet, and replies that could not be sent
+- the address you gave for the season log, which is tied to no account
 - the keys to your Intervals.icu and Hevy accounts, and your token for scripts
 - the notes the Coach works from, and what its answers cost TrainWise
-- TrainWise's own records of background work, and of when someone at TrainWise opened your account to help you
+- TrainWise's own records of background work
 
-What PostHog, Sentry, Grafana Cloud, RevenueCat and Brevo keep is not in the file either.
+For a support email that is not in the file, write to support@trainwise.dev.
 
-1. Open the account menu and tap **Download everything**.
-2. Tap **Download**.
+What other services keep is not in the file either:
+
+- Clerk, which handles your sign-in; the file has only your email addresses from it
+- Anthropic, which gets what the Coach needs to answer
+- Cloudflare, which carries the emails to and from support
+- RevenueCat, PostHog, Sentry, Grafana Cloud and Brevo
+
+1. Open the account menu and tap **Export your data**.
+2. Tap **Download everything**.
 3. Choose where it goes, such as **Save to Files**.
 
 The file is made on TrainWise's server, so it needs a signal, and years of training can take a minute.
 It holds your health data, so save it somewhere only you can open.
+You can leave the screen meanwhile: the share sheet opens once the file is ready.
 TrainWise removes its own copy from your phone once you close the share sheet.
+
+If you stop during setup, tap **Leave TrainWise** to find the same download there.
 
 ## Delete your account
 

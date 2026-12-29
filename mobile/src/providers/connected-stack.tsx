@@ -257,12 +257,13 @@ export function ConnectedStack() {
           />
         </Stack.Protected>
         {/* Open whether or not Intervals.icu is connected, since anyone may take or erase what TrainWise keeps about them. */}
+        <Stack.Screen name="export" />
         <Stack.Screen name="download-everything" />
         <Stack.Screen
           name="delete-account"
           options={{ gestureEnabled: false }}
         />
-        {/* The ways out for an Athlete who does not agree to their health data being used. */}
+        {/* The ways out for an Athlete who stops during setup. */}
         <Stack.Screen
           name="leave-trainwise"
           options={{

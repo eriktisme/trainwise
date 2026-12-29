@@ -34,13 +34,13 @@ There is no free text, ever, since free text gathers personal data: a search rec
   `trainwise_console` may add a line and read them all, `trainwise_console_health` may add only that it read or closed what is open, `trainwise_console_tickets` only what was done to a [Ticket](../support/README.md), and none holds `UPDATE`, `DELETE` or `TRUNCATE`.
   A line names the Athlete the same transaction looks at, or no one, so it cannot be about somebody else.
   The database's owner can still change anything, as with every table.
+- **The Athlete's [Data Copy](../data-copy/README.md) shows their lines,** without the operator.
 - **No reason nobody gave.**
   Every look takes its reason as an argument with no default, and the console asks for it with nothing chosen.
 - **An erased Athlete's lines stay and point to no one.**
   The erasing transaction moves all their lines to one random ID, so the log can still say that the same person was looked at twice, as [erasing an account](../erasure/README.md#the-audit-log) describes.
 
-Reading the audit log itself writes no line, since it shows no athlete's data.
-Opening the Audit tab of one Athlete does, and each older page read there is another look, so another line.
+Reading the audit log itself writes no line, since it shows no athlete's data; opening one Athlete's Audit tab does, as does each older page.
 
 ## The checks
 
@@ -145,7 +145,7 @@ When a question cannot be answered without it, an operator opens one Athlete's f
 
 ## Adding a look or an action
 
-1. Add its name to `AUDIT_ACTIONS`, and its words to `ACTION_WORDS` in the console, which fails to type-check until you do.
+1. Add its name to `AUDIT_ACTIONS`, and its words to `ACTION_WORDS` in the console and `DONE` in `copier.ts`, which fail to type-check until you do.
 2. Take `operator` and `why` as the first arguments of the method on `ConsoleBackend`.
 3. Call `recordAudit` first in the transaction that reads or changes the Athlete, which `lookAt` in `look.ts` does for a look.
 

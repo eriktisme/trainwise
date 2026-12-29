@@ -2,15 +2,19 @@ import { AthleteExport } from '@repo/contracts'
 import * as Sharing from 'expo-sharing'
 
 import { type ApiResult, callApi } from '@/api/client'
+import type { NotCopied } from '@/data-copy/data-copy'
 
-import { fileToShare, removeSharedFiles, shareJson } from './share-file'
+import { fileToShare, shareJson } from './share-file'
 import { fileNameOn } from './wording'
 
-/** Why no copy was shared: no signal, or TrainWise did not answer. */
-export type NotShared = 'offline' | 'failed'
-
-const notSharedOf = (result: Extract<ApiResult<never>, { ok: false }>) =>
-  result.reason === 'offline' ? 'offline' : 'failed'
+const notSharedOf = (
+  result: Extract<ApiResult<never>, { ok: false }>
+): NotCopied =>
+  result.reason === 'offline'
+    ? 'offline'
+    : result.reason === 'rate limited'
+      ? 'too many'
+      : 'failed'
 
 /*
  * Asks TrainWise for the Athlete's whole Export, writes it to a temporary
@@ -18,17 +22,18 @@ const notSharedOf = (result: Extract<ApiResult<never>, { ok: false }>) =>
  * goes: Files, Mail or AirDrop.
  */
 export const shareExport = async (
-  today: Date
-): Promise<NotShared | undefined> => {
+  today: Date,
+  wanted: () => boolean
+): Promise<NotCopied | undefined> => {
   if (!(await Sharing.isAvailableAsync())) return 'failed'
   const exported = await callApi('/v1/export', AthleteExport)
   if (!exported.ok) return notSharedOf(exported)
-  const file = fileToShare(fileNameOn('trainwise-export', today))
+  const { file, remove } = fileToShare(fileNameOn('trainwise-export', today))
   try {
     await file.write(`${JSON.stringify(exported.data, null, 2)}\n`)
-    await shareJson(file, 'Share your TrainWise export')
+    if (wanted()) await shareJson(file, 'Share your TrainWise export')
   } finally {
-    removeSharedFiles()
+    remove()
   }
   return undefined
 }

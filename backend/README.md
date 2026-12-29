@@ -268,7 +268,7 @@ Every table has row-level security switched on, forced, and policies: rules Post
 A query that forgets to filter still gets only those rows, and a record another athlete owns is answered "not found", the same as one that does not exist.
 
 - **The login.** The API connects as `trainwise_worker`, which owns no table, cannot bypass row-level security and is a member of `trainwise_api`, the role the grants and policies name.
-  For the season log it takes `trainwise_season_log`, and for a Data Copy's support email `trainwise_copy`, only then.
+  For the season log it takes `trainwise_season_log`, and for part of a Data Copy `trainwise_copy`, only then.
   Only migrations run as the owner, which bypasses the policies.
 - **One transaction per request.** Its first statement names the signed-in User in a setting that ends with the transaction, so a query outside one sees no User and no rows.
 - **The database works out the Athlete.** A policy asks `athletes.current_athlete_id()`, which derives the Athlete from that User, never trusting an Athlete ID the code chose.

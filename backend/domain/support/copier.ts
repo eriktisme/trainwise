@@ -1,30 +1,13 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { QueryBuilder } from 'drizzle-orm/pg-core'
 
-import { type CopiedTable, copied, type Copier } from '@/domain/db/copier'
+import { asCopyRole, copied, type Copier } from '@/domain/db/copier'
 
-import { ticketMessages, ticketReplies, tickets } from './tables'
+import { sendings, ticketMessages, ticketReplies, tickets } from './tables'
 
 /** What the Data Copy says beside the Tickets. */
 export const SUPPORT_NOTE =
-  'The emails you sent to support, and the replies to them. Emails from an address that was not confirmed, or that is not on your account now, are left out with their replies, because TrainWise cannot tell whose they are. You can ask for them at support@trainwise.dev.'
-
-/*
- * Only trainwise_copy may read support email for the Athlete, so it is taken
- * for this one read and given back, with the addresses its policy asks for.
- */
-const asCopy = (table: CopiedTable): CopiedTable => ({
-  ...table,
-  page: async (athlete, after, verified) => {
-    await athlete.tx.execute(
-      sql`select set_config('app.copying_addresses', ${verified.join('\n')}, true)`
-    )
-    await athlete.tx.execute(sql`set local role trainwise_copy`)
-    const page = await table.page(athlete, after, verified)
-    await athlete.tx.execute(sql`set local role none`)
-    return page
-  },
-})
+  'The emails you sent to support, and the replies to them. Left out, with their replies, are emails from an address that was not confirmed, or that is not on your account now, because TrainWise cannot tell whose they are, and emails TrainWise has not linked to your account yet. A reply that could not be sent is left out too. You can ask for the emails at support@trainwise.dev.'
 
 const query = new QueryBuilder()
 
@@ -67,13 +50,16 @@ export const supportCopier: Copier = [
     ],
     atOnce: 25,
   }),
-  // Its policy shows only a reply that was sent.
+  // Its policy hides a reply that surely never went out.
   copied(ticketReplies, {
     whose: () =>
       inArray(
         ticketReplies.answers,
         query.select({ id: ticketMessages.id }).from(ticketMessages)
       ),
+    also: {
+      note: sql`case when exists (select from ${sendings} where ${sendings.replyId} = ${ticketReplies.id} and ${sendings.state} = 'sent') then null else 'This reply may not have arrived.' end`,
+    },
     atOnce: 25,
   }),
-].map(asCopy)
+].map(asCopyRole)

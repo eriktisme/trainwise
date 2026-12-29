@@ -2,24 +2,33 @@ import { describe, expect, it } from 'vitest'
 
 import { ERASERS } from '@/domain/erasure'
 
+import { KEPT } from '@/tests/kept'
+
 import { COPIERS } from '.'
 
 const LOCKS = 'which job is at work, and nothing about the Athlete'
 
 const NOT_WRITTEN = 'how the mail servers told emails apart, which nobody wrote'
 
-/** Every table that may hold an Athlete's rows and is not in their Data Copy, with why. */
+/** Every table in the app's schemas that is not in the Data Copy, with why. */
 const TABLES_LEFT_OUT: Readonly<Record<string, string>> = {
+  'athletes.erased_users': 'who was just erased, and so has no Data Copy',
   'coaching.batches':
     "IDs of questions on their way to Anthropic, kept only to delete them there; the question and its answer are in the Athlete's turns",
-  'console.audit_lines':
-    "what operators did in the support console: TrainWise's own record, which names the operator",
+  'coaching.lost_sends':
+    'IDs of a send to Anthropic whose answer was lost, kept only to delete it there; the question is a turn of its own',
+  'drizzle.__drizzle_migrations': 'the record of applied migrations',
   'outbox.handled_messages': 'IDs of background work already done',
   'outbox.messages':
     'background work to do, as IDs of rows the Data Copy holds itself',
   'providers.delivery_leases': LOCKS,
+  'providers.revocations':
+    'a sealed token to end a connection with, kept only once its Athlete is erased',
+  'season_log.subscribers':
+    'an address someone gave the waitlist, tied to no account; the docs say it is left out',
+  'support.full_hours': 'an hour in which too much email came, about no one',
   'support.sendings':
-    'how the sending of a reply went; a reply is in the copy only once sent',
+    'how the sending of a reply went, which the copy says beside the reply',
   'training.update_counters': 'a counter for the order of Updates',
 }
 
@@ -30,6 +39,9 @@ const COLUMNS_LEFT_OUT: Readonly<Record<string, string>> = {
   'coaching.turns.heldMicros': 'what TrainWise set aside for the answer',
   'coaching.turns.messages':
     "the turn in the model's own format, with words that were never shown as an answer; the question, the answer and each tool call are copied",
+  'console.audit_lines.erased': 'false for everyone who still has an account',
+  'console.audit_lines.id': 'a number across everyone, which says nothing',
+  'console.audit_lines.operator': 'who it was, a person at TrainWise',
   'providers.connections.sealedAccessToken': "a key to the Athlete's account",
   'providers.connections.sealedRefreshToken': "a key to the Athlete's account",
   'support.messages.automatic': NOT_WRITTEN,
@@ -50,11 +62,11 @@ const COLUMNS_LEFT_OUT: Readonly<Record<string, string>> = {
 const copied = Object.values(COPIERS).flat()
 
 describe('the Data Copy', () => {
-  it('holds every table an eraser empties, or leaves it out for a reason', () => {
+  it('holds every table of the app, or leaves it out for a reason', () => {
     const names = new Set(copied.map(({ name }) => name))
 
     expect(
-      ERASERS.flatMap(({ tables }) => tables).filter(
+      [...ERASERS.flatMap(({ tables }) => tables), ...Object.keys(KEPT)].filter(
         (table) => !names.has(table) && !(table in TABLES_LEFT_OUT)
       )
     ).toEqual([])

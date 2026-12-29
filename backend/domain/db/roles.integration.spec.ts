@@ -1,8 +1,12 @@
+import { randomUUID } from 'node:crypto'
+
 import { startTestEnvironment } from '@evandam93/dev-env'
 import { sql } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { consoleCopier } from '@/domain/console'
 import { connect } from '@/domain/db/connection'
+import { supportCopier } from '@/domain/support'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
@@ -1318,6 +1322,7 @@ describe('support email', () => {
 
   it("is read for an Athlete's Data Copy by a role that reads nothing else, and changes nothing", async () => {
     expect(await reachOf('trainwise_copy')).toEqual([
+      'SELECT console.audit_lines: action, at, athlete_id, id, reason, ticket_number',
       'SELECT support.messages: attachments, body, cut, from_address, id, received_at, subject, ticket_number',
       'SELECT support.replies: every column',
       'SELECT support.sendings: reply_id, state',
@@ -1335,7 +1340,7 @@ describe('support email', () => {
     ).toEqual([{ function: 'athletes.current_athlete_id()' }])
   })
 
-  it('shows an Athlete only confirmed email from an address named, with the replies sent to it, and an everyday request none', async () => {
+  it('shows an Athlete only confirmed email from an address named, the replies sent to it and the audit lines about them, and an everyday request none', async () => {
     await query(`
       with athlete as (
         insert into athletes.athletes (id, user_id, created_at)
@@ -1352,14 +1357,17 @@ describe('support email', () => {
       from support.messages, unnest('{sending,sent,failed}'::text[]) state where body like 'user_%';
       insert into support.sendings (reply_id, ticket_number, state, sent_at, failure)
       select id, ticket_number, state, case state when 'sent' then now() end, case state when 'failed' then 'refused' end
-      from support.replies, substring(body from '[a-z]+$') state where body like 'to user_%'
+      from support.replies, substring(body from '[a-z]+$') state where body like 'to user_%';
+      insert into console.audit_lines (operator, athlete_id, action, reason)
+      select 'owner@example.com', id, 'opened_athlete', case user_id when 'user_mine' then 'incident' else 'checking_fix' end
+      from athletes.athletes where user_id in ('user_mine', 'user_theirs')
     `)
     const connection = await connect(workerUrl)
     const read = (table: string, column: string, ...first: string[]) =>
       connection.asUser('user_mine', async ({ tx }) => {
         for (const statement of first) await tx.execute(sql.raw(statement))
         const { rows } = await tx.execute<{ read: unknown }>(
-          sql.raw(`select ${column} as read from support.${table}`)
+          sql.raw(`select ${column} as read from ${table}`)
         )
         return rows.map((row) => row.read)
       })
@@ -1367,19 +1375,55 @@ describe('support email', () => {
     const named = `select set_config('app.copying_addresses', 'named@example.com', true)`
 
     try {
-      expect(await read('messages', 'body', named, asCopy)).toEqual([
+      expect(await read('support.messages', 'body', named, asCopy)).toEqual([
         'user_mine named@example.com true',
       ])
-      expect(await read('replies', 'body', named, asCopy)).toEqual([
+      expect(
+        (await read('support.replies', 'body', named, asCopy)).toSorted()
+      ).toEqual([
+        'to user_mine named@example.com true sending',
         'to user_mine named@example.com true sent',
       ])
-      expect(await read('messages', 'body', asCopy)).toEqual([])
-      expect(await read('replies', 'body', asCopy)).toEqual([])
-      expect(await read('tickets', 'number', asCopy)).toHaveLength(1)
-      for (const table of ['messages', 'replies', 'sendings', 'tickets'])
+      expect(await read('support.messages', 'body', asCopy)).toEqual([])
+      expect(await read('support.replies', 'body', asCopy)).toEqual([])
+      expect(await read('support.tickets', 'number', asCopy)).toHaveLength(1)
+      expect(await read('console.audit_lines', 'reason', asCopy)).toEqual([
+        'incident',
+      ])
+      for (const table of [
+        'console.audit_lines',
+        'support.messages',
+        'support.replies',
+        'support.sendings',
+        'support.tickets',
+      ])
         await expect(read(table, '1')).rejects.toMatchObject({
           cause: { code: '42501' },
         })
+    } finally {
+      await connection.close()
+    }
+  })
+
+  it('gives the role back after each read of a Data Copy', async () => {
+    const connection = await connect(workerUrl)
+    try {
+      const after = await connection.asUser(
+        'user_reading',
+        async ({ tx, forAthlete }) => {
+          const roles: unknown[] = []
+          for (const table of [...supportCopier, ...consoleCopier]) {
+            await table.page(forAthlete(randomUUID()), undefined, [])
+            const { rows } = await tx.execute<{ role: string }>(
+              sql`select current_user as role`
+            )
+            roles.push(rows[0]?.role)
+          }
+          return new Set(roles)
+        }
+      )
+
+      expect(after).toEqual(new Set(['trainwise_worker']))
     } finally {
       await connection.close()
     }

@@ -1,5 +1,5 @@
 # The Athlete opens Export your data from the account menu, makes a token for a script of their own, copies it while it is shown once, sees it unused, renews it and deletes it.
-# Share a copy opens iOS's own share sheet, which is not the app's to check here; the backend's export spec checks the file.
+# download-everything.yaml checks the share sheet; the backend's export spec checks the file.
 appId: dev.trainwise.app
 ---
 - runFlow: sign-in.yaml
@@ -13,7 +13,7 @@ appId: dev.trainwise.app
     id: open-export
 - extendedWaitUntil:
     visible:
-      id: share-export
+      id: share-weeks
     timeout: 15000
 # Another run may have left a token, so it starts from none.
 - runFlow:

@@ -10,6 +10,9 @@ import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 
 import { asSignedInAthlete, SERVICE, type V1 } from './requests'
 
+/** The one route whose answer is streamed as JSON. */
+export const DATA_COPY_PATH = '/v1/me/data'
+
 // Clerk named no wait, so the Athlete is asked to try again after a minute.
 const RETRY_AFTER_SECONDS = 60
 

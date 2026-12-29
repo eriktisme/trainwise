@@ -432,7 +432,7 @@ _Avoid_: download, backup, dump, report
 **Data Copy**:
 Everything TrainWise keeps about the **Athlete**, as one file they download from the account menu: every record as it is kept, without the keys to their other accounts.
 Where an **Export** tells the training story of a range of **Weeks**, a **Data Copy** leaves nothing out to read more easily.
-On screen it is called Download everything, which says what the person gets.
+On screen it is Download everything, on Export your data.
 _Avoid_: export, backup, dump, archive
 
 **Export Token**:

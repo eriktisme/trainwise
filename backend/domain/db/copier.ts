@@ -52,11 +52,14 @@ export const copied = <T extends PgTable>(
     whose,
     leaveOut = [],
     atOnce,
+    also = {},
   }: {
     readonly whose?: (athleteId: string) => SQL | undefined
     readonly leaveOut?: readonly (keyof InferSelectModel<T> & string)[]
     /** How many rows a page holds, for a table whose rows are long. */
     readonly atOnce?: number
+    /** What the copy says beside each row that the table itself does not. */
+    readonly also?: Readonly<Record<string, SQL>>
   } = {}
 ): CopiedTable => {
   const every: Record<string, PgColumn> = getColumns<PgTable>(table)
@@ -95,7 +98,7 @@ export const copied = <T extends PgTable>(
     leftOut: leaveOut,
     page: async ({ tx, athleteId }, after) => {
       const read = await tx
-        .select({ row: columns, end })
+        .select({ row: { ...columns, ...also }, end })
         .from(table)
         .where(
           and(
@@ -117,3 +120,21 @@ export const copied = <T extends PgTable>(
     },
   }
 }
+
+/**
+ * A table only trainwise_copy may read for the Athlete. The role is taken for
+ * this one read and given back, with the addresses the policies on support
+ * email ask for.
+ */
+export const asCopyRole = (table: CopiedTable): CopiedTable => ({
+  ...table,
+  page: async (athlete, after, verified) => {
+    await athlete.tx.execute(
+      sql`select set_config('app.copying_addresses', ${verified.join('\n')}, true)`
+    )
+    await athlete.tx.execute(sql`set local role trainwise_copy`)
+    const page = await table.page(athlete, after, verified)
+    await athlete.tx.execute(sql`set local role none`)
+    return page
+  },
+})

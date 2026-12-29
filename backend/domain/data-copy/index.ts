@@ -7,6 +7,7 @@ import { providersCopier } from '@/domain/contexts/providers'
 import { syncCopier } from '@/domain/contexts/sync'
 import { trainingCopier } from '@/domain/contexts/training'
 import { wellnessCopier } from '@/domain/contexts/wellness'
+import { CONSOLE_NOTE, consoleCopier } from '@/domain/console'
 import type { AthleteScope } from '@/domain/db/connection'
 import type { Copier, PageEnd } from '@/domain/db/copier'
 import { SUPPORT_NOTE, supportCopier } from '@/domain/support'
@@ -21,10 +22,14 @@ export const COPIERS: Readonly<Record<string, Copier>> = {
   providers: providersCopier,
   sync: syncCopier,
   support: supportCopier,
+  console: consoleCopier,
 }
 
 /** What a context's part says in plain words before its tables. */
-const NOTES: Readonly<Record<string, string>> = { support: SUPPORT_NOTE }
+const NOTES: Readonly<Record<string, string>> = {
+  support: SUPPORT_NOTE,
+  console: CONSOLE_NOTE,
+}
 
 /** Runs `work` in one transaction for the Athlete, as whoever asks for the copy may act for them. */
 type AsAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) => Promise<T>

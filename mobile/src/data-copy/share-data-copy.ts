@@ -1,22 +1,24 @@
-import { type File, type FileHandle, FileMode } from 'expo-file-system'
+import { type FileHandle, FileMode } from 'expo-file-system'
 
 import { downloadApi } from '@/api/client'
-import { fileToShare, removeSharedFiles, shareJson } from '@/export/share-file'
+import { fileToShare, shareJson } from '@/export/share-file'
 import { fileNameOn } from '@/export/wording'
 
 import { type NotCopied, shareDataCopy } from './data-copy'
 
-/** Downloads everything TrainWise keeps about the Athlete, and opens the share sheet with it. */
+/** Downloads everything TrainWise keeps about the Athlete, and opens the share sheet with it if it is still `wanted`. */
 export const downloadEverything = async (
-  today: Date
+  today: Date,
+  wanted: () => boolean
 ): Promise<NotCopied | undefined> => {
-  let file: File
+  const { file, remove } = fileToShare(
+    fileNameOn('trainwise-everything', today)
+  )
   let handle: FileHandle
   try {
-    file = fileToShare(fileNameOn('trainwise-everything', today))
     handle = file.open(FileMode.WriteOnly)
   } catch {
-    // Such as a phone with no space left.
+    remove()
     return 'failed'
   }
   const close = () => {
@@ -25,13 +27,14 @@ export const downloadEverything = async (
   return shareDataCopy({
     receive: (onBytes) => downloadApi('/v1/me/data', onBytes),
     write: (bytes) => handle.writeBytesSync(bytes),
-    share: () => {
+    share: async () => {
       close()
-      return shareJson(file, 'Share everything TrainWise keeps about you')
+      if (wanted())
+        await shareJson(file, 'Share everything TrainWise keeps about you')
     },
     remove: () => {
       close()
-      removeSharedFiles()
+      remove()
     },
   })
 }

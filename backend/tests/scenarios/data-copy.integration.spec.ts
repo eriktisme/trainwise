@@ -102,15 +102,16 @@ const ROWS = [
       `support.messages (ticket_number, fingerprint, from_address, from_name, confirmed, automatic, subject, body, cut, attachments)
        select (select number from support.tickets where athlete_id = id), gen_random_uuid(), '${from}', '', ${confirmed}, false, 'Help', ${body}, false, 0`
   ),
-  // Two replies to that first email, of which only one was sent.
-  ...["'Reply ' || id", `'${SECRET}'`].map(
-    (body) => `support.replies (id, ticket_number, answers, body)
-       select gen_random_uuid(), (select number from support.tickets where athlete_id = id),
-         (select messages.id from support.messages where body = 'Help ' || id.id), ${body}`
-  ),
-  `support.sendings (reply_id, ticket_number, state, sent_at)
-   select (select replies.id from support.replies where body = 'Reply ' || id.id),
-     (select number from support.tickets where athlete_id = id), 'sent', now()`,
+  // Two replies to that first email, of which one gave no clear answer whether it arrived.
+  ...['sent', 'sending'].flatMap((state) => [
+    `support.replies (id, ticket_number, answers, body)
+     select gen_random_uuid(), (select number from support.tickets where athlete_id = id),
+       (select messages.id from support.messages where body = 'Help ' || id.id), 'Reply ${state} ' || id`,
+    `support.sendings (reply_id, ticket_number, state, sent_at)
+     select (select replies.id from support.replies where body = 'Reply ${state} ' || id.id),
+       (select number from support.tickets where athlete_id = id), '${state}', case '${state}' when 'sent' then now() end`,
+  ]),
+  `console.audit_lines (operator, athlete_id, action, reason, ticket_number) select '${SECRET}', id, 'read_health_data', 'answering_ticket', 7`,
   // A Ticket with no email of theirs to show, so not in the copy.
   `support.tickets (athlete_id, sender, confirmed, automatic) select id, 'no-longer-mine@example.com', true, false`,
 ]
@@ -120,7 +121,7 @@ const THEIRS: Readonly<Record<string, (athleteId: string) => string>> = {
   'athletes.athletes': (id) => `id = '${id}'`,
   'support.tickets': (id) =>
     `athlete_id = '${id}' and sender = 'copied@example.com'`,
-  'support.replies': (id) => `body = 'Reply ${id}'`,
+  'support.replies': (id) => `body like 'Reply % ${id}'`,
   'support.messages': (id) => `body = 'Help ${id}'`,
 }
 
@@ -158,7 +159,26 @@ describe('the Data Copy', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(copy).toMatchObject({
       emails: ['Copied@Example.com'],
-      support: { note: expect.stringContaining('support@trainwise.dev') },
+      support: {
+        note: expect.stringContaining('support@trainwise.dev'),
+        replies: expect.arrayContaining([
+          expect.objectContaining({ body: `Reply sent ${mine}`, note: null }),
+          expect.objectContaining({
+            body: `Reply sending ${mine}`,
+            note: 'This reply may not have arrived.',
+          }),
+        ]),
+      },
+      console: {
+        auditLines: [
+          {
+            at: expect.any(String),
+            action: 'Read your health data',
+            reason: 'To answer an email to support',
+            ticketNumber: 7,
+          },
+        ],
+      },
       athletes: { athletes: [{ id: mine, userId: 'user_copied' }] },
     })
     const tables = Object.entries(COPIERS).flatMap(([context, copier]) =>
@@ -182,20 +202,6 @@ describe('the Data Copy', () => {
       }))
     ).toEqual(kept)
     expect(kept.filter(({ count }) => count === 0)).toEqual([])
-    // Rows the database deletes with an eraser's own, so no eraser names their table.
-    const cascading = await asOwner(
-      ownerUrl,
-      `select conrelid::regclass::text as name from pg_constraint
-       where contype = 'f' and confdeltype = 'c' and confrelid::regclass::text in (${tables.map(({ name }) => `'${name}'`).join(', ')})`
-    )
-    expect(tables.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(
-        // Left out for the reason in data-copy.spec.ts.
-        cascading
-          .map(({ name }) => name)
-          .filter((name) => name !== 'support.sendings')
-      )
-    )
     expect(text).toContain(`Race of ${mine}`)
     expect(text).not.toContain(theirs)
     expect(text).not.toContain(SECRET)

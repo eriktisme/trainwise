@@ -9,6 +9,28 @@ appId: dev.trainwise.app
     visible:
       id: connect-intervals
     timeout: 15000
+- takeScreenshot: connect-intervals-leave-${THEME || 'default'}
+# Someone who stops here can still take their data, or delete their account.
+- tapOn:
+    id: leave-trainwise
+- extendedWaitUntil:
+    visible:
+      id: leave-export
+    timeout: 10000
+- assertVisible:
+    id: leave-delete-account
+- takeScreenshot: leave-trainwise-connect-${THEME || 'default'}
+- tapOn:
+    id: leave-export
+- extendedWaitUntil:
+    visible:
+      id: share-everything
+    timeout: 15000
+- tapOn: Back to Home
+- extendedWaitUntil:
+    visible:
+      id: connect-intervals
+    timeout: 15000
 - tapOn:
     id: connect
 - runFlow: subflows/at-intervals.yaml
