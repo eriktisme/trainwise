@@ -53,7 +53,7 @@ const loadingWeeksLived = async (
   day: string
 ): Promise<number> => {
   const { input, plan, keptUntil, basedOnId } = version
-  // Set only when approving kept a day the Draft planned otherwise; days kept as the Draft planned were trained as it planned them.
+  // Set only when approving kept a day the Draft planned otherwise, or a first plan waited, with no plan before it to train by; days kept as the Draft planned were trained as it planned them.
   const approvedIn = keptUntil === undefined ? null : weekOf(keptUntil)
   if (approvedIn === null || approvedIn <= weekOf(plan.startsOn))
     return loadingWeeksUpTo(input, plan, day)
@@ -251,8 +251,11 @@ export const approveSeasonPlan = async (
       ...(await daysDoneAfter(until)),
     ])
   const plan = await keeping(draft.plan)
+  // Waited only once its first day is over everywhere, since `until` is the furthest east's while their time zone is not known.
+  const waited = redraftFirstDay(draft, now(), until) !== draft.input.startsOn
+  const firstWaited = waited && current === null
   const approving =
-    plan === draft.plan
+    plan === draft.plan && !firstWaited
       ? draft
       : {
           id: keptIdOf(id),
@@ -262,8 +265,6 @@ export const approveSeasonPlan = async (
           plan,
           keptUntil: until,
         }
-  // Waited only once its first day is over everywhere, since `until` is the furthest east's while their time zone is not known.
-  const waited = redraftFirstDay(draft, now(), until) !== draft.input.startsOn
   const from = waited ? await inputAt(ports, until, approving) : null
   if (from !== null) {
     const fresh = await keeping(planSeason(from))

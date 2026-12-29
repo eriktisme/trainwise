@@ -671,6 +671,35 @@ describe('approving a Season Plan', () => {
   })
 })
 
+describe('a first plan that waited', () => {
+  it.each([
+    { answered: 'accepted', goalEvents: [] },
+    { answered: 'refused', goalEvents: [race('spring', '2027-05-02')] },
+  ])(
+    'counts none of the Weeks before it as trained by it, $answered or drafted again',
+    async ({ answered, goalEvents }) => {
+      const { ports, versions, ...memory } = inMemory()
+      memory.setActivities([])
+      memory.setGoalEvents(goalEvents)
+      const first = draft()
+      await draftSeasonPlan(ports, first)
+      memory.setToday('2027-01-25')
+
+      const { status } = await approveSeasonPlan(ports, first.id)
+      memory.setHours(5)
+      await redraftSeasonPlan(ports, { id: uuidv7() })
+
+      expect(status).toBe(answered)
+      const since = versions.filter(
+        ({ input }) => input.startsOn === '2027-01-25'
+      )
+      expect(since.length).toBeGreaterThan(0)
+      for (const { input } of since)
+        expect(input.loadingWeeksBefore).toBeUndefined()
+    }
+  )
+})
+
 describe('declining a Draft', () => {
   // A plan in force, then a Draft from more hours that the Athlete declines.
   const declined = async () => {

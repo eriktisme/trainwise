@@ -65,7 +65,7 @@ const REFUSALS = {
   'newer draft':
     'There is a newer draft of your plan, made from your latest changes. Accept that one instead.',
   'draft waited too long':
-    'This draft was made on an earlier day and no longer fits your training, so it was not accepted. Look at the new draft TrainWise made today instead.',
+    'This draft was made on an earlier day and no longer fits, so it was not accepted. TrainWise made a new one today: look at that instead.',
   'season plan declined':
     'You declined this draft, so it was not accepted. Change anything, or draft your plan again, for a new one.',
   'season plan approved':
