@@ -25,7 +25,7 @@ type Said = Pick<ShownCheck, 'evidence' | 'fix'>
 export const PROVIDER_NAMES = { 'intervals.icu': 'Intervals.icu', hevy: 'Hevy' }
 
 // Rounded down, so nobody reads $10.00 of $10.00 while the Coach still answers.
-const dollars = (micros: number): string =>
+export const dollars = (micros: number): string =>
   `$${(Math.floor(micros / 10_000) / 100).toFixed(2)}`
 
 /** This month's spend against the Spend Cap, as the check and the Subscription tab both say it. */

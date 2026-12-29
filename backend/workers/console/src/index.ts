@@ -12,6 +12,7 @@ import {
   type HealthWhy,
   type SeasonPlanTab,
   type SubscriptionTab,
+  type TimelineTab,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import { WorkerEntrypoint } from 'cloudflare:workers'
@@ -31,6 +32,7 @@ import {
   openHealthData,
   openSeasonPlanTab,
   openSubscriptionTab,
+  openTimelineTab,
   readHealthData,
   search,
 } from '@/domain/console'
@@ -278,6 +280,18 @@ class ConsoleApi
           launchSettingsOf(this.env),
           askRevenueCat(this.env)
         )
+      )
+    )
+  }
+
+  async timelineOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<TimelineTab | null> {
+    return answering('timelineOf', () =>
+      withConnection(this.env, (connection) =>
+        openTimelineTab(connection, operator, why, athleteId)
       )
     )
   }

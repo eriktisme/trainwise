@@ -83,6 +83,19 @@ Most support questions come down to a handful of failures, so opening an Athlete
 - **A sandbox purchase says so,** beside RevenueCat's answer, since nobody paid for it; it is not stored and gives access like any other.
 - **The offer is missing,** since neither RevenueCat's API nor TrainWise's database says which one a subscription was bought with.
 
+## The Timeline tab
+
+`openTimelineTab` in `timeline.ts` puts what the contexts already store in one order, so the owner can say what happened on a day.
+`timeline.integration.spec.ts` holds these rules:
+
+- **It records nothing new.** An event is listed only when its time is stored, so sign-ins, a Connection before the present one, and a subscription starting or renewing are missing, and the tab says so.
+  Of a Delivery only the last change is kept, and nothing once its Workout leaves the plan or its day has passed.
+  Answers to Threshold Proposals are stored but not listed.
+- **No gaps.** Each source reads its newest by the time it is listed under, one more than the tab shows, so a cut list never makes older events look complete.
+  Each kind has a list of its own, `MOST_EVENTS` long like the whole.
+- **No health data.** It never says why a Draft or a Proposal was made, or that a Proposal was withdrawn.
+- **Days are the Athlete's,** in the zone their phone last sent, or UTC without one.
+
 ## The health data gate
 
 An athlete's health data is closed to every other page.

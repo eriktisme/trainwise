@@ -32,6 +32,7 @@ export { closeHealthData, openHealthData, readHealthData } from './health'
 export { type AuditEntry, recordAudit } from './look'
 export { openSeasonPlanTab } from './plan'
 export { type AskRevenueCat, openSubscriptionTab } from './subscription'
+export { openTimelineTab } from './timeline'
 
 const PAGE = 50
 

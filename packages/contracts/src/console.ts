@@ -5,6 +5,7 @@ import type { DeliveryTab } from './console-delivery'
 import type { HealthData } from './console-health'
 import type { SeasonPlanTab } from './console-plan'
 import type { SubscriptionTab } from './console-subscription'
+import type { TimelineTab } from './console-timeline'
 
 /** An Athlete as the support console shows them, never with anything from their health data. */
 export interface ConsoleAthlete {
@@ -38,6 +39,7 @@ export const AUDIT_ACTIONS = [
   'opened_delivery_tab',
   'opened_plan_tab',
   'opened_subscription_tab',
+  'opened_timeline_tab',
   'opened_health_data',
   'read_health_data',
   'closed_health_data',
@@ -145,6 +147,12 @@ export interface ConsoleBackend {
     why: AuditWhy,
     athleteId: string
   ): Promise<SubscriptionTab | null>
+  /** What happened to one Athlete, newest first, with nothing that can hold health data; reading it writes a line. */
+  timelineOf(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<TimelineTab | null>
   /**
    * Opens one Athlete's health data to this operator for 15 minutes and reads none of it; false, and no line, when there is no such Athlete.
    * Its audit line is what `healthDataOf` checks, so nothing can open without one.

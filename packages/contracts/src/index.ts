@@ -375,6 +375,13 @@ export type {
   RevenueCatSilence,
   SubscriptionTab,
 } from './console-subscription'
+export {
+  TIMELINE_KINDS,
+  type TimelineEvent,
+  type TimelineKind,
+  type TimelineTab,
+  type TimelineWhat,
+} from './console-timeline'
 export { errorIdentity } from './error-identity'
 export { type Flag, FLAGS } from './flags'
 export { MOST_WEEK_WORKOUTS, WeeklyReview } from './weekly-review'

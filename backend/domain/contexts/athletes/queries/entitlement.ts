@@ -2,6 +2,7 @@ import {
   type AccessEnded,
   type AccessFrom,
   accessEnded,
+  endHasPassed,
   type Entitlement,
 } from '@repo/contracts'
 import { eq, lte, not, or } from 'drizzle-orm'
@@ -192,4 +193,28 @@ export const athletesWithoutAccess = async (
     .from(entitlements)
     .where(or(not(entitlements.active), lte(entitlements.endsAt, now)))
   return rows.map(({ athleteId }) => athleteId)
+}
+
+/**
+ * For the support console: when the access RevenueCat gave, bought or
+ * granted, ended; null while it goes on or never began. An end not read again
+ * since counts too, after the leeway a store gets to renew it.
+ */
+export const revenueCatAccessEndedAtOf = async (
+  { tx, athleteId }: ConsoleScope,
+  now: Date
+): Promise<Date | null> => {
+  const [stored] = await tx
+    .select({
+      active: entitlements.active,
+      endsAt: entitlements.endsAt,
+      store: entitlements.store,
+    })
+    .from(entitlements)
+    .where(eq(entitlements.athleteId, athleteId))
+  if (stored === undefined || stored.endsAt === null) return null
+  const endsAt = isoInstant(stored.endsAt)
+  return stored.active && !endHasPassed({ endsAt, store: stored.store }, now)
+    ? null
+    : stored.endsAt
 }
