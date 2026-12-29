@@ -94,6 +94,7 @@ import {
   batches,
   conversations,
   insights,
+  spendCapRaises,
   turns,
   workoutReviews,
 } from './adapters/tables'
@@ -102,6 +103,7 @@ import { withClearingFallback } from './adapters/clearing'
 import { coachTools } from './adapters/tools'
 
 export { ClearingRefused } from './adapters/clearing'
+export { raiseSpendCap } from './adapters/spend-cap-postgres'
 export { conversationsOf } from './adapters/conversations-postgres'
 export { workoutReviewsOf } from './adapters/workout-reviews-postgres'
 export type { AsAthlete } from './adapters/postgres'
@@ -120,6 +122,7 @@ export { insightsOf, raceRecapsOf, smallerWinsOfWeek } from './queries/insights'
 export {
   type MonthSpend,
   monthSpendOf,
+  spendCapRaisedAt,
   type TurnCost,
   turnCostsOf,
 } from './queries/spend'
@@ -269,13 +272,14 @@ export const coachingCommands = {
   },
 } satisfies CommandHandlers<AthleteScope>
 
-/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, the record of the Message Batches deleteCoachBatches deleted, what they pinned, archived or deleted, every Insight, and what they read or dismissed of their Workout Reviews. */
+/** Deletes every turn of an Athlete whose account is erased, with what each Conversation said and the tools it called, the record of the Message Batches deleteCoachBatches deleted, what they pinned, archived or deleted, every Insight, what they read or dismissed of their Workout Reviews, and each raise of their Spend Cap. */
 export const coachingEraser = eraserOf(
   turns,
   batches,
   conversations,
   insights,
-  workoutReviews
+  workoutReviews,
+  spendCapRaises
 )
 
 const DAY_MS = 86_400_000

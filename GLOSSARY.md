@@ -357,6 +357,7 @@ _Avoid_: preferences, autonomy, permissions
 
 **Spend Cap**:
 The most TrainWise spends on the **Coach**'s calls to the model for one **Athlete** in a calendar month; past it, the **Coach** says so instead of answering, until the next month.
+The owner may raise it for one **Athlete** for the current month.
 _Avoid_: quota, budget, credits
 
 **Insight**:

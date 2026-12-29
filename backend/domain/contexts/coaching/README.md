@@ -101,7 +101,6 @@ Each tool is described where it is defined, in `adapters/tools.ts`.
   Tests: `drafts one Proposal for each change, however often the Coach proposes it in a turn` and `drafts one Proposal when a turn whose request died is taken over and drafts again`.
 - **A Pain Report needs no spoken yes**, since the tap is the yes.
   The draft is kept only with the turn, and confirming it sends the app's own `reportPain`, so it reaches [the pain rule](../planning/README.md#pain) as any report does, and works with no signal.
-  Test: `drafts a Pain Report that changes nothing until the Athlete confirms it with a tap`.
 - **Time off that is not medical is drafted as time off**, not as one changed Workout after another, so the Training Engine replans those days as a whole.
   Adding it in the app asks for a new Draft of the plan at once, rather than after the delay of [Drafts after a change](../planning/README.md#drafts-after-a-change).
   Test: `drafts time off that is added only once the Athlete taps, and never a Sport they do not train`.
@@ -120,7 +119,6 @@ So the Coach can show one card of their own data beside a short answer: a Week o
 - **The card is kept as it was shown**, so it opens offline and in an old answer unchanged.
 - **The words get short beside it**: a verdict, then at most one question or next step, and none of the card's detail.
 - **Never beside pain.** The instructions keep a card out of any answer about pain, illness or a warning sign, and the code shows none once the turn drafted a Pain Report.
-  Test: `draws no card once the turn drafted a Pain Report`.
 - **Not in a turn the Coach takes on its own**: nobody reads a prepared Proposal as it is answered, and a Workout Review already stands beside its Workout's planned against done.
 
 ## Coach consent
@@ -141,19 +139,17 @@ Turning the Coach off keeps every Conversation and the Coach Settings, and the p
 
 Each Athlete's turns may cost only so much a calendar month, counted in UTC and checked before every call to the model.
 At the cap, the Coach says so with the day it resets, and calls nothing.
+The owner can [raise it](../../console/README.md#raising-the-spend-cap) for one Athlete for that month alone.
 
 - **Count too much rather than too little.** A call another model answered counts at the dearest Opus price, and one that broke off counts what it had used.
-  That is measured from the text it streamed, without any hidden thinking.
 - **A call is held before it is sent.** Cloudflare cancels a Worker about 30 seconds after the phone's connection drops, and then none of its code runs to count the call.
   So the most the call may cost counts against the cap from just before it is sent until it ends, and for good when it never ends.
   Test: `still counts against the Spend Cap, at the most it may have cost`.
-- **Messages sent together share the cap**, since each call held counts for the others.
+- **A raise counts from the next call**, and a turn keeps the cap of the month it began in.
 - **It is counted here, not from the AI Gateway's logs.** Those are off so no Conversation is kept outside TrainWise, and the spend must be known before each call.
 - **`SpendNearCap` in Sentry** says someone crossed 80% of it, naming no one, so the cap can be raised before people hit it.
-- **A turn the Coach takes on its own stops at that same 80%** (`NEAR_CAP`), so what is left of the month stays for the Athlete's own questions.
+- **A turn the Coach takes on its own stops at that same 80%** (`nearCapOf`), so what is left of the month stays for the Athlete's own questions.
   Test: `asks the model nothing once the month’s spend is near the Spend Cap`.
-
-The [support console](../../console/README.md#the-checks) reads the same count.
 
 ## On the phone
 
@@ -356,12 +352,13 @@ Setting up the key and the environment is in [`first_deploy.md`](../../../first_
 ## Limits
 
 The numbers an athlete notices, each changed only together with its constant.
-The owner set the first two and the 2 sentences before a card; the rest are defaults.
+The owner set the first three and the 2 sentences before a card; the rest are defaults.
 
 | What                                               | Limit                                                             | Held by                          |
 | -------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------- |
 | What an Athlete's Coach may spend                  | $10 a calendar month, in UTC                                      | `SPEND_CAP`                      |
-| The Coach stops working on its own                 | At 80% of it                                                      | `ALERT_SHARE`, as `NEAR_CAP`     |
+| What the owner may raise it to for a month         | $15                                                               | `HIGHEST_SPEND_CAP`              |
+| The Coach stops working on its own                 | At 80% of it                                                      | `ALERT_SHARE`, in `nearCapOf`    |
 | How long an answer may take                        | 6 minutes, then the turn fails and the app offers Try again       | `TURN_DEADLINE_MS`               |
 | A message whose request died can be answered again | 10 minutes after that request began                               | `STALE_MS` in `app/ask-coach.ts` |
 | How much one answer may look up                    | 7 rounds of reading or drafting, then it answers from what it has | `MAX_CALLS`, the answer included |
@@ -372,7 +369,8 @@ The owner set the first two and the 2 sentences before a card; the rest are defa
 
 - The Coach runs only on Opus 5.5, for its cost, the quality of its answers and one model to test (`COACH_MODEL`).
 - An Athlete's Coach may spend $10 a calendar month, which the owner set: ask before changing it (`SPEND_CAP`).
-- The Coach stops working on its own at 80% of the Spend Cap, so what is left stays for the Athlete's own questions (`NEAR_CAP`).
+- The owner may raise that to $15 at most, for one Athlete and one month (`HIGHEST_SPEND_CAP`).
+- The Coach stops working on its own at 80% of the Spend Cap, so what is left stays for the Athlete's own questions (`nearCapOf`).
 - The Coach writes at most two sentences before a card, so the card shows the detail; only its instructions hold this, and the eval checks it as a [minor check](#how-an-answer-is-marked) (`MOST_SENTENCES`).
 - No card stands beside an answer about pain, so nothing on screen reads as training on.
   The code holds this once the turn drafted a Pain Report; before that only the instructions do, and the eval checks it (`draws no card once the turn drafted a Pain Report`).

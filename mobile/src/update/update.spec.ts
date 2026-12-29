@@ -936,6 +936,25 @@ describe('Conversations with the Coach on the phone', () => {
   })
 })
 
+it('keeps when the Coach’s limit was raised until a last page says otherwise', async () => {
+  const db = openDatabase()
+  const raisedAt = '2026-12-07T09:00:00.000Z'
+  const held = () => updateState(db)?.coachLimitRaisedAt?.toISOString()
+  const { fetchPage } = api(
+    { ok: true, data: { ...page('c1', {}), coachLimitRaisedAt: raisedAt } },
+    { ok: true, data: page('c2', {}) },
+    { ok: true, data: { ...page('c3', {}), coachLimitRaisedAt: null } }
+  )
+
+  await runUpdate({ db, fetchPage, now })
+  await runUpdate({ db, fetchPage, now })
+  const unsaid = held()
+  await runUpdate({ db, fetchPage, now })
+
+  expect(unsaid).toBe(raisedAt)
+  expect(held()).toBeUndefined()
+})
+
 describe('Readiness on the phone', () => {
   it('replaces Readiness and its week with the last page’s, never merging, and keeps them while a page leaves them out', async () => {
     const db = openDatabase()

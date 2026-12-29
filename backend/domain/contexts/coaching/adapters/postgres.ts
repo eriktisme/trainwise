@@ -8,7 +8,7 @@ import type {
   CoachTurns,
   LostSends,
 } from '../app/ports'
-import { spentSince } from '../queries/spend'
+import { spendSince } from '../queries/spend'
 import { batches, lostSends, turns } from './tables'
 
 /** Runs work in a short transaction of its own, for the one Athlete it is bound to. */
@@ -55,7 +55,8 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           asc(turns.id)
         )
     ),
-  spentSince: (from) => asAthlete((athlete) => spentSince(athlete, from)),
+  spendSince: (monthStart) =>
+    asAthlete((athlete) => spendSince(athlete, monthStart)),
   start: (turn, staleBefore) =>
     asAthlete(async ({ tx, athleteId }) => {
       const added = await tx

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   adviceAfter,
   conversationsOf,
-  pausedUntil,
   shownTurn,
   stepsOf,
   toolsInBrief,
@@ -39,22 +38,6 @@ describe('what the Coach did', () => {
     ])
     expect(toolsInBrief(tools)).toBe('Read your week · Read the workout')
     expect(toolsInBrief(['a-later-tool'])).toBeUndefined()
-  })
-})
-
-describe('the Spend Cap on the phone', () => {
-  const overCap = {
-    outcome: 'over cap' as const,
-    askedAt: new Date('2026-12-30T10:00:00Z'),
-    resumesOn: null,
-  }
-
-  it('pauses the Coach until the first of next month, and not after', () => {
-    expect(pausedUntil(overCap, '2026-12-31')).toBe('2027-01-01')
-    expect(pausedUntil(overCap, '2027-01-01')).toBeUndefined()
-    expect(
-      pausedUntil({ ...overCap, outcome: 'answered' }, '2026-12-30')
-    ).toBeUndefined()
   })
 })
 

@@ -245,6 +245,14 @@ export const UpdatePage = z.object({
    */
   coachTurns: z.array(CoachTurn).max(COACH_TURNS_PER_PAGE).optional(),
   /**
+   * When this month's limit on the Coach was last raised for the Athlete, so
+   * the phone lets them ask again after an answer that said it was reached;
+   * null when it was not, on an Update's last page for a phone that keeps
+   * Coach turns, and absent from other pages and from an older API, which
+   * leave what the phone has.
+   */
+  coachLimitRaisedAt: z.iso.datetime().nullable().optional(),
+  /**
    * Every Conversation the Athlete pinned, archived or deleted, whole on an
    * Update's last page for a phone that keeps Coach turns, so one unpinned
    * or unarchived simply stops arriving; absent from other pages and from

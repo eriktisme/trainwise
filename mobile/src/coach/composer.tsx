@@ -8,13 +8,12 @@ import {
   View,
 } from 'react-native'
 
-import { formatLongDay } from '@/format/format'
 import { Icon } from '@/ui/icon'
 import { lineHeight } from '@/ui/layout'
 import { Stacking } from '@/ui/stacking'
 import { Text } from '@/ui/text'
 
-import type { CoachStatus } from './status'
+import { type CoachStatus, resumeDay } from './limit'
 
 /** What the empty field says while nothing can be asked, and in one word or two at the accessibility text sizes. */
 const HELD: Partial<
@@ -25,10 +24,6 @@ const HELD: Partial<
 }
 
 const keep = (_: string, text: string) => text
-
-/** The day the Coach answers again, such as "Friday 1 January". */
-const resumeDay = (until: string) =>
-  formatLongDay(new Date(`${until}T00:00:00`))
 
 /** What takes the composer's place when the Coach cannot answer, so nothing is ever kept as if sent. */
 function Unavailable({

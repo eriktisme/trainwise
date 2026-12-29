@@ -334,6 +334,14 @@ describe('erasing an account', () => {
          values (gen_random_uuid(), $1, now())`,
         [athleteId]
       )
+    // A raised Spend Cap; spend-cap.integration.spec.ts raises one for real.
+    for (const athleteId of [erased, kept])
+      await asOwner(
+        ownerUrl,
+        `insert into coaching.spend_cap_raises (athlete_id, month, cap_micros)
+         values ($1, '2026-12-01', 15000000)`,
+        [athleteId]
+      )
     // An operator's look; audit-log.integration.spec.ts opens an Athlete for real.
     for (const athleteId of [erased, kept])
       await asOwner(

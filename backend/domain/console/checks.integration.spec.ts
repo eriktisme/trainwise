@@ -133,6 +133,7 @@ describe("the checks on an Athlete's page", () => {
       withoutAccess: false,
       spentMicros: SPEND_CAP,
       capMicros: SPEND_CAP,
+      highestCapMicros: 15_000_000,
       resetsOn: new Date(
         Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)
       )
