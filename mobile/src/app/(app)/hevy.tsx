@@ -52,7 +52,9 @@ export default function HevyScreen() {
   return (
     <View testID="hevy" className="flex-1 bg-background">
       <Screen title="Hevy" {...backLink}>
-        {state.status === 'unknown' ? null : <CannotReachNotice />}
+        {state.status === 'unknown' || notDone !== undefined ? null : (
+          <CannotReachNotice />
+        )}
         {notDone === undefined ? null : (
           <View testID="hevy-not-done">
             <ErrorState {...hevyWhyNot(notDone)} />

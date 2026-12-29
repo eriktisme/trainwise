@@ -38,7 +38,9 @@ export default function IntervalsScreen() {
   return (
     <View testID="intervals" className="flex-1 bg-background">
       <Screen title="Intervals.icu" {...backLink}>
-        {state.status === 'unknown' ? null : <CannotReachNotice />}
+        {state.status === 'unknown' || notDone !== undefined ? null : (
+          <CannotReachNotice />
+        )}
         {notDone === undefined ? null : (
           <View testID="intervals-not-done">
             <ErrorState {...intervalsWhyNot(notDone)} />
