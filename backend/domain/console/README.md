@@ -67,12 +67,14 @@ Most support questions come down to a handful of failures, so opening an Athlete
 Most of what a check finds is put right by a job TrainWise already has, so an operator can ask for it at once.
 `askAgain` in `do-again.ts` queues it:
 
-| Action                 | The job               | Its check    |
-| ---------------------- | --------------------- | ------------ |
-| Sync Activities        | `catch up activities` | `activities` |
-| Deliver the Week       | `deliver workouts`    | `delivery`   |
-| Fetch the subscription | `read entitlement`    | `access`     |
+| Action                 | The job                                      | Its check    |
+| ---------------------- | -------------------------------------------- | ------------ |
+| Sync Activities        | `catch up activities` and `match activities` | `activities` |
+| Deliver the Week       | `deliver workouts`                           | `delivery`   |
+| Fetch the subscription | `read entitlement`                           | `access`     |
 
+- **Syncing also matches again what is already stored.** Fetching alone matches only what changed, so a fix to how an Activity compares with its Workout would wait for the night.
+  Test: `compares the Activities already stored with the plan again`.
 - **The line and the message share one transaction,** so no job is asked for without its Audit Line.
 - **Never more than is known.** The console API asks the jobs Worker to relay the message, waits at most ten seconds for the job, `OPERATOR_WAITS_MS`, and answers that it ran, still runs or gave up.
   A job that ran may have sent nothing, as when a later one takes over, so the page runs every check again, as another look, and leaves it to them to say what changed.

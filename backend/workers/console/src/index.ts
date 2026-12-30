@@ -234,6 +234,18 @@ const outcomeOf = async (
   }
 }
 
+// Several jobs asked for as one: ran once all did, and given up when any was.
+const outcomeOfAll = async (
+  env: ConsoleEnv,
+  messageIds: readonly string[]
+): Promise<'ran' | 'running' | 'gave up'> => {
+  const outcomes = await Promise.all(
+    messageIds.map((messageId) => outcomeOf(env, messageId))
+  )
+  if (outcomes.includes('gave up')) return 'gave up'
+  return outcomes.includes('running') ? 'running' : 'ran'
+}
+
 const checksNow = (
   env: ConsoleEnv,
   operator: string,
@@ -466,7 +478,7 @@ class ConsoleApi
       )
       if (asked === null) return null
       if (asked === 'synthetic') return { outcome: 'synthetic' }
-      const outcome = await outcomeOf(this.env, asked.messageId)
+      const outcome = await outcomeOfAll(this.env, asked.messageIds)
       const checks = await checksNow(this.env, operator, why, athleteId)
       return checks && { outcome, alreadyAsked: asked.alreadyAsked, checks }
     })
