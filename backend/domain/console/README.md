@@ -64,14 +64,14 @@ Most support questions come down to a handful of failures, so opening an Athlete
 
 ## Doing something again
 
-Most of what a check finds is put right by a job TrainWise already has, so an operator can ask for it at once.
+An existing job puts right most of what a check finds, so an operator can ask for it at once.
 `askAgain` in `do-again.ts` queues it:
 
-| Action                 | The job               | Its check    |
-| ---------------------- | --------------------- | ------------ |
-| Sync Activities        | `catch up activities` | `activities` |
-| Deliver the Week       | `deliver workouts`    | `delivery`   |
-| Fetch the subscription | `read entitlement`    | `access`     |
+| Action                 | The job                                   | Its check    |
+| ---------------------- | ----------------------------------------- | ------------ |
+| Sync Activities        | `catch up activities`, `match activities` | `activities` |
+| Deliver the Week       | `deliver workouts`                        | `delivery`   |
+| Fetch the subscription | `read entitlement`                        | `access`     |
 
 - **The line and the message share one transaction,** so no job is asked for without its Audit Line.
 - **Never more than is known.** The console API asks the jobs Worker to relay the message, waits at most ten seconds for the job, `OPERATOR_WAITS_MS`, and answers that it ran, still runs or gave up.

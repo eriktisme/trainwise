@@ -13,7 +13,7 @@ export const ACTIONS: readonly {
   {
     what: 'activities',
     title: 'Sync Activities',
-    does: 'Reads their last 14 days at Intervals.icu.',
+    does: 'Reads their last 14 days at Intervals.icu, and compares them with the plan again.',
     button: 'Sync again',
     doing: 'Syncing',
   },
