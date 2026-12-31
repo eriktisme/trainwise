@@ -1,0 +1,182 @@
+# An Athlete who rides with power but has no threshold power is offered a Threshold Test, does it, and finds their first threshold power proposed.
+# They accept it, set it at Intervals.icu, and the step left to do goes.
+# It signs up an Athlete of its own, since a test is offered once in six weeks, and one who only rides, so their hard sessions are rides.
+appId: dev.trainwise.app
+# The fake Intervals.icu keeps one threshold power for every flow's Athlete.
+onFlowComplete:
+  - runScript:
+      file: scripts/set-ride-power.js
+      env:
+        WATTS: '248'
+---
+# A ride done today would leave no place for the test.
+- runScript:
+    file: scripts/delete-sessions.js
+    env:
+      PREFIXES: e2e-ride-,e2e-first-,e2e-review-,e2e-cut-short-,e2e-run-
+- runScript:
+    file: scripts/test-address.js
+    env:
+      KIND: first-threshold
+- runFlow:
+    file: sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+- runScript:
+    file: scripts/set-ride-power.js
+    env:
+      WATTS: none
+# A ride with power, as a new power meter records.
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-first-ride
+      TYPE: Ride
+      NAME: E2E first power ride
+      HOURS_AGO: '50'
+      MOVING: '3600'
+      WATTS: '150'
+- tapOn:
+    id: account
+- tapOn:
+    id: open-sports
+- scrollUntilVisible:
+    element:
+      id: sport-cycling
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: sport-cycling
+        text: 'checkbox, unchecked'
+    commands:
+      - tapOn:
+          id: sport-cycling
+- runFlow:
+    when:
+      visible:
+        id: sport-running
+        text: 'checkbox, checked'
+    commands:
+      - tapOn:
+          id: sport-running
+- scrollUntilVisible:
+    element:
+      id: save-sports
+    centerElement: true
+- tapOn:
+    id: save-sports
+- extendedWaitUntil:
+    visible:
+      id: home-date
+    timeout: 15000
+# Says when they can train and accepts the plan drafted for a rider.
+- runFlow: plan.yaml
+- runFlow:
+    file: subflows/open-waiting.yaml
+    env:
+      UNTIL: open-proposal
+- assertVisible: '.*you have no threshold power yet.*'
+- takeScreenshot: first-threshold-offer-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: open-proposal
+    centerElement: true
+- tapOn:
+    id: open-proposal
+- scrollUntilVisible:
+    element:
+      id: approve-proposal-screen
+- tapOn:
+    id: approve-proposal-screen
+- extendedWaitUntil:
+    notVisible:
+      id: proposal
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: proposal-approved
+    timeout: 30000
+- assertNotVisible: A change was not saved
+- tapOn: 'Back to .*'
+# The test is days away, so the development build moves it to today.
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: plan-test-hard-workout-today
+    centerElement: true
+- tapOn:
+    id: plan-test-hard-workout-today
+- extendedWaitUntil:
+    visible:
+      id: plan-test-hard-workout-today
+      enabled: true
+    timeout: 30000
+- scrollUntilVisible:
+    element: Back to Home
+    direction: UP
+- tapOn: Back to Home
+- runFlow: subflows/home-updated.yaml
+- assertNotVisible: A change was not saved
+# The test done hard: the fake Athlete's ride threshold heart rate is 163, and the 20 minutes hold 160.
+- runScript:
+    file: scripts/watch-sync.js
+    env:
+      PREFIX: e2e-first-test
+      TYPE: Ride
+      NAME: E2E threshold test
+      HOURS_AGO: '0.8'
+      MOVING: '2700'
+      WATTS: '230'
+      INTERVALS_JSON: '[{"type":"RECOVERY","moving_time":900,"distance":7000,"average_heartrate":128,"average_watts":150},{"type":"WORK","moving_time":1200,"distance":12000,"average_heartrate":160,"average_watts":253},{"type":"RECOVERY","moving_time":600,"distance":4600,"average_heartrate":132,"average_watts":140}]'
+- runFlow:
+    file: subflows/open-waiting.yaml
+    env:
+      UNTIL: threshold-proposal
+- assertVisible: Your first threshold power
+- takeScreenshot: first-threshold-waiting-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: open-threshold-proposal
+    centerElement: true
+- tapOn:
+    id: open-threshold-proposal
+- extendedWaitUntil:
+    visible:
+      id: threshold-proposal-summary
+    timeout: 10000
+- assertNotVisible: 'The mark is your threshold now.*'
+- takeScreenshot: first-threshold-screen-${THEME || 'default'}
+- scrollUntilVisible:
+    element:
+      id: approve-threshold-proposal-screen
+- tapOn:
+    id: approve-threshold-proposal-screen
+- extendedWaitUntil:
+    visible:
+      id: open-intervals-approved
+    timeout: 10000
+- takeScreenshot: first-threshold-approved-${THEME || 'default'}
+- tapOn:
+    id: threshold-approved-later
+- extendedWaitUntil:
+    visible:
+      id: threshold-reminder
+    timeout: 15000
+# Setting it at Intervals.icu is the step left, so the reminder goes once TrainWise has copied it.
+- runScript:
+    file: scripts/set-ride-power.js
+    env:
+      WATTS: '240'
+- repeat:
+    times: 15
+    while:
+      visible:
+        id: threshold-reminder
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+      - waitForAnimationToEnd
+- assertNotVisible:
+    id: threshold-reminder
