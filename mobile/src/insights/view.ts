@@ -190,7 +190,7 @@ const thresholdMoved = (params: Params): Words | undefined => {
   if (current === undefined)
     return {
       icon: 'analytics',
-      title: `Your first ${name}`,
+      title: `Your test found your ${name}`,
       body: `Your threshold test puts it at ${format(likely)}. Once you set it, your rides are planned in watts.`,
       stats: [
         { value: format(likely), label: name },
