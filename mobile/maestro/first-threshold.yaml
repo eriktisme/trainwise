@@ -8,7 +8,16 @@ onFlowComplete:
       file: scripts/set-ride-power.js
       env:
         WATTS: '248'
+  - runScript:
+      file: scripts/wellness.js
+      env:
+        DAYS: '60'
 ---
+# Too few nights to judge Readiness on, since no test is offered on a morning it says to go easier.
+- runScript:
+    file: scripts/wellness.js
+    env:
+      DAYS: '3'
 # A ride done today would leave no place for the test.
 - runScript:
     file: scripts/delete-sessions.js
@@ -71,7 +80,10 @@ onFlowComplete:
       id: home-date
     timeout: 15000
 # Says when they can train and accepts the plan drafted for a rider.
-- runFlow: plan.yaml
+- runFlow:
+    file: plan.yaml
+    env:
+      EMAIL: ${output.email}
 - runFlow:
     file: subflows/open-waiting.yaml
     env:
