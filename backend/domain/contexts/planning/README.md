@@ -223,8 +223,7 @@ When the Athlete says something hurts, TrainWise stops pushing: it offers a Prop
 
 ## Threshold Proposals
 
-Every Workout's targets are set from the Athlete's Thresholds, so when their fitness moves the Thresholds should follow, but never from one good day, and never without the Athlete.
-When recent Activities show a Threshold has likely moved, TrainWise proposes the new value with the Activities that show it.
+Every Workout's targets are set from the Athlete's Thresholds, so when recent Activities show one has likely moved, TrainWise proposes the new value with the Activities that show it.
 The [engine](../../engine/README.md#spotting-a-moved-threshold) spots it.
 
 - **Two sessions on one of the Athlete's days count as one day**, and a late evening run on its own day.
@@ -234,19 +233,20 @@ The [engine](../../engine/README.md#spotting-a-moved-threshold) spots it.
   The next Sync brings it back, and drafts the plan again.
 - **Once answered, one more good day never brings it back.** It takes as many later days as proposing it did.
   Test: `asks again after a decline only once as many newer days show the move as it took to propose it`.
-- **A Threshold Test decides alone**, when it was completed, since it is an all-out effort under a set protocol.
+- **A completed Threshold Test decides alone.**
   One cut short, or an Activity the Athlete said replaced it, counts as any other.
+- **A first threshold power goes to the phone in a field of its own**, since an older app refuses one without a current value.
 - **With preparing Proposals off**, in the [Coach Settings](../athletes/README.md#coach-settings), new evidence offers none, and one already offered stays.
   Test: `keeps one already offered after the Athlete turned off preparing Proposals`.
 
 ## Threshold Tests
 
 A Threshold set long ago that training no longer shows may be far from where the Athlete is.
-So TrainWise offers a [Threshold Test](../../engine/README.md#offering-a-threshold-test) in place of one hard session, as a Proposal.
+So TrainWise offers a [Threshold Test](../../engine/README.md#offering-a-threshold-test) in place of one hard session, as a Proposal, and also for a missing threshold power.
 
 - **Declined or let pass, it is not offered again for six weeks.** Only one withdrawn before its day does not count.
   Test: `withdraws a test left unanswered once its day begins, and offers none again in six weeks`.
-- **Withdrawn when it no longer holds**: its day began, its Threshold is no longer stale, or another Version was approved, when it is offered again against that one.
+- **Withdrawn when it no longer holds**: its day began, its Threshold is no longer stale or missing, or another Version was approved, when it is offered again against that one.
 - **It never fails the Update** that offers it: a failure is only logged.
 - **With preparing Proposals off**, none is drafted, and a waiting one that no longer holds is still withdrawn.
 
