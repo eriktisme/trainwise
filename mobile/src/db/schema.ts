@@ -687,7 +687,8 @@ const thresholdProposalColumns = () => ({
   sport: text('sport').$type<ThresholdSport>().notNull(),
   /** `power`, in watts, `pace`, in metres per second, or `heart rate`, in beats per minute; a newer word the app cannot show is kept and left out. */
   measure: text('measure').notNull(),
-  current: real('current').notNull(),
+  /** Null for a first Threshold. */
+  current: real('current'),
   proposed: real('proposed').notNull(),
   /** `moderate` or `high`, or a newer word. */
   confidence: text('confidence').notNull(),
@@ -727,7 +728,8 @@ export const thresholdReminders = sqliteTable('threshold_reminders', {
   commandId: text('command_id').notNull(),
   sport: text('sport').$type<ThresholdSport>().notNull(),
   measure: text('measure').notNull(),
-  current: real('current').notNull(),
+  /** Null for a first Threshold. */
+  current: real('current'),
   proposed: real('proposed').notNull(),
   provider: text('provider').notNull(),
   approvedAt: integer('approved_at', { mode: 'timestamp_ms' }).notNull(),

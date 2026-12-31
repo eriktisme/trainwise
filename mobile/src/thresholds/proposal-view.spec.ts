@@ -81,7 +81,7 @@ describe('a Threshold Proposal in words', () => {
     const shown = view(ride())
 
     for (const { share } of shown.evidence)
-      expect(share).toBeGreaterThan(shown.currentShare)
+      expect(share).toBeGreaterThan(shown.currentShare ?? 1)
     expect(shown.currentShare).toBeGreaterThan(0)
   })
 
@@ -101,7 +101,10 @@ describe('a Threshold Proposal in words', () => {
       })
     )
 
-    expect([shown.was, shown.now].map(plain)).toEqual(['4:38 /km', '4:32 /km'])
+    expect([shown.was ?? '', shown.now].map(plain)).toEqual([
+      '4:38 /km',
+      '4:32 /km',
+    ])
     expect(shown.why).toBe(
       '1 run says your threshold pace is faster. TrainWise is sure of it.'
     )
@@ -121,6 +124,36 @@ describe('a Threshold Proposal in words', () => {
         { name: 'Z2', before: 186, after: 193 },
       ])
     ).toBeUndefined()
+  })
+
+  it('names a first threshold power with nothing before it', () => {
+    const shown = view(
+      ride({
+        current: null,
+        proposed: 240,
+        confidence: 'high',
+        evidence: [{ activityId: 'sweet-spot', estimate: 240, test: true }],
+        zones: [
+          { name: 'Endurance', before: null, after: 180 },
+          { name: 'Neuromuscular', before: null, after: null },
+        ],
+      })
+    )
+
+    expect(shown.title).toBe('Your first threshold power')
+    expect(shown.why).toBe(
+      'Your threshold test on Tue 1 Dec puts your threshold power at 240 W. A test done hard is enough on its own.'
+    )
+    expect(shown.zones.map(({ spoken }) => spoken)).toEqual([
+      'Zone 1, Endurance, up to 180 watts',
+      'Zone 2, Neuromuscular, no top',
+    ])
+    expect([
+      shown.was,
+      shown.zoneGist,
+      shown.currentShare,
+      shown.zones[0]?.before,
+    ]).toEqual([undefined, undefined, undefined, undefined])
   })
 
   it('leaves out a measure this build cannot show', () => {
@@ -162,6 +195,15 @@ describe('the reminder to set an approved Threshold at Intervals.icu', () => {
     ])
     expect(thresholdReminders([reminder()], () => 256, TODAY)).toEqual([])
     expect(thresholdReminders([reminder()], () => 252, TODAY)).toEqual([])
+  })
+
+  it('names only the new value of a first Threshold, and goes once Intervals.icu holds one', () => {
+    const first = [reminder({ current: null })]
+
+    expect(thresholdReminders(first, () => null, TODAY)[0]?.change).toBe(
+      'Ride threshold power, 256 W'
+    )
+    expect(thresholdReminders(first, () => 256, TODAY)).toEqual([])
   })
 
   it('matches a pace as shown, since one set in minutes a kilometre is never the exact speed', () => {

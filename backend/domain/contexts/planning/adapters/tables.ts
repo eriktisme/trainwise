@@ -289,7 +289,8 @@ export const thresholdProposalAnswers = planningSchema
       athleteId: uuid('athlete_id').notNull(),
       sport: text('sport').notNull(),
       measure: text('measure').notNull(),
-      current: doublePrecision('current').notNull(),
+      // Null for a first threshold power, which moved from nothing.
+      current: doublePrecision('current'),
       proposed: doublePrecision('proposed').notNull(),
       // The day of its newest evidence, before which no Activity makes it proposed again.
       evidenceThrough: date('evidence_through', { mode: 'string' }).notNull(),

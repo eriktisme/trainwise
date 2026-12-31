@@ -1,0 +1,1 @@
+ALTER TABLE "planning"."threshold_proposal_answers" ALTER COLUMN "current" DROP NOT NULL;

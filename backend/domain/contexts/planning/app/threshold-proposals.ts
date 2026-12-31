@@ -34,7 +34,13 @@ const waiting = async (ports: ThresholdProposalPorts): Promise<Waiting> => {
       workoutKeys:
         plan === null
           ? []
-          : workoutsSetBy(plan, likely.sport, likely.measure, today),
+          : workoutsSetBy(
+              plan,
+              likely.sport,
+              likely.measure,
+              today,
+              likely.current === null
+            ),
     }))
   return { proposals, input }
 }

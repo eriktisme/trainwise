@@ -264,6 +264,7 @@ export const thresholdTestsOffered = (
               measure: params.measure,
               days: params.days === undefined ? null : Number(params.days),
               on: String(params.on),
+              ...(params.held === 'none' ? { held: 'none' as const } : {}),
             },
           ]
         : []

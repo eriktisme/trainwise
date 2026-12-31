@@ -193,8 +193,8 @@ export const WORKOUT_REASONS = {
     says: 'The Exercise `exercise`, called `title` in the Athlete’s Hevy list, is one TrainWise has no rule for, so its sets, reps and rest are those of `from`, the catalogue Exercise closest to it by Hevy’s muscle group, then lifted with a weight or not, then equipment; its weight comes from its own history',
   },
   'threshold-test': {
-    params: ['sport', 'measure', 'days'],
-    says: 'A Threshold Test in place of the hard session planned that day, since the Threshold, `measure` in `sport`, was set `days` days ago, or on a day the Provider does not say when absent, and recent Activities have not shown where it is; a ride’s 20 minutes as hard as the Athlete can hold, or a run’s 30-minute time trial, whose last 20 minutes count, each paced by feel with no targets',
+    params: ['sport', 'measure', 'days', 'held'],
+    says: 'A Threshold Test in place of the hard session planned that day, since the Threshold, `measure` in `sport`, was set `days` days ago, or on a day the Provider does not say when absent, and recent Activities have not shown where it is, or, when `held` is none, since the Athlete’s rides have power but they have no such Threshold yet; a ride’s 20 minutes as hard as the Athlete can hold, or a run’s 30-minute time trial, whose last 20 minutes count, each paced by feel with no targets',
   },
   'room-for-test': {
     params: ['from', 'on'],
@@ -551,8 +551,8 @@ export const PROPOSAL_REASONS = {
     says: 'The Athlete raced that Goal Event in `sport`, taking that many `minutes`, so their sessions of that Sport are easy, no longer than the shortest easy session until `shortUntil` and than the usual easy one until `until`, and after a run there is no running until `noRunningUntil`; it is sized to how long the race took, and a later Goal Event and its Taper stay as the Season Plan weighed them',
   },
   'threshold-test': {
-    params: ['sport', 'measure', 'days', 'on'],
-    says: 'The Threshold, `measure` in `sport`, was set `days` days ago, or on a day the Provider does not say when absent, and recent Activities have not shown where it is, so TrainWise offers a Threshold Test in place of the hard session on `on`; a completed test run hard, near the threshold heart rate, is enough on its own for a Threshold Proposal, which the Athlete still accepts or declines',
+    params: ['sport', 'measure', 'days', 'on', 'held'],
+    says: 'The Threshold, `measure` in `sport`, was set `days` days ago, or on a day the Provider does not say when absent, and recent Activities have not shown where it is, or, when `held` is none, the Athlete’s rides have power but they have no such Threshold yet, so TrainWise offers a Threshold Test in place of the hard session on `on`; a completed test run hard, near the threshold heart rate, is enough on its own for a Threshold Proposal, which the Athlete still accepts or declines',
   },
   'out-of-interruption': {
     params: ['interruption', 'day'],

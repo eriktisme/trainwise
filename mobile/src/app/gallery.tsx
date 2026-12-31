@@ -190,6 +190,8 @@ import { Waiting } from '@/ui/waiting'
 import { ZoneRow } from '@/ui/zone-row'
 import { describeLastUpdated } from '@/update/last-updated'
 import { zoneBandsOf } from '@/thresholds/describe'
+import { ThresholdProposalCard } from '@/thresholds/proposal-card'
+import { thresholdProposalView } from '@/thresholds/proposal-view'
 
 const THEMES = ['Light', 'Dark'] as const
 
@@ -1866,6 +1868,17 @@ export default function Gallery() {
           </Section>
 
           <Section title="Getting fitter">
+            <View testID="gallery-first-threshold">
+              {GALLERY_FIRST_THRESHOLD === undefined ? null : (
+                <ThresholdProposalCard
+                  proposal={GALLERY_FIRST_THRESHOLD}
+                  atIntervals
+                  onOpen={nothing}
+                  onApprove={nothing}
+                  onDecline={nothing}
+                />
+              )}
+            </View>
             <View testID="gallery-getting-fitter" className="gap-8">
               {GALLERY_SIGNS.map((sign) => (
                 <SignSection key={sign.key} sign={sign} sport="running" />
@@ -2971,6 +2984,23 @@ const galleryRun = (startedAt: string, secondsPerKm: number) => ({
     { bpm: 145, seconds: 1800, metersPerSecond: 1000 / secondsPerKm },
   ],
 })
+const GALLERY_FIRST_THRESHOLD = thresholdProposalView(
+  {
+    id: 'gallery-first-threshold',
+    sport: 'cycling',
+    measure: 'power',
+    current: null,
+    proposed: 240,
+    confidence: 'high',
+    evidence: [{ activityId: 'gallery-test', estimate: 240, test: true }],
+    zones: [],
+    workoutIds: ['a', 'b', 'c'],
+    provider: 'intervals.icu',
+    answer: null,
+  },
+  [],
+  new Date('2026-12-09T08:00:00Z')
+)
 const GALLERY_SIGNS = [
   thresholdSign({
     sport: 'running',

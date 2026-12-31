@@ -33,6 +33,7 @@ import { Readiness, WellnessDay } from './readiness'
 import { WorkoutDelivery } from './providers'
 import { NotPlanned, SeasonPlans } from './season-plans'
 import {
+  FirstThresholdProposal,
   MOST_THRESHOLD_CHANGES,
   ThresholdChange,
   ThresholdProposal,
@@ -179,6 +180,12 @@ export const UpdatePage = z.object({
    * which leave what the phone has.
    */
   thresholdProposals: z.array(ThresholdProposal).max(4).optional(),
+  /**
+   * The first Thresholds proposed, on the same pages as `thresholdProposals`.
+   * Apart from them, since an older phone refuses a whole Update that holds
+   * one with no current value.
+   */
+  firstThresholdProposals: z.array(FirstThresholdProposal).max(4).optional(),
   /**
    * The Race Week of each A or B Goal Event from 7 days before it to the day
    * itself, whole on an Update's last page, so one past simply stops

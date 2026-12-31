@@ -178,12 +178,7 @@ const thresholdMoved = (params: Params): Words | undefined => {
   const likely = numberOf(params, 'likely')
   const days = numberOf(params, 'days')
   const name = MEASURES[`${sport}:${measure}`]
-  if (
-    name === undefined ||
-    current === undefined ||
-    likely === undefined ||
-    days === undefined
-  )
+  if (name === undefined || likely === undefined || days === undefined)
     return undefined
   const format =
     measure === 'power'
@@ -191,6 +186,20 @@ const thresholdMoved = (params: Params): Words | undefined => {
       : measure === 'pace'
         ? formatPaceOfSpeed
         : (bpm: number) => `${Math.round(bpm)} bpm`
+  // Only a first threshold power, which a test alone shows, has none now.
+  if (current === undefined)
+    return {
+      icon: 'analytics',
+      title: `Your first ${name}`,
+      body: `Your threshold test puts it at ${format(likely)}. Once you set it, your rides are planned in watts.`,
+      stats: [
+        { value: format(likely), label: name },
+        { value: '1', label: 'test shows it' },
+      ],
+      why: 'Every workout is set from your Thresholds, and your rides have none in watts yet. It passes once you answer the new Threshold.',
+      short: format(likely),
+      opensLabel: 'See the new Threshold',
+    }
   const change = `${format(current)} → ${format(likely)}`
   const sessions = sport === 'running' ? 'runs' : 'rides'
   const tested = wordOf(params, 'by') === 'test'
@@ -526,6 +535,7 @@ const thresholdTestOffered = (
   if (name === undefined || on === undefined) return undefined
   const day = formatLongDay(dateOf(on), today)
   const riding = sport === 'cycling'
+  const first = wordOf(params, 'held') === 'none'
   const set =
     days === undefined
       ? `TrainWise does not know when your ${name} was set`
@@ -533,12 +543,16 @@ const thresholdTestOffered = (
   return {
     icon: 'analytics',
     title: `Time to test your ${name}`,
-    body: `${set}, and your ${riding ? 'rides' : 'runs'} since have not shown where it is now. A ${riding ? '20-minute test' : '30-minute time trial'} on ${day} would.`,
+    body: first
+      ? `Your rides have power, but you have no ${name} yet, so they are planned without watts. A 20-minute test on ${day} would give you one.`
+      : `${set}, and your ${riding ? 'rides' : 'runs'} since have not shown where it is now. A ${riding ? '20-minute test' : '30-minute time trial'} on ${day} would.`,
     stats: [
       ...(days === undefined ? [] : [{ value: `${days}`, label: 'days old' }]),
       { value: formatDayOfYear(dateOf(on), today), label: 'test day' },
     ],
-    why: 'Every workout is set from your Thresholds, so one left behind sets them too easy or too hard. It passes once you accept or decline it.',
+    why: first
+      ? 'Every ride is set from your threshold power, so without one yours go by heart rate or feel. It passes once you accept or decline it.'
+      : 'Every workout is set from your Thresholds, so one left behind sets them too easy or too hard. It passes once you accept or decline it.',
     short: `Test on ${formatDayOfYear(dateOf(on), today)}`,
     opensLabel: 'See the test',
   }

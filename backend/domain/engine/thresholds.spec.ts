@@ -179,3 +179,49 @@ describe('spotting a Threshold that moved', () => {
     expect(likely?.confidence).toBe('high')
   })
 })
+
+describe('a first threshold power', () => {
+  const without = (activities: readonly MeasuredActivity[]) => {
+    // Its settings changed after the rides, as when the Athlete sets a heart rate.
+    const base = input(activities, '2027-02-27')
+    return likelyThresholds({
+      ...base,
+      thresholds: base.thresholds.map((each) => ({
+        ...each,
+        thresholdPower: null,
+      })),
+    })
+  }
+  const test = (heartRate: number): MeasuredActivity => ({
+    ...ride('2027-02-24', 300),
+    thresholdTest: { metersPerSecond: 10, heartRate },
+  })
+
+  it('comes from a hard test alone, with the Zones it sets and nothing before them', () => {
+    const [first, ...others] = without([test(162)])
+
+    expect(others).toEqual([])
+    expect(first).toMatchObject({
+      sport: 'cycling',
+      measure: 'power',
+      current: null,
+      likely: 285,
+      confidence: 'high',
+    })
+    expect(first?.zones[1]).toEqual({
+      name: 'Endurance',
+      before: null,
+      after: 214,
+    })
+  })
+
+  it('never comes from ordinary rides, however many, or a test ridden easily or cut short', () => {
+    const rides = ['2027-02-10', '2027-02-17', '2027-02-24'].map((on) =>
+      ride(on, 300)
+    )
+
+    expect(without(rides)).toEqual([])
+    expect(without([test(140)])).toEqual([])
+    expect(without([{ ...test(162), thresholdTest: null }])).toEqual([])
+  })
+})

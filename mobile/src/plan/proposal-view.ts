@@ -284,6 +284,8 @@ const WORDS: Readonly<
     const name =
       text(p, 'measure') === 'power' ? 'threshold power' : 'threshold pace'
     const riding = text(p, 'sport') === 'cycling'
+    if (p.held === 'none')
+      return `Your rides have power, but you have no ${name} yet, so a test takes the place of your hard ride on ${longDayOf(text(p, 'on'), today)}.`
     const set =
       p.days === undefined
         ? `TrainWise does not know when your ${name} was set`

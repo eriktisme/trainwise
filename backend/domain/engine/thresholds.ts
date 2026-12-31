@@ -47,7 +47,7 @@ export interface ThresholdEvidence {
   readonly test?: true
 }
 
-/** One Zone's ceiling in the Athlete's own numbers, before and after; null for the top Zone. */
+/** One Zone's ceiling in the Athlete's own numbers, before and after; null for the top Zone, and before a first Threshold. */
 export interface ZoneChange {
   readonly name: string | null
   readonly before: number | null
@@ -58,7 +58,8 @@ export interface LikelyThreshold {
   readonly sport: EnduranceSport
   /** A run's Threshold Test also gives the threshold heart rate, in beats a minute. */
   readonly measure: ThresholdMeasure | 'heart rate'
-  readonly current: number
+  /** Null for a first threshold power, which the Athlete has none of yet. */
+  readonly current: number | null
   readonly likely: number
   readonly confidence: 'moderate' | 'high'
   /** The Activities that show it, one a day, newest first. */
@@ -212,12 +213,15 @@ const movedBy = (
 const zonesOf = (
   zones: readonly Zone[],
   measure: LikelyThreshold['measure'],
-  before: number,
+  before: number | null,
   after: number
 ): ZoneChange[] =>
   zones.map(({ name, upTo }) => ({
     name,
-    before: upTo === null ? null : rounded(measure, (before * upTo) / 100),
+    before:
+      upTo === null || before === null
+        ? null
+        : rounded(measure, (before * upTo) / 100),
     after: upTo === null ? null : rounded(measure, (after * upTo) / 100),
   }))
 
@@ -238,7 +242,10 @@ const measuredFor = (
         activity.sport === held.sport &&
         dayNumber(activity.on) <= last &&
         dayNumber(activity.on) > last - THRESHOLD_WINDOW_DAYS &&
-        (held.setOn === null || activity.on > held.setOn)
+        // With no Threshold set, `setOn` dates another setting of the Sport, so it rules nothing out.
+        (held.setOn === null ||
+          currentOf(held, MEASURE_OF[held.sport]) === null ||
+          activity.on > held.setOn)
     )
     .toSorted((a, b) => byText(a.id, b.id))
 }
@@ -296,9 +303,9 @@ const testedThreshold = (
   test: ThresholdEvidence | null
 ): LikelyThreshold | null => {
   const current = currentOf(held, measure)
-  if (test === null || current === null || current <= 0) return null
+  if (test === null || (current !== null && current <= 0)) return null
   const likely = rounded(measure, test.estimate)
-  if (!isMove(likely, current)) return null
+  if (current !== null && !isMove(likely, current)) return null
   const zones =
     measure === 'power'
       ? held.powerZones
@@ -337,13 +344,15 @@ export const thresholdsConfirmed = (
  * the smallest move, on at least three days since it was last set. The
  * likely value is the third strongest day's, so the two best days alone
  * never set it. A hard Threshold Test since then decides alone, either
- * way, and a run's also gives the threshold heart rate.
+ * way, and a run's also gives the threshold heart rate. A ride's gives a
+ * first threshold power too, which no other ride does, since its best 20
+ * minutes are only a floor.
  */
 export const likelyThresholds = (input: ThresholdsInput): LikelyThreshold[] =>
   input.thresholds.flatMap((held): LikelyThreshold[] => {
     const measure = MEASURE_OF[held.sport]
     const current = currentOf(held, measure)
-    if (current === null || current <= 0) return []
+    if (current === null ? measure !== 'power' : current <= 0) return []
     const measured = measuredFor(input, held)
     const test = testOf(measure, held, measured)
     if (test !== null) {
@@ -359,6 +368,7 @@ export const likelyThresholds = (input: ThresholdsInput): LikelyThreshold[] =>
         (each) => each !== null
       )
     }
+    if (current === null) return []
     const evidence = measured.flatMap((activity) => {
       const read = estimateOf(measure, activity, held.thresholdHeartRate)
       return read === null

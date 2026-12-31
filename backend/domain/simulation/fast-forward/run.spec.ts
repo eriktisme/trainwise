@@ -205,6 +205,7 @@ describe('a fast-forwarded season', () => {
       (each) =>
         each.kind === 'threshold' &&
         each.proposal.sport === 'running' &&
+        each.proposal.current !== null &&
         each.proposal.likely < each.proposal.current
     )
 

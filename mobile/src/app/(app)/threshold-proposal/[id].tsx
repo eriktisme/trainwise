@@ -134,7 +134,9 @@ export default function ThresholdProposalScreen() {
         accessibilityLabel={`${proposal.spoken}.`}
         className="-mt-2 tabular-nums"
       >
-        {proposal.label}, {proposal.was} → {proposal.now}.{' '}
+        {proposal.label},{' '}
+        {proposal.was === undefined ? '' : `${proposal.was} → `}
+        {proposal.now}.{' '}
         {oneStepLeft
           ? 'TrainWise follows your threshold in Intervals.icu, so you accept it here and then set it there.'
           : 'Nothing changes until you accept it.'}
@@ -147,9 +149,11 @@ export default function ThresholdProposalScreen() {
             <Evidence key={line.key} line={line} mark={proposal.currentShare} />
           ))}
         </View>
-        <Text variant="caption">
-          The mark is your threshold now, {proposal.was}.
-        </Text>
+        {proposal.was === undefined ? null : (
+          <Text variant="caption">
+            The mark is your threshold now, {proposal.was}.
+          </Text>
+        )}
       </View>
       {proposal.zones.length === 0 ? null : (
         <View className="gap-1">
@@ -164,12 +168,16 @@ export default function ThresholdProposalScreen() {
               <Text variant="label" className="flex-1">
                 {proposal.zonesTitle}
               </Text>
-              <Text variant="caption" className="w-20 text-right">
-                Now
-              </Text>
-              <Text variant="caption" className="w-20 text-right">
-                After
-              </Text>
+              {proposal.was === undefined ? null : (
+                <>
+                  <Text variant="caption" className="w-20 text-right">
+                    Now
+                  </Text>
+                  <Text variant="caption" className="w-20 text-right">
+                    After
+                  </Text>
+                </>
+              )}
             </View>
             {proposal.zones.map((zone, index) => (
               <ZoneChangeRow
@@ -201,7 +209,8 @@ function Evidence({
   mark,
 }: {
   readonly line: EvidenceLine
-  readonly mark: number
+  /** Undefined with no Threshold to compare with, when a bar would say nothing. */
+  readonly mark: number | undefined
 }) {
   return (
     // At the accessibility sizes the name, value and day each take a line, so none breaks mid-word.
@@ -228,16 +237,18 @@ function Evidence({
                 {line.day}
               </Text>
             )}
-            <View className="h-2 flex-1 justify-center rounded-full bg-border">
-              <View
-                className="h-2 rounded-full bg-foreground"
-                style={{ width: `${Math.round(line.share * 100)}%` }}
-              />
-              <View
-                className="absolute h-3.5 w-0.5 bg-muted"
-                style={{ left: `${Math.round(mark * 100)}%` }}
-              />
-            </View>
+            {mark === undefined ? null : (
+              <View className="h-2 flex-1 justify-center rounded-full bg-border">
+                <View
+                  className="h-2 rounded-full bg-foreground"
+                  style={{ width: `${Math.round(line.share * 100)}%` }}
+                />
+                <View
+                  className="absolute h-3.5 w-0.5 bg-muted"
+                  style={{ left: `${Math.round(mark * 100)}%` }}
+                />
+              </View>
+            )}
           </View>
         </View>
       )}

@@ -156,6 +156,9 @@ export const draftTestThresholdTest = async (
         sport: held.sport,
         measure: held.sport === 'running' ? 'pace' : 'power',
         days: null,
+        ...(held.sport === 'cycling' && held.thresholdPower === null
+          ? { held: 'none' as const }
+          : {}),
       },
       today
     )

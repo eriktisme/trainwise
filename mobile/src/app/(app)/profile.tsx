@@ -127,6 +127,16 @@ function SportSection({
           ))}
         </StatGrid>
       )}
+      {editable &&
+      sport.sport === 'cycling' &&
+      sport.thresholdPower === null &&
+      sport.thresholdHeartRate === null ? (
+        <Text testID="set-ride-heart-rate" variant="caption">
+          Riding with a power meter? Set your threshold heart rate in
+          Intervals.icu, and TrainWise can offer a test that finds your
+          threshold power.
+        </Text>
+      ) : null}
       <ZoneCard title={ZONES_OF[sport.sport]} bands={bands} />
       <ZoneCard title="Heart rate zones" bands={heartRateBands} />
     </View>

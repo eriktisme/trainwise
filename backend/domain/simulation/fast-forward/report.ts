@@ -170,7 +170,7 @@ const lineOf = (observation: Observation, names: Names): string[] => {
     case 'threshold': {
       const { proposal } = observation
       return [
-        `  ${dayText(observation.day)}  Threshold Proposal ${proposal.sport} ${proposal.measure} ${thresholdText(proposal.measure, proposal.current)} to ${thresholdText(proposal.measure, proposal.likely)}, ${proposal.confidence}, from ${proposal.evidence.length} Activities: ${observation.answer}, ${observation.outcome}`,
+        `  ${dayText(observation.day)}  Threshold Proposal ${proposal.sport} ${proposal.measure} ${proposal.current === null ? 'none' : thresholdText(proposal.measure, proposal.current)} to ${thresholdText(proposal.measure, proposal.likely)}, ${proposal.confidence}, from ${proposal.evidence.length} Activities: ${observation.answer}, ${observation.outcome}`,
       ]
     }
     case 'skipped':

@@ -171,16 +171,26 @@ export function ThresholdProposalCard({
       <Text>{proposal.why}</Text>
       <View accessible accessibilityLabel={proposal.spoken} className="gap-0.5">
         <Text variant="label">{proposal.label}</Text>
-        <Text variant="caption">
-          <Text variant="caption" className="font-semibold">
-            Was
-          </Text>{' '}
-          {keepTogether(proposal.was)}
-        </Text>
+        {proposal.was === undefined ? null : (
+          <Text variant="caption">
+            <Text variant="caption" className="font-semibold">
+              Was
+            </Text>{' '}
+            {keepTogether(proposal.was)}
+          </Text>
+        )}
         <Text variant="caption" tone="foreground">
-          <Text variant="caption" tone="foreground" className="font-semibold">
-            Now
-          </Text>{' '}
+          {proposal.was === undefined ? null : (
+            <>
+              <Text
+                variant="caption"
+                tone="foreground"
+                className="font-semibold"
+              >
+                Now
+              </Text>{' '}
+            </>
+          )}
           {keepTogether(proposal.now)}
           {proposal.zoneGist === undefined ? '' : ` · ${proposal.zoneGist}`}
         </Text>
@@ -426,7 +436,7 @@ export function ThresholdProposals({ from }: { readonly from: string }) {
   )
 }
 
-/** One Zone's ceiling before and after, read aloud once. */
+/** One Zone's ceiling before and after, or only after for a first Threshold, read aloud once. */
 export function ZoneChangeRow({
   zone,
   last,
@@ -445,16 +455,20 @@ export function ZoneChangeRow({
           <ZoneChip shade={zone.shade} badge={zone.badge} />
           <Text className={stacked ? '' : 'flex-1'}>{zone.name ?? ''}</Text>
           <View className="flex-row flex-wrap gap-x-2.5">
-            <Text
-              tone="muted"
-              className={`tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
-            >
-              {zone.before}
-            </Text>
+            {zone.before === undefined ? null : (
+              <Text
+                tone="muted"
+                className={`tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
+              >
+                {zone.before}
+              </Text>
+            )}
             <Text
               className={`font-semibold tabular-nums ${stacked ? '' : 'w-20 text-right'}`}
             >
-              {stacked ? `→ ${zone.after}` : zone.after}
+              {stacked && zone.before !== undefined
+                ? `→ ${zone.after}`
+                : zone.after}
             </Text>
           </View>
         </View>

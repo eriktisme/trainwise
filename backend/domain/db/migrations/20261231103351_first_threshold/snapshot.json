@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fe117218-245b-4097-b4f3-255335f405b7",
+  "prevIds": [
+    "8487d411-8c0b-49c2-bf13-8c98d921887f"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "planning",
+        "threshold_proposal_answers",
+        "current"
+      ],
+      "writes": [
+        "s|colprop|planning.threshold_proposal_answers.current.notNull"
+      ],
+      "reads": [
+        "n|tbl|planning.threshold_proposal_answers",
+        "n|sch|planning",
+        "n|col|planning.threshold_proposal_answers.current"
+      ],
+      "sqlHash": "cf3665ebf5c1e1d8"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"planning\",\"threshold_proposal_answers\",\"current\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

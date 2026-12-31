@@ -223,12 +223,7 @@ export const updatePageForPhone = (
     ...(weeklyReview === undefined ? {} : { weeklyReview }),
     ...(thresholdProposals === null
       ? {}
-      : {
-          thresholdProposals: thresholdProposalsForPhone(
-            thresholdProposals,
-            athleteId
-          ),
-        }),
+      : thresholdProposalsForPhone(thresholdProposals, athleteId)),
     ...(readiness === null
       ? {}
       : {

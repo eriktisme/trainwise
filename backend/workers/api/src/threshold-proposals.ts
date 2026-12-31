@@ -1,4 +1,8 @@
-import { ThresholdProposal as PhoneProposal } from '@repo/contracts'
+import {
+  FirstThresholdProposal,
+  ThresholdProposal as PhoneProposal,
+} from '@repo/contracts'
+import type { z } from 'zod'
 
 import { type ThresholdProposal, workoutIdOf } from '@/domain/contexts/planning'
 import { log } from '@/domain/platform/log'
@@ -9,13 +13,13 @@ const PROVIDER = 'intervals.icu'
 // The most Workout IDs one carries, as the contract allows.
 const MOST_WORKOUTS = 500
 
-/** Each Threshold Proposal as the phone keeps it, every Workout named by its ID. */
-export const thresholdProposalsForPhone = (
+const readable = <T>(
+  shape: z.ZodType<T>,
   proposals: readonly ThresholdProposal[],
   athleteId: string
-): PhoneProposal[] =>
+): T[] =>
   proposals.flatMap((proposal) => {
-    const parsed = PhoneProposal.safeParse({
+    const parsed = shape.safeParse({
       id: proposal.id,
       sport: proposal.sport,
       measure: proposal.measure,
@@ -45,3 +49,20 @@ export const thresholdProposalsForPhone = (
     })
     return []
   })
+
+/** Each Threshold Proposal as the phone keeps it, every Workout named by its ID, a first Threshold apart from one that moved. */
+export const thresholdProposalsForPhone = (
+  proposals: readonly ThresholdProposal[],
+  athleteId: string
+) => ({
+  thresholdProposals: readable(
+    PhoneProposal,
+    proposals.filter(({ current }) => current !== null),
+    athleteId
+  ),
+  firstThresholdProposals: readable(
+    FirstThresholdProposal,
+    proposals.filter(({ current }) => current === null),
+    athleteId
+  ),
+})

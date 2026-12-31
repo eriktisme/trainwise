@@ -73,6 +73,7 @@ import m0069 from './20261228115050_unclear-purchase/migration.sql';
 import m0070 from './20261228140230_purchase-without-draft/migration.sql';
 import m0071 from './20261228141325_entitlement-billing/migration.sql';
 import m0072 from './20261229095226_coach-limit-raised/migration.sql';
+import m0073 from './20261231103506_first-threshold/migration.sql';
 
   export default {
     migrations: {
@@ -148,7 +149,8 @@ import m0072 from './20261229095226_coach-limit-raised/migration.sql';
 "20261228115050_unclear-purchase": m0069,
 "20261228140230_purchase-without-draft": m0070,
 "20261228141325_entitlement-billing": m0071,
-"20261229095226_coach-limit-raised": m0072
+"20261229095226_coach-limit-raised": m0072,
+"20261231103506_first-threshold": m0073
 }
   }
   

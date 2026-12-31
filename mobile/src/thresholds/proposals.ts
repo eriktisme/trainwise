@@ -1,4 +1,4 @@
-import type { ThresholdProposal } from '@repo/contracts'
+import type { FirstThresholdProposal, ThresholdProposal } from '@repo/contracts'
 import { eq, inArray, notInArray } from 'drizzle-orm'
 
 import { clearTable } from '@/db/clear'
@@ -10,11 +10,13 @@ export type ThresholdProposalRow = typeof schema.thresholdProposals.$inferSelect
 
 export type ThresholdReminderRow = typeof schema.thresholdReminders.$inferSelect
 
-const toRow = (proposal: ThresholdProposal): ThresholdProposalRow => ({
+const toRow = (
+  proposal: ThresholdProposal | FirstThresholdProposal
+): ThresholdProposalRow => ({
   id: proposal.id,
   sport: proposal.sport,
   measure: proposal.measure,
-  current: proposal.current,
+  current: 'current' in proposal ? proposal.current : null,
   proposed: proposal.proposed,
   confidence: proposal.confidence,
   evidence: proposal.evidence,
@@ -27,7 +29,7 @@ const toRow = (proposal: ThresholdProposal): ThresholdProposalRow => ({
 /** Replaces both copies with the last Update page's Threshold Proposals, since it carries every one still waiting. */
 export const replaceThresholdProposals = (
   tx: PhoneDatabase,
-  proposals: readonly ThresholdProposal[]
+  proposals: readonly (ThresholdProposal | FirstThresholdProposal)[]
 ): void => {
   // An approval TrainWise refused leaves nothing to set at the Provider.
   tx.delete(schema.thresholdReminders)

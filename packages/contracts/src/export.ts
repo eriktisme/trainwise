@@ -7,7 +7,7 @@ import { GoalEventSport, Priority, Target } from './goal-events'
 const EngineWord = z.string().min(1).max(64)
 
 /** The version of the Export's shape; a change a script could trip on makes a new one. */
-export const EXPORT_VERSION = 1
+export const EXPORT_VERSION = 2
 
 /** How long an Export Token lasts from when it was made or last renewed. */
 export const EXPORT_TOKEN_DAYS = 90
@@ -93,7 +93,8 @@ export const ExportThresholdProposal = z.object({
   id: z.uuid(),
   sport: EngineWord,
   measure: EngineWord,
-  current: z.number(),
+  /** Null for a first Threshold; never null in version 1. */
+  current: z.number().nullable(),
   proposed: z.number(),
   /** The day of its newest evidence. */
   evidenceThrough: z.iso.date(),

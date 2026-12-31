@@ -55,13 +55,15 @@ const thresholdNotice = (
   const view = thresholdProposalView(row, [], now)
   // A measure this build cannot show has no card either.
   if (view === undefined) return undefined
+  const change =
+    view.was === undefined ? view.now : `from ${view.was} to ${view.now}`
   return {
     id: row.id,
     title: view.title,
     body:
       noticed === undefined
-        ? `${view.forWhom}, from ${view.was} to ${view.now}. ${ANSWER}`
-        : `${noticed.title}, from ${view.was} to ${view.now}. ${ANSWER}`,
+        ? `${view.forWhom}, ${change}. ${ANSWER}`
+        : `${noticed.title}, ${change}. ${ANSWER}`,
     url: `/threshold-proposal/${row.id}`,
   }
 }

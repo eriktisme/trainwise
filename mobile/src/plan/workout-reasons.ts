@@ -438,7 +438,9 @@ export const workoutReasons = (
     'threshold-test': [
       'trains',
       (p) =>
-        `It measures your ${text(p, 'measure') === 'power' ? 'threshold power' : 'threshold pace'}, ${p.days === undefined ? 'which TrainWise has no date for' : `set ${days(count(p, 'days'))} ago`}, so your workouts are set from where you are now.`,
+        p.held === 'none'
+          ? 'It gives you a first threshold power, so your rides can be planned in watts.'
+          : `It measures your ${text(p, 'measure') === 'power' ? 'threshold power' : 'threshold pace'}, ${p.days === undefined ? 'which TrainWise has no date for' : `set ${days(count(p, 'days'))} ago`}, so your workouts are set from where you are now.`,
     ],
     'no-threshold': [
       'effort',

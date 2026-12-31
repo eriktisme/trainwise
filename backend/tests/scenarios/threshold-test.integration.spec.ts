@@ -3,14 +3,25 @@ import { UpdatePage } from '@repo/contracts'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { signIn, thresholdsOf } from '@/domain/contexts/athletes'
+import {
+  mirrorThresholds,
+  signIn,
+  thresholdsOf,
+} from '@/domain/contexts/athletes'
 import {
   currentSeasonPlanOf,
+  redraftSeasonPlan,
+  seasonPlansOf,
   thresholdProposalsOf,
   workoutsPlannedBetween,
 } from '@/domain/contexts/planning'
 import { matchActivities, recordActivities } from '@/domain/contexts/training'
-import { connect, type Connection } from '@/domain/db/connection'
+import {
+  actForUser,
+  connect,
+  type Connection,
+  type JobsConnection,
+} from '@/domain/db/connection'
 import { seedSyntheticAthletes, syntheticUsers } from '@/domain/simulation/seed'
 import { localClerk } from '@/tests/clerk'
 import { migratedDatabase, withSeedConnections } from '@/tests/database'
@@ -21,10 +32,13 @@ import { onFixedWeekday } from '@/tests/weekdays'
 const USER = 'user_tests_threshold'
 // A novice runner, whose threshold is 2.899 m/s at 176 beats a minute.
 const RUNNER = 'user_tests_threshold_run'
+// Rides with power too, but the test leaves them no threshold power at Intervals.icu.
+const NEW_TO_POWER = 'user_tests_first_threshold'
 
 const clerk = await localClerk()
 let environment: TestEnvironment
 let worker: Connection
+let jobs: JobsConnection
 
 onFixedWeekday()
 
@@ -34,25 +48,61 @@ beforeAll(async () => {
     settings: { clerkJwtKey: clerk.jwtKey, clerkIssuer: clerk.issuer },
   })
   const database = await migratedDatabase(environment)
-  await withSeedConnections(database, (connections) =>
-    seedSyntheticAthletes(
+  await withSeedConnections(database, async (connections) => {
+    const season = { seed: 'threshold-test', endsOn: new Date() }
+    await seedSyntheticAthletes(
       connections,
       syntheticUsers(`time-crunched=${USER},novice=${RUNNER}`),
-      { seed: 'threshold-test', endsOn: new Date() }
+      season
     )
-  )
+    // Only this Athlete's season has a hard ride within two weeks, so another User lives it too.
+    await seedSyntheticAthletes(
+      connections,
+      syntheticUsers(`time-crunched=${NEW_TO_POWER},novice=${RUNNER}`),
+      season
+    )
+  })
   worker = await connect(database.workerUrl)
+  jobs = await connect(database.jobsUrl, { login: 'jobs' })
 })
 
 afterAll(async () => {
   await worker.close()
+  await jobs.close()
 })
 
-const update = async () => {
+const update = async (userId = USER) => {
   const response = await fetch(`${environment.services.api?.url}/v1/updates`, {
-    headers: { Authorization: `Bearer ${await clerk.sessionToken(USER)}` },
+    headers: { Authorization: `Bearer ${await clerk.sessionToken(userId)}` },
   })
   return UpdatePage.parse(await response.json())
+}
+
+// Mirrors the Athlete's Thresholds as they are, but for their threshold power, as the jobs Worker does once Intervals.icu holds it.
+const setRidePower = async (thresholdPower: number | null) => {
+  const { athleteId, held } = await worker.asUser(
+    NEW_TO_POWER,
+    async (user) => {
+      const athlete = await signIn(user)
+      return {
+        athleteId: athlete.athleteId,
+        held: await thresholdsOf(athlete),
+      }
+    }
+  )
+  if (held === undefined) throw new Error('No Thresholds were seeded.')
+  await jobs[actForUser](NEW_TO_POWER, (user) =>
+    mirrorThresholds(
+      user.forAthlete(athleteId),
+      {
+        ...held,
+        sports: held.sports.map((each) =>
+          each.sport === 'cycling' ? { ...each, thresholdPower } : each
+        ),
+      },
+      new Date()
+    )
+  )
 }
 
 // A warm-up, the test's work at the speed and heart rate given, and a cool-down, as Intervals.icu tells them apart.
@@ -151,6 +201,53 @@ describe('a Threshold Test', () => {
     )
 
     expect(proposed).toEqual(['power 285 high'])
+  })
+
+  it('gives an Athlete with power but no threshold power a first one, and rides in watts once it is set', async () => {
+    await setRidePower(null)
+    const page = await update(NEW_TO_POWER)
+    const proposal = page.proposals?.find(({ reasons }) =>
+      reasons.some(({ params }) => params.held === 'none')
+    )
+    const date = proposal?.changes[0]?.after?.date
+    if (proposal === undefined || date === undefined)
+      throw new Error('No first ride Threshold Test was offered.')
+    await sendCommands(environment, clerk, NEW_TO_POWER, [
+      command('approveProposal', { id: proposal.id }),
+    ])
+
+    const proposed = await doTest(
+      NEW_TO_POWER,
+      'cycling',
+      date,
+      [
+        part('recovery', 15, 8, 130, 160),
+        part('work', 20, 10, 162, 300),
+        part('recovery', 10, 8, 135, 150),
+      ],
+      300
+    )
+    await setRidePower(285)
+    const drafted = await worker.asUser(NEW_TO_POWER, async (user) => {
+      const athlete = await signIn(user)
+      await redraftSeasonPlan(athlete, { id: uuidv7() })
+      return (await seasonPlansOf(athlete)).draft
+    })
+
+    expect(proposed).toEqual(['power 285 high'])
+    const rides = drafted?.plan.phases
+      .flatMap(({ weeks }) => weeks)
+      .flatMap(({ workouts }) => workouts)
+      .filter(({ kind, sport }) => kind === 'easy' && sport === 'cycling')
+    expect(rides?.length).toBeGreaterThan(0)
+    expect(
+      rides?.every(
+        (ride) =>
+          'main' in ride &&
+          'targets' in ride.main &&
+          ride.main.targets.power !== null
+      )
+    ).toBe(true)
   })
 
   it("reads a run test's last 20 minutes as the threshold pace and heart rate", async () => {
