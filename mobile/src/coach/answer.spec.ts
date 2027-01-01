@@ -7,7 +7,7 @@ import type { PhoneDatabase } from '@/update/update'
 
 import { ANSWERING_TRIES, answerTurn, type Stream } from './answer'
 import { SAMPLE_WEEK_CARD } from './cards/samples'
-import { readConversation, storeCoachTurns } from './rows'
+import { readConversation, stopTurn, storeCoachTurns } from './rows'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
 const openDatabase = (): PhoneDatabase => {
@@ -110,6 +110,7 @@ describe('answering a message on the phone', () => {
             askedAt: asked.askedAt.toISOString(),
             answer: 'Yes, Sunday works.',
             outcome: 'answered',
+            stopped: false,
             tools: [],
             proposalIds: [],
             painDrafts: [],
@@ -125,6 +126,51 @@ describe('answering a message on the phone', () => {
 
     expect(readConversation(db, asked.conversationId)).toMatchObject([
       { answer: 'Yes, Sunday works.', outcome: 'answered' },
+    ])
+  })
+
+  it('keeps nothing that arrives once the Athlete stopped it, and says so after the next Update too', async () => {
+    const db = openDatabase()
+    let following = true
+
+    await answerTurn({
+      db,
+      asked,
+      stream: streaming((onText) => {
+        onText(sse({ type: 'tool', name: 'week' }))
+        following = false
+        stopTurn(db, asked.id)
+        onText(
+          sse(
+            { type: 'text', text: 'Yes' },
+            { type: 'done', outcome: 'answered' }
+          )
+        )
+      }),
+      wait: async () => {},
+      isOpen: () => following,
+    })
+    const stopped = readConversation(db, asked.conversationId)
+    storeCoachTurns(db, [
+      {
+        ...asked,
+        askedAt: asked.askedAt.toISOString(),
+        answer: '',
+        outcome: 'failed',
+        stopped: true,
+        tools: ['week'],
+        proposalIds: [],
+        painDrafts: [],
+        timeOffDrafts: [],
+        card: null,
+        insightId: null,
+        activityId: null,
+      },
+    ])
+
+    expect(stopped).toMatchObject([{ answer: '', outcome: 'stopped' }])
+    expect(readConversation(db, asked.conversationId)).toMatchObject([
+      { answer: '', outcome: 'stopped' },
     ])
   })
 

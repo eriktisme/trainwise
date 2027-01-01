@@ -27,7 +27,7 @@ export const storeCoachTurns = (
       askedAt: new Date(turn.askedAt),
       question: turn.question,
       answer: turn.answer,
-      outcome: turn.outcome,
+      outcome: turn.stopped ? ('stopped' as const) : turn.outcome,
       tools: turn.tools,
       proposalIds: turn.proposalIds,
       painDrafts: turn.painDrafts,
@@ -95,6 +95,14 @@ export const writeTurn = (db: PhoneDatabase, turn: TurnRow): void => {
       card,
       resumesOn,
     })
+    .where(and(eq(schema.coachTurns.id, id), isNull(schema.coachTurns.outcome)))
+    .run()
+}
+
+/** Settles a turn the Athlete stopped, with none of its answer, unless it settled meanwhile. */
+export const stopTurn = (db: PhoneDatabase, id: string): void => {
+  db.update(schema.coachTurns)
+    .set({ outcome: 'stopped', answer: '', card: null })
     .where(and(eq(schema.coachTurns.id, id), isNull(schema.coachTurns.outcome)))
     .run()
 }

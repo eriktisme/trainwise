@@ -1,6 +1,11 @@
 import { router } from 'expo-router'
-import { useMemo } from 'react'
-import { Pressable, Text as NativeText } from 'react-native'
+import { useMemo, useRef } from 'react'
+import {
+  type HostInstance,
+  Pressable,
+  Text as NativeText,
+  View,
+} from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
@@ -9,7 +14,7 @@ import { Icon } from '@/ui/icon'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
-import { askAnew, tryAgain } from './ask'
+import { askAnew, stopCoach, tryAgain } from './ask'
 import { CoachScreen } from './coach-screen'
 import { Composer } from './composer'
 import { useInFlight } from './in-flight'
@@ -65,15 +70,26 @@ export function Conversation({
     status.kind === 'ended' ||
     status.kind === 'offline' ||
     status.kind === 'paused'
-  const busy = turns.some(({ outcome }) => outcome === null)
+  const answering = turns.find(({ outcome }) => outcome === null)
+  const newest = useRef<HostInstance | null>(null)
   const send = (question: string) => askAnew(db, conversationId, question)
 
   return (
     <CoachScreen
       testID="conversation"
-      followEnd
+      newest={
+        last === undefined
+          ? undefined
+          : { id: last.id, answering: answering !== undefined, view: newest }
+      }
       header={<BackToCoach />}
-      footer={<Composer status={status} busy={busy} onSend={send} />}
+      footer={
+        <Composer
+          status={status}
+          onStop={answering && (() => stopCoach(db, answering))}
+          onSend={send}
+        />
+      }
     >
       <Text variant="heading">{first?.question ?? 'Conversation'}</Text>
       {first === undefined ? (
@@ -83,13 +99,18 @@ export function Conversation({
         />
       ) : (
         turns.map((turn) => (
-          <TurnView
+          <View
             key={turn.id}
-            turn={turn}
-            superseded={superseded}
-            advised={advised.has(turn.id)}
-            onRetry={() => tryAgain(db, turn)}
-          />
+            ref={turn === last ? newest : undefined}
+            collapsable={false}
+          >
+            <TurnView
+              turn={turn}
+              superseded={superseded}
+              advised={advised.has(turn.id)}
+              onRetry={() => tryAgain(db, turn)}
+            />
+          </View>
         ))
       )}
       {cannotAsk && last !== undefined && !advised.has(last.id) ? (

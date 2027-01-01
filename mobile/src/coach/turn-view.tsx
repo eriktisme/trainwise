@@ -197,12 +197,19 @@ function WithoutAccess() {
 const UNANSWERED: Partial<
   Record<
     CoachTurnOutcome,
-    { readonly icon: 'offline' | 'caution' | 'clock'; readonly words: string }
+    {
+      readonly icon: 'offline' | 'caution' | 'clock' | 'stop'
+      readonly words: string
+    }
   >
 > = {
   dropped: {
     icon: 'offline',
     words: 'The connection dropped before the Coach finished.',
+  },
+  stopped: {
+    icon: 'stop',
+    words: 'You stopped this answer.',
   },
   failed: {
     icon: 'caution',

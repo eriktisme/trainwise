@@ -337,6 +337,7 @@ The Coach tab is where the athlete talks to the Coach, as the [coaching context]
 - **Nothing goes to Anthropic until the athlete turns it on.** Turning it on reaches TrainWise before the next message, which waits for it, and TrainWise refuses everything the Coach would do until then, as [Coach consent](../backend/domain/contexts/coaching/README.md#coach-consent) describes.
 - **The message is kept before anything is sent**, and Try again after a cut-off answer sends the same message ID, so the model is never asked twice.
   A turn that failed is settled, so that one goes as a new message.
+- **Stop frees the composer at once**, and only asks TrainWise to stop: the phone never closes the stream, since [a call cut off counts at its most](../backend/domain/contexts/coaching/README.md#a-message-and-its-answer).
 - **This month's limit** is said as the day the Coach answers again, never what it costs.
   A Workout Review the limit stopped is said on its Activity only, so the Coach tab never reads as unable to answer the athlete's own questions.
 - **A Proposal the Coach drafts is the same card as everywhere else**, and the plan changes only once the athlete accepts it.
