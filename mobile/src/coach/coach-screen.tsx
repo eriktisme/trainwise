@@ -20,6 +20,8 @@ const BELOW_COMPOSER = 12
 export interface Newest {
   readonly id: string
   readonly answering: boolean
+  /** Starts at its top when longer than the screen; otherwise its end stays in view as it grows. */
+  readonly fromTop: boolean
   readonly turn: RefObject<HostInstance | null>
   /** The question at the top of `turn`. */
   readonly question: RefObject<HostInstance | null>
@@ -29,7 +31,8 @@ export interface Newest {
  * The Coach's screens: content that scrolls, an optional bar pinned above it,
  * and the composer below it in reach of the thumb, which rides up with the
  * keyboard. A Conversation keeps its newest message in view while the Coach
- * answers, and an answer longer than the screen starts at its top.
+ * answers, and an answer longer than the screen starts at its top unless it
+ * waits for the Athlete.
  */
 export function CoachScreen({
   children,
@@ -60,6 +63,10 @@ export function CoachScreen({
   const showNewest = () => {
     const turn = newest?.turn.current
     if (newest === undefined || turn == null) return
+    if (!newest.fromTop) {
+      scroll.current?.scrollToEnd({ animated: false })
+      return
+    }
     if (shown.current === newest.id && !newest.answering) return
     shown.current = newest.answering ? null : newest.id
     const hidden = Math.max(

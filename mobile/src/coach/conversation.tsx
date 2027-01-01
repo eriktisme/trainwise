@@ -20,7 +20,7 @@ import { Composer } from './composer'
 import { inFlight } from './in-flight'
 import { COACH_TABLES, readConversation } from './rows'
 import { useCoachStatus } from './status'
-import { adviceAfter, shownTurn } from './turn'
+import { adviceAfter, readFromTop, shownTurn } from './turn'
 import { supersededDrafts } from './pain-draft'
 import { TurnView, WithoutCoach } from './turn-view'
 
@@ -85,6 +85,7 @@ export function Conversation({
           : {
               id: last.id,
               answering: answering !== undefined,
+              fromTop: readFromTop(last),
               turn: newestTurn,
               question: newestQuestion,
             }

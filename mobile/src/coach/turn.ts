@@ -50,6 +50,17 @@ export const shownTurn = (
     : turn
 }
 
+/**
+ * Whether a turn is read from its top. One that waits for the Athlete, such
+ * as a pain report to confirm, or ended without an answer shows its end,
+ * where its buttons and the advice for pain are.
+ */
+export const readFromTop = (turn: TurnRow): boolean =>
+  (turn.outcome === null || turn.outcome === 'answered') &&
+  turn.painDrafts.length === 0 &&
+  turn.timeOffDrafts.length === 0 &&
+  turn.proposalIds.length === 0
+
 const leftUnanswered = ({ outcome, insightId, activityId }: TurnRow) =>
   outcome !== null &&
   outcome !== 'answered' &&
