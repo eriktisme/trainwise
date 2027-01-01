@@ -3,6 +3,7 @@ import '../global.css'
 import '@/update/while-closed'
 
 import { ClerkProvider, getClerkInstance, useAuth } from '@clerk/expo'
+import { resourceCache } from '@clerk/expo/resource-cache'
 import { tokenCache } from '@clerk/expo/token-cache'
 import * as Sentry from '@sentry/react-native'
 import { Stack } from 'expo-router'
@@ -40,13 +41,23 @@ const publishableKey: string = (() => {
   return key
 })()
 
+const clerkOptions = {
+  publishableKey,
+  tokenCache,
+  // Keeps who is signed in on the phone, so the app opens with no signal; without it, Clerk never finishes loading there.
+  __experimental_resourceCache: resourceCache,
+}
+
+// What Clerk stands in with when it has neither an answer nor anything kept, which says nothing of who is signed in.
+const UNKNOWN_CLIENT = 'client_DUMMY_ID'
+
 // Who was signed in when Clerk last said, or undefined before it has.
 let signedIn: string | null | undefined
 
 // The same options ClerkProvider passes, so this is its one instance; who is signed in settles an unfinished erasure, out of render.
-getClerkInstance({ publishableKey, tokenCache }).addListener(({ user }) => {
+getClerkInstance(clerkOptions).addListener(({ client, user }) => {
   // Undefined while Clerk loads; null once signed out.
-  if (user === undefined) return
+  if (user === undefined || client.id === UNKNOWN_CLIENT) return
   settleErasure(erasureMarker, user?.id ?? null)
   // Someone signed out a moment ago, so this is signing in, not opening the app signed in.
   if (user !== null && signedIn === null) noteSignedIn(user.id)
@@ -96,7 +107,7 @@ function Layout() {
     >
       {/* Lets a row slide aside to uncover its actions, as a Conversation's do. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+        <ClerkProvider {...clerkOptions}>
           <Routes />
           <StatusBar style="auto" />
         </ClerkProvider>
