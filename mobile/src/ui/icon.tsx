@@ -27,8 +27,8 @@ const PATHS = {
   caution:
     'M12 9v4M12 17h.01M10.3 4.2L2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 4.2a2 2 0 00-3.4 0z',
   send: 'M12 19V5M5 12l7-7 7 7',
-  // Ends what the Coach is writing.
-  stop: 'M7 7h10v10H7z',
+  // Ends what the Coach is writing: solid, drawn as squares inside each other, since an empty one reads as a checkbox.
+  stop: 'M7 7h10v10H7zM8.5 8.5h7v7h-7zM10 10h4v4h-4zM11.5 11.5h1v1h-1z',
   offline:
     'M3 3l18 18M8.5 16.4a5 5 0 016.9 0M12 20h.01M5 12.5a10 10 0 014.4-2.3M14.6 10.3a10 10 0 014.4 2.2M2 8.8a15 15 0 013.6-2.3M10 5.1a15 15 0 0112 3.7',
   clock: 'M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',

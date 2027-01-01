@@ -10,7 +10,7 @@ import { updateNow } from '@/update/background'
 
 import { type Asked, answerTurn } from './answer'
 import { land, takeOff } from './in-flight'
-import { stopTurn } from './rows'
+import { endTurn } from './rows'
 import type { TurnRow } from './turn'
 
 // How to stop following each message being sent, by its ID.
@@ -68,6 +68,7 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
       await updateNow(db)
   } catch (error) {
     Sentry.captureException(error)
+    if (open) endTurn(db, asked.id, 'dropped')
   } finally {
     following.delete(asked.id)
     land(asked.id)
@@ -82,7 +83,7 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
  */
 export const stopCoach = async (db: Database, turn: TurnRow): Promise<void> => {
   following.get(turn.id)?.()
-  stopTurn(db, turn.id)
+  endTurn(db, turn.id, 'stopped')
   await callApi(`/v1/coach/messages/${turn.id}/stop`, CoachStopped, {
     method: 'POST',
   })

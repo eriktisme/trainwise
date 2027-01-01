@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
-import { ActivityIndicator, View } from 'react-native'
+import type { RefObject } from 'react'
+import { ActivityIndicator, type HostInstance, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import {
@@ -336,11 +337,14 @@ export function WithoutCoach() {
 /** One message to the Coach and its answer, as it streams in and once settled. */
 export function TurnView({
   turn,
+  questionView,
   superseded,
   advised,
   onRetry,
 }: {
   readonly turn: TurnRow
+  /** For the screen to measure the question with. */
+  readonly questionView?: RefObject<HostInstance | null>
   /** Whether what to do in pain shows under it, as `adviceAfter` picks. */
   readonly advised: boolean
   /** The Conversation's drafts a newer one from the same day stands in for. */
@@ -354,13 +358,15 @@ export function TurnView({
   const paragraphs = paragraphsOf(turn.answer)
   return (
     <Animated.View style={fadeIn(still)} className="gap-3">
-      {turn.activityId !== null ? (
-        <Unasked words="The Coach looked back on this Workout, without being asked." />
-      ) : turn.insightId === null ? (
-        <Question text={turn.question} />
-      ) : (
-        <Unasked />
-      )}
+      <View ref={questionView} collapsable={false}>
+        {turn.activityId !== null ? (
+          <Unasked words="The Coach looked back on this Workout, without being asked." />
+        ) : turn.insightId === null ? (
+          <Question text={turn.question} />
+        ) : (
+          <Unasked />
+        )}
+      </View>
       {answering || turn.answer !== '' ? (
         <Text
           testID="coach-ai-label"

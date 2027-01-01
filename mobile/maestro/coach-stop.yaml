@@ -1,0 +1,38 @@
+# While the Coach answers, Stop takes Send's place: a tap ends the wait, the composer is free at once, and the next message is answered. An answer longer than the screen then opens at its question, not at its end.
+# The local API answers through the fake Claude, so no model is called; `slowly` makes it wait first.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    id: tab-coach
+- runFlow: subflows/coach-on.yaml
+- tapOn:
+    id: coach-composer
+- inputText: slowly 20000 Should I rest tomorrow?
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    visible:
+      id: coach-stop
+    timeout: 10000
+- takeScreenshot: coach-answering-${THEME || 'default'}
+- tapOn:
+    id: coach-stop
+- extendedWaitUntil:
+    visible: You stopped this answer\.
+    timeout: 3000
+- assertNotVisible:
+    id: coach-working
+- takeScreenshot: coach-stopped-${THEME || 'default'}
+- tapOn:
+    id: coach-composer
+- inputText: 'call [{"name":"reply","input":"Start here. Keep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nKeep tomorrow easy and let the long run on Sunday do its work, since two hard days in a row cost more than they give.\n\nEnd here."}]'
+- tapOn:
+    id: coach-send
+- extendedWaitUntil:
+    notVisible:
+      id: coach-working
+    timeout: 30000
+- assertVisible: Start here\..*
+- assertNotVisible: End here\.
+- takeScreenshot: coach-long-answer-${THEME || 'default'}

@@ -99,10 +99,14 @@ export const writeTurn = (db: PhoneDatabase, turn: TurnRow): void => {
     .run()
 }
 
-/** Settles a turn the Athlete stopped, with none of its answer, unless it settled meanwhile. */
-export const stopTurn = (db: PhoneDatabase, id: string): void => {
+/** Settles a turn that ends with none of its answer, unless it settled meanwhile. */
+export const endTurn = (
+  db: PhoneDatabase,
+  id: string,
+  outcome: 'stopped' | 'dropped'
+): void => {
   db.update(schema.coachTurns)
-    .set({ outcome: 'stopped', answer: '', card: null })
+    .set({ outcome, answer: '', card: null })
     .where(and(eq(schema.coachTurns.id, id), isNull(schema.coachTurns.outcome)))
     .run()
 }

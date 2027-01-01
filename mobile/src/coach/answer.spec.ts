@@ -7,7 +7,7 @@ import type { PhoneDatabase } from '@/update/update'
 
 import { ANSWERING_TRIES, answerTurn, type Stream } from './answer'
 import { SAMPLE_WEEK_CARD } from './cards/samples'
-import { readConversation, stopTurn, storeCoachTurns } from './rows'
+import { endTurn, readConversation, storeCoachTurns } from './rows'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
 const openDatabase = (): PhoneDatabase => {
@@ -139,7 +139,7 @@ describe('answering a message on the phone', () => {
       stream: streaming((onText) => {
         onText(sse({ type: 'tool', name: 'week' }))
         following = false
-        stopTurn(db, asked.id)
+        endTurn(db, asked.id, 'stopped')
         onText(
           sse(
             { type: 'text', text: 'Yes' },
