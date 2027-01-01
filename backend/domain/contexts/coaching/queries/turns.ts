@@ -31,6 +31,7 @@ export const coachTurnsSettledAfter = async (
       question: turns.question,
       answer: turns.answer,
       outcome: turns.outcome,
+      stoppedAt: turns.stoppedAt,
       toolCalls: turns.toolCalls,
       settledSeq: turns.settledSeq,
       insightId: turns.insightId,

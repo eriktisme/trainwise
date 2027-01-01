@@ -65,6 +65,10 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
 - **A turn always ends.** The limits on a call, on the turn and on keeping it all end well before another request may take the message over.
   Raise one only after checking the others in `app/ask-coach.ts`, and `CACHE_GONE_MS`, which counts on the turn's.
 - **A lost signal does not stop the turn.** It goes on for as long as Cloudflare lets a request run after its client has gone, so it can still settle.
+- **Only Stop ends a turn early.** `POST /v1/coach/messages/:id/stop` marks it, and the request answering it sees the mark before its next call and as it settles, so a call already running is still counted at what it cost.
+  The turn keeps the question and what it drafted, never an answer, and reaches the phone as `failed` with `stopped` beside it, since an older app refuses an outcome it does not know.
+  So the app keeps the stream open after Stop: closing it would leave the running call counted at its most.
+  Test: `stops answering only for the Athlete who asked, keeps no answer, and goes on with the Conversation`.
 - **The answer is what the Coach writes after its last tool call.** Text before one reads as a note to itself, so it stays in the history the model reads and never reaches the phone.
   Only when the last call writes nothing is the text before a tool call the answer.
 - **A turn has one today**, in the Athlete's time zone, or furthest east for one whose phone never sent a zone, as the plan counts it.
