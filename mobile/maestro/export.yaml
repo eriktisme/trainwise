@@ -15,6 +15,9 @@ appId: dev.trainwise.app
     visible:
       id: share-weeks
     timeout: 15000
+- takeScreenshot: export-${THEME || 'default'}
+# The token's buttons sit below the two downloads.
+- scroll
 # Another run may have left a token, so it starts from none.
 - runFlow:
     when:
@@ -30,7 +33,6 @@ appId: dev.trainwise.app
     visible:
       id: make-export-token
     timeout: 15000
-- takeScreenshot: export-${THEME || 'default'}
 - tapOn:
     id: make-export-token
 - extendedWaitUntil:
@@ -40,6 +42,10 @@ appId: dev.trainwise.app
 - assertVisible:
     id: export-token-value
     text: 'tw_export\..*'
+- scrollUntilVisible:
+    element:
+      id: done-export-token
+    direction: DOWN
 - tapOn:
     id: copy-export-token
 - assertVisible:
