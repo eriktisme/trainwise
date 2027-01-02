@@ -63,10 +63,10 @@ The app sends one message at a time to `POST /v1/coach/messages`, as `AskCoach` 
   Only one whose request died is answered anew, once [enough time](#limits) has passed.
   While another request still answers it, the stream ends `answering` and the app asks again; that wait spends none of the Coach's own [request budget](../../../README.md#budgets-in-the-worker).
 - **A turn always ends.** The limits on a call, on the turn and on keeping it all end well before another request may take the message over.
-  Raise one only after checking the others in `app/ask-coach.ts`, and `CACHE_GONE_MS`, which counts on the turn's.
 - **A lost signal does not stop the turn.** It goes on for as long as Cloudflare lets a request run after its client has gone, so it can still settle.
+- **Only Stop ends a turn early**, before its next call, and it keeps no answer.
+  The app leaves the stream open, since a call cut off counts at its most.
 - **The answer is what the Coach writes after its last tool call.** Text before one reads as a note to itself, so it stays in the history the model reads and never reaches the phone.
-  Only when the last call writes nothing is the text before a tool call the answer.
 - **A turn has one today**, in the Athlete's time zone, or furthest east for one whose phone never sent a zone, as the plan counts it.
   Test: `counts one today in a turn’s note and every tool, and each Activity on its own day, for an Athlete whose phone never sent a time zone`.
 - **No transaction waits on the model.** Each read and write, the tools' included, takes a connection and a short transaction of its own as the signed-in Athlete.

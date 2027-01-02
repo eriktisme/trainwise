@@ -25,7 +25,7 @@ import {
   addFakeClaude,
   FAKE_GATEWAY_TOKEN,
 } from '@/tests/fake-intervals/claude'
-import { asOwner } from '@/tests/jobs'
+import { asOwner, waitForRows } from '@/tests/jobs'
 import { command, inDays, sendCommands } from '@/tests/season-plans'
 import { onFixedWeekday } from '@/tests/weekdays'
 import { NO_LAUNCH } from '@/tests/launch'
@@ -188,6 +188,48 @@ describe('the Coach', () => {
     })
     // Neither its text nor its tools: the ID is taken, and nothing of the turn is told.
     expect(replayed.events.map(({ type }) => type)).toEqual(['working', 'done'])
+  })
+
+  it('stops answering only for the Athlete who asked, keeps no answer, and goes on with the Conversation', async () => {
+    const userId = 'user_coach_stops'
+    const ids = { id: uuidv7(), conversationId: uuidv7() }
+    const stopAs = async (by: string) => {
+      const response = await fetch(
+        `${environment.services.api?.url}/v1/coach/messages/${ids.id}/stop`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${await clerk.sessionToken(by)}` },
+        }
+      )
+      return response.json()
+    }
+    const asked = ask(userId, 'slowly 3000 Why is Tuesday easy?', ids)
+    await waitForRows(
+      ownerUrl,
+      `select 1 from coaching.turns where id = '${ids.id}' and held_micros > 0`,
+      (rows) => rows.length === 1
+    )
+
+    const byAnother = await stopAs('user_coach_stops_others')
+    const byThem = await stopAs(userId)
+    const { events } = await asked
+    const afterwards = await ask(userId, 'And Wednesday?', {
+      conversationId: ids.conversationId,
+    })
+    const again = await stopAs(userId)
+
+    expect(byAnother).toEqual({ stopped: false })
+    expect(byThem).toEqual({ stopped: true })
+    expect(events.at(-1)).toEqual({ type: 'done', outcome: 'failed' })
+    expect(afterwards.events.at(-1)).toEqual({
+      type: 'done',
+      outcome: 'answered',
+    })
+    expect(again).toEqual({ stopped: false })
+    expect((await updateOf(userId)).coachTurns).toMatchObject([
+      { id: ids.id, outcome: 'failed', stopped: true, answer: '' },
+      { outcome: 'answered', stopped: false },
+    ])
   })
 
   it('brings each settled turn to the phone once, in the order it settled, with the Proposal it drafted', async () => {

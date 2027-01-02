@@ -67,6 +67,7 @@ const coach = ({
       Partial<Pick<Answered, 'messages' | 'toolCalls'>> & {
         cost: number
         held: number
+        stopped?: true
       }
   >()
   const requests: {
@@ -121,8 +122,16 @@ const coach = ({
     },
     hold: async (id, micros) => {
       const turn = kept.get(id)
+      if (turn?.stopped) return false
       if (turn !== undefined) kept.set(id, { ...turn, held: micros })
       holding()
+      return true
+    },
+    stop: async (id) => {
+      const turn = kept.get(id)
+      if (turn?.outcome !== null) return false
+      kept.set(id, { ...turn, stopped: true })
+      return true
     },
     spend: async (id, micros) => {
       const turn = kept.get(id)
@@ -132,8 +141,10 @@ const coach = ({
     finish: async ({ id, startedAt }, answered) => {
       if (hangs === 'finish') await hang()
       const turn = kept.get(id)
+      if (turn?.stopped && answered.outcome === 'answered') return false
       if (turn?.outcome === null && turn.startedAt === startedAt)
         kept.set(id, { ...turn, ...answered })
+      return true
     },
   }
   const clearingRefused = vi.fn()
@@ -215,6 +226,15 @@ const coach = ({
         },
       }),
       betaZodTool({
+        name: 'stopped_meanwhile',
+        description: 'The Athlete stops every turn meanwhile.',
+        inputSchema: z.object({}),
+        run: async () => {
+          for (const id of kept.keys()) await turns.stop(id)
+          return '{}'
+        },
+      }),
+      betaZodTool({
         name: 'raise_cap',
         description: 'The owner raises the Spend Cap meanwhile.',
         inputSchema: z.object({}),
@@ -261,6 +281,7 @@ const coach = ({
     ask,
     requests,
     heldTimes,
+    stop: turns.stop,
     spentSince: async () => (await turns.spendSince(NOW)).spentMicros,
     raiseTo: (capMicros: number) => caps.set('2026-12-01', capMicros),
     clearingRefused,
@@ -635,6 +656,41 @@ describe('asking the Coach', () => {
 
     expect(outcome).toBe('declined')
     expect(JSON.stringify(turn?.messages)).toContain('drafted-proposal')
+  })
+
+  it('calls the model no more once the Athlete stops it, remembering what it drafted, and reports no fault', async () => {
+    const { ask, requests, used, failed, spentSince } = coach()
+
+    const { outcome, turn } = await ask(
+      call('propose_workout_option', 'stopped_meanwhile', 'week')
+    )
+
+    expect(outcome).toBe('stopped')
+    expect(requests).toHaveLength(2)
+    expect(turn).toMatchObject({ outcome: 'failed', answer: '', held: 0 })
+    expect(JSON.stringify(turn?.messages)).toContain('drafted-proposal')
+    expect(await spentSince()).toBe(2 * (1000 * 4 + 100 * 20))
+    expect(used).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'stopped', calls: 2 })
+    )
+    expect(failed).not.toHaveBeenCalled()
+  })
+
+  it('keeps no answer of a turn stopped while its last call ran, so the Conversation never rests on one nobody saw', async () => {
+    const { ask, heldTimes, stop } = coach()
+    const question = 'slowly 50 Why is Tuesday easy?'
+
+    const asked = ask(question, 'message')
+    await heldTimes(1)
+    await stop('message')
+    const { outcome, turn } = await asked
+
+    expect(outcome).toBe('stopped')
+    expect(turn).toMatchObject({
+      outcome: 'failed',
+      answer: '',
+      messages: [{ role: 'user', content: question }],
+    })
   })
 
   it('thinks harder once it drafts a change, and says so in what it tells TrainWise', async () => {

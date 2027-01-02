@@ -51,7 +51,13 @@ import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import {
+  Placeholder,
+  PlaceholderBlock,
+  PlaceholderRows,
+} from '@/ui/placeholder'
+import { Waiting } from '@/ui/waiting'
+import { EmptyState, ErrorState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import {
   PAIN_REPORT_TABLES,
@@ -90,25 +96,38 @@ export default function RaceWeekScreen() {
     const state = screenState(false, update)
     return (
       <Screen title="Race week" back="Home">
-        {state === 'loading' ? (
-          <LoadingState label="Bringing in your race week" />
-        ) : state === 'offline' ? (
-          <ErrorState
-            title="No signal yet"
-            message="TrainWise needs signal once to bring in your race week. After that it stays on this phone."
-            onRetry={retry}
-          />
-        ) : state === 'failed' ? (
-          <UpdateFailed
-            title="Your race week did not come in"
-            onRetry={retry}
-          />
-        ) : (
-          <EmptyState
-            title="No race week now"
-            message="A race week starts 7 days before an A or B goal event and ends on the day itself."
-          />
-        )}
+        <Waiting
+          waiting={state === 'loading'}
+          placeholder={
+            <Placeholder label="Bringing in your race week">
+              <View className="gap-4">
+                <PlaceholderBlock className="h-6 w-32" />
+                <PlaceholderBlock className="h-24 w-full" />
+                <PlaceholderBlock className="h-40 w-full" />
+                <PlaceholderRows rows={3} />
+              </View>
+            </Placeholder>
+          }
+          longer="Bringing in your race week is taking longer than usual. It shows here once it arrives."
+        >
+          {state === 'offline' ? (
+            <ErrorState
+              title="No signal yet"
+              message="TrainWise needs signal once to bring in your race week. After that it stays on this phone."
+              onRetry={retry}
+            />
+          ) : state === 'failed' ? (
+            <UpdateFailed
+              title="Your race week did not come in"
+              onRetry={retry}
+            />
+          ) : (
+            <EmptyState
+              title="No race week now"
+              message="A race week starts 7 days before an A or B goal event and ends on the day itself."
+            />
+          )}
+        </Waiting>
       </Screen>
     )
   }

@@ -166,7 +166,11 @@ import {
 import { fadeIn, settleIn, useReduceMotion } from '@/ui/motion'
 import { answerView } from '@/what-if/answer'
 import { ChangedWeeks, EventCompare, NotProposal } from '@/what-if/answer-parts'
-import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
+import {
+  Placeholder,
+  PlaceholderBlock,
+  PlaceholderRows,
+} from '@/ui/placeholder'
 import { useSavedConfirmation } from '@/ui/saved'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Icon } from '@/ui/icon'
@@ -2231,6 +2235,9 @@ export default function Gallery() {
 
           <Section title="Placeholders and waiting">
             <CardPlaceholder />
+            <Placeholder label="Loading your Activities">
+              <PlaceholderRows rows={2} />
+            </Placeholder>
             <WaitingSample />
           </Section>
 

@@ -79,5 +79,5 @@ overrides:
   simple-plist>plist: ^5.0.1
   # react-native-svg's css-select 5 brings a domutils with a high advisory (GHSA-42h4-gpjh-8xhf); css-select 7 takes the fixed one. Only its react-native-svg/css entry, which the app never imports, uses it.
   react-native-svg>css-select: ^7.0.0
-  # Clerk's viem pins a ws 8 with high advisories (GHSA-rx28-c24h-x234, GHSA-8862-65x6-997w), fixed in 8.23.4.
-  ws@8: ^8.23.4
+  # Clerk's wallet sign-in brings viem, which pins a ws with high advisories (GHSA-8862-65x6-997w); the app signs in with no wallet.
+  viem>ws: ^8.23.4

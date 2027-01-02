@@ -1,6 +1,11 @@
 import { router } from 'expo-router'
-import { useMemo } from 'react'
-import { Pressable, Text as NativeText } from 'react-native'
+import { useMemo, useRef } from 'react'
+import {
+  type HostInstance,
+  Pressable,
+  Text as NativeText,
+  View,
+} from 'react-native'
 
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
@@ -9,13 +14,13 @@ import { Icon } from '@/ui/icon'
 import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
-import { askAnew, tryAgain } from './ask'
+import { askAnew, stopCoach, tryAgain } from './ask'
 import { CoachScreen } from './coach-screen'
 import { Composer } from './composer'
-import { useInFlight } from './in-flight'
+import { inFlight } from './in-flight'
 import { COACH_TABLES, readConversation } from './rows'
 import { useCoachStatus } from './status'
-import { adviceAfter, shownTurn } from './turn'
+import { adviceAfter, readFromTop, shownTurn } from './turn'
 import { supersededDrafts } from './pain-draft'
 import { TurnView, WithoutCoach } from './turn-view'
 
@@ -50,13 +55,14 @@ export function Conversation({
   const status = useCoachStatus()
   // One read per Conversation, so its live query stays the same from render to render.
   const read = useMemo(
-    () => (database: Database) => readConversation(database, conversationId),
+    // Who is in flight is read with the turns: a frame apart, an answer that just landed would show as dropped.
+    () => (database: Database) =>
+      readConversation(database, conversationId).map((turn) =>
+        shownTurn(turn, inFlight())
+      ),
     [conversationId]
   )
-  const inFlight = useInFlight()
-  const turns = useLiveQuery(read, COACH_TABLES).map((turn) =>
-    shownTurn(turn, inFlight)
-  )
+  const turns = useLiveQuery(read, COACH_TABLES)
   const [first] = turns
   const superseded = supersededDrafts(turns)
   const advised = adviceAfter(turns)
@@ -65,15 +71,33 @@ export function Conversation({
     status.kind === 'ended' ||
     status.kind === 'offline' ||
     status.kind === 'paused'
-  const busy = turns.some(({ outcome }) => outcome === null)
+  const answering = turns.find(({ outcome }) => outcome === null)
+  const newestTurn = useRef<HostInstance | null>(null)
+  const newestQuestion = useRef<HostInstance | null>(null)
   const send = (question: string) => askAnew(db, conversationId, question)
 
   return (
     <CoachScreen
       testID="conversation"
-      followEnd
+      newest={
+        last === undefined
+          ? undefined
+          : {
+              id: last.id,
+              answering: answering !== undefined,
+              fromTop: readFromTop(last),
+              turn: newestTurn,
+              question: newestQuestion,
+            }
+      }
       header={<BackToCoach />}
-      footer={<Composer status={status} busy={busy} onSend={send} />}
+      footer={
+        <Composer
+          status={status}
+          onStop={answering && (() => stopCoach(db, answering))}
+          onSend={send}
+        />
+      }
     >
       <Text variant="heading">{first?.question ?? 'Conversation'}</Text>
       {first === undefined ? (
@@ -83,13 +107,19 @@ export function Conversation({
         />
       ) : (
         turns.map((turn) => (
-          <TurnView
+          <View
             key={turn.id}
-            turn={turn}
-            superseded={superseded}
-            advised={advised.has(turn.id)}
-            onRetry={() => tryAgain(db, turn)}
-          />
+            ref={turn === last ? newestTurn : undefined}
+            collapsable={false}
+          >
+            <TurnView
+              turn={turn}
+              questionView={turn === last ? newestQuestion : undefined}
+              superseded={superseded}
+              advised={advised.has(turn.id)}
+              onRetry={() => tryAgain(db, turn)}
+            />
+          </View>
         ))
       )}
       {cannotAsk && last !== undefined && !advised.has(last.id) ? (

@@ -60,8 +60,10 @@ export interface CoachTurns {
     },
     staleBefore: Date
   ) => Promise<boolean>
-  /** Holds the most the turn's running call may cost, in place of what it held before; its calls run one at a time. */
-  readonly hold: (id: string, micros: number) => Promise<void>
+  /** Holds the most the turn's running call may cost, in place of what it held before; its calls run one at a time. False, holding nothing, once the Athlete stopped the turn. */
+  readonly hold: (id: string, micros: number) => Promise<boolean>
+  /** Marks a message of the Athlete's own still being answered as stopped; false when there is none. */
+  readonly stop: (id: string) => Promise<boolean>
   /** Adds what the turn's call cost, and releases what was held for it, in one write, so the two never count together. */
   readonly spend: (id: string, micros: number) => Promise<void>
   /** A turn still being answered, with what it has added so far; null once it settled, or when there is none. */
@@ -78,11 +80,15 @@ export interface CoachTurns {
     messages: readonly BetaMessageParam[],
     micros: number
   ) => Promise<void>
-  /** Settles the turn, unless another request has taken it over since `startedAt`, which then settles it instead. */
+  /**
+   * Settles the turn, unless another request has taken it over since
+   * `startedAt`, which then settles it instead. False, settling nothing, when
+   * it was answered but the Athlete had stopped it.
+   */
   readonly finish: (
     run: Pick<Turn, 'id' | 'startedAt'>,
     answered: Answered
-  ) => Promise<void>
+  ) => Promise<boolean>
 }
 
 /** A turn still being answered, and what it has added to the Conversation so far. */
@@ -136,7 +142,7 @@ export interface LostSends {
 
 /** What one turn used, in counts and settings only, so it can be logged: never a message, a tool's input or what it returned. */
 export interface TurnUse {
-  readonly outcome: CoachOutcome
+  readonly outcome: CoachOutcome | 'stopped'
   /** Calls to the model, a call that broke off part-way included. */
   readonly calls: number
   readonly inputTokens: number

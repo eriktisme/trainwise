@@ -7,6 +7,7 @@ import {
   stepsOf,
   toolsInBrief,
   type TurnRow,
+  readFromTop,
 } from './turn'
 
 const turn: TurnRow = {
@@ -143,6 +144,15 @@ describe('an Athlete left without an answer', () => {
       outcome: 'declined',
       answer: '',
     })
+  })
+})
+
+describe('where a turn opens', () => {
+  it('is at its top for an answer, and at its end once something waits for the Athlete or no answer came', () => {
+    const answered = ended('a', 'answered')
+    expect(readFromTop(answered)).toBe(true)
+    expect(readFromTop({ ...answered, proposalIds: ['p'] })).toBe(false)
+    expect(readFromTop(ended('a', 'failed'))).toBe(false)
   })
 })
 
