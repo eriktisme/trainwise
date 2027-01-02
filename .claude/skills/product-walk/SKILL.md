@@ -14,7 +14,7 @@ One walk is one situation, because looking at everything finds only what is on t
 
 ## 1. Choose the situation
 
-Take the one Erik named, or ask through the question prompt, with the one that matters most to a new athlete first.
+Take the one Erik named, or ask through the question prompt, with your recommendation first.
 Write down who the athlete is, what just happened and what they want from the app in the next minute.
 
 | Situation        | What the athlete wants to know                  |
@@ -34,10 +34,12 @@ Write down who the athlete is, what just happened and what they want from the ap
 
 - Work in a worktree, on a simulator of its own, in the light theme, with the local backend and bundler, as [`mobile/README.md`](../../../mobile/README.md) says.
   Check that no other session is running Maestro, since two share one driver.
-- Sign up an Athlete of its own.
+- Sign up an Athlete of its own with a `PREFIX` address, as `test-season.yaml` does, since the runner deletes an Athlete with a run's own tag when that run ends.
   For a first week, connect the fake Intervals.icu by hand as a new athlete would; for most others, start from `mobile/maestro/subflows/test-season.yaml`.
-- Bring the situation about through the app itself or the subflows in `mobile/maestro/subflows`, never by editing the database.
+- Bring the situation about through the app, the development build's Try a change screen, and the subflows and scripts in `mobile/maestro`, never by editing the database.
+- Drive the app with short throwaway flows, run with `pnpm --filter mobile e2e <flow> --device <udid>` and never committed.
   When it cannot be brought about, say so and choose another rather than imagining the screens.
+  Race week needs an athlete with a race within 7 days, and no signal can only be imitated by `act-offline`.
 
 Two things are not real here: the Coach's answers come from a fake, and the training is made up.
 Judge where and when the Coach speaks, never what it says.
@@ -60,7 +62,8 @@ Judge where and when the Coach speaks, never what it says.
 
 ## 5. Bring it to Erik
 
-Stop every service and simulator you started.
+Stop every service you started, and delete the simulator, the Athlete and the worktree.
+Keep the screenshots in the scratchpad, and give each one's full path.
 Then give, in this order:
 
 - the walk in a few lines, as the athlete lived it, with the best moment and the worst;

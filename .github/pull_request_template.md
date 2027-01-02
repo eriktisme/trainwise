@@ -25,8 +25,8 @@ Leave out a section that does not apply; never leave one empty.
 
 <!--
 One line each. Seen failing first: the single most telling one-line break; the rest stay in the commit messages.
-Simulator: the flows run, light and dark. Say plainly what was not checked.
+Simulator: the flows run in light, and the changed screens seen in dark. Say plainly what was not checked.
 -->
 
 - Seen failing first: `<test>` fails when `<one-line change>`.
-- Simulator: `<flows>` pass, light and dark.
+- Simulator: `<flows>` pass in light; `<screens>` seen in dark.

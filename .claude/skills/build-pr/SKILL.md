@@ -24,8 +24,11 @@ This skill puts them in order and adds the step that is easiest to skip: a revie
 - Follow "Done means" from the worktree up to the open pull request, and commit each piece as it works.
 - Go through the issue's "Done when" line by line before opening it.
   A line you could not prove is named under "Proof" as not checked.
+- For anything a person sees, run the flows in light, take one dark screenshot of each changed screen, and hold them all to the [visual-craft skill](../visual-craft/SKILL.md) before opening the pull request.
 
 ## 3. Have it reviewed
+
+A change to Markdown alone skips this step.
 
 - Start a new agent, not a fork, since a fork has read your reasoning and tends to agree with it.
 - Give it only this: "Use the review-pr skill on pull request #n".
@@ -50,6 +53,7 @@ A later merge from `master` without conflicts needs green CI, not a new review.
 Stop every service and simulator you started, then tell Erik, in a few lines:
 
 - what the athlete can now do;
+- a screenshot of each new or changed screen, in every state the issue names, such as empty, offline and failed;
 - what Erik should try, for a screen or a training decision;
 - what the reviewer raised that is not on the pull request;
 - what was not checked, and what Erik must do first, such as a deploy.

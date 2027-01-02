@@ -77,6 +77,8 @@ Reviewed at `<short commit>`, round <n>.
 Not checked: what you could not verify, such as a screen you did not open.
 ```
 
+In your reply, never in the comment, you may add one thing that would make the change noticeably better for the athlete, as a question for Erik.
+
 It passes when no blocking finding is open.
 With no findings, say so in one line and do not invent any.
 
