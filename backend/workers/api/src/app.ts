@@ -14,6 +14,7 @@ import { answerMe, clerkWebhook, eraseAccount } from './account'
 import { answerCoachMessage, stopCoachMessage } from './coach'
 import { answerCommands } from './commands'
 import { appVersionOf } from './app-version'
+import { answerDataCopy } from './data-copy'
 import { refreshMyEntitlement } from './entitlement'
 import {
   answerExport,
@@ -32,6 +33,7 @@ import {
   coachRequestsBudget,
   commandsBudget,
   databaseUrlOf,
+  dataCopyBudget,
   entitlementBudget,
   exportsBudget,
   intervalsBudget,
@@ -105,6 +107,8 @@ v1.use(async (c, next) => {
 v1.get('/me', answerMe)
 
 v1.delete('/me', intervalsBudget, eraseAccount)
+
+v1.get('/me/data', dataCopyBudget, answerDataCopy)
 
 v1.get('/offering', offeringBudget, answerOffering)
 

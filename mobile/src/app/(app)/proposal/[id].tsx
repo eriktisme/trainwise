@@ -100,14 +100,12 @@ export default function ProposalScreen() {
               }
             />
           </View>
-        ) : state === 'offline' ? (
-          <ErrorState
-            title="No signal yet"
-            message="TrainWise needs signal once to bring in this change. After that it stays on this phone."
+        ) : state === 'failed' ? (
+          <UpdateFailed
+            title="This change did not come in"
+            what="this change"
             onRetry={retry}
           />
-        ) : state === 'failed' ? (
-          <UpdateFailed title="This change did not come in" onRetry={retry} />
         ) : (
           <Waiting
             waiting={state === 'loading'}

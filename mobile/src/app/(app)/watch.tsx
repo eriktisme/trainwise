@@ -2,6 +2,8 @@ import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { Text as NativeText, View } from 'react-native'
 
+import { NO_ANSWER_TITLES } from '@/api/no-answer'
+import { gotNoAnswer } from '@/api/status'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { GOAL_EVENT_TABLES, readGoalEvents } from '@/goal-events/rows'
@@ -18,6 +20,7 @@ import { useToday } from '@/time-off/today'
 import { updateNow } from '@/update/background'
 import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
+import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Icon, type IconName } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
@@ -132,7 +135,8 @@ export default function WatchScreen() {
         })
   const problem = watchProblem(rows, canSend(intervals.status))
   const state = screenState(current !== undefined, update)
-  const offline = update?.failure === 'offline'
+  const failure = update?.failure
+  const noAnswer = gotNoAnswer(failure) ? failure : undefined
 
   return (
     <Screen
@@ -151,7 +155,13 @@ export default function WatchScreen() {
         waiting={state === 'loading'}
         shape={<PlaceholderRows rows={4} />}
       >
-        {current === undefined ? (
+        {state === 'failed' ? (
+          <UpdateFailed
+            title="Your season plan did not come in"
+            what="your season plan"
+            onRetry={() => void updateNow(db)}
+          />
+        ) : current === undefined ? (
           <EmptyState
             title="Nothing on your watch yet"
             message="Once you accept a season plan, its runs and rides for the coming week go to your watch."
@@ -204,12 +214,12 @@ export default function WatchScreen() {
           ) : null}
         </View>
       )}
-      {offline ? (
+      {noAnswer !== undefined && current !== undefined ? (
         <View
           testID="watch-offline"
           className="gap-1 rounded-2xl bg-surface p-4"
         >
-          <Text className="font-semibold">No signal</Text>
+          <Text className="font-semibold">{NO_ANSWER_TITLES[noAnswer]}</Text>
           <Text variant="caption" tone="foreground">
             This is how things stood at the last update. Your plan and workouts
             are on this phone, so they still open, and your watch keeps what it

@@ -1,0 +1,112 @@
+# Export your data downloads everything: it says so without a signal and when TrainWise cannot make the file, hands a whole one to iOS's share sheet, which offers Save to Files, and asks to wait after too many.
+# backend/tests/scenarios/data-copy.integration.spec.ts checks what is in the file.
+appId: dev.trainwise.app
+---
+- runFlow: sign-in.yaml
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: act-offline
+- tapOn:
+    id: act-offline
+- tapOn: Back to Home
+- tapOn:
+    id: account
+- extendedWaitUntil:
+    visible:
+      id: account-menu
+    timeout: 15000
+- waitForAnimationToEnd
+- tapOn:
+    id: open-export
+- extendedWaitUntil:
+    visible:
+      id: share-everything
+    timeout: 15000
+- takeScreenshot: download-everything-${THEME || 'default'}
+- tapOn:
+    id: share-everything
+- extendedWaitUntil:
+    visible:
+      id: export-offline
+    timeout: 15000
+- takeScreenshot: download-everything-offline-${THEME || 'default'}
+- tapOn: Back to Home
+- runFlow: subflows/open-changes.yaml
+- scrollUntilVisible:
+    element:
+      id: act-online
+- tapOn:
+    id: act-online
+- tapOn: Back to Home
+- tapOn:
+    id: account
+- tapOn:
+    id: open-export
+- extendedWaitUntil:
+    visible:
+      id: share-everything
+    timeout: 15000
+- runScript:
+    file: scripts/fail-clerk-lookup.js
+- tapOn:
+    id: share-everything
+- extendedWaitUntil:
+    visible:
+      id: export-failed
+    timeout: 15000
+- takeScreenshot: download-everything-failed-${THEME || 'default'}
+# Try again finishes it.
+- tapOn:
+    id: share-everything
+- extendedWaitUntil:
+    visible: Save to Files
+    timeout: 30000
+- takeScreenshot: download-everything-share-${THEME || 'default'}
+# One file at a time.
+- assertNotVisible:
+    id: share-weeks
+# Closing the sheet ends the wait, once the phone's file is gone.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 98%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: share-everything
+    timeout: 15000
+- assertNotVisible:
+    id: export-failed
+# The fourth ask within a minute is one too many; each is a quick failure, so no share sheet comes between.
+- runScript:
+    file: scripts/fail-clerk-lookup.js
+- tapOn:
+    id: share-everything
+- repeat:
+    while:
+      notVisible:
+        id: export-too-many
+    times: 4
+    commands:
+      - runScript:
+          file: scripts/fail-clerk-lookup.js
+      - extendedWaitUntil:
+          visible:
+            id: share-everything
+          timeout: 15000
+      - tapOn:
+          id: share-everything
+      - waitForAnimationToEnd
+- assertVisible:
+    id: export-too-many
+- takeScreenshot: download-everything-too-many-${THEME || 'default'}
+# A link to where it was before leads here too.
+- tapOn: Back to Home
+- runFlow:
+    file: subflows/open-link.yaml
+    env:
+      LINK: trainwise://download-everything
+- extendedWaitUntil:
+    visible:
+      id: share-everything
+    timeout: 15000

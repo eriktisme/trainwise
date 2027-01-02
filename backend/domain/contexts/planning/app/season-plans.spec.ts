@@ -76,6 +76,14 @@ const inMemory = () => {
   const byProposal = new Set<string>()
   const declines = declinesInMemory(versions, byProposal)
   let trained = false
+  let share: number | null = null
+  // This share of the load the first Version held before a day.
+  const trainedBefore = (day: string, of: number) =>
+    keyedWorkoutsOf(versions[0]?.plan ?? EMPTY).flatMap(({ workout: w }) =>
+      w.kind === 'goal-event' || w.date >= day
+        ? []
+        : [{ on: w.date, sport: w.sport, trainingLoad: w.trainingLoad * of }]
+    )
   const ports: ApprovalPorts & ProposalPorts = {
     todayDone: async () => trained,
     setHoursPerWeek: async () => {},
@@ -107,7 +115,14 @@ const inMemory = () => {
       },
     },
     inputFor: async (startsOn) =>
-      hours === null ? null : inputOn(startsOn, hours, goalEvents, activities),
+      hours === null
+        ? null
+        : inputOn(
+            startsOn,
+            hours,
+            goalEvents,
+            share === null ? activities : trainedBefore(startsOn, share)
+          ),
     now: () => new Date((clock += 1000)),
     // Tuesday, the day after the Drafts' first, which the first Season Plan runs on.
     today: async () => today,
@@ -146,6 +161,9 @@ const inMemory = () => {
     },
     setActivities: (to: PlanInput['recentActivities']) => {
       activities = to
+    },
+    setTrained: (to: number) => {
+      share = to
     },
     advanceDays: (days: number) => {
       clock += days * 24 * 60 * 60 * 1000
@@ -606,25 +624,80 @@ describe('approving a Season Plan', () => {
     expect(most).toBeLessThanOrEqual(3)
   })
 
-  it('drafts nothing more for a Draft approved late in its Peak, where the loading Weeks before never change the plan', async () => {
+  // A Draft for a race entered on the 6th, approved on the 14th of February by an Athlete who trained this share of their plan until then.
+  const approveInFebruary = async (share: number) => {
     const memory = inMemory()
-    const { ports, versions, approved, setGoalEvents, setToday } = memory
+    const { ports, versions, setGoalEvents, setToday } = memory
     const season = race('season', '2027-06-20')
     setGoalEvents([season])
     const first = draft()
     await draftSeasonPlan(ports, first)
     await approveSeasonPlan(ports, first.id)
+    memory.setTrained(share)
     setToday('2027-01-06')
-    setGoalEvents([season, race('earlier', '2027-02-21')])
-    const late = uuidv7()
-    await redraftSeasonPlan(ports, { id: late })
-    // The Sunday of its second Peak Week, after the first plan's loading Weeks where the Draft held a Peak Week.
+    setGoalEvents([season, race('entered', '2027-04-18')])
+    const waiting = uuidv7()
+    await redraftSeasonPlan(ports, { id: waiting })
     setToday('2027-02-14')
+    const answer = await approveSeasonPlan(ports, waiting)
+    return { ...memory, first, waiting, answer, newest: versions.at(-1) }
+  }
 
-    await approveSeasonPlan(ports, late)
+  it('accepts a Draft that waited as it is when what it plans still fits the training done', async () => {
+    const { answer, approved, first, waiting, newest } =
+      await approveInFebruary(1)
 
-    expect(versions.at(-1)?.id).toBe(approved.at(-1))
+    expect(answer).toEqual(ACCEPTED)
+    expect(approved).toEqual([first.id, keptIdOf(waiting)])
+    expect(newest?.id).toBe(keptIdOf(waiting))
   })
+
+  it('refuses a Draft that waited, and offers one made today', async () => {
+    const memory = await approveInFebruary(0.4)
+    const { ports, answer, approved, first, newest } = memory
+
+    expect(answer).toMatchObject({
+      status: 'refused',
+      reason: 'draft waited too long',
+      keepsWrites: true,
+    })
+    expect(approved).toEqual([first.id])
+    expect(newest).toMatchObject({
+      basedOnId: first.id,
+      input: { startsOn: '2027-02-14' },
+    })
+
+    expect(await approveSeasonPlan(ports, newest?.id ?? '')).toEqual(ACCEPTED)
+  })
+})
+
+describe('a first plan that waited', () => {
+  it.each([
+    { answered: 'accepted', goalEvents: [] },
+    { answered: 'refused', goalEvents: [race('spring', '2027-05-02')] },
+  ])(
+    'counts none of the Weeks before it as trained by it, $answered or drafted again',
+    async ({ answered, goalEvents }) => {
+      const { ports, versions, ...memory } = inMemory()
+      memory.setActivities([])
+      memory.setGoalEvents(goalEvents)
+      const first = draft()
+      await draftSeasonPlan(ports, first)
+      memory.setToday('2027-01-25')
+
+      const { status } = await approveSeasonPlan(ports, first.id)
+      memory.setHours(5)
+      await redraftSeasonPlan(ports, { id: uuidv7() })
+
+      expect(status).toBe(answered)
+      const since = versions.filter(
+        ({ input }) => input.startsOn === '2027-01-25'
+      )
+      expect(since.length).toBeGreaterThan(0)
+      for (const { input } of since)
+        expect(input.loadingWeeksBefore).toBeUndefined()
+    }
+  )
 })
 
 describe('declining a Draft', () => {

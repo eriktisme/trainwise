@@ -13,6 +13,7 @@ import { syntheticAthlete } from '../roster'
 import { addDays } from './clock'
 import { checkSeason, type RuleName } from './checks'
 import type { Observation } from './observations'
+import { POLICIES } from './policy'
 import { fastForward, type Simulation } from './run'
 
 let season: Simulation
@@ -69,6 +70,25 @@ const firstHard = () => {
   return found
 }
 
+// The plan with the Workouts of the days picked an hour longer.
+const withLonger = (
+  plan: SeasonPlan,
+  picks: (date: string) => boolean
+): SeasonPlan => ({
+  ...plan,
+  phases: plan.phases.map((phase) => ({
+    ...phase,
+    weeks: phase.weeks.map((week) => ({
+      ...week,
+      workouts: week.workouts.map((w) =>
+        w.kind !== 'goal-event' && picks(w.date)
+          ? { ...w, minutes: w.minutes + 60 }
+          : w
+      ),
+    })),
+  })),
+})
+
 const RACE = '10 km race'
 const raceDay = () =>
   season.goalEvents.find(({ name }) => name === RACE)?.date ?? ''
@@ -121,27 +141,80 @@ describe("a season's scorecard", () => {
     })
   })
 
-  it('measures the ramp from the load done before the plan was drafted, as the engine caps it', () => {
-    const DRAFTED = '2027-02-01'
+  it('measures the ramp from the load done before the plan was approved, as the engine caps it', () => {
+    const APPROVED = '2027-02-01'
     const before = season.observations.find(
-      (o) => o.kind === 'week' && o.startsOn === addDays(DRAFTED, -7)
+      (o) => o.kind === 'week' && o.startsOn === addDays(APPROVED, -7)
     )
     if (before?.kind !== 'week') throw new Error('No Week before.')
     const done = 3 * before.planned
-    const run = changed(
-      (o) =>
-        o.kind !== 'week'
+    const run = changed((o) =>
+      o.kind === 'season plan'
+        ? { ...o, day: APPROVED }
+        : o.kind !== 'week'
           ? o
           : o.startsOn === before.startsOn
             ? { ...o, done }
-            : o.startsOn === DRAFTED
+            : o.startsOn === APPROVED
               ? { ...o, planned: Math.floor(1.1 * done) }
-              : o,
-      withPlan((plan) => ({ ...plan, startsOn: DRAFTED }))
+              : o
     )
 
     expect(breaches(run, 'load-ramp')).toEqual([])
   })
+
+  it('judges a Draft approved late from that day on, by what was trained before it', async () => {
+    const late = await fastForward(syntheticAthlete('time-crunched'), {
+      seed: '1',
+      weeks: 24,
+      policy: POLICIES['approve-late'],
+    })
+    const approvedOn = late.observations.findLast(
+      (o) => o.kind === 'season plan'
+    )?.day as string
+    // Its Workouts that a test picks, made this many minutes longer than planned.
+    const longer = (picks: (date: string) => boolean) =>
+      changed(
+        (o) =>
+          o.kind === 'season plan' && o.day === approvedOn && o.current !== null
+            ? {
+                ...o,
+                current: {
+                  ...o.current,
+                  plan: withLonger(o.current.plan, picks),
+                },
+              }
+            : o,
+        late
+      )
+
+    expect(
+      checkSeason(late).rules.filter((each) => each.breaches.length > 0)
+    ).toEqual([])
+    expect(
+      breaches(
+        longer((date) => date > approvedOn),
+        'run-length'
+      )[0]?.evidence
+    ).toContain(`approved on ${approvedOn}`)
+    expect(
+      breaches(
+        longer((date) => date < approvedOn),
+        'run-length'
+      )
+    ).toEqual([])
+    expect(
+      breaches(
+        longer((date) => date === approvedOn),
+        'changes-approved'
+      )
+    ).toContainEqual(
+      expect.objectContaining({
+        day: approvedOn,
+        evidence: expect.stringContaining('where the plan it kept held'),
+      })
+    )
+  }, 30_000)
 
   it('fails a fourth loading Week in a row', () => {
     const run = withWeeks((week) => ({ ...week, kind: 'loading' }))
@@ -287,7 +360,7 @@ describe("a season's scorecard", () => {
     }, missing)
     expect(breaches(missing, 'missed-not-piled-up')).toEqual([])
     expect(breaches(run, 'missed-not-piled-up').length).toBeGreaterThan(0)
-  })
+  }, 30_000)
 
   it("fails an A Goal Event's taper given up", () => {
     const run = withPlan((plan) => ({

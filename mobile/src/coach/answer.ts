@@ -1,4 +1,5 @@
 import type { ApiResult } from '@/api/client'
+import { gotNoAnswer } from '@/api/status'
 import type { PhoneDatabase } from '@/update/update'
 
 import { readEvents } from './events'
@@ -36,7 +37,7 @@ const missingOf = (
   | 'subscription ended'
   | 'failed'
 > => {
-  if (sent.ok || sent.reason === 'offline') return 'dropped'
+  if (sent.ok || gotNoAnswer(sent.reason)) return 'dropped'
   if (sent.reason === 'rate limited' || sent.reason === 'signed out')
     return sent.reason
   if (sent.status === 402) return 'subscription ended'

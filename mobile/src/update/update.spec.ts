@@ -36,7 +36,7 @@ import { readReadiness, readWellness } from '@/readiness/rows'
 import { readThresholdHistory } from '@/thresholds/history'
 
 import { describeLastUpdated } from './last-updated'
-import { screenState, whyFailed } from './screen-state'
+import { screenState, whyNotHere } from './screen-state'
 import { readImportProgress, runUpdate, type PhoneDatabase } from './update'
 
 // The same migrations the app runs on the phone, against SQLite in Node.
@@ -315,7 +315,10 @@ const whyAfter = async (result: ApiResult<UpdatePage>) => {
   const db = openDatabase()
   await runUpdate({ db, fetchPage: api(result).fetchPage })
   expect(screenState(false, updateState(db))).toBe('failed')
-  return whyFailed(updateState(db))
+  return whyNotHere(updateState(db)?.failure, {
+    title: 'Your race did not come in',
+    what: 'your race',
+  }).message
 }
 
 describe('a page the phone cannot store', () => {
@@ -356,12 +359,12 @@ describe('a page the phone cannot store', () => {
     expect(names(db)).toEqual(['Long run', 'Easy run'])
   })
 
-  it('never blames the server on a new phone, whose first Update it could not store', async () => {
+  it('never blames TrainWise on a new phone, whose first Update it could not store', async () => {
     expect(await whyAfter({ ok: true, data: broken })).toContain(
       'Could not update'
     )
     expect(await whyAfter({ ok: false, reason: 'failed' })).toContain(
-      'could not reach its server'
+      'went wrong at TrainWise'
     )
   })
 

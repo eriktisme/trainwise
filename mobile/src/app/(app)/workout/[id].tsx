@@ -60,7 +60,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { PlaceholderBlock, PlaceholderRows } from '@/ui/placeholder'
 import { PlanWaiting } from '@/plan/plan-waiting'
-import { EmptyState, ErrorState } from '@/ui/states'
+import { EmptyState } from '@/ui/states'
 import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
 import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
@@ -225,15 +225,10 @@ export default function WorkoutScreen() {
             </View>
           }
         >
-          {state === 'offline' ? (
-            <ErrorState
-              title="No signal yet"
-              message="TrainWise needs signal once to bring in your season plan. After that it stays on this phone."
-              onRetry={retry}
-            />
-          ) : state === 'failed' ? (
+          {state === 'failed' ? (
             <UpdateFailed
               title="Your season plan did not come in"
+              what="your season plan"
               onRetry={retry}
             />
           ) : (

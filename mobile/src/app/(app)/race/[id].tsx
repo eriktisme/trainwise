@@ -78,16 +78,13 @@ export default function RaceScreen() {
             {state === 'failed' ? (
               <UpdateFailed
                 title="Your race did not come in"
+                what="your race"
                 onRetry={() => void updateNow(db)}
               />
             ) : (
               <EmptyState
                 title="No result yet"
-                message={
-                  state === 'offline'
-                    ? 'Your race shows here once you have signal and your watch has synced it.'
-                    : 'Your race shows here once your watch has synced it and TrainWise has matched it to this goal event.'
-                }
+                message="Your race shows here once your watch has synced it and TrainWise has matched it to this goal event."
                 action={{ label: `Back to ${back}`, onPress: leave }}
               />
             )}

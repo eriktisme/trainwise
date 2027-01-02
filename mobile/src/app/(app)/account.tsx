@@ -128,7 +128,7 @@ export default function AccountSheet() {
         <ListRow
           testID="open-export"
           title="Export your data"
-          detail="A copy as a file, and a token for scripts"
+          detail="Everything as one file, or your weeks"
           onPress={() => router.replace('/export')}
         />
         <ListRow

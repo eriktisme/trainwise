@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm'
 import { type ReactNode, startTransition, useActionState, useRef } from 'react'
 import { Linking, View } from 'react-native'
 
+import { gotNoAnswer } from '@/api/status'
 import { useDatabase } from '@/db/context'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
@@ -35,7 +36,7 @@ type TimeField = 'reminderAt' | 'quietFrom' | 'quietUntil'
 
 // Offline with a change not yet sent, so the Athlete knows their other phones have yet to follow.
 const readUnsent = (db: Database): boolean =>
-  db.select().from(updateState).get()?.failure === 'offline' &&
+  gotNoAnswer(db.select().from(updateState).get()?.failure) &&
   db
     .select({ id: outbox.id })
     .from(outbox)

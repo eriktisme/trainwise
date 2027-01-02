@@ -152,7 +152,7 @@ export function TabBar({
  * still, changes still saving in a pill over the content, and when a pull
  * to refresh is done, the time, briefly.
  */
-export function TabStatus() {
+export function TabStatus({ onHome = false }: { readonly onHome?: boolean }) {
   const updating = useUpdating()
   const still = useReduceMotion()
   const pulledAt = usePulledAt()
@@ -163,7 +163,7 @@ export function TabStatus() {
           Updating…
         </Text>
       ) : (
-        <ProblemLine className="pb-2" />
+        <ProblemLine className="pb-2" onHome={onHome} />
       )}
       {/* Outside the swap, so a change long saving keeps its wait while "Updating…" stands in. */}
       <SavingLine className="top-full pt-2" />

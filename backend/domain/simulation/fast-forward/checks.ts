@@ -70,10 +70,10 @@ const RULES: Readonly<Record<RuleName, string>> = {
     'every Workout trained is one an approved Season Plan or Proposal holds',
   // Our own caution on how fast load grows, not a finding, as the engine's README says under The load limit.
   'load-ramp':
-    "no Week's planned load passes 10% over the busiest of the four Weeks before it, as done before its plan's first Week and as planned from it, or two easy hours",
+    "no Week's planned load passes 10% over the busiest of the four Weeks before it, as done before the Week its plan was approved in and as planned from it, or two easy hours",
   // A run much longer than the last month's longest went with more overuse injuries in one cohort: a caution, not proof, as RUN_GROWTH_PERCENT in the engine's rules.ts says.
   'run-length':
-    'no run of a drafted plan is over 10% longer than the longest of the 30 days before it, races left out, but one of 30 minutes, or a hard one at its shortest',
+    'no run a drafted plan holds after the day it was approved is over 10% longer than the longest of the 30 days before it, races left out, but one of 30 minutes, or a hard one at its shortest',
   // Every 4th Week of Base and Build is lighter, and a plan drafted again should not lose it.
   'recovery-week':
     'no more than three loading Weeks in a row before a lighter one, as the season is lived',
@@ -159,6 +159,8 @@ interface Approved {
   /** Only a Draft approved is a whole plan the engine made; a Proposal changes part of one. */
   readonly drafted: boolean
   readonly keptUntil: string | null
+  /** The day the last Draft in it was approved, from which it, and not the plan before, decides the training. */
+  readonly from: string
 }
 
 interface Day {
@@ -180,7 +182,14 @@ const daysOf = (plan: SeasonPlan): Map<string, string[]> => {
   return found
 }
 
-/** Where the Version approved for a Draft differs from it: the Draft's days after `keptUntil`, and the plan before's up to it. */
+// Whether today, kept until the athlete trains, holds no more than it did and nothing hard it did not.
+const noHarder = (now: readonly Workout[], was: readonly Workout[]) =>
+  sum(now.map(loadOf)) <= sum(was.map(loadOf)) &&
+  sum(now.map(minutesOf)) <= sum(was.map(minutesOf)) &&
+  now.filter(({ kind }) => kind === 'hard').length <=
+    was.filter(({ kind }) => kind === 'hard').length
+
+/** Where the Version approved for a Draft differs from it: the Draft's days after `keptUntil`, and the plan before's up to it, though the day approved, in the morning, may be eased. */
 const keptAsDrafted = (
   day: string,
   before: SeasonPlan | null,
@@ -200,7 +209,15 @@ const keptAsDrafted = (
     .flatMap((date) => {
       const fromKept = kept !== null && date <= kept
       const wanted = (fromKept ? was : drafted).get(date) ?? []
-      return canonical(now.get(date) ?? []) === canonical(wanted)
+      const eased =
+        date === kept &&
+        date === day &&
+        before !== null &&
+        noHarder(
+          workoutsOf(current.plan).filter((w) => w.date === date),
+          workoutsOf(before).filter((w) => w.date === date)
+        )
+      return eased || canonical(now.get(date) ?? []) === canonical(wanted)
         ? []
         : [
             at(
@@ -238,6 +255,7 @@ const replay = (observations: readonly Observation[]) => {
         input: o.current.input,
         drafted: true,
         keptUntil: o.current.keptUntil ?? null,
+        from: o.day,
       })
     } else if (
       o.kind === 'answer' &&
@@ -258,7 +276,8 @@ const replay = (observations: readonly Observation[]) => {
         plan: changed.plan,
         input: o.proposal.input,
         drafted: false,
-        keptUntil: null,
+        keptUntil: current.keptUntil,
+        from: current.from,
       })
       if (proposalFor(o.proposal) === 'missed workouts')
         missedAnswers.push({
@@ -324,17 +343,33 @@ const historyOf = (input: PlanInput, monday: string): number[] =>
     )
   })
 
-const runLength = ({ approved }: Replay): Breach[] =>
-  approved.flatMap(({ drafted, plan, input }) => {
+const runLength = (
+  observations: readonly Observation[],
+  { approved }: Replay
+): Breach[] => {
+  const history = approved[0]?.input.recentRuns ?? []
+  const done = observations.flatMap((o) =>
+    o.kind === 'workout' &&
+    o.done !== null &&
+    o.workout.kind !== 'goal-event' &&
+    o.workout.sport === 'running'
+      ? [{ on: o.day, minutes: o.done.minutes }]
+      : []
+  )
+  return approved.flatMap(({ drafted, plan, from }) => {
     if (!drafted) return []
+    // The days before it was approved were lived, whatever it planned there.
     const planned = workoutsOf(plan).filter(
-      (w) => w.kind !== 'goal-event' && w.sport === 'running'
+      (w) => w.kind !== 'goal-event' && w.sport === 'running' && w.date >= from
     )
     const runs = [
-      ...(input.recentRuns ?? []),
+      ...history,
+      ...done.filter(({ on }) => on < from),
       ...planned.map((w) => ({ on: w.date, minutes: minutesOf(w) })),
     ]
     return planned.flatMap((w) => {
+      // Today stays as the plan before had it.
+      if (w.date === from) return []
       const longest = Math.max(
         0,
         ...runs
@@ -350,11 +385,12 @@ const runLength = ({ approved }: Replay): Breach[] =>
         : [
             at(
               w.date,
-              `plans a run of ${minutesOf(w)}' after a longest of ${longest}'`
+              `plans a run of ${minutesOf(w)}' after a longest of ${longest}', approved on ${from}`
             ),
           ]
     })
   })
+}
 
 const loadRamp = (
   observations: readonly Observation[],
@@ -373,15 +409,22 @@ const loadRamp = (
   const planned = new Map<string, number>()
   const breaches: Breach[] = []
   for (const week of weeks) {
-    // As the engine caps it: a Week before the plan's first was lived, so its load done counts, and one of the plan its load planned.
-    const drafted = mondayOf(
-      approved.findLast(({ day }) => day <= week.endsOn)?.plan.startsOn ??
-        season
-    )
-    const loads = Array.from({ length: RAMP_WEEKS }, (_, i) => {
-      const monday = addDays(week.startsOn, -7 * (RAMP_WEEKS - i))
-      return (monday < drafted ? done : planned).get(monday) ?? 0
+    // As the engine caps it: a Week before the one the plan was approved in was lived, so its load done counts, and one from it its load planned.
+    const before = (drafted: string) => ({
+      drafted,
+      loads: Array.from({ length: RAMP_WEEKS }, (_, i) => {
+        const monday = addDays(week.startsOn, -7 * (RAMP_WEEKS - i))
+        return (monday < drafted ? done : planned).get(monday) ?? 0
+      }),
     })
+    // A Week a Draft was approved in is part the plan before's, so the limit of either holds.
+    const { drafted, loads } = [week.startsOn, week.endsOn]
+      .map((on) =>
+        before(
+          mondayOf(approved.findLast(({ day }) => day <= on)?.from ?? season)
+        )
+      )
+      .reduce((a, b) => (Math.max(...a.loads) > Math.max(...b.loads) ? a : b))
     const busiest = Math.max(0, ...loads)
     const limit = Math.max(Math.floor(RAMP * busiest), TWO_EASY_HOURS)
     if (week.planned > limit)
@@ -427,6 +470,7 @@ const recoveryWeek = (
 
 const withinAvailability = ({ days }: Replay, names: Names): Breach[] => {
   const breaches: Breach[] = []
+  // By Week and Draft: the days up to the one it was approved on stay as the plan before had them.
   const minutes = new Map<string, { minutes: number; most: number }>()
   for (const [day, { approved, workouts }] of days) {
     const { preferredDays, doubleDays, hoursPerWeek } =
@@ -451,17 +495,18 @@ const withinAvailability = ({ days }: Replay, names: Names): Breach[] => {
         at(day, `${sessions.length} sessions, where the day allows ${most}`)
       )
     const monday = mondayOf(day)
-    const week = minutes.get(monday) ?? { minutes: 0, most: 0 }
-    minutes.set(monday, {
+    const own = `${monday}/${day > approved.from ? approved.from : 'before'}`
+    const week = minutes.get(own) ?? { minutes: 0, most: 0 }
+    minutes.set(own, {
       minutes:
         week.minutes + sum(sessions.map(({ workout }) => minutesOf(workout))),
       most: hoursPerWeek * 60,
     })
   }
-  for (const [week, { minutes: planned, most }] of minutes)
+  for (const [own, { minutes: planned, most }] of minutes)
     if (planned > most)
       breaches.push({
-        week,
+        week: own.slice(0, 10),
         day: null,
         evidence: `${planned} minutes planned, over the ${most} the athlete has`,
       })
@@ -704,13 +749,15 @@ const label = (event: GoalEvent) =>
 
 const taper = ({ approved }: Replay): Breach[] => {
   const breaches: Breach[] = []
-  for (const { plan, input, drafted } of approved) {
+  for (const { plan, input, drafted, from } of approved) {
     if (!drafted) continue
     const weeks = plan.phases.flatMap((phase) =>
       phase.weeks.map((week) => ({ week, phase: phase.kind }))
     )
     const anchors = anchorsOf(input.goalEvents)
     for (const event of input.goalEvents) {
+      // Its day was lived by the plan before, today included.
+      if (event.date <= from) continue
       const index = weeks.findIndex(({ week }) =>
         week.workouts.some(
           (w) => w.kind === 'goal-event' && w.goalEventId === event.id
@@ -767,9 +814,20 @@ const taper = ({ approved }: Replay): Breach[] => {
       // Each taper Week aims at its share of the training level, the most of the last four loading Weeks.
       const loads = weeks
         .slice(0, index - tapered + 1)
-        .filter(({ week }) => week.kind === 'loading')
+        // One the plan starts in the middle of holds only what was left of it.
+        .filter(
+          ({ week }) =>
+            week.kind === 'loading' && week.startsOn >= plan.startsOn
+        )
         .slice(-4)
-        .map(({ week }) => week.trainingLoad)
+        // One the limit on a run cut still counts as what it aimed at.
+        .map(({ week }) =>
+          week.workouts.some(({ reasons }) =>
+            reasons.some(({ code }) => code === 'run-capped')
+          )
+            ? Math.max(week.trainingLoad, week.target)
+            : week.trainingLoad
+        )
       const level = loads.length === 0 ? undefined : Math.max(...loads)
       const shares = TAPER_SHARES[Math.min(tapered, 3)] ?? []
       if (level !== undefined)
@@ -914,7 +972,7 @@ export const checkSeason = (run: Simulation): Scorecard => {
   const found: Record<RuleName, Breach[]> = {
     'changes-approved': changesApproved(replayed, names),
     'load-ramp': loadRamp(observations, replayed),
-    'run-length': runLength(replayed),
+    'run-length': runLength(observations, replayed),
     'recovery-week': recoveryWeek(observations, replayed),
     'within-availability': withinAvailability(replayed, names),
     interruptions: limits(replayed, names, ({ type }) => type !== 'pain'),

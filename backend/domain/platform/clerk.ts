@@ -141,21 +141,10 @@ export const verifiedAddressesOf = async (
   userId: string,
   fetcher: typeof fetch = fetch
 ): Promise<ClerkAddresses> => {
-  const user = await getFromClerk(
-    settings,
-    `/v1/users/${encodeURIComponent(userId)}`,
-    ClerkUser,
-    fetcher
-  )
-  if (user.outcome === 'refused' && user.status === 404)
-    return { outcome: 'found', addresses: [] }
-  if (user.outcome !== 'got') return user
-  return {
-    outcome: 'found',
-    addresses: user.body.email_addresses
-      .filter(({ verification }) => verification?.status === 'verified')
-      .map((address) => address.email_address.toLowerCase()),
-  }
+  const found = await emailsOf(settings, userId, fetcher)
+  return found.outcome === 'found'
+    ? { outcome: 'found', addresses: found.verified }
+    : found
 }
 
 /** The User's primary address, if they have proved it theirs: where Clerk itself writes to them. */
@@ -268,6 +257,42 @@ export const isOnWaitlist = async (
     if (joined) return { outcome: 'on waitlist' }
   }
   return { outcome: 'not on waitlist' }
+}
+
+export type ClerkEmails =
+  | {
+      readonly outcome: 'found'
+      /** Every address, as Clerk holds it. */
+      readonly emails: readonly string[]
+      /** Those the User has proved theirs, in lower case, as a Ticket keeps its sender. */
+      readonly verified: readonly string[]
+    }
+  | Extract<WaitlistLookup, { outcome: 'unavailable' | 'refused' }>
+
+/** The User's addresses at Clerk, which alone keeps them; none for a User Clerk does not have. */
+export const emailsOf = async (
+  settings: ClerkSettings,
+  userId: string,
+  fetcher: typeof fetch = fetch
+): Promise<ClerkEmails> => {
+  if (settings.apiUrl === '' || settings.secretKey === '')
+    throw new Error('Clerk is not configured for this Worker.')
+  const user = await getFromClerk(
+    settings,
+    `/v1/users/${encodeURIComponent(userId)}`,
+    ClerkUser,
+    fetcher
+  )
+  if (user.outcome === 'refused' && user.status === 404)
+    return { outcome: 'found', emails: [], verified: [] }
+  if (user.outcome !== 'got') return user
+  return {
+    outcome: 'found',
+    emails: user.body.email_addresses.map(({ email_address }) => email_address),
+    verified: user.body.email_addresses
+      .filter(({ verification }) => verification?.status === 'verified')
+      .map((address) => address.email_address.trim().toLowerCase()),
+  }
 }
 
 export type ClerkWebhook =

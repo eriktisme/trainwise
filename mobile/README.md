@@ -115,7 +115,7 @@ To turn it on, set `ios.appleTeamId` and remove `appleSignIn: false` from the Cl
 ## Working offline
 
 TrainWise is opened at a trailhead or in a basement gym, so every screen reads from a database on the phone, and shows what the phone last had when there is no signal.
-Nothing the athlete enters waits on the network to save, except what only the server can do: [deleting the account](#deleting-an-account), [the Export](#exporting-your-data), connecting a Provider, asking the Coach and exploring a what-if.
+Nothing the athlete enters waits on the network to save, except what only the server can do: [deleting the account](#deleting-an-account), [the Export](#exporting-your-data), [the Data Copy](src/data-copy/README.md), connecting a Provider, asking the Coach and exploring a what-if.
 
 Each signed-in person has a database file of their own.
 Signing out closes the file and stops all work tied to it, but keeps it, so the changes still waiting send once the same person signs in again.
@@ -129,7 +129,11 @@ One runs once the database is ready, each time the app comes to the front, when 
 - **Whole lists are replaced, never merged**, so one removed elsewhere drops out, but a page that lacks a list leaves the phone's copy alone.
   Test: `leaves the Goal Events alone when an Update page has none, as from an older API`.
 - **The athlete is told only when it matters.** While all is well there is no spinner and no "Updated at" line.
-  The line under a tab's bar speaks when the phone is offline, an Update failed or changes are still saving, and it says when it last updated only after a pull to refresh.
+  The line under a tab's bar speaks when no answer came, an Update failed or changes are still saving, and says when it last updated only after a pull to refresh.
+- **No connection, no answer and a fault of TrainWise's are said apart**, and never that a network blocks TrainWise, since an outage looks the same.
+  "Your changes are kept" stands only beside what the outbox holds.
+  Tests: `src/api/client.spec.ts` and `never says nothing was deleted once a try was sent and its answer got lost`.
+- **No request has a time limit of its own**: after a silence the phone asks `/health`, and gives up only when that gets no answer, so a slow or streamed one is never cut off.
 - **Words newer than the build are skipped.** The server may send a reason, a question or a kind this build has no words for, and the app leaves it out rather than failing or showing a code.
   A Restriction it does not know counts as the strictest.
   Tests: `adds a line for a reason it has no words for, and skips a part it does not know` and `a stricter restriction asks again, and so does one this build has no word for`.
@@ -145,7 +149,7 @@ Saving applies it to the phone's own tables, where it shows straight away, and a
 - **A refused change disappears from the screen**, and "A change was not saved" says why until the athlete dismisses it.
   An answer to an Activity's question that came too late is said on the Activity instead, since nothing else changes.
 - **A change that keeps failing blocks those behind it**, so after a few tries the app says "A change could not be sent", with how many wait and Discard to let it go.
-  No signal never counts as a try.
+  No answer never counts as a try.
   Test: `shows the first Command as stuck after 5 failed sends, never counting no signal`.
 
 ### What screens show
@@ -156,7 +160,6 @@ It is rebuilt in the same transaction as whatever changed the picture: an Update
 So a refused change disappears, an Update never overwrites a change still waiting, and an accepted change stays until TrainWise's own version replaces it.
 
 A direct write to such a table is therefore lost at the next rebuild; change it only through a Command.
-A confirmed copy per table was chosen over a confirmed value per row because rebuilding is then plain SQL, the same for every table, and a screen's queries never change.
 
 ### Adding a Command to the app
 
@@ -213,7 +216,6 @@ The React Compiler is on, so a derived value or a function passed down needs no 
 
 Setup's steps are in `src/setup/steps.ts`, and `src/providers/connected-stack.tsx` decides which one an athlete must still do.
 A step that asks for something the athlete may have saved before waits for the phone's first Update, so a reinstalled or second phone never offers an empty form over it.
-Offline a form can still be filled in, and says that saving replaces what was saved before.
 
 ### Consents
 
@@ -224,7 +226,6 @@ The server keeps each answer, with when it was given and to which words, as [the
   I agree is a filled button, since TrainWise cannot plan without the data.
   It cannot be taken back on its own: deleting the account withdraws it, and Privacy says so.
 - **App use is Setup's last step.** Don't allow and Allow weigh the same, with nothing chosen, an exception to one filled button per screen, because EU guidance treats a highlighted accept as pressure.
-  It is never asked again after either answer.
 - **The Coach is asked about on its own tab**, since an athlete may use TrainWise without it, and its two answers weigh the same too.
 - **Privacy shows each answer.** A row there may promise only what is built.
 
@@ -233,8 +234,7 @@ The server keeps each answer, with when it was given and to which words, as [the
 - **The phone never holds a token** of Intervals.icu or Hevy.
   Connecting opens the Provider in the system's sign-in sheet, and the API finishes it on the server, as [`providers`](../backend/domain/contexts/providers/README.md) describes.
 - **Every Activity comes from Intervals.icu**, so an athlete who has not connected it sees only the connect screen.
-  A Synthetic Athlete is never held there, nor is anyone without an answer from the API, such as with no signal, or whose Connection Intervals.icu stopped accepting.
-- **Hevy is optional**, so setup offers it only to an athlete who chose strength.
+  A Synthetic Athlete is never held there, nor is anyone without an answer from the API, or whose Connection Intervals.icu stopped accepting.
 - **A Threshold or Zone is changed only at Intervals.icu**, as [`athletes`](../backend/domain/contexts/athletes/README.md#thresholds-and-zones) explains, so wherever the app shows one, a tap opens Intervals.icu's settings.
   Accepting a new Threshold changes nothing in TrainWise either: the app says to set it there, and the next Sync brings it in.
 - **Locally** the API talks to a fake Intervals.icu, whose consent page has Approve and Deny, so connecting needs no account anywhere.
@@ -264,8 +264,6 @@ What each screen shows, and its words, are in its feature's folder; these are th
 - **Home answers one question, what to do today.**
   What only matters for now, such as race week, the race recap, history arriving or today's Check-in, comes before today's Workout while it matters.
   Home and the Plan tab find today by the phone's own calendar day, so the two never disagree.
-- **A screen that reads Activities has four states before there is data**: loading, no signal, an error with Try again, or empty.
-  Once the phone holds Activities it shows them, whatever the signal.
 
 ### Rules the phone shares with the server
 
@@ -397,8 +395,8 @@ An athlete can erase everything TrainWise keeps about them, as [erasing an accou
 
 An athlete can take a copy of their own Weeks, Proposals, Forecasts and Activities as one file, the Export, which [`@repo/contracts`](../packages/contracts/README.md#the-export) describes, and make an Export Token so a script of their own can fetch it.
 
-It waits on the network, since only the server holds what the Export reads.
-The token is shown once, since the server keeps only its fingerprint and the phone keeps nothing.
+It waits on the network, since only the server holds it.
+The token is shown once, since the server keeps only its fingerprint and the phone nothing.
 
 ## The Today widget
 
@@ -529,6 +527,7 @@ The owner set the first three; the others are defaults.
 | Undo after a change by hand                        | 6 seconds, or 12 with VoiceOver or at the accessibility text sizes           | `SHOWN_MS` and `SPOKEN_MS` in `src/ui/toast.tsx`            |
 | A Workout can be moved, or its exercises changed   | From today to the end of next week                                           | `endOfNextWeek`                                             |
 | A change is said to be stuck                       | After 5 failed sends, or at once when TrainWise rejects the request          | `STUCK_AFTER`                                               |
+| Waiting when nothing answers for TrainWise         | About 7 seconds: 3 of silence, then 4 for `/health`                          | `QUIET_MS` and `CHECK_MS`                                   |
 | A failed send is tried again                       | After 2 seconds, doubling to at most 5 minutes                               | `RETRY_FIRST_MS` and `RETRY_MOST_MS`                        |
 | Updates while history arrives                      | Every 5 seconds                                                              | `FOLLOW_IMPORT_MS`                                          |
 | Home's coming days                                 | Up to 3                                                                      | `NEXT_DAYS`                                                 |

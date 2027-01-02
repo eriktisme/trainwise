@@ -2,8 +2,11 @@ import { setStringAsync } from 'expo-clipboard'
 import { type ReactNode, startTransition, useActionState } from 'react'
 import { Alert, View } from 'react-native'
 
+import { CANNOT_REACH, NO_ANSWER_TITLES } from '@/api/no-answer'
+import type { NotCopied } from '@/data-copy/data-copy'
 import { type ExportTokenStatus, useExportToken } from '@/export/export-token'
-import { type NotShared, shareExport } from '@/export/share-export'
+import type { DownloadKind } from '@/export/downloads'
+import { forgetOnClose, useDownloads } from '@/export/use-downloads'
 import { lastUsedLine, tokenLine } from '@/export/wording'
 import { useToday } from '@/format/today'
 import { Button } from '@/ui/button'
@@ -15,24 +18,39 @@ import { Text } from '@/ui/text'
 import { Waiting } from '@/ui/waiting'
 
 const NOT_SHARED: Record<
-  NotShared,
+  NotCopied,
   { readonly title: string; readonly message: string }
 > = {
   offline: {
     title: 'You’re offline',
     message:
-      'Your copy is made on TrainWise’s server, so it needs a signal. Try again once you’re back online.',
+      'The file is made on TrainWise’s server, so it needs a connection. Try again once you’re back online.',
+  },
+  unreachable: {
+    title: NO_ANSWER_TITLES.unreachable,
+    message: `${CANNOT_REACH} Nothing was shared, so try again once it can.`,
+  },
+  'too many': {
+    title: 'That was a lot of downloads',
+    message: 'Try again in a minute.',
   },
   failed: {
-    title: 'TrainWise did not answer',
-    message: 'Nothing was shared. This is usually brief, so try again soon.',
+    title: 'The download did not finish',
+    message:
+      'Nothing was shared or kept on this phone. Check your connection and try again in a minute.',
   },
 }
 
-const TOKEN_FAILED = {
+// Making one replaces the token before it, so an answer that got lost may have stopped the old one.
+const TOKEN_UNSURE = {
   title: 'TrainWise did not answer',
+  message: `${CANNOT_REACH} What you asked may or may not have been done, so look again once it can.`,
+}
+
+const TOKEN_FAILED = {
+  title: 'Something went wrong',
   message:
-    'Your token is as it was. Check your signal and try again in a minute.',
+    'Below is how your token stands now. If you were making one and it shows here, delete it and make another, since TrainWise shows a token only once.',
 }
 
 function Section({
@@ -53,51 +71,90 @@ function Section({
 }
 
 /**
- * The Athlete's own Export: a copy of their training story as one file to
- * share where they choose, and an Export Token, so a script of their own
- * can fetch the same copy, which only reads it.
+ * What the Athlete can take with them: their Data Copy, or the Export of
+ * their Weeks, each as one file to share where they choose, and an Export
+ * Token, so a script of their own can fetch the Export, which only reads it.
  */
 export default function ExportScreen() {
-  const today = useToday()
-  // The button shows it is working while the copy is made and the share sheet is open.
-  const [notShared, settle] = useActionState(
-    (_: NotShared | undefined, next: NotShared | undefined) => next,
-    undefined
-  )
-  const share = async () => {
-    const next = await shareExport(today)
-    startTransition(() => settle(next))
-  }
-
   return (
-    <View testID="export" className="flex-1 bg-background">
+    <View testID="export" ref={forgetOnClose} className="flex-1 bg-background">
       <Screen title="Export your data" back="Home">
-        <Text>
-          One file with each Weekly Review and whether you kept the week, every
-          change TrainWise proposed and your answer, how each goal event’s
-          forecast moved, and the activities TrainWise counted.
-        </Text>
-        {notShared === undefined ? null : (
-          <View testID={`export-${notShared}`}>
-            <ErrorState {...NOT_SHARED[notShared]} />
-          </View>
-        )}
-        <Button
-          testID="share-export"
-          label="Share a copy"
-          hint="Opens the share sheet with your data as a JSON file"
-          onPress={share}
-        />
+        <Section label="Everything">
+          <Text>
+            One file with everything TrainWise keeps about you: your profile and
+            email, your plan and goal events, your activities, your sleep and
+            other health data, pain you reported and what you asked the Coach.
+          </Text>
+          <Text variant="caption">
+            It holds health data, so save it somewhere only you can open.
+          </Text>
+          <Share
+            kind="everything"
+            label="Download everything"
+            waiting="Making your file. Years of training can take a minute."
+          />
+        </Section>
+        <Section label="Your weeks">
+          <Text>
+            One file with each Weekly Review and whether you kept the week,
+            every change TrainWise proposed and your answer, how each goal
+            event’s forecast moved, and the activities TrainWise counted.
+          </Text>
+          <Share
+            kind="weeks"
+            label="Share your weeks"
+            waiting="Making your file"
+          />
+        </Section>
         <Section label="Token for your own scripts">
           <Text variant="caption">
-            Lets a script of yours fetch this copy without signing in. It can
-            only read it, never change your plan or talk to the Coach, and works
-            for 90 days.
+            Lets a script of yours fetch your weeks without signing in. It can
+            only read them, never change your plan or talk to the Coach, and
+            works for 90 days.
           </Text>
           <TokenPart />
         </Section>
       </Screen>
     </View>
+  )
+}
+
+/** One file to download and share, the filled button for everything; while either is made, neither can be asked for. */
+function Share({
+  kind,
+  label,
+  waiting,
+}: {
+  readonly kind: DownloadKind
+  readonly label: string
+  readonly waiting: string
+}) {
+  const today = useToday()
+  const { latest, start } = useDownloads()
+  const mine = latest?.kind === kind ? latest : undefined
+  if (mine?.running === true)
+    return (
+      <View testID={`making-${kind}`}>
+        <LoadingState label={waiting} />
+      </View>
+    )
+  if (latest?.running === true)
+    return <Text variant="caption">You can ask for this after that one.</Text>
+  return (
+    <>
+      {mine?.failure === undefined ? null : (
+        <View testID={`export-${mine.failure.replace(' ', '-')}`}>
+          <ErrorState {...NOT_SHARED[mine.failure]} />
+        </View>
+      )}
+      <Button
+        testID={`share-${kind}`}
+        label={mine?.failure === undefined ? label : 'Try again'}
+        hint="Opens the share sheet with a JSON file once it is ready"
+        variant={kind === 'everything' ? 'filled' : 'outline'}
+        onPress={() => start(kind, today)}
+      />
+    </>
   )
 }
 
@@ -144,7 +201,7 @@ function TokenPart() {
       }
       longer="Your token’s status is taking longer than usual. It fills in by itself."
     >
-      {made === null || failed ? (
+      {(made === null || failed) && state.status !== 'unknown' ? (
         <View testID="export-token-failed">
           <ErrorState {...TOKEN_FAILED} />
         </View>
@@ -160,6 +217,7 @@ function TokenPart() {
           renew={() => startTransition(() => act(renew))}
           remove={confirmDelete}
           recheck={() => void recheck()}
+          unsure={made === null || failed}
         />
       )}
     </Waiting>
@@ -174,6 +232,7 @@ function Token({
   renew,
   remove,
   recheck,
+  unsure,
 }: {
   readonly state: ExportTokenStatus
   readonly made: string | undefined
@@ -182,6 +241,8 @@ function Token({
   readonly renew: () => void
   readonly remove: () => void
   readonly recheck: () => void
+  /** The last thing asked got no answer that said it was done. */
+  readonly unsure: boolean
 }) {
   const today = useToday()
   if (state.status === 'checking') return null
@@ -189,8 +250,13 @@ function Token({
     return (
       <View testID="export-token-unknown">
         <ErrorState
-          title="Could not check"
-          message="TrainWise could not reach its server to see whether you have a token. Nothing has changed."
+          {...(unsure
+            ? TOKEN_UNSURE
+            : {
+                title: 'Could not check',
+                message:
+                  'TrainWise did not say whether you have a token. Nothing has changed.',
+              })}
           onRetry={recheck}
         />
       </View>

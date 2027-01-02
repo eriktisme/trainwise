@@ -30,6 +30,7 @@ import {
 import { ACCEPTED, type CommandHandlers } from '@/domain/contexts/sync'
 import { judgementsBetween } from '@/domain/contexts/wellness'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
+import { type Copier, copied } from '@/domain/db/copier'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   BESTS_DAYS,
@@ -289,6 +290,14 @@ export const coachingEraser = eraserOf(
   workoutReviews,
   spendCapRaises
 )
+
+export const coachingCopier: Copier = [
+  copied(turns, { leaveOut: ['messages', 'costMicros', 'heldMicros'] }),
+  copied(conversations),
+  copied(insights),
+  copied(workoutReviews),
+  copied(spendCapRaises),
+]
 
 const DAY_MS = 86_400_000
 

@@ -185,6 +185,9 @@ export const scenariosBudget = withinBudget('SCENARIOS_LIMIT')
 // Each Export reads every record of a range of Weeks, and Export Tokens change rarely, so 10 a minute is a person or a script, and caps one stuck in a loop.
 export const exportsBudget = withinBudget('EXPORTS_LIMIT')
 
+// Each reads every row the Athlete has, so 3 a minute is one and a few retries, and caps an app stuck in a loop.
+export const dataCopyBudget = withinBudget('DATA_COPY_LIMIT')
+
 // A lost nudge only delays a message until the hourly relay, so it is reported, not retried.
 export const nudgeRelay = <E extends { Bindings: ApiEnv }>(
   c: Context<E>

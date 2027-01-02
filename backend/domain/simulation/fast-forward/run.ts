@@ -41,6 +41,7 @@ import {
 import {
   approveSeasonPlan,
   draftSeasonPlan,
+  redraftSeasonPlan,
 } from '@/domain/contexts/planning/app/season-plans'
 import {
   answerThresholdProposal,
@@ -226,12 +227,8 @@ export const fastForward = async (
   athlete: SyntheticAthlete,
   options: FastForward
 ): Promise<Simulation> => {
-  const {
-    seed,
-    weeks,
-    startsOn = DEFAULT_STARTS_ON,
-    policy = POLICIES['approve-all'],
-  } = options
+  const { seed, weeks, startsOn = DEFAULT_STARTS_ON } = options
+  const policy: Policy = options.policy ?? POLICIES['approve-all']
   if (mondayOf(startsOn) !== startsOn)
     throw new Error(`A season starts on a Monday, not ${startsOn}.`)
   const { timeZone } = athlete
@@ -256,7 +253,7 @@ export const fastForward = async (
   const today = () => todayFor(now, timeZone)
 
   const totalWeeks = HISTORY_WEEKS + weeks
-  const goalEvents = goalEventsFor(athlete, startsOn, weeks, idOf)
+  let goalEvents = goalEventsFor(athlete, startsOn, weeks, idOf)
   // As Intervals.icu last set them, some weeks before the season, from the body they had then, so a Threshold Proposal can catch up with what they gained since.
   let thresholds = {
     ...syntheticThresholds(
@@ -588,8 +585,15 @@ export const fastForward = async (
       answeredDrafts.has(newest.id)
     )
       return false
-    answeredDrafts.add(newest.id)
     const first = current === null
+    // One made in the place of a Draft just refused is answered the same day.
+    if (
+      !first &&
+      refusedOn !== today() &&
+      today() < addDays(newest.input.startsOn, policy.draftWaitsDays ?? 0)
+    )
+      return false
+    answeredDrafts.add(newest.id)
     if (
       !first &&
       policy.answer({ kind: 'draft', version: newest }) !== 'approve'
@@ -613,8 +617,10 @@ export const fastForward = async (
       current: accepted ? await seasonPlans.current() : null,
     })
     if (accepted) await afterApproval(newest.id)
+    else refusedOn = today()
     return true
   }
+  let refusedOn: string | null = null
   const answeredDrafts = new Set<string>()
 
   // The athlete opens the app: the policy answers each Proposal waiting, oldest first, then a waiting Draft.
@@ -1055,6 +1061,30 @@ export const fastForward = async (
       // Setting up: the phone asks for a first Draft, and the athlete approves it.
       await draftSeasonPlan(ports, { id: idOf('first draft'), startsOn: day })
       await answerDraft()
+    }
+    const entered = policy.entersRace
+    if (
+      entered !== undefined &&
+      day === addDays(startsOn, 7 * (entered.inWeek - 1))
+    ) {
+      const date = addDays(startsOn, 7 * entered.forWeek - 1)
+      goalEvents = [
+        ...goalEvents,
+        {
+          id: idOf('race entered'),
+          name: 'Race entered on the way',
+          date,
+          sport: 'running',
+          distanceMeters: 10_000,
+          climbingMeters: null,
+          courseType: null,
+          priority: 'A',
+          minimumTarget: { kind: 'finish' },
+          stretchTarget: null,
+        },
+      ]
+      observe({ kind: 'event', day, label: `enters a 10 km race on ${date}` })
+      await redraftSeasonPlan(ports, { id: idOf('race entered draft') })
     }
     if (mondayOf(day) === day)
       week = {

@@ -10,6 +10,7 @@ import Purchases, {
 } from 'react-native-purchases'
 
 import { callApi } from '@/api/client'
+import { gotNoAnswer, type NoAnswer } from '@/api/status'
 import { testOffline } from '@/api/test-offline'
 
 import { buyAs } from './customer'
@@ -44,7 +45,10 @@ const APP_STORE_ID = __DEV__
 // StoreKit does not say what a code costs, so a promotional offer at the same price, made in step 8i of first_deploy.md, does.
 const WAITLIST_PRICE = 'waitlist_first_year'
 
-export type Failure = 'offline' | 'failed'
+export type Failure = NoAnswer | 'failed'
+
+const failureIn = (reason: string): Failure =>
+  gotNoAnswer(reason) ? reason : 'failed'
 
 let athleteId: string | undefined
 let joinedWaitlist: boolean | undefined
@@ -56,8 +60,8 @@ const identify = async (): Promise<Failure | undefined> => {
   if (Platform.OS !== 'ios') return 'failed'
   if (!apiKey) throw new Error('This build has no RevenueCat key.')
   const me = await callApi('/v1/me', Athlete)
-  if (!me.ok) return me.reason === 'offline' ? 'offline' : 'failed'
-  // The SDK logs with console.error, also for what the app answers itself, such as no signal.
+  if (!me.ok) return failureIn(me.reason)
+  // The SDK logs with console.error, also for what the app answers itself, such as no connection.
   Purchases.setLogHandler(() => undefined)
   if (__DEV__ && typeof FAKE_URL === 'string')
     await Purchases.setProxyURL(FAKE_URL)
@@ -119,7 +123,7 @@ const offeringNamed = async (
 const askOffering = async (): Promise<OfferingAnswer | Failure> => {
   const signedIn = known
   const answer = await callApi('/v1/offering', OfferingAnswer)
-  if (!answer.ok) return answer.reason === 'offline' ? 'offline' : 'failed'
+  if (!answer.ok) return failureIn(answer.reason)
   // An answer for whoever signed out meanwhile says nothing about the next person.
   if (known === signedIn)
     joinedWaitlist =
@@ -232,7 +236,9 @@ export const buy = (plan: PricedPlan['id']): Promise<Bought> =>
     } catch (error) {
       if (isAlreadyBought(error)) {
         const restored = await restore()
-        return restored === 'not restored' ? 'unclear' : restored
+        return restored === 'not restored' || restored === 'unreachable'
+          ? 'unclear'
+          : restored
       }
       const outcome = purchaseFailure(error)
       if (outcome === 'unclear' || outcome === 'failed')

@@ -38,6 +38,7 @@ describe('a purchase that ended in an error', () => {
   it.each([
     ['TrainWise did not answer', 'nothing to restore', false],
     ['the store did not answer', 'offline', true],
+    ['TrainWise could not be reached to ask', 'unreachable', true],
   ] as const)('may not be made again while %s', (_, store, answered) => {
     expect(mayBuy(checked(store, answered))).toBe(false)
   })
@@ -47,7 +48,7 @@ describe('a purchase that ended in an error', () => {
   })
 })
 
-it.each(['failed', 'offline'] as const)(
+it.each(['failed', 'offline', 'unreachable'] as const)(
   'leaves an unclear visit to the App Store unclear when opening it again ends as %s',
   (next) => {
     expect(openedAgain('unclear', next)).toBe('unclear')

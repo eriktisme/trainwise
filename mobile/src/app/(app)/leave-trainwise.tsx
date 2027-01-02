@@ -9,9 +9,10 @@ import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 
 /**
- * The ways out for an Athlete who does not agree to TrainWise using their
- * health data: signing out keeps the account, so they can come back and
- * agree; deleting it erases everything, behind its own two confirmations.
+ * The ways out for an Athlete who stops during setup, such as one who does
+ * not agree to TrainWise using their health data: signing out keeps the
+ * account, so they can come back; they can take their data along; deleting
+ * the account erases everything, behind its own two confirmations.
  */
 export default function LeaveTrainWiseSheet() {
   const { signOut } = useAuth()
@@ -33,9 +34,15 @@ export default function LeaveTrainWiseSheet() {
         <ListRow
           testID="leave-sign-out"
           title="Sign out"
-          detail="Your account stays, so you can come back and agree later"
+          detail="Your account stays, so you can come back later"
           onPress={() => void signOut()}
           ends="action"
+        />
+        <ListRow
+          testID="leave-export"
+          title="Export your data"
+          detail="Everything TrainWise keeps about you, as one file"
+          onPress={() => router.replace('/export')}
         />
         <ListRow
           testID="leave-delete-account"

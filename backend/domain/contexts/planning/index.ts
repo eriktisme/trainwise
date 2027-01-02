@@ -30,6 +30,7 @@ import {
   interruptionPart,
 } from '@/domain/contexts/sync'
 import type { AthleteScope } from '@/domain/db/connection'
+import { type Copier, copied } from '@/domain/db/copier'
 import { eraserOf } from '@/domain/db/eraser'
 import type {
   CheckInInput,
@@ -1445,3 +1446,18 @@ export const planningEraser = eraserOf(
   seasonPlanDeclines,
   seasonPlanVersions
 )
+
+export const planningCopier: Copier = [
+  copied(goalEvents),
+  copied(seasonPlanVersions),
+  copied(seasonPlanApprovals),
+  copied(seasonPlanDeclines),
+  copied(proposals),
+  copied(proposalAnswers),
+  copied(thresholdProposalAnswers),
+  copied(painReports),
+  copied(forecasts),
+  copied(keptWeeks),
+  copied(exerciseChanges),
+  copied(exerciseMarks),
+]

@@ -43,7 +43,7 @@ export const whenAsking = (status: CoachStatus): string | undefined =>
     : status.kind === 'off'
       ? 'Turn the Coach on in Privacy to ask it.'
       : status.kind === 'offline'
-        ? 'The Coach can answer once you are back online.'
+        ? 'The Coach can answer once TrainWise can be reached.'
         : status.kind === 'paused'
           ? `The Coach answers again on ${formatLongDay(dayOfMonth(status.until))}.`
           : undefined

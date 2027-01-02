@@ -147,6 +147,14 @@
         "limit": 5,
         "period": 60
       }
+    },
+    {
+      "name": "DATA_COPY_LIMIT",
+      "namespace_id": "1011",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
     }
   ]
 }

@@ -1,10 +1,11 @@
 import { Athlete } from '@repo/contracts'
+import { useLocalSearchParams } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { View } from 'react-native'
 
 import { callApi } from '@/api/client'
 import { lookDaysAhead } from '@/api/test-days-ahead'
-import { actOffline } from '@/api/test-offline'
+import { actOffline, actUnreachable } from '@/api/test-offline'
 import { useDatabase } from '@/db/context'
 import { ChangesNotice } from '@/outbox/changes-notice'
 import { newId, saveChange } from '@/outbox/send'
@@ -24,10 +25,12 @@ const askAthleteId = async () => {
  * `src/providers/connected-stack.tsx` guards it with `__DEV__`, and only the
  * local API accepts the noop, draftTestProposal, planTestWorkoutToday,
  * judgeTestWeek, raceTestGoalEvent and seedTestSeason Commands, and the
- * header that looks days ahead. Acting without signal stays on the phone.
+ * header that looks days ahead. Acting without a connection, or as if TrainWise never answered, stays on the phone.
  */
 export default function TryAChange() {
   const db = useDatabase()
+  // The end-to-end run's host that never answers, whose port only it knows.
+  const { silent } = useLocalSearchParams<{ silent?: string }>()
   const [athleteId, showAthleteId] = useActionState(askAthleteId, undefined)
   const save = (outcome: 'accept' | 'refuse') =>
     saveChange(db, { name: 'noop', payload: { outcome } })
@@ -37,7 +40,7 @@ export default function TryAChange() {
     <Screen title="Try a change" back="Home" backTo="/">
       <Text>
         Each button saves a change on this phone at once, and sends it when
-        there is signal.
+        TrainWise can be reached.
       </Text>
       {/* Above the buttons, as on Home and Plan, since they run past the fold. */}
       <ChangesNotice />
@@ -192,16 +195,25 @@ export default function TryAChange() {
       />
       <Button
         testID="act-offline"
-        label="Act as if there were no signal"
+        label="Act as if there were no connection"
         variant="outline"
         onPress={() => actOffline(true)}
       />
+      {silent === undefined ? null : (
+        <Button
+          testID="act-unreachable"
+          label="Act as if TrainWise never answered"
+          variant="outline"
+          onPress={() => actUnreachable(silent)}
+        />
+      )}
       <Button
         testID="act-online"
-        label="Have signal again"
+        label="Reach TrainWise again"
         variant="outline"
         onPress={() => {
           actOffline(false)
+          actUnreachable(undefined)
           return updateNow(db)
         }}
       />

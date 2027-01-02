@@ -3,6 +3,7 @@ export type * from './inputs'
 export type * from './plan'
 export { type BuildBackChange, buildBackGradually } from './build-back'
 export {
+  brokenByWaiting,
   checkChange,
   loadLimitOf,
   type Violation,

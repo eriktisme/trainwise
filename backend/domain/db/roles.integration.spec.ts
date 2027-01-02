@@ -1,8 +1,12 @@
+import { randomUUID } from 'node:crypto'
+
 import { startTestEnvironment } from '@evandam93/dev-env'
 import { sql } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { consoleCopier } from '@/domain/console'
 import { connect } from '@/domain/db/connection'
+import { supportCopier } from '@/domain/support'
 import { migratedDatabase } from '@/tests/database'
 import { asOwner } from '@/tests/jobs'
 
@@ -13,12 +17,14 @@ import { asOwner } from '@/tests/jobs'
  */
 let ownerUrl: string
 let consoleTicketsUrl: string
+let workerUrl: string
 
 beforeAll(async () => {
   const environment = await startTestEnvironment('backend', {
     with: [],
   })
-  ;({ ownerUrl, consoleTicketsUrl } = await migratedDatabase(environment))
+  ;({ ownerUrl, consoleTicketsUrl, workerUrl } =
+    await migratedDatabase(environment))
 })
 
 const APP_SCHEMAS = `
@@ -66,6 +72,13 @@ describe('the roles', () => {
         login: true,
         bypass: false,
         inherit: false,
+        unconfigured: true,
+      },
+      {
+        role: 'trainwise_copy',
+        login: false,
+        bypass: false,
+        inherit: true,
         unconfigured: true,
       },
       {
@@ -195,6 +208,14 @@ describe('the roles', () => {
         set: true,
         admin: false,
       },
+      // Taken only while a Data Copy reads support email.
+      {
+        member: 'trainwise_worker',
+        role: 'trainwise_copy',
+        inherit: false,
+        set: true,
+        admin: false,
+      },
       // Taken only for a transaction about the season log, so a request for an Athlete never holds it.
       {
         member: 'trainwise_worker',
@@ -232,7 +253,7 @@ describe('every table', () => {
       where c.relnamespace in (${APP_SCHEMAS})
         and a.grantee <> c.relowner
         and coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC')
-          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_console_tickets', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_revoker', 'trainwise_season_log', 'trainwise_support')
+          not in ('trainwise_api', 'trainwise_console', 'trainwise_console_health', 'trainwise_console_tickets', 'trainwise_copy', 'trainwise_erasure', 'trainwise_jobs', 'trainwise_mirror', 'trainwise_relay', 'trainwise_revoker', 'trainwise_season_log', 'trainwise_support')
     `)
 
     expect(offenders).toEqual([])
@@ -720,6 +741,11 @@ describe('the API and what is mirrored', () => {
       {
         table: 'athletes.account_history',
         privilege: 'INSERT',
+        columns: 'every column',
+      },
+      {
+        table: 'athletes.account_history',
+        privilege: 'SELECT',
         columns: 'every column',
       },
       {
@@ -1289,6 +1315,117 @@ describe('support email', () => {
         )
       ).toEqual([2, 1])
       expect(await reached()).toEqual([0, 0])
+    } finally {
+      await connection.close()
+    }
+  })
+
+  it("is read for an Athlete's Data Copy by a role that reads nothing else, and changes nothing", async () => {
+    expect(await reachOf('trainwise_copy')).toEqual([
+      'SELECT console.audit_lines: action, at, athlete_id, id, reason, ticket_number',
+      'SELECT support.messages: attachments, body, cut, from_address, id, received_at, subject, ticket_number',
+      'SELECT support.replies: every column',
+      'SELECT support.sendings: reply_id, state',
+      'SELECT support.tickets: athlete_id, closed_at, number, opened_at, state',
+    ])
+    expect(
+      await query(`
+        select p.oid::regprocedure::text as function from pg_proc p
+        where p.pronamespace in (${APP_SCHEMAS})
+          and has_function_privilege('trainwise_copy', p.oid, 'EXECUTE')
+        union all
+        select roleid::regrole::text from pg_auth_members
+        where member = 'trainwise_copy'::regrole
+      `)
+    ).toEqual([{ function: 'athletes.current_athlete_id()' }])
+  })
+
+  it('shows an Athlete only confirmed email from an address named, the replies sent to it and the audit lines about them, and an everyday request none', async () => {
+    await query(`
+      with athlete as (
+        insert into athletes.athletes (id, user_id, created_at)
+        values (gen_random_uuid(), 'user_mine', now()), (gen_random_uuid(), 'user_theirs', now()) returning id, user_id
+      ), ticket as (
+        insert into support.tickets (athlete_id, sender, confirmed, automatic)
+        select id, user_id, true, false from athlete returning number, sender
+      )
+      insert into support.messages (ticket_number, fingerprint, from_address, from_name, confirmed, automatic, subject, body, cut, attachments)
+      select number, gen_random_uuid(), address, '', confirmed, false, '', sender || ' ' || address || ' ' || confirmed, false, 0
+      from ticket, unnest('{named@example.com,other@example.com}'::text[]) address, unnest('{true,false}'::boolean[]) confirmed;
+      insert into support.replies (id, ticket_number, answers, body)
+      select gen_random_uuid(), ticket_number, id, 'to ' || body || ' ' || state
+      from support.messages, unnest('{sending,sent,failed}'::text[]) state where body like 'user_%';
+      insert into support.sendings (reply_id, ticket_number, state, sent_at, failure)
+      select id, ticket_number, state, case state when 'sent' then now() end, case state when 'failed' then 'refused' end
+      from support.replies, substring(body from '[a-z]+$') state where body like 'to user_%';
+      insert into console.audit_lines (operator, athlete_id, action, reason)
+      select 'owner@example.com', id, 'opened_athlete', case user_id when 'user_mine' then 'incident' else 'checking_fix' end
+      from athletes.athletes where user_id in ('user_mine', 'user_theirs')
+    `)
+    const connection = await connect(workerUrl)
+    const read = (table: string, column: string, ...first: string[]) =>
+      connection.asUser('user_mine', async ({ tx }) => {
+        for (const statement of first) await tx.execute(sql.raw(statement))
+        const { rows } = await tx.execute<{ read: unknown }>(
+          sql.raw(`select ${column} as read from ${table}`)
+        )
+        return rows.map((row) => row.read)
+      })
+    const asCopy = 'set local role trainwise_copy'
+    const named = `select set_config('app.copying_addresses', 'named@example.com', true)`
+
+    try {
+      expect(await read('support.messages', 'body', named, asCopy)).toEqual([
+        'user_mine named@example.com true',
+      ])
+      expect(
+        (await read('support.replies', 'body', named, asCopy)).toSorted(
+          (a, b) => String(a).localeCompare(String(b))
+        )
+      ).toEqual([
+        'to user_mine named@example.com true sending',
+        'to user_mine named@example.com true sent',
+      ])
+      expect(await read('support.messages', 'body', asCopy)).toEqual([])
+      expect(await read('support.replies', 'body', asCopy)).toEqual([])
+      expect(await read('support.tickets', 'number', asCopy)).toHaveLength(1)
+      expect(await read('console.audit_lines', 'reason', asCopy)).toEqual([
+        'incident',
+      ])
+      for (const table of [
+        'console.audit_lines',
+        'support.messages',
+        'support.replies',
+        'support.sendings',
+        'support.tickets',
+      ])
+        await expect(read(table, '1')).rejects.toMatchObject({
+          cause: { code: '42501' },
+        })
+    } finally {
+      await connection.close()
+    }
+  })
+
+  it('gives the role back after each read of a Data Copy', async () => {
+    const connection = await connect(workerUrl)
+    try {
+      const after = await connection.asUser(
+        'user_reading',
+        async ({ tx, forAthlete }) => {
+          const roles: unknown[] = []
+          for (const table of [...supportCopier, ...consoleCopier]) {
+            await table.page(forAthlete(randomUUID()), undefined, [])
+            const { rows } = await tx.execute<{ role: string }>(
+              sql`select current_user as role`
+            )
+            roles.push(rows[0]?.role)
+          }
+          return new Set(roles)
+        }
+      )
+
+      expect(after).toEqual(new Set(['trainwise_worker']))
     } finally {
       await connection.close()
     }

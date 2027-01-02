@@ -9,3 +9,11 @@ export const failureOf = (
       : status >= 400 && status < 500
         ? 'rejected'
         : 'failed'
+
+/** Why nothing came back: the phone has no connection, or it has one and TrainWise did not answer. */
+export type NoAnswer = 'offline' | 'unreachable'
+
+/** Whether a request ended without an answer from TrainWise, so what it asked may still have been done. */
+export const gotNoAnswer = (
+  reason: string | null | undefined
+): reason is NoAnswer => reason === 'offline' || reason === 'unreachable'

@@ -1,6 +1,5 @@
 import { getClerkInstance, isClerkAPIResponseError, useAuth } from '@clerk/expo'
 import { ErasedAccount } from '@repo/contracts'
-import { getNetworkStateAsync } from 'expo-network'
 import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { Alert, View } from 'react-native'
@@ -14,7 +13,8 @@ import {
   START,
 } from '@/account/erasure'
 import { erasureMarker } from '@/account/erasure-marker'
-import { callApi } from '@/api/client'
+import { callApi, whyNotReached } from '@/api/client'
+import { CANNOT_REACH } from '@/api/no-answer'
 import { pausedDatabase, pauseSyncing } from '@/db/database'
 import { followProductEvents } from '@/product-events/follow'
 import { StillBilledNote } from '@/subscription/still-billed'
@@ -53,6 +53,15 @@ const FAILURES = {
     title: 'Deleting needs a connection',
     message: 'Nothing was deleted. Connect to the internet, then try again.',
   },
+  unreachable: {
+    title: 'Nothing was deleted',
+    message: `${CANNOT_REACH} Try again once it can.`,
+  },
+  unsure: {
+    title: 'TrainWise did not answer',
+    message:
+      'Your account may be partly or fully deleted. Try again once TrainWise can be reached; it carries on where it stopped.',
+  },
   synthetic: {
     title: 'This athlete is made up',
     message:
@@ -85,13 +94,8 @@ export default function DeleteAccountScreen() {
     (_: Erasing, intent: ErasingIntent) =>
       nextErasing(
         {
-          online: async () => {
-            const network = await getNetworkStateAsync()
-            return (
-              network.isConnected === true &&
-              network.isInternetReachable !== false
-            )
-          },
+          whyNotReached,
+          begun: () => erasureMarker.erasing() === userId,
           begin: () => {
             if (userId == null) return
             erasureMarker.mark(userId)
