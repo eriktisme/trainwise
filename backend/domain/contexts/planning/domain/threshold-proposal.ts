@@ -77,12 +77,13 @@ const stepsOf = ({ warmUp, main, coolDown }: EnduranceWorkout): Step[] => [
   ...(coolDown === null ? [] : [coolDown]),
 ]
 
-/** The keys of the plan's Workouts after today in the Sport whose targets are set from the Threshold. */
+/** The keys of the plan's Workouts after today in the Sport whose targets are set from the Threshold, or will be from a first one. */
 export const workoutsSetBy = (
   plan: SeasonPlan,
   sport: LikelyThreshold['sport'],
   measure: LikelyThreshold['measure'],
-  today: Day
+  today: Day,
+  first: boolean
 ): string[] => {
   const target = measure === 'heart rate' ? 'heartRate' : measure
   return keyedWorkoutsOf(plan).flatMap(({ key, workout }) =>
@@ -90,7 +91,7 @@ export const workoutsSetBy = (
     workout.kind !== 'strength' &&
     workout.sport === sport &&
     workout.date > today &&
-    stepsOf(workout).some((step) => step.targets[target] !== null)
+    (first || stepsOf(workout).some((step) => step.targets[target] !== null))
       ? [key]
       : []
   )

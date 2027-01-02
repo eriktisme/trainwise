@@ -228,6 +228,7 @@ export {
   WorkoutChange,
 } from './proposals'
 export {
+  FirstThresholdProposal,
   ApproveThresholdProposal,
   DeclineThresholdProposal,
   MOST_THRESHOLD_CHANGES,

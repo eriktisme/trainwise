@@ -44,12 +44,14 @@ export const isThresholdTest = (workout: Workout): boolean =>
     workout.template
   )
 
-/** A Threshold gone stale: set more than THRESHOLD_WINDOW_DAYS ago, or on a day the Provider does not say. */
+/** A Threshold to test: set more than THRESHOLD_WINDOW_DAYS ago, on a day the Provider does not say, or a threshold power never set. */
 export interface StaleThreshold {
   readonly sport: EnduranceSport
   readonly measure: ThresholdMeasure
   /** How many days ago it was set; null when the Provider does not say. */
   readonly days: number | null
+  /** The Athlete has none yet, though their rides have power. */
+  readonly held?: 'none'
 }
 
 export interface ThresholdTestAsk {
@@ -82,6 +84,21 @@ export interface ThresholdTestOffer {
 const within = (day: Day, today: Day, days: number) =>
   day !== '' && dayNumber(today) - dayNumber(day) < days
 
+// One ride with power shows a power meter, and without a threshold heart rate no test could show it was hard.
+const couldTestFirst = (
+  { today, activities }: ThresholdsInput,
+  held: ThresholdsInput['thresholds'][number]
+): boolean =>
+  MEASURE_OF[held.sport] === 'power' &&
+  held.thresholdHeartRate !== null &&
+  activities.some(
+    ({ sport, on, best20MinutePower }) =>
+      sport === held.sport &&
+      (best20MinutePower ?? 0) > 0 &&
+      on <= today &&
+      within(on, today, THRESHOLD_WINDOW_DAYS)
+  )
+
 export const staleThresholds = ({
   thresholds,
   answered,
@@ -94,8 +111,13 @@ export const staleThresholds = ({
   return thresholds.thresholds.flatMap((held): StaleThreshold[] => {
     const measure = MEASURE_OF[held.sport]
     const value = measure === 'power' ? held.thresholdPower : held.thresholdPace
-    if (value === null || value <= 0) return []
-    if (held.setOn !== null && within(held.setOn, today, THRESHOLD_WINDOW_DAYS))
+    const missing = value === null
+    if (missing ? !couldTestFirst(thresholds, held) : value <= 0) return []
+    if (
+      !missing &&
+      held.setOn !== null &&
+      within(held.setOn, today, THRESHOLD_WINDOW_DAYS)
+    )
       return []
     if (
       shown.has(held.sport) ||
@@ -111,7 +133,10 @@ export const staleThresholds = ({
         sport: held.sport,
         measure,
         days:
-          held.setOn === null ? null : dayNumber(today) - dayNumber(held.setOn),
+          missing || held.setOn === null
+            ? null
+            : dayNumber(today) - dayNumber(held.setOn),
+        ...(missing ? { held: 'none' as const } : {}),
       },
     ]
   })
@@ -231,6 +256,7 @@ export const placeThresholdTest = (
     sport: stale.sport,
     measure: stale.measure,
     ...(stale.days === null ? {} : { days: stale.days }),
+    ...(stale.held === undefined ? {} : { held: stale.held }),
   })
   const candidates = plan.phases
     .filter(({ kind }) => kind === 'base' || kind === 'build')

@@ -157,9 +157,10 @@ export const addSportSettings = (
     const changes = await c.req.json<Partial<FakeSportSettings>>()
     const changed = {
       ...found,
+      // Unlike Intervals.icu's, a test may date the change, to put back a value set long ago.
+      updated: new Date().toISOString(),
       ...changes,
       id: found.id,
-      updated: new Date().toISOString(),
     }
     sportSettings = sportSettings.map((each) =>
       each.id === found.id ? changed : each

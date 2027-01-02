@@ -265,10 +265,9 @@ An Athlete asking "what if?" gets an answer the engine planned, never a guess: `
 Workouts are set from the Athlete's Thresholds, so one left behind by their fitness sets every Workout too easy or too hard.
 `likelyThresholds` spots one that has likely moved, so planning can [propose it](../contexts/planning/README.md#threshold-proposals); it never changes one itself, and never from one ordinary Activity.
 
-- **A ride's power comes from its best 20 minutes, a run's pace from what it held at the threshold heart rate.**
 - **Heart-rate drift is left out.**
   Late in a tempo run, a long run or a race, heart rate reaches the threshold at a slower pace, the commonest false sign of a slower Threshold, so a drifted run never shows one.
-- **A hard Threshold Test decides alone**, either way.
+- **A hard Threshold Test decides alone**, either way, and alone gives a first threshold power.
   Hard means that its heart rate averaged at least 95% of the threshold heart rate (`TEST_HEART_RATE_SHARE`); any other counts as an ordinary Activity.
 
 ## Offering a Threshold Test
@@ -280,6 +279,7 @@ A Threshold set long ago and not shown since may be far from where the Athlete i
 - **Never while a Restriction covers any day up to it, or on a morning Readiness says to ease off.**
   Readiness is judged on the morning of the offer, not again on the test's day, when [an easier day](#an-easier-day) makes its own offer.
 - **It is longer and harder than the session it replaces**, so the Week's later easy sessions may be shortened to make room, and the Proposal shows them too.
+- **A first threshold power needs a recent ride with power**, and a threshold heart rate.
 - **It sets no targets**, since the Athlete holds it as hard as they can and the old Threshold is the one in doubt.
 
 ## Race Week
@@ -543,7 +543,7 @@ ENGINE_SEED=random pnpm --filter backend tests domain/engine/properties.spec.ts
 - Adapting to what happened beyond Missed Workouts, pain, races, Readiness and Thresholds.
 - Recovery days from Availability, which the athletes context does not hold yet.
 - A strength or hard session done the day before the plan starts, so its first Monday may follow one.
-- Running power, and a first Threshold for a Sport without one, until something needs them.
+- Running power, and a first threshold pace or heart rate.
 - Choosing Exercises beyond the gym, the Strength Focus, and what the Athlete likes, avoids or asks for.
   A weight grows only as the history does, and a bodyweight Exercise only between Phases.
 

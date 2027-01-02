@@ -3,6 +3,7 @@ import {
   buildBackGradually,
   checkChange,
   ENGINE_VERSION,
+  isThresholdTest,
   type PlanInput,
   planSeason,
   type Reason,
@@ -229,7 +230,8 @@ export type TestWorkoutToday =
  * Moves the next run or ride to today and approves the Version that makes,
  * so the app's flow for the question after an Activity has a session planned
  * today, whatever the day; with `hardOrLong`, the next hard or long one, so
- * the Check-in flow has a day TrainWise may ask on. It skips the rules and
+ * the Check-in flow has a day TrainWise may ask on, and a Threshold Test
+ * already planned before those, so a flow can do one. It skips the rules and
  * the begun day every Proposal keeps, which is why only the local API runs it. Sent again, or on
  * a day that already has one, it changes nothing; with a Draft waiting, it
  * refuses rather than push the Draft aside.
@@ -252,7 +254,11 @@ export const planTestWorkoutToday = async (
   if (keyed.some(({ workout }) => workout.date === today)) return 'planned'
   // A Version on top would push a waiting Draft aside unseen, so the Athlete answers it first.
   if ((await seasonPlans.newest())?.id !== current.id) return 'draft waiting'
-  const next = keyed.find(({ workout }) => workout.date > today)
+  const ahead = keyed.filter(({ workout }) => workout.date > today)
+  const next =
+    (hardOrLong
+      ? ahead.find(({ workout }) => isThresholdTest(workout))
+      : undefined) ?? ahead[0]
   if (next === undefined) return 'no run or ride'
   const changed = applyChanges(
     current.plan,

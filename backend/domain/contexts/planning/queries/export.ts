@@ -135,7 +135,8 @@ export interface ThresholdAnswerOfRange {
   readonly id: string
   readonly sport: string
   readonly measure: string
-  readonly current: number
+  /** Null for a first Threshold. */
+  readonly current: number | null
   readonly proposed: number
   readonly evidenceThrough: string
   readonly answer: ProposalAnswer
@@ -153,7 +154,7 @@ export const thresholdAnswersBetween = async (
     readonly proposal_id: string
     readonly sport: string
     readonly measure: string
-    readonly current: number
+    readonly current: number | null
     readonly proposed: number
     readonly evidence_through: string
     readonly answer: ProposalAnswer

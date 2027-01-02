@@ -176,6 +176,8 @@ export interface ThresholdTestWaiting {
   readonly measure: ThresholdMeasure
   readonly days: number | null
   readonly on: Day
+  /** Set when it is for a first Threshold. */
+  readonly held?: 'none'
 }
 
 /** A Goal Event an Activity carried out, with its Targets and its Forecast on the day, kept as it stood before the race. */
@@ -331,12 +333,18 @@ const moreAvailability = (input: InsightInput): Noticed[] =>
 
 // Only while its Proposal waits, so answering it ends it.
 const thresholdTest = (input: InsightInput): Noticed[] =>
-  input.thresholdTests.map(({ sport, measure, days, on }) => ({
+  input.thresholdTests.map(({ sport, measure, days, on, held }) => ({
     kind: 'threshold-test',
     subject: sport,
     reason: {
       code: 'threshold-test-offered',
-      params: { sport, measure, on, ...(days === null ? {} : { days }) },
+      params: {
+        sport,
+        measure,
+        on,
+        ...(days === null ? {} : { days }),
+        ...(held === undefined ? {} : { held }),
+      },
     },
   }))
 
@@ -349,7 +357,9 @@ const thresholdMoved = ({ thresholds }: InsightInput): Noticed[] =>
       params: {
         sport: likely.sport,
         measure: likely.measure,
-        current: rounded(likely.measure, likely.current),
+        ...(likely.current === null
+          ? {}
+          : { current: rounded(likely.measure, likely.current) }),
         likely: rounded(likely.measure, likely.likely),
         confidence: likely.confidence,
         days: likely.evidence.length,

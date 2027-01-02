@@ -37,8 +37,8 @@ export interface ZoneLine {
   readonly shade: number
   readonly badge: string
   readonly name: string | null
-  /** "136 W", or "none" for the top Zone. */
-  readonly before: string
+  /** "136 W", or "none" for the top Zone; undefined before a first Threshold. */
+  readonly before: string | undefined
   readonly after: string
   readonly spoken: string
 }
@@ -47,7 +47,7 @@ export interface ThresholdProposalView {
   readonly id: string
   readonly answer: ThresholdProposalRow['answer']
   readonly sport: ThresholdSport
-  /** "A new threshold power". */
+  /** "A new threshold power", or "Your first threshold power". */
   readonly title: string
   /** "Threshold power". */
   readonly label: string
@@ -55,7 +55,8 @@ export interface ThresholdProposalView {
   readonly forWhom: string
   /** "See the rides and zones". */
   readonly seeMore: string
-  readonly was: string
+  /** Undefined for a first Threshold. */
+  readonly was: string | undefined
   readonly now: string
   /** "4 rides since 19 November say your threshold power is higher. TrainWise is fairly sure." */
   readonly why: string
@@ -68,8 +69,8 @@ export interface ThresholdProposalView {
   /** "14 rides from tomorrow take their targets from it.", or undefined when none do. */
   readonly plan: string | undefined
   readonly evidence: readonly EvidenceLine[]
-  /** Where the Threshold now sits on the evidence's bars, from 0 to 1. */
-  readonly currentShare: number
+  /** Where the Threshold now sits on the evidence's bars, from 0 to 1; undefined for a first one, which has nothing to compare with. */
+  readonly currentShare: number | undefined
   readonly zones: readonly ZoneLine[]
   /** "Your threshold power stays 248 W. …", shown once it is declined. */
   readonly kept: string
@@ -178,7 +179,10 @@ export const thresholdProposalView = (
     activityId,
     activity: activities.find(({ id }) => id === activityId),
   }))
-  const values = [current, ...row.evidence.map(({ estimate }) => estimate)]
+  const values = [
+    current ?? proposed,
+    ...row.evidence.map(({ estimate }) => estimate),
+  ]
   const least = Math.min(...values)
   const most = Math.max(...values)
   // Room below the lowest value, so the shortest bar still shows.
@@ -205,18 +209,22 @@ export const thresholdProposalView = (
     id: row.id,
     answer: row.answer,
     sport,
-    title: `A new ${lower}`,
+    title: current === null ? `Your first ${lower}` : `A new ${lower}`,
     label,
     forWhom: `For your ${NOUNS[sport][1]}`,
     seeMore: `See the ${NOUNS[sport][1]} and zones`,
-    was: format(measure, current),
+    was: current === null ? undefined : format(measure, current),
     now: format(measure, proposed),
     why:
-      test === undefined
-        ? `${counted(count, sport)}${since} ${say} your ${lower} is ${direction(measure, current, proposed)}.${sure === undefined ? '' : ` ${sure}`}`
-        : `Your threshold test${testDay} says your ${lower} is ${direction(measure, current, proposed)}. A test done hard is enough on its own.`,
+      current === null
+        ? `Your threshold test${testDay} puts your ${lower} at ${format(measure, proposed)}. A test done hard is enough on its own.`
+        : test === undefined
+          ? `${counted(count, sport)}${since} ${say} your ${lower} is ${direction(measure, current, proposed)}.${sure === undefined ? '' : ` ${sure}`}`
+          : `Your threshold test${testDay} says your ${lower} is ${direction(measure, current, proposed)}. A test done hard is enough on its own.`,
     zoneGist:
-      measure === 'heart rate' ? undefined : zoneGistOf(measure, row.zones),
+      measure === 'heart rate' || current === null
+        ? undefined
+        : zoneGistOf(measure, row.zones),
     zonesTitle: measure === 'power' ? 'Power zones' : 'Pace zones',
     zonesCaption:
       measure === 'power'
@@ -237,11 +245,15 @@ export const thresholdProposalView = (
         spoken: `${title}${activity === undefined ? '' : `, ${formatLongDay(activity.startedAt, today)}`}: ${spokenValue(measure, estimate)}`,
       }
     }),
-    currentShare: shareOf(current),
+    currentShare: current === null ? undefined : shareOf(current),
     zones: row.zones.map((zone, index) => {
       const { badge, name, spokenName } = identifyZone(zone, index + 1)
       const before =
-        zone.before === null ? 'none' : format(measure, zone.before)
+        current === null
+          ? undefined
+          : zone.before === null
+            ? 'none'
+            : format(measure, zone.before)
       const after = zone.after === null ? 'none' : format(measure, zone.after)
       return {
         key: `${index}`,
@@ -251,14 +263,22 @@ export const thresholdProposalView = (
         before,
         after,
         spoken:
-          zone.before === null || zone.after === null
+          zone.after === null || (zone.before === null && current !== null)
             ? `${spokenName}, no top`
-            : `${spokenName}, from ${spokenValue(measure, zone.before)} to ${spokenValue(measure, zone.after)}`,
+            : zone.before === null
+              ? `${spokenName}, up to ${spokenValue(measure, zone.after)}`
+              : `${spokenName}, from ${spokenValue(measure, zone.before)} to ${spokenValue(measure, zone.after)}`,
       }
     }),
     // TrainWise asks again only once as many new days show it as it took to propose it, three.
-    kept: `Your ${lower} stays ${format(measure, current)}. TrainWise asks again only once 3 more ${NOUNS[sport][1]} or another test show it has moved.`,
-    spoken: `${label}, was ${spokenValue(measure, current)}, now ${spokenValue(measure, proposed)}`,
+    kept:
+      current === null
+        ? `You still have no ${lower}. TrainWise asks again only after another test.`
+        : `Your ${lower} stays ${format(measure, current)}. TrainWise asks again only once 3 more ${NOUNS[sport][1]} or another test show it has moved.`,
+    spoken:
+      current === null
+        ? `${label}, ${spokenValue(measure, proposed)}`
+        : `${label}, was ${spokenValue(measure, current)}, now ${spokenValue(measure, proposed)}`,
   }
 }
 
@@ -268,7 +288,7 @@ const providerName = (provider: string) =>
 
 export interface ThresholdReminderView {
   readonly id: string
-  /** "Ride threshold power, 248 W → 256 W". */
+  /** "Ride threshold power, 248 W → 256 W", or only the new value for a first one. */
   readonly change: string
   /** "Set it to 256 W at Intervals.icu". */
   readonly step: string
@@ -309,14 +329,17 @@ export const thresholdReminders = (
     // Any change from the value approved against means the Athlete set it at the Provider.
     // Compared as shown, since a pace set in minutes a kilometre never matches a speed exactly.
     const set = held(sport, measure)
-    if (set != null && format(measure, set) !== format(measure, current))
+    if (
+      set != null &&
+      (current === null || format(measure, set) !== format(measure, current))
+    )
       return []
     const label = `${sportLabel[sport]} ${LABELS[measure].toLowerCase()}`
     const provider = providerName(reminder.provider)
     return [
       {
         id: reminder.proposalId,
-        change: `${label}, ${format(measure, current)} → ${value}`,
+        change: `${label}, ${current === null ? '' : `${format(measure, current)} → `}${value}`,
         step: `Set it to ${value} at ${provider}`,
         // Intervals.icu's own word for threshold power, said once so the Athlete finds the field.
         where:

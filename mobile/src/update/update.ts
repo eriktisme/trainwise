@@ -434,7 +434,10 @@ export const storePage = (
       replaceMissedWorkouts(tx, page.missedWorkouts)
     if (page.proposals !== undefined) replaceProposals(tx, page.proposals)
     if (page.thresholdProposals !== undefined)
-      replaceThresholdProposals(tx, page.thresholdProposals)
+      replaceThresholdProposals(tx, [
+        ...page.thresholdProposals,
+        ...(page.firstThresholdProposals ?? []),
+      ])
     if (page.workoutOptions !== undefined)
       replaceWorkoutOptions(tx, page.workoutOptions, now)
     if (page.raceWeeks !== undefined)

@@ -72,7 +72,7 @@ export const ThresholdEvidence = z.object({
 
 export type ThresholdEvidence = z.infer<typeof ThresholdEvidence>
 
-/** One Zone's ceiling in the Athlete's own numbers, before and after; null for the top Zone, which has none. */
+/** One Zone's ceiling in the Athlete's own numbers, before and after; null for the top Zone, which has none, and before a first Threshold. */
 export const ZoneChange = z.object({
   name: z.string().nullable(),
   before: z.number().positive().nullable(),
@@ -106,6 +106,11 @@ export const ThresholdProposal = z.object({
 })
 
 export type ThresholdProposal = z.infer<typeof ThresholdProposal>
+
+/** A first threshold power, from a Threshold Test of an Athlete who has none, so with no current value; its Zones have only an after. */
+export const FirstThresholdProposal = ThresholdProposal.omit({ current: true })
+
+export type FirstThresholdProposal = z.infer<typeof FirstThresholdProposal>
 
 /** The payload of the command that approves a Threshold Proposal; the Athlete then changes it at the Provider. */
 export const ApproveThresholdProposal = z.object({ id: z.uuid() })

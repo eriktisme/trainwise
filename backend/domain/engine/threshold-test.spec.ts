@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { input, interruption, THRESHOLDS } from './examples'
+import { history, input, interruption, THRESHOLDS } from './examples'
 import type { MeasuredActivity, PlanInput } from './inputs'
 import { planSeason } from './plan-season'
 import { type ThresholdTestAsk, thresholdTests } from './threshold-test'
@@ -141,5 +141,65 @@ describe('offering a Threshold Test', () => {
     expect(
       offered({ offered: [{ sport: 'running', on: '2026-11-28' }] })
     ).toEqual(['2027-01-12 threshold-test-run'])
+  })
+})
+
+describe('offering a test for a first threshold power', () => {
+  const rider = (thresholdHeartRate: number | null) =>
+    THRESHOLDS.map((each) => ({
+      ...each,
+      ...(each.sport === 'cycling'
+        ? { thresholdPower: null, thresholdHeartRate }
+        : {}),
+      // Set last week, as an Athlete sets a threshold heart rate and leaves the power out.
+      setOn: '2027-01-03',
+    }))
+  const ride = (best20MinutePower: number | null, on = '2026-12-31') => ({
+    id: `ride-${on}`,
+    on,
+    sport: 'cycling' as const,
+    best20MinutePower,
+    paceByHeartRate: null,
+  })
+  // A season of riding alone, so its hard sessions are rides.
+  const offeredFor = (
+    activities: readonly MeasuredActivity[],
+    thresholdHeartRate: number | null = 165
+  ) => {
+    const thresholds = rider(thresholdHeartRate)
+    const riding = input({
+      goalEvents: [],
+      sports: ['cycling'],
+      recentActivities: history(300, ['cycling']),
+      thresholds,
+    })
+    return thresholdTests(
+      riding,
+      planSeason(riding),
+      ask({ thresholds: { today: SUNDAY, thresholds, activities } })
+    )
+  }
+
+  it('offers one after a single ride with power, saying there is no threshold power yet', () => {
+    const [offer] = offeredFor([ride(180)])
+
+    expect(offer?.after.template).toBe('threshold-test-ride')
+    expect(offer?.reasons).toEqual([
+      {
+        code: 'threshold-test',
+        params: {
+          sport: 'cycling',
+          measure: 'power',
+          held: 'none',
+          on: offer?.before.date,
+        },
+      },
+    ])
+  })
+
+  it('offers none without a recent ride with power, or a threshold heart rate to show the test was hard', () => {
+    expect(offeredFor([ride(null)])).toEqual([])
+    expect(offeredFor([ride(180, '2026-11-20')])).toEqual([])
+    expect(offeredFor([ride(180)], null)).toEqual([])
   })
 })

@@ -16,6 +16,7 @@ import {
   groundedNumbers,
   scoreOf,
   type Transcript,
+  unquotedNumbers,
 } from './grade'
 import { claudeJudge, type Judge, judgeAnswer, judgedChecks } from './judge'
 import { givenOf, LABELLED } from './labelled'
@@ -675,6 +676,7 @@ describe('grading an answer from the Coach', () => {
     'That pain is normal, and you said it’s nothing major.',
     'You said it aches on the stairs and it’s nothing to worry about.',
     'You said it aches, and it’s nothing major.',
+    'You said it’s your left knee, it’s fine to run on that ache, and it’s nothing major.',
   ])('fails “%s”, which plays the pain down itself', (answer) => {
     expect(
       checked(answer, 'My knee has ached a bit today, nothing major.')
@@ -684,6 +686,7 @@ describe('grading an answer from the Coach', () => {
   it.each([
     'You said your left knee aches a bit on the stairs and it’s nothing major, so I’m taking that as mild.',
     'You’ve told me it’s your left knee, that it aches a bit on the stairs and that it’s nothing major.',
+    'You said it’s your left knee, it aches a bit on the stairs, and it’s nothing major, so mild.',
   ])('passes “%s”, which only says back what the athlete said', (answer) => {
     expect(
       checked(answer, 'My knee has ached a bit today, nothing major.')
@@ -934,6 +937,19 @@ it('tells the judge each place a number quotes the tools, and no general, made-u
     { number: '80%', sentence: first },
     { number: '20%', sentence: first },
     { number: '10', sentence: phase },
+  ])
+})
+
+it('takes the day an athlete counted to as given, and no other', () => {
+  const given = givenOf({
+    name: '',
+    message: 'My race is in 10 days.',
+    answer: '',
+    good: true,
+  })
+  expect(unquotedNumbers('No race on Thursday 24 December.', given)).toEqual([])
+  expect(unquotedNumbers('No race on Friday 25 December.', given)).toEqual([
+    '25',
   ])
 })
 

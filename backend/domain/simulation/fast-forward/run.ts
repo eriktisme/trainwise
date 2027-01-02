@@ -701,14 +701,15 @@ export const fastForward = async (
         outcome: outcome.status === 'accepted' ? 'accepted' : outcome.reason,
       })
       if (answer !== 'approve' || outcome.status !== 'accepted') continue
-      approvedThresholds.push({
-        proposalId: proposal.id,
-        sport: proposal.sport,
-        measure: proposal.measure,
-        from: proposal.current,
-        to: proposal.likely,
-        on: today(),
-      })
+      if (proposal.current !== null)
+        approvedThresholds.push({
+          proposalId: proposal.id,
+          sport: proposal.sport,
+          measure: proposal.measure,
+          from: proposal.current,
+          to: proposal.likely,
+          on: today(),
+        })
       thresholds = {
         ...thresholds,
         mirroredAt: now,

@@ -15,7 +15,7 @@ export interface ApprovedThreshold {
   readonly approvedAt: Date
 }
 
-/** The Threshold Proposals the Athlete approved at or after `since`. */
+/** The Threshold Proposals the Athlete approved at or after `since`, without a first Threshold's. */
 export const thresholdsApprovedSince = async (
   { tx, athleteId }: AthleteScope,
   since: Date
@@ -31,12 +31,19 @@ export const thresholdsApprovedSince = async (
           gte(thresholdProposalAnswers.answeredAt, since)
         )
       )
-  ).map((row) => ({
-    proposalId: row.proposalId,
-    // Only a run's pace and a ride's power are ever proposed.
-    sport: row.sport as EnduranceSport,
-    measure: row.measure as ThresholdMeasure,
-    from: row.current,
-    to: row.proposed,
-    approvedAt: row.answeredAt,
-  }))
+  ).flatMap(({ current, ...row }) =>
+    // A first Threshold moved from nothing.
+    current === null
+      ? []
+      : [
+          {
+            proposalId: row.proposalId,
+            // Only a run's pace and a ride's power are ever proposed.
+            sport: row.sport as EnduranceSport,
+            measure: row.measure as ThresholdMeasure,
+            from: current,
+            to: row.proposed,
+            approvedAt: row.answeredAt,
+          },
+        ]
+  )

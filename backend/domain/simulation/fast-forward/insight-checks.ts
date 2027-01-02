@@ -151,6 +151,7 @@ const mornings = (
       o.kind === 'threshold' &&
       o.answer === 'approved' &&
       o.outcome === 'accepted' &&
+      o.proposal.current !== null &&
       o.proposal.likely > o.proposal.current
     )
       approved.set(o.proposal.id, o.day)
