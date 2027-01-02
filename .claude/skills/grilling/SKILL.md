@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Questions Erik about a TrainWise feature, plan or idea, round by round, until nothing is left to guess, then cuts what was settled into small issues an agent can build one at a time. Use before a feature is designed or filed, when a large one needs cutting into slices, when an idea is still vague, or when Erik says "grill me". Not for choosing how a screen looks, which is design-then-build, and not for a small fix.
+description: Questions Erik about a TrainWise feature, plan or idea, round by round, until nothing is left to guess, then cuts what was settled into small issues an agent can build one at a time. Use before a feature is designed or filed, when a large one needs cutting into slices, when an idea is still vague, or when Erik says "grill me". In this repository it replaces any other grilling skill. Not for choosing how a screen looks, which is design-then-build, and not for a small fix.
 ---
 
 # Grilling
@@ -61,6 +61,8 @@ Before you stop, each of these is settled, or does not apply:
 Sum up the decisions in a few lines, and ask Erik through the question prompt whether that is the feature.
 Build and file nothing before the answer is yes.
 
+When the feature turns on a screen with no direction yet, choose that first with steps 1 to 3 of the [design-then-build skill](../design-then-build/SKILL.md), since the design decides where to cut.
+
 Then cut it, because an agent given too much loses the thread and a huge pull request hides its faults from a reviewer.
 
 - **Cut by what the athlete gets, never by layer.**
@@ -78,9 +80,10 @@ Show Erik the slices in order, each with what the athlete gets and what it waits
 
 ## 5. File the slices
 
-- Write each as an issue from [`slice.md`](../../../.github/ISSUE_TEMPLATE/slice.md), with its decisions and their reasons under "What it includes", and GitHub's blocked-by relationship set.
-  There is no separate spec: a decision lives in the slice it shapes, and more than three slices share a milestone.
-- Before filing, have a new agent read only the drafted issues and list what it would have to guess.
+- Write each as an issue from [`slice.md`](../../../.github/ISSUE_TEMPLATE/slice.md), with its decisions and their reasons under "What it includes", and what it waits on set with `gh issue create --blocked-by`.
+  There is no separate spec: a decision lives in the slice it shapes.
+  Slices of a stage carry its milestone; make no new one.
+- Before filing, keep the drafts as files outside the repository, and have a new agent read only those and list what it would have to guess.
   Settle each guess with a fact, a decision already made, or one more question to Erik.
 - Keep Erik's personal goals, Erik's health and anything from `.private/` out of the issue.
 - If a screen still needs a direction, add the `design` label and continue with the [design-then-build skill](../design-then-build/SKILL.md).

@@ -61,6 +61,8 @@ The checks cover formatting, keys, boundaries, lint, type-check, the unit tests 
 Don't run every check locally; CI does that.
 It starts no simulator, so the Maestro flows below are on you.
 
+Work on an issue starts with the `build-pr` skill, also when you hand it to another agent.
+
 1. Work in a worktree on a branch: `git worktree add .claude/worktrees/<name> -b <name> origin/master`, then `pnpm install`.
 2. While you work, run only the tests for what you are changing, through the package's own scripts, such as `pnpm --filter backend tests <path>` or `pnpm --filter backend tests:integration:affected`.
 3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
@@ -74,7 +76,7 @@ It starts no simulator, so the Maestro flows below are on you.
 6. Open a pull request, ready for review rather than a draft, so CI runs, with a description that follows `.github/pull_request_template.md`.
    Keep it under 250 words, in one-line bullets, so the owner can read it at a glance; write it to a file and pass it with `gh pr create --body-file`.
    Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): show today's workout`, because a squash merge makes the title the commit on `master`.
-7. Have an agent that did not write the change review it with `.claude/skills/review-pr/SKILL.md`, and fix what it finds.
+7. Have an agent that did not write the change review it with `.claude/skills/review-pr/SKILL.md`, and handle what it finds as `.claude/skills/build-pr/SKILL.md` says from "Have it reviewed" on.
 8. Wait for every CI check to be green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
    When checks fail, let the whole run finish, fix every failure, and run those tests locally before you push again.
    Each push starts every check from a fresh install, so push once per round of fixes, never once per fix.

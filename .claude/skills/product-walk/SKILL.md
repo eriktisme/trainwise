@@ -14,7 +14,7 @@ One walk is one situation, because looking at everything finds only what is on t
 
 ## 1. Choose the situation
 
-Take the one Erik named, or ask through the question prompt with the one walked least recently first.
+Take the one Erik named, or ask through the question prompt, with the one that matters most to a new athlete first.
 Write down who the athlete is, what just happened and what they want from the app in the next minute.
 
 | Situation        | What the athlete wants to know                  |

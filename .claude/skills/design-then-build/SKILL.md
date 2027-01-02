@@ -14,7 +14,7 @@ Pictures are cheap to throw away, so the alternatives are drawn first and the co
 - Read `.claude/skills/visual-craft/SKILL.md`, and `packages/brand/src/quiet.css` for the tokens.
 - List the states each option must survive: nothing yet, one item, many, offline, syncing, a failed sync, and a permission the person has not granted, such as Health access or notifications.
 - List the product questions the screen raises but cannot answer by itself.
-  When there are several, offer Erik a separate session to settle them, with a handoff document, before drawing; options drawn on open questions get chosen by nobody.
+  When there are several, settle them with the [grilling skill](../grilling/SKILL.md) before drawing; options drawn on open questions get chosen by nobody.
 
 ## 2. Draw the alternatives
 
@@ -39,3 +39,4 @@ Pictures are cheap to throw away, so the alternatives are drawn first and the co
 - Take simulator screenshots in both themes, compare them with the chosen option, and say where the build departs from the canvas and why.
 - The canvas is private to Erik, so the pull request, the issue and the repo never link it, name it or point to it, not even as "option C of three".
   Describe the chosen design itself, state by state, so the issue stands alone, and let its Before you start point to code, READMEs and `GLOSSARY.md` terms a reader can open.
+- Remove the `design` label once the chosen design is in the issue.

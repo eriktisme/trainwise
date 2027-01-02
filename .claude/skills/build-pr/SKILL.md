@@ -1,6 +1,6 @@
 ---
 name: build-pr
-description: Takes one TrainWise issue from an open issue to a pull request that is ready to merge, with a worktree, tests, a simulator check, an independent review by a fresh agent and green CI. Use when Erik types /build-pr with an issue number, or asks to build, pick up or ship an issue. Not for a feature that is still vague, which is grilling, and not for reviewing a pull request that exists, which is review-pr.
+description: Takes one TrainWise issue from an open issue to a pull request that is ready to merge, with a worktree, tests, a simulator check, an independent review by a fresh agent and green CI. Use when Erik types /build-pr with an issue number, or asks to build, pick up or work on an issue. Not for a feature that is still vague, which is grilling, and not for reviewing a pull request that exists, which is review-pr.
 argument-hint: <issue number>
 ---
 
@@ -13,7 +13,8 @@ This skill puts them in order and adds the step that is easiest to skip: a revie
 
 - Read the issue and its comments, then what its "Before you start" names.
 - Check that it is not built already, that no open pull request builds it, and that what it waits on is merged.
-- When what the athlete gets or a product decision is open, settle it with the [grilling skill](../grilling/SKILL.md).
+- When what the athlete gets or a product decision is open, ask Erik through the question prompt, as "Ask in rounds" of the [grilling skill](../grilling/SKILL.md) says.
+  Write the answer into the issue, also when the question comes up while you build, since the reviewer holds the change to it.
   When a screen has no chosen direction, use the [design-then-build skill](../design-then-build/SKILL.md).
   A question with a recommended default in the issue is settled by that default.
 - When it is too large for one pull request, stop and propose how to cut it, as the grilling skill does, before building the first slice.
@@ -27,13 +28,15 @@ This skill puts them in order and adds the step that is easiest to skip: a revie
 ## 3. Have it reviewed
 
 - Start a new agent, not a fork, since a fork has read your reasoning and tends to agree with it.
-- Give it only this: "Use the review-pr skill on pull request #n", and the path of a checkout it may read.
+- Give it only this: "Use the review-pr skill on pull request #n".
+  It makes a checkout of its own, so you can keep working in yours.
   Do not explain the change, defend a choice or say where to look.
 - Keep working on CI failures meanwhile, but push nothing until the review is in, so it describes the code that is there.
 
 ## 4. Fix in one round
 
-- Pass on to Erik, in chat only, what the reviewer held back from the public comment.
+- Pass on to Erik, in chat only, everything in the reviewer's reply that is not in its comment: what it held back, faults that were there before, and its questions for Erik.
+  Fix an older fault in this pull request when it is in the area you are changing.
 - Check each finding against the code before you act on it, because a reviewer can be wrong.
 - Fix what is right, and reply on the pull request with the reason for each finding you do not fix.
 - Push the fixes for the review and for CI together, then ask the same reviewer to look again.
@@ -48,4 +51,5 @@ Stop every service and simulator you started, then tell Erik, in a few lines:
 
 - what the athlete can now do;
 - what Erik should try, for a screen or a training decision;
+- what the reviewer raised that is not on the pull request;
 - what was not checked, and what Erik must do first, such as a deploy.
