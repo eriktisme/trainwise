@@ -199,6 +199,7 @@ describe('showing a card', () => {
       question: 'How was my week?',
       answer: 'A solid start.',
       outcome: 'answered',
+      stoppedAt: null,
       insightId: null,
       activityId: null,
       toolCalls: [

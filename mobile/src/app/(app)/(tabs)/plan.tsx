@@ -45,6 +45,8 @@ import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
+import { PlaceholderBlock } from '@/ui/placeholder'
+import { PlanWaiting } from '@/plan/plan-waiting'
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { OUTBOX_TABLES } from '@/outbox/outbox'
@@ -253,38 +255,50 @@ function NoPlan({
         </Text>
       </View>
     )
-  if (state === 'loading')
-    return <LoadingState label="Bringing in your season plan" />
-  if (state === 'offline')
-    return (
-      <ErrorState
-        title="No signal yet"
-        message="TrainWise needs signal once to bring in your season plan. After that it stays on this phone."
-        onRetry={retry}
-      />
-    )
-  if (state === 'failed')
-    return (
-      <UpdateFailed title="Your season plan did not come in" onRetry={retry} />
-    )
   return (
-    <View testID="plan-empty">
-      <EmptyState
-        title="No plan yet"
-        message={
-          hasAvailability
-            ? 'TrainWise drafts your season from your goal events and when you can train. You accept it before anything changes.'
-            : 'TrainWise drafts your season from your goal events and when you can train. Start by saying when you can train.'
-        }
-        action={
-          hasAvailability
-            ? { label: 'Draft my plan', onPress: onDraft }
-            : {
-                label: 'Say when you can train',
-                onPress: () => router.push('/availability'),
-              }
-        }
-      />
-    </View>
+    <PlanWaiting
+      waiting={state === 'loading'}
+      shape={
+        <View className="gap-4">
+          <PlaceholderBlock className="h-10 w-full" />
+          <PlaceholderBlock className="h-4 w-40" />
+          <PlaceholderBlock className="h-28 w-full" />
+          <PlaceholderBlock className="h-28 w-full" />
+          <PlaceholderBlock className="h-28 w-full" />
+        </View>
+      }
+    >
+      {state === 'offline' ? (
+        <ErrorState
+          title="No signal yet"
+          message="TrainWise needs signal once to bring in your season plan. After that it stays on this phone."
+          onRetry={retry}
+        />
+      ) : state === 'failed' ? (
+        <UpdateFailed
+          title="Your season plan did not come in"
+          onRetry={retry}
+        />
+      ) : (
+        <View testID="plan-empty">
+          <EmptyState
+            title="No plan yet"
+            message={
+              hasAvailability
+                ? 'TrainWise drafts your season from your goal events and when you can train. You accept it before anything changes.'
+                : 'TrainWise drafts your season from your goal events and when you can train. Start by saying when you can train.'
+            }
+            action={
+              hasAvailability
+                ? { label: 'Draft my plan', onPress: onDraft }
+                : {
+                    label: 'Say when you can train',
+                    onPress: () => router.push('/availability'),
+                  }
+            }
+          />
+        </View>
+      )}
+    </PlanWaiting>
   )
 }

@@ -96,13 +96,14 @@ export type Asked = AskCoach & {
  * it; a turn TrainWise asked for stops where the cap is near instead. The
  * message and the answer, with every tool call, are kept; a message
  * already answered is sent back as it was kept, so sending it again never
- * asks the model twice.
+ * asks the model twice. One the Athlete stops calls the model no more and is
+ * kept unanswered, which its stream says as `failed`.
  */
 export const askCoach = async (
   ports: CoachPorts,
   ask: Asked,
   emit: Emit
-): Promise<CoachEnding> => {
+): Promise<CoachEnding | 'stopped'> => {
   // Unasked, the Coach leaves the rest of the month's spend for the Athlete's own questions.
   const unasked = ask.insightId !== undefined || ask.activityId !== undefined
   emit({ type: 'working' })
@@ -180,6 +181,8 @@ export const askCoach = async (
   let messages: BetaMessageParam[] = []
   const deadline = startedMs + TURN_DEADLINE_MS
   let timedOut = false
+  // Once the Athlete stopped the turn, as the database says before each call and as it settles.
+  let stopped = false
   // Ends the wait for the turn at the deadline, wherever it is; a tool already running goes on, and is waited on briefly after.
   const stop = new AbortController()
   const turnDeadline = rejectAfter(TURN_DEADLINE_MS, () => {
@@ -190,7 +193,11 @@ export const askCoach = async (
   // Held before each call is sent, until it ends, so a call the runtime cancels mid-way still counts; written mid-stream instead, the write hung in workerd.
   const holding: Middleware = async (request, next) => {
     const sent = typeof request.body === 'string' ? request.body.length : 0
-    await ports.turns.hold(ask.id, mostOf(MAX_TOKENS, sent))
+    if (!(await ports.turns.hold(ask.id, mostOf(MAX_TOKENS, sent)))) {
+      stopped = true
+      stop.abort()
+      throw new Error('The Athlete stopped the turn.')
+    }
     return next(request)
   }
   const work = async () => {
@@ -285,9 +292,9 @@ export const askCoach = async (
               : []
           )
           .join('\n\n')
-        const stopped = stoppedShort(message)
-        if (stopped !== undefined) {
-          outcome = stopped
+        const short = stoppedShort(message)
+        if (short !== undefined) {
+          outcome = short
           break
         }
         // Held until the call ends with no tool call, so notes written before a tool stay in the history and never reach the phone.
@@ -344,7 +351,7 @@ export const askCoach = async (
   try {
     await Promise.race([working, turnDeadline.expired])
   } catch (error) {
-    ports.failed(timedOut ? new CoachTimedOut(error) : error)
+    if (!stopped) ports.failed(timedOut ? new CoachTimedOut(error) : error)
     outcome = 'failed'
     broke = true
   } finally {
@@ -375,14 +382,23 @@ export const askCoach = async (
             })
       ).catch(ports.failed)
     // A request whose turn another took over, after it seemed to have died, leaves it to that one.
-    await ports.turns.finish(run, {
-      answer,
-      outcome,
-      // An unfinished turn keeps only the question, and what it drafted, so the Conversation stays one the API accepts.
-      messages:
-        outcome === 'answered' ? messages : [unfinished(ask.text, toolCalls)],
+    // An unfinished turn keeps only the question, and what it drafted, so the Conversation stays one the API accepts.
+    const unanswered = {
+      answer: '',
+      messages: [unfinished(ask.text, toolCalls)],
       toolCalls,
-    })
+    }
+    const settled = await ports.turns.finish(
+      run,
+      outcome === 'answered'
+        ? { answer, outcome, messages, toolCalls }
+        : { ...unanswered, answer, outcome }
+    )
+    if (settled) return
+    // Stopped while its last call ran, so the answer nobody waited for is not kept.
+    stopped = true
+    outcome = 'failed'
+    await ports.turns.finish(run, { ...unanswered, outcome })
   }
   const finishing = rejectAfter(
     FINISH_TIMEOUT_MS,
@@ -390,12 +406,17 @@ export const askCoach = async (
   )
   await Promise.race([finishing.expired, settle()]).finally(() => {
     finishing.clear()
-    ports.used({ ...use, outcome, effort, ms: Date.now() - startedMs })
+    ports.used({
+      ...use,
+      outcome: stopped ? 'stopped' : outcome,
+      effort,
+      ms: Date.now() - startedMs,
+    })
   })
   // Nothing a tool still running says reaches the phone after the turn's end.
   ended = true
   emit(ending(outcome, now))
-  return outcome
+  return stopped ? 'stopped' : outcome
 }
 
 /**

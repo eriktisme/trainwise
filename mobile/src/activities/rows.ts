@@ -5,10 +5,22 @@ import type { PhoneDatabase } from '@/update/update'
 
 export const ACTIVITY_TABLES = [schema.activities]
 
-/** Every Activity on the phone, newest first. */
+/** Every Activity on the phone, newest first, with only what a list shows: years of them, each with its laps and curves, is slow to read. */
 export const readActivities = (db: PhoneDatabase) =>
   db
-    .select()
+    .select({
+      id: schema.activities.id,
+      name: schema.activities.name,
+      sport: schema.activities.sport,
+      startedAt: schema.activities.startedAt,
+      durationSeconds: schema.activities.durationSeconds,
+      distanceMeters: schema.activities.distanceMeters,
+      trainingLoad: schema.activities.trainingLoad,
+      effort: schema.activities.effort,
+      workoutId: schema.activities.workoutId,
+      match: schema.activities.match,
+      question: schema.activities.question,
+    })
     .from(schema.activities)
     .orderBy(desc(schema.activities.startedAt))
     .all()

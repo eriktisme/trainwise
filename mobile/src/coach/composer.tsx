@@ -80,18 +80,19 @@ const ABOVE_TEXT = 12
  * one pill with Send inside; once there is text the words take the box's full
  * width and Send sits on its own row below them, growing a line at a time
  * until it scrolls. Send fills only once there is something to send, so a
- * filled button elsewhere stays the one next step. With no signal, or past
+ * filled button elsewhere stays the one next step. While the Coach answers,
+ * Stop takes Send's place. With no signal, or past
  * this month's limit, it says so in its place rather than keeping a message
  * as if sent.
  */
 export function Composer({
   status,
-  busy = false,
+  onStop,
   onSend,
 }: {
   readonly status: CoachStatus
-  /** While the Coach answers the last message, so one message is answered at a time. */
-  readonly busy?: boolean
+  /** Stops the answer being written; only while there is one, since one message is answered at a time. */
+  readonly onStop?: () => unknown
   readonly onSend: (text: string) => unknown
 }) {
   const { fontScale } = useWindowDimensions()
@@ -100,6 +101,7 @@ export function Composer({
     return <Unavailable status={status} />
   const held = HELD[status.kind]
   const empty = text === ''
+  const busy = onStop !== undefined
   const ready = held === undefined && text.trim() !== '' && !busy
   const send = () => {
     if (!ready) return
@@ -142,24 +144,24 @@ export function Composer({
           )}
         </Stacking>
         <Pressable
-          testID="coach-send"
+          testID={busy ? 'coach-stop' : 'coach-send'}
           accessibilityRole="button"
-          accessibilityLabel="Send"
-          accessibilityState={{ disabled: !ready }}
-          disabled={!ready}
-          onPress={send}
+          accessibilityLabel={busy ? 'Stop the answer' : 'Send'}
+          accessibilityState={{ disabled: !busy && !ready }}
+          disabled={!busy && !ready}
+          onPress={busy ? onStop : send}
           className={`w-11 items-center justify-center active:opacity-70 ${empty ? 'absolute inset-y-0 right-0' : 'h-11 self-end'}`}
         >
           <View
-            className={`size-8 items-center justify-center rounded-full ${ready ? 'bg-accent' : 'bg-border'}`}
+            className={`size-8 items-center justify-center rounded-full ${ready || busy ? 'bg-accent' : 'bg-border'}`}
           >
             {/* The button keeps its size, so its arrow grows only a little inside it. */}
             <Icon
-              name="send"
+              name={busy ? 'stop' : 'send'}
               size={18}
               most={1.2}
               colorClassName={
-                ready ? 'accent-accent-foreground' : 'accent-muted'
+                ready || busy ? 'accent-accent-foreground' : 'accent-muted'
               }
             />
           </View>
@@ -167,7 +169,7 @@ export function Composer({
       </View>
       {busy ? (
         <Text variant="caption">
-          You can ask again once this answer is done.
+          You can ask again once this answer is done, or stop it.
         </Text>
       ) : null}
     </View>

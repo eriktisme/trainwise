@@ -36,17 +36,30 @@ export const turnAfter = (turn: TurnRow, event: CoachEvent): TurnRow => {
 /**
  * A turn as the screens show it: one left unanswered that this app is no
  * longer sending, such as after it closed part-way, has dropped, and one the
- * model declined shows nothing it had written or shown before it did.
+ * model declined or the Athlete stopped shows nothing it had written or shown
+ * before it did.
  */
 export const shownTurn = (
   turn: TurnRow,
   inFlight: ReadonlySet<string>
 ): TurnRow => {
-  if (turn.outcome === 'declined') return { ...turn, answer: '', card: null }
+  if (turn.outcome === 'declined' || turn.outcome === 'stopped')
+    return { ...turn, answer: '', card: null }
   return turn.outcome === null && !inFlight.has(turn.id)
     ? { ...turn, outcome: 'dropped' }
     : turn
 }
+
+/**
+ * Whether a turn is read from its top. One that waits for the Athlete, such
+ * as a pain report to confirm, or ended without an answer shows its end,
+ * where its buttons and the advice for pain are.
+ */
+export const readFromTop = (turn: TurnRow): boolean =>
+  (turn.outcome === null || turn.outcome === 'answered') &&
+  turn.painDrafts.length === 0 &&
+  turn.timeOffDrafts.length === 0 &&
+  turn.proposalIds.length === 0
 
 const leftUnanswered = ({ outcome, insightId, activityId }: TurnRow) =>
   outcome !== null &&

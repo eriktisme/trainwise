@@ -9,6 +9,7 @@ const turn = {
   question: 'Can Thursday’s run move?',
   answer: 'Friday works.',
   outcome: 'answered' as const,
+  stoppedAt: null,
   insightId: null,
   activityId: null,
 }

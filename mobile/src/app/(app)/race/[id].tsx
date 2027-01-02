@@ -22,7 +22,9 @@ import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
-import { EmptyState, LoadingState } from '@/ui/states'
+import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
+import { Waiting } from '@/ui/waiting'
+import { EmptyState } from '@/ui/states'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'))
@@ -60,24 +62,36 @@ export default function RaceScreen() {
     return (
       <Screen title="Your race" back={back} refresh={pull}>
         <View testID="race-none">
-          {state === 'loading' ? (
-            <LoadingState label="Bringing in your race" />
-          ) : state === 'failed' ? (
-            <UpdateFailed
-              title="Your race did not come in"
-              onRetry={() => void updateNow(db)}
-            />
-          ) : (
-            <EmptyState
-              title="No result yet"
-              message={
-                state === 'offline'
-                  ? 'Your race shows here once you have signal and your watch has synced it.'
-                  : 'Your race shows here once your watch has synced it and TrainWise has matched it to this goal event.'
-              }
-              action={{ label: `Back to ${back}`, onPress: leave }}
-            />
-          )}
+          <Waiting
+            waiting={state === 'loading'}
+            placeholder={
+              <Placeholder label="Bringing in your race">
+                <View className="gap-4">
+                  <PlaceholderBlock className="h-40 w-full" />
+                  <PlaceholderBlock className="h-4 w-60" />
+                  <PlaceholderBlock className="h-24 w-full" />
+                </View>
+              </Placeholder>
+            }
+            longer="Bringing in your race is taking longer than usual. It shows here once it arrives."
+          >
+            {state === 'failed' ? (
+              <UpdateFailed
+                title="Your race did not come in"
+                onRetry={() => void updateNow(db)}
+              />
+            ) : (
+              <EmptyState
+                title="No result yet"
+                message={
+                  state === 'offline'
+                    ? 'Your race shows here once you have signal and your watch has synced it.'
+                    : 'Your race shows here once your watch has synced it and TrainWise has matched it to this goal event.'
+                }
+                action={{ label: `Back to ${back}`, onPress: leave }}
+              />
+            )}
+          </Waiting>
         </View>
       </Screen>
     )

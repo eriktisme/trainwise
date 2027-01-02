@@ -346,6 +346,7 @@ function Exercises({
                       accessibilityLabel={`Undo: ${note}`}
                       hitSlop={12}
                       onPress={() => changing.onUndo(index)}
+                      className="active:opacity-70"
                     >
                       <Text
                         variant="caption"

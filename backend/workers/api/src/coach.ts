@@ -4,11 +4,13 @@ import {
   AskCoach,
   CoachEnding,
   CoachEvent,
+  type CoachStopped,
   errorIdentity,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
 import type { Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
+import { z } from 'zod'
 
 import { agreedToCoach, whyNoAccess } from '@/domain/contexts/athletes'
 import {
@@ -17,6 +19,7 @@ import {
   claudeClient,
   ClearingRefused,
   SpendNearCap,
+  stopCoach,
   ToolFailed,
 } from '@/domain/contexts/coaching'
 import { launchSettingsOf } from '@/domain/platform/launch'
@@ -96,7 +99,7 @@ export const answerCoachMessage = async (c: Context<V1>) => {
       const data = JSON.stringify(CoachEvent.parse(event))
       written = written.then(() => stream.writeSSE({ event: event.type, data }))
     }
-    let outcome: CoachEnding
+    let outcome: CoachEnding | 'stopped'
     try {
       const answering = askCoach(
         (work) => asSignedInAthlete(c, work),
@@ -161,4 +164,12 @@ export const answerCoachMessage = async (c: Context<V1>) => {
         ...athleteFieldsOf(c),
       })
   })
+}
+
+/** Stops the Coach answering a message, as the Athlete asked; a message of another Athlete's is simply not found. */
+export const stopCoachMessage = async (c: Context<V1>) => {
+  const id = z.uuid().safeParse(c.req.param('id'))
+  if (!id.success) return c.json({ error: 'invalid message' }, 400)
+  const stopped = await stopCoach((work) => asSignedInAthlete(c, work), id.data)
+  return c.json({ stopped } satisfies z.infer<typeof CoachStopped>)
 }
