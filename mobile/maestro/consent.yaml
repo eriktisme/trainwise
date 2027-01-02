@@ -36,6 +36,8 @@ appId: dev.trainwise.app
     timeout: 10000
 - assertVisible:
     id: leave-delete-account
+- assertVisible:
+    id: leave-export
 - takeScreenshot: leave-trainwise-${THEME || 'default'}
 - tapOn:
     id: leave-cancel

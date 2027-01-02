@@ -94,19 +94,23 @@ export const callApi = async <T>(
     : { ok: false, reason: 'failed' }
 }
 
+type Streamed = { readonly ok: true } | Extract<ApiResult<never>, { ok: false }>
+
 /*
  * Sends a request as the signed-in person and hands each piece of the answer
- * to `onText` as it arrives, for an answer streamed as server-sent events.
- * React Native's own fetch waits for the whole body, so this uses Expo's.
- * It settles once the stream ends; a stream cut off part-way counts as offline.
+ * to `onBytes` as it arrives. React Native's own fetch waits for the whole
+ * body, so this uses Expo's. It settles once the stream ends; a stream cut
+ * off part-way counts as offline.
  */
-export const streamApi = async (
+const streamed = async (
   path: string,
-  body: unknown,
-  onText: (text: string) => void
-): Promise<
-  { readonly ok: true } | Extract<ApiResult<never>, { ok: false }>
-> => {
+  request: {
+    readonly method: 'GET' | 'POST'
+    readonly headers?: Readonly<Record<string, string>>
+    readonly body?: string
+  },
+  onBytes: (bytes: Uint8Array) => void
+): Promise<Streamed> => {
   if (typeof API_URL !== 'string')
     return { ok: false, reason: 'not configured' }
   if (testOffline()) return { ok: false, reason: 'offline' }
@@ -119,15 +123,13 @@ export const streamApi = async (
   if (token == null) return { ok: false, reason: 'signed out' }
   try {
     const response = await streamingFetch(`${API_URL}${path}`, {
-      method: 'POST',
+      ...request,
       headers: {
         Authorization: `Bearer ${token}`,
         [TIME_ZONE_HEADER]: phoneTimeZone(),
         ...appVersionHeader(),
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
+        ...request.headers,
       },
-      body: JSON.stringify(body),
     })
     if (!response.ok || response.body === null)
       return {
@@ -136,14 +138,40 @@ export const streamApi = async (
         status: response.status,
       }
     const reader = response.body.getReader()
-    const decoder = new TextDecoder()
     for (;;) {
       const { done, value } = await reader.read()
       if (done) break
-      onText(decoder.decode(value, { stream: true }))
+      onBytes(value)
     }
     return { ok: true }
   } catch {
     return { ok: false, reason: 'offline' }
   }
 }
+
+/** Sends `body` and hands over the answer's text as it arrives, for one streamed as server-sent events. */
+export const streamApi = (
+  path: string,
+  body: unknown,
+  onText: (text: string) => void
+): Promise<Streamed> => {
+  const decoder = new TextDecoder()
+  return streamed(
+    path,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify(body),
+    },
+    (bytes) => onText(decoder.decode(bytes, { stream: true }))
+  )
+}
+
+/** Hands over an answer too large to hold in memory, piece by piece. */
+export const downloadApi = (
+  path: string,
+  onBytes: (bytes: Uint8Array) => void
+): Promise<Streamed> => streamed(path, { method: 'GET' }, onBytes)

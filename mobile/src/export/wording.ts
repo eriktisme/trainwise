@@ -4,9 +4,9 @@ import { formatDate } from '@/format/format'
 
 const twoDigits = (n: number): string => String(n).padStart(2, '0')
 
-/** The file's name, dated by the phone's own day, such as `trainwise-export-2026-12-22.json`. */
-export const exportFileName = (today: Date): string =>
-  `trainwise-export-${today.getFullYear()}-${twoDigits(today.getMonth() + 1)}-${twoDigits(today.getDate())}.json`
+/** A file's name, dated by the phone's own day, such as `trainwise-export-2026-12-22.json`. */
+export const fileNameOn = (name: string, today: Date): string =>
+  `${name}-${today.getFullYear()}-${twoDigits(today.getMonth() + 1)}-${twoDigits(today.getDate())}.json`
 
 /** Whether the token still opens the Export at `now`, and the line that says until when. */
 export const tokenLine = (

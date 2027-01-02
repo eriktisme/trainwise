@@ -1,5 +1,6 @@
 import { coachSettingsOf, timeZoneOf } from '@/domain/contexts/athletes'
 import type { AthleteScope } from '@/domain/db/connection'
+import { type Copier, copied } from '@/domain/db/copier'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   activities as activitiesTable,
@@ -320,3 +321,12 @@ export const trainingEraser = eraserOf(
   removedActivities,
   updateCounters
 )
+
+export const trainingCopier: Copier = [
+  copied(activitiesTable),
+  copied(removedActivities),
+  copied(activityMatches),
+  copied(missedWorkouts),
+  copied(perceivedEfforts),
+  copied(activityQuestions),
+]

@@ -38,6 +38,7 @@ import {
 import { dayIn, knownTimeZone, recordedZone } from '@/domain/platform/time-zone'
 import type { AthleteScope, JobsConnection } from '@/domain/db/connection'
 import { lastRecordedOf, messageIdFor, recordMessage } from '@/domain/outbox'
+import { type Copier, copied } from '@/domain/db/copier'
 import { eraserOf } from '@/domain/db/eraser'
 import {
   connections as connectionsTable,
@@ -1220,6 +1221,16 @@ export const providersEraser = eraserOf(
   hevyExercisesTable,
   connectionsTable
 )
+
+export const providersCopier: Copier = [
+  copied(connectionsTable, {
+    leaveOut: ['sealedAccessToken', 'sealedRefreshToken'],
+  }),
+  copied(importsTable),
+  copied(deliveriesTable),
+  copied(hevyRoutinesTable),
+  copied(hevyExercisesTable),
+]
 
 type AsAthlete = <T>(work: (athlete: AthleteScope) => Promise<T>) => Promise<T>
 

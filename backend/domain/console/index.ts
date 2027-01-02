@@ -28,6 +28,7 @@ import { lookAt, recordAudit } from './look'
 import { searchAthlete, type SearchPorts } from './search'
 import { auditLines } from './tables'
 
+export { CONSOLE_NOTE, consoleCopier } from './copier'
 export type { CheckFailed } from './checks'
 export { openDeliveryTab } from './delivery'
 export { askToConnectAgain, connectAgainEmail } from './connect-again'

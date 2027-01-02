@@ -1,3 +1,4 @@
+export { SUPPORT_NOTE, supportCopier } from './copier'
 export { eraseTicketsFrom, forgetOldTickets, supportEraser } from './eraser'
 export { matchAgain, roomFor, type Taken, takeIn } from './intake'
 export { type Mail, MOST_BYTES, readMail } from './mail'

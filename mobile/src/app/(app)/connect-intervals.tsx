@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { ScrollView, View } from 'react-native'
 
@@ -70,15 +71,25 @@ export default function ConnectIntervalsScreen() {
           {`${INTERVALS_ACCESS} You can disconnect at any time.`}
         </Text>
       </ScrollView>
-      <View className="px-4 pt-2 pb-4">
+      <View className="gap-3 px-4 pt-2 pb-4">
         {connecting ? (
           <LoadingState label="Waiting for Intervals.icu" />
         ) : (
-          <Button
-            testID="connect"
-            label={whyNot === undefined ? 'Connect Intervals.icu' : 'Try again'}
-            onPress={() => startTransition(connectNow)}
-          />
+          <>
+            <Button
+              testID="connect"
+              label={
+                whyNot === undefined ? 'Connect Intervals.icu' : 'Try again'
+              }
+              onPress={() => startTransition(connectNow)}
+            />
+            <Button
+              testID="leave-trainwise"
+              variant="outline"
+              label="Leave TrainWise"
+              onPress={() => router.push('/leave-trainwise')}
+            />
+          </>
         )}
       </View>
     </View>
