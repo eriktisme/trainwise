@@ -74,17 +74,15 @@ export const whyNotReached = async (): Promise<NoAnswer | undefined> =>
     : (await noAnswer()).reason
 
 // Hands over the answer as it arrives, so one that is still arriving is told from one that stopped.
-const readText = async (
-  body: ReadableStream<Uint8Array> | null,
-  onText: (text: string) => void
+const readBytes = async (
+  body: ReadableStream<Uint8Array>,
+  onBytes: (bytes: Uint8Array) => void
 ): Promise<void> => {
-  if (body === null) return
   const reader = body.getReader()
-  const decoder = new TextDecoder()
   for (;;) {
     const { done, value } = await reader.read()
     if (done) return
-    onText(decoder.decode(value, { stream: true }))
+    onBytes(value)
   }
 }
 
@@ -141,10 +139,12 @@ export const callApi = async <T>(
         }
       }
       let text = ''
-      await readText(response.body, (piece) => {
-        arrived()
-        text += piece
-      })
+      const decoder = new TextDecoder()
+      if (response.body !== null)
+        await readBytes(response.body, (bytes) => {
+          arrived()
+          text += decoder.decode(bytes, { stream: true })
+        })
       const parsed = shape.safeParse(jsonOf(text))
       return parsed.success
         ? { ok: true, data: parsed.data }
@@ -155,18 +155,22 @@ export const callApi = async <T>(
   }
 }
 
+type Streamed = { readonly ok: true } | Extract<ApiResult<never>, { ok: false }>
+
 /*
  * Sends a request as the signed-in person and hands each piece of the answer
- * to `onText` as it arrives, for an answer streamed as server-sent events.
- * It settles once the stream ends; one cut off part-way counts as no answer.
+ * to `onBytes` as it arrives. It settles once the stream ends; one cut off
+ * part-way counts as no answer.
  */
-export const streamApi = async (
+const streamed = async (
   path: string,
-  body: unknown,
-  onText: (text: string) => void
-): Promise<
-  { readonly ok: true } | Extract<ApiResult<never>, { ok: false }>
-> => {
+  request: {
+    readonly method: 'GET' | 'POST'
+    readonly headers?: Readonly<Record<string, string>>
+    readonly body?: string
+  },
+  onBytes: (bytes: Uint8Array) => void
+): Promise<Streamed> => {
   const url = apiUrl()
   if (typeof url !== 'string') return { ok: false, reason: 'not configured' }
   if (testOffline()) return { ok: false, reason: 'offline' }
@@ -175,15 +179,13 @@ export const streamApi = async (
       const token = await getClerkInstance().session?.getToken()
       if (token == null) return { ok: false, reason: 'signed out' }
       const response = await streamingFetch(`${url}${path}`, {
-        method: 'POST',
+        ...request,
         headers: {
           Authorization: `Bearer ${token}`,
           [TIME_ZONE_HEADER]: phoneTimeZone(),
           ...appVersionHeader(),
-          'Content-Type': 'application/json',
-          Accept: 'text/event-stream',
+          ...request.headers,
         },
-        body: JSON.stringify(body),
         signal,
       })
       arrived()
@@ -193,9 +195,9 @@ export const streamApi = async (
           reason: failureOf(response.status),
           status: response.status,
         }
-      await readText(response.body, (text) => {
+      await readBytes(response.body, (bytes) => {
         arrived()
-        onText(text)
+        onBytes(bytes)
       })
       return { ok: true }
     }, checkHealth(url))
@@ -203,3 +205,30 @@ export const streamApi = async (
     return noAnswer()
   }
 }
+
+/** Sends `body` and hands over the answer's text as it arrives, for one streamed as server-sent events. */
+export const streamApi = (
+  path: string,
+  body: unknown,
+  onText: (text: string) => void
+): Promise<Streamed> => {
+  const decoder = new TextDecoder()
+  return streamed(
+    path,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify(body),
+    },
+    (bytes) => onText(decoder.decode(bytes, { stream: true }))
+  )
+}
+
+/** Hands over an answer too large to hold in memory, piece by piece. */
+export const downloadApi = (
+  path: string,
+  onBytes: (bytes: Uint8Array) => void
+): Promise<Streamed> => streamed(path, { method: 'GET' }, onBytes)

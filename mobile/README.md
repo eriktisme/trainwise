@@ -115,7 +115,7 @@ To turn it on, set `ios.appleTeamId` and remove `appleSignIn: false` from the Cl
 ## Working offline
 
 TrainWise is opened at a trailhead or in a basement gym, so every screen reads from a database on the phone, and shows what the phone last had when there is no signal.
-Nothing the athlete enters waits on the network to save, except what only the server can do: [deleting the account](#deleting-an-account), [the Export](#exporting-your-data), connecting a Provider, asking the Coach and exploring a what-if.
+Nothing the athlete enters waits on the network to save, except what only the server can do: [deleting the account](#deleting-an-account), [the Export](#exporting-your-data), [the Data Copy](src/data-copy/README.md), connecting a Provider, asking the Coach and exploring a what-if.
 
 Each signed-in person has a database file of their own.
 Signing out closes the file and stops all work tied to it, but keeps it, so the changes still waiting send once the same person signs in again.
@@ -395,8 +395,8 @@ An athlete can erase everything TrainWise keeps about them, as [erasing an accou
 
 An athlete can take a copy of their own Weeks, Proposals, Forecasts and Activities as one file, the Export, which [`@repo/contracts`](../packages/contracts/README.md#the-export) describes, and make an Export Token so a script of their own can fetch it.
 
-It waits on the network, since only the server holds what the Export reads.
-The token is shown once, since the server keeps only its fingerprint and the phone keeps nothing.
+It waits on the network, since only the server holds it.
+The token is shown once, since the server keeps only its fingerprint and the phone nothing.
 
 ## The Today widget
 

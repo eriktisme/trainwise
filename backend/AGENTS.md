@@ -23,6 +23,7 @@ These are the rules that cost the most when missed.
   The row-level security spec fails on a table without one.
 - A new table with an `athlete_id` joins its context's eraser in the same change, with `trainwise_erasure`'s grants and policies, so erasing an account leaves none of its rows.
   `domain/erasure/erasure.integration.spec.ts` fails until it does, and `domain/erasure/README.md` shows how.
+  It joins the context's copier too, or is left out by name with a reason, as `domain/data-copy/README.md` says.
 - A policy never trusts an Athlete ID the code sets.
   It derives the Athlete from `app.user_id` through `athletes.current_athlete_id()`.
   Only `trainwise_console`'s policies take a name, the Athlete an operator looks at, through `athletes.console_athlete_id()`; never grant that function to another role.
