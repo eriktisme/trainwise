@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Questions Erik about a TrainWise feature, plan or idea, round by round, until nothing is left to guess, then writes what was settled as an issue an agent can build from. Use before a feature is designed or filed, when an idea is still vague, or when Erik says "grill me". Not for choosing how a screen looks, which is design-then-build, and not for a small fix.
+description: Questions Erik about a TrainWise feature, plan or idea, round by round, until nothing is left to guess, then cuts what was settled into small issues an agent can build one at a time. Use before a feature is designed or filed, when a large one needs cutting into slices, when an idea is still vague, or when Erik says "grill me". Not for choosing how a screen looks, which is design-then-build, and not for a small fix.
 ---
 
 # Grilling
@@ -9,7 +9,7 @@ An agent given a vague feature builds the plainest version of it, or the wrong o
 This skill settles what the feature should be while changing it still costs one answer.
 
 Adapted from Matt Pocock's [grilling skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling), MIT licensed.
-Here the questions go through the question prompt, they cover what an endurance athlete needs, and the result is an issue.
+Here the questions go through the question prompt, they cover what an endurance athlete needs, and the result is a set of small issues.
 
 ## 1. Look it up first
 
@@ -56,11 +56,32 @@ Before you stop, each of these is settled, or does not apply:
 - **How we will know.**
   What an athlete can see, or a command can show, once it works.
 
-## 4. Write down what was settled
+## 4. Agree, then cut it into slices
 
-- Sum up the decisions in a few lines, and ask Erik through the question prompt whether that is the feature.
-  Build and file nothing before the answer is yes.
-- Write it as an issue from [`slice.md`](../../../.github/ISSUE_TEMPLATE/slice.md), with each decision and its reason under "What it includes".
-  Split it when it does not fit one pull request, with each slice useful to an athlete by itself.
+Sum up the decisions in a few lines, and ask Erik through the question prompt whether that is the feature.
+Build and file nothing before the answer is yes.
+
+Then cut it, because an agent given too much loses the thread and a huge pull request hides its faults from a reviewer.
+
+- **Cut by what the athlete gets, never by layer.**
+  Each slice runs from the database to the screen and is worth using by itself: "see why today changed", not "the API for reasons".
+- **Put the thinnest whole version first,** then what makes it great, each as its own slice, so the best part is planned rather than forgotten.
+- **One slice is one agent, one sitting and one pull request.**
+  Cut again when its "Done when" has more than about five lines, or it changes more than one journey.
+  Do not cut so small that a slice gives the athlete nothing.
+- **Split off groundwork only when two slices need it,** and give it the `foundation` label.
+- **A change that touches everything at once,** such as renaming a stored field, goes in three steps: add the new form, move everything over, remove the old one.
+- **Name what really blocks what.**
+  A slice waits for another only when it cannot be built without it, so the rest can go side by side.
+
+Show Erik the slices in order, each with what the athlete gets and what it waits for, and ask whether to merge, split or drop any.
+
+## 5. File the slices
+
+- Write each as an issue from [`slice.md`](../../../.github/ISSUE_TEMPLATE/slice.md), with its decisions and their reasons under "What it includes", and GitHub's blocked-by relationship set.
+  There is no separate spec: a decision lives in the slice it shapes, and more than three slices share a milestone.
+- Before filing, have a new agent read only the drafted issues and list what it would have to guess.
+  Settle each guess with a fact, a decision already made, or one more question to Erik.
 - Keep Erik's personal goals, his health and anything from `.private/` out of the issue.
 - If a screen still needs a direction, add the `design` label and continue with the [design-then-build skill](../design-then-build/SKILL.md).
+- Build in a new conversation, from the issue alone, with the [build-pr skill](../build-pr/SKILL.md).

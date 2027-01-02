@@ -16,6 +16,7 @@ This skill puts them in order and adds the step that is easiest to skip: a revie
 - When what the athlete gets or a product decision is open, settle it with the [grilling skill](../grilling/SKILL.md).
   When a screen has no chosen direction, use the [design-then-build skill](../design-then-build/SKILL.md).
   A question with a recommended default in the issue is settled by that default.
+- When it is too large for one pull request, stop and propose how to cut it, as the grilling skill does, before building the first slice.
 
 ## 2. Build it
 
