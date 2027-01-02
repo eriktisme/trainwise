@@ -14,6 +14,7 @@ This skill puts them in order and adds the step that is easiest to skip: a revie
 - Read the issue and its comments, then what its "Before you start" names.
 - Check that it is not built already, that no open pull request builds it, and that what it waits on is merged.
 - When what the athlete gets or a product decision is open, ask Erik through the question prompt, as "Ask in rounds" of the [grilling skill](../grilling/SKILL.md) says.
+  An agent without the question prompt hands the question to whoever started it, and goes on with what does not depend on it.
   Write the answer into the issue, also when the question comes up while you build, since the reviewer holds the change to it.
   When a screen has no chosen direction, use the [design-then-build skill](../design-then-build/SKILL.md).
   A question with a recommended default in the issue is settled by that default.
@@ -41,13 +42,14 @@ A change to Markdown alone skips this step.
 - Pass on to Erik, in chat only, everything in the reviewer's reply that is not in its comment: what it held back, faults that were there before, and its questions for Erik.
   Fix an older fault in this pull request when it is in the area you are changing.
 - Check each finding against the code before you act on it, because a reviewer can be wrong.
-- Fix what is right, and reply on the pull request with the reason for each finding you do not fix.
+- Fix what is right, and reply on the pull request with the reason for each finding in the reviewer's comment that you do not fix.
+  Answer everything else the reviewer raised in chat only.
 - Push the fixes for the review and for CI together, then ask the same reviewer to look again.
 - After three rounds with a blocking finding still open, stop and put the disagreement to Erik through the question prompt.
 
 ## 5. Hand it over
 
-It is ready when CI is green and the last review passed on the newest commit.
+It is ready when CI is green and, unless it is Markdown alone, the last review passed on the newest commit.
 A later merge from `master` without conflicts needs green CI, not a new review.
 
 Stop every service and simulator you started, then tell Erik, in a few lines:

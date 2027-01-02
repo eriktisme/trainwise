@@ -62,7 +62,8 @@ Judge where and when the Coach speaks, never what it says.
 
 ## 5. Bring it to Erik
 
-Stop every service you started, and delete the simulator, the Athlete and the worktree.
+Delete the Athlete from the app's own account menu, since the clean-up script also takes other sessions' test Users.
+Then stop every service you started, and delete the simulator and the worktree.
 Keep the screenshots in the scratchpad, and give each one's full path.
 Then give, in this order:
 

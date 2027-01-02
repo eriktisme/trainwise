@@ -22,7 +22,7 @@ A new colour goes in `quiet.css`, with its pairs measured in both themes.
 ## Checking a small phone
 
 There is no automated layout test.
-Run the app on the smallest simulator you support, an iPhone SE or a 320-point-wide Android device, with the longest content the screen can hold, in both themes and with the largest accessibility text size.
+Run the app on the smallest simulator you support, an iPhone SE or a 320-point-wide Android device, with the longest content the screen can hold, in light and with the largest accessibility text size, and look at it once in dark.
 Take a screenshot with `xcrun simctl io booted screenshot` and look at it, rather than trusting a class name.
 
 ## The comparisons

@@ -86,5 +86,5 @@ Show Erik the slices in order, each with what the athlete gets and what it waits
 - Before filing, keep the drafts as files outside the repository, and have a new agent read only those and list what it would have to guess.
   Settle each guess with a fact, a decision already made, or one more question to Erik.
 - Keep Erik's personal goals, Erik's health and anything from `.private/` out of the issue.
-- If a screen still needs a direction, add the `design` label and continue with the [design-then-build skill](../design-then-build/SKILL.md).
+- If a screen still needs a direction, add the `design` label and choose it with steps 1 to 3 of the [design-then-build skill](../design-then-build/SKILL.md) before anyone builds it.
 - Build in a new conversation, from the issue alone, with the [build-pr skill](../build-pr/SKILL.md).
