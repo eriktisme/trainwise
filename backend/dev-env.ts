@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 
-import { defineManifest } from '@evandam93/dev-env'
+import { defineManifest, type Manifest } from '@evandam93/dev-env'
 
 import { connect } from './domain/db/connection'
 import {
@@ -53,6 +53,23 @@ const developerClerk = (): Record<string, string> => {
     CLERK_JWT_KEY: process.env.CLERK_JWT_KEY ?? '',
     CLERK_ISSUER: process.env.CLERK_ISSUER ?? '',
   }
+}
+
+/*
+ * The address of a Postgres already running on the machine, for GitHub's macOS
+ * runners, which cannot run Docker. Unset, dev-env starts one in Docker. Loki
+ * goes too, since only the objectives spec reads it.
+ */
+const RUNNING_POSTGRES = process.env.RUNNING_POSTGRES
+
+const postgresAddress = async (
+  addressOf: (target: string, service: string) => Promise<string>
+): Promise<string> => RUNNING_POSTGRES ?? addressOf('backend', 'postgres')
+
+const containers: Manifest['services'] = {
+  postgres: { kind: 'compose', engine: 'postgres' },
+  // Once on the machine, as Grafana Cloud's Loki stands in for the objectives spec.
+  loki: { kind: 'compose', shared: true },
 }
 
 // Local data only; deployed, Alchemy makes the key.
@@ -177,8 +194,9 @@ export default defineManifest({
   ],
   // Runs before the Workers start on every dev start; a test file migrates its own empty database.
   setup: async ({ ports }) => {
-    if (ports.postgres === undefined) throw new Error('Postgres has no port.')
-    const address = `127.0.0.1:${ports.postgres}`
+    if (RUNNING_POSTGRES === undefined && ports.postgres === undefined)
+      throw new Error('Postgres has no port.')
+    const address = RUNNING_POSTGRES ?? `127.0.0.1:${ports.postgres}`
     const ownerUrl = localOwnerUrl(address)
     await migrateLocal(ownerUrl)
     await setLocalWorkerPassword(ownerUrl)
@@ -199,9 +217,7 @@ export default defineManifest({
   // Marks every test environment, so none ever reaches the real Intervals.icu.
   testSettings: { intervals: 'fake' },
   services: {
-    postgres: { kind: 'compose', engine: 'postgres' },
-    // Once on the machine, as Grafana Cloud's Loki stands in for the objectives spec.
-    loki: { kind: 'compose', shared: true },
+    ...(RUNNING_POSTGRES === undefined ? containers : {}),
     // Before the Workers, whose bindings name its address.
     intervals: {
       kind: 'worker',
@@ -225,7 +241,7 @@ export default defineManifest({
       bindings: async ({ addressOf, settings }) => ({
         // wrangler.json says production, so only a Worker started here turns on what is local-only.
         ENVIRONMENT: 'local',
-        DATABASE_URL: localJobsUrl(await addressOf('backend', 'postgres')),
+        DATABASE_URL: localJobsUrl(await postgresAddress(addressOf)),
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
@@ -273,12 +289,12 @@ export default defineManifest({
       readinessPath: '/health',
       bindings: async ({ addressOf, settings }) => ({
         ENVIRONMENT: 'local',
-        DATABASE_URL: localConsoleUrl(await addressOf('backend', 'postgres')),
+        DATABASE_URL: localConsoleUrl(await postgresAddress(addressOf)),
         HEALTH_DATABASE_URL: localConsoleHealthUrl(
-          await addressOf('backend', 'postgres')
+          await postgresAddress(addressOf)
         ),
         TICKETS_DATABASE_URL: localConsoleTicketsUrl(
-          await addressOf('backend', 'postgres')
+          await postgresAddress(addressOf)
         ),
         ...(settings.sentryDsn === undefined
           ? {}
@@ -295,7 +311,7 @@ export default defineManifest({
       readinessPath: '/health',
       bindings: async ({ addressOf, settings }) => ({
         ENVIRONMENT: 'local',
-        DATABASE_URL: localSupportUrl(await addressOf('backend', 'postgres')),
+        DATABASE_URL: localSupportUrl(await postgresAddress(addressOf)),
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),
@@ -309,7 +325,7 @@ export default defineManifest({
       sources: ['workers/isolation'],
       readinessPath: '/health',
       bindings: async ({ addressOf }) => {
-        const address = await addressOf('backend', 'postgres')
+        const address = await postgresAddress(addressOf)
         return {
           JOBS_DATABASE_URL: localJobsUrl(address),
           API_DATABASE_URL: localWorkerUrl(address),
@@ -326,7 +342,7 @@ export default defineManifest({
       bindings: async ({ addressOf, settings }) => ({
         // wrangler.json says production, so a direct wrangler deploy never turns on the local-only Commands.
         ENVIRONMENT: 'local',
-        DATABASE_URL: localWorkerUrl(await addressOf('backend', 'postgres')),
+        DATABASE_URL: localWorkerUrl(await postgresAddress(addressOf)),
         ...(settings.sentryDsn === undefined
           ? {}
           : { SENTRY_DSN: settings.sentryDsn }),

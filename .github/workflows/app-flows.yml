@@ -1,0 +1,182 @@
+name: App flows
+
+# The app's Maestro flows on an iOS simulator: about ten that cover the main journeys on a pull request that changes the app, and every one each night on master.
+# In light only, as the owner chose; dark is checked by hand.
+# Not a required check until it has been reliable for two weeks, as #661 says.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: app-flows-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+  WRANGLER_SEND_METRICS: 'false'
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  # On Linux, so a pull request that leaves the app alone starts no macOS runner.
+  choose:
+    name: Choose the flows
+    # A fork's pull request gets no secrets, so no flow could sign in.
+    if: github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.shards.outputs.shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: shards
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            tasks=$(.github/scripts/affected-tasks.sh tests)
+            if grep -qFx 'mobile#tests' <<<"$tasks"; then
+              shards=$(jq -nc '[
+                "sign-in plan-draft-review workout move-workout-hold pain",
+                "time-off coach exercise-marks move-workout-offline delete-account"
+              ]')
+            else
+              shards='[]'
+            fi
+          else
+            # Every fifth flow to each runner, since GitHub runs at most five macOS runners at once.
+            shards=$(find mobile/maestro -maxdepth 1 -name '*.yaml' -exec basename {} .yaml \; | sort |
+              jq -Rnc '[inputs] | to_entries | group_by(.key % 5) | map(map(.value) | join(" "))')
+          fi
+          echo "shards=$shards" | tee -a "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+
+  build:
+    name: Build the app
+    needs: choose
+    if: needs.choose.outputs.shards != '[]'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Changes only with the app's native side; its JavaScript comes from the bundler.
+      - id: native
+        working-directory: mobile
+        run: |
+          hash=$(node -e "require('expo/fingerprint').createFingerprintAsync('.', { platforms: ['ios'] }).then(({ hash }) => console.log(hash))")
+          echo "hash=$hash" | tee -a "$GITHUB_OUTPUT"
+      - id: built
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: TrainWise.app.tar
+          key: app-xcode-27.2-${{ steps.native.outputs.hash }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        working-directory: mobile
+        run: |
+          set -o pipefail
+          pnpm exec expo prebuild --platform ios
+          xcodebuild -workspace ios/TrainWise.xcworkspace -scheme TrainWise -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -quiet
+          tar -cf ../TrainWise.app.tar -C ios/build/Build/Products/Debug-iphonesimulator TrainWise.app
+        env:
+          CI: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: TrainWise.app.tar
+          retention-days: 1
+
+  flows:
+    name: Flows ${{ strategy.job-index }}
+    needs: [choose, build]
+    runs-on: xcode-27
+    timeout-minutes: 90
+    environment: app-flows
+    strategy:
+      fail-fast: false
+      matrix:
+        flows: ${{ fromJSON(needs.choose.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Read the Clerk keys
+        run: node mobile/scripts/ci-clerk.mjs
+        env:
+          CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      - name: Start Postgres
+        run: |
+          brew install --quiet postgresql@17
+          bin=$(brew --prefix postgresql@17)/bin
+          "$bin/initdb" --username postgres --auth trust --encoding UTF8 --locale C "$RUNNER_TEMP/postgres" >/dev/null
+          "$bin/pg_ctl" --pgdata "$RUNNER_TEMP/postgres" --log "$RUNNER_TEMP/postgres.log" --options '-h 127.0.0.1 -p 5432' --wait start
+          "$bin/psql" --quiet --host 127.0.0.1 --username postgres --set ON_ERROR_STOP=1 --file backend/domain/db/local-worker-login.sql
+          echo 'RUNNING_POSTGRES=127.0.0.1:5432' >>"$GITHUB_ENV"
+      - name: Start the backend
+        run: pnpm env:start backend
+      - name: Start the simulator
+        run: |
+          device=$(xcrun simctl create app-flows 'iPhone 18 Pro' com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl ui "$device" appearance light
+          echo "DEVICE=$device" >>"$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+      - name: Install the app
+        run: |
+          tar -xf TrainWise.app.tar
+          xcrun simctl install "$DEVICE" TrainWise.app
+      # Bundled once before the flows, which wait 30 seconds for the app to load.
+      - name: Start the bundler
+        run: |
+          nohup pnpm --filter mobile start --port 8081 >"$RUNNER_TEMP/bundler.log" 2>&1 &
+          manifest=$(curl --silent --show-error --fail --retry 60 --retry-delay 2 --retry-all-errors \
+            --header 'expo-platform: ios' http://127.0.0.1:8081/)
+          bundle=$(jq -r .launchAsset.url <<<"$manifest")
+          curl --silent --show-error --fail --max-time 600 --output /dev/null "$bundle"
+      - name: Install Maestro
+        run: |
+          curl --silent --show-error --fail --location --output "$RUNNER_TEMP/maestro.zip" \
+            https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  $RUNNER_TEMP/maestro.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >>"$GITHUB_PATH"
+      - name: Run the flows
+        run: |
+          files=()
+          for flow in $FLOWS; do files+=("maestro/$flow.yaml"); done
+          pnpm --filter mobile e2e --device "$DEVICE" "${files[@]}"
+        env:
+          FLOWS: ${{ matrix.flows }}
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_DISABLE_UPDATE_CHECK: 'true'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
+      - if: failure()
+        run: |
+          mkdir -p flow-results
+          cp -R ~/.maestro/tests flow-results/maestro 2>/dev/null || true
+          cp "$RUNNER_TEMP"/*.log flow-results/ 2>/dev/null || true
+          for log in .dev-env/*/*.log; do [ -f "$log" ] && cp "$log" "flow-results/$(basename "$(dirname "$log")")-$(basename "$log")"; done; true
+      # Each failed flow's screenshot, and what the backend and the bundler said.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flow-results-${{ strategy.job-index }}
+          path: flow-results
+          if-no-files-found: ignore
+          retention-days: 14
