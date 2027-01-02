@@ -41,6 +41,7 @@ Use these rather than composing your own shell.
 | Deploying                         | `backend/README.md`, under Deploying                                         |
 | Running services                  | `@evandam93/dev-env`'s [README](https://github.com/eriktisme/dev-env#readme) |
 | Anything a person sees            | `.claude/skills/visual-craft/SKILL.md`                                       |
+| A feature or idea still vague     | `.claude/skills/grilling/SKILL.md`                                           |
 | A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
 | Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
 | A page of the docs website        | `docs/AGENTS.md` and `.claude/skills/writing-athlete-docs/SKILL.md`          |
