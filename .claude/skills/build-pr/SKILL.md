@@ -1,0 +1,49 @@
+---
+name: build-pr
+description: Takes one TrainWise issue from an open issue to a pull request that is ready to merge, with a worktree, tests, a simulator check, an independent review by a fresh agent and green CI. Use when Erik types /build-pr with an issue number, or asks to build, pick up or ship an issue. Not for a feature that is still vague, which is grilling, and not for reviewing a pull request that exists, which is review-pr.
+argument-hint: <issue number>
+---
+
+# Build a pull request
+
+[`AGENTS.md`](../../../AGENTS.md) holds the rules for a change, under "Done means" and "How to change code".
+This skill puts them in order and adds the step that is easiest to skip: a review by someone who did not write the code.
+
+## 1. Check the issue is ready
+
+- Read the issue and its comments, then what its "Before you start" names.
+- Check that it is not built already, that no open pull request builds it, and that what it waits on is merged.
+- When what the athlete gets or a product decision is open, settle it with the [grilling skill](../grilling/SKILL.md).
+  When a screen has no chosen direction, use the [design-then-build skill](../design-then-build/SKILL.md).
+  A question with a recommended default in the issue is settled by that default.
+
+## 2. Build it
+
+- Follow "Done means" from the worktree up to the open pull request, and commit each piece as it works.
+- Go through the issue's "Done when" line by line before opening it.
+  A line you could not prove is named under "Proof" as not checked.
+
+## 3. Have it reviewed
+
+- Start a new agent, not a fork, since a fork has read your reasoning and tends to agree with it.
+- Give it only this: "Use the review-pr skill on pull request #n", and the path of a checkout it may read.
+  Do not explain the change, defend a choice or say where to look.
+- Keep working on CI failures meanwhile, but push nothing until the review is in, so it describes the code that is there.
+
+## 4. Fix in one round
+
+- Check each finding against the code before you act on it, because a reviewer can be wrong.
+- Fix what is right, and reply on the pull request with the reason for each finding you do not fix.
+- Push the fixes for the review and for CI together, then ask the same reviewer to look again.
+- After three rounds with a blocking finding still open, stop and put the disagreement to Erik through the question prompt.
+
+## 5. Hand it over
+
+It is ready when CI is green and the last review passed on the newest commit.
+A later merge from `master` without conflicts needs green CI, not a new review.
+
+Stop every service and simulator you started, then tell Erik, in a few lines:
+
+- what the athlete can now do;
+- what to try himself, for a screen or a training decision;
+- what was not checked, and what he must do first, such as a deploy.

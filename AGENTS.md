@@ -43,6 +43,8 @@ Use these rather than composing your own shell.
 | Anything a person sees            | `.claude/skills/visual-craft/SKILL.md`                                       |
 | A feature or idea still vague     | `.claude/skills/grilling/SKILL.md`                                           |
 | A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
+| Building an issue                 | `.claude/skills/build-pr/SKILL.md`                                           |
+| Reviewing a pull request          | `.claude/skills/review-pr/SKILL.md`                                          |
 | Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
 | A page of the docs website        | `docs/AGENTS.md` and `.claude/skills/writing-athlete-docs/SKILL.md`          |
 | A season log entry                | `.claude/skills/writing-season-log/SKILL.md`                                 |
@@ -71,7 +73,8 @@ It starts no simulator, so the Maestro flows below are on you.
 6. Open a pull request, ready for review rather than a draft, so CI runs, with a description that follows `.github/pull_request_template.md`.
    Keep it under 250 words, in one-line bullets, so the owner can read it at a glance; write it to a file and pass it with `gh pr create --body-file`.
    Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): show today's workout`, because a squash merge makes the title the commit on `master`.
-7. Wait for every CI check to be green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
+7. Have an agent that did not write the change review it with `.claude/skills/review-pr/SKILL.md`, and fix what it finds.
+8. Wait for every CI check to be green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
    When checks fail, let the whole run finish, fix every failure, and run those tests locally before you push again.
    Each push starts every check from a fresh install, so push once per round of fixes, never once per fix.
 
