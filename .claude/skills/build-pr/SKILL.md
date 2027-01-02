@@ -23,8 +23,9 @@ This skill puts them in order and adds the step that is easiest to skip: a revie
 ## 2. Build it
 
 - Follow "Done means" from the worktree up to the open pull request, and commit each piece as it works.
-- Go through the issue's "Done when" line by line before opening it.
-  A line you could not prove is named under "Proof" as not checked.
+- Go through the issue's "Done when" line by line before opening it, and prove each with the test, flow or command it names.
+  A line only Erik can do, such as a deploy or a check on a real phone, goes under "Before you merge" in the pull request.
+  Any other line you could not prove is not done: finish it, or ask Erik whether it may go.
 - For anything a person sees, run the flows in light, take one dark screenshot of each changed screen, and hold them all to the [visual-craft skill](../visual-craft/SKILL.md) before opening the pull request.
 
 ## 3. Have it reviewed
@@ -52,10 +53,13 @@ A change to Markdown alone skips this step.
 It is ready when CI is green and, unless it is Markdown alone, the last review passed on the newest commit.
 A later merge from `master` without conflicts needs green CI, not a new review.
 
+Then tick each proven line of "Done when" in the issue, and leave Erik's own lines open.
+Do it now, because merging closes the issue.
+
 Stop every service and simulator you started, then tell Erik, in a few lines:
 
 - what the athlete can now do;
 - a screenshot of each new or changed screen, in every state the issue names, such as empty, offline and failed;
 - what Erik should try, for a screen or a training decision;
 - what the reviewer raised that is not on the pull request;
-- what was not checked, and what Erik must do first, such as a deploy.
+- what was not checked, and every line of "Done when" that is Erik's, with when to do it: before the merge, after the deploy or the next morning.

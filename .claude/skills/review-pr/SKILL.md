@@ -32,6 +32,7 @@ It runs in the background for minutes, so meanwhile check what it does not know 
 
 - **The issue.**
   Is each "Done when" line true, and does a test or flow prove it?
+  A line only Erik can do is listed under "Before you merge" instead.
   Is anything built that the issue left out?
 - **The athlete's odd days.**
   Walk the change through pain, illness, time off, a missed Workout, two sessions in a day, a race, a plan approved late, a Draft still waiting, little history, offline and another time zone.
