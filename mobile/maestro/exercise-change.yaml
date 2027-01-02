@@ -2,8 +2,13 @@
 # The Coach drafts such a Proposal on the server, so the development build's /changes screen asks the local API for one with draftTestProposal.
 appId: dev.trainwise.app
 ---
-# Leaves the Athlete with an approved Season Plan, on the Plan tab.
-- runFlow: plan.yaml
+# A plan holds strength sessions only for an Athlete who trains strength.
+- runFlow: subflows/strength-with-hevy.yaml
+# The bell is on the tabs, not on the Workout this leaves open.
+- scrollUntilVisible:
+    element: Back to Week
+    direction: UP
+- tapOn: Back to Week
 - runFlow: subflows/no-proposal-waiting.yaml
 - runFlow:
     file: subflows/propose-a-change.yaml

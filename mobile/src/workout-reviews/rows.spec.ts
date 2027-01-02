@@ -34,6 +34,7 @@ const turn = (id: string, outcome: CoachTurn['outcome']): CoachTurn => ({
   question: 'What stood out in this Workout',
   answer: outcome === 'answered' ? 'It was cut short. Keep tomorrow easy.' : '',
   outcome,
+  stopped: false,
   tools: ['activities'],
   proposalIds: [],
   painDrafts: [],

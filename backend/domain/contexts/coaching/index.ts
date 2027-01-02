@@ -204,8 +204,16 @@ export const askCoach = (
   message: Asked,
   emit: Emit,
   now: Date = new Date()
-): Promise<CoachEnding> =>
+): Promise<CoachEnding | 'stopped'> =>
   ask(coachPortsOf(asAthlete, services, message.id, now), message, emit)
+
+/**
+ * Stops the Coach answering one of the Athlete's messages: the request
+ * answering it calls the model no more and keeps it unanswered. False when
+ * nothing answers it any more.
+ */
+export const stopCoach = (asAthlete: AsAthlete, id: string): Promise<boolean> =>
+  postgresCoachTurns(asAthlete).stop(id)
 
 /**
  * Whether sending this message calls the model: it is new, or the request

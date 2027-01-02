@@ -130,8 +130,8 @@ export const OBJECTIVES: readonly Objective[] = [
     lines: [
       {
         event: OBJECTIVE_EVENTS.coachAnswered,
-        // A turn the Spend Cap stopped is the cap working.
-        counted: `outcome!="over cap" and ${REAL_ATHLETE}`,
+        // A turn the Spend Cap stopped is the cap working, and one the Athlete stopped is their choice.
+        counted: `outcome!~"over cap|stopped" and ${REAL_ATHLETE}`,
         bad: 'outcome!="answered"',
       },
     ],

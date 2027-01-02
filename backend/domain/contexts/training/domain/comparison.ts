@@ -196,12 +196,109 @@ const byTime = (
   })
 }
 
+/** Neighbours in order that are all work, or all not. */
+interface Stretch<T> {
+  readonly work: boolean
+  readonly items: readonly T[]
+}
+
+const stretchesOf = <T extends { readonly kind: string }>(
+  items: readonly T[]
+): Stretch<T>[] => {
+  const stretches: { work: boolean; items: T[] }[] = []
+  for (const item of items) {
+    const work = item.kind === 'work'
+    const last = stretches.at(-1)
+    if (last?.work === work) last.items.push(item)
+    else stretches.push({ work, items: [item] })
+  }
+  return stretches
+}
+
+const secondsOf = (items: readonly { readonly seconds: number }[]): number =>
+  items.reduce((sum, item) => sum + item.seconds, 0)
+
+// Work under half or over one and a half times a repeat's time is not that repeat, but laps that say nothing of it.
+const SHORTEST_REPEAT = 0.5
+const LONGEST_REPEAT = 1.5
+
+// Whether as many parts as steps are those steps, rather than as many laps by chance.
+const lineUp = (
+  steps: readonly PlannedStep[],
+  parts: readonly ActivityInterval[]
+): boolean => {
+  if (steps.length !== parts.length) return false
+  const pairs = steps.flatMap((step, index) => {
+    const part = parts[index]
+    return part === undefined ? [] : [{ step, part }]
+  })
+  return (
+    pairs.every(
+      ({ step, part }) =>
+        step.kind === 'steady' ||
+        (step.kind === 'work') === (part.kind === 'work')
+    ) ||
+    pairs.every(
+      ({ step, part }) =>
+        part.seconds >= step.seconds * SHORTEST_REPEAT &&
+        part.seconds <= step.seconds * LONGEST_REPEAT
+    )
+  )
+}
+
+/*
+ * Pairs each stretch of planned steps with the stretch of the Activity that
+ * carried it out, in order, or null when the work the Provider told apart
+ * cannot be the planned repeats, as when a stop splits a watch's laps. A
+ * repeat left out has no parts, and one on top of the plan belongs to none.
+ */
+const pairStretches = (
+  steps: readonly PlannedStep[],
+  parts: readonly ActivityInterval[]
+):
+  | { steps: Stretch<PlannedStep>; parts: readonly ActivityInterval[] }[]
+  | null => {
+  const planned = stretchesOf(steps)
+  const done = stretchesOf(parts)
+  const repeats = planned.filter((stretch) => stretch.work)
+  const work = done.filter((stretch) => stretch.work)
+  const lastRepeat = repeats.at(-1)
+  if (lastRepeat === undefined) return null
+  const extra = work.length > repeats.length
+  if (extra && repeats.length === 1) return null
+  const areRepeats = work.every((stretch, index) => {
+    const share =
+      secondsOf(stretch.items) / secondsOf((repeats[index] ?? lastRepeat).items)
+    return share <= LONGEST_REPEAT && (!extra || share >= SHORTEST_REPEAT)
+  })
+  if (!areRepeats) return null
+  // Where the planned and the done stretches each start with work or not decides how far apart their places are.
+  const shift =
+    Number(done[0]?.work === false) - Number(planned[0]?.work === false)
+  return planned.map((stretch, index) => {
+    const isLast = index === planned.length - 1
+    const at = isLast && !stretch.work ? done.length - 1 : index + shift
+    const match = done[at]
+    const isEnd = at === done.length - 1
+    return {
+      steps: stretch,
+      parts:
+        match === undefined ||
+        match.work !== stretch.work ||
+        // What follows the last repeat done is the cool-down, not the recovery before one left out.
+        (!stretch.work && isEnd && !isLast)
+          ? []
+          : match.items,
+    }
+  })
+}
+
 /*
  * Pairs each planned step with the part of the Activity that carried it
- * out: one step with the whole Activity, steps one for one when the
- * Provider told apart as many parts as were planned, each planned repeat
- * with the next part done as work when it told work from rest, and
- * otherwise each step with its stretch of the Activity.
+ * out: one step with the whole Activity, steps one for one when the parts
+ * line up with them, each repeat and what lies between with its own parts
+ * when the Provider told the repeats apart, and otherwise each step with
+ * its stretch of the Activity.
  */
 const compareSteps = (
   steps: readonly PlannedStep[],
@@ -212,20 +309,17 @@ const compareSteps = (
     return [compareStep(only, activity)]
   const intervals = partsOf(activity)
   if (intervals === null || steps.length === 0) return null
-  if (intervals.length === steps.length)
+  if (lineUp(steps, intervals))
     return steps.map((step, index) => {
       const part = intervals[index]
       return part === undefined ? notDone(step) : compareStep(step, part)
     })
-  if (!toldApart(intervals)) return byTime(steps, intervals)
-  const work = intervals.filter((part) => part.kind === 'work')
-  let next = 0
-  return steps.map((step) => {
-    if (step.kind !== 'work') return notDone(step)
-    const part = work[next]
-    next += 1
-    return part === undefined ? notDone(step) : compareStep(step, part)
-  })
+  const stretches = toldApart(intervals)
+    ? pairStretches(steps, intervals)
+    : null
+  return stretches === null
+    ? byTime(steps, intervals)
+    : stretches.flatMap((stretch) => byTime(stretch.steps.items, stretch.parts))
 }
 
 export const workRepeatsOf = (workout: PlannedWorkout): number =>
@@ -256,12 +350,9 @@ export const compare = (
   const steps = compareSteps(workout.steps, activity)
   if (workout.seconds === null)
     return { completion: 'completed', time: null, trainingLoad: null, steps }
-  const repeatsDone = workDoneIn(activity)
   const short =
     activity.seconds < workout.seconds * COMPLETED_SHARE ||
-    (repeatsDone !== null &&
-      workRepeatsOf(workout) > 1 &&
-      repeatsDone < workRepeatsOf(workout))
+    (steps ?? []).some((step) => step.kind === 'work' && step.time === null)
   return {
     completion: short ? 'partly-completed' : 'completed',
     time: amount(workout.seconds, activity.seconds),

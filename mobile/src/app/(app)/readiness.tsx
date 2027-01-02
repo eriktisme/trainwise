@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router'
+import { View } from 'react-native'
 import { useAppleHealth } from '@/apple-health/apple-health'
 import { conditionOf } from '@/condition/condition'
 import { readTraining, TRAINING_TABLES } from '@/condition/training'
@@ -20,7 +21,9 @@ import { LastUpdatedLine } from '@/update/last-updated-line'
 import { screenState } from '@/update/screen-state'
 import { UpdateFailed } from '@/update/update-failed'
 import { Screen } from '@/ui/screen'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
+import { Waiting } from '@/ui/waiting'
+import { EmptyState, ErrorState } from '@/ui/states'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
 /** Readiness, part by part, against the Athlete's Usual Range, read from the phone so it opens offline. */
@@ -40,25 +43,39 @@ export default function ReadinessScreen() {
     const state = screenState(false, update)
     return (
       <Screen title="Readiness" back={back}>
-        {state === 'loading' ? (
-          <LoadingState label="Bringing in your Readiness" />
-        ) : state === 'offline' ? (
-          <ErrorState
-            title="No signal yet"
-            message="TrainWise needs signal once to bring in your Readiness. After that it opens on this phone with no signal."
-            onRetry={retry}
-          />
-        ) : state === 'failed' ? (
-          <UpdateFailed
-            title="Your Readiness did not come in"
-            onRetry={retry}
-          />
-        ) : (
-          <EmptyState
-            title="No Readiness yet"
-            message="Readiness comes with the next update, from your sleep, resting heart rate, HRV and Form."
-          />
-        )}
+        <Waiting
+          waiting={state === 'loading'}
+          placeholder={
+            <Placeholder label="Bringing in your Readiness">
+              <View className="gap-4">
+                <PlaceholderBlock className="h-8 w-40" />
+                <PlaceholderBlock className="h-4 w-60" />
+                <PlaceholderBlock className="h-24 w-full" />
+                <PlaceholderBlock className="h-24 w-full" />
+                <PlaceholderBlock className="h-24 w-full" />
+              </View>
+            </Placeholder>
+          }
+          longer="Bringing in your Readiness is taking longer than usual. It shows here once it arrives."
+        >
+          {state === 'offline' ? (
+            <ErrorState
+              title="No signal yet"
+              message="TrainWise needs signal once to bring in your Readiness. After that it opens on this phone with no signal."
+              onRetry={retry}
+            />
+          ) : state === 'failed' ? (
+            <UpdateFailed
+              title="Your Readiness did not come in"
+              onRetry={retry}
+            />
+          ) : (
+            <EmptyState
+              title="No Readiness yet"
+              message="Readiness comes with the next update, from your sleep, resting heart rate, HRV and Form."
+            />
+          )}
+        </Waiting>
       </Screen>
     )
   }

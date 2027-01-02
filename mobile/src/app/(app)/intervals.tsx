@@ -8,6 +8,8 @@ import { useProviderBackLink } from '@/providers/back-link'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
+import { Placeholder, PlaceholderBlock } from '@/ui/placeholder'
+import { Waiting } from '@/ui/waiting'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 
@@ -23,6 +25,9 @@ export default function IntervalsScreen() {
     false
   )
 
+  const checking =
+    state.status === 'checking' || (busy && state.status === 'unknown')
+
   return (
     <View testID="intervals" className="flex-1 bg-background">
       <Screen title="Intervals.icu" {...backLink}>
@@ -32,11 +37,24 @@ export default function IntervalsScreen() {
             message="Nothing changed. This is usually brief, so try again in a minute."
           />
         ) : null}
-        <Connection
-          state={state}
-          busy={busy}
-          act={(action) => startTransition(() => act(action))}
-        />
+        <Waiting
+          waiting={checking}
+          placeholder={
+            <Placeholder label="Checking Intervals.icu">
+              <View className="gap-2 rounded-xl bg-surface p-4">
+                <PlaceholderBlock className="h-5 w-32" />
+                <PlaceholderBlock className="h-4 w-48" />
+              </View>
+            </Placeholder>
+          }
+          longer="Intervals.icu's status is taking longer than usual. It fills in by itself."
+        >
+          <Connection
+            state={state}
+            busy={busy}
+            act={(action) => startTransition(() => act(action))}
+          />
+        </Waiting>
         <Text variant="caption">{INTERVALS_ACCESS}</Text>
       </Screen>
     </View>
@@ -52,8 +70,7 @@ function Connection({
   readonly busy: boolean
   readonly act: (action: Action) => void
 }) {
-  if (state.status === 'checking' || (busy && state.status === 'unknown'))
-    return <LoadingState label="Checking Intervals.icu" />
+  if (state.status === 'checking') return null
   // Without an answer the connection may well be fine, so offering to connect would mislead.
   if (state.status === 'unknown')
     return (

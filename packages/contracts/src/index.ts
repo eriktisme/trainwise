@@ -64,6 +64,7 @@ export {
   CoachEvent,
   CoachOutcome,
   CoachTool,
+  CoachStopped,
   CoachTurn,
 } from './coach'
 export {
