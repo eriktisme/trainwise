@@ -1,5 +1,6 @@
 import type { AccessEnded } from '@repo/contracts'
 
+import { gotNoAnswer, type NoAnswer } from '@/api/status'
 import { readConsents } from '@/consents/rows'
 import { formatLongDay } from '@/format/format'
 import { readUpdate } from '@/update/state'
@@ -14,7 +15,7 @@ export type CoachStatus =
   | { readonly kind: 'ended'; readonly what: AccessEnded }
   /** The Athlete has not turned the Coach on, so nothing goes to Anthropic. */
   | { readonly kind: 'off' }
-  | { readonly kind: 'offline' }
+  | { readonly kind: 'offline'; readonly why: NoAnswer }
   /** This month's limit is reached; `until` is the day it answers again, YYYY-MM-DD. */
   | { readonly kind: 'paused'; readonly until: string }
 
@@ -24,7 +25,7 @@ export const readStatusInputs = (db: PhoneDatabase) => ({
   on: readConsents(db).coach === true,
 })
 
-/** Whether the Coach can answer on `today`, YYYY-MM-DD: not once their access ended, before the Athlete turns it on, with no signal, nor once this month's limit is reached. */
+/** Whether the Coach can answer on `today`, YYYY-MM-DD: not once their access ended, before the Athlete turns it on, while TrainWise cannot be reached, nor once this month's limit is reached. */
 export const statusOf = (
   { update, newest, on }: ReturnType<typeof readStatusInputs>,
   today: string,
@@ -34,7 +35,10 @@ export const statusOf = (
   if (ended !== undefined) return { kind: 'ended', what: ended }
   if (!on) return { kind: 'off' }
   if (until !== undefined) return { kind: 'paused', until }
-  return update?.failure === 'offline' ? { kind: 'offline' } : { kind: 'ready' }
+  const failure = update?.failure
+  return gotNoAnswer(failure)
+    ? { kind: 'offline', why: failure }
+    : { kind: 'ready' }
 }
 
 /** The day the Coach answers again, such as "Friday 1 January". */

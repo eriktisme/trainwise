@@ -1400,7 +1400,7 @@ const INSIGHT_SHEETS: readonly {
   },
   {
     title: 'Offline',
-    status: { kind: 'offline' },
+    status: { kind: 'offline', why: 'offline' },
     insight: STANDING_INSIGHTS[0],
   },
   {
@@ -1613,7 +1613,7 @@ const SAMPLE_WORKOUT_REVIEW: WorkoutReviewView = {
 const SAMPLE_REVIEWS = [
   {
     title: 'Kept, a change waiting',
-    offline: false,
+    noAnswer: undefined,
     shown: sampleReview(
       {},
       {
@@ -1625,7 +1625,7 @@ const SAMPLE_REVIEWS = [
   },
   {
     title: 'Not kept, nothing waiting',
-    offline: false,
+    noAnswer: undefined,
     shown: sampleReview({
       kept: false,
       doneLoad: 264,
@@ -1635,7 +1635,7 @@ const SAMPLE_REVIEWS = [
   },
   {
     title: 'Kept inside time off, offline',
-    offline: true,
+    noAnswer: 'offline',
     shown: sampleReview(
       {
         plannedLoad: 230,
@@ -2454,11 +2454,11 @@ export default function Gallery() {
             {SAMPLE_WINS.slice(0, 1).map((win) => (
               <WinRow key={win.id} win={win} onOpen={undefined} />
             ))}
-            {SAMPLE_REVIEWS.map(({ title, shown, offline }) => (
+            {SAMPLE_REVIEWS.map(({ title, shown, noAnswer }) => (
               <View key={title} className="gap-2">
                 <Text variant="caption">{title}</Text>
                 <View className="rounded-2xl border border-border p-4">
-                  <WeeklyReviewContent shown={shown} offline={offline} />
+                  <WeeklyReviewContent shown={shown} noAnswer={noAnswer} />
                 </View>
               </View>
             ))}
@@ -2882,6 +2882,7 @@ const GALLERY_PAYWALLS: readonly PaywallState[] = [
   { title: 'Failed', outcome: 'failed' },
   { title: 'Not seen yet', outcome: 'unclear' },
   { title: 'Offline', offer: 'offline' },
+  { title: 'TrainWise not reached', offer: 'unreachable' },
   { title: 'Had a trial before', offer: { ...GALLERY_OFFER, trial: false } },
   {
     title: 'Subscribing again',
@@ -2935,7 +2936,7 @@ function PaywallSample({
         onTerms={nothing}
         onPrivacy={nothing}
       />
-      {offer === 'offline' ? null : (
+      {offer === 'offline' || offer === 'unreachable' ? null : (
         <PaywallFooter
           plan={plan}
           trial={trial}

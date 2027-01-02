@@ -63,15 +63,22 @@ describe('downloading everything', () => {
     expect(stuck.did).toEqual(['write', 'remove'])
   })
 
-  it('tells no signal from a budget spent and from TrainWise failing', async () => {
+  it('tells no answer from a budget spent and from TrainWise failing', async () => {
     const answers = (
-      ['offline', 'rate limited', 'failed', 'signed out'] as const
+      [
+        'offline',
+        'unreachable',
+        'rate limited',
+        'failed',
+        'signed out',
+      ] as const
     ).map((reason) =>
       shareDataCopy(phone([], { receive: async () => ({ ok: false, reason }) }))
     )
 
     expect(await Promise.all(answers)).toEqual([
       'offline',
+      'unreachable',
       'too many',
       'failed',
       'failed',

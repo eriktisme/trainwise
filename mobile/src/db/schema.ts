@@ -228,6 +228,7 @@ export const updateState = sqliteTable(
       enum: [
         'not configured',
         'offline',
+        'unreachable',
         'signed out',
         'rate limited',
         'rejected',

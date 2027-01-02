@@ -11,4 +11,4 @@ appId: dev.trainwise.app
       text: TrainWise
     timeout: 30000
 - assertNotVisible:
-    text: '(Offline|Could not update).*'
+    text: "(No connection|TrainWise can't be reached|Could not update).*"

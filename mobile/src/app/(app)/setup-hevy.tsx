@@ -2,9 +2,9 @@ import { Redirect, router } from 'expo-router'
 import { startTransition, useActionState } from 'react'
 import { ScrollView, View } from 'react-native'
 
-import type { NotConnected } from '@/providers/approval'
 import { useHevy } from '@/providers/hevy'
-import { HEVY_ACCESS, HEVY_WHY_NOT } from '@/providers/hevy-settings'
+import { HEVY_ACCESS, hevyWhyNot } from '@/providers/hevy-settings'
+import type { NotDone } from '@/providers/why-not'
 import { Button } from '@/ui/button'
 import { ErrorState, LoadingState } from '@/ui/states'
 import { StepProgress } from '@/ui/step-progress'
@@ -16,13 +16,15 @@ import { Text } from '@/ui/text'
  * connected later from Connections in the account menu.
  */
 export default function SetupHevyScreen() {
-  const { state, connect } = useHevy()
-  const [notConnected, connectNow, connecting] = useActionState<
-    NotConnected | undefined
-  >(() => connect(), undefined)
+  const { state, standing, connect } = useHevy()
+  const [outcome, connectNow, connecting] = useActionState<NotDone | undefined>(
+    () => connect(),
+    undefined
+  )
   if (state.status === 'connected') return <Redirect href="/setup-exercises" />
+  const notConnected = standing(outcome)
   const whyNot =
-    notConnected === undefined ? undefined : HEVY_WHY_NOT[notConnected]
+    notConnected === undefined ? undefined : hevyWhyNot(notConnected)
 
   return (
     <View testID="setup-hevy" className="flex-1 bg-background pt-safe pb-safe">

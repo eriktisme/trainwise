@@ -47,7 +47,7 @@ import { Screen } from '@/ui/screen'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { PlaceholderBlock } from '@/ui/placeholder'
 import { PlanWaiting } from '@/plan/plan-waiting'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { EmptyState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { OUTBOX_TABLES } from '@/outbox/outbox'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
@@ -251,7 +251,7 @@ function NoPlan({
       <View testID="plan-drafting" className="gap-2">
         <LoadingState label="Drafting your season plan" />
         <Text variant="caption">
-          It arrives with the next update, once your phone has signal.
+          It arrives with the next update, once this phone can reach TrainWise.
         </Text>
       </View>
     )
@@ -268,15 +268,10 @@ function NoPlan({
         </View>
       }
     >
-      {state === 'offline' ? (
-        <ErrorState
-          title="No signal yet"
-          message="TrainWise needs signal once to bring in your season plan. After that it stays on this phone."
-          onRetry={retry}
-        />
-      ) : state === 'failed' ? (
+      {state === 'failed' ? (
         <UpdateFailed
           title="Your season plan did not come in"
+          what="your season plan"
           onRetry={retry}
         />
       ) : (

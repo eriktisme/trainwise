@@ -95,8 +95,8 @@ export function SubscriptionView({
       {needsStore && offline ? (
         <View testID="subscription-offline">
           <ErrorState
-            title="No signal"
-            message={`This is what TrainWise last knew. Managing your subscription in ${storeName} needs signal.`}
+            title="No connection"
+            message={`This is what TrainWise last knew. Managing your subscription in ${storeName} needs one.`}
           />
         </View>
       ) : null}

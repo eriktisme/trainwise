@@ -57,7 +57,7 @@ import {
   PlaceholderRows,
 } from '@/ui/placeholder'
 import { Waiting } from '@/ui/waiting'
-import { EmptyState, ErrorState } from '@/ui/states'
+import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import {
   PAIN_REPORT_TABLES,
@@ -110,15 +110,10 @@ export default function RaceWeekScreen() {
           }
           longer="Bringing in your race week is taking longer than usual. It shows here once it arrives."
         >
-          {state === 'offline' ? (
-            <ErrorState
-              title="No signal yet"
-              message="TrainWise needs signal once to bring in your race week. After that it stays on this phone."
-              onRetry={retry}
-            />
-          ) : state === 'failed' ? (
+          {state === 'failed' ? (
             <UpdateFailed
               title="Your race week did not come in"
+              what="your race week"
               onRetry={retry}
             />
           ) : (

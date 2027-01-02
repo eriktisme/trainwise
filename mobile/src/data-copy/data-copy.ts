@@ -1,9 +1,10 @@
 import { DATA_COPY_END } from '@repo/contracts'
 
 import type { ApiResult } from '@/api/client'
+import { gotNoAnswer, type NoAnswer } from '@/api/status'
 
 /** Why no Data Copy was shared; `too many` is a budget spent, which a minute gives back. */
-export type NotCopied = 'offline' | 'too many' | 'failed'
+export type NotCopied = NoAnswer | 'too many' | 'failed'
 
 export interface CopyPorts {
   /** Asks TrainWise for the Data Copy and hands over each piece as it arrives. */
@@ -37,9 +38,9 @@ export const shareDataCopy = async (
     })
     if (!received.ok) {
       if (received.reason === 'rate limited') return 'too many'
-      // One that broke off part-way had signal, so it is not said to be offline.
-      return received.reason === 'offline' && arrived === 0
-        ? 'offline'
+      // One that broke off part-way had an answer, so it is not said to have had none.
+      return gotNoAnswer(received.reason) && arrived === 0
+        ? received.reason
         : 'failed'
     }
     if (ending !== DATA_COPY_END) return 'failed'

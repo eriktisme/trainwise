@@ -19,7 +19,7 @@ const phone = ({
   readonly days: readonly string[]
   readonly raised?: string | null
   readonly on?: boolean
-  readonly failure?: 'offline' | null
+  readonly failure?: 'offline' | 'unreachable' | null
 }) => {
   const db = drizzle({ client: new Database(':memory:') })
   migrate(db, {
@@ -105,14 +105,17 @@ describe('the month’s limit on the phone', () => {
     })
   })
 
-  it('never says to ask again with no signal, with the Coach off, once access ended, or under a turn the Athlete never asked for', () => {
+  it('never says to ask again while TrainWise cannot be reached, with the Coach off, once access ended, or under a turn the Athlete never asked for', () => {
     const days = ['2026-12-20']
     const { words: offline } = phone({ days, failure: 'offline' })('2027-01-02')
+    const { words: unreachable } = phone({ days, failure: 'unreachable' })(
+      '2027-01-02'
+    )
     const { words: off } = phone({ days, on: false })('2027-01-02')
 
     const { words: ended } = phone({ days })('2027-01-02', 'free time ended')
 
-    for (const words of [offline, off, ended])
+    for (const words of [offline, unreachable, off, ended])
       expect(words).toEqual([{ title: HAD }])
     expect(phone({ days })('2027-01-02').own.next).toBeUndefined()
   })

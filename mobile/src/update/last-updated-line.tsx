@@ -1,6 +1,7 @@
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
+import { CANNOT_REACH_CHANGES_KEPT } from '@/api/no-answer'
 import type { Database } from '@/db/database'
 import { useLiveQuery } from '@/db/live-query'
 import { outbox, updateState } from '@/db/schema'
@@ -23,15 +24,23 @@ const readLine = (db: Database) => {
 const TABLES = [updateState, outbox]
 
 /**
- * Offline or an Update that failed, in the caution colour, on a line of its
+ * No answer or an Update that failed, in the caution colour, on a line of its
  * own that fades in, since it lasts and the Athlete needs it; nothing while
- * all is well.
+ * all is well. Home says why TrainWise cannot be reached in its content, so
+ * `onHome` leaves that out here.
  */
-export function ProblemLine({ className }: { readonly className?: string }) {
+export function ProblemLine({
+  className,
+  onHome = false,
+}: {
+  readonly className?: string
+  readonly onHome?: boolean
+}) {
   const { state } = useLiveQuery(readLine, TABLES)
   const still = useReduceMotion()
   const status = statusLineOf(state)
   if (status === undefined) return null
+  if (onHome && state?.failure === 'unreachable') return null
   return (
     <Animated.View
       style={fadeIn(still)}
@@ -50,6 +59,43 @@ export function ProblemLine({ className }: { readonly className?: string }) {
         className="flex-1"
       >
         {status.line}
+      </Text>
+    </Animated.View>
+  )
+}
+
+/**
+ * That TrainWise cannot be reached, in whole, on Home and the Connections'
+ * screens: it scrolls with the content, as three lines pinned under the bar
+ * would cover it at the largest text sizes. Before the first Update, today's
+ * plan says it on Home instead.
+ */
+export function CannotReachNotice({
+  className,
+}: {
+  readonly className?: string
+}) {
+  const { state } = useLiveQuery(readLine, TABLES)
+  const still = useReduceMotion()
+  if (state?.failure !== 'unreachable' || state.updatedAt === null) return null
+  return (
+    <Animated.View
+      style={fadeIn(still)}
+      className={`flex-row items-start gap-1.5 ${className ?? ''}`}
+    >
+      <Icon
+        name="offline"
+        size={14}
+        line="caption"
+        colorClassName="accent-caution"
+      />
+      <Text
+        testID="cannot-reach"
+        variant="caption"
+        tone="caution"
+        className="flex-1"
+      >
+        {CANNOT_REACH_CHANGES_KEPT}
       </Text>
     </Animated.View>
   )

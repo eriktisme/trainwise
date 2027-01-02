@@ -1,7 +1,9 @@
 // Runs Maestro with this checkout's local API, fake Intervals.icu, fake RevenueCat and bundler, whose ports dev-env and Expo pick, so a flow can make a watch sync or a subscription end.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
 import { readdirSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { join, resolve } from 'node:path'
 
 import { deleteUser, developmentKey, testUsers } from './clerk-test-users.mjs'
@@ -88,6 +90,15 @@ const theme =
     ? ['-e', `THEME=${appearance}`]
     : []
 
+// Takes connections and never answers, like a network that blocks TrainWise: the system accepts them while this script waits for Maestro.
+// The app hanging up is no error here.
+const silent = createServer((socket) => socket.on('error', () => {})).listen(
+  0,
+  '127.0.0.1'
+)
+await once(silent, 'listening')
+const silentUrl = `http://127.0.0.1:${silent.address().port}`
+
 // Names this run in the address of each User a flow signs up, through maestro/scripts/test-address.js, so the run deletes only its own.
 const runTag = `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`
 // Stopping the run stops Maestro, but this script carries on, to delete the run's test Users below.
@@ -107,6 +118,8 @@ const maestro = (tags, flows = args.length === 0 ? ['maestro'] : args) =>
       `REVENUECAT_URL=${services.revenuecat.url}`,
       '-e',
       `RUN_TAG=${runTag}`,
+      '-e',
+      `SILENT_URL=${silentUrl}`,
       ...bundler,
       ...theme,
       ...flows,

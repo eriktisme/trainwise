@@ -1,4 +1,5 @@
 import type { ApiResult } from '@/api/client'
+import { gotNoAnswer, type NoAnswer } from '@/api/status'
 
 /**
  * Where deleting the account has got: `start` names what goes, and `failed`
@@ -9,7 +10,11 @@ import type { ApiResult } from '@/api/client'
 export type Erasing =
   | { readonly step: 'start' }
   | { readonly step: 'erased' }
-  | { readonly step: 'failed'; readonly reason: 'offline' | 'synthetic' }
+  | {
+      readonly step: 'failed'
+      /** `unsure` once it was sent and no answer came: some or all of it may be gone. */
+      readonly reason: NoAnswer | 'unsure' | 'synthetic'
+    }
   | {
       readonly step: 'failed'
       /** Sending again finishes it, after the seconds the API asked for, if it named any. */
@@ -22,8 +27,10 @@ export type ErasingIntent = 'cancel' | 'erase'
 export const START: Erasing = { step: 'start' }
 
 export interface ErasingPorts {
-  /** Whether the phone has a connection now; erasing needs one, so nothing is sent without it. */
-  readonly online: () => Promise<boolean>
+  /** Why TrainWise cannot be reached now, if it cannot; nothing is sent then, so nothing is half done. */
+  readonly whyNotReached: () => Promise<NoAnswer | undefined>
+  /** Whether an earlier try was sent, which this phone remembers. */
+  readonly begun: () => boolean
   /** Stops syncing and remembers the erasure began, before anything is sent. */
   readonly begin: () => void
   /** Sends `DELETE /v1/me`, which answers once nothing of the account is left. */
@@ -51,7 +58,9 @@ export const nextErasing = async (
     ports.keep()
     return START
   }
-  if (!(await ports.online())) return { step: 'failed', reason: 'offline' }
+  const notReached = await ports.whyNotReached()
+  if (notReached !== undefined)
+    return { step: 'failed', reason: ports.begun() ? 'unsure' : notReached }
   ports.begin()
   const erased = await ports.erase()
   // A lost answer leaves the session gone, so only Clerk's word that it is gone counts as erased.
@@ -66,7 +75,7 @@ export const nextErasing = async (
     ports.keep()
     return { step: 'failed', reason: 'synthetic' }
   }
-  if (erased.reason === 'offline') return { step: 'failed', reason: 'offline' }
+  if (gotNoAnswer(erased.reason)) return { step: 'failed', reason: 'unsure' }
   return unavailable(erased.retryAfterSeconds)
 }
 

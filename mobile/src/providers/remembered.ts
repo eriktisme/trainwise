@@ -25,23 +25,3 @@ export const rememberedConnection = (db: PhoneDatabase): Status | undefined =>
     .from(schema.intervalsConnection)
     .where(eq(schema.intervalsConnection.id, ROW_ID))
     .get()?.status
-
-const LABELS: Record<Status, string> = {
-  connected: 'Connected',
-  lost: 'Connection lost',
-  'not connected': 'Not connected',
-}
-
-/**
- * What Home's Intervals.icu row says: TrainWise's answer, or with no answer
- * the last one this phone had, or nothing if it never had one.
- */
-export const connectionLabel = (
-  status: 'checking' | 'unknown' | Status,
-  remembered: Status | undefined
-): string | undefined => {
-  if (status !== 'checking' && status !== 'unknown') return LABELS[status]
-  return status === 'unknown' && remembered !== undefined
-    ? LABELS[remembered]
-    : undefined
-}

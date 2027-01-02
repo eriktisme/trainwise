@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native'
 
+import { CANNOT_REACH } from '@/api/no-answer'
 import { Icon } from '@/ui/icon'
 import { lineHeight } from '@/ui/layout'
 import { Stacking } from '@/ui/stacking'
@@ -49,12 +50,16 @@ function Unavailable({
       <View className="flex-1 gap-0.5">
         <Text className="text-md font-medium">
           {offline
-            ? 'The Coach needs a connection to answer.'
+            ? status.why === 'unreachable'
+              ? CANNOT_REACH
+              : 'The Coach needs a connection to answer.'
             : `The Coach answers again on ${resumeDay(status.until)}.`}
         </Text>
         <Text variant="caption">
           {offline
-            ? 'Nothing is sent until then. Your conversations and changes waiting still open.'
+            ? status.why === 'unreachable'
+              ? 'Ask once it can. Your conversations and changes waiting still open.'
+              : 'Nothing is sent until then. Your conversations and changes waiting still open.'
             : 'It has reached this month’s limit. Your plan, changes waiting and Something hurts work as usual.'}
         </Text>
       </View>

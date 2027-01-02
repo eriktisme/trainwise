@@ -1,5 +1,7 @@
 import type { Interruption } from '@repo/contracts'
 
+import { CANNOT_REACH } from '@/api/no-answer'
+import { gotNoAnswer, type NoAnswer } from '@/api/status'
 import type { TimeOffDraftAnswer } from '@/db/schema'
 
 /** What the card for time off the Coach drafted shows on this phone. */
@@ -42,7 +44,7 @@ export type Redraft =
   | 'arrived'
   /** It came and is no longer the Draft that waits: accepted, declined or replaced. */
   | 'done'
-  | 'offline'
+  | NoAnswer
   | 'failed'
   | 'refused'
 
@@ -81,7 +83,7 @@ export const redraftOf = ({
   if (sending.status === 'refused') return 'refused'
   // Rate limited is a short wait the next Update ends, as Last updated treats it.
   if (failure === null || failure === 'rate limited') return 'waiting'
-  return failure === 'offline' ? 'offline' : 'failed'
+  return gotNoAnswer(failure) ? failure : 'failed'
 }
 
 export const REDRAFT_WORDS: Readonly<
@@ -89,7 +91,8 @@ export const REDRAFT_WORDS: Readonly<
 > = {
   done: 'TrainWise drafted your plan again with it. The Plan tab shows your plan.',
   offline:
-    'No signal. Your time off is saved on this phone, and TrainWise drafts your plan again once you are back online.',
+    'No connection. Your time off is saved on this phone, and TrainWise drafts your plan again once you are back online.',
+  unreachable: `${CANNOT_REACH} Your time off is saved on this phone, and TrainWise drafts your plan again once it can.`,
   failed:
     'TrainWise could not draft your plan again just now. Your time off is saved on this phone, and TrainWise tries again later.',
   refused:

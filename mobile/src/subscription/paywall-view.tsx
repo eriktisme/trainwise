@@ -1,5 +1,6 @@
 import { useWindowDimensions, View } from 'react-native'
 
+import { CANNOT_REACH, NO_ANSWER_TITLES } from '@/api/no-answer'
 import { Button } from '@/ui/button'
 import { ChoiceList } from '@/ui/choice-list'
 import { Icon } from '@/ui/icon'
@@ -18,7 +19,7 @@ import {
   timelineOf,
   type WaitlistOffer,
 } from './offer'
-import { type Bought, mayBuy, noteFor, slowToArrive } from './outcome'
+import { type Bought, mayBuy, notDone, noteFor, slowToArrive } from './outcome'
 import type { OfferState } from './use-offer'
 
 const INCLUDED = [
@@ -94,16 +95,21 @@ export function PaywallContent({
       )}
       {/* Nothing to choose while an earlier purchase may have gone through; the waitlist's offer has no choice. */}
       {!mayBuy(outcome) && !isWaitlist ? null : offer === 'offline' ||
+        offer === 'unreachable' ||
         offer === 'failed' ? (
         <View testID="paywall-no-prices">
           <ErrorState
             title={
-              offer === 'offline' ? 'No signal' : 'The prices did not load'
+              offer === 'failed'
+                ? 'The prices did not load'
+                : NO_ANSWER_TITLES[offer]
             }
             message={
               offer === 'offline'
-                ? `Starting ${trial ? 'the trial' : 'your subscription'} needs signal.${accepting ? ' Your plan is still waiting.' : ''}`
-                : `Try again in a moment.${accepting ? ' Your plan is still waiting.' : ''}`
+                ? `Starting ${trial ? 'the trial' : 'your subscription'} needs one.${accepting ? ' Your plan is still waiting.' : ''}`
+                : offer === 'unreachable'
+                  ? `${CANNOT_REACH} Starting ${trial ? 'the trial' : 'your subscription'} works once it can.${accepting ? ' Your plan is still waiting.' : ''}`
+                  : `Try again in a moment.${accepting ? ' Your plan is still waiting.' : ''}`
             }
             onRetry={onReload}
           />
@@ -274,9 +280,7 @@ export function PaywallFooter({
       </View>
       <Button
         testID="subscribe"
-        label={
-          outcome === 'failed' || outcome === 'offline' ? 'Try again' : button
-        }
+        label={notDone(outcome) ? 'Try again' : button}
         onPress={onBuy}
       />
     </>

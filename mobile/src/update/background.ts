@@ -7,6 +7,7 @@ import * as Sentry from '@sentry/react-native'
 import { AppState } from 'react-native'
 
 import { callApi } from '@/api/client'
+import { gotNoAnswer } from '@/api/status'
 import { activities } from '@/db/schema'
 import { readAppleHealth } from '@/apple-health/apple-health'
 import { type Database, onClose } from '@/db/database'
@@ -33,7 +34,8 @@ import { pulled, whileRunning } from './running'
 import { readImportProgress, runUpdate, type UpdateOutcome } from './update'
 
 const updaters = new WeakMap<Database, () => Promise<UpdateOutcome>>()
-const followed = new WeakSet<Database>()
+// Each database followed, with what to do once TrainWise has answered.
+const followed = new WeakMap<Database, () => void>()
 const following = new WeakMap<Database, ReturnType<typeof setTimeout>>()
 const seen = new WeakMap<Database, Seen>()
 
@@ -93,9 +95,12 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   }).catch((error: unknown) => Sentry.captureException(error))
   // The outbox goes first, so this Update already brings what TrainWise made of the changes just sent.
   const sent = await sendNow(db)
+  const unanswered = !sent.ok && gotNoAnswer(sent.reason) ? sent : undefined
   const updated = await runUpdate({
     db,
-    fetchPage: (cursor, held) =>
+    // With no answer to the send there is none to an Update either, so the screens hear of it now rather than after a second wait.
+    fetchPage: async (cursor, held) =>
+      unanswered ??
       callApi(
         `/v1/updates?${new URLSearchParams({
           ...(cursor === null ? {} : { cursor }),
@@ -112,6 +117,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
       ),
   })
   if (updated.ok) {
+    followed.get(db)?.()
     forgetClosedAnswers(db, dayOf(new Date()))
     afterUpdate(db)
     writeWidget(db)
@@ -127,7 +133,7 @@ const update = async (db: Database): Promise<UpdateOutcome> => {
   else if (
     sent.ok &&
     !updated.ok &&
-    (updated.reason === 'offline' || updated.reason === 'failed')
+    (gotNoAnswer(updated.reason) || updated.reason === 'failed')
   )
     retryLater(db)
   followImport(db, updated)
@@ -176,10 +182,13 @@ export const updateNow = (db: Database): Promise<UpdateOutcome> => {
 /**
  * Sends the outbox and updates now, each time the app comes back to the
  * front, when the phone gets signal back, and when a failed send is retried,
- * until the database closes.
+ * until the database closes. `onReached` runs after each Update that worked.
  */
-export const updateInBackground = (db: Database): void => {
-  followed.add(db)
+export const updateInBackground = (
+  db: Database,
+  onReached: () => void
+): void => {
+  followed.set(db, onReached)
   sendInBackground(db, () => void updateNow(db))
   void updateNow(db)
   const subscription = AppState.addEventListener('change', (state) => {

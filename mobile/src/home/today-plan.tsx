@@ -49,7 +49,7 @@ import { Icon } from '@/ui/icon'
 import { settleIn, useReduceMotion } from '@/ui/motion'
 import { PlaceholderBlock } from '@/ui/placeholder'
 import { PlanWaiting } from '@/plan/plan-waiting'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { EmptyState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
@@ -176,15 +176,10 @@ export function TodayPlan({
         waiting={state === 'loading'}
         shape={<PlaceholderBlock className="h-36 w-full" />}
       >
-        {state === 'offline' ? (
-          <ErrorState
-            title="No signal yet"
-            message="TrainWise needs signal once to bring in your season plan. After that it stays on this phone."
-            onRetry={retry}
-          />
-        ) : state === 'failed' ? (
+        {state === 'failed' ? (
           <UpdateFailed
             title="Your season plan did not come in"
+            what="your season plan"
             onRetry={retry}
           />
         ) : (

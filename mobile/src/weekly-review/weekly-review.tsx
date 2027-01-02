@@ -1,6 +1,8 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
 
+import { NO_ANSWER_TITLES } from '@/api/no-answer'
+import type { NoAnswer } from '@/api/status'
 import { useLiveQuery } from '@/db/live-query'
 import { useFlag } from '@/flags/use-flag'
 import { useToday } from '@/format/today'
@@ -364,15 +366,16 @@ function Changes({
  */
 export function WeeklyReviewContent({
   shown,
-  offline,
+  noAnswer,
 }: {
   readonly shown: WeeklyReviewShown
-  readonly offline: boolean
+  /** Why TrainWise did not answer the last Update, if it did not. */
+  readonly noAnswer: NoAnswer | undefined
 }) {
   const { view, wins, proposals } = shown
   return (
     <View testID="weekly-review" className="gap-6">
-      {offline ? (
+      {noAnswer === undefined ? null : (
         <View
           testID="weekly-review-offline"
           className="flex-row items-start gap-2.5 rounded-lg bg-surface px-3.5 py-3"
@@ -384,11 +387,10 @@ export function WeeklyReviewContent({
             colorClassName="accent-muted"
           />
           <Text variant="caption" className="flex-1">
-            Offline. This is the review this phone kept; anything you accept is
-            sent once you are back online.
+            {`${NO_ANSWER_TITLES[noAnswer]}. This is the review this phone kept; anything you accept is sent once TrainWise can be reached.`}
           </Text>
         </View>
-      ) : null}
+      )}
       <Verdict view={view} />
       <Load view={view} />
       {view.phase === undefined ? null : (

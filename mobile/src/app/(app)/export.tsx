@@ -2,6 +2,7 @@ import { setStringAsync } from 'expo-clipboard'
 import { type ReactNode, startTransition, useActionState } from 'react'
 import { Alert, View } from 'react-native'
 
+import { CANNOT_REACH, NO_ANSWER_TITLES } from '@/api/no-answer'
 import type { NotCopied } from '@/data-copy/data-copy'
 import { type ExportTokenStatus, useExportToken } from '@/export/export-token'
 import type { DownloadKind } from '@/export/downloads'
@@ -23,7 +24,11 @@ const NOT_SHARED: Record<
   offline: {
     title: 'You’re offline',
     message:
-      'The file is made on TrainWise’s server, so it needs a signal. Try again once you’re back online.',
+      'The file is made on TrainWise’s server, so it needs a connection. Try again once you’re back online.',
+  },
+  unreachable: {
+    title: NO_ANSWER_TITLES.unreachable,
+    message: `${CANNOT_REACH} Nothing was shared, so try again once it can.`,
   },
   'too many': {
     title: 'That was a lot of downloads',
@@ -32,14 +37,20 @@ const NOT_SHARED: Record<
   failed: {
     title: 'The download did not finish',
     message:
-      'Nothing was shared or kept on this phone. Check your signal and try again in a minute.',
+      'Nothing was shared or kept on this phone. Check your connection and try again in a minute.',
   },
 }
 
-const TOKEN_FAILED = {
+// Making one replaces the token before it, so an answer that got lost may have stopped the old one.
+const TOKEN_UNSURE = {
   title: 'TrainWise did not answer',
+  message: `${CANNOT_REACH} What you asked may or may not have been done, so look again once it can.`,
+}
+
+const TOKEN_FAILED = {
+  title: 'Something went wrong',
   message:
-    'Your token is as it was. Check your signal and try again in a minute.',
+    'Below is how your token stands now. If you were making one and it shows here, delete it and make another, since TrainWise shows a token only once.',
 }
 
 function Section({
@@ -190,7 +201,7 @@ function TokenPart() {
       }
       longer="Your token’s status is taking longer than usual. It fills in by itself."
     >
-      {made === null || failed ? (
+      {(made === null || failed) && state.status !== 'unknown' ? (
         <View testID="export-token-failed">
           <ErrorState {...TOKEN_FAILED} />
         </View>
@@ -206,6 +217,7 @@ function TokenPart() {
           renew={() => startTransition(() => act(renew))}
           remove={confirmDelete}
           recheck={() => void recheck()}
+          unsure={made === null || failed}
         />
       )}
     </Waiting>
@@ -220,6 +232,7 @@ function Token({
   renew,
   remove,
   recheck,
+  unsure,
 }: {
   readonly state: ExportTokenStatus
   readonly made: string | undefined
@@ -228,6 +241,8 @@ function Token({
   readonly renew: () => void
   readonly remove: () => void
   readonly recheck: () => void
+  /** The last thing asked got no answer that said it was done. */
+  readonly unsure: boolean
 }) {
   const today = useToday()
   if (state.status === 'checking') return null
@@ -235,8 +250,13 @@ function Token({
     return (
       <View testID="export-token-unknown">
         <ErrorState
-          title="Could not check"
-          message="TrainWise could not reach its server to see whether you have a token. Nothing has changed."
+          {...(unsure
+            ? TOKEN_UNSURE
+            : {
+                title: 'Could not check',
+                message:
+                  'TrainWise did not say whether you have a token. Nothing has changed.',
+              })}
           onRetry={recheck}
         />
       </View>

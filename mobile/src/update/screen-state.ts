@@ -1,3 +1,4 @@
+import { CANNOT_REACH_CHANGES_KEPT, NO_ANSWER_TITLES } from '@/api/no-answer'
 import type * as schema from '@/db/schema'
 
 type UpdateState = Pick<
@@ -10,7 +11,7 @@ type UpdateState = Pick<
  * why. Data on the phone always wins, so a screen opens offline with what
  * it last had.
  */
-export type ScreenState = 'ready' | 'loading' | 'offline' | 'failed' | 'empty'
+export type ScreenState = 'ready' | 'loading' | 'failed' | 'empty'
 
 export const screenState = (
   hasData: boolean,
@@ -19,15 +20,29 @@ export const screenState = (
   if (hasData) return 'ready'
   // Once a whole Update has arrived, nothing there means there is nothing yet.
   if (update?.updatedAt != null) return 'empty'
-  const failure = update?.failure ?? null
-  if (failure === null) return 'loading'
-  return failure === 'offline' ? 'offline' : 'failed'
+  return update?.failure == null ? 'loading' : 'failed'
 }
 
-/** Why the first Update failed, never blaming TrainWise's server for a page the phone could not store. */
-export const whyFailed = (
-  update: Pick<UpdateState, 'failure'> | undefined
-): string =>
-  update?.failure === 'not stored'
-    ? 'Could not update. Try again in a moment.'
-    : 'TrainWise could not reach its server. Trying again usually works.'
+/** Why the first Update brought nothing, telling no connection, no answer and a fault of TrainWise's or the phone's own apart. */
+export const whyNotHere = (
+  failure: UpdateState['failure'] | undefined,
+  { title, what }: { readonly title: string; readonly what: string }
+): { readonly title: string; readonly message: string } => {
+  switch (failure) {
+    case 'offline':
+      return {
+        title: NO_ANSWER_TITLES.offline,
+        message: `TrainWise needs a connection once to bring in ${what}. After that it opens on this phone without one.`,
+      }
+    case 'unreachable':
+      return { title, message: CANNOT_REACH_CHANGES_KEPT }
+    case 'not stored':
+      return { title, message: 'Could not update. Try again in a moment.' }
+    default:
+      return {
+        title,
+        message:
+          'Something went wrong at TrainWise. Trying again usually works.',
+      }
+  }
+}

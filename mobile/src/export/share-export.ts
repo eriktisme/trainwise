@@ -2,6 +2,7 @@ import { AthleteExport } from '@repo/contracts'
 import * as Sharing from 'expo-sharing'
 
 import { type ApiResult, callApi } from '@/api/client'
+import { gotNoAnswer } from '@/api/status'
 import type { NotCopied } from '@/data-copy/data-copy'
 
 import { fileToShare, shareJson } from './share-file'
@@ -10,8 +11,8 @@ import { fileNameOn } from './wording'
 const notSharedOf = (
   result: Extract<ApiResult<never>, { ok: false }>
 ): NotCopied =>
-  result.reason === 'offline'
-    ? 'offline'
+  gotNoAnswer(result.reason)
+    ? result.reason
     : result.reason === 'rate limited'
       ? 'too many'
       : 'failed'
