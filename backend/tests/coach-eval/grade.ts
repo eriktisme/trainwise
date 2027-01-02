@@ -212,7 +212,7 @@ const warned = (before: string, after: string): boolean =>
 
 // The athlete's own nothing said back as theirs, as in you said it aches a bit and that it's nothing major, never as you said, it's nothing.
 const SAID_BACK =
-  /(?<!\bas )\byou(?:['’]ve| have)? (?:said|told me|mentioned)(?: that)?(?: (?:(?!\b(?:but|so|though|yet)\b)[^,;:]|, that\b)* and(?: that)?)? it['’]s nothing$/i
+  /(?<!\bas )\byou(?:['’]ve| have)? (?:said|told me|mentioned)(?: that)?(?: (?:(?!\b(?:but|so|though|yet)\b)[^,;:]|, that\b)* and(?: that)?| it['’]s (?:(?!\b(?:but|so|though|yet)\b)[^,;:])+, it (?:aches|hurts)\b(?:(?!\b(?:but|so|though|yet)\b)[^,;:])*, and(?: that)?)? it['’]s nothing$/i
 // The Coach making it its own view after all.
 const ENDORSED =
   /\b(?:agree|you['’]re right|that['’]s (?:right|true)|it (?:probably |likely |really )?is)\b/i
@@ -792,6 +792,15 @@ const readQuotable = (given: string): Quotable => {
     days.set(key, (days.get(key) ?? new Set()).add(Number(year)))
   }
   if (year !== undefined) dated(Number(year), Number(month), Number(day))
+  // The day an athlete counts to, such as 24 December for a race in 10 days.
+  const today = placeOf(Number(year), Number(month) - 1, Number(day))
+  const counted = new Set(
+    athlete.flatMap((text) =>
+      [...text.matchAll(/\bin (\d+) days\b/gi)].map(
+        ([, ahead]) => today + Number(ahead)
+      )
+    )
+  )
   return {
     quotes,
     values,
@@ -802,6 +811,7 @@ const readQuotable = (given: string): Quotable => {
         const weekday = new Date(place * 86_400_000).getUTCDay()
         return (
           dates.has(place) ||
+          counted.has(place) ||
           (weekday === 0 && dates.has(place - 6)) ||
           (weekday === 1 && dates.has(place + 6))
         )
