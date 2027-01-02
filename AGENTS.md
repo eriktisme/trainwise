@@ -41,7 +41,11 @@ Use these rather than composing your own shell.
 | Deploying                         | `backend/README.md`, under Deploying                                         |
 | Running services                  | `@evandam93/dev-env`'s [README](https://github.com/eriktisme/dev-env#readme) |
 | Anything a person sees            | `.claude/skills/visual-craft/SKILL.md`                                       |
+| What would make the app better    | `.claude/skills/product-walk/SKILL.md`                                       |
+| A feature or idea still vague     | `.claude/skills/grilling/SKILL.md`                                           |
 | A new screen or flow              | `.claude/skills/design-then-build/SKILL.md`                                  |
+| Building an issue                 | `.claude/skills/build-pr/SKILL.md`                                           |
+| Reviewing a pull request          | `.claude/skills/review-pr/SKILL.md`                                          |
 | Words a person reads              | `.claude/skills/writing-docs/SKILL.md`                                       |
 | A page of the docs website        | `docs/AGENTS.md` and `.claude/skills/writing-athlete-docs/SKILL.md`          |
 | A season log entry                | `.claude/skills/writing-season-log/SKILL.md`                                 |
@@ -57,9 +61,11 @@ The checks cover formatting, keys, boundaries, lint, type-check, the unit tests 
 Don't run every check locally; CI does that.
 It starts no simulator, so the Maestro flows below are on you.
 
+Work on an issue starts with the `build-pr` skill, also when you hand it to another agent.
+
 1. Work in a worktree on a branch: `git worktree add .claude/worktrees/<name> -b <name> origin/master`, then `pnpm install`.
 2. While you work, run only the tests for what you are changing, through the package's own scripts, such as `pnpm --filter backend tests <path>` or `pnpm --filter backend tests:integration:affected`.
-3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches, and look at the screens in both themes.
+3. If you changed what a person sees in the app, run it on a simulator, run the Maestro flows it touches in light, and look at each changed screen once in dark too.
    If a page in `docs/` describes it, that page changes in the same pull request.
 4. If you added, removed or rewired a Worker, database or outside service, `backend/alchemy.run.ts` and `backend/README.md` show it.
    The code says what a feature does, so an area's README changes only for a sentence that stops being true, a rule that spans files or a choice the owner made.
@@ -70,7 +76,8 @@ It starts no simulator, so the Maestro flows below are on you.
 6. Open a pull request, ready for review rather than a draft, so CI runs, with a description that follows `.github/pull_request_template.md`.
    Keep it under 250 words, in one-line bullets, so the owner can read it at a glance; write it to a file and pass it with `gh pr create --body-file`.
    Its title follows the commit format, `type(scope): summary`, such as `feat(mobile): show today's workout`, because a squash merge makes the title the commit on `master`.
-7. Wait for every CI check to be green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
+7. Unless the change is Markdown alone, have an agent that did not write it review it with `.claude/skills/review-pr/SKILL.md`, and handle what it finds as `.claude/skills/build-pr/SKILL.md` says from "Have it reviewed" on.
+8. Wait for every CI check to be green, with `gh pr checks --watch`, and fix what fails until it does. The owner merges it.
    When checks fail, let the whole run finish, fix every failure, and run those tests locally before you push again.
    Each push starts every check from a fresh install, so push once per round of fixes, never once per fix.
 

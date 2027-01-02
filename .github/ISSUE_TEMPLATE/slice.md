@@ -44,4 +44,6 @@ If no design is chosen yet, say so, add the design label, and list what the desi
 
 ## Before you start
 
+Build this with the `build-pr` skill.
+
 <!-- What it waits on, as "Start after #n". Then what to read first, all of it openable from the repo: the code by file and name, the READMEs, the glossary terms. -->
