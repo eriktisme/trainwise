@@ -1,7 +1,7 @@
 # The audit log
 
 Every time someone at TrainWise looks at an athlete's data in the [support console](../../../console/README.md), a line records who looked, when, at whom, what they opened and why, and nobody can change it afterwards.
-The console is only acceptable because it is accountable: before it, support meant the owner's database account, which sees everything and records nothing.
+The console is only acceptable because it is accountable.
 
 It is not a bounded context, since it holds no part of an athlete's training; it is the record of what operators did, in a Postgres schema of its own, `console`.
 
@@ -11,7 +11,7 @@ It is not a bounded context, since it holds no part of an athlete's training; it
 | --------------- | -------------------------------------------------------------------------------- |
 | `id`, `at`      | Its number and its time, both given by the database, so no line can be backdated |
 | `operator`      | The email Access verified                                                        |
-| `athlete_id`    | Who it is about, or null for a search that found no one                          |
+| `athlete_id`    | Who it is about, or null for a search or a Ticket that found no one              |
 | `erased`        | Whether that ID is now a random one, because the Athlete was erased              |
 | `action`        | What was done, from `AUDIT_ACTIONS` in `@repo/contracts`                         |
 | `reason`        | Why, from `AUDIT_REASONS`: a ticket, an incident, an email or checking a fix     |
@@ -31,7 +31,7 @@ There is no free text, ever, since free text gathers personal data: a search rec
   A search has no such limit, since after its line it only reads again the one row it found.
   A tab whose query is stopped shows nothing and leaves no line, as when its read fails.
 - **No line is changed.**
-  `trainwise_console` may add a line and read them all, `trainwise_console_health` may add only that it read or closed what is open, and neither holds `UPDATE`, `DELETE` or `TRUNCATE`.
+  `trainwise_console` may add a line and read them all, `trainwise_console_health` may add only that it read or closed what is open, `trainwise_console_tickets` only what was done to a [Ticket](../support/README.md), and none holds `UPDATE`, `DELETE` or `TRUNCATE`.
   A line names the Athlete the same transaction looks at, or no one, so it cannot be about somebody else.
   The database's owner can still change anything, as with every table.
 - **No reason nobody gave.**
@@ -39,7 +39,7 @@ There is no free text, ever, since free text gathers personal data: a search rec
 - **An erased Athlete's lines stay and point to no one.**
   The erasing transaction moves all their lines to one random ID, so the log can still say that the same person was looked at twice, as [erasing an account](../erasure/README.md#the-audit-log) describes.
 
-Reading the audit log itself writes no line, since it shows what operators did rather than an athlete's data.
+Reading the audit log itself writes no line, since it shows no athlete's data.
 Opening the Audit tab of one Athlete does, and each older page read there is another look, so another line.
 
 ## The checks
@@ -64,20 +64,22 @@ Most support questions come down to a handful of failures, so opening an Athlete
 
 ## Doing something again
 
-Most of what a check finds is put right by a job TrainWise already has, so an operator can ask for it at once instead of waiting for the night.
+An existing job puts right most of what a check finds, so an operator can ask for it at once.
 `askAgain` in `do-again.ts` queues it:
 
-| Action                 | The job               | Its check    |
-| ---------------------- | --------------------- | ------------ |
-| Sync Activities        | `catch up activities` | `activities` |
-| Deliver the Week       | `deliver workouts`    | `delivery`   |
-| Fetch the subscription | `read entitlement`    | `access`     |
+| Action                 | The job                                   | Its check    |
+| ---------------------- | ----------------------------------------- | ------------ |
+| Sync Activities        | `catch up activities`, `match activities` | `activities` |
+| Deliver the Week       | `deliver workouts`                        | `delivery`   |
+| Fetch the subscription | `read entitlement`                        | `access`     |
 
 - **The line and the message share one transaction,** so no job is asked for without its Audit Line.
 - **Never more than is known.** The console API asks the jobs Worker to relay the message, waits at most ten seconds for the job, `OPERATOR_WAITS_MS`, and answers that it ran, still runs or gave up.
   A job that ran may have sent nothing, as when a later one takes over, so the page runs every check again, as another look, and leaves it to them to say what changed.
 - **Pressing twice is harmless.** An ask within the same minute for the same Athlete finds the first one's message, and says so.
 - **Nothing is asked for a Synthetic Athlete,** who has no account anywhere; an erased one is no longer found.
+
+What only the Athlete can put right, a lost Connection, they are [emailed about](../support/README.md#what-trainwise-sends).
 
 ## Raising the Spend Cap
 

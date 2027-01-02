@@ -13,7 +13,11 @@ import { ACTION_WORDS, REASON_WORDS } from './words'
 
 const AthleteOf = ({ line }: { readonly line: AuditLine }) => {
   if (line.athleteId === null)
-    return <span className="text-muted">No one found</span>
+    return (
+      <span className="text-muted">
+        {line.action === 'searched' ? 'No one found' : 'None'}
+      </span>
+    )
   if (line.erased)
     return (
       <span className="text-muted">
@@ -65,7 +69,16 @@ export const AuditTable = ({
           )}
           <TableCell>{REASON_WORDS[line.reason]}</TableCell>
           <TableCell className="text-right">
-            {line.ticketNumber ?? <span className="text-muted">None</span>}
+            {line.ticketNumber === null ? (
+              <span className="text-muted">None</span>
+            ) : (
+              <a
+                href={`/tickets/${line.ticketNumber}`}
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                {line.ticketNumber}
+              </a>
+            )}
           </TableCell>
         </TableRow>
       ))}

@@ -11,7 +11,7 @@ import { ROUTE_CONTEXT } from '@/domain/platform/sentry'
 import { checkSession } from '@/domain/platform/session'
 
 import { answerMe, clerkWebhook, eraseAccount } from './account'
-import { answerCoachMessage } from './coach'
+import { answerCoachMessage, stopCoachMessage } from './coach'
 import { answerCommands } from './commands'
 import { appVersionOf } from './app-version'
 import { refreshMyEntitlement } from './entitlement'
@@ -117,6 +117,8 @@ v1.post('/commands', commandsBudget, answerCommands)
 v1.post('/scenarios', scenariosBudget, answerScenario)
 
 v1.post('/coach/messages', coachRequestsBudget, answerCoachMessage)
+
+v1.post('/coach/messages/:id/stop', coachRequestsBudget, stopCoachMessage)
 
 v1.get('/export', exportsBudget, answerExport)
 

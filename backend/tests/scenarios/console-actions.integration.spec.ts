@@ -127,6 +127,43 @@ describe('doing something again from the console', () => {
     expect(await linesOf(athleteId)).toContain('asked_for_delivery')
   })
 
+  it('compares the Activities already stored with the plan again', async () => {
+    const matches = () =>
+      asOwner(
+        ownerUrl,
+        `select activity_id, status from training.activity_matches where athlete_id = $1`,
+        [athleteId]
+      )
+    await waitForRows(
+      ownerUrl,
+      `select status from training.activity_matches where athlete_id = '${athleteId}'`,
+      (rows) => rows.length > 0
+    )
+    const before = await matches()
+    // As a comparison from before a fix would be, with nothing new to fetch.
+    await asOwner(
+      ownerUrl,
+      `delete from training.activity_matches where athlete_id = $1`,
+      [athleteId]
+    )
+    // Forgets the presses above, as a minute would, so this one asks anew.
+    const forgotten = await asOwner(
+      ownerUrl,
+      `delete from outbox.messages where athlete_id = $1 and type in ('catch up activities', 'match activities') returning id`,
+      [athleteId]
+    )
+    await asOwner(
+      ownerUrl,
+      `delete from outbox.handled_messages where message_id = any($1::uuid[])`,
+      [forgotten.map(({ id }) => id)]
+    )
+
+    const did = await again('activities')
+
+    expect(did.outcome).toBe('ran')
+    expect(await matches()).toEqual(before)
+  })
+
   it('reads a subscription RevenueCat never announced had ended, so the check on access fails', async () => {
     await subscribed(environment, ownerUrl, athleteId, 'active')
     const before = await checksOf()

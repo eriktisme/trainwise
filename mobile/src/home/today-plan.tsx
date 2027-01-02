@@ -47,6 +47,8 @@ import { Button } from '@/ui/button'
 import { Card, InCard } from '@/ui/card'
 import { Icon } from '@/ui/icon'
 import { settleIn, useReduceMotion } from '@/ui/motion'
+import { PlaceholderBlock } from '@/ui/placeholder'
+import { PlanWaiting } from '@/plan/plan-waiting'
 import { EmptyState, LoadingState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
@@ -169,24 +171,27 @@ export function TodayPlan({
     )
   if (home.kind === 'no-plan') {
     const state = screenState(false, update)
-    if (state === 'loading')
-      return <LoadingState label="Bringing in your season plan" />
-    if (state === 'failed')
-      return (
-        <UpdateFailed
-          title="Your season plan did not come in"
-          what="your season plan"
-          onRetry={retry}
-        />
-      )
     return (
-      <View testID="home-no-plan">
-        <EmptyState
-          title="No plan yet"
-          message="TrainWise drafts your season from your goal events and when you can train. Once you accept it, today's workout shows here."
-          action={{ label: 'Plan my season', onPress: toPlan }}
-        />
-      </View>
+      <PlanWaiting
+        waiting={state === 'loading'}
+        shape={<PlaceholderBlock className="h-36 w-full" />}
+      >
+        {state === 'failed' ? (
+          <UpdateFailed
+            title="Your season plan did not come in"
+            what="your season plan"
+            onRetry={retry}
+          />
+        ) : (
+          <View testID="home-no-plan">
+            <EmptyState
+              title="No plan yet"
+              message="TrainWise drafts your season from your goal events and when you can train. Once you accept it, today's workout shows here."
+              action={{ label: 'Plan my season', onPress: toPlan }}
+            />
+          </View>
+        )}
+      </PlanWaiting>
     )
   }
 

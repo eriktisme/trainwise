@@ -1,6 +1,11 @@
 'use server'
 
-import type { AthleteChecks, DidAgain, DoneAgain } from '@repo/contracts'
+import type {
+  AthleteChecks,
+  ConnectAgain,
+  DidAgain,
+  DoneAgain,
+} from '@repo/contracts'
 
 import { backend } from '../../../../backend'
 import { operator } from '../../../../operator'
@@ -12,6 +17,13 @@ export const doAgain = async (
   what: DoneAgain
 ): Promise<DidAgain | null> =>
   backend().doAgain(await operator(), why, athleteId, what)
+
+/** Emails an Athlete where to connect again, for the reason their page was opened; null when they are gone. */
+export const emailToConnectAgain = async ({
+  athleteId,
+  why,
+}: Look): Promise<ConnectAgain | null> =>
+  backend().emailToConnectAgain(await operator(), why, athleteId)
 
 /** Runs an Athlete's checks again; null when they are gone. */
 export const runChecks = async ({

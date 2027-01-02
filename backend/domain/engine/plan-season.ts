@@ -268,7 +268,8 @@ const loadingWeeksToPeak = (
   )
 }
 
-const isLoading = (week: Week): boolean =>
+/** Whether a Week counts towards the three loading Weeks before a lighter one. */
+export const isLoading = (week: Week): boolean =>
   week.kind === 'loading' &&
   // Time off already gave the rest of the recovery Week this one stands in for.
   !week.reasons.some(({ code }) => code === 'rest-already-taken')

@@ -26,7 +26,9 @@ import { Icon, type IconName } from '@/ui/icon'
 import { Stacking } from '@/ui/stacking'
 import { Screen } from '@/ui/screen'
 import { SPORT_FILLS } from '@/ui/sport'
-import { EmptyState, LoadingState } from '@/ui/states'
+import { PlaceholderRows } from '@/ui/placeholder'
+import { PlanWaiting } from '@/plan/plan-waiting'
+import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
 import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
@@ -149,35 +151,42 @@ export default function WatchScreen() {
         Accepted workouts go to Intervals.icu, which puts them on your Garmin
         calendar. Today and the next six days are kept in step.
       </Text>
-      {state === 'loading' ? (
-        <LoadingState label="Bringing in your season plan" />
-      ) : state === 'failed' ? (
-        <UpdateFailed
-          title="Your season plan did not come in"
-          what="your season plan"
-          onRetry={() => void updateNow(db)}
-        />
-      ) : current === undefined ? (
-        <EmptyState
-          title="Nothing on your watch yet"
-          message="Once you accept a season plan, its runs and rides for the coming week go to your watch."
-          action={{
-            label: 'Go to your plan',
-            onPress: () => router.navigate('/plan'),
-          }}
-        />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          title="Nothing planned this week"
-          message="Workouts go to your watch as their days come within a week."
-        />
-      ) : (
-        <View testID="watch-rows">
-          {rows.map((row, at) => (
-            <Row key={row.workoutId} row={row} last={at === rows.length - 1} />
-          ))}
-        </View>
-      )}
+      <PlanWaiting
+        waiting={state === 'loading'}
+        shape={<PlaceholderRows rows={4} />}
+      >
+        {state === 'failed' ? (
+          <UpdateFailed
+            title="Your season plan did not come in"
+            what="your season plan"
+            onRetry={() => void updateNow(db)}
+          />
+        ) : current === undefined ? (
+          <EmptyState
+            title="Nothing on your watch yet"
+            message="Once you accept a season plan, its runs and rides for the coming week go to your watch."
+            action={{
+              label: 'Go to your plan',
+              onPress: () => router.navigate('/plan'),
+            }}
+          />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title="Nothing planned this week"
+            message="Workouts go to your watch as their days come within a week."
+          />
+        ) : (
+          <View testID="watch-rows">
+            {rows.map((row, at) => (
+              <Row
+                key={row.workoutId}
+                row={row}
+                last={at === rows.length - 1}
+              />
+            ))}
+          </View>
+        )}
+      </PlanWaiting>
       {problem === undefined ? null : (
         <View
           testID="watch-problem"

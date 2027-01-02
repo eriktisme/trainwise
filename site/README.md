@@ -35,7 +35,7 @@ Until something is published, `/season-log` and `/articles` are not found, and n
 
 ```bash
 pnpm --filter site tests               # the waitlist route's answers: a good address, with and without the season log, a bad one, the API failing, a refused post, a browser without JavaScript
-pnpm --filter site tests:integration   # the articles, the season log, their feeds and the sitemap, the home page's title, description, canonical address, Open Graph tags and share image, the answer page keeping the address and the season log box, and the page the confirmation link lands on, from its running dev server
+pnpm --filter site tests:integration   # the articles, the season log, their feeds and the sitemap, the home page's title, description, canonical address, Open Graph tags and share image, the answer page keeping the address and the season log box, and the pages the confirmation link and the email to connect again lead to, from its running dev server
 pnpm --filter site build               # vinext's production build, into dist/, without the prerender Website.Vinext adds
 ```
 

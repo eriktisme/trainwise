@@ -108,6 +108,8 @@ export const CoachTurn = z.object({
   /** The answer as it was sent, empty when the Coach did not answer. */
   answer: z.string(),
   outcome: CoachOutcome,
+  /** Whether the Athlete stopped it, which its outcome calls `failed`, since an older phone would refuse an Update with an outcome it does not know. */
+  stopped: z.boolean().default(false),
   tools: z.array(z.string()),
   proposalIds: z.array(z.uuid()),
   // Defaulted, so a phone reads an Update from an API that came before drafts.
@@ -133,6 +135,9 @@ export const CoachTurn = z.object({
 })
 
 export type CoachTurn = z.infer<typeof CoachTurn>
+
+/** What `POST /v1/coach/messages/:id/stop` answers: whether the message was still being answered, and so stops. */
+export const CoachStopped = z.object({ stopped: z.boolean() })
 
 /** The most settled turns one Update page carries. */
 export const COACH_TURNS_PER_PAGE = 50

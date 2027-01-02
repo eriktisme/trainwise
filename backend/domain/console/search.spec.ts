@@ -13,6 +13,7 @@ const search = async (
   const answer = await searchAthlete(
     {
       userByEmail: async () => user,
+      isTicket: async (ticketNumber) => ticketNumber === 1042,
       look: async () => undefined,
       foundNoOne: async () => void lines.push(null),
     },
@@ -22,11 +23,18 @@ const search = async (
 }
 
 describe('searching for an Athlete', () => {
-  it('finds no one, with one audit line, for a User who never became an Athlete, or a ticket, as there are none yet', async () => {
+  it('finds no one, with one audit line, for a User who never became an Athlete, or a ticket there is not', async () => {
     const user = { outcome: 'found', userId: 'user_a' } as const
     const noOne = { answer: { outcome: 'not found' }, lines: [null] }
     expect(await search('runner@example.com', user)).toEqual(noOne)
-    expect(await search('#1042', user)).toEqual(noOne)
+    expect(await search('#1043', user)).toEqual(noOne)
+  })
+
+  it('finds a ticket by its number, with one audit line', async () => {
+    expect(await search('#1042', { outcome: 'no user' })).toEqual({
+      answer: { outcome: 'ticket', ticketNumber: 1042 },
+      lines: [null],
+    })
   })
 
   it('never says there is no Athlete when Clerk cannot be reached', async () => {

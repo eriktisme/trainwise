@@ -36,7 +36,13 @@ import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
 import { Screen } from '@/ui/screen'
-import { EmptyState, LoadingState } from '@/ui/states'
+import {
+  Placeholder,
+  PlaceholderBlock,
+  PlaceholderRows,
+} from '@/ui/placeholder'
+import { Waiting } from '@/ui/waiting'
+import { EmptyState } from '@/ui/states'
 import { Text } from '@/ui/text'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
 
@@ -147,21 +153,34 @@ export default function ForecastScreen() {
                 message="A forecast looks ahead, so a goal event whose day has passed has none."
               />
             </View>
-          ) : state === 'loading' ? (
-            <LoadingState label="Bringing in your forecast" />
-          ) : state === 'failed' ? (
-            <UpdateFailed
-              title="Your forecast did not come in"
-              what="your forecast"
-              onRetry={retry}
-            />
           ) : (
-            <View testID="forecast-none">
-              <EmptyState
-                title="No forecast yet"
-                message="TrainWise works out a forecast for a new goal event with a later update. It shows here then, with how sure it is."
-              />
-            </View>
+            <Waiting
+              waiting={state === 'loading'}
+              placeholder={
+                <Placeholder label="Bringing in your forecast">
+                  <View className="gap-4">
+                    <PlaceholderBlock className="h-40 w-full" />
+                    <PlaceholderRows rows={3} />
+                  </View>
+                </Placeholder>
+              }
+              longer="Bringing in your forecast is taking longer than usual. It shows here once it arrives."
+            >
+              {state === 'failed' ? (
+                <UpdateFailed
+                  title="Your forecast did not come in"
+                  what="your forecast"
+                  onRetry={retry}
+                />
+              ) : (
+                <View testID="forecast-none">
+                  <EmptyState
+                    title="No forecast yet"
+                    message="TrainWise works out a forecast for a new goal event with a later update. It shows here then, with how sure it is."
+                  />
+                </View>
+              )}
+            </Waiting>
           )}
           {change}
         </View>

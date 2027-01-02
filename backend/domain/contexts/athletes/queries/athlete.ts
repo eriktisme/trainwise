@@ -26,6 +26,18 @@ export const currentAthlete = async ({
   return row
 }
 
+/** The User a console transaction's Athlete belongs to, or undefined once they are erased. */
+export const userOfAthlete = async ({
+  tx,
+  athleteId,
+}: ConsoleScope): Promise<string | undefined> => {
+  const [row] = await tx
+    .select({ userId: athletes.userId })
+    .from(athletes)
+    .where(eq(athletes.id, athleteId))
+  return row?.userId
+}
+
 /** The User's Athlete, without making one, for erasing an account that may already be gone. */
 export const athleteOfUser = async ({
   tx,

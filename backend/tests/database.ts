@@ -6,9 +6,11 @@ import { connect } from '@/domain/db/connection'
 
 import {
   localConsoleHealthUrl,
+  localConsoleTicketsUrl,
   localConsoleUrl,
   localJobsUrl,
   localOwnerUrl,
+  localSupportUrl,
   localWorkerUrl,
   migrateLocal,
 } from '@/domain/db/migrate-local'
@@ -20,6 +22,8 @@ export interface LocalDatabase {
   readonly jobsUrl: string
   readonly consoleUrl: string
   readonly consoleHealthUrl: string
+  readonly consoleTicketsUrl: string
+  readonly supportUrl: string
 }
 
 // A test environment skips the manifest's setup, so each file migrates its own empty database.
@@ -36,6 +40,8 @@ export const migratedDatabase = async (
     jobsUrl: localJobsUrl(address),
     consoleUrl: localConsoleUrl(address),
     consoleHealthUrl: localConsoleHealthUrl(address),
+    consoleTicketsUrl: localConsoleTicketsUrl(address),
+    supportUrl: localSupportUrl(address),
   }
 }
 
@@ -73,6 +79,8 @@ export const copiedDatabase = async (
     jobsUrl: withDatabase(database.jobsUrl, name),
     consoleUrl: withDatabase(database.consoleUrl, name),
     consoleHealthUrl: withDatabase(database.consoleHealthUrl, name),
+    consoleTicketsUrl: withDatabase(database.consoleTicketsUrl, name),
+    supportUrl: withDatabase(database.supportUrl, name),
   }
 }
 

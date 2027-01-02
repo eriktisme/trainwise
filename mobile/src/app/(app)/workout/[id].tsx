@@ -2,6 +2,7 @@ import type { ExerciseEdit } from '@repo/contracts'
 import type { LiftedSession } from '@repo/strength'
 import { desc, eq } from 'drizzle-orm'
 import { router, useLocalSearchParams } from 'expo-router'
+import { View } from 'react-native'
 
 import { startChange } from '@/subscription/start-change'
 import type { Database } from '@/db/database'
@@ -57,7 +58,9 @@ import { screenState } from '@/update/screen-state'
 import { UpdateFailed } from '@/update/update-failed'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
-import { EmptyState, LoadingState } from '@/ui/states'
+import { PlaceholderBlock, PlaceholderRows } from '@/ui/placeholder'
+import { PlanWaiting } from '@/plan/plan-waiting'
+import { EmptyState } from '@/ui/states'
 import { DELIVERY_TABLES, readDeliveries } from '@/plan/deliveries'
 import { ACTIVITY_TABLES, readDone } from '@/activities/rows'
 import { UPDATE_TABLES, readUpdate } from '@/update/state'
@@ -211,20 +214,30 @@ export default function WorkoutScreen() {
     const state = screenState(versions.length > 0, update)
     return (
       <Screen title="Workout" back={back}>
-        {state === 'loading' ? (
-          <LoadingState label="Bringing in your season plan" />
-        ) : state === 'failed' ? (
-          <UpdateFailed
-            title="Your season plan did not come in"
-            what="your season plan"
-            onRetry={retry}
-          />
-        ) : (
-          <EmptyState
-            title="This workout is no longer in your plan"
-            message="Your season plan changed since this workout was planned. The Week on the Plan tab shows what is planned now."
-          />
-        )}
+        <PlanWaiting
+          waiting={state === 'loading'}
+          shape={
+            <View className="gap-4">
+              <PlaceholderBlock className="h-7 w-52" />
+              <PlaceholderBlock className="h-4 w-40" />
+              <PlaceholderBlock className="h-24 w-full" />
+              <PlaceholderRows rows={3} />
+            </View>
+          }
+        >
+          {state === 'failed' ? (
+            <UpdateFailed
+              title="Your season plan did not come in"
+              what="your season plan"
+              onRetry={retry}
+            />
+          ) : (
+            <EmptyState
+              title="This workout is no longer in your plan"
+              message="Your season plan changed since this workout was planned. The Week on the Plan tab shows what is planned now."
+            />
+          )}
+        </PlanWaiting>
       </Screen>
     )
   }

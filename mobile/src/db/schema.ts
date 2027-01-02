@@ -87,6 +87,8 @@ export type TimeOffDraftAnswer =
 
 export type CoachTurnOutcome =
   | CoachOutcome
+  /** The Athlete stopped the Coach before it finished. */
+  | 'stopped'
   /** The phone lost the answer, such as with no signal, or the app closed while it streamed. */
   | 'dropped'
   /** An earlier request still answers it, longer than the phone waits. */

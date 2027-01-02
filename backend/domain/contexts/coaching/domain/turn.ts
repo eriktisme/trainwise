@@ -58,6 +58,7 @@ export const turnForPhone = (turn: {
   readonly question: string
   readonly answer: string
   readonly outcome: CoachTurn['outcome']
+  readonly stoppedAt: Date | null
   readonly toolCalls: readonly CalledTool[]
   readonly insightId: string | null
   readonly activityId: string | null
@@ -78,6 +79,7 @@ export const turnForPhone = (turn: {
   activityId: turn.activityId,
   answer: turn.answer,
   outcome: turn.outcome,
+  stopped: turn.stoppedAt !== null,
   tools: turn.toolCalls.map(({ name }) => name),
   proposalIds: [
     ...new Set(

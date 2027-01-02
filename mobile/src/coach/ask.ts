@@ -1,6 +1,7 @@
+import { CoachStopped } from '@repo/contracts'
 import * as Sentry from '@sentry/react-native'
 
-import { streamApi } from '@/api/client'
+import { callApi, streamApi } from '@/api/client'
 import { type Database, onClose } from '@/db/database'
 import { readWaiting } from '@/consents/consents'
 import { newId, sendNow } from '@/outbox/send'
@@ -9,7 +10,11 @@ import { updateNow } from '@/update/background'
 
 import { type Asked, answerTurn } from './answer'
 import { land, takeOff } from './in-flight'
+import { endTurn } from './rows'
 import type { TurnRow } from './turn'
+
+// How to stop following each message being sent, by its ID.
+const following = new Map<string, () => void>()
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -24,9 +29,11 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
   if (!takeOff(asked.id)) return
   let open = true
-  onClose(db, () => {
+  const leave = () => {
     open = false
-  })
+  }
+  onClose(db, leave)
+  following.set(asked.id, leave)
   try {
     // TrainWise asks Anthropic nothing until it has the Athlete's turning the Coach on, so that goes first.
     if (readWaiting(db, 'coach')) await sendNow(db)
@@ -61,9 +68,27 @@ export const askCoach = async (db: Database, asked: Asked): Promise<void> => {
       await updateNow(db)
   } catch (error) {
     Sentry.captureException(error)
+    if (open) endTurn(db, asked.id, 'dropped')
   } finally {
+    following.delete(asked.id)
     land(asked.id)
   }
+}
+
+/**
+ * Stops the Coach answering a message: the phone shows none of its answer and
+ * can ask again at once, and TrainWise calls the model no more for it. Only
+ * the phone stops listening, never the request, since one cut off counts
+ * against this month's limit at the most it might have cost.
+ */
+export const stopCoach = async (db: Database, turn: TurnRow): Promise<void> => {
+  following.get(turn.id)?.()
+  endTurn(db, turn.id, 'stopped')
+  await callApi(`/v1/coach/messages/${turn.id}/stop`, CoachStopped, {
+    method: 'POST',
+  })
+  // What it drafted before it stopped still waits for the Athlete, and comes with an Update.
+  if (turn.proposalIds.length > 0) await updateNow(db)
 }
 
 /** Asks the Coach a new message in a Conversation. */
@@ -81,11 +106,11 @@ export const askAnew = (
   })
 }
 
-/** Asks again after a turn ended without an answer; a failed one is settled, so it is sent as a new message. */
+/** Asks again after a turn ended without an answer; a failed or stopped one is settled, so it is sent as a new message. */
 export const tryAgain = (db: Database, turn: TurnRow): Promise<void> =>
   askCoach(
     db,
-    turn.outcome === 'failed'
+    turn.outcome === 'failed' || turn.outcome === 'stopped'
       ? {
           id: newId(),
           conversationId: turn.conversationId,

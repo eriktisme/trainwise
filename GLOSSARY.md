@@ -448,6 +448,12 @@ One entry in the audit log: which **Operator** looked at an **Athlete** or acted
 It is never changed or deleted; erasing the **Athlete** moves it to a random ID that points to no one.
 _Avoid_: log entry, event, trace
 
+**Ticket**:
+One question sent to support by email, with every email that belongs to it and every reply: open, waiting on the **Athlete**, or closed.
+Its number is what an **Audit Line** gives as the reason.
+It names the **Athlete** whose address it came from, if any, which does not prove who wrote it.
+_Avoid_: case, conversation, request, issue
+
 **Synthetic Athlete**:
 A made-up **Athlete** generated for testing, kept apart from real **Athletes** and never shown as one.
 _Avoid_: test user, fake athlete, persona

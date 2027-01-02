@@ -921,7 +921,10 @@ describe('Conversations with the Coach on the phone', () => {
     }
     const { fetchPage } = api({
       ok: true,
-      data: { ...page('p1c1', {}), coachTurns: [settled] },
+      data: {
+        ...page('p1c1', {}),
+        coachTurns: [{ ...settled, stopped: false }],
+      },
     })
 
     await runUpdate({ db, fetchPage, now })

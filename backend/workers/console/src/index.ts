@@ -5,11 +5,13 @@ import {
   type AuditPage,
   type AuditTab,
   type AuditWhy,
+  type ConnectAgain,
   type ConsoleBackend,
   type ConsoleSearch,
   type DeliveryTab,
   type DidAgain,
   DoneAgain,
+  type EmailOutcome,
   errorIdentity,
   type HealthData,
   type HealthWhy,
@@ -17,6 +19,14 @@ import {
   type SeasonPlanTab,
   SpendCapRaise,
   type SubscriptionTab,
+  type Ticket,
+  type TicketFilter,
+  TicketMove,
+  type TicketReplied,
+  type TicketReplyDraft,
+  TicketNumber,
+  type TicketsPage,
+  type TicketState,
   type TimelineTab,
 } from '@repo/contracts'
 import * as Sentry from '@sentry/cloudflare'
@@ -29,8 +39,10 @@ import {
 import {
   type AskRevenueCat,
   askAgain,
+  askToConnectAgain,
   auditLog,
   type CheckFailed,
+  connectAgainEmail,
   openAthlete,
   openAuditTab,
   openDeliveryTab,
@@ -48,22 +60,44 @@ import {
   connect,
   type ConsoleConnection,
   type HealthConnection,
+  type TicketsConnection,
 } from '@/domain/db/connection'
-import { ClerkRefused, findClerkUserByEmail } from '@/domain/platform/clerk'
+import {
+  ClerkRefused,
+  findClerkUserByEmail,
+  primaryAddressOf,
+} from '@/domain/platform/clerk'
+import {
+  type EmailBinding,
+  EmailRefused,
+  type OutgoingEmail,
+  sendEmail,
+  type Sending,
+} from '@/domain/platform/email'
 import { launchSettingsOf } from '@/domain/platform/launch'
 import { log } from '@/domain/platform/log'
 import { ROUTE_CONTEXT, scrubEvent } from '@/domain/platform/sentry'
+import {
+  isTicket,
+  listTickets,
+  moveTicket,
+  openTicket,
+  replyToTicket,
+} from '@/domain/support'
 
 const SERVICE = 'console'
 
-// Deployed, HYPERDRIVE logs in as trainwise_console and HEALTH_HYPERDRIVE as trainwise_console_health; locally the two URLs are the same logins.
-type ConsoleEnv = Omit<Env, 'JOBS'> & {
+// Deployed, HYPERDRIVE logs in as trainwise_console, HEALTH_HYPERDRIVE as trainwise_console_health and TICKETS_HYPERDRIVE as trainwise_console_tickets; locally the three URLs are the same logins.
+type ConsoleEnv = Omit<Env, 'JOBS' | 'EMAIL'> & {
+  // Cloudflare's Email Sending, from support's address alone; a fake locally.
+  readonly EMAIL: EmailBinding
   // The jobs Worker's Relay entrypoint, which sends what an operator asked for and waits for it.
   readonly JOBS: {
     relayAndWait(messageId: string): Promise<'waiting' | 'handled' | 'dead'>
   }
   readonly HYPERDRIVE?: Hyperdrive
   readonly HEALTH_HYPERDRIVE?: Hyperdrive
+  readonly TICKETS_HYPERDRIVE?: Hyperdrive
   // The jobs Worker's RevenueCatLook entrypoint, which holds RevenueCat's key, so this Worker does not.
   readonly REVENUECAT: {
     readonly read: (
@@ -116,6 +150,20 @@ const withHealthConnection = async <T>(
         env.HEALTH_HYPERDRIVE?.connectionString ?? env.HEALTH_DATABASE_URL
       ),
       { login: 'console-health' }
+    ),
+    use
+  )
+
+const withTicketsConnection = async <T>(
+  env: ConsoleEnv,
+  use: (connection: TicketsConnection) => Promise<T>
+): Promise<T> =>
+  closing(
+    await connect(
+      reachable(
+        env.TICKETS_HYPERDRIVE?.connectionString ?? env.TICKETS_DATABASE_URL
+      ),
+      { login: 'console-tickets' }
     ),
     use
   )
@@ -186,6 +234,18 @@ const outcomeOf = async (
   }
 }
 
+// Several jobs asked for as one: ran once all did, and given up when any was.
+const outcomeOfAll = async (
+  env: ConsoleEnv,
+  messageIds: readonly string[]
+): Promise<'ran' | 'running' | 'gave up'> => {
+  const outcomes = await Promise.all(
+    messageIds.map((messageId) => outcomeOf(env, messageId))
+  )
+  if (outcomes.includes('gave up')) return 'gave up'
+  return outcomes.includes('running') ? 'running' : 'ran'
+}
+
 const checksNow = (
   env: ConsoleEnv,
   operator: string,
@@ -216,6 +276,27 @@ const askRevenueCat =
       return { outcome: 'failed' }
     }
   }
+
+// Only what someone can fix is reported: not a domain still to be set up, or an address that takes no email.
+const sendFromSupport = async (
+  env: ConsoleEnv,
+  email: OutgoingEmail
+): Promise<Sending> => {
+  const sending = await sendEmail(env.EMAIL, email)
+  if (sending.outcome === 'sent') return sending
+  if (
+    sending.outcome === 'failed' &&
+    (sending.why === 'not set up' || sending.why === 'address refused')
+  )
+    log({ service: SERVICE, event: 'email not sent', reason: sending.code })
+  else reportFault('sending email', new EmailRefused(sending.code))
+  return sending
+}
+
+const outcomeOfSending = (sending: Sending): EmailOutcome => ({
+  outcome: sending.outcome,
+  failure: sending.outcome === 'failed' ? sending.why : null,
+})
 
 const sentryOptions = (env: ConsoleEnv) => ({
   // Empty locally, so nothing local reaches Sentry unless a test gives it a stand-in.
@@ -270,7 +351,13 @@ class ConsoleApi
       withConnection(this.env, (connection) =>
         search(
           connection,
-          (email) => userByEmail(this.env, email),
+          {
+            userByEmail: (email) => userByEmail(this.env, email),
+            isTicket: (ticketNumber) =>
+              withTicketsConnection(this.env, (tickets) =>
+                isTicket(tickets, ticketNumber)
+              ),
+          },
           operator,
           why,
           query
@@ -391,7 +478,7 @@ class ConsoleApi
       )
       if (asked === null) return null
       if (asked === 'synthetic') return { outcome: 'synthetic' }
-      const outcome = await outcomeOf(this.env, asked.messageId)
+      const outcome = await outcomeOfAll(this.env, asked.messageIds)
       const checks = await checksNow(this.env, operator, why, athleteId)
       return checks && { outcome, alreadyAsked: asked.alreadyAsked, checks }
     })
@@ -428,6 +515,88 @@ class ConsoleApi
     return answering('checksOf', () =>
       checksNow(this.env, operator, why, athleteId)
     )
+  }
+
+  async tickets(_operator: string, filter: TicketFilter): Promise<TicketsPage> {
+    return answering('tickets', () =>
+      withTicketsConnection(this.env, (connection) =>
+        listTickets(connection, filter)
+      )
+    )
+  }
+
+  async ticket(operator: string, ticketNumber: number): Promise<Ticket | null> {
+    return answering('ticket', () =>
+      withTicketsConnection(this.env, (connection) =>
+        openTicket(connection, operator, TicketNumber.parse(ticketNumber))
+      )
+    )
+  }
+
+  async moveTicket(
+    operator: string,
+    ticketNumber: number,
+    to: TicketMove
+  ): Promise<TicketState | null> {
+    return answering('moveTicket', () =>
+      withTicketsConnection(this.env, (connection) =>
+        moveTicket(
+          connection,
+          operator,
+          TicketNumber.parse(ticketNumber),
+          TicketMove.parse(to)
+        )
+      )
+    )
+  }
+
+  async replyToTicket(
+    operator: string,
+    ticketNumber: number,
+    draft: TicketReplyDraft
+  ): Promise<TicketReplied | null> {
+    return answering('replyToTicket', () =>
+      withTicketsConnection(this.env, (connection) =>
+        replyToTicket(
+          connection,
+          operator,
+          TicketNumber.parse(ticketNumber),
+          draft,
+          (email) => sendFromSupport(this.env, email)
+        )
+      )
+    )
+  }
+
+  async emailToConnectAgain(
+    operator: string,
+    why: AuditWhy,
+    athleteId: string
+  ): Promise<ConnectAgain | null> {
+    return answering('emailToConnectAgain', async () => {
+      const asked = await withConnection(this.env, (connection) =>
+        askToConnectAgain(connection, operator, why, athleteId)
+      )
+      if (asked === null) return null
+      if (typeof asked === 'string') return { outcome: asked }
+      const found = await primaryAddressOf(
+        {
+          apiUrl: this.env.CLERK_API_URL,
+          secretKey: this.env.CLERK_SECRET_KEY,
+        },
+        asked.userId
+      )
+      if (found.outcome === 'refused')
+        reportFault('finding an address', new ClerkRefused(found.status))
+      if (found.outcome !== 'found') return { outcome: 'unavailable' }
+      if (found.address === null) return { outcome: 'no address' }
+      return outcomeOfSending(
+        await sendFromSupport(
+          this.env,
+          connectAgainEmail(found.address, asked.lost)
+        )
+      )
+    })
   }
 
   async auditLog(_operator: string, filter: AuditFilter): Promise<AuditPage> {

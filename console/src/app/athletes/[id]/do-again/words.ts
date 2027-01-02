@@ -1,6 +1,6 @@
 import type { AthleteChecks, DidAgain, DoneAgain } from '@repo/contracts'
 
-import { type ShownCheck, shownChecks } from '../checks/words'
+import { PROVIDER_NAMES, type ShownCheck, shownChecks } from '../checks/words'
 
 /** Each action, in the order they stand. */
 export const ACTIONS: readonly {
@@ -13,7 +13,7 @@ export const ACTIONS: readonly {
   {
     what: 'activities',
     title: 'Sync Activities',
-    does: 'Reads their last 14 days at Intervals.icu.',
+    does: 'Reads their last 14 days at Intervals.icu, and compares them with the plan again.',
     button: 'Sync again',
     doing: 'Syncing',
   },
@@ -32,6 +32,15 @@ export const ACTIONS: readonly {
     doing: 'Fetching',
   },
 ]
+
+/** The names of the Connections the checks say are lost, or null when none is. */
+export const lostNames = ({ activities }: AthleteChecks): string | null => {
+  if (!('connections' in activities)) return null
+  const lost = activities.connections.flatMap(({ provider, lostAt }) =>
+    lostAt === null ? [] : [PROVIDER_NAMES[provider]]
+  )
+  return lost.length === 0 ? null : lost.join(' and ')
+}
 
 export const SYNTHETIC =
   'A Synthetic Athlete has no account at Intervals.icu, Hevy or RevenueCat, so there is nothing to do again.'

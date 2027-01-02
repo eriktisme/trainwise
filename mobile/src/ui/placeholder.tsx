@@ -49,3 +49,17 @@ export function PlaceholderBlock({
 }) {
   return <View className={`rounded-md bg-border ${className}`} />
 }
+
+/** A list on its way: `rows` rows of a title over a line of detail. */
+export function PlaceholderRows({ rows }: { readonly rows: number }) {
+  return (
+    <View>
+      {Array.from({ length: rows }, (_, at) => (
+        <View key={at} className="gap-2 py-3">
+          <PlaceholderBlock className="h-4 w-44" />
+          <PlaceholderBlock className="h-3 w-60" />
+        </View>
+      ))}
+    </View>
+  )
+}
