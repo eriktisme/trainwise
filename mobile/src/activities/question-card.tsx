@@ -6,7 +6,7 @@ import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import type { Database } from '@/db/database'
-import { outbox, type activities } from '@/db/schema'
+import { outbox } from '@/db/schema'
 import { useDatabase } from '@/db/context'
 import { useLiveQuery } from '@/db/live-query'
 import { formatWeekday } from '@/format/format'
@@ -31,8 +31,9 @@ import {
   untilWords,
   yourView,
 } from './question'
+import type { readActivities } from './rows'
 
-type ActivityRow = typeof activities.$inferSelect
+type ActivityRow = ReturnType<typeof readActivities>[number]
 
 const labelOf = (answer: QuestionAnswer) =>
   QUESTION_ANSWERS.find(({ value }) => value === answer)?.label ?? ''

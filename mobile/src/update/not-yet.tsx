@@ -1,5 +1,7 @@
 import { useDatabase } from '@/db/context'
-import { EmptyState, ErrorState, LoadingState } from '@/ui/states'
+import { Placeholder, PlaceholderRows } from '@/ui/placeholder'
+import { EmptyState, ErrorState } from '@/ui/states'
+import { Waiting } from '@/ui/waiting'
 
 import { updateNow } from './background'
 import type { ScreenState } from './screen-state'
@@ -20,7 +22,7 @@ export function NotYet({
   const db = useDatabase()
   const retry = () => void updateNow(db)
   const shown = {
-    loading: <LoadingState label="Bringing in your Activities" />,
+    loading: null,
     offline: (
       <ErrorState
         title="No signal yet"
@@ -33,5 +35,17 @@ export function NotYet({
     ),
     empty: <EmptyState title={empty.title} message={empty.message} />,
   }
-  return shown[state]
+  return (
+    <Waiting
+      waiting={state === 'loading'}
+      placeholder={
+        <Placeholder label="Bringing in your Activities">
+          <PlaceholderRows rows={5} />
+        </Placeholder>
+      }
+      longer="Bringing in your Activities is taking longer than usual. They show here once they arrive."
+    >
+      {shown[state]}
+    </Waiting>
+  )
 }

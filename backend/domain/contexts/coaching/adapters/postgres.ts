@@ -80,6 +80,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
           startedAt: turn.startedAt,
           answer: '',
           toolCalls: [],
+          stoppedAt: null,
           // The request that died never ended its call, so the most it held stays spent.
           costMicros: sql`${turns.costMicros} + ${turns.heldMicros}`,
           heldMicros: 0,
@@ -97,10 +98,35 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
     }),
   hold: (id, micros) =>
     asAthlete(async ({ tx, athleteId }) => {
-      await tx
+      const held = await tx
         .update(turns)
         .set({ heldMicros: micros })
-        .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.stoppedAt)
+          )
+        )
+        .returning({ id: turns.id })
+      return held.length === 1
+    }),
+  stop: (id) =>
+    asAthlete(async ({ tx, athleteId }) => {
+      const stopped = await tx
+        .update(turns)
+        .set({ stoppedAt: sql`coalesce(${turns.stoppedAt}, now())` })
+        .where(
+          and(
+            eq(turns.athleteId, athleteId),
+            eq(turns.id, id),
+            isNull(turns.outcome),
+            isNull(turns.insightId),
+            isNull(turns.activityId)
+          )
+        )
+        .returning({ id: turns.id })
+      return stopped.length === 1
     }),
   spend: (id, micros) =>
     asAthlete(async ({ tx, athleteId }) => {
@@ -167,6 +193,14 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${`coaching.turns ${athleteId}`}, 0))`
       )
+      // Locked, so a Stop lands either before this read or after the turn settled, never between.
+      const [turn] = await tx
+        .select({ stoppedAt: turns.stoppedAt })
+        .from(turns)
+        .where(and(eq(turns.athleteId, athleteId), eq(turns.id, id)))
+        .for('update')
+      if (answered.outcome === 'answered' && turn?.stoppedAt != null)
+        return false
       await tx
         .update(turns)
         .set({
@@ -185,6 +219,7 @@ export const postgresCoachTurns = (asAthlete: AsAthlete): CoachTurns => ({
             eq(turns.startedAt, startedAt)
           )
         )
+      return true
     }),
 })
 
