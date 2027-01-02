@@ -495,7 +495,7 @@ Its times are under [Limits](#limits).
 - **Logic** is plain TypeScript with a Vitest spec beside it, which `pnpm --filter mobile tests` and CI run.
   Code that uses the phone's database runs against SQLite in Node, with the same migrations the app runs.
   Vitest does not render components here.
-- **Screens and journeys** are Maestro flows in `maestro`, run on a simulator with `pnpm --filter mobile e2e`; CI starts no simulator, so they are on whoever changes the app.
+- **Screens and journeys** are Maestro flows in `maestro`, run on a simulator with `pnpm --filter mobile e2e`; CI requires none yet, so they are on whoever changes the app.
   Each flow opens the app signed out, signs in as one of Clerk's test addresses, which send no email, agrees to the use of health data, connects the fake Intervals.icu and says no to TrainWise learning how the app is used, so it starts on Home; a flow that asks the Coach turns it on first.
 - **The bundler** is this checkout's own: `pnpm --filter mobile e2e` finds it, and stops when none serves this checkout.
   A bare `maestro test` opens the one on 8081, which may be another checkout's, so the app runs that checkout's code and its settings, such as which Clerk instance it signs in to.

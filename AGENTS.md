@@ -55,7 +55,7 @@ Use these rather than composing your own shell.
 CI is the gate: a pull request merges only once every CI check is green.
 The checks cover formatting, keys, boundaries, lint, type-check, the unit tests and the backend integration tests the change reaches, and on `master` all of them.
 Don't run every check locally; CI does that.
-It starts no simulator, so the Maestro flows below are on you.
+It runs only about ten Maestro flows, in light, and blocks no merge on them, so the flows below are on you.
 
 1. Work in a worktree on a branch: `git worktree add .claude/worktrees/<name> -b <name> origin/master`, then `pnpm install`.
 2. While you work, run only the tests for what you are changing, through the package's own scripts, such as `pnpm --filter backend tests <path>` or `pnpm --filter backend tests:integration:affected`.
