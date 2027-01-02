@@ -21,7 +21,8 @@ The context is named for keeping the phone and TrainWise in step, the direction 
    A second request with the same Command at the same moment waits on the ledger's key until the first commits, then gets its answer.
    It then refuses a payload that does not fit the name's shape, `invalid payload`.
 4. It runs the owning context's handler inside a savepoint.
-   A refusal rolls back whatever the handler wrote, and a record the handler adds whose ID is already taken, even by another Athlete, becomes the refusal `already exists` rather than an error or a silent skip.
+   A refusal rolls back whatever the handler wrote, unless the handler set `keepsWrites`, as when it refuses a Draft and offers a new one in its place.
+   A record the handler adds whose ID is already taken, even by another Athlete, becomes the refusal `already exists` rather than an error or a silent skip.
    The answer is the same words whether the ID is the Athlete's own or another's, and says nothing about who holds it.
    It still tells the sender that the ID exists, which is safe only because every such ID is a UUIDv7 made on a phone, with 74 random bits, so nobody can guess another Athlete's; that is reasoning, not a measurement.
    It holds only while IDs never leave their owner: shared links or a coach's view would show IDs to someone else, and then this answer needs rethinking.

@@ -57,8 +57,7 @@ So it is kept as Versions, and the current Season Plan is the Version approved l
   Test: `takes a Draft that leaves today out or eases it, and never one that makes it harder`.
 - **A later Workout already done stays too**, such as one moved off today, or the Athlete would be asked to do it twice.
   Test: `keeps a later day whole when a Workout on it was done, as one an Activity replaced`.
-- **For example**, the Athlete adds time off from today this morning and accepts the Draft that follows.
-  If they have not run yet, today's run leaves the plan; if they already ran, it stays, and only later days change.
+- **For example**, time off added this morning takes today's run out of the plan, unless they already ran it.
 - **Keeping a day makes a new Version.** A Version never changes, so when the Draft planned a kept day differently, TrainWise stores a second one, the Draft with those days put back, and approves that instead.
   Its `kept_until` says up to which day it holds the Athlete's own days.
 - **Pain can still ease a kept today.** Accepting a Draft leaves a waiting pain Proposal stale, so it is offered again against the new Version, as [Pain](#pain) describes.
@@ -66,8 +65,7 @@ So it is kept as Versions, and the current Season Plan is the Version approved l
   `DRAFT_APPROVAL_EXAMPLES` holds both to one rule.
 - **The plan keeps its past.** A Draft starts on today, so what shows the Athlete their plan reads `seasonPlanWithPastOf` or `seasonPlansOf`, which put the earlier days back.
   A change to the plan is still made to the Version itself.
-- **Accepting catches up.** When the inputs moved on while the Draft waited, or the Athlete's recovery Week rhythm did, accepting drafts again on top at once.
-  Test: `keeps the recovery Week rhythm of the Weeks trained when a Draft bringing a race earlier is approved weeks late`.
+- **Accepting catches up.** When the inputs moved on while the Draft waited, accepting drafts again on top at once.
 - **A stale Draft is refused**, never applied: one drafted before another Version was approved, or before a newer Draft.
 - **Declining keeps the plan and what was entered.** A Goal Event the Athlete added stays saved, and "Not in your plan" lists it, so nothing is left out without them seeing it.
 - **A decline stands until a change of the Athlete's own.** Neither a synced Activity nor an accepted Proposal offers the declined change again; their next change does, with the declined one in it.
@@ -396,4 +394,5 @@ They are defaults, with no record that the owner decided them, except two: the 8
 - A change is drafted by comparing inputs, not times, so none is missed around an approval (`inputsMoved`). #235
 - The Weekly Review never drafts a Proposal of its own, so an unchanged Week asks for no tap (`previews the Week begun with its hardest day and only the Proposals changing it`). #407
 - The Weekly Review compares Forecasts as they stood when the Week was judged, so a Sunday Activity synced before 04:00 on Monday counts and nothing later changes it (`compares the Forecast as it stood when the Week was judged, not as it moves after`). #407
+- A Draft that waited and no longer fits is refused with a new one, rather than accepted with a warning or remade every day, so an Athlete always sees a plan before it starts (`refuses a Draft that waited, and offers one made today`). #557
 - A Scenario too large for a Proposal is to become a Draft of the whole plan; until that is built, `tooLarge` refuses it. #289

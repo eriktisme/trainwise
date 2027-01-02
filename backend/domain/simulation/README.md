@@ -49,6 +49,7 @@ pnpm --filter backend sim:season two-event --seed 1 --weeks 24
 It prints the report, then a scorecard of [the coaching rules](#checking-a-season).
 `--weeks` is how long the season runs up to their first Goal Event, and it goes on to their last.
 `--policy decline-all` answers every change no, though the first Season Plan is always approved, and `--starts-on` moves the first Monday.
+`--policy approve-late` enters a race on the way and leaves each new Draft waiting four weeks before approving it.
 
 - **A season makes the decisions production makes.** It runs the contexts' own use cases, with their ports kept in memory, so it needs no Docker.
   Test: `makes the same decisions as one kept in memory, for each Athlete it runs for`.

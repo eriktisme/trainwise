@@ -17,6 +17,8 @@ export type CommandOutcome =
       readonly message: string
       /** False for a refusal that may not hold when the Command is sent again, such as a spent budget, so the ledger never keeps it. */
       readonly remembered?: false
+      /** True when what the handler wrote stays, such as the new Draft it offers instead; any other refusal rolls it back. */
+      readonly keepsWrites?: true
     }
 
 export const ACCEPTED: CommandOutcome = { status: 'accepted' }
