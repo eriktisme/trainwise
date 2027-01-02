@@ -103,6 +103,7 @@ jobs:
     needs: [choose, build]
     runs-on: xcode-27
     timeout-minutes: 90
+    # Holds the secret CLERK_SECRET_KEY and the variable CLERK_PUBLISHABLE_KEY, both of Clerk's development instance, never production's.
     environment: app-flows
     strategy:
       fail-fast: false
