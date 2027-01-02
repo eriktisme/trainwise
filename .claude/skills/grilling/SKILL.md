@@ -82,6 +82,6 @@ Show Erik the slices in order, each with what the athlete gets and what it waits
   There is no separate spec: a decision lives in the slice it shapes, and more than three slices share a milestone.
 - Before filing, have a new agent read only the drafted issues and list what it would have to guess.
   Settle each guess with a fact, a decision already made, or one more question to Erik.
-- Keep Erik's personal goals, his health and anything from `.private/` out of the issue.
+- Keep Erik's personal goals, Erik's health and anything from `.private/` out of the issue.
 - If a screen still needs a direction, add the `design` label and continue with the [design-then-build skill](../design-then-build/SKILL.md).
 - Build in a new conversation, from the issue alone, with the [build-pr skill](../build-pr/SKILL.md).

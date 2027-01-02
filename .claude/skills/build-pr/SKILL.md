@@ -47,5 +47,5 @@ A later merge from `master` without conflicts needs green CI, not a new review.
 Stop every service and simulator you started, then tell Erik, in a few lines:
 
 - what the athlete can now do;
-- what to try himself, for a screen or a training decision;
-- what was not checked, and what he must do first, such as a deploy.
+- what Erik should try, for a screen or a training decision;
+- what was not checked, and what Erik must do first, such as a deploy.

@@ -53,7 +53,7 @@ Style and taste are not findings.
 A fault that was there before never blocks; tell Erik about it in your reply, however serious.
 
 - **Blocking**: in a case that can really happen, an athlete gets something wrong, unsafe or lost, a "Done when" line is not met, or a hard limit in `AGENTS.md` is broken.
-  For the console or the infrastructure, read Erik for the athlete: he acts on a wrong answer, or a failure stays unseen.
+  For the console or the infrastructure, read Erik for the athlete: Erik acts on a wrong answer, or a failure stays unseen.
 - **Minor**: real, but it can merge as it is, such as a rare case that corrects itself, or a README or comment that stopped being true.
 
 A behaviour the description states as a choice can still be blocking when it breaks a product rule.
