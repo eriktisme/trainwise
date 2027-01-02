@@ -64,6 +64,8 @@ const REFUSALS = {
     'Your plan has changed since this draft was made, so it was not accepted. Look at the newest draft instead.',
   'newer draft':
     'There is a newer draft of your plan, made from your latest changes. Accept that one instead.',
+  'draft waited too long':
+    'This draft was made on an earlier day and no longer fits, so it was not accepted. TrainWise made a new one today: look at that instead.',
   'season plan declined':
     'You declined this draft, so it was not accepted. Change anything, or draft your plan again, for a new one.',
   'season plan approved':
@@ -103,6 +105,7 @@ export type SeasonPlanAnswer =
       readonly status: 'refused'
       readonly reason: SeasonPlanRefusal
       readonly message: string
+      readonly keepsWrites?: true
     }
 
 export const ACCEPTED: SeasonPlanAnswer = { status: 'accepted' }
@@ -111,7 +114,11 @@ export const ACCEPTED: SeasonPlanAnswer = { status: 'accepted' }
 export const refused = (
   reason: SeasonPlanRefusal,
   message: string = REFUSALS[reason]
-): SeasonPlanAnswer => ({ status: 'refused', reason, message })
+): Extract<SeasonPlanAnswer, { readonly status: 'refused' }> => ({
+  status: 'refused',
+  reason,
+  message,
+})
 
 /**
  * Why a Draft cannot become the current Season Plan, or null when it can.
@@ -626,6 +633,6 @@ export const keptIdOf = (draftId: string): string =>
 // Fixed, so approving the same Draft always names the same Draft after it.
 const AFTER_APPROVAL_NAMESPACE = '9a51c7e0-4f2d-4e86-b3a9-0d7c5e1f2b64'
 
-/** The ID of the Draft approving a Draft makes on top of the Version it approved, when the inputs moved on since. */
+/** The ID of the Draft approving a Draft makes: on top of the Version it approved, when the inputs moved on since, or in its place, when it waited too long. */
 export const draftAfterApprovalIdOf = (draftId: string): string =>
   uuidv5(draftId, AFTER_APPROVAL_NAMESPACE)

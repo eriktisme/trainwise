@@ -145,7 +145,8 @@ export const postgresCommandTransaction = (
           { ...athlete, tx: savepoint },
           postgresLatestChanges({ ...athlete, tx: savepoint })
         )
-        if (outcome.status === 'refused') throw new Refusal(outcome)
+        if (outcome.status === 'refused' && outcome.keepsWrites !== true)
+          throw new Refusal(outcome)
         return outcome
       })
     } catch (error) {
